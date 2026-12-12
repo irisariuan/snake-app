@@ -49,8 +49,98 @@ extension ClientConfig {
     }
 }
 
+/// What the helper makes from a snakey server's invite: the tunnel's
+/// settings (with this device's new key inside) and the device's pin,
+/// which the server's owner has to allow.
+public struct SnakeyImport: Codable, Equatable, Sendable {
+    public var conf: String
+    public var pin: String
+
+    public init(conf: String, pin: String) {
+        self.conf = conf
+        self.pin = pin
+    }
+}
+
+public enum Snakey {
+    /// How every invite starts.
+    public static let invitePrefix = "snakey-invite:"
+
+    /// The invite in a pasted text: surrounding spaces and line breaks
+    /// are dropped, as are line breaks a mail program put in the middle.
+    /// nil when the text holds no invite.
+    public static func invite(in text: String) -> String? {
+        guard let start = text.range(of: invitePrefix) else { return nil }
+        let rest = text[start.upperBound...]
+        // The part after the prefix is base64url: letters, digits, - and _.
+        var body = ""
+        for ch in rest.unicodeScalars {
+            if ch.properties.isWhitespace { continue }
+            guard ch.isASCII, CharacterSet.alphanumerics.contains(ch) || ch == "-" || ch == "_" else { break }
+            body.unicodeScalars.append(ch)
+        }
+        return body.isEmpty ? nil : invitePrefix + body
+    }
+}
+
+extension ClientConfig {
+    /// Adds a snakey tunnel the helper made from an invite.
+    public mutating func addSnakey(name: String, made: SnakeyImport) -> Tunnel {
+        let t = Tunnel(id: tunnelID(for: name), name: name, type: TunnelType.snakey, conf: made.conf)
+        tunnels.append(t)
+        return t
+    }
+}
+
 extension Tunnel {
     public var isOpenVPN: Bool { type == TunnelType.openVPN }
+    public var isSnakey: Bool { type == TunnelType.snakey }
+
+    /// The kind of tunnel, as shown to people.
+    public var kindName: String {
+        switch type {
+        case TunnelType.openVPN: "OpenVPN"
+        case TunnelType.snakey: "Snakey"
+        default: "WireGuard"
+        }
+    }
+
+    /// Whether a snakey tunnel paces what it sends on the fast path with
+    /// BBR ("congestion": "bbr" in its quic settings). nil when the
+    /// tunnel is not snakey or has no fast path.
+    public var snakeyUsesBBR: Bool? {
+        guard isSnakey,
+              let root = try? JSONSerialization.jsonObject(with: Data(conf.utf8)) as? [String: Any],
+              let quic = root["quic"] as? [String: Any] else { return nil }
+        return (quic["congestion"] as? String) == "bbr"
+    }
+
+    /// Turns BBR on or off in a snakey tunnel's settings. Everything
+    /// else in them is kept. False when the settings cannot be read.
+    @discardableResult
+    public mutating func setSnakeyBBR(_ on: Bool) -> Bool {
+        guard isSnakey,
+              var root = try? JSONSerialization.jsonObject(with: Data(conf.utf8)) as? [String: Any],
+              var quic = root["quic"] as? [String: Any] else { return false }
+        if on { quic["congestion"] = "bbr" } else { quic.removeValue(forKey: "congestion") }
+        root["quic"] = quic
+        guard let data = try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]),
+              let text = String(data: data, encoding: .utf8) else { return false }
+        conf = text + "\n"
+        return true
+    }
+
+    /// A snakey tunnel's device pin and device name, read from its settings.
+    public var snakeyDevice: (name: String, pin: String)? {
+        guard isSnakey else { return nil }
+        struct Part: Decodable {
+            var name: String?
+            var pin: String?
+        }
+        guard let part = try? JSONDecoder().decode(Part.self, from: Data(conf.utf8)),
+              let pin = part.pin, !pin.isEmpty else { return nil }
+        return (part.name ?? "", pin)
+    }
 
     /// True when an OpenVPN profile asks for a user name and password:
     /// a line "auth-user-pass" with no file after it.
@@ -142,5 +232,119 @@ public enum AppRules {
             }
             return on ? prefix + bare : bare
         }
+    }
+}
+
+/// A tunnel profile edited by hand.
+public enum TunnelProfile {
+    /// The text as it is saved: typographic quotes and dashes a text
+    /// box may have put in are turned back, line ends are plain, and
+    /// the text ends with one line break.
+    public static func tidied(_ text: String) -> String {
+        var out = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        for (smart, plain) in [("\u{201C}", "\""), ("\u{201D}", "\""), ("\u{2018}", "'"), ("\u{2019}", "'"), ("\u{2014}", "--")] {
+            out = out.replacingOccurrences(of: smart, with: plain)
+        }
+        while out.hasSuffix("\n\n") { out.removeLast() }
+        if !out.isEmpty && !out.hasSuffix("\n") { out += "\n" }
+        return out
+    }
+}
+
+/// The group a router saved by an older version gets (the helper does the same).
+public let oldRouterGroup = "Home"
+
+extension ClientConfig {
+    /// Moves the one router of an older configuration into the list, as
+    /// the helper does when it reads such a file.
+    public mutating func moveOldRouter() {
+        guard let old = router else { return }
+        if routerPort == nil { routerPort = old.port }
+        if !old.key.isEmpty, !routers.contains(where: { $0.key == old.key }) {
+            var r = old
+            if (r.group ?? "").isEmpty { r.group = oldRouterGroup }
+            routers.append(r)
+        }
+        router = nil
+    }
+
+    /// The groups of the saved routers, in the order first used, without
+    /// empty ones.
+    public var routerGroups: [String] {
+        var seen: [String] = []
+        for r in routers {
+            if let g = r.group?.trimmingCharacters(in: .whitespaces), !g.isEmpty, !seen.contains(g) { seen.append(g) }
+        }
+        return seen
+    }
+
+    /// Saves a router, or changes the saved one with the same key.
+    public mutating func saveRouter(_ router: RouterLink) {
+        var r = router
+        r.name = r.name?.trimmingCharacters(in: .whitespaces)
+        if r.name?.isEmpty == true { r.name = nil }
+        r.group = r.group?.trimmingCharacters(in: .whitespaces)
+        if r.group?.isEmpty == true { r.group = nil }
+        if let i = routers.firstIndex(where: { $0.key == r.key }) {
+            routers[i] = r
+        } else {
+            routers.append(r)
+        }
+    }
+
+    /// Forgets a saved router.
+    public mutating func forgetRouter(key: String) {
+        routers.removeAll { $0.key == key }
+    }
+
+    /// The saved router with this key.
+    public func savedRouter(key: String) -> RouterLink? {
+        routers.first { $0.key == key }
+    }
+}
+
+extension Policy {
+    /// The router policy this policy uses at a router of the group (nil or
+    /// empty: the router routes it by itself), as the helper decides it.
+    public func routerPolicy(forGroup group: String?) -> String? {
+        if let group, let chosen = groupPolicies?[group] { return chosen }
+        return routerPolicy
+    }
+
+    /// Whether the policy names a router policy for any group.
+    public var usesRouter: Bool {
+        if routerPolicy?.isEmpty == false { return true }
+        return groupPolicies?.values.contains { !$0.isEmpty } ?? false
+    }
+}
+
+/// Tags typed as one line: split at commas, trimmed, no empty or repeated ones.
+public enum Tags {
+    public static func split(_ text: String) -> [String] {
+        var out: [String] = []
+        for part in text.split(separator: ",") {
+            let t = part.trimmingCharacters(in: .whitespaces)
+            if !t.isEmpty && !out.contains(t) { out.append(t) }
+        }
+        return out
+    }
+
+    public static func join(_ tags: [String]) -> String { tags.joined(separator: ", ") }
+}
+
+extension RouterLink {
+    /// The short form of a router key the router's own page shows: the
+    /// first 8 bytes in hex, in groups of four digits (snake-core
+    /// router.Fingerprint).
+    public static func fingerprint(of key: String) -> String? {
+        guard let bytes = Data(base64Encoded: key), bytes.count >= 8 else { return nil }
+        let hex = bytes.prefix(8).map { String(format: "%02x", $0) }.joined()
+        var groups: [String] = []
+        var rest = Substring(hex)
+        while !rest.isEmpty {
+            groups.append(String(rest.prefix(4)))
+            rest = rest.dropFirst(4)
+        }
+        return groups.joined(separator: " ")
     }
 }

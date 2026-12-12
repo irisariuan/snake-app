@@ -6,6 +6,10 @@ import SwiftUI
 /// follows. The router never gives its tunnel keys to the Mac.
 struct RouterPage: View {
     @Environment(AppModel.self) private var model
+    @State private var editing: RouterLink?
+    @State private var forgetting: RouterLink?
+    @State private var search = ""
+    @State private var shownForTest = false
 
     var body: some View {
         Group {
@@ -19,11 +23,12 @@ struct RouterPage: View {
                     } header: {
                         Text("Mode")
                     } footer: {
-                        Text("Alone: this Mac uses its own tunnels everywhere. With my router: at home the router carries the traffic and this Mac tells it which policy each connection follows; away from home this Mac uses its own tunnels.")
+                        Text("Alone: this Mac uses its own tunnels everywhere. With my routers: on the network of a saved router, that router carries the traffic and this Mac tells it which policy each connection follows; elsewhere this Mac uses its own tunnels.")
                     }
                     if s.mode == Mode.connected {
                         if let home = s.home {
                             router(home)
+                            saved
                         } else {
                             Section {
                                 Text("This helper is too old for connected mode. Reinstall it on the Helper page.")
@@ -37,7 +42,32 @@ struct RouterPage: View {
                 HelperMissing()
             }
         }
-        .navigationTitle("Router")
+        .navigationTitle("Routers")
+        .searchable(text: $search, prompt: "Name, Group or Tag")
+        .sheet(item: $editing) { r in
+            RouterEditor(router: r)
+        }
+        .confirmationDialog(
+            "Forget the router “\(forgetting.map(Self.title) ?? "")”?",
+            isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }),
+            presenting: forgetting
+        ) { r in
+            Button("Forget", role: .destructive) {
+                var c = model.config
+                c.forgetRouter(key: r.key)
+                model.apply(c)
+            }
+        } message: { _ in
+            Text("On its network this Mac then works alone, with its own tunnels, until you save the router again.")
+        }
+        .onChange(of: model.config.routers, initial: true) {
+            // SNAKE_TEST_EDIT=router opens the first saved router's sheet (for pictures).
+            if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "router", editing == nil, !shownForTest,
+               let first = model.config.routers.first {
+                shownForTest = true
+                editing = first
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Look Again", systemImage: "arrow.clockwise") { model.checkHome() }
@@ -53,6 +83,10 @@ struct RouterPage: View {
             if let address = home.router {
                 LabeledContent("Router", value: address)
             }
+            if home.state == HomeStatus.home {
+                LabeledContent("Saved As", value: [home.name, home.group.map { "group \($0)" }]
+                    .compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: ", "))
+            }
             if let fingerprint = home.fingerprint {
                 LabeledContent("Key Fingerprint") { Text(fingerprint).monospaced() }
             }
@@ -63,23 +97,14 @@ struct RouterPage: View {
                 LabeledContent("Connections Are Handed Over", value: Self.marking(home.marking))
             }
             if home.state == HomeStatus.found, let key = home.key {
-                Button(model.config.router == nil ? "Use This Router as Home" : "Replace My Home Router with This One") {
-                    var c = model.config
-                    c.router = RouterLink(key: key, name: c.router?.name, port: c.router?.port)
-                    model.apply(c)
-                }
-            }
-            if model.config.router != nil {
-                Button("Forget My Home Router", role: .destructive) {
-                    var c = model.config
-                    c.router = nil
-                    model.apply(c)
+                Button("Save This Router…") {
+                    editing = RouterLink(key: key, group: model.config.routerGroups.first ?? oldRouterGroup)
                 }
             }
         } header: {
-            Text("Home Router")
+            Text("This Network")
         } footer: {
-            Text(Self.advice(home, saved: model.config.router != nil))
+            Text(Self.advice(home, saved: !model.config.routers.isEmpty))
         }
         if home.state != HomeStatus.away {
             Section {
@@ -97,7 +122,7 @@ struct RouterPage: View {
             } header: {
                 Text("Offered by the Router")
             } footer: {
-                Text("Choose one of these in a policy on the Policies page. The traffic of that policy then follows it at home.")
+                Text("Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network.")
             }
         }
         if !home.missing.isEmpty {
@@ -105,10 +130,73 @@ struct RouterPage: View {
                 ForEach(home.missing, id: \.self) { name in
                     Label(name, systemImage: "exclamationmark.triangle")
                 }
-                Text("Policies that name these follow their kill switch at home: blocked when it is on, sent out without a tunnel when it is off.")
+                Text("Policies that name these follow their kill switch here: blocked when it is on, sent out without a tunnel when it is off.")
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// The saved routers, one section per group, filtered by the search.
+    @ViewBuilder
+    private var saved: some View {
+        let shown = model.config.routers.filter(matches)
+        if model.config.routers.isEmpty {
+            Section("My Routers") {
+                Text("No router saved yet. On the network of a snake router, compare its fingerprint and choose Save This Router.")
+                    .foregroundStyle(.secondary)
+            }
+        } else if shown.isEmpty {
+            Section("My Routers") {
+                Text("No saved router matches “\(search)”.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        let groups = model.config.routerGroups + (shown.contains { ($0.group ?? "").isEmpty } ? [""] : [])
+        ForEach(groups, id: \.self) { group in
+            let members = shown.filter { ($0.group ?? "") == group }
+            if !members.isEmpty {
+                Section {
+                    ForEach(members) { r in
+                        savedRow(r)
+                    }
+                } header: {
+                    Text(group.isEmpty ? "No Group" : group)
+                }
+            }
+        }
+    }
+
+    private func savedRow(_ r: RouterLink) -> some View {
+        let here = model.status?.home?.key == r.key && model.status?.home?.state == HomeStatus.home
+        return LabeledContent {
+            Text(RouterLink.fingerprint(of: r.key) ?? "").monospaced().foregroundStyle(.secondary)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Label(Self.title(r), systemImage: here ? "wifi.router.fill" : "wifi.router")
+                if !r.tags.isEmpty {
+                    Text(r.tags.joined(separator: " · "))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { editing = r }
+        .contextMenu {
+            Button("Edit…") { editing = r }
+            Button("Forget…", role: .destructive) { forgetting = r }
+        }
+    }
+
+    private func matches(_ r: RouterLink) -> Bool {
+        let q = search.trimmingCharacters(in: .whitespaces)
+        if q.isEmpty { return true }
+        return ([r.name ?? "", r.group ?? ""] + r.tags).contains { $0.localizedCaseInsensitiveContains(q) }
+    }
+
+    static func title(_ r: RouterLink) -> String {
+        if let name = r.name, !name.isEmpty { return name }
+        return "Router " + (RouterLink.fingerprint(of: r.key) ?? "")
     }
 
     private var mode: Binding<String> {
@@ -123,9 +211,9 @@ struct RouterPage: View {
 
     static func state(_ home: HomeStatus) -> String {
         switch home.state {
-        case HomeStatus.home: return "At Home"
-        case HomeStatus.found: return "A Snake Router Is Here"
-        case HomeStatus.away: return "Away from Home"
+        case HomeStatus.home: return "With a Saved Router"
+        case HomeStatus.found: return "A Snake Router Is Here, Not Saved"
+        case HomeStatus.away: return "No Saved Router Here"
         default: return "Off"
         }
     }
@@ -144,14 +232,101 @@ struct RouterPage: View {
             if home.marking == nil {
                 return "The router answers, but neither way of handing over connections works on this network."
             }
-            return "This network is home. The Mac's own tunnels rest; the router carries the traffic."
+            return "This router is saved. The Mac's own tunnels rest; the router carries the traffic, with the router policies your policies choose for its group."
         case HomeStatus.found:
-            return saved
-                ? "This router is not the one saved as home, so this Mac works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\") before you replace it."
-                : "Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then choose this router as home. Nothing else is needed to pair."
+            return (saved ? "This router is not saved, so this Mac works alone here. " : "")
+                + "Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair."
         default:
             let why = home.error.map { " (\($0))" } ?? ""
-            return "No home router on this network\(why). This Mac uses its own tunnels."
+            return "None of your saved routers is on this network\(why). This Mac uses its own tunnels."
+        }
+    }
+}
+
+/// Name, group and tags of a saved router.
+struct RouterEditor: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var router: RouterLink
+    @State private var tags: String
+    @State private var saving = false
+    @State private var complaint: String?
+
+    init(router: RouterLink) {
+        _router = State(initialValue: router)
+        _tags = State(initialValue: Tags.join(router.tags))
+    }
+
+    var body: some View {
+        let isNew = model.config.savedRouter(key: router.key) == nil
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: Binding(get: { router.name ?? "" }, set: { router.name = $0 }),
+                              prompt: Text("Flat, Office, Parents"))
+                    LabeledContent("Key Fingerprint") {
+                        Text(RouterLink.fingerprint(of: router.key) ?? "").monospaced()
+                    }
+                }
+                Section {
+                    TextField("Group", text: Binding(get: { router.group ?? "" }, set: { router.group = $0 }),
+                              prompt: Text("Home"))
+                    if !model.config.routerGroups.isEmpty {
+                        Picker("Existing Groups", selection: Binding(get: { router.group ?? "" }, set: { router.group = $0 })) {
+                            ForEach(model.config.routerGroups, id: \.self) { Text($0).tag($0) }
+                            if !model.config.routerGroups.contains(router.group ?? "") {
+                                Text(router.group?.isEmpty == false ? router.group! : "None").tag(router.group ?? "")
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Group")
+                } footer: {
+                    Text("A router is in one group. In a policy you can choose a different router policy for each group, for example the router's Tokyo policy in Home and nothing in Work.")
+                }
+                Section {
+                    TextField("Tags", text: $tags, prompt: Text("living room, Wi-Fi 7"))
+                } header: {
+                    Text("Tags")
+                } footer: {
+                    Text("Labels, separated by commas, for finding routers with the search field. They do not change where traffic goes.")
+                }
+                if let complaint {
+                    Section {
+                        Label(complaint, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle(isNew ? "Save Router" : RouterPage.title(router))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(isNew ? "Save Router" : "Save") { save() }
+                        .disabled(saving)
+                }
+            }
+        }
+        .frame(minWidth: 460, minHeight: 480)
+    }
+
+    private func save() {
+        var r = router
+        r.tags = Tags.split(tags)
+        var c = model.config
+        c.saveRouter(r)
+        saving = true
+        Task {
+            complaint = await model.save(c)
+            saving = false
+            if complaint == nil {
+                model.checkHome()
+                dismiss()
+            }
         }
     }
 }

@@ -12,7 +12,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .overview: return "Overview"
         case .policies: return "Policies"
         case .tunnels: return "Tunnels"
-        case .router: return "Router"
+        case .router: return "Routers"
         case .activity: return "Activity"
         case .helper: return "Helper"
         }
@@ -95,7 +95,10 @@ final class AppModel {
         do {
             let s = try await helper.status()
             if !haveConfig {
-                config = try await helper.config()
+                var loaded = try await helper.config()
+                // A helper of an older version still sends its one router.
+                loaded.moveOldRouter()
+                config = loaded
                 haveConfig = true
             }
             let r = try await helper.records()

@@ -9,10 +9,13 @@ public actor DemoHelper: HelperAPI {
     public init() {
         var c = ClientConfig()
         c.tunnels = [
-            Tunnel(id: "home", name: "Home", type: TunnelType.wireGuard, conf: "[Interface]\n"),
+            Tunnel(id: "home", name: "Home", type: TunnelType.wireGuard,
+                   conf: "[Interface]\nPrivateKey = (sample)\nAddress = 10.8.0.2/32\nDNS = 10.8.0.1\n\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 0.0.0.0/0\nEndpoint = home.example.org:51820\n"),
             Tunnel(id: "tokyo", name: "Tokyo", type: TunnelType.wireGuard, conf: "[Interface]\n"),
             Tunnel(id: "office", name: "Office", type: TunnelType.openVPN, conf: "client\nauth-user-pass\n",
                    username: "alice", password: "secret"),
+            Tunnel(id: "my-server", name: "My Server", type: TunnelType.snakey,
+                   conf: #"{"name":"MacBook","pin":"sha256:9f2c41d07a6be8351c0d5e7fa2b4c69810e3d7f5a4b2c6e8091a3b5c7d9e1f20","quic":{"addr":"203.0.113.7:443","knock_key":"(sample)"}}"#),
         ]
         var browser = Policy(id: 1, name: "Browsers")
         browser.tunnels = ["tokyo", "home"]
@@ -29,7 +32,11 @@ public actor DemoHelper: HelperAPI {
         games.apps = ["name:softwareupdated"]
         c.policies = [browser, work, games]
         c.mode = Mode.connected
-        c.router = RouterLink(key: DemoHelper.routerKey, name: "Home")
+        c.routers = [
+            RouterLink(key: DemoHelper.routerKey, name: "Flat", group: "Home", tags: ["Wi-Fi 7", "living room"]),
+            RouterLink(key: "dGhlIG9mZmljZSByb3V0ZXIncyBrZXkgKHNhbXBsZSk=", name: "Office", group: "Work", tags: ["5 GHz"]),
+        ]
+        c.policies[0].groupPolicies = ["Work": ""]
         cfg = c
     }
 
@@ -43,14 +50,23 @@ public actor DemoHelper: HelperAPI {
             "policies":[{"id":4,"name":"Tokyo Apps","tag":27,"tunnels":["wgc1"],"restricted":false},\
             {"id":6,"name":"Work","tag":5,"tunnels":["wgc2","wgc1"],"restricted":true}]
             """
-        guard cfg.router?.key == DemoHelper.routerKey else { return "{\"state\":\"found\",\(router)}" }
+        guard let saved = cfg.savedRouter(key: DemoHelper.routerKey) else { return "{\"state\":\"found\",\(router)}" }
         let offered: Set = ["Tokyo Apps", "Work"]
-        let missing = cfg.policies.compactMap(\.routerPolicy).filter { !$0.isEmpty && !offered.contains($0) }
+        let missing = cfg.policies.compactMap { $0.routerPolicy(forGroup: saved.group) }.filter { !$0.isEmpty && !offered.contains($0) }
         let list = missing.map { "\"\($0)\"" }.joined(separator: ",")
-        return "{\"state\":\"home\",\"marking\":\"tag\",\"missing\":[\(list)],\(router)}"
+        let who = "\"name\":\"\(saved.name ?? "")\",\"group\":\"\(saved.group ?? "")\""
+        return "{\"state\":\"home\",\"marking\":\"tag\",\"missing\":[\(list)],\(who),\(router)}"
     }
 
     public func checkHome() async throws -> HelperStatus { try await status() }
+
+    public func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport {
+        guard Snakey.invite(in: invite) != nil else {
+            throw HelperError.refused("an invite starts with \(Snakey.invitePrefix)")
+        }
+        let pin = "sha256:9f2c41d07a6be8351c0d5e7fa2b4c69810e3d7f5a4b2c6e8091a3b5c7d9e1f20"
+        return SnakeyImport(conf: #"{"name":"\#(deviceName)","pin":"\#(pin)"}"#, pin: pin)
+    }
 
     public func status() async throws -> HelperStatus {
         let tunnels = cfg.tunnels.map { t in
@@ -61,7 +77,7 @@ public actor DemoHelper: HelperAPI {
             """
         }.joined(separator: ",")
         let json = """
-            {"version":"demo","mode":"\(cfg.mode)","interface":"utun7","openvpn":true,"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","mode":"\(cfg.mode)","interface":"utun7","openvpn":true,"snakey":true,"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         return try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
@@ -72,7 +88,7 @@ public actor DemoHelper: HelperAPI {
     public func setConfig(_ config: ClientConfig) async throws -> HelperStatus {
         let ids = Set(config.tunnels.map(\.id))
         for p in config.policies where p.kind == .tunnel {
-            if p.tunnels.isEmpty, config.mode == Mode.connected, p.routerPolicy?.isEmpty == false { continue }
+            if p.tunnels.isEmpty, config.mode == Mode.connected, p.usesRouter { continue }
             if p.tunnels.isEmpty { throw HelperError.refused("policy \"\(p.name)\": no tunnel chosen") }
             for t in p.tunnels where !ids.contains(t) {
                 throw HelperError.refused("policy \"\(p.name)\": unknown tunnel \"\(t)\"")
