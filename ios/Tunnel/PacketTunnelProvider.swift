@@ -1,0 +1,143 @@
+import Foundation
+import Network
+import NetworkExtension
+import SnakeMobile
+import os
+
+/// The tunnel extension: the system starts it when the VPN goes on and
+/// routes the device's traffic into it. It runs the routing core, which
+/// decides every connection by the policies: through one of the
+/// device's tunnels, directly, or not at all.
+final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
+    private let log = Logger(subsystem: "com.ariuan.snake.tunnel", category: "tunnel")
+    private let queue = DispatchQueue(label: "com.ariuan.snake.tunnel")
+    private var core: TunnelCore?
+    private var monitor: NWPathMonitor?
+    private var fallback: [String] = []
+    /// The real interface the core's sockets use ("en0", index).
+    private var real: (name: String, index: Int)?
+    private var started = false
+    private var pendingStart: ((Error?) -> Void)?
+
+    override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
+        let proto = protocolConfiguration as? NETunnelProviderProtocol
+        fallback = proto?.providerConfiguration?[SnakeShared.fallbackResolversKey] as? [String]
+            ?? FallbackResolvers.standard
+        let log = log
+        do {
+            core = try TunnelCore.open(directory: SnakeShared.coreDirectory()) { line in
+                log.notice("\(line, privacy: .public)")
+            }
+        } catch {
+            log.error("core: \(error.localizedDescription, privacy: .public)")
+            completionHandler(error)
+            return
+        }
+        // The core needs the real network (which interface, which
+        // resolvers) before it starts; the first path report brings it.
+        pendingStart = completionHandler
+        let monitor = NWPathMonitor()
+        self.monitor = monitor
+        monitor.pathUpdateHandler = { [weak self] path in self?.pathChanged(path) }
+        monitor.start(queue: queue)
+        // Without any network there is no report worth waiting for.
+        queue.asyncAfter(deadline: .now() + 5) { [weak self] in self?.begin() }
+    }
+
+    /// Runs on `queue` at every change of the network.
+    private func pathChanged(_ path: NWPath) {
+        // The tunnel's own interface is of type "other".
+        let physical = path.availableInterfaces.first {
+            $0.type == .wifi || $0.type == .cellular || $0.type == .wiredEthernet
+        }
+        guard let physical else {
+            log.notice("network: none")
+            return
+        }
+        let before = real
+        real = (physical.name, physical.index)
+        // Before the tunnel's settings are in place this is the
+        // network's own list; afterwards it may only name the tunnel,
+        // and the core then keeps what it has or uses the fallback.
+        let resolvers = SystemResolvers.usable(system: SystemResolvers.read(), fallback: started ? [] : fallback)
+        log.notice("network: \(physical.name, privacy: .public) resolvers \(resolvers.joined(separator: " "), privacy: .public)")
+        if started, before?.name != physical.name || before?.index != physical.index {
+            // Another network: its resolvers are unknown until the
+            // system names them, so the fallback stands in.
+            core?.setNetwork(name: physical.name, index: physical.index,
+                             resolvers: resolvers.isEmpty ? fallback : resolvers)
+        } else {
+            core?.setNetwork(name: physical.name, index: physical.index, resolvers: resolvers)
+        }
+        begin()
+    }
+
+    /// Applies the interface settings and starts the core, once.
+    private func begin() {
+        guard !started, let done = pendingStart, let core else { return }
+        started = true
+        pendingStart = nil
+        setTunnelNetworkSettings(TunnelSettings.make()) { [weak self] error in
+            guard let self else { return }
+            if let error {
+                self.log.error("settings: \(error.localizedDescription, privacy: .public)")
+                done(error)
+                return
+            }
+            let flow = self.packetFlow
+            do {
+                try core.start { packet in
+                    flow.writePackets([packet], withProtocols: [NSNumber(value: TunnelSettings.family(of: packet))])
+                }
+            } catch {
+                self.log.error("start: \(error.localizedDescription, privacy: .public)")
+                done(error)
+                return
+            }
+            self.readPackets()
+            done(nil)
+        }
+    }
+
+    /// Hands the system's packets to the core. Apple: each call reads
+    /// once, so it is called again after every delivery.
+    private func readPackets() {
+        packetFlow.readPackets { [weak self] packets, _ in
+            guard let self, let core = self.core else { return }
+            for p in packets { core.inject(p) }
+            self.readPackets()
+        }
+    }
+
+    override func stopTunnel(with reason: NEProviderStopReason, completionHandler: @escaping () -> Void) {
+        log.notice("stopping, reason \(reason.rawValue)")
+        monitor?.cancel()
+        monitor = nil
+        core?.stop()
+        core = nil
+        completionHandler()
+    }
+
+    /// The app's calls of the core's API (status, configuration, activity).
+    override func handleAppMessage(_ messageData: Data, completionHandler: ((Data?) -> Void)? = nil) {
+        guard let core, let request = CoreRequest.decode(messageData) else {
+            completionHandler?(CoreReply.failure(503, "The tunnel is not running.").encoded())
+            return
+        }
+        // A save waits for the tunnels to start; it must not hold up
+        // the extension's other work.
+        DispatchQueue.global(qos: .userInitiated).async {
+            let reply = core.call(request)
+            completionHandler?(reply.encoded())
+        }
+    }
+
+    override func sleep(completionHandler: @escaping () -> Void) {
+        completionHandler()
+    }
+
+    /// The device woke up: every tunnel gets a new session at once.
+    override func wake() {
+        core?.woke()
+    }
+}

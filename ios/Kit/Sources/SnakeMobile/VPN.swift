@@ -1,0 +1,247 @@
+import Foundation
+import NetworkExtension
+import Observation
+
+/// The app's side of the VPN configuration: installing it, switching
+/// it on and off, and following its state.
+///
+/// The configuration belongs to the system (Settings > VPN). Creating
+/// it makes the system ask the person once. Apple's Network Extension
+/// needs the paid developer program and does not exist in the
+/// Simulator; there every call here reports a problem and the app
+/// works on the configuration only.
+@MainActor
+@Observable
+public final class VPNController {
+    /// The system's state of the VPN.
+    public private(set) var status: NEVPNStatus = .invalid
+    /// A VPN configuration of this app exists in the system.
+    public private(set) var installed = false
+    /// Why the last action did not work.
+    public var problem: String?
+
+    /// Keep the VPN on: the system starts it again whenever the device
+    /// has a network (after a restart, a network change, a crash).
+    public var keepOn: Bool {
+        didSet { UserDefaults.standard.set(keepOn, forKey: "keepOn") }
+    }
+
+    /// Resolvers for direct lookups when the system does not name any.
+    public var fallbackResolvers: [String] {
+        didSet { UserDefaults.standard.set(fallbackResolvers, forKey: "fallbackResolvers") }
+    }
+
+    @ObservationIgnored private var manager: NETunnelProviderManager?
+    @ObservationIgnored private var observer: NSObjectProtocol?
+
+    public init() {
+        let d = UserDefaults.standard
+        keepOn = d.object(forKey: "keepOn") as? Bool ?? true
+        fallbackResolvers = d.stringArray(forKey: "fallbackResolvers") ?? FallbackResolvers.standard
+    }
+
+    /// The VPN is on or on its way there.
+    public var isOn: Bool {
+        switch status {
+        case .connected, .connecting, .reasserting: return true
+        default: return false
+        }
+    }
+
+    /// The session to send provider messages through, while the
+    /// extension runs.
+    public var liveSession: NETunnelProviderSession? {
+        guard status == .connected || status == .reasserting else { return nil }
+        return manager?.connection as? NETunnelProviderSession
+    }
+
+    public var statusText: String {
+        switch status {
+        case .connected: return "On"
+        case .connecting: return "Starting"
+        case .disconnecting: return "Stopping"
+        case .reasserting: return "Reconnecting"
+        case .disconnected: return "Off"
+        default: return installed ? "Off" : "Not Set Up"
+        }
+    }
+
+    /// Reads this app's VPN configuration from the system.
+    public func load() async {
+        do {
+            let all = try await NETunnelProviderManager.loadAllFromPreferences()
+            adopt(all.first)
+        } catch {
+            problem = Self.explain(error)
+        }
+    }
+
+    private func adopt(_ m: NETunnelProviderManager?) {
+        if let observer { NotificationCenter.default.removeObserver(observer) }
+        observer = nil
+        manager = m
+        installed = m != nil
+        status = m?.connection.status ?? .invalid
+        guard let m else { return }
+        observer = NotificationCenter.default.addObserver(
+            forName: .NEVPNStatusDidChange, object: m.connection, queue: .main
+        ) { [weak self] note in
+            let status = (note.object as? NEVPNConnection)?.status
+            Task { @MainActor in
+                if let status { self?.status = status }
+            }
+        }
+    }
+
+    /// Writes the configuration as this build wants it. The first time,
+    /// the system asks the person to allow a VPN configuration.
+    private func save(enabledOnDemand: Bool) async throws -> NETunnelProviderManager {
+        let m = manager ?? NETunnelProviderManager()
+        let proto = (m.protocolConfiguration as? NETunnelProviderProtocol) ?? NETunnelProviderProtocol()
+        proto.providerBundleIdentifier = SnakeShared.tunnelBundleID
+        // There is no single server; the system only shows this text.
+        proto.serverAddress = "Snake"
+        proto.providerConfiguration = [SnakeShared.fallbackResolversKey: fallbackResolvers]
+        // includeAllNetworks and enforceRoutes stay off: they override
+        // the binding of the extension's own sockets to the real
+        // network, which the direct and tunnel connections rely on.
+        m.protocolConfiguration = proto
+        m.localizedDescription = "Snake"
+        m.isEnabled = true
+        let always = NEOnDemandRuleConnect()
+        always.interfaceTypeMatch = .any
+        m.onDemandRules = [always]
+        m.isOnDemandEnabled = enabledOnDemand
+        try await m.saveToPreferences()
+        // Apple: load again after saving, before the configuration is used.
+        try await m.loadFromPreferences()
+        adopt(m)
+        return m
+    }
+
+    /// Switches the VPN on.
+    public func turnOn() async {
+        problem = nil
+        do {
+            let m = try await save(enabledOnDemand: keepOn)
+            try m.connection.startVPNTunnel()
+        } catch {
+            problem = Self.explain(error)
+        }
+    }
+
+    /// Switches the VPN off. "Keep on" is taken off first: otherwise
+    /// the system would start it again at once.
+    public func turnOff() async {
+        problem = nil
+        guard let m = manager else { return }
+        do {
+            if m.isOnDemandEnabled {
+                m.isOnDemandEnabled = false
+                try await m.saveToPreferences()
+            }
+            m.connection.stopVPNTunnel()
+        } catch {
+            problem = Self.explain(error)
+        }
+    }
+
+    /// Applies changed settings (keep on, fallback resolvers) to an
+    /// installed configuration.
+    public func settingsChanged() async {
+        guard manager != nil else { return }
+        do {
+            _ = try await save(enabledOnDemand: keepOn && isOn)
+        } catch {
+            problem = Self.explain(error)
+        }
+    }
+
+    /// Removes the VPN configuration from the system.
+    public func remove() async {
+        guard let m = manager else { return }
+        do {
+            try await m.removeFromPreferences()
+            adopt(nil)
+        } catch {
+            problem = Self.explain(error)
+        }
+    }
+
+    static func explain(_ error: Error) -> String {
+        #if targetEnvironment(simulator)
+        return "The Simulator has no VPN support. The policies and tunnels can be edited here; routing needs a real iPhone."
+        #else
+        return error.localizedDescription
+        #endif
+    }
+}
+
+/// Calls the core inside the running tunnel extension.
+public struct ProviderTransport: CoreTransport {
+    // NETunnelProviderSession is not Sendable; it is only used to send.
+    private struct Box: @unchecked Sendable { let session: NETunnelProviderSession }
+    private let box: Box
+
+    public init(session: NETunnelProviderSession) { box = Box(session: session) }
+
+    public func call(_ request: CoreRequest, timeout: Int) async throws -> CoreReply {
+        let session = box.session
+        let data: Data? = try await withCheckedThrowingContinuation { (c: CheckedContinuation<Data?, Error>) in
+            let once = Once()
+            do {
+                try session.sendProviderMessage(request.encoded()) { reply in
+                    if once.first() { c.resume(returning: reply) }
+                }
+            } catch {
+                if once.first() { c.resume(throwing: HelperError.notRunning(error.localizedDescription)) }
+                return
+            }
+            // The system does not call back when the extension goes
+            // away in the middle of a call.
+            DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(timeout)) {
+                if once.first() { c.resume(throwing: HelperError.notRunning("The tunnel did not answer.")) }
+            }
+        }
+        guard let data, let reply = CoreReply.decode(data) else {
+            throw HelperError.notRunning("The tunnel did not answer.")
+        }
+        return reply
+    }
+}
+
+/// True exactly once, from any thread.
+final class Once: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+
+    func first() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if done { return false }
+        done = true
+        return true
+    }
+}
+
+/// The core the app talks to: the one in the tunnel extension while
+/// the VPN is on, the app's own while it is off. Both read and write
+/// the same configuration file.
+public struct PhoneCore: CoreTransport {
+    private let live: @Sendable () async -> ProviderTransport?
+    private let local: any CoreTransport
+
+    public init(vpn: VPNController, local: any CoreTransport) {
+        self.local = local
+        live = { [weak vpn] in
+            await MainActor.run { vpn?.liveSession.map(ProviderTransport.init(session:)) }
+        }
+    }
+
+    public func call(_ request: CoreRequest, timeout: Int) async throws -> CoreReply {
+        if let tunnel = await live() {
+            return try await tunnel.call(request, timeout: timeout)
+        }
+        return try await local.call(request, timeout: timeout)
+    }
+}

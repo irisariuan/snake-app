@@ -93,3 +93,38 @@ jobs:
         with:
           name: Snake-app
           path: mac/Snake.zip
+
+  ios:
+    # The iPhone app: its shared code is tested on the Mac, then the app
+    # and its tunnel extension are built for the Simulator and, without
+    # signing, for a real iPhone. The routing core is in a private
+    # repository, so here the app is built without it (that repository's
+    # CI builds the app with the core). Routing needs Apple's Network
+    # Extension: a real iPhone and the paid developer account.
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers && xcodebuild -version && swift --version
+      - name: shared code
+        run: cd Kit && swift test
+      - name: app and tunnel extension, Simulator and iPhone (unsigned)
+        run: sh scripts/ci-build.sh
+      - name: start the app in the Simulator, self test and pictures
+        run: sh scripts/ci-simulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-screenshots
+          path: ios/shots
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ios-build-log
+          path: ios/build/xcodebuild.log
+          if-no-files-found: ignore
+
