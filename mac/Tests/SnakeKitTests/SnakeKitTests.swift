@@ -552,7 +552,9 @@ final class OneShotServer: @unchecked Sendable {
         c.routers[0].policies = ["7": ""]
         c.movePoliciesToRouters()
         #expect(c.policies[0].atRouters?["k1"] == nil && c.routers[0].policies == nil)
-        let text = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
+        let enc = JSONEncoder()
+        enc.outputFormatting = .sortedKeys
+        let text = String(decoding: try enc.encode(c), as: UTF8.self)
         #expect(text.contains(#""at_routers":{"k2":{"action":"router_policy","router_policy":"Office VPN"}}"#))
         // The helper writes router lists with string keys (Go map[int]string).
         let back = try JSONDecoder().decode(RouterLink.self, from: Data(#"{"key":"k","policies":{"7":"A"},"offered":["A","B"],"tunnel":"t"}"#.utf8))
@@ -563,7 +565,7 @@ final class OneShotServer: @unchecked Sendable {
         var c = ClientConfig()
         c.saveRouter(RouterLink(key: "H", name: "Home"))
         c.saveRouter(RouterLink(key: "O", name: "Office"))
-        var via = Policy(id: 1, name: "via")
+        var via = Policy(id: 1, name: "hand over")
         via.awayAction = .via
         via.via = "H"
         var plain = Policy(id: 2, name: "plain")
