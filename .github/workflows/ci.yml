@@ -15,6 +15,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sw_vers && xcodebuild -version && swift --version
+      - name: icon file against this Xcode (diagnosis)
+        continue-on-error: true
+        run: |
+          ls /Applications | grep -i xcode
+          try() {
+            rm -rf /tmp/ic && mkdir -p /tmp/ic/out
+            if xcrun actool "$1" --compile /tmp/ic/out --output-format human-readable-text --notices --warnings \
+              --output-partial-info-plist /tmp/ic/icon.plist --app-icon Snake --include-all-app-icons \
+              --enable-on-demand-resources NO --development-region en --target-device mac \
+              --minimum-deployment-target 26.0 --platform macosx > /tmp/ic/log 2>&1; then
+              echo "RESULT $2: ok: $(ls /tmp/ic/out | tr '\n' ' ')"; cat /tmp/ic/icon.plist
+            else
+              echo "RESULT $2: failed: $(grep -m2 -i 'error\|could not' /tmp/ic/log | tr '\n' ' ')"
+            fi
+          }
+          try Support/Snake.icon "as made"
+          mkdir -p /tmp/a /tmp/b
+          cp -R Support/Snake.icon /tmp/a/Snake.icon
+          python3 -c "import json;p='/tmp/a/Snake.icon/icon.json';d=json.load(open(p));d.pop('features',None);json.dump(d,open(p,'w'),indent=2)"
+          try /tmp/a/Snake.icon "without the features list"
+          cp -R Support/Snake.icon /tmp/b/Snake.icon
+          python3 -c "import json;p='/tmp/b/Snake.icon/icon.json';d=json.load(open(p));d.pop('features',None);[g.pop('refractivity',None) for g in d['groups']];json.dump(d,open(p,'w'),indent=2)"
+          try /tmp/b/Snake.icon "without features and refractivity"
+          for x in /Applications/Xcode*.app; do
+            v=$(DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version 2>/dev/null | head -1)
+            DEVELOPER_DIR="$x/Contents/Developer" try Support/Snake.icon "as made, with $v ($x)"
+          done
       - run: swift build
       - run: swift test
       - run: sh scripts/bundle.sh build
