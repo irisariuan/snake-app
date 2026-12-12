@@ -23,6 +23,62 @@ enum SelfTest {
         Endpoint = 192.0.2.1:51820
         """
 
+    /// The core in this process, without the extension around it.
+    private struct Direct: CoreTransport {
+        let core: TunnelCore
+        func call(_ request: CoreRequest, timeout: Int) async throws -> CoreReply {
+            let core = core
+            return await Task.detached { core.call(request) }.value
+        }
+    }
+
+    /// Collects the core's log lines from any thread.
+    private final class Log: @unchecked Sendable {
+        private let lock = NSLock()
+        private var lines: [String] = []
+        func add(_ line: String) { lock.lock(); lines.append(line); lock.unlock() }
+        var all: [String] { lock.lock(); defer { lock.unlock() }; return lines }
+    }
+
+    /// With SNAKE_SELFTEST_OVPN (an OpenVPN profile, base64): the core
+    /// routes in this process and has to connect that tunnel. CI gives
+    /// the profile of an OpenVPN server it runs on the Mac itself, which
+    /// the Simulator reaches at 127.0.0.1 through "lo0". The server
+    /// wants the user alice with the password secret.
+    private static func openVPN(profile: String) async -> (ok: Bool, detail: String, log: [String]) {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("selftest-ovpn-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let log = Log()
+        func notes() -> [String] { log.all.suffix(25).map { "    core: \($0)" } }
+        do {
+            let core = try TunnelCore.open(directory: dir) { log.add($0) }
+            let helper = TransportHelper(transport: Direct(core: core))
+            var c = try await helper.config()
+            var t = c.addTunnel(fileName: "Work.ovpn", text: profile)
+            t.username = "alice"
+            t.password = "secret"
+            c.tunnels[c.tunnels.count - 1] = t
+            var p = c.newPolicy()
+            p.name = "Work"
+            p.tunnels = [t.id]
+            p.cidrs = ["10.77.0.0/24"]
+            c.policies = [p]
+            _ = try await helper.setConfig(c)
+            core.setNetwork(name: "lo0", index: Int(if_nametoindex("lo0")), resolvers: ["127.0.0.1"])
+            try await Task.detached { try core.start { _ in } }.value
+            var last: TunnelStatus?
+            for _ in 0..<60 {
+                last = try await helper.status().tunnels.first
+                if last?.running == true { break }
+                try await Task.sleep(for: .milliseconds(500))
+            }
+            core.stop()
+            return (last?.running == true, last?.error ?? "", notes())
+        } catch {
+            return (false, "\(error)", notes())
+        }
+    }
+
     static func run() async {
         var lines: [String] = []
         var failed = false
@@ -76,6 +132,12 @@ enum SelfTest {
             }
         } catch {
             check("the core answers", false, "\(error)")
+        }
+        if real, let text = ProcessInfo.processInfo.environment["SNAKE_SELFTEST_OVPN"], !text.isEmpty,
+           let data = Data(base64Encoded: text), let profile = String(data: data, encoding: .utf8) {
+            let r = await openVPN(profile: profile)
+            check("an OpenVPN tunnel connects", r.ok, r.detail)
+            lines.append(contentsOf: r.log)
         }
         lines.append("RESULT \(failed ? "fail" : "pass")")
         let out = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
