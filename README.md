@@ -92,6 +92,7 @@ routing core is the same Go code as on the Mac, built as a library
   VPN > snake > "Always-on VPN" and "Block connections without VPN". The
   app can only open that page. A policy's own kill switch works inside
   the app, as on the Mac.
-- This version carries WireGuard tunnels only; OpenVPN is not built for
-  Android yet.
+- WireGuard and OpenVPN tunnels. OpenVPN is the OpenVPN 3 library inside
+  the core; `build-android.sh` builds what it needs (OpenSSL, LZ4) for
+  Android the first time, which takes a few minutes.
 
