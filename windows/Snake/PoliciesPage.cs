@@ -42,7 +42,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             ToolTipService.SetToolTip(down, "Move down");
             var glyph = p.Kind switch { PolicyKind.Block => Ui.Glyph.Blocked, PolicyKind.Direct => Ui.Glyph.Globe, _ => Ui.Glyph.Vpn };
             page.Children.Add(Ui.Card(Ui.Row(
-                Ui.Across(12, Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : $"Policy {p.Id}", Does(p) + " " + Covers(p))),
+                Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : $"Policy {p.Id}", Does(p) + " " + Covers(p))),
                 Ui.Across(8, on, up, down, Ui.Button("Edit", Ui.Glyph.Edit, () => _ = Edit(id)), Ui.Button("Remove", Ui.Glyph.Delete, () => _ = Remove(id))))));
         }
     }

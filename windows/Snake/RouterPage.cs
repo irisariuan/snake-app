@@ -44,7 +44,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
                 _ => "The router cannot be told about connections from here.",
             }));
         if (home.State is HomeStatus.Away or HomeStatus.Off && !string.IsNullOrEmpty(home.Error)) lines.Children.Add(Ui.Note(home.Error!));
-        var card = Ui.Card(Ui.Across(12, Ui.Icon(glyph, 28), lines));
+        var card = Ui.Card(Ui.Lead(Ui.Icon(glyph, 28), lines));
         var actions = Ui.Across(8, Ui.Button("Look again", Ui.Glyph.Refresh, () => _ = Model.CheckHome()));
         if (home.State == HomeStatus.Found && home.Key is not null)
         {

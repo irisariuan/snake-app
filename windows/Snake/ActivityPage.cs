@@ -33,7 +33,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
             if (r.App.StartedBy is { } parent) who += $" (started by {parent})";
             var where = string.IsNullOrEmpty(r.Name) ? r.Dst : $"{r.Name}  ({r.Dst})";
             var why = r.Verdict.Matched ? $"{how}, by policy \"{r.Verdict.PolicyName}\"" : $"{how}, no policy matched";
-            var left = Ui.Across(12, Ui.Icon(glyph, 18), Ui.Stack(2, Ui.Text(who), Ui.Note(where), Ui.Note(why)));
+            var left = Ui.Lead(Ui.Icon(glyph, 18), Ui.Stack(2, Ui.Text(who), Ui.Note(where), Ui.Note(why)));
             if (!string.IsNullOrEmpty(r.Error)) ((StackPanel)left.Children[1]).Children.Add(Ui.Note(r.Error));
             ToolTipService.SetToolTip(left, r.App.Path ?? "");
             var card = Ui.Card(Ui.Row(left, Ui.Note($"{r.Time.ToLocalTime():T}  {r.Network.ToUpperInvariant()}")));

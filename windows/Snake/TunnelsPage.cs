@@ -38,7 +38,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             };
             var used = Model.Config.PoliciesUsing(t.Id);
             page.Children.Add(Ui.Card(Ui.Row(
-                Ui.Across(12, Ui.Icon(ok ? Ui.Glyph.Completed : t.Enabled ? Ui.Glyph.Warning : Ui.Glyph.Vpn, 20),
+                Ui.Lead(Ui.Icon(ok ? Ui.Glyph.Completed : t.Enabled ? Ui.Glyph.Warning : Ui.Glyph.Vpn, 20),
                     Ui.Label(t.Name, $"{kind}. {state}. " + (used.Count == 0 ? "No policy uses it." : "Used by " + string.Join(", ", used) + "."))),
                 Ui.Across(8, on, Ui.Button("Edit", Ui.Glyph.Edit, () => _ = Edit(id)), Ui.Button("Remove", Ui.Glyph.Delete, () => _ = Remove(id))))));
         }

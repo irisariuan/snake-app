@@ -19,16 +19,18 @@ public sealed class MainWindow : Window
     {
         this.model = model;
         Title = "Snake";
-        var plain = Environment.GetEnvironmentVariable("SNAKE_TEST") == "plain";
-        if (!plain) SystemBackdrop = new MicaBackdrop();
-        ExtendsContentIntoTitleBar = !plain;
+        SystemBackdrop = new MicaBackdrop();
+        ExtendsContentIntoTitleBar = true;
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "Snake.ico");
         if (File.Exists(icon)) AppWindow.SetIcon(icon);
         AppWindow.Resize(new SizeInt32(1120, 760));
+        // SNAKE_WINDOW=x,y,width,height places the window (used for screenshots).
+        if (Environment.GetEnvironmentVariable("SNAKE_WINDOW")?.Split(',') is { Length: 4 } at && at.All(v => int.TryParse(v, out _)))
+            AppWindow.MoveAndResize(new RectInt32(int.Parse(at[0]), int.Parse(at[1]), int.Parse(at[2]), int.Parse(at[3])));
 
         var titleBar = new TitleBar { Title = "Snake", Subtitle = model.Demo ? "Sample data" : "" };
         if (File.Exists(icon)) titleBar.IconSource = new ImageIconSource { ImageSource = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(icon)) };
-        if (!plain) SetTitleBar(titleBar);
+        SetTitleBar(titleBar);
 
         pages = new()
         {
@@ -62,7 +64,7 @@ public sealed class MainWindow : Window
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        if (!plain) root.Children.Add(titleBar);
+        root.Children.Add(titleBar);
         Grid.SetRow(nav, 1);
         root.Children.Add(nav);
         Content = root;
@@ -77,9 +79,7 @@ public sealed class MainWindow : Window
         model.Start();
         // SNAKE_PAGE opens a page directly (used for screenshots).
         // The navigation view refuses a selection before it is loaded.
-        var test = Environment.GetEnvironmentVariable("SNAKE_TEST");
-        if (test == "text") pages["overview"] = () => new TextBlock { Text = "test" };
-        if (test != "empty") nav.Loaded += (_, _) => Show(Environment.GetEnvironmentVariable("SNAKE_PAGE") ?? "overview");
+        nav.Loaded += (_, _) => Show(Environment.GetEnvironmentVariable("SNAKE_PAGE") ?? "overview");
     }
 
     private static NavigationViewItem Item(string text, string tag, string glyph) =>

@@ -111,6 +111,78 @@ jobs:
           foreach ($f in 'Snake.exe', 'Snake.pri', 'SnakeKit.dll', 'Assets/Snake.ico') {
             if (-not (Test-Path "build/Snake/$f")) { throw "missing $f" }
           }
+      - name: start the app with sample data and take pictures
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          for page in overview policies tunnels router activity helper; do
+            SNAKE_DEMO=1 SNAKE_PAGE=$page build/Snake.app/Contents/MacOS/Snake &
+            pid=$!
+            sleep 6
+            if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself on page $page"; exit 1; fi
+            osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+            sleep 1
+            screencapture -x shots/$page.png || true
+            kill $pid
+            wait $pid 2>/dev/null || true
+          done
+          ls -l shots
+      - name: the app stays in the menu bar when its window is closed
+        run: |
+          SNAKE_DEMO=1 SNAKE_TEST_CLOSE_WINDOW=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 9
+          if ! kill -0 $pid 2>/dev/null; then echo "the app quit when its window closed"; exit 1; fi
+          echo "still running after its window closed"
+          screencapture -x shots/menubar.png || true
+          kill $pid
+          wait $pid 2>/dev/null || true
+          # Without the menu bar item it quits with its window.
+          defaults write com.ariuan.snake showMenuBarExtra -bool false
+          SNAKE_DEMO=1 SNAKE_TEST_CLOSE_WINDOW=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 9
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "the app kept running without a menu bar item"; exit 1; fi
+          echo "quit with its window when the menu bar item is off"
+          defaults delete com.ariuan.snake showMenuBarExtra
+      - name: pictures as text (small copies, readable from the job log)
+        continue-on-error: true
+        run: |
+          for f in shots/*.png; do
+            sips -s format jpeg -s formatOptions 55 -Z 1500 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "BEGIN-PICTURE $(basename "${f%.png}")"
+            base64 -i "${f%.png}.jpg" | fold -w 4000
+            echo "END-PICTURE"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: mac/shots
+          if-no-files-found: ignore
+      - run: ditto -c -k --keepParent build/Snake.app Snake.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Snake-app
+          path: mac/Snake.zip
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: windows
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet --version; (Get-CimInstance Win32_OperatingSystem).Caption; [Environment]::OSVersion.Version
+      - run: dotnet test SnakeKit.Tests
+      - run: ./scripts/build.ps1
+      - name: check the folder
+        run: |
+          Get-ChildItem build/Snake | Measure-Object -Property Length -Sum | ForEach-Object { "{0} files, {1:N0} MB" -f $_.Count, ($_.Sum / 1MB) }
+          foreach ($f in 'Snake.exe', 'Snake.pri', 'SnakeKit.dll', 'Assets/Snake.ico') {
+            if (-not (Test-Path "build/Snake/$f")) { throw "missing $f" }
+          }
       - name: diagnosis (which part stops the app)
         continue-on-error: true
         run: |
@@ -133,6 +205,8 @@ jobs:
           New-Item -ItemType Directory -Force shots | Out-Null
           $env:SNAKE_DEMO = '1'
           $env:SNAKE_TRACE = '1'
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          $env:SNAKE_WINDOW = "0,0,$($screen.Width),$($screen.Height)"
           $crash = Join-Path $env:TEMP 'snake-crash.txt'
           $trace = Join-Path $env:TEMP 'snake-trace.txt'
           foreach ($page in 'overview', 'policies', 'tunnels', 'router', 'activity', 'helper') {

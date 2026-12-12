@@ -24,7 +24,7 @@ public sealed class HelperPage(AppModel model) : LivePage(model)
         }
         var running = Model.Status is not null;
         var state = running ? $"Running, version {Model.Status!.Version}" : Model.HelperMissing ? "Not running" : "Not reachable";
-        var card = Ui.Card(Ui.Across(12, Ui.Icon(running ? Ui.Glyph.Completed : Ui.Glyph.Warning, 28), Ui.Stack(2, Ui.Big(state),
+        var card = Ui.Card(Ui.Lead(Ui.Icon(running ? Ui.Glyph.Completed : Ui.Glyph.Warning, 28), Ui.Stack(2, Ui.Big(state),
             Ui.Note(running ? $"Service \"Snake Helper\", network adapter {Model.Status!.Interface}" : Model.Problem ?? ""))));
         page.Children.Add(card);
 

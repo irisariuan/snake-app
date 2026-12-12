@@ -85,6 +85,20 @@ public static class Ui
         return s;
     }
 
+    /// An icon with text beside it; the text wraps in the room that is left.
+    public static Grid Lead(FontIcon icon, FrameworkElement text)
+    {
+        var g = new Grid { ColumnSpacing = 12 };
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        text.VerticalAlignment = VerticalAlignment.Center;
+        g.Children.Add(icon);
+        Grid.SetColumn(text, 1);
+        g.Children.Add(text);
+        return g;
+    }
+
     /// A label with one or two lines.
     public static StackPanel Label(string title, string? detail = null)
     {

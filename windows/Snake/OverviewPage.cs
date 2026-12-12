@@ -24,7 +24,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
 
         var state = s.Trouble ? "A tunnel is not working" : s.Home?.State == HomeStatus.Home ? "Your router is routing" : "Routing";
         page.Children.Add(Ui.Card(
-            Ui.Across(12, Ui.Icon(s.Trouble ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(state), Ui.Note(s.ModeText))),
+            Ui.Lead(Ui.Icon(s.Trouble ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(state), Ui.Note(s.ModeText))),
             Ui.Note($"{Model.Config.Policies.Count(p => p.Enabled)} policies on. Network adapter: {s.Interface}. Helper {s.Version}.")));
 
         var totals = new Grid { ColumnSpacing = 12 };
@@ -48,7 +48,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
             var ok = t.Running && string.IsNullOrEmpty(t.Error);
             var detail = t.LastHandshake is { } seen ? $"{t.ShortState}, heard from the server {Format.Ago(seen, DateTimeOffset.Now)}" : t.ShortState;
             page.Children.Add(Ui.Card(Ui.Row(
-                Ui.Across(12, Ui.Icon(ok ? Ui.Glyph.Completed : t.Running ? Ui.Glyph.Warning : Ui.Glyph.Blocked, 20), Ui.Label(t.Name, detail)),
+                Ui.Lead(Ui.Icon(ok ? Ui.Glyph.Completed : t.Running ? Ui.Glyph.Warning : Ui.Glyph.Blocked, 20), Ui.Label(t.Name, detail)),
                 Ui.Note($"{Format.Bytes(t.Rx)} in, {Format.Bytes(t.Tx)} out"))));
         }
         if (s.Unsupported.Count > 0)
