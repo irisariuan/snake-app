@@ -28,6 +28,7 @@ jobs:
           ls -la build/Snake.app/Contents/Resources
           test -f build/Snake.app/Contents/Resources/Assets.car
           test "$(defaults read "$PWD/build/Snake.app/Contents/Info" CFBundleIconName)" = Snake
+          plutil -p build/Snake.app/Contents/Info.plist | grep -i icon
           # The icon as the system draws it for this app (Finder, Dock).
           mkdir -p shots
           cat > /tmp/icon.swift <<'EOT'

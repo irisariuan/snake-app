@@ -30,19 +30,38 @@ fi
 # name given to --app-icon must be the file's name (Apple: "Creating
 # your app icon using Icon Composer"). It also writes the Info.plist
 # keys that point at the icon, which are merged in here.
-if xcrun --find actool >/dev/null 2>&1; then
-	work=$(mktemp -d)
-	mkdir "$work/out"
-	if xcrun actool Support/Snake.icon --compile "$work/out" \
+#
+# A file saved by a newer Icon Composer than the Xcode that builds may
+# list features that Xcode does not know ("features": ["refractivity"]
+# from Xcode 27's Icon Composer makes Xcode 26.4 to 26.6 refuse the
+# whole file; seen on GitHub's macos-26 runner). Then the build tries
+# again without that list: the icon is the same, drawn without the
+# effects only the newer system has.
+icon() {
+	rm -rf "$work/out" && mkdir "$work/out"
+	xcrun actool "$1" --compile "$work/out" \
 		--output-format human-readable-text --notices --warnings \
 		--output-partial-info-plist "$work/icon.plist" \
 		--app-icon Snake --include-all-app-icons \
 		--enable-on-demand-resources NO --development-region en \
-		--target-device mac --minimum-deployment-target 26.0 --platform macosx; then
+		--target-device mac --minimum-deployment-target 26.0 --platform macosx \
+		> "$work/log" 2>&1 && [ -f "$work/out/Assets.car" ]
+}
+if xcrun --find actool >/dev/null 2>&1; then
+	work=$(mktemp -d)
+	how="as made"
+	if ! icon Support/Snake.icon; then
+		how="without the features this Xcode does not know"
+		cp -R Support/Snake.icon "$work/Snake.icon"
+		plutil -remove features "$work/Snake.icon/icon.json" >/dev/null 2>&1 || true
+		icon "$work/Snake.icon" || how=""
+	fi
+	if [ -n "$how" ]; then
 		cp "$work"/out/* "$app/Contents/Resources/"
 		/usr/libexec/PlistBuddy -c "Merge $work/icon.plist" "$app/Contents/Info.plist"
-		echo "icon: $(ls "$work/out" | tr '\n' ' ')"
+		echo "icon ($how): $(ls "$work/out" | tr '\n' ' ')"
 	else
+		cat "$work/log" >&2
 		echo "warning: the app icon could not be compiled; the app gets the default icon" >&2
 	fi
 	rm -rf "$work"
