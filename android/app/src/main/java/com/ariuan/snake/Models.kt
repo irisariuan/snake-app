@@ -311,6 +311,11 @@ data class Record(
     val policyName: String,
     val via: String,
     val error: String,
+    /** What matched: "app", "domain", "cidr", "leak:quic", ... ("" when nothing did). */
+    val rule: String = "",
+    /** The policy's tunnels, in order (ids). */
+    val tunnels: List<String> = emptyList(),
+    val killSwitch: Boolean = false,
 ) {
     companion object {
         /** The newest first. The body is `null` when there are none. */
@@ -333,6 +338,9 @@ data class Record(
                     policyName = v.optString("policy_name"),
                     via = o.optString("via"),
                     error = o.optString("error"),
+                    rule = v.optString("rule"),
+                    tunnels = v.strings("tunnels"),
+                    killSwitch = v.optBoolean("kill_switch"),
                 )
             }
             return out

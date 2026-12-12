@@ -22,6 +22,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -81,7 +83,25 @@ fun PoliciesScreen(config: Config, model: AppModel, onEdit: (Int) -> Unit) {
             Note("A policy says which apps, names or addresses go through which tunnel, go out directly, or are blocked. The first policy that matches a connection decides.")
             return@Column
         }
-        Note("The first policy that matches a connection decides. Everything else goes out directly.")
+        var ordering by remember { mutableStateOf(false) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Note(
+                "Policies are tried from the top: the first one that matches a connection decides. Everything else goes out directly.",
+                modifier = Modifier.weight(1f),
+            )
+            if (config.policies.size > 1) {
+                TextButton(onClick = { ordering = !ordering }) { Text(if (ordering) "Done" else "Reorder") }
+            }
+        }
+        // Moves the policy at index i by one place and saves the order.
+        fun move(i: Int, by: Int) {
+            val j = i + by
+            if (j < 0 || j >= config.policies.size) return
+            val list = config.policies.toMutableList()
+            val moved = list.removeAt(i)
+            list.add(j, moved)
+            model.save(config.copy(policies = list))
+        }
         Group {
             config.policies.forEachIndexed { i, p ->
                 GroupItem(
@@ -89,13 +109,31 @@ fun PoliciesScreen(config: Config, model: AppModel, onEdit: (Int) -> Unit) {
                     count = config.policies.size,
                     title = p.name.ifEmpty { "Policy ${p.id}" },
                     supporting = summary(p, config),
-                    trailing = {
-                        Switch(
-                            checked = p.enabled,
-                            onCheckedChange = { on ->
-                                model.save(config.copy(policies = config.policies.map { if (it.id == p.id) it.copy(enabled = on) else it }))
-                            },
+                    leading = {
+                        Text(
+                            "${i + 1}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    },
+                    trailing = {
+                        if (ordering) {
+                            Row {
+                                IconButton(onClick = { move(i, -1) }, enabled = i > 0) {
+                                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move up")
+                                }
+                                IconButton(onClick = { move(i, 1) }, enabled = i < config.policies.size - 1) {
+                                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move down")
+                                }
+                            }
+                        } else {
+                            Switch(
+                                checked = p.enabled,
+                                onCheckedChange = { on ->
+                                    model.save(config.copy(policies = config.policies.map { if (it.id == p.id) it.copy(enabled = on) else it }))
+                                },
+                            )
+                        }
                     },
                     onClick = { onEdit(p.id) },
                 )

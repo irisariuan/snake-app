@@ -2,19 +2,28 @@
 
 package com.ariuan.snake.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,6 +42,8 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
         }
         return
     }
+    var shown by remember { mutableStateOf<Record?>(null) }
+    shown?.let { r -> RecordDetails(r, model) { shown = null } }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 24.dp),
@@ -64,9 +75,45 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
                 },
                 trailingContent = { Text(viaText, color = viaColor, style = MaterialTheme.typography.labelLarge) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.clickable { shown = r },
             )
         }
     }
+}
+
+/** Everything the core recorded about one connection. */
+@Composable
+private fun RecordDetails(r: Record, model: AppModel, onClose: () -> Unit) {
+    val rows = buildList {
+        add("App" to if (r.app.isEmpty()) "Unknown (Android could not name it)" else "${model.label(r.app)}\n${r.app}")
+        if (r.name.isNotEmpty()) add("Name" to r.name)
+        add("Address" to "${r.dst} · ${r.network.uppercase()}")
+        add("Time" to (clock(r.time) ?: r.time))
+        add(
+            "Decision" to when (r.action) {
+                "block" -> "Block"
+                "direct" -> "Direct"
+                else -> "Tunnel" + if (r.tunnels.isNotEmpty()) " (${r.tunnels.joinToString(", then ")})" else ""
+            } + if (r.killSwitch) " · kill switch on" else "",
+        )
+        add("Policy" to r.policyName.ifEmpty { "None matched" })
+        if (r.rule.isNotEmpty()) add("Matched by" to r.rule)
+        add("Went" to r.via.ifEmpty { "nowhere" })
+        if (r.error.isNotEmpty()) add("Problem" to r.error.replaceFirstChar { it.uppercase() })
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+        title = { Text(r.name.ifEmpty { r.dst }, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                rows.forEach { (title, value) ->
+                    Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 10.dp))
+                }
+            }
+        },
+    )
 }
 
 @Composable
