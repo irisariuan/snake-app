@@ -9,7 +9,8 @@ public actor DemoHelper: HelperAPI {
     public init() {
         var c = ClientConfig()
         c.tunnels = [
-            Tunnel(id: "home", name: "Home", type: TunnelType.wireGuard, conf: "[Interface]\n"),
+            Tunnel(id: "home", name: "Home", type: TunnelType.wireGuard,
+                   conf: "[Interface]\nPrivateKey = (sample)\nAddress = 10.8.0.2/32\nDNS = 10.8.0.1\n\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 0.0.0.0/0\nEndpoint = home.example.org:51820\n"),
             Tunnel(id: "tokyo", name: "Tokyo", type: TunnelType.wireGuard, conf: "[Interface]\n"),
             Tunnel(id: "office", name: "Office", type: TunnelType.openVPN, conf: "client\nauth-user-pass\n",
                    username: "alice", password: "secret"),

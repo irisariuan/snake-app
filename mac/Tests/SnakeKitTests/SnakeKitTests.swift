@@ -401,3 +401,13 @@ final class OneShotServer: @unchecked Sendable {
         #expect(try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-empty")).snakey == nil)
     }
 }
+
+@Test func editedProfileIsTidied() {
+    #expect(TunnelProfile.tidied("[Interface]\r\nPrivateKey = x\r\n\r\n\n") == "[Interface]\nPrivateKey = x\n")
+    #expect(TunnelProfile.tidied("remote \u{201C}vpn.example\u{201D} 1194") == "remote \"vpn.example\" 1194\n")
+    #expect(TunnelProfile.tidied("auth\u{2014}user\u{2014}pass") == "auth--user--pass\n")
+    #expect(TunnelProfile.tidied("") == "")
+    // Nothing else changes: keys and blank lines inside stay as typed.
+    let conf = "[Interface]\nPrivateKey = aGVsbG8=\n\n[Peer]\nAllowedIPs = 0.0.0.0/0\n"
+    #expect(TunnelProfile.tidied(conf) == conf)
+}

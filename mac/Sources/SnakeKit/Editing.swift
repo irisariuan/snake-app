@@ -209,3 +209,19 @@ public enum AppRules {
         }
     }
 }
+
+/// A tunnel profile edited by hand.
+public enum TunnelProfile {
+    /// The text as it is saved: typographic quotes and dashes a text
+    /// box may have put in are turned back, line ends are plain, and
+    /// the text ends with one line break.
+    public static func tidied(_ text: String) -> String {
+        var out = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        for (smart, plain) in [("\u{201C}", "\""), ("\u{201D}", "\""), ("\u{2018}", "'"), ("\u{2019}", "'"), ("\u{2014}", "--")] {
+            out = out.replacingOccurrences(of: smart, with: plain)
+        }
+        while out.hasSuffix("\n\n") { out.removeLast() }
+        if !out.isEmpty && !out.hasSuffix("\n") { out += "\n" }
+        return out
+    }
+}

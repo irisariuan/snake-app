@@ -39,7 +39,7 @@ struct TunnelsPage: View {
                                 }
                         }
                     } footer: {
-                        Text("A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to set its user name and password, or to see the pin of a snakey device.")
+                        Text("A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device.")
                     }
                 }
             }
@@ -176,8 +176,11 @@ struct TunnelEditor: View {
     @State private var password: String
     @State private var saving = false
     @State private var complaint: String?
+    @State private var showsProfile: Bool
 
     init(tunnel: Tunnel) {
+        // SNAKE_TEST_PROFILE=1 starts with the profile open (for pictures).
+        _showsProfile = State(initialValue: ProcessInfo.processInfo.environment["SNAKE_TEST_PROFILE"] == "1")
         _tunnel = State(initialValue: tunnel)
         _username = State(initialValue: tunnel.username ?? "")
         _password = State(initialValue: tunnel.password ?? "")
@@ -224,6 +227,17 @@ struct TunnelEditor: View {
                         Text(signInNote)
                     }
                 }
+                Section {
+                    DisclosureGroup("Edit Profile", isExpanded: $showsProfile) {
+                        TextEditor(text: $tunnel.conf)
+                            .font(.callout.monospaced())
+                            .autocorrectionDisabled()
+                            .frame(minHeight: 220)
+                            .accessibilityLabel("Profile")
+                    }
+                } footer: {
+                    Text(profileNote)
+                }
                 if let complaint {
                     Section {
                         Label(complaint, systemImage: "exclamationmark.triangle")
@@ -243,7 +257,17 @@ struct TunnelEditor: View {
                 }
             }
         }
-        .frame(minWidth: 460, minHeight: tunnel.isOpenVPN ? 360 : (tunnel.isSnakey ? 420 : 220))
+        .frame(minWidth: 460, minHeight: showsProfile ? 560 : (tunnel.isOpenVPN ? 420 : (tunnel.isSnakey ? 480 : 280)))
+    }
+
+    private var profileNote: String {
+        let what: String
+        switch tunnel.type {
+        case TunnelType.openVPN: what = "the text of the .ovpn file"
+        case TunnelType.snakey: what = "what the helper made from the invite, with this device’s key"
+        default: what = "the text of the WireGuard .conf file"
+        }
+        return "The profile is \(what). It holds this tunnel’s keys, so open it only where nobody else can see the screen. A change takes effect when you save: the tunnel then connects again with the new text, and its line in the list says what is wrong if the text cannot be used."
     }
 
     private var signInNote: String {
@@ -257,6 +281,9 @@ struct TunnelEditor: View {
     private func save() {
         var t = tunnel
         t.name = t.name.trimmingCharacters(in: .whitespaces)
+        // Text boxes turn straight quotes into curly ones on some
+        // settings; a profile has none of its own.
+        t.conf = TunnelProfile.tidied(t.conf)
         if t.isOpenVPN {
             t.username = username.isEmpty ? nil : username
             t.password = password.isEmpty ? nil : password
