@@ -16,8 +16,15 @@ $out = Join-Path $root 'build\Snake'
 $platform = if ($Arch -eq 'arm64') { 'ARM64' } else { 'x64' }
 
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
-dotnet publish (Join-Path $root 'Snake\Snake.csproj') -c Release -r "win-$Arch" "-p:Platform=$platform" -o $out
+# A build, not a publish: the build's folder is complete (it is a
+# self-contained app) and holds Snake.pri, the app's compiled resources,
+# which a publish to another folder left out.
+dotnet build (Join-Path $root 'Snake\Snake.csproj') -c Release -r "win-$Arch" "-p:Platform=$platform"
 if ($LASTEXITCODE -ne 0) { throw 'the build failed' }
+$built = Join-Path $root "Snake\bin\$platform\Release\net10.0-windows10.0.19041.0\win-$Arch"
+New-Item -ItemType Directory -Force $out | Out-Null
+Copy-Item (Join-Path $built '*') $out -Recurse -Exclude 'publish'
+if (-not (Test-Path (Join-Path $out 'Snake.pri'))) { throw 'the build has no Snake.pri' }
 
 if ($Helper) {
     $dir = Join-Path $out 'helper'

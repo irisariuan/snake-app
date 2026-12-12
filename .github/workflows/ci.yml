@@ -108,7 +108,7 @@ jobs:
       - name: check the folder
         run: |
           Get-ChildItem build/Snake | Measure-Object -Property Length -Sum | ForEach-Object { "{0} files, {1:N0} MB" -f $_.Count, ($_.Sum / 1MB) }
-          foreach ($f in 'Snake.exe', 'SnakeKit.dll', 'Assets/Snake.ico') {
+          foreach ($f in 'Snake.exe', 'Snake.pri', 'SnakeKit.dll', 'Assets/Snake.ico') {
             if (-not (Test-Path "build/Snake/$f")) { throw "missing $f" }
           }
       - name: diagnosis (which part stops the app)
