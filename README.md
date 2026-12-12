@@ -10,7 +10,8 @@ per-platform apps.
 | Mac (macOS 26 or later) | `mac/` | first version: policies, tunnels, router (connected mode), activity, helper install |
 | iPhone | | waits for a paid Apple developer account (Network Extension) |
 | Android (12 or later) | `android/` | first version: policies with per-app routing, WireGuard tunnels, router (connected mode), activity |
-| Windows, Linux | | not started |
+| Windows (10 version 2004 or later, 11) | `windows/` | first version: the same pages as the Mac app, helper service install |
+| Linux | | not started |
 
 ## Mac
 
@@ -41,6 +42,32 @@ a connection follows; away from home the Mac uses its own tunnels. The
 router never gives its tunnel keys to the Mac. Pairing is one click: the
 page shows the key fingerprint of the snake router it found, and
 "Use This Router as Home" saves that key.
+
+## Windows
+
+A WinUI 3 app (Windows App SDK, C#, .NET 10). It is not packaged: the
+build is a folder that carries .NET and the Windows App SDK, so it runs
+on a Windows that has neither.
+
+    cd windows
+    dotnet test SnakeKit.Tests                  # the data layer (runs on any system)
+    .\scripts\build.ps1                         # builds build\Snake\Snake.exe
+    $env:SNAKE_DEMO = 1; build\Snake\Snake.exe   # sample data, no helper
+
+- `SnakeKit`: data types and the client for the helper's local API
+  (HTTP on the named pipe `\\.\pipe\snake`). No UI.
+- `Snake`: the app. Its pages are written in C#, with the standard
+  WinUI controls (NavigationView, TitleBar, Mica, InfoBar, ContentDialog)
+  and the system's theme colors, so it follows light and dark mode.
+
+`.\scripts\build.ps1 -Helper C:\path\snaked.exe` puts the helper and
+`wintun.dll` (downloaded from wintun.net, signature checked) in
+`build\Snake\helper`; the Helper page then installs it as a Windows
+service after one administrator prompt. `-Arch arm64` builds for Arm.
+
+`dotnet build Snake -r win-x64 -p:Platform=x64 -p:CheckOnly=true` type
+checks the app's C# on Linux or a Mac (the XAML compiler only runs on
+Windows; the error from `MakePri.exe` at the end is expected there).
 
 ## Android
 

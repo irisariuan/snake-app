@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Snake app for Windows: WinUI 3 (Windows App SDK), not packaged,
+       carrying the Windows App SDK and .NET with it, so the folder runs
+       on a Windows that has neither installed. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RootNamespace>Snake</RootNamespace>
+    <AssemblyName>Snake</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Snake.ico</ApplicationIcon>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <Version>0.1.0</Version>
+    <Product>Snake</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <ProjectReference Include="..\SnakeKit\SnakeKit.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\Snake.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- A type check without Windows: `dotnet build -p:CheckOnly=true` on
+       any system compiles every C# file except the XAML application
+       class (the XAML compiler only runs on Windows). -->
+  <PropertyGroup Condition="'$(CheckOnly)' == 'true'">
+    <OutputType>Library</OutputType>
+    <ApplicationManifest></ApplicationManifest>
+    <ApplicationIcon></ApplicationIcon>
+    <WindowsPackageType></WindowsPackageType>
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <SelfContained>false</SelfContained>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <EnableDefaultPageItems>false</EnableDefaultPageItems>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(CheckOnly)' == 'true'">
+    <Compile Remove="App.xaml.cs" />
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Remove="**\*.xaml" />
+  </ItemGroup>
+</Project>
