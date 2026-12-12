@@ -55,6 +55,11 @@ public final class VPNController {
         return manager?.connection as? NETunnelProviderSession
     }
 
+    /// The way to the core in the extension, nil while it does not run.
+    public func liveTransport() -> ProviderTransport? {
+        liveSession.map(ProviderTransport.init(session:))
+    }
+
     public var statusText: String {
         switch status {
         case .connected: return "On"
@@ -234,7 +239,8 @@ public struct PhoneCore: CoreTransport {
     public init(vpn: VPNController, local: any CoreTransport) {
         self.local = local
         live = { [weak vpn] in
-            await MainActor.run { vpn?.liveSession.map(ProviderTransport.init(session:)) }
+            guard let vpn else { return nil }
+            return await vpn.liveTransport()
         }
     }
 

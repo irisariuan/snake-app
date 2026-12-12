@@ -45,7 +45,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     }
 
     /// Runs on `queue` at every change of the network.
-    private func pathChanged(_ path: NWPath) {
+    private func pathChanged(_ path: Network.NWPath) {
         // The tunnel's own interface is of type "other".
         let physical = path.availableInterfaces.first {
             $0.type == .wifi || $0.type == .cellular || $0.type == .wiredEthernet
