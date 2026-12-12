@@ -123,7 +123,11 @@ public actor DemoHelper: HelperAPI {
             "policy_name":"Work Sites","tunnels":["home"],"rule":"example.org","matched":true},"via":"home"},
             {"time":"\(now)","network":"tcp","app":{"pid":88,"path":"/usr/libexec/softwareupdated"},\
             "dst":"17.253.144.10:443","name":"swscan.apple.com","verdict":{"action":"block","policy":3,\
-            "policy_name":"No Updates on Hotspot","rule":"app","matched":true},"via":"block"}]
+            "policy_name":"No Updates on Hotspot","rule":"app","matched":true},"via":"block"},
+            {"time":"\(now)","network":"tcp","app":{"pid":1203,"path":"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"},\
+            "dst":"[2606:4700::6810:84e5]:443","name":"a-very-long-host-name-for-the-activity-page.example.net","verdict":{"action":"tunnel","policy":1,\
+            "policy_name":"Browsers","tunnels":["tokyo","home"],"kill_switch":true,"rule":"app","matched":true},"via":"tokyo",\
+            "error":"no tunnel is usable and the kill switch is on: tokyo has no IPv6 address, home is not connected"}]
             """
         return try GoTime.decoder().decode([FlowRecord].self, from: Data(json.utf8))
     }

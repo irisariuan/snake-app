@@ -28,36 +28,25 @@ struct ActivityPage: View {
             if model.status == nil {
                 HelperMissing()
             } else {
-                Table(rows) {
-                    TableColumn("Time") { row in
-                        Text(row.record.time, format: .dateTime.hour().minute().second())
-                            .monospacedDigit()
-                    }
-                    .width(min: 70, ideal: 80, max: 100)
-                    TableColumn("App") { row in
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(row.record.app.shownName.isEmpty ? "Unknown" : row.record.app.shownName)
-                            if let detail = row.record.app.shownDetail {
-                                Text(detail)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
+                // A list, not a Table: a Table row keeps one height and
+                // clips taller content (a long failure, an app with its
+                // detail line), while a list row grows to fit.
+                List {
+                    Section {
+                        ForEach(rows) { row in
+                            ActivityRow(record: row.record, went: went(row.record), symbol: symbol(row.record))
                         }
-                        .help((([row.record.app.path ?? ""] + row.record.app.parents).joined(separator: "\nstarted by ")
-                            + row.record.app.owners.map { "\nworking for \($0)" }.joined()))
-                    }
-                    TableColumn("Destination") { row in
-                        Text(row.record.name ?? row.record.dst)
-                            .help("\(row.record.network) \(row.record.dst)")
-                    }
-                    TableColumn("Went") { row in
-                        Label(went(row.record), systemImage: symbol(row.record))
-                    }
-                    TableColumn("Policy") { row in
-                        Text(row.record.verdict.policyName ?? "None")
-                            .foregroundStyle(row.record.verdict.matched ? .primary : .secondary)
+                    } header: {
+                        ActivityColumns {
+                            Text("Time").frame(width: 70, alignment: .leading)
+                            Text("App").cell()
+                            Text("Destination").cell()
+                            Text("Went").cell()
+                            Text("Policy").cell()
+                        }
                     }
                 }
+                .listStyle(.inset(alternatesRowBackgrounds: true))
                 .overlay {
                     if rows.isEmpty {
                         ContentUnavailableView(
@@ -90,5 +79,60 @@ struct ActivityPage: View {
         case "block": return "nosign"
         default: return "lock.shield"
         }
+    }
+}
+
+/// The columns of the Activity list: fixed widths for the time, shares of
+/// the rest for the others. Each cell wraps, so the row is as tall as its
+/// tallest cell.
+private struct ActivityColumns<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        Grid(alignment: .topLeading, horizontalSpacing: 12) {
+            GridRow { content }
+        }
+    }
+}
+
+private struct ActivityRow: View {
+    let record: FlowRecord
+    let went: String
+    let symbol: String
+
+    var body: some View {
+        ActivityColumns {
+            Text(record.time, format: .dateTime.hour().minute().second())
+                .monospacedDigit()
+                .frame(width: 70, alignment: .leading)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(record.app.shownName.isEmpty ? "Unknown" : record.app.shownName)
+                if let detail = record.app.shownDetail {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .cell()
+            .help((([record.app.path ?? ""] + record.app.parents).joined(separator: "\nstarted by ")
+                + record.app.owners.map { "\nworking for \($0)" }.joined()))
+            Text(record.name ?? record.dst)
+                .cell()
+                .help("\(record.network) \(record.dst)")
+            Label(went, systemImage: symbol)
+                .cell()
+            Text(record.verdict.policyName ?? "None")
+                .foregroundStyle(record.verdict.matched ? .primary : .secondary)
+                .cell()
+        }
+        .textSelection(.enabled)
+    }
+}
+
+extension View {
+    /// A column that shares the width and wraps its text instead of cutting it.
+    fileprivate func cell() -> some View {
+        fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
