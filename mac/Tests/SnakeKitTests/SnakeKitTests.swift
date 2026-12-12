@@ -139,8 +139,13 @@ func fixture(_ name: String) throws -> Data {
         let records = try await DemoHelper().records()
         let curl = try #require(records.first { $0.app.path == "/usr/bin/curl" })
         #expect(curl.app.parents.count == 2 && curl.app.startedBy == "iTerm")
-        let safari = try #require(records.first { $0.app.displayName == "Safari" })
+        // Safari's connections come from a service macOS runs for it.
+        let safari = try #require(records.first { $0.app.shownName == "Safari" })
         #expect(safari.app.parents.isEmpty && safari.app.startedBy == nil)
+        #expect(safari.app.displayName == "com.apple.WebKit.Networking" && safari.app.worksFor == "Safari")
+        #expect(safari.app.shownDetail == "by its helper com.apple.WebKit.Networking")
+        #expect(curl.app.shownName == "curl" && curl.app.shownDetail == "started by iTerm")
+        #expect(curl.app.owners.isEmpty && curl.app.worksFor == nil)
         // A helper inside the app's own bundle is not "started by" the app.
         let helper = try JSONDecoder().decode(AppInfo.self, from: Data(#"{"path":"/Applications/A.app/Contents/Frameworks/H.app/Contents/MacOS/H","parents":["/Applications/A.app/Contents/MacOS/A"]}"#.utf8))
         #expect(helper.startedBy == nil)
