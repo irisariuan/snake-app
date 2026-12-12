@@ -21,8 +21,26 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin/Snake" "$app/Contents/MacOS/Snake"
 cp Support/Info.plist "$app/Contents/Info.plist"
 if [ -n "${SNAKED:-}" ]; then
+	# A helper built with plain "go build" has no OpenVPN. Build it with
+	# snake-core's scripts/build-mac-helper.sh, or set ALLOW_NO_OPENVPN=1.
+	if command -v go >/dev/null 2>&1 && [ -z "${ALLOW_NO_OPENVPN:-}" ] \
+		&& ! go version -m "$SNAKED" | grep -q 'tags=.*openvpn3'; then
+		echo "$SNAKED was built without OpenVPN." >&2
+		echo "Build it in snake-core with:  sh scripts/build-mac-helper.sh" >&2
+		echo "(or set ALLOW_NO_OPENVPN=1 to bundle it anyway)" >&2
+		exit 1
+	fi
 	cp "$SNAKED" "$app/Contents/Resources/snaked"
 	chmod 755 "$app/Contents/Resources/snaked"
+	# The command line tool, built next to the helper by snake-core's
+	# scripts/build-mac-helper.sh (or named with SNAKE_CLI=...).
+	SNAKE_CLI=${SNAKE_CLI:-$(dirname "$SNAKED")/snake}
+fi
+if [ -n "${SNAKE_CLI:-}" ] && [ -f "$SNAKE_CLI" ]; then
+	cp "$SNAKE_CLI" "$app/Contents/Resources/snake"
+	chmod 755 "$app/Contents/Resources/snake"
+elif [ -n "${SNAKED:-}" ]; then
+	echo "note: no command line tool at $SNAKE_CLI; the app is built without it" >&2
 fi
 # The app icon is an Icon Composer file (Support/Snake.icon, made by the
 # project's owner; the original is in the snake repository). Xcode's

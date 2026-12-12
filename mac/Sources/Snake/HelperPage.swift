@@ -13,6 +13,7 @@ struct HelperPage: View {
     @Environment(AppModel.self) private var model
     @State private var working = false
     @State private var complaint: String?
+    @State private var toolLinked = false
 
     private var bundled: URL? { model.bundledHelper }
 
@@ -63,6 +64,28 @@ struct HelperPage: View {
             } footer: {
                 Text("macOS asks for an administrator password. The helper starts with the Mac and only your account can control it. While it runs, all traffic of this Mac passes through it; connections that no policy covers go out as before.")
             }
+            Section {
+                LabeledContent("snake Command", value: toolLinked ? "Installed in /usr/local/bin" : "Not Installed")
+                if model.bundledTool == nil {
+                    Text("This copy of the app was built without the command line tool.")
+                        .foregroundStyle(.secondary)
+                }
+                Button(toolLinked ? "Reinstall Command Line Tool…" : "Install Command Line Tool…") {
+                    guard let tool = model.bundledTool else { return }
+                    runScript(AdminCommand.linkTool(tool.path(percentEncoded: false)))
+                }
+                .disabled(model.bundledTool == nil || working)
+                if toolLinked {
+                    Button("Remove Command Line Tool…", role: .destructive) {
+                        runScript(AdminCommand.unlinkTool())
+                    }
+                    .disabled(working)
+                }
+            } header: {
+                Text("Command Line")
+            } footer: {
+                Text("Puts a link to the app's snake command in /usr/local/bin, so Terminal can control the helper: snake status, snake activity -f, snake help for the rest. Move the app first if you keep it somewhere else: the link points inside it.")
+            }
             if let complaint {
                 Section {
                     Label(complaint, systemImage: "exclamationmark.triangle")
@@ -72,6 +95,27 @@ struct HelperPage: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Helper")
+        .onAppear(perform: checkTool)
+    }
+
+    /// The link exists and points at this app's tool.
+    private func checkTool() {
+        guard let tool = model.bundledTool,
+              let target = try? FileManager.default.destinationOfSymbolicLink(atPath: AdminCommand.toolLink) else {
+            toolLinked = false
+            return
+        }
+        toolLinked = URL(fileURLWithPath: target).resolvingSymlinksInPath() == tool.resolvingSymlinksInPath()
+    }
+
+    private func runScript(_ script: String) {
+        working = true
+        complaint = nil
+        Task {
+            complaint = await Self.osascript(script)
+            working = false
+            checkTool()
+        }
     }
 
     private func run(_ arguments: [String]) {

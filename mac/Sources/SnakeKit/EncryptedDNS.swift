@@ -1,0 +1,55 @@
+import Foundation
+
+/// The device-wide switches of encrypted DNS, as on the snake router.
+/// Refused, programs fall back to plain DNS, which the helper answers
+/// itself (over UDP and TCP, to any address).
+public enum EncryptedDNS {
+    public enum Mode: String, CaseIterable, Sendable {
+        /// Each policy's leak protection decides (the default).
+        case policy
+        /// Refused for every app.
+        case always
+        /// Allowed for every app, whatever the policies say.
+        case never
+
+        public init(_ raw: String?) { self = Mode(rawValue: raw ?? "") ?? .policy }
+
+        /// What goes in the config: nil for the default.
+        public var stored: String? { self == .policy ? nil : rawValue }
+    }
+
+    /// The names that make Firefox turn its DNS over HTTPS off and Apple
+    /// devices turn iCloud Private Relay off (helper config.CanaryDomains).
+    public static let canaryNames = ["use-application-dns.net", "mask.icloud.com", "mask-h2.icloud.com", "mask-api.icloud.com"]
+
+    /// One line for the Policies page.
+    public static func summary(_ c: ClientConfig) -> String {
+        func part(_ what: String, _ m: Mode) -> String {
+            switch m {
+            case .policy: return "\(what) blocked by policy"
+            case .always: return "\(what) blocked for all apps"
+            case .never: return "\(what) allowed"
+            }
+        }
+        var parts = [part("DoT", Mode(c.blockDoT)), part("DoH", Mode(c.blockDoH))]
+        parts.append(c.dohCanary ?? true ? "Firefox and Private Relay told to use plain DNS" : "canary names answered")
+        return parts.joined(separator: ", ")
+    }
+}
+
+extension ClientConfig {
+    public var dotMode: EncryptedDNS.Mode {
+        get { EncryptedDNS.Mode(blockDoT) }
+        set { blockDoT = newValue.stored }
+    }
+
+    public var dohMode: EncryptedDNS.Mode {
+        get { EncryptedDNS.Mode(blockDoH) }
+        set { blockDoH = newValue.stored }
+    }
+
+    public var canaryOn: Bool {
+        get { dohCanary ?? true }
+        set { dohCanary = newValue ? nil : false }
+    }
+}

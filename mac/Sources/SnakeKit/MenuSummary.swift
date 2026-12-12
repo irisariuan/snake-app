@@ -3,6 +3,7 @@ import Foundation
 extension HelperStatus {
     /// The mode in words, with where the Mac is in connected mode.
     public var modeText: String {
+        if stopped == true { return "Routing Stopped" }
         guard mode == Mode.connected else { return "Isolated" }
         switch home?.state {
         case HomeStatus.home: return "Connected, at Home"
@@ -39,6 +40,11 @@ public struct MenuSummary: Equatable, Sendable {
             return
         }
         title = status.modeText
+        if status.stopped == true {
+            symbol = "shield.slash"
+            tunnels = []
+            return
+        }
         tunnels = status.tunnels.map { "\($0.name): \($0.shortState)" }
         // At home the router carries the traffic, so a resting tunnel of
         // this Mac is no trouble there.
