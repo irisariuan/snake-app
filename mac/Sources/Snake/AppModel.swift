@@ -47,6 +47,15 @@ final class AppModel {
     let helper: any HelperAPI
     let demo: Bool
 
+    /// The helper inside the app, and its build (read once: the file does not change while the app runs).
+    @ObservationIgnored let bundledHelper = Bundle.main.url(forResource: "snaked", withExtension: nil)
+    @ObservationIgnored private(set) lazy var bundledBuild: String? = bundledHelper.flatMap(HelperUpdate.build(of:))
+
+    /// The helper that runs is not the one inside this app.
+    var helperUpdate: Bool {
+        !demo && HelperUpdate.needed(running: status, bundled: bundledBuild)
+    }
+
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var haveConfig = false
 

@@ -139,8 +139,13 @@ func fixture(_ name: String) throws -> Data {
         let records = try await DemoHelper().records()
         let curl = try #require(records.first { $0.app.path == "/usr/bin/curl" })
         #expect(curl.app.parents.count == 2 && curl.app.startedBy == "iTerm")
-        let safari = try #require(records.first { $0.app.displayName == "Safari" })
+        // Safari's connections come from a service macOS runs for it.
+        let safari = try #require(records.first { $0.app.shownName == "Safari" })
         #expect(safari.app.parents.isEmpty && safari.app.startedBy == nil)
+        #expect(safari.app.displayName == "com.apple.WebKit.Networking" && safari.app.worksFor == "Safari")
+        #expect(safari.app.shownDetail == "by its helper com.apple.WebKit.Networking")
+        #expect(curl.app.shownName == "curl" && curl.app.shownDetail == "started by iTerm")
+        #expect(curl.app.owners.isEmpty && curl.app.worksFor == nil)
         // A helper inside the app's own bundle is not "started by" the app.
         let helper = try JSONDecoder().decode(AppInfo.self, from: Data(#"{"path":"/Applications/A.app/Contents/Frameworks/H.app/Contents/MacOS/H","parents":["/Applications/A.app/Contents/MacOS/A"]}"#.utf8))
         #expect(helper.startedBy == nil)
@@ -327,4 +332,32 @@ final class OneShotServer: @unchecked Sendable {
     // snake-core opens tunnels side by side; an OpenVPN tunnel may take
     // up to 30 s before the helper answers a save.
     #expect(HelperClient.saveTimeout > 30)
+}
+
+@Suite struct HelperUpdates {
+    private func status(build: String?) throws -> HelperStatus {
+        var s = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status"))
+        s.build = build
+        return s
+    }
+
+    @Test func buildOfFile() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("snake-build-\(getpid())")
+        try Data("abc".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        // SHA-256("abc"), FIPS 180-2 appendix B.1: the value snake-core's test checks too.
+        #expect(HelperUpdate.build(of: file) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        #expect(HelperUpdate.build(of: file.appendingPathExtension("missing")) == nil)
+    }
+
+    @Test func needed() throws {
+        let same = try status(build: "AA11")
+        #expect(!HelperUpdate.needed(running: same, bundled: "aa11"))
+        #expect(HelperUpdate.needed(running: same, bundled: "bb22"))
+        // An older helper says nothing about itself.
+        #expect(HelperUpdate.needed(running: try status(build: nil), bundled: "aa11"))
+        // No helper running, or an app without a helper inside: nothing to offer.
+        #expect(!HelperUpdate.needed(running: nil, bundled: "aa11"))
+        #expect(!HelperUpdate.needed(running: same, bundled: nil))
+    }
 }

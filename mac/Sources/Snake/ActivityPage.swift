@@ -15,7 +15,7 @@ struct ActivityPage: View {
         let needle = search.lowercased()
         return model.records.enumerated().reversed().compactMap { i, r in
             if !needle.isEmpty {
-                let hay = [r.app.displayName, r.app.path ?? "", r.app.startedBy ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? ""]
+                let hay = [r.app.displayName, r.app.path ?? "", r.app.startedBy ?? "", r.app.worksFor ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? ""]
                     .joined(separator: " ").lowercased()
                 if !hay.contains(needle) { return nil }
             }
@@ -36,14 +36,15 @@ struct ActivityPage: View {
                     .width(min: 70, ideal: 80, max: 100)
                     TableColumn("App") { row in
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(row.record.app.displayName.isEmpty ? "Unknown" : row.record.app.displayName)
-                            if let parent = row.record.app.startedBy {
-                                Text("started by \(parent)")
+                            Text(row.record.app.shownName.isEmpty ? "Unknown" : row.record.app.shownName)
+                            if let detail = row.record.app.shownDetail {
+                                Text(detail)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
                         }
-                        .help(([row.record.app.path ?? ""] + row.record.app.parents).joined(separator: "\nstarted by "))
+                        .help((([row.record.app.path ?? ""] + row.record.app.parents).joined(separator: "\nstarted by ")
+                            + row.record.app.owners.map { "\nworking for \($0)" }.joined()))
                     }
                     TableColumn("Destination") { row in
                         Text(row.record.name ?? row.record.dst)

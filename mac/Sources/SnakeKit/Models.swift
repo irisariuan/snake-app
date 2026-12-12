@@ -215,6 +215,8 @@ public struct Totals: Codable, Equatable, Sendable {
 
 public struct HelperStatus: Codable, Equatable, Sendable {
     public var version: String
+    /// SHA-256 of the helper's program file (nil: an older helper that does not say).
+    public var build: String?
     public var mode: String
     public var interface: String
     @NullAsEmpty public var tunnels: [TunnelStatus] = []
@@ -232,6 +234,25 @@ public struct AppInfo: Codable, Equatable, Sendable {
     public var id: String?
     /// The programs that started this one, nearest first (executable paths).
     @NullAsEmpty public var parents: [String] = []
+    /// The apps this program works for without being started by them:
+    /// macOS runs an app's services itself (Safari's network process).
+    @NullAsEmpty public var owners: [String] = []
+
+    /// The app a service works for, when it is not the program itself:
+    /// "Safari" for WebKit's network process while Safari uses it.
+    public var worksFor: String? {
+        let own = displayName
+        return owners.map(AppInfo.name(of:)).first { !$0.isEmpty && $0 != own }
+    }
+
+    /// The name to list a connection under: the app it was made for.
+    public var shownName: String { worksFor ?? displayName }
+
+    /// The second line under the name: "by its helper …" or "started by …".
+    public var shownDetail: String? {
+        if worksFor != nil { return "by its helper \(displayName)" }
+        return startedBy.map { "started by \($0)" }
+    }
 
     /// "Safari" for /Applications/Safari.app/Contents/MacOS/Safari.
     public var displayName: String {
