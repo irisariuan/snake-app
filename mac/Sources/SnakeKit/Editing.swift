@@ -105,6 +105,31 @@ extension Tunnel {
         }
     }
 
+    /// Whether a snakey tunnel paces what it sends on the fast path with
+    /// BBR ("congestion": "bbr" in its quic settings). nil when the
+    /// tunnel is not snakey or has no fast path.
+    public var snakeyUsesBBR: Bool? {
+        guard isSnakey,
+              let root = try? JSONSerialization.jsonObject(with: Data(conf.utf8)) as? [String: Any],
+              let quic = root["quic"] as? [String: Any] else { return nil }
+        return (quic["congestion"] as? String) == "bbr"
+    }
+
+    /// Turns BBR on or off in a snakey tunnel's settings. Everything
+    /// else in them is kept. False when the settings cannot be read.
+    @discardableResult
+    public mutating func setSnakeyBBR(_ on: Bool) -> Bool {
+        guard isSnakey,
+              var root = try? JSONSerialization.jsonObject(with: Data(conf.utf8)) as? [String: Any],
+              var quic = root["quic"] as? [String: Any] else { return false }
+        if on { quic["congestion"] = "bbr" } else { quic.removeValue(forKey: "congestion") }
+        root["quic"] = quic
+        guard let data = try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]),
+              let text = String(data: data, encoding: .utf8) else { return false }
+        conf = text + "\n"
+        return true
+    }
+
     /// A snakey tunnel's device pin and device name, read from its settings.
     public var snakeyDevice: (name: String, pin: String)? {
         guard isSnakey else { return nil }

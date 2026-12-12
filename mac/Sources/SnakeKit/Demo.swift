@@ -15,7 +15,7 @@ public actor DemoHelper: HelperAPI {
             Tunnel(id: "office", name: "Office", type: TunnelType.openVPN, conf: "client\nauth-user-pass\n",
                    username: "alice", password: "secret"),
             Tunnel(id: "my-server", name: "My Server", type: TunnelType.snakey,
-                   conf: #"{"name":"MacBook","pin":"sha256:9f2c41d07a6be8351c0d5e7fa2b4c69810e3d7f5a4b2c6e8091a3b5c7d9e1f20"}"#),
+                   conf: #"{"name":"MacBook","pin":"sha256:9f2c41d07a6be8351c0d5e7fa2b4c69810e3d7f5a4b2c6e8091a3b5c7d9e1f20","quic":{"addr":"203.0.113.7:443","knock_key":"(sample)"}}"#),
         ]
         var browser = Policy(id: 1, name: "Browsers")
         browser.tunnels = ["tokyo", "home"]

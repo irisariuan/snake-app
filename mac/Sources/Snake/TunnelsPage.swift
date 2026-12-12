@@ -209,10 +209,15 @@ struct TunnelEditor: View {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(device.pin, forType: .string)
                         }
+                        if let bbr = tunnel.snakeyUsesBBR {
+                            Toggle("Pace Uploads with BBR", isOn: Binding(
+                                get: { bbr },
+                                set: { tunnel.setSnakeyBBR($0) }))
+                        }
                     } header: {
                         Text("This Device")
                     } footer: {
-                        Text("The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.")
+                        Text("The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.\n\nPace Uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what this Mac sends over the fast path (QUIC).")
                     }
                 }
                 if tunnel.isOpenVPN {
