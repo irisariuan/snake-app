@@ -60,7 +60,7 @@ struct OverviewPage: View {
             if let s = model.status {
                 Form {
                     Section("Routing") {
-                        LabeledContent("Mode", value: Self.mode(s))
+                        LabeledContent("Mode", value: s.modeText)
                         LabeledContent("Policies", value: "\(model.config.policies.filter(\.enabled).count) on")
                         LabeledContent("Interface", value: s.interface)
                         LabeledContent("Helper Version", value: s.version)
@@ -95,15 +95,6 @@ struct OverviewPage: View {
             }
         }
         .navigationTitle("Overview")
-    }
-
-    static func mode(_ s: HelperStatus) -> String {
-        guard s.mode == Mode.connected else { return "Isolated" }
-        switch s.home?.state {
-        case HomeStatus.home: return "Connected, at Home"
-        case HomeStatus.found: return "Connected, Router Not Chosen Yet"
-        default: return "Connected, Away from Home"
-        }
     }
 }
 

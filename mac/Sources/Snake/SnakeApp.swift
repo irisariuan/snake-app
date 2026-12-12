@@ -3,7 +3,9 @@ import SwiftUI
 
 @main
 struct SnakeApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel.make()
+    @AppStorage(MenuBarSetting.key) private var showMenuBarExtra = true
 
     var body: some Scene {
         Window("Snake", id: "main") {
@@ -12,5 +14,17 @@ struct SnakeApp: App {
                 .frame(minWidth: 760, minHeight: 480)
         }
         .defaultSize(width: 980, height: 640)
+
+        MenuBarExtra(isInserted: $showMenuBarExtra) {
+            SnakeMenu()
+                .environment(model)
+        } label: {
+            let summary = MenuSummary(status: model.status)
+            Label("Snake: \(summary.title)", systemImage: summary.symbol)
+        }
+
+        Settings {
+            SettingsView()
+        }
     }
 }

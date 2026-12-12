@@ -45,6 +45,23 @@ func fixture(_ name: String) throws -> Data {
         #expect(off.state == HomeStatus.off && off.policies.isEmpty && off.marking == nil)
     }
 
+    @Test func menuSummary() throws {
+        let none = MenuSummary(status: nil)
+        #expect(none.symbol == "shield.slash" && none.title == "Helper Not Running" && none.tunnels.isEmpty)
+        // The fixture has one tunnel running and one with an error.
+        let s = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status"))
+        let m = MenuSummary(status: s)
+        #expect(m.title == "Isolated" && m.symbol == "exclamationmark.shield")
+        #expect(m.tunnels.count == 2 && m.tunnels[1].hasSuffix(": OpenVPN tunnels are not supported yet"))
+        var ok = s
+        ok.tunnels.removeLast()
+        #expect(MenuSummary(status: ok).symbol == "checkmark.shield")
+        #expect(MenuSummary(status: ok).tunnels[0].hasSuffix(": Connected"))
+        let home = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-home"))
+        #expect(MenuSummary(status: home).title == "Connected, at Home")
+        #expect(MenuSummary(status: home).symbol == "checkmark.shield")
+    }
+
     @Test func connectedConfig() throws {
         let c = try JSONDecoder().decode(ClientConfig.self, from: fixture("config-connected"))
         #expect(c.mode == Mode.connected)

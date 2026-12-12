@@ -1,0 +1,46 @@
+import Foundation
+
+extension HelperStatus {
+    /// The mode in words, with where the Mac is in connected mode.
+    public var modeText: String {
+        guard mode == Mode.connected else { return "Isolated" }
+        switch home?.state {
+        case HomeStatus.home: return "Connected, at Home"
+        case HomeStatus.found: return "Connected, Router Not Chosen Yet"
+        default: return "Connected, Away from Home"
+        }
+    }
+}
+
+extension TunnelStatus {
+    /// One word or short phrase for lists and menus.
+    public var shortState: String {
+        if let error, !error.isEmpty { return error }
+        if !running { return "Off" }
+        return lastHandshake == nil ? "Waiting for the Server" : "Connected"
+    }
+}
+
+/// What the menu bar item shows: a symbol for the state, one line that
+/// says it in words, and a line per tunnel in use.
+public struct MenuSummary: Equatable, Sendable {
+    public var symbol: String
+    public var title: String
+    public var tunnels: [String]
+
+    public init(status: HelperStatus?) {
+        guard let status else {
+            symbol = "shield.slash"
+            title = "Helper Not Running"
+            tunnels = []
+            return
+        }
+        title = status.modeText
+        tunnels = status.tunnels.map { "\($0.name): \($0.shortState)" }
+        // At home the router carries the traffic, so a resting tunnel of
+        // this Mac is no trouble there.
+        let atHome = status.home?.state == HomeStatus.home
+        let trouble = !atHome && status.tunnels.contains { !$0.running || ($0.error?.isEmpty == false) }
+        symbol = trouble ? "exclamationmark.shield" : "checkmark.shield"
+    }
+}

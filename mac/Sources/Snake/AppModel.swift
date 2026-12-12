@@ -66,6 +66,9 @@ final class AppModel {
         if let page = env["SNAKE_PAGE"].flatMap(Page.init(rawValue:)) {
             model.page = page
         }
+        // The menu bar item shows the state without the window, so the
+        // reading starts with the app, not with the window.
+        model.start()
         return model
     }
 
@@ -114,6 +117,19 @@ final class AppModel {
         Task {
             if let complaint = await save(new) { alert = complaint }
         }
+    }
+
+    func setMode(_ mode: String) {
+        var c = config
+        c.mode = mode
+        apply(c)
+    }
+
+    func setPolicy(_ id: Int, enabled: Bool) {
+        var c = config
+        guard let i = c.policies.firstIndex(where: { $0.id == id }) else { return }
+        c.policies[i].enabled = enabled
+        apply(c)
     }
 
     /// Connected mode: asks the helper to look at the network again.
