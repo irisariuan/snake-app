@@ -116,7 +116,9 @@ jobs:
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           New-Item -ItemType Directory -Force shots | Out-Null
           $env:SNAKE_DEMO = '1'
+          $env:SNAKE_TRACE = '1'
           $crash = Join-Path $env:TEMP 'snake-crash.txt'
+          $trace = Join-Path $env:TEMP 'snake-trace.txt'
           foreach ($page in 'overview', 'policies', 'tunnels', 'router', 'activity', 'helper') {
             $env:SNAKE_PAGE = $page
             $p = Start-Process build/Snake/Snake.exe -PassThru
@@ -124,6 +126,7 @@ jobs:
             $p.Refresh()
             if ($p.HasExited) {
               if (Test-Path $crash) { Get-Content $crash }
+              if (Test-Path $trace) { Get-Content $trace -TotalCount 120 }
               Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2; StartTime = (Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue | Select-Object -First 4 | Format-List TimeCreated, ProviderName, Message
               throw "the app stopped by itself on page $page (exit code $($p.ExitCode))"
             }
@@ -139,6 +142,7 @@ jobs:
             Stop-Process -Id $p.Id -Force
             $p.WaitForExit()
           }
+          if (Test-Path $trace) { 'errors raised while the pages were shown:'; Get-Content $trace -TotalCount 120 }
           if (Test-Path $crash) { Get-Content $crash; throw 'the app wrote a crash report' }
       - name: pictures as text (small copies, readable from the job log)
         continue-on-error: true
