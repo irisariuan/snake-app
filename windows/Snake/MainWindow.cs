@@ -19,15 +19,16 @@ public sealed class MainWindow : Window
     {
         this.model = model;
         Title = "Snake";
-        SystemBackdrop = new MicaBackdrop();
-        ExtendsContentIntoTitleBar = true;
+        var plain = Environment.GetEnvironmentVariable("SNAKE_TEST") == "plain";
+        if (!plain) SystemBackdrop = new MicaBackdrop();
+        ExtendsContentIntoTitleBar = !plain;
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "Snake.ico");
         if (File.Exists(icon)) AppWindow.SetIcon(icon);
         AppWindow.Resize(new SizeInt32(1120, 760));
 
         var titleBar = new TitleBar { Title = "Snake", Subtitle = model.Demo ? "Sample data" : "" };
         if (File.Exists(icon)) titleBar.IconSource = new ImageIconSource { ImageSource = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(icon)) };
-        SetTitleBar(titleBar);
+        if (!plain) SetTitleBar(titleBar);
 
         pages = new()
         {
@@ -61,7 +62,7 @@ public sealed class MainWindow : Window
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        root.Children.Add(titleBar);
+        if (!plain) root.Children.Add(titleBar);
         Grid.SetRow(nav, 1);
         root.Children.Add(nav);
         Content = root;
@@ -76,7 +77,9 @@ public sealed class MainWindow : Window
         model.Start();
         // SNAKE_PAGE opens a page directly (used for screenshots).
         // The navigation view refuses a selection before it is loaded.
-        nav.Loaded += (_, _) => Show(Environment.GetEnvironmentVariable("SNAKE_PAGE") ?? "overview");
+        var test = Environment.GetEnvironmentVariable("SNAKE_TEST");
+        if (test == "text") pages["overview"] = () => new TextBlock { Text = "test" };
+        if (test != "empty") nav.Loaded += (_, _) => Show(Environment.GetEnvironmentVariable("SNAKE_PAGE") ?? "overview");
     }
 
     private static NavigationViewItem Item(string text, string tag, string glyph) =>

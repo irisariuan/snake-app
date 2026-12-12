@@ -14,7 +14,12 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Note("crash", e.ExceptionObject);
         // SNAKE_TRACE=1 also writes down every error as it is raised.
         if (Environment.GetEnvironmentVariable("SNAKE_TRACE") == "1")
+        {
             AppDomain.CurrentDomain.FirstChanceException += (_, e) => Note("trace", e.Exception + "\n" + Environment.StackTrace);
+            DebugSettings.IsXamlResourceReferenceTracingEnabled = true;
+            DebugSettings.XamlResourceReferenceFailed += (_, e) => Note("trace", "resource: " + e.Message);
+            DebugSettings.BindingFailed += (_, e) => Note("trace", "binding: " + e.Message);
+        }
     }
 
     private static void Note(string kind, object what)

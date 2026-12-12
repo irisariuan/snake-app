@@ -111,6 +111,22 @@ jobs:
           foreach ($f in 'Snake.exe', 'SnakeKit.dll', 'Assets/Snake.ico') {
             if (-not (Test-Path "build/Snake/$f")) { throw "missing $f" }
           }
+      - name: diagnosis (which part stops the app)
+        continue-on-error: true
+        run: |
+          $env:SNAKE_DEMO = '1'; $env:SNAKE_TRACE = '1'
+          Get-ChildItem build/Snake -Filter *.pri | ForEach-Object { "$($_.Name) $($_.Length)" }
+          foreach ($t in 'empty', 'text', 'plain', '') {
+            $env:SNAKE_TEST = $t
+            Remove-Item (Join-Path $env:TEMP 'snake-*.txt') -ErrorAction SilentlyContinue
+            $p = Start-Process build/Snake/Snake.exe -PassThru
+            Start-Sleep 7
+            $p.Refresh()
+            if ($p.HasExited) { Write-Host "variant '$t': STOPPED ($($p.ExitCode))" } else { Write-Host "variant '$t': runs"; Stop-Process -Id $p.Id -Force; $p.WaitForExit() }
+            Get-ChildItem (Join-Path $env:TEMP 'snake-*.txt') -ErrorAction SilentlyContinue | ForEach-Object { $_.Name; Get-Content $_ -TotalCount 60 }
+          }
+          Remove-Item (Join-Path $env:TEMP 'snake-*.txt') -ErrorAction SilentlyContinue
+          $env:SNAKE_TEST = ''
       - name: start the app with sample data and take pictures
         run: |
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
