@@ -1,0 +1,65 @@
+# Snake for iPhone and iPad
+
+The iPhone version of the Snake client: the same policies and tunnels as
+the Mac app, with iOS 26's design (standard SwiftUI components, so the
+tab bar and navigation bars are Liquid Glass and the lists stay plain
+content).
+
+| Folder | What |
+| --- | --- |
+| `App/` | The app (SwiftUI): Overview, Policies, Tunnels, Activity, Settings |
+| `Tunnel/` | The packet tunnel extension the system starts when Snake is on |
+| `Kit/` | Swift package `SnakeMobile`: what both share (uses `SnakeKit` from `../mac`) |
+| `Support/` | Entitlements and the extension's Info.plist |
+| `scripts/` | Building the core, CI builds, Simulator pictures |
+
+## How it works
+
+The system routes all traffic into the tunnel extension
+(`NEPacketTunnelProvider`). The routing core (Go, the private
+`snake-core` repository, built with gomobile into
+`Kit/Frameworks/Mobile.xcframework`) decides each connection by the
+policies: through one of the device's own tunnels, directly, or blocked.
+The app talks to the core in the extension while Snake is on, and to its
+own copy of the core while it is off, so policies and tunnels can always
+be edited.
+
+## Build
+
+```sh
+sh scripts/build-core.sh ../../snake-core   # needs Go; once, and after core changes
+open Snake.xcodeproj
+```
+
+Without the core the app builds and its screens work (the Simulator
+shows them; `SNAKE_DEMO=1` in the scheme's environment gives sample
+data), but nothing is routed.
+
+## What needs the paid Apple Developer Program
+
+Routing on a real iPhone. Apple's Network Extensions capability is not
+part of a free account
+([supported capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios)),
+and the Simulator has no VPN support. When the account exists:
+
+1. In Xcode, select the project, and for both targets (`Snake`,
+   `SnakeTunnel`) choose the team under Signing & Capabilities. Signing
+   is set to automatic.
+2. Xcode then registers the two app ids (`com.ariuan.snake`,
+   `com.ariuan.snake.tunnel`), the app group `group.com.ariuan.snake`
+   and the Network Extensions capability (packet tunnel); the
+   entitlement files in `Support/` already ask for them.
+3. Run on the iPhone. The first time Snake is switched on, iOS asks to
+   allow a VPN configuration.
+
+## Not possible or not there yet
+
+- Rules by app: iOS only tells a tunnel which app a connection belongs
+  to on managed devices
+  ([TN3134](https://developer.apple.com/documentation/technotes/tn3134-network-extension-provider-deployment)).
+- OpenVPN tunnels: the OpenVPN 3 library is not built for iOS yet.
+- Apple describes claiming all traffic and sending part of it on
+  directly as an unsupported use of packet tunnels
+  ([TN3120](https://developer.apple.com/documentation/technotes/tn3120-expected-use-cases-for-network-extension-packet-tunnel-providers));
+  it is what split routing by site needs. Fine on your own devices; an
+  App Store review may object.
