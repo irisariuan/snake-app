@@ -78,7 +78,7 @@ struct PoliciesPage: View {
     }
 
     private func add() {
-        editing = Draft(policy: Policy(id: model.config.nextPolicyID, name: ""), isNew: true)
+        editing = Draft(policy: model.config.newPolicy(), isNew: true)
     }
 }
 
@@ -107,7 +107,9 @@ struct PolicyRow: View {
         if what.isEmpty { what.append("nothing chosen yet") }
         let route: String
         switch policy.kind {
-        case .tunnel: route = "through " + policy.tunnels.map(model.tunnelName).joined(separator: ", then ")
+        case .tunnel:
+            route = "through " + policy.tunnels.map(model.tunnelName).joined(separator: ", then ")
+                + (policy.killSwitch == true ? ", kill switch on" : ", kill switch off")
         case .direct: route = "directly"
         case .block: route = "blocked"
         }
@@ -161,15 +163,22 @@ struct PolicyEditor: View {
                         ForEach(model.config.tunnels) { tunnel in
                             Toggle(tunnel.name, isOn: uses(tunnel.id))
                         }
-                        Toggle("Block When No Tunnel Works", isOn: Binding(
+                        Toggle("Kill Switch", isOn: Binding(
                             get: { policy.killSwitch ?? false },
-                            set: { policy.killSwitch = $0 ? true : nil }))
+                            set: { policy.killSwitch = $0 }))
                     }
                 } header: {
                     Text("Route")
                 } footer: {
-                    if policy.kind == .tunnel, policy.tunnels.count > 1 {
-                        Text("Order: \(policy.tunnels.map(model.tunnelName).joined(separator: ", then ")). The next one is used when the one before it does not work.")
+                    if policy.kind == .tunnel {
+                        VStack(alignment: .leading, spacing: 4) {
+                            if policy.tunnels.count > 1 {
+                                Text("Order: \(policy.tunnels.map(model.tunnelName).joined(separator: ", then ")). The next one is used when the one before it does not work.")
+                            }
+                            Text(policy.killSwitch == true
+                                ? "Kill switch on: when no tunnel works, this traffic is blocked. It never goes out without a tunnel, IPv6 and name lookups included."
+                                : "Kill switch off: when no tunnel works, this traffic goes out directly, without a tunnel.")
+                        }
                     }
                 }
                 Section {

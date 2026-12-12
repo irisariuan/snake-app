@@ -78,6 +78,9 @@ func fixture(_ name: String) throws -> Data {
         let u = c.addTunnel(fileName: "home office.ovpn", text: "client\n")
         #expect(u.id == "home-office-2" && u.type == "openvpn")
         #expect(c.nextPolicyID == 1)
+        let p = c.newPolicy()
+        #expect(p.id == 1 && p.killSwitch == true && p.kind == .tunnel)
+        #expect(String(decoding: try! JSONEncoder().encode(p), as: UTF8.self).contains("\"kill_switch\":true"))
     }
 
     @Test func lines() {

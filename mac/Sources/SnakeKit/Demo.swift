@@ -18,6 +18,7 @@ public actor DemoHelper: HelperAPI {
         browser.apps = ["/Applications/Safari.app", "name:Google Chrome*"]
         var work = Policy(id: 2, name: "Work Sites")
         work.tunnels = ["home"]
+        work.killSwitch = false
         work.domains = ["example.org", "*.example.net"]
         work.cidrs = ["10.20.0.0/16"]
         var games = Policy(id: 3, name: "No Updates on Hotspot", enabled: false)

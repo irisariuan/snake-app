@@ -4,6 +4,15 @@ extension ClientConfig {
     /// The next free policy id.
     public var nextPolicyID: Int { (policies.map(\.id).max() ?? 0) + 1 }
 
+    /// A new, empty policy. Its kill switch starts on: traffic of a
+    /// tunnel policy should not leave without a tunnel unless the
+    /// person chooses so.
+    public func newPolicy() -> Policy {
+        var p = Policy(id: nextPolicyID, name: "")
+        p.killSwitch = true
+        return p
+    }
+
     /// A tunnel id made from a name: lower case letters, digits and
     /// dashes, not used by another tunnel.
     public func tunnelID(for name: String) -> String {
