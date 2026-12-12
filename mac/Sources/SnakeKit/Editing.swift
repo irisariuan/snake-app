@@ -49,6 +49,26 @@ extension ClientConfig {
     }
 }
 
+extension Tunnel {
+    public var isOpenVPN: Bool { type == TunnelType.openVPN }
+
+    /// True when an OpenVPN profile asks for a user name and password:
+    /// a line "auth-user-pass" with no file after it.
+    public var asksForSignIn: Bool {
+        guard isOpenVPN else { return false }
+        for line in conf.split(whereSeparator: \.isNewline) {
+            let words = line.split(whereSeparator: \.isWhitespace)
+            if words.first == "auth-user-pass" && words.count == 1 { return true }
+        }
+        return false
+    }
+
+    /// True when the profile asks for a sign-in and none is filled in.
+    public var missesSignIn: Bool {
+        asksForSignIn && ((username ?? "").isEmpty || (password ?? "").isEmpty)
+    }
+}
+
 /// Text boxes that hold one rule per line.
 public enum Lines {
     public static func split(_ text: String) -> [String] {

@@ -11,6 +11,8 @@ public actor DemoHelper: HelperAPI {
         c.tunnels = [
             Tunnel(id: "home", name: "Home", type: TunnelType.wireGuard, conf: "[Interface]\n"),
             Tunnel(id: "tokyo", name: "Tokyo", type: TunnelType.wireGuard, conf: "[Interface]\n"),
+            Tunnel(id: "office", name: "Office", type: TunnelType.openVPN, conf: "client\nauth-user-pass\n",
+                   username: "alice", password: "secret"),
         ]
         var browser = Policy(id: 1, name: "Browsers")
         browser.tunnels = ["tokyo", "home"]
@@ -37,7 +39,7 @@ public actor DemoHelper: HelperAPI {
             """
         }.joined(separator: ",")
         let json = """
-            {"version":"demo","mode":"\(cfg.mode)","interface":"utun7","tunnels":[\(tunnels)],\
+            {"version":"demo","mode":"\(cfg.mode)","interface":"utun7","openvpn":true,"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         return try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))

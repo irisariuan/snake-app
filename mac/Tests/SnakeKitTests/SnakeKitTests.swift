@@ -204,10 +204,33 @@ final class OneShotServer: @unchecked Sendable {
     @Test func demoHelper() async throws {
         let d = DemoHelper()
         let s = try await d.status()
-        #expect(s.tunnels.count == 2)
+        #expect(s.tunnels.count == 3)
         #expect(try await d.records().count == 4)
         var c = try await d.config()
         c.policies[0].tunnels = []
         await #expect(throws: HelperError.self) { _ = try await d.setConfig(c) }
+    }
+
+    @Test func openVPNSignIn() throws {
+        var c = ClientConfig()
+        let plain = c.addTunnel(fileName: "home.conf", text: "[Interface]\nauth-user-pass\n")
+        #expect(!plain.isOpenVPN && !plain.asksForSignIn && !plain.missesSignIn)
+        var asks = c.addTunnel(fileName: "Office.ovpn", text: "client\n  auth-user-pass  \nremote vpn.example 1194\n")
+        #expect(asks.isOpenVPN && asks.asksForSignIn && asks.missesSignIn)
+        asks.username = "alice"
+        #expect(asks.missesSignIn)
+        asks.password = "secret"
+        #expect(!asks.missesSignIn)
+        // A profile that names a file for the sign-in, or has none, does not ask.
+        let file = c.addTunnel(fileName: "a.ovpn", text: "client\nauth-user-pass login.txt\n")
+        #expect(!file.asksForSignIn)
+        let certs = c.addTunnel(fileName: "b.ovpn", text: "client\n# auth-user-pass\nauth-nocache\n")
+        #expect(!certs.asksForSignIn)
+        // The sign-in is written the way the helper reads it.
+        let json = String(decoding: try JSONEncoder().encode(asks), as: UTF8.self)
+        #expect(json.contains("\"username\":\"alice\"") && json.contains("\"password\":\"secret\""))
+        // An older helper does not say whether it has OpenVPN.
+        let old = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status"))
+        #expect(old.openvpn == nil)
     }
 }

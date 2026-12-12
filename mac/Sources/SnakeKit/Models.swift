@@ -175,6 +175,8 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var mode: String
     public var interface: String
     @NullAsEmpty public var tunnels: [TunnelStatus] = []
+    /// Whether this helper was built with OpenVPN inside (nil: an older helper that does not say).
+    public var openvpn: Bool?
     public var stats: Totals
     @NullAsEmpty public var unsupported: [String] = []
 }
