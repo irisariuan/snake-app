@@ -321,10 +321,11 @@ final class OneShotServer: @unchecked Sendable {
         c.routers[0].setPolicy("Gone", for: c.policies[0].id)
         s = try await d.setConfig(c)
         #expect(s.home?.missing == ["Gone"])
+        // Without the router a tunnel policy needs a tunnel of its own again.
+        c.policies[0].tunnels = ["tokyo"]
         c.routers = []
         s = try await d.setConfig(c)
         #expect(s.home?.state == HomeStatus.found && s.home?.key != nil)
-        c.policies[0].tunnels = ["tokyo"]
         c.mode = Mode.isolated
         s = try await d.checkHome()
         s = try await d.setConfig(c)
