@@ -76,6 +76,16 @@ jobs:
           screencapture -x shots/router-edit.png || true
           kill $pid
           wait $pid 2>/dev/null || true
+          # A connection's details next to the Activity list.
+          SNAKE_DEMO=1 SNAKE_PAGE=activity SNAKE_TEST_DETAIL=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 7
+          if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself with the details open"; exit 1; fi
+          osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+          sleep 1
+          screencapture -x shots/activity-detail.png || true
+          kill $pid
+          wait $pid 2>/dev/null || true
           # A tunnel's sheet with its profile open for editing.
           SNAKE_DEMO=1 SNAKE_PAGE=tunnels SNAKE_TEST_EDIT=home SNAKE_TEST_PROFILE=1 build/Snake.app/Contents/MacOS/Snake &
           pid=$!

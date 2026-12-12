@@ -498,4 +498,14 @@ final class OneShotServer: @unchecked Sendable {
         let on = try await demo.startRouting()
         #expect(on.stopped == false)
     }
+
+    @Test func appInfoParentPIDs() throws {
+        let json = #"{"pid":977,"path":"/usr/bin/curl","parents":["/bin/zsh","/sbin/launchd"],"parent_pids":[901,1]}"#
+        let a = try JSONDecoder().decode(AppInfo.self, from: Data(json.utf8))
+        #expect(a.pid == 977 && a.parentPIDs == [901, 1])
+        let old = try JSONDecoder().decode(AppInfo.self, from: Data(#"{"pid":5,"parent_pids":null}"#.utf8))
+        #expect(old.parentPIDs.isEmpty)
+        let none = try JSONDecoder().decode(AppInfo.self, from: Data(#"{"pid":5}"#.utf8))
+        #expect(none.parentPIDs.isEmpty)
+    }
 }

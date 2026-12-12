@@ -4,6 +4,9 @@ import SwiftUI
 struct ActivityPage: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
+    @State private var selected: Row.ID?
+    /// The connection shown in the inspector, kept as it was clicked (rows move as new ones come in).
+    @State private var detail: FlowRecord?
 
     struct Row: Identifiable {
         let id: String
@@ -15,7 +18,7 @@ struct ActivityPage: View {
         let needle = search.lowercased()
         return model.records.enumerated().reversed().compactMap { i, r in
             if !needle.isEmpty {
-                let hay = [r.app.displayName, r.app.path ?? "", r.app.startedBy ?? "", r.app.worksFor ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? ""]
+                let hay = [r.app.pid.map(String.init) ?? "", r.app.displayName, r.app.path ?? "", r.app.startedBy ?? "", r.app.worksFor ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? ""]
                     .joined(separator: " ").lowercased()
                 if !hay.contains(needle) { return nil }
             }
@@ -31,7 +34,7 @@ struct ActivityPage: View {
                 // A list, not a Table: a Table row keeps one height and
                 // clips taller content (a long failure, an app with its
                 // detail line), while a list row grows to fit.
-                List {
+                List(selection: $selected) {
                     Section {
                         ForEach(rows) { row in
                             ActivityRow(record: row.record, went: went(row.record), symbol: symbol(row.record))
@@ -39,6 +42,7 @@ struct ActivityPage: View {
                     } header: {
                         ActivityColumns {
                             Text("Time").frame(width: 70, alignment: .leading)
+                            Text("PID").frame(width: 56, alignment: .trailing)
                             Text("App").cell()
                             Text("Destination").cell()
                             Text("Went").cell()
@@ -47,6 +51,24 @@ struct ActivityPage: View {
                     }
                 }
                 .listStyle(.inset(alternatesRowBackgrounds: true))
+                // For the automatic pictures: SNAKE_TEST_DETAIL=1 opens the newest row.
+                .onChange(of: model.records.count, initial: true) {
+                    guard detail == nil, ProcessInfo.processInfo.environment["SNAKE_TEST_DETAIL"] == "1",
+                          let first = rows.first else { return }
+                    selected = first.id
+                }
+                .onChange(of: selected) {
+                    if let id = selected, let row = rows.first(where: { $0.id == id }) { detail = row.record }
+                }
+                .inspector(isPresented: Binding(
+                    get: { detail != nil },
+                    set: { if !$0 { detail = nil; selected = nil } })) {
+                    if let detail {
+                        ActivityDetail(record: detail, went: went(detail), symbol: symbol(detail),
+                                       tunnels: detail.verdict.tunnels.map(model.tunnelName))
+                            .inspectorColumnWidth(min: 260, ideal: 320, max: 480)
+                    }
+                }
                 .overlay {
                     if rows.isEmpty {
                         ContentUnavailableView(
@@ -57,7 +79,7 @@ struct ActivityPage: View {
             }
         }
         .navigationTitle("Activity")
-        .searchable(text: $search, prompt: "App, site or policy")
+        .searchable(text: $search, prompt: "App, PID, site or policy")
     }
 
     private func went(_ r: FlowRecord) -> String {
@@ -105,6 +127,11 @@ private struct ActivityRow: View {
             Text(record.time, format: .dateTime.hour().minute().second())
                 .monospacedDigit()
                 .frame(width: 70, alignment: .leading)
+            Text(record.app.pid.map(String.init) ?? "–")
+                .monospacedDigit()
+                .foregroundStyle(record.app.pid == nil ? .secondary : .primary)
+                .frame(width: 56, alignment: .trailing)
+                .help(record.app.parentPIDs.isEmpty ? "Process ID" : "Process ID; started by " + record.app.parentPIDs.map(String.init).joined(separator: ", then "))
             VStack(alignment: .leading, spacing: 1) {
                 Text(record.app.shownName.isEmpty ? "Unknown" : record.app.shownName)
                 if let detail = record.app.shownDetail {
@@ -134,5 +161,52 @@ extension View {
     fileprivate func cell() -> some View {
         fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Everything the helper knows about one connection.
+private struct ActivityDetail: View {
+    let record: FlowRecord
+    let went: String
+    let symbol: String
+    let tunnels: [String]
+
+    var body: some View {
+        Form {
+            Section("Connection") {
+                LabeledContent("Time") {
+                    Text(record.time, format: .dateTime.year().month().day().hour().minute().second())
+                }
+                LabeledContent("Protocol", value: record.network.uppercased())
+                if let name = record.name { LabeledContent("Name", value: name) }
+                LabeledContent("Address", value: record.dst)
+                LabeledContent("Went") { Label(went, systemImage: symbol) }
+                if let error = record.error, !error.isEmpty {
+                    LabeledContent("Problem", value: error)
+                }
+            }
+            Section("Program") {
+                LabeledContent("Name", value: record.app.shownName.isEmpty ? "Unknown" : record.app.shownName)
+                LabeledContent("Process ID", value: record.app.pid.map(String.init) ?? "Unknown")
+                if let path = record.app.path, !path.isEmpty { LabeledContent("Program", value: path) }
+                if let id = record.app.id, !id.isEmpty { LabeledContent("Identifier", value: id) }
+                ForEach(Array(record.app.parents.enumerated()), id: \.offset) { i, parent in
+                    let pid = i < record.app.parentPIDs.count ? " (\(record.app.parentPIDs[i]))" : ""
+                    LabeledContent(i == 0 ? "Started By" : "Then By", value: parent + pid)
+                }
+                ForEach(record.app.owners, id: \.self) { owner in
+                    LabeledContent("Works For", value: owner)
+                }
+            }
+            Section("Decision") {
+                LabeledContent("Policy", value: record.verdict.policyName ?? "None")
+                LabeledContent("Action", value: record.verdict.action.capitalized)
+                if let rule = record.verdict.rule, !rule.isEmpty { LabeledContent("Matched Rule", value: rule) }
+                if !tunnels.isEmpty { LabeledContent("Tunnels, in Order", value: tunnels.joined(separator: ", ")) }
+                if let kill = record.verdict.killSwitch { LabeledContent("Kill Switch", value: kill ? "On" : "Off") }
+            }
+        }
+        .formStyle(.grouped)
+        .textSelection(.enabled)
     }
 }

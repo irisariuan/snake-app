@@ -267,6 +267,13 @@ public struct AppInfo: Codable, Equatable, Sendable {
     /// The apps this program works for without being started by them:
     /// macOS runs an app's services itself (Safari's network process).
     @NullAsEmpty public var owners: [String] = []
+    /// The process IDs of `parents`, in the same order.
+    @NullAsEmpty public var parentPIDs: [Int] = []
+
+    enum CodingKeys: String, CodingKey {
+        case pid, path, id, parents, owners
+        case parentPIDs = "parent_pids"
+    }
 
     /// The app a service works for, when it is not the program itself:
     /// "Safari" for WebKit's network process while Safari uses it.
