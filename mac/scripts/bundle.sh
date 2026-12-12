@@ -32,6 +32,15 @@ if [ -n "${SNAKED:-}" ]; then
 	fi
 	cp "$SNAKED" "$app/Contents/Resources/snaked"
 	chmod 755 "$app/Contents/Resources/snaked"
+	# The command line tool, built next to the helper by snake-core's
+	# scripts/build-mac-helper.sh (or named with SNAKE_CLI=...).
+	SNAKE_CLI=${SNAKE_CLI:-$(dirname "$SNAKED")/snake}
+fi
+if [ -n "${SNAKE_CLI:-}" ] && [ -f "$SNAKE_CLI" ]; then
+	cp "$SNAKE_CLI" "$app/Contents/Resources/snake"
+	chmod 755 "$app/Contents/Resources/snake"
+elif [ -n "${SNAKED:-}" ]; then
+	echo "note: no command line tool at $SNAKE_CLI; the app is built without it" >&2
 fi
 # The app icon is an Icon Composer file (Support/Snake.icon, made by the
 # project's owner; the original is in the snake repository). Xcode's

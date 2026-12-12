@@ -200,6 +200,20 @@ public enum AdminCommand {
             .replacingOccurrences(of: "\"", with: "\\\"")
         return "do shell script \"\(escaped)\" with administrator privileges"
     }
+
+    /// Where the command line tool is linked: /usr/local/bin is on the
+    /// default search path of macOS (/etc/paths).
+    public static let toolLink = "/usr/local/bin/snake"
+
+    /// Links the app's command line tool into /usr/local/bin, as root.
+    public static func linkTool(_ tool: String) -> String {
+        appleScript(["/bin/sh", "-c", "mkdir -p /usr/local/bin && ln -sfn \(shellQuote(tool)) \(toolLink)"])
+    }
+
+    /// Removes the link, only if it is a link (never someone else's program).
+    public static func unlinkTool() -> String {
+        appleScript(["/bin/sh", "-c", "[ -L \(toolLink) ] && rm \(toolLink)"])
+    }
 }
 
 extension UInt64 {

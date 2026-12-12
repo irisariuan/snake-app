@@ -508,4 +508,12 @@ final class OneShotServer: @unchecked Sendable {
         let none = try JSONDecoder().decode(AppInfo.self, from: Data(#"{"pid":5}"#.utf8))
         #expect(none.parentPIDs.isEmpty)
     }
+
+    @Test func linkToolScript() {
+        let s = AdminCommand.linkTool("/Applications/Snake.app/Contents/Resources/snake")
+        #expect(s.hasPrefix("do shell script \"'/bin/sh' '-c' "))
+        #expect(s.contains("ln -sfn '\\\\''/Applications/Snake.app/Contents/Resources/snake'\\\\'' /usr/local/bin/snake"))
+        #expect(s.hasSuffix("with administrator privileges"))
+        #expect(AdminCommand.unlinkTool().contains("[ -L /usr/local/bin/snake ] && rm /usr/local/bin/snake"))
+    }
 }

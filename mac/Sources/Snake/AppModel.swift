@@ -49,6 +49,8 @@ final class AppModel {
 
     /// The helper inside the app, and its build (read once: the file does not change while the app runs).
     @ObservationIgnored let bundledHelper = Bundle.main.url(forResource: "snaked", withExtension: nil)
+    /// The command line tool inside the app.
+    @ObservationIgnored let bundledTool = Bundle.main.url(forResource: "snake", withExtension: nil)
     @ObservationIgnored private(set) lazy var bundledBuild: String? = bundledHelper.flatMap(HelperUpdate.build(of:))
 
     /// The helper that runs is not the one inside this app.
