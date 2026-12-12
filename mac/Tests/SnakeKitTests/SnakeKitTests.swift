@@ -1,0 +1,210 @@
+import Darwin
+import Foundation
+import Testing
+
+@testable import SnakeKit
+
+// The fixtures were written by snake-core's own Go types, so these
+// tests fail when the two sides stop agreeing on the JSON.
+func fixture(_ name: String) throws -> Data {
+    let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
+    return try Data(contentsOf: url)
+}
+
+@Suite struct Decoding {
+    @Test func status() throws {
+        let s = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status"))
+        #expect(s.interface == "utun7")
+        #expect(s.tunnels.count == 2)
+        #expect(s.tunnels[0].running)
+        #expect(s.tunnels[0].rx == 1_234_567)
+        #expect(s.tunnels[1].error == "OpenVPN tunnels are not supported yet")
+        #expect(s.tunnels[1].lastHandshake == nil)
+        #expect(s.stats.direct == 3 && s.stats.tunnel == 1 && s.stats.blocked == 2 && s.stats.dns == 2)
+        #expect(s.unsupported == ["if:port=443 example.org"])
+        let hs = try #require(s.tunnels[0].lastHandshake)
+        // 2026-12-12T09:40:01.123456789Z
+        #expect(abs(hs.timeIntervalSince1970 - 1_797_068_401.123456789) < 0.001)
+    }
+
+    @Test func emptyListsAreNull() throws {
+        let s = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-empty"))
+        #expect(s.tunnels.isEmpty && s.unsupported.isEmpty)
+        let c = try JSONDecoder().decode(ClientConfig.self, from: fixture("config-empty"))
+        #expect(c.mode == "isolated" && c.tunnels.isEmpty && c.policies.isEmpty && c.ruleLists.isEmpty)
+        let r = try GoTime.decoder().decode([FlowRecord]?.self, from: fixture("records-empty"))
+        #expect(r == nil)
+    }
+
+    @Test func configRoundTrip() throws {
+        let c = try JSONDecoder().decode(ClientConfig.self, from: fixture("config"))
+        #expect(c.policies.count == 2)
+        #expect(c.policies[0].kind == .tunnel && c.policies[0].killSwitch == true)
+        #expect(c.policies[0].apps == ["/Applications/Safari.app"])
+        #expect(c.policies[0].asns == [13335])
+        #expect(c.policies[1].kind == .block && !c.policies[1].enabled)
+        let again = try JSONDecoder().decode(ClientConfig.self, from: JSONEncoder().encode(c))
+        #expect(again == c)
+        // Names the helper reads.
+        let text = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
+        #expect(text.contains("\"kill_switch\":true"))
+        #expect(text.contains("\"rule_lists\":[]"))
+        #expect(!text.contains("\"action\":\"tunnel\""))
+    }
+
+    @Test func records() throws {
+        let r = try GoTime.decoder().decode([FlowRecord].self, from: fixture("records"))
+        #expect(r.count == 2)
+        #expect(r[0].app.displayName == "Safari")
+        #expect(r[0].verdict.policyName == "Browser" && r[0].via == "home")
+        #expect(r[1].app.path == nil && r[1].app.displayName == "")
+        #expect(r[1].verdict.matched == false && r[1].error == "timeout")
+    }
+
+    @Test func times() {
+        #expect(GoTime.parse("2026-12-12T09:40:02Z")?.timeIntervalSince1970 == 1_797_068_402)
+        #expect(GoTime.parse("2026-12-12T17:40:02.5+08:00")?.timeIntervalSince1970 == 1_797_068_402.5)
+        #expect(GoTime.parse("yesterday") == nil)
+    }
+}
+
+@Suite struct Editing {
+    @Test func tunnelIDs() {
+        var c = ClientConfig()
+        #expect(c.tunnelID(for: "Home Office (WG)") == "home-office-wg")
+        #expect(c.tunnelID(for: "東京") == "tunnel")
+        let t = c.addTunnel(fileName: "/tmp/Home Office.conf", text: "[Interface]\n")
+        #expect(t.id == "home-office" && t.type == "wireguard" && t.name == "Home Office")
+        let u = c.addTunnel(fileName: "home office.ovpn", text: "client\n")
+        #expect(u.id == "home-office-2" && u.type == "openvpn")
+        #expect(c.nextPolicyID == 1)
+    }
+
+    @Test func lines() {
+        #expect(Lines.split(" a.example \n\n  b.example\r\n") == ["a.example", "b.example"])
+        #expect(Lines.asns("13335, AS15169 as32934") == [13335, 15169, 32934])
+        #expect(Lines.asns("13335, cloudflare") == nil)
+        #expect(Lines.asns("") == [])
+    }
+
+    @Test func adminCommand() {
+        #expect(AdminCommand.shellQuote("it's") == #"'it'\''s'"#)
+        let s = AdminCommand.appleScript(["/Applications/My \"App\".app/Contents/Resources/snaked", "install"])
+        #expect(s == #"do shell script "'/Applications/My \"App\".app/Contents/Resources/snaked' 'install'" with administrator privileges"#)
+    }
+}
+
+/// A unix socket that answers one request with a fixed reply and keeps
+/// what it was sent.
+final class OneShotServer: @unchecked Sendable {
+    let path: String
+    private let fd: Int32
+    private let lock = NSLock()
+    private var got = Data()
+
+    var request: String {
+        lock.lock()
+        defer { lock.unlock() }
+        return String(decoding: got, as: UTF8.self)
+    }
+
+    init(reply: String) throws {
+        path = "/tmp/snake-test-\(getpid())-\(UInt32.random(in: 0..<UInt32.max)).sock"
+        fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        var addr = sockaddr_un()
+        addr.sun_family = sa_family_t(AF_UNIX)
+        withUnsafeMutableBytes(of: &addr.sun_path) { $0.copyBytes(from: Array(path.utf8)) }
+        let rc = withUnsafePointer(to: &addr) { p in
+            p.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+        guard rc == 0, listen(fd, 1) == 0 else { throw HelperError.notRunning("test socket") }
+        let fd = self.fd
+        Thread.detachNewThread { [self] in
+            let c = accept(fd, nil, nil)
+            guard c >= 0 else { return }
+            var buf = [UInt8](repeating: 0, count: 65536)
+            var seen = Data()
+            // Read the header, then as much body as Content-Length says.
+            while true {
+                let n = read(c, &buf, buf.count)
+                if n <= 0 { break }
+                seen.append(contentsOf: buf[0..<n])
+                if let end = seen.range(of: Data("\r\n\r\n".utf8)) {
+                    let head = String(decoding: seen[..<end.lowerBound], as: UTF8.self).lowercased()
+                    var want = 0
+                    for line in head.components(separatedBy: "\r\n") where line.hasPrefix("content-length:") {
+                        want = Int(line.dropFirst(15).trimmingCharacters(in: .whitespaces)) ?? 0
+                    }
+                    if seen.count - end.upperBound >= want { break }
+                }
+            }
+            lock.lock()
+            got = seen
+            lock.unlock()
+            let out = Array(reply.utf8)
+            _ = write(c, out, out.count)
+            close(c)
+        }
+    }
+
+    deinit {
+        close(fd)
+        unlink(path)
+    }
+}
+
+@Suite struct Client {
+    @Test func readsStatus() async throws {
+        let body = String(decoding: try fixture("status"), as: UTF8.self)
+        let server = try OneShotServer(reply: "HTTP/1.0 200 OK\r\nContent-Type: application/json\r\n\r\n" + body)
+        let s = try await HelperClient(socketPath: server.path).status()
+        #expect(s.tunnels.count == 2)
+        #expect(server.request.hasPrefix("GET /v1/status HTTP/1.0\r\n"))
+    }
+
+    @Test func sendsConfigAndReportsRefusal() async throws {
+        let server = try OneShotServer(
+            reply: "HTTP/1.0 400 Bad Request\r\nContent-Type: application/json\r\n\r\n{\"error\":\"policy \\\"Browser\\\": no tunnel chosen\"}\n")
+        var c = ClientConfig()
+        c.policies = [Policy(id: 1, name: "Browser")]
+        await #expect(throws: HelperError.refused("policy \"Browser\": no tunnel chosen")) {
+            _ = try await HelperClient(socketPath: server.path).setConfig(c)
+        }
+        let sent = server.request
+        #expect(sent.hasPrefix("PUT /v1/config HTTP/1.0\r\n"))
+        #expect(sent.contains("\"name\":\"Browser\""))
+        let body = try #require(sent.components(separatedBy: "\r\n\r\n").last)
+        #expect(sent.contains("Content-Length: \(body.utf8.count)\r\n"))
+    }
+
+    @Test func nullRecordsAreEmpty() async throws {
+        let server = try OneShotServer(reply: "HTTP/1.0 200 OK\r\n\r\nnull\n")
+        #expect(try await HelperClient(socketPath: server.path).records().isEmpty)
+    }
+
+    @Test func missingSocket() async {
+        do {
+            _ = try await HelperClient(socketPath: "/tmp/snake-no-such.sock").status()
+            Issue.record("no error")
+        } catch let e as HelperError {
+            guard case .notRunning = e else {
+                Issue.record("wrong error \(e)")
+                return
+            }
+        } catch {
+            Issue.record("wrong error \(error)")
+        }
+    }
+
+    @Test func demoHelper() async throws {
+        let d = DemoHelper()
+        let s = try await d.status()
+        #expect(s.tunnels.count == 2)
+        #expect(try await d.records().count == 4)
+        var c = try await d.config()
+        c.policies[0].tunnels = []
+        await #expect(throws: HelperError.self) { _ = try await d.setConfig(c) }
+    }
+}
