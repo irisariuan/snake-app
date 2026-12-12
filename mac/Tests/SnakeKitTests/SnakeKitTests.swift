@@ -393,14 +393,15 @@ final class OneShotServer: @unchecked Sendable {
         var t = Tunnel(id: "s", name: "S", type: TunnelType.snakey,
                        conf: #"{"name":"mac","pin":"sha256:ab","quic":{"addr":"a:443","knock_key":"k"},"ws":{"url":"wss://x/y"}}"#)
         #expect(t.snakeyUsesBBR == false)
-        #expect(t.setSnakeyBBR(true))
-        #expect(t.snakeyUsesBBR == true)
+        let on = t.setSnakeyBBR(true)
+        #expect(on && t.snakeyUsesBBR == true)
         #expect(t.conf.contains(#""congestion" : "bbr""#) && t.conf.contains("wss://x/y") && t.snakeyDevice?.pin == "sha256:ab")
-        #expect(t.setSnakeyBBR(false))
-        #expect(t.snakeyUsesBBR == false && !t.conf.contains("congestion"))
+        let off = t.setSnakeyBBR(false)
+        #expect(off && t.snakeyUsesBBR == false && !t.conf.contains("congestion"))
         // No fast path, or not snakey: nothing to switch.
         var ws = Tunnel(id: "w", name: "W", type: TunnelType.snakey, conf: #"{"ws":{"url":"wss://x"}}"#)
-        #expect(ws.snakeyUsesBBR == nil && !ws.setSnakeyBBR(true))
+        let switched = ws.setSnakeyBBR(true)
+        #expect(ws.snakeyUsesBBR == nil && !switched)
         #expect(Tunnel(id: "g", name: "G", type: TunnelType.wireGuard, conf: "[Interface]").snakeyUsesBBR == nil)
     }
 
