@@ -112,6 +112,7 @@ final class AppModel {
                 var loaded = try await helper.config()
                 // A helper of an older version still sends its one router.
                 loaded.moveOldRouter()
+                loaded.movePoliciesToRouters()
                 config = loaded
                 haveConfig = true
             }

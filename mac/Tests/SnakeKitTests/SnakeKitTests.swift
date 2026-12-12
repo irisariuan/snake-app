@@ -300,7 +300,7 @@ final class OneShotServer: @unchecked Sendable {
         var c = try await d.config()
         // At home a policy needs no tunnel of its own when it names a router policy.
         c.policies[0].tunnels = []
-        c.policies[0].routerPolicy = "Gone"
+        c.routers[0].setPolicy("Gone", for: c.policies[0].id)
         s = try await d.setConfig(c)
         #expect(s.home?.missing == ["Gone"])
         c.routers = []
@@ -515,5 +515,61 @@ final class OneShotServer: @unchecked Sendable {
         #expect(s.contains("ln -sfn '\\\\''/Applications/Snake.app/Contents/Resources/snake'\\\\'' /usr/local/bin/snake"))
         #expect(s.hasSuffix("with administrator privileges"))
         #expect(AdminCommand.unlinkTool().contains("[ -L /usr/local/bin/snake ] && rm /usr/local/bin/snake"))
+    }
+
+    @Test func routerPoliciesPerRouter() throws {
+        var c = ClientConfig()
+        c.saveRouter(RouterLink(key: "k1", group: "Home"))
+        c.saveRouter(RouterLink(key: "k2", group: "Work"))
+        var p = Policy(id: 7, name: "p")
+        p.routerPolicy = "Tokyo"
+        p.groupPolicies = ["Work": "Office VPN"]
+        c.policies = [p]
+        c.movePoliciesToRouters()
+        #expect(c.routers[0].policy(for: 7) == "Tokyo" && c.routers[1].policy(for: 7) == "Office VPN")
+        #expect(c.policies[0].routerPolicy == nil && c.policies[0].groupPolicies == nil)
+        #expect(c.routerCarries(c.policies[0]))
+        c.routers[0].setPolicy("", for: 7)
+        c.routers[1].setPolicy("", for: 7)
+        #expect(c.routers[0].policies == nil && !c.routerCarries(c.policies[0]))
+        c.routers[1].setPolicy("Office VPN", for: 7)
+        let text = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
+        #expect(text.contains(#""policies":{"7":"Office VPN"}"#))
+        // The helper writes the map with string keys too (Go map[int]string).
+        let back = try JSONDecoder().decode(RouterLink.self, from: Data(#"{"key":"k","policies":{"7":"A"},"offered":["A","B"]}"#.utf8))
+        #expect(back.policy(for: 7) == "A" && back.offered == ["A", "B"])
+    }
+
+    @Test func policyRules() {
+        var p = Policy(id: 1, name: "p")
+        p.apps = ["/Applications/Safari.app", "name:Chrome*"]
+        p.excludeApps = ["name:softwareupdated"]
+        p.domains = ["example.com", "!ads.example.com"]
+        p.asns = [13335]
+        p.cidrs = ["203.0.113.0/24"]
+        let text = PolicyRules.text(of: p)
+        #expect(text == "app:/Applications/Safari.app\napp:name:Chrome*\n!app:name:softwareupdated\n\nexample.com\n!ads.example.com\n\nasn:13335\n\ncidr:203.0.113.0/24")
+        var back = Policy(id: 1, name: "p")
+        let lines = PolicyRules.parse(text + "\n# note\n2001:db8::/32\n10.0.0.1")
+        #expect(PolicyRules.apply(lines, to: &back))
+        #expect(back.apps == p.apps && back.excludeApps == p.excludeApps && back.domains == p.domains)
+        #expect(back.asns == [13335] && back.cidrs == ["203.0.113.0/24", "2001:db8::/32", "10.0.0.1"])
+        #expect(PolicyRules.summary(lines) == "2 apps · 1 app left out · 2 site rules · 1 network · 3 address ranges")
+        let bad = PolicyRules.parse("asn:cloudflare\ncidr:10.0.0.0/33\napp:")
+        #expect(PolicyRules.problems(bad).count == 3)
+        #expect(!PolicyRules.apply(bad, to: &back))
+        #expect(PolicyRules.adding(apps: ["pid:42"], to: "example.com\n") == "example.com\napp:pid:42")
+        let swapped = PolicyRules.replacingAppRules(in: "app:a\nsite.example\napp:b", with: ["children:a", "children:b"])
+        #expect(swapped == "app:children:a\nsite.example\napp:children:b")
+    }
+
+    @Test func leakJSON() throws {
+        var l = Leak()
+        #expect(l.isEmpty)
+        l.blockDoH = true
+        l.ipv6 = "block"
+        l.dnsServer = "10.64.0.1"
+        let text = String(decoding: try JSONEncoder().encode(l), as: UTF8.self)
+        #expect(text.contains(#""block_doh":true"#) && text.contains(#""ipv6":"block""#) && text.contains(#""dns_server":"10.64.0.1""#))
     }
 }

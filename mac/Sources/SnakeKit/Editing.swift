@@ -315,6 +315,44 @@ extension ClientConfig {
     public func savedRouter(key: String) -> RouterLink? {
         routers.first { $0.key == key }
     }
+
+    /// Moves the older router choices kept in the policies (one router
+    /// policy, or one per group) into each saved router, as the helper
+    /// does when it reads such settings.
+    public mutating func movePoliciesToRouters() {
+        guard !routers.isEmpty else { return }
+        for i in routers.indices {
+            for p in policies {
+                let key = String(p.id)
+                if routers[i].policies?[key] != nil { continue }
+                if let name = p.routerPolicy(forGroup: routers[i].group), !name.isEmpty {
+                    routers[i].policies = (routers[i].policies ?? [:]).merging([key: name]) { a, _ in a }
+                }
+            }
+        }
+        for i in policies.indices {
+            policies[i].routerPolicy = nil
+            policies[i].groupPolicies = nil
+        }
+    }
+
+    /// Whether a saved router carries the policy on its network.
+    public func routerCarries(_ policy: Policy) -> Bool {
+        policy.usesRouter || routers.contains { !($0.policies?[String(policy.id)] ?? "").isEmpty }
+    }
+}
+
+extension RouterLink {
+    /// The policy of this router that carries one of the Mac's policies ("" : the router decides).
+    public func policy(for id: Int) -> String {
+        policies?[String(id)] ?? ""
+    }
+
+    public mutating func setPolicy(_ name: String, for id: Int) {
+        var map = policies ?? [:]
+        if name.isEmpty { map.removeValue(forKey: String(id)) } else { map[String(id)] = name }
+        policies = map.isEmpty ? nil : map
+    }
 }
 
 extension Policy {

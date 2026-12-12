@@ -283,7 +283,28 @@ struct RouterEditor: View {
                 } header: {
                     Text("Group")
                 } footer: {
-                    Text("A router is in one group. In a policy you can choose a different router policy for each group, for example the router's Tokyo policy in Home and nothing in Work.")
+                    Text("A router is in one group, for sorting the list. Groups do not change where traffic goes.")
+                }
+                Section {
+                    let mine = model.config.policies.filter { $0.kind == .tunnel }
+                    if mine.isEmpty {
+                        Text("Make a policy on the Policies page first.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(mine) { policy in
+                        Picker(policy.name, selection: Binding(
+                            get: { router.policy(for: policy.id) },
+                            set: { router.setPolicy($0, for: policy.id) })) {
+                            Text("Router Decides").tag("")
+                            ForEach(choices(including: router.policy(for: policy.id)), id: \.self) { name in
+                                Text(name).tag(name)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("On This Router's Network")
+                } footer: {
+                    Text(offeredNote)
                 }
                 Section {
                     TextField("Tags", text: $tags, prompt: Text("living room, Wi-Fi 7"))
@@ -314,9 +335,37 @@ struct RouterEditor: View {
         .frame(minWidth: 460, minHeight: 480)
     }
 
+    /// The router is the one this Mac is on now: its offered policies are known live.
+    private var isHere: Bool {
+        model.status?.home?.key == router.key
+    }
+
+    private var liveOffered: [String] {
+        isHere ? (model.status?.home?.policies ?? []).map(\.name) : []
+    }
+
+    /// The router's policies to pick from: live when it is here, else as
+    /// last seen, and a saved choice the router no longer offers.
+    private func choices(including saved: String) -> [String] {
+        var names = isHere ? liveOffered : (router.offered ?? [])
+        if !saved.isEmpty && !names.contains(saved) { names.append(saved) }
+        return names
+    }
+
+    private var offeredNote: String {
+        if isHere {
+            return "Each of your policies can use one of the policies this router offers to devices. Router Decides: the traffic goes out unmarked and this router's own rules route it. Away from this router, your tunnels are used."
+        }
+        if (router.offered ?? []).isEmpty {
+            return "The policies this router offers are listed when this Mac is on its network. Router Decides: the traffic goes out unmarked and the router's own rules route it."
+        }
+        return "Listed as this router offered them when this Mac was last on its network. Router Decides: the router's own rules route the traffic."
+    }
+
     private func save() {
         var r = router
         r.tags = Tags.split(tags)
+        if isHere { r.offered = liveOffered }
         var c = model.config
         c.saveRouter(r)
         saving = true

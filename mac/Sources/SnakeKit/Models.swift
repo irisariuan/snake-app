@@ -86,6 +86,8 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     @NullAsEmpty public var asns: [Int] = []
     @NullAsEmpty public var cidrs: [String] = []
     @NullAsEmpty public var lists: [String] = []
+    /// Leak protection, like the router's policy options.
+    public var leak: Leak?
 
     enum CodingKeys: String, CodingKey {
         case id, name, enabled, action, tunnels
@@ -94,7 +96,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case groupPolicies = "router_policies"
         case apps
         case excludeApps = "exclude_apps"
-        case domains, asns, cidrs, lists
+        case domains, asns, cidrs, lists, leak
     }
 
     public init(id: Int, name: String, enabled: Bool = true) {
@@ -107,6 +109,30 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         get { Action(rawValue: action ?? "") ?? .tunnel }
         set { action = newValue == .tunnel ? nil : newValue.rawValue }
     }
+}
+
+/// Leak protection of a policy: it covers the policy's apps (every app
+/// when the policy names none) while the policy uses a tunnel.
+public struct Leak: Codable, Equatable, Sendable {
+    /// Resolver asked through the tunnel instead of the one the tunnel's server announced.
+    public var dnsServer: String?
+    public var blockDoT: Bool?
+    public var blockDoH: Bool?
+    public var blockQUIC: Bool?
+    /// nil: IPv6 through the tunnel where it can carry it; "block": refused.
+    public var ipv6: String?
+
+    enum CodingKeys: String, CodingKey {
+        case dnsServer = "dns_server"
+        case blockDoT = "block_dot"
+        case blockDoH = "block_doh"
+        case blockQUIC = "block_quic"
+        case ipv6
+    }
+
+    public init() {}
+
+    public var isEmpty: Bool { self == Leak() }
 }
 
 public struct RuleList: Codable, Equatable, Sendable {
@@ -129,6 +155,12 @@ public struct RouterLink: Codable, Equatable, Identifiable, Sendable {
     public var group: String?
     /// Labels for finding routers; they change no routing.
     @NullAsEmpty public var tags: [String] = []
+    /// Per policy of this Mac (its id as text): the policy of this router
+    /// that carries it on this router's network. Missing or empty: the
+    /// router routes it by itself.
+    public var policies: [String: String]?
+    /// The names of the policies this router offered when last seen.
+    public var offered: [String]?
 
     public var id: String { key }
 
