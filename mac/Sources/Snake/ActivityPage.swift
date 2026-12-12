@@ -35,19 +35,8 @@ struct ActivityPage: View {
                 // clips taller content (a long failure, an app with its
                 // detail line), while a list row grows to fit.
                 List(selection: $selected) {
-                    Section {
-                        ForEach(rows) { row in
-                            ActivityRow(record: row.record, went: went(row.record), symbol: symbol(row.record))
-                        }
-                    } header: {
-                        ActivityColumns {
-                            Text("Time").frame(width: 70, alignment: .leading)
-                            Text("PID").frame(width: 56, alignment: .trailing)
-                            Text("App").cell()
-                            Text("Destination").cell()
-                            Text("Went").cell()
-                            Text("Policy").cell()
-                        }
+                    ForEach(rows) { row in
+                        ActivityRow(record: row.record, went: went(row.record), symbol: symbol(row.record))
                     }
                 }
                 .listStyle(.inset(alternatesRowBackgrounds: true))
@@ -104,63 +93,52 @@ struct ActivityPage: View {
     }
 }
 
-/// The columns of the Activity list: fixed widths for the time, shares of
-/// the rest for the others. Each cell wraps, so the row is as tall as its
-/// tallest cell.
-private struct ActivityColumns<Content: View>: View {
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        Grid(alignment: .topLeading, horizontalSpacing: 12) {
-            GridRow { content }
-        }
-    }
-}
-
+/// One connection: the time and process ID on the left; the program,
+/// where it went and the policy on the right. Every line wraps at
+/// words, so the row is as tall as it needs at any window width.
 private struct ActivityRow: View {
     let record: FlowRecord
     let went: String
     let symbol: String
 
     var body: some View {
-        ActivityColumns {
-            Text(record.time, format: .dateTime.hour().minute().second())
-                .monospacedDigit()
-                .frame(width: 70, alignment: .leading)
-            Text(record.app.pid.map(String.init) ?? "–")
-                .monospacedDigit()
-                .foregroundStyle(record.app.pid == nil ? .secondary : .primary)
-                .frame(width: 56, alignment: .trailing)
-                .help(record.app.parentPIDs.isEmpty ? "Process ID" : "Process ID; started by " + record.app.parentPIDs.map(String.init).joined(separator: ", then "))
-            VStack(alignment: .leading, spacing: 1) {
-                Text(record.app.shownName.isEmpty ? "Unknown" : record.app.shownName)
-                if let detail = record.app.shownDetail {
-                    Text(detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(record.time, format: .dateTime.hour().minute().second())
+                Text(record.app.pid.map { "PID \($0)" } ?? "PID –")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .help(record.app.parentPIDs.isEmpty ? "Process ID"
+                        : "Process ID; started by " + record.app.parentPIDs.map(String.init).joined(separator: ", then "))
+            }
+            .monospacedDigit()
+            .frame(width: 84, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(record.app.shownName.isEmpty ? "Unknown" : record.app.shownName)
+                        .fontWeight(.medium)
+                    if let detail = record.app.shownDetail {
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .help((([record.app.path ?? ""] + record.app.parents).joined(separator: "\nstarted by ")
+                    + record.app.owners.map { "\nworking for \($0)" }.joined()))
+                Text(record.name ?? record.dst)
+                    .foregroundStyle(.secondary)
+                    .help("\(record.network) \(record.dst)")
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Label(went, systemImage: symbol)
+                    Text("·").foregroundStyle(.tertiary)
+                    Text(record.verdict.policyName ?? "No Policy")
+                        .foregroundStyle(record.verdict.matched ? .primary : .secondary)
                 }
             }
-            .cell()
-            .help((([record.app.path ?? ""] + record.app.parents).joined(separator: "\nstarted by ")
-                + record.app.owners.map { "\nworking for \($0)" }.joined()))
-            Text(record.name ?? record.dst)
-                .cell()
-                .help("\(record.network) \(record.dst)")
-            Label(went, systemImage: symbol)
-                .cell()
-            Text(record.verdict.policyName ?? "None")
-                .foregroundStyle(record.verdict.matched ? .primary : .secondary)
-                .cell()
-        }
-        .textSelection(.enabled)
-    }
-}
-
-extension View {
-    /// A column that shares the width and wraps its text instead of cutting it.
-    fileprivate func cell() -> some View {
-        fixedSize(horizontal: false, vertical: true)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 3)
     }
 }
 
