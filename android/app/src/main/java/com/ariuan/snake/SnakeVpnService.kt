@@ -114,7 +114,16 @@ class SnakeVpnService : VpnService() {
         }
         // Started by the app's switch, or by the system for always-on
         // VPN (after a restart of the phone, or of the app).
-        foreground()
+        // Android refuses the notification when the person has not (or no
+        // longer) allowed snake as a VPN: say so instead of stopping.
+        try {
+            foreground()
+        } catch (e: SecurityException) {
+            Snake.startError.value = "Android did not allow snake to run as a VPN. Turn it on again from the app."
+            Snake.starting.value = false
+            stopSelf()
+            return START_NOT_STICKY
+        }
         synchronized(lock) {
             if (started) return START_STICKY
             started = true
