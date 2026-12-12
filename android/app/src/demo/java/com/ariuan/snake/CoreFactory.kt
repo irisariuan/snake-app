@@ -23,12 +23,16 @@ private class DemoCore : CoreApi {
           {"id":"tokyo","name":"Tokyo","type":"wireguard","enabled":true,"conf":"[Interface]\nPrivateKey = (sample)\nAddress = 10.9.0.2/32\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 0.0.0.0/0\nEndpoint = tokyo.example.net:51820\n"},
           {"id":"office","name":"Office","type":"wireguard","enabled":true,"conf":"[Interface]\nPrivateKey = (sample)\nAddress = 10.20.0.7/32\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 10.20.0.0/16\nEndpoint = vpn.example.com:51820\n"}],
          "policies":[
-          {"id":1,"name":"Browsers","enabled":true,"tunnels":["tokyo"],"router_policy":"Tokyo apps","kill_switch":true,"apps":["id:com.android.chrome","id:org.mozilla.firefox"]},
-          {"id":2,"name":"Work","enabled":true,"tunnels":["office"],"kill_switch":true,"domains":["corp.example.com","*.internal.example.com"],"cidrs":["10.20.0.0/16"]},
-          {"id":3,"name":"Trackers","enabled":true,"action":"block","domains":["ads.example.org","telemetry.example.org"]},
-          {"id":4,"name":"Streaming","enabled":false,"tunnels":["tokyo"],"domains":["video.example.jp"]}],
+          {"id":1,"name":"Browsers","enabled":true,"tunnels":["tokyo","office"],"kill_switch":true,"apps":["id:com.android.chrome","id:org.mozilla.firefox"],"exclude_apps":["id:com.android.vending"],"domains":["example.jp"],"asns":[13335],
+           "at_routers":{"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=":{"action":"router_policy","router_policy":"Tokyo apps"}},"leak":{"block_quic":true,"ipv6":"block"}},
+          {"id":2,"name":"Work","enabled":true,"folder":"Office","domains":["corp.example.com","*.internal.example.com"],"cidrs":["10.20.0.0/16"]},
+          {"id":3,"name":"Work chat","enabled":true,"folder":"Office","apps":["id:com.example.chat"],"action":"via","via":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","via_fallback":"block"},
+          {"id":4,"name":"Trackers","enabled":true,"action":"block","domains":["ads.example.org","telemetry.example.org"]},
+          {"id":5,"name":"Everything else","enabled":false,"all_traffic":true,"tunnels":["tokyo"]}],
          "rule_lists":[],
-         "routers":[{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Flat","group":"Home"}]}
+         "global":{"kill_switch":true,"leak":{"block_dot":true}},
+         "folders":[{"name":"Office","tunnels":["office"],"leak":{"dns_server":"10.20.0.53"}}],
+         "routers":[{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Flat","group":"Home","tunnel":"tokyo","offered":["Tokyo apps","Work"]}]}
     """.trimIndent()
 
     override fun call(method: String, path: String, body: String?): ApiResult = when {
@@ -39,6 +43,20 @@ private class DemoCore : CoreApi {
         }
         method == "GET" && path == "/v1/records" -> ApiResult(200, if (on) records else "[]")
         path == "/v1/status" || path == "/v1/home/check" -> ApiResult(200, status())
+        method == "GET" && path == "/v1/home/copies" ->
+            ApiResult(200, """{"router":"Flat","policies":[{"name":"Tokyo apps"},{"name":"Work"}]}""")
+        method == "POST" && path == "/v1/home/copies" -> {
+            val next = Config.parse(config).policies.maxOfOrNull { it.id } ?: 0
+            val names = JSONObject(body ?: "{}").optJSONArray("names") ?: JSONArray()
+            val made = JSONArray()
+            for (i in 0 until names.length()) {
+                made.put(
+                    JSONObject().put("id", next + 1 + i).put("name", names.optString(i)).put("enabled", true).put("folder", "Flat")
+                        .put("domains", JSONArray().put("example.net")),
+                )
+            }
+            ApiResult(200, JSONObject().put("policies", made).toString())
+        }
         else -> ApiResult(404, """{"error":"not in the demo"}""")
     }
 
@@ -85,7 +103,7 @@ private class DemoCore : CoreApi {
     private val records = """
         [{"time":"2026-12-12T09:40:07Z","network":"tcp","app":{"id":"com.android.chrome"},"dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"kill_switch":true,"rule":"app","matched":true},"via":"router: Tokyo apps"},
          {"time":"2026-12-12T09:40:05Z","network":"tcp","app":{"id":"com.android.vending"},"dst":"142.250.196.110:443","name":"play.googleapis.com","verdict":{"action":"direct","matched":false},"via":"direct"},
-         {"time":"2026-12-12T09:40:04Z","network":"tcp","app":{"id":"com.example.news"},"dst":"203.0.113.9:443","name":"ads.example.org","verdict":{"action":"block","policy":3,"policy_name":"Trackers","rule":"ads.example.org","matched":true},"via":"block"},
+         {"time":"2026-12-12T09:40:04Z","network":"tcp","app":{"id":"com.example.news"},"dst":"203.0.113.9:443","name":"ads.example.org","verdict":{"action":"block","policy":4,"policy_name":"Trackers","rule":"ads.example.org","matched":true},"via":"block"},
          {"time":"2026-12-12T09:40:02Z","network":"tcp","app":{"id":"com.example.mail"},"dst":"10.20.3.4:993","name":"mail.corp.example.com","verdict":{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"rule":"corp.example.com","matched":true},"via":"office"},
          {"time":"2026-12-12T09:40:01Z","network":"udp","app":{},"dst":"198.51.100.20:443","verdict":{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"matched":true},"via":"block","error":"office is not connected and the kill switch is on"}]
     """.trimIndent()

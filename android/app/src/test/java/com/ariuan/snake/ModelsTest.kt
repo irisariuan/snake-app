@@ -103,7 +103,7 @@ class ModelsTest {
         val c = Config.parse(fixture("config-connected.json"))
         assertEquals(MODE_CONNECTED, c.mode)
         assertEquals("Tokyo apps", c.policies[0].routerPolicy)
-        assertTrue(c.policies[0].killSwitch)
+        assertEquals(true, c.policies[0].killSwitch)
         // The one router of older versions becomes a saved router in
         // the group "Home", as in the core.
         assertEquals(1, c.routers.size)
@@ -137,7 +137,152 @@ class ModelsTest {
         val c = Config(policies = listOf(Policy(id = 4, name = "a"), Policy(id = 2, name = "b")))
         val p = c.newPolicy()
         assertEquals(5, p.id)
-        assertTrue(p.killSwitch)
+        assertEquals(true, p.killSwitch)
+    }
+
+    private val key = "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik="
+    private val placesJson = """
+        {"version":1,"mode":"isolated","future_setting":{"a":[1,2]},
+         "tunnels":[{"id":"tokyo","name":"Tokyo","type":"wireguard","enabled":true,"conf":"x"},{"id":"office","name":"","type":"wireguard","enabled":true,"conf":"x"}],
+         "policies":[
+          {"id":1,"name":"A","enabled":true,"future":7,"at_routers":{"$key":{"action":"router_policy","router_policy":"Tokyo apps"}},
+           "other_routers":{"action":"direct"},"leak":{"block_quic":true,"ipv6":"block"},"folder":"Office","asns":[13335],"exclude_apps":["id:a.b"]},
+          {"id":2,"name":"B","enabled":true,"action":"via","via":"$key","via_fallback":"block","kill_switch":false,"all_traffic":true},
+          {"id":3,"name":"C","enabled":true,"action":"block","folder":"Office"},
+          {"id":4,"name":"D","enabled":true,"tunnels":["tokyo"]}],
+         "rule_lists":[],"block_dot":"always","doh_canary":false,
+         "global":{"tunnels":["tokyo"],"kill_switch":true,"leak":{"block_dot":true,"dns_server":"9.9.9.9"}},
+         "folders":[{"name":"Office","off":true,"tunnels":["office"],"leak":{"dns_server":"announced","block_dot":false}},{"name":"Empty"}],
+         "routers":[{"key":"$key","name":"Flat","group":"Home","tunnel":"tokyo","offered":["Tokyo apps"],"policies":{"4":"Old"}}]}
+    """
+
+    @Test
+    fun placesFoldersAndLeakSurviveReadingAndWriting() {
+        val c = Config.parse(placesJson)
+        val a = c.policies[0]
+        assertEquals(Place(PLACE_ROUTER_POLICY, routerPolicy = "Tokyo apps"), a.atRouters[key])
+        assertEquals(Place(ACTION_DIRECT), a.otherRouters)
+        assertEquals(Leak(blockQuic = true, ipv6 = LEAK_IPV6_BLOCK), a.leak)
+        assertNull(a.killSwitch)
+        assertEquals(listOf(13335), a.asns)
+        val b = c.policies[1]
+        assertEquals(ACTION_VIA, b.action)
+        assertEquals(key, b.via)
+        assertEquals(FALLBACK_BLOCK, b.viaFallback)
+        assertEquals(false, b.killSwitch)
+        assertTrue(b.allTraffic)
+        assertEquals(BLOCK_ALWAYS, c.blockDot)
+        assertEquals(false, c.dohCanary)
+        assertEquals("tokyo", c.routers[0].tunnel)
+        assertEquals(listOf("Tokyo apps"), c.routers[0].offered)
+
+        // Written and read again it is the same, and what this app does
+        // not know (a newer core's settings) is still there.
+        val text = c.toJson().toString()
+        assertEquals(c, Config.parse(text))
+        val o = JSONObject(text)
+        assertEquals(2, o.getJSONObject("future_setting").getJSONArray("a").getInt(1))
+        assertEquals(7, o.getJSONArray("policies").getJSONObject(0).getInt("future"))
+        assertEquals("Old", o.getJSONArray("routers").getJSONObject(0).getJSONObject("policies").getString("4"))
+        // Unset stays unset: no kill_switch key for a policy that inherits.
+        assertFalse(o.getJSONArray("policies").getJSONObject(0).has("kill_switch"))
+        assertFalse(o.getJSONArray("policies").getJSONObject(3).has("leak"))
+    }
+
+    @Test
+    fun policySettingsComeFromTheFolderThenGlobal() {
+        val c = Config.parse(placesJson)
+        val (a, b, _, d) = c.policies
+        // A is in Office: the folder's tunnels, the global kill switch.
+        assertEquals(listOf("office"), c.tunnelsOf(a))
+        assertTrue(c.killSwitchOf(a))
+        val leak = a.leak.over(c.inherited(a).leak)
+        assertEquals(DNS_ANNOUNCED, leak.dnsServer)
+        assertEquals(false, leak.blockDot)
+        assertEquals(true, leak.blockQuic)
+        // B is in no folder and says no itself.
+        assertEquals(listOf("tokyo"), c.tunnelsOf(b))
+        assertFalse(c.killSwitchOf(b))
+        assertEquals("9.9.9.9", c.inherited(b).leak.dnsServer)
+        // D chooses its own tunnels.
+        assertEquals(listOf("tokyo"), c.tunnelsOf(d))
+        // A folder that is off turns its policies off.
+        assertFalse(c.isOn(a))
+        assertTrue(c.isOn(b))
+    }
+
+    @Test
+    fun whatAPolicyDoesAtARouter() {
+        val c = Config.parse(placesJson)
+        val (a, b, block, d) = c.policies
+        assertEquals(Place(PLACE_ROUTER_POLICY, routerPolicy = "Tokyo apps"), a.placeAt(key))
+        // No choice for another router: the one for other routers.
+        assertEquals(Place(ACTION_DIRECT), a.placeAt("other"))
+        // Handing connections to the router whose network this is: it decides.
+        assertEquals(Place(PLACE_ROUTER_DECIDES), b.placeAt(key))
+        assertEquals(Place(ACTION_VIA, via = key), b.placeAt("other"))
+        // Unset: block does as away, a tunnel policy leaves it to the router.
+        assertEquals(Place(ACTION_BLOCK), block.placeAt(key))
+        assertEquals(Place(PLACE_ROUTER_DECIDES), d.placeAt(key))
+    }
+
+    @Test
+    fun oneRuleList() {
+        val p = Config.parse(placesJson).policies[0].copy(apps = listOf("id:x.y"), domains = listOf("example.com"), cidrs = listOf("10.0.0.0/8"))
+        assertEquals(
+            listOf(RuleKind.App, RuleKind.ExcludedApp, RuleKind.Site, RuleKind.Asn, RuleKind.Range),
+            p.rules.map { it.kind },
+        )
+        assertEquals(Rule(RuleKind.Asn, "13335"), typedRule(" AS13335 "))
+        assertEquals(Rule(RuleKind.Asn, "64512"), typedRule("64512"))
+        assertEquals(Rule(RuleKind.Range, "203.0.113.0/24"), typedRule("203.0.113.0/24"))
+        assertEquals(Rule(RuleKind.Range, "192.0.2.7"), typedRule("192.0.2.7"))
+        assertEquals(Rule(RuleKind.Range, "2001:db8::/32"), typedRule("2001:db8::/32"))
+        assertEquals(Rule(RuleKind.Site, "*.example.org"), typedRule("*.example.org"))
+        assertEquals(Rule(RuleKind.Site, "asda.com"), typedRule("asda.com"))
+        assertNull(typedRule("  "))
+        // Adding twice changes nothing; an app is either taken or excluded.
+        val q = p.with(Rule(RuleKind.Asn, "13335")).with(Rule(RuleKind.Site, "b.example")).with(Rule(RuleKind.ExcludedApp, "id:x.y"))
+        assertEquals(listOf(13335), q.asns)
+        assertEquals(listOf("example.com", "b.example"), q.domains)
+        assertTrue(q.apps.isEmpty())
+        assertEquals(listOf("id:a.b", "id:x.y"), q.excludeApps)
+        assertEquals(p, p.with(Rule(RuleKind.Range, "192.0.2.0/24")).without(Rule(RuleKind.Range, "192.0.2.0/24")))
+        assertTrue(q.without(Rule(RuleKind.Asn, "13335")).asns.isEmpty())
+    }
+
+    @Test
+    fun foldersInTheList() {
+        val c = Config.parse(placesJson)
+        val e = c.listEntries()
+        // Office stands where its first policy is and holds both of its policies with their numbers.
+        assertEquals(4, e.size)
+        val office = e[0] as ListEntry.InFolder
+        assertEquals(listOf("A" to 1, "C" to 3), office.policies.map { it.first.name to it.second })
+        assertEquals(2, (e[1] as ListEntry.One).number)
+        assertEquals(4, (e[2] as ListEntry.One).number)
+        assertTrue((e[3] as ListEntry.InFolder).policies.isEmpty())
+
+        val renamed = c.replaceFolder("Office", c.folder("Office")!!.copy(name = "Work"))
+        assertEquals(listOf("Work", "", "Work", ""), renamed.policies.map { it.folder })
+        assertEquals(listOf("Work", "Empty"), renamed.folders.map { it.name })
+        val added = c.replaceFolder("", Folder("New"))
+        assertEquals(3, added.folders.size)
+        assertEquals(c.policies, added.policies)
+        val removed = c.removeFolder("Office")
+        assertTrue(removed.policies.all { it.folder.isEmpty() })
+        assertEquals(listOf("Empty"), removed.folders.map { it.name })
+    }
+
+    @Test
+    fun forgettingARouterTakesEveryChoiceForIt() {
+        val c = Config.parse(placesJson).forgetRouter(key)
+        assertTrue(c.routers.isEmpty())
+        assertTrue(c.policies.all { it.atRouters.isEmpty() })
+        assertEquals("", c.policies[1].action)
+        assertEquals("", c.policies[1].via)
+        // The core accepts it: no policy names the router any more.
+        assertFalse(c.toJson().toString().contains(key))
     }
 
     @Test

@@ -37,12 +37,14 @@ shot policies --es page policies --ez on true
 shot tunnels --es page tunnels --ez on true
 shot activity --es page activity --ez on true
 shot router --es page router --ez on true
-# An editor: tap the first policy (the list starts under the large title).
-adb shell am force-stop $PKG
-adb shell am start -W -n $PKG/com.ariuan.snake.MainActivity --es page policies --ez on true
-sleep 5
-adb shell input tap 400 900
-sleep 3
-adb exec-out screencap -p > "$OUT/policy-editor.png" || true
+# The editors, opened by the demo build's own start arguments.
+shot policy-rules --es page policies --ez on true --ei policy 1 --es tab rules
+shot policy-away --es page policies --ez on true --ei policy 3 --es tab away
+shot policy-at-routers --es page policies --ez on true --ei policy 1 --es tab at-routers
+shot policy-other-routers --es page policies --ez on true --ei policy 1 --es tab other-routers
+shot policy-leak --es page policies --ez on true --ei policy 1 --es tab leak-protection
+shot settings --es page policies --ez on true --es screen settings
+shot folder --es page policies --ez on true --es folder Office
+shot router-settings --es page router --ez on true --es screen router
 ls -l "$OUT"
 exit $fail

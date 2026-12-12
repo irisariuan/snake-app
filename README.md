@@ -87,7 +87,21 @@ routing core is the same Go code as on the Mac, built as a library
   pictures of every page on an emulator.
 - `full` is the real app. snake-core's CI builds it with the core inside
   (artifact `snake-android`).
+- A policy says what it does per place, in tabs: Rules (one list of apps,
+  excluded apps, sites, networks by AS number, address ranges, and
+  "Route all traffic"), Away (own tunnels in priority order, through a
+  saved router with a fallback, direct or block), At routers (per saved
+  router: its policy, the router decides, or any of the away actions),
+  Other routers, and Leak protection. Policies are numbered and tried
+  in that order; folders and the global settings fill in what a policy
+  leaves open (policy > folder > global).
 - Apps are matched by package name: a policy's app list holds `id:` rules.
+  Android tells a VPN app only the uid of a connection's owner, so the
+  core's rules by process name, process id and parent program do not
+  exist here.
+- "Copy this router's policies" (Router page, on a saved router's
+  network) needs a router whose snake version offers its policies to
+  the app.
 - Android itself owns the whole-device kill switch: Settings > Network >
   VPN > snake > "Always-on VPN" and "Block connections without VPN". The
   app can only open that page. A policy's own kill switch works inside
