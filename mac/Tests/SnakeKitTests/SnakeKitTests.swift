@@ -134,7 +134,25 @@ func fixture(_ name: String) throws -> Data {
         #expect(c.nextPolicyID == 1)
         let p = c.newPolicy()
         #expect(p.id == 1 && p.killSwitch == true && p.kind == .tunnel)
+        #expect(p.leak?.blockDoT == true && p.leak?.blockDoH == true)
         #expect(String(decoding: try! JSONEncoder().encode(p), as: UTF8.self).contains("\"kill_switch\":true"))
+    }
+
+    @Test func encryptedDNS() throws {
+        var c = ClientConfig()
+        #expect(c.dotMode == .policy && c.dohMode == .policy && c.canaryOn)
+        var json = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
+        #expect(!json.contains("block_dot") && !json.contains("doh_canary"))
+        c.dotMode = .always
+        c.dohMode = .never
+        c.canaryOn = false
+        json = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
+        #expect(json.contains("\"block_dot\":\"always\"") && json.contains("\"block_doh\":\"never\"") && json.contains("\"doh_canary\":false"))
+        let back = try JSONDecoder().decode(ClientConfig.self, from: Data(json.utf8))
+        #expect(back.dotMode == .always && back.dohMode == .never && !back.canaryOn)
+        #expect(EncryptedDNS.summary(back).contains("DoT blocked for all apps"))
+        c.dotMode = .policy
+        #expect(c.blockDoT == nil)
     }
 
     @Test func lines() {

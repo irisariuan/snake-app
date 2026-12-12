@@ -10,6 +10,12 @@ extension ClientConfig {
     public func newPolicy() -> Policy {
         var p = Policy(id: nextPolicyID, name: "")
         p.killSwitch = true
+        // As the router's new policies: DNS over TLS and known DNS over
+        // HTTPS refused, so programs fall back to plain DNS.
+        var leak = Leak()
+        leak.blockDoT = true
+        leak.blockDoH = true
+        p.leak = leak
         return p
     }
 

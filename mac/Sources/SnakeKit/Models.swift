@@ -220,6 +220,12 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     public var routerPort: Int?
     /// The one saved router of older versions; see moveOldRouter.
     public var router: RouterLink?
+    /// Device-wide DNS over TLS / known DNS over HTTPS (EncryptedDNS.Mode
+    /// raw values; nil: each policy decides).
+    public var blockDoT: String?
+    public var blockDoH: String?
+    /// Canary names answered "no such name" (nil: on).
+    public var dohCanary: Bool?
 
     enum CodingKeys: String, CodingKey {
         case version, mode, tunnels, policies
@@ -227,6 +233,9 @@ public struct ClientConfig: Codable, Equatable, Sendable {
         case routers
         case routerPort = "router_port"
         case router
+        case blockDoT = "block_dot"
+        case blockDoH = "block_doh"
+        case dohCanary = "doh_canary"
     }
 
     public init() {

@@ -8,6 +8,7 @@ struct PoliciesPage: View {
     @State private var editing: Draft?
     @State private var testing = false
     @State private var shownForTest = false
+    @State private var encryptedDNS = false
 
     /// A policy open in the editor.
     struct Draft: Identifiable {
@@ -27,6 +28,7 @@ struct PoliciesPage: View {
                     Text("A policy sends chosen apps, sites or addresses through a tunnel, directly, or blocks them. Everything else goes out directly.")
                 } actions: {
                     Button("Add Policy") { add() }
+                    Button("Encrypted DNS…") { encryptedDNS = true }
                 }
             } else {
                 List {
@@ -56,6 +58,18 @@ struct PoliciesPage: View {
                             model.apply(c)
                         }
                     }
+                    Section("All Apps") {
+                        Button { encryptedDNS = true } label: {
+                            LabeledContent {
+                                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                            } label: {
+                                Text("Encrypted DNS")
+                                Text(EncryptedDNS.summary(model.config))
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
         }
@@ -75,7 +89,13 @@ struct PoliciesPage: View {
             PolicyEditor(policy: draft.policy, isNew: draft.isNew)
         }
         .sheet(isPresented: $testing) { TestSheet() }
+        .sheet(isPresented: $encryptedDNS) { EncryptedDNSSheet() }
         .onChange(of: model.config.policies, initial: true) {
+            // SNAKE_TEST_EDIT=dns opens the encrypted DNS sheet (for pictures).
+            if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "dns", !shownForTest {
+                shownForTest = true
+                encryptedDNS = true
+            }
             // SNAKE_TEST_EDIT=policy opens the first policy's editor (for pictures).
             if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "policy", editing == nil, !shownForTest,
                let first = model.config.policies.first {
@@ -559,5 +579,63 @@ struct ProcessPicker: View {
             }
         }
         .frame(minWidth: 520, minHeight: 440)
+    }
+}
+
+/// The device-wide switches of encrypted DNS, as the router's settings.
+struct EncryptedDNSSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var dot = EncryptedDNS.Mode.policy
+    @State private var doh = EncryptedDNS.Mode.policy
+    @State private var canary = true
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    picker("DNS over TLS", $dot)
+                    picker("Known DNS over HTTPS", $doh)
+                } footer: {
+                    Text("Blocked, apps fall back to plain DNS, which Snake answers itself, through the tunnel a name's policy picks. \"Set by Each Policy\" uses the Leak Protection of the policy that covers the app. Plain DNS to any server, over UDP or TCP, is always answered by Snake.")
+                }
+                Section {
+                    Toggle("Ask Firefox and iCloud Private Relay to Use Plain DNS", isOn: $canary)
+                } footer: {
+                    Text("Answers \(EncryptedDNS.canaryNames.joined(separator: ", ")) with \"no such name\", which turns Firefox's own DNS over HTTPS and iCloud Private Relay off on this Mac.")
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Encrypted DNS")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        var c = model.config
+                        c.dotMode = dot
+                        c.dohMode = doh
+                        c.canaryOn = canary
+                        model.apply(c)
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .frame(width: 480)
+        .onAppear {
+            dot = model.config.dotMode
+            doh = model.config.dohMode
+            canary = model.config.canaryOn
+        }
+    }
+
+    private func picker(_ title: String, _ value: Binding<EncryptedDNS.Mode>) -> some View {
+        Picker(title, selection: value) {
+            Text("Set by Each Policy").tag(EncryptedDNS.Mode.policy)
+            Text("Block for All Apps").tag(EncryptedDNS.Mode.always)
+            Text("Allow for All Apps").tag(EncryptedDNS.Mode.never)
+        }
     }
 }
