@@ -110,8 +110,12 @@ struct PolicyRow: View {
             let own = policy.tunnels.isEmpty
                 ? nil : "through " + policy.tunnels.map(model.tunnelName).joined(separator: ", then ")
             let connected = model.config.mode == Mode.connected
-            let parts: [String?] = [connected ? home.map { "at home by the router's \"\($0)\"" } : nil,
-                         connected && home != nil ? own.map { "away " + $0 } : own]
+            let perGroup = (policy.groupPolicies ?? [:]).sorted { $0.key < $1.key }.map { group, name in
+                "in \(group) " + (name.isEmpty ? "as the router decides" : "by the router's \"\(name)\"")
+            }
+            let atRouters = (home.map { ["at my routers by the router's \"\($0)\""] } ?? []) + perGroup
+            var parts: [String?] = connected ? atRouters.map { Optional($0) } : []
+            parts.append(connected && policy.usesRouter ? own.map { "elsewhere " + $0 } : own)
             let said = parts.compactMap { $0 }
             route = (said.isEmpty ? "no tunnel chosen" : said.joined(separator: ", "))
                 + (policy.killSwitch == true ? ", kill switch on" : ", kill switch off")
@@ -169,10 +173,20 @@ struct PolicyEditor: View {
                             Toggle(tunnel.name, isOn: uses(tunnel.id))
                         }
                         if model.config.mode == Mode.connected {
-                            Picker("At Home, Use the Router's", selection: routerPolicy) {
+                            Picker("At My Routers, Use the Router's", selection: routerPolicy) {
                                 Text("Nothing (Router Decides)").tag("")
                                 ForEach(routerChoices, id: \.self) { name in
                                     Text(name).tag(name)
+                                }
+                            }
+                            // One choice per group of saved routers.
+                            ForEach(groups, id: \.self) { group in
+                                Picker("In Group “\(group)”", selection: groupPolicy(group)) {
+                                    Text("Same as Above").tag(PolicyEditor.sameAsAbove)
+                                    Text("Nothing (Router Decides)").tag("")
+                                    ForEach(routerChoices, id: \.self) { name in
+                                        Text(name).tag(name)
+                                    }
                                 }
                             }
                         }
@@ -186,7 +200,7 @@ struct PolicyEditor: View {
                     if policy.kind == .tunnel {
                         VStack(alignment: .leading, spacing: 4) {
                             if model.config.mode == Mode.connected {
-                                Text("On the home network the router carries this traffic with the policy chosen here, and the tunnels above are used away from home.")
+                                Text("On the network of a saved router, that router carries this traffic with the router policy chosen here for its group, and the tunnels above are used everywhere else.")
                             }
                             if policy.tunnels.count > 1 {
                                 Text("Order: \(policy.tunnels.map(model.tunnelName).joined(separator: ", then ")). The next one is used when the one before it does not work.")
@@ -273,12 +287,33 @@ struct PolicyEditor: View {
             set: { policy.routerPolicy = $0.isEmpty ? nil : $0 })
     }
 
-    /// The router's offered policies, and the saved choice when the
-    /// router is not in reach to list it.
+    /// The router's offered policies, and the saved choices when the
+    /// router is not in reach to list them.
     private var routerChoices: [String] {
         var names = (model.status?.home?.policies ?? []).map(\.name)
-        if let saved = policy.routerPolicy, !saved.isEmpty, !names.contains(saved) { names.append(saved) }
+        let saved = [policy.routerPolicy ?? ""] + (policy.groupPolicies ?? [:]).values.sorted()
+        for name in saved where !name.isEmpty && !names.contains(name) { names.append(name) }
         return names
+    }
+
+    /// The groups of the saved routers, and groups this policy still names.
+    private var groups: [String] {
+        var all = model.config.routerGroups
+        for g in (policy.groupPolicies ?? [:]).keys.sorted() where !all.contains(g) { all.append(g) }
+        return all
+    }
+
+    /// The picker value for "use the choice above" (no entry for the group).
+    static let sameAsAbove = "\u{0}same"
+
+    private func groupPolicy(_ group: String) -> Binding<String> {
+        Binding(
+            get: { policy.groupPolicies?[group] ?? PolicyEditor.sameAsAbove },
+            set: { value in
+                var map = policy.groupPolicies ?? [:]
+                if value == PolicyEditor.sameAsAbove { map.removeValue(forKey: group) } else { map[group] = value }
+                policy.groupPolicies = map.isEmpty ? nil : map
+            })
     }
 
     /// A tunnel's switch: turning it on puts it last in the order.
@@ -307,6 +342,7 @@ struct PolicyEditor: View {
             p.tunnels = []
             p.killSwitch = nil
             p.routerPolicy = nil
+            p.groupPolicies = nil
         }
         var c = model.config
         if let i = c.policies.firstIndex(where: { $0.id == p.id }) {

@@ -41,6 +41,7 @@ public enum Action: String, CaseIterable, Identifiable, Sendable {
 public enum TunnelType {
     public static let wireGuard = "wireguard"
     public static let openVPN = "openvpn"
+    public static let snakey = "snakey"
 }
 
 public struct Tunnel: Codable, Equatable, Identifiable, Sendable {
@@ -75,6 +76,10 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     /// Connected mode: the name of the router's policy this traffic
     /// follows on the home network.
     public var routerPolicy: String?
+    /// Connected mode, per group of saved routers: group -> router policy.
+    /// An empty name lets that group's routers route this traffic by
+    /// themselves. Groups not listed use routerPolicy.
+    public var groupPolicies: [String: String]?
     @NullAsEmpty public var apps: [String] = []
     @NullAsEmpty public var excludeApps: [String] = []
     @NullAsEmpty public var domains: [String] = []
@@ -86,6 +91,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case id, name, enabled, action, tunnels
         case killSwitch = "kill_switch"
         case routerPolicy = "router_policy"
+        case groupPolicies = "router_policies"
         case apps
         case excludeApps = "exclude_apps"
         case domains, asns, cidrs, lists
@@ -112,16 +118,26 @@ public struct RuleList: Codable, Equatable, Sendable {
     @NullAsEmpty public var cidrs: [String] = []
 }
 
-/// The home router: its public key, which is what makes a network "home".
-public struct RouterLink: Codable, Equatable, Sendable {
+/// A saved router of connected mode: its public key, which is what
+/// makes a network one of "my routers", its one group and free tags.
+public struct RouterLink: Codable, Equatable, Identifiable, Sendable {
     public var key: String
     public var name: String?
     public var port: Int?
+    /// The router's one group (Home, Office). Policies can choose a router
+    /// policy per group.
+    public var group: String?
+    /// Labels for finding routers; they change no routing.
+    @NullAsEmpty public var tags: [String] = []
 
-    public init(key: String, name: String? = nil, port: Int? = nil) {
+    public var id: String { key }
+
+    public init(key: String, name: String? = nil, port: Int? = nil, group: String? = nil, tags: [String] = []) {
         self.key = key
         self.name = name
         self.port = port
+        self.group = group
+        self.tags = tags
     }
 }
 
@@ -155,6 +171,9 @@ public struct HomeStatus: Codable, Equatable, Sendable {
     /// Router policies the configuration names that the router does not offer.
     @NullAsEmpty public var missing: [String] = []
     public var error: String?
+    /// The saved router's name and group, when the router here is saved.
+    public var name: String?
+    public var group: String?
 }
 
 public struct ClientConfig: Codable, Equatable, Sendable {
@@ -163,11 +182,18 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     @NullAsEmpty public var tunnels: [Tunnel] = []
     @NullAsEmpty public var policies: [Policy] = []
     @NullAsEmpty public var ruleLists: [RuleList] = []
+    /// The saved routers of connected mode.
+    @NullAsEmpty public var routers: [RouterLink] = []
+    /// Where to look for a router that is not saved yet (nil: 8444).
+    public var routerPort: Int?
+    /// The one saved router of older versions; see moveOldRouter.
     public var router: RouterLink?
 
     enum CodingKeys: String, CodingKey {
         case version, mode, tunnels, policies
         case ruleLists = "rule_lists"
+        case routers
+        case routerPort = "router_port"
         case router
     }
 
@@ -222,6 +248,8 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     @NullAsEmpty public var tunnels: [TunnelStatus] = []
     /// Whether this helper was built with OpenVPN inside (nil: an older helper that does not say).
     public var openvpn: Bool?
+    /// Whether this helper can make and run snakey tunnels (nil: an older helper that does not say).
+    public var snakey: Bool?
     /// Connected mode (nil: an older helper without it).
     public var home: HomeStatus?
     public var stats: Totals

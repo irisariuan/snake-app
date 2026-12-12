@@ -12,6 +12,9 @@ public protocol HelperAPI: Sendable {
     func test(appPath: String, name: String, address: String) async throws -> Verdict
     /// Connected mode: looks at the network again now.
     func checkHome() async throws -> HelperStatus
+    /// Makes this device's key for a snakey server from its invite.
+    /// Nothing is saved: the caller adds a tunnel with the result.
+    func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport
 }
 
 /// The helper's local API on its unix socket.
@@ -54,6 +57,11 @@ public struct HelperClient: HelperAPI {
 
     public func checkHome() async throws -> HelperStatus {
         try await call("POST", "/v1/home/check")
+    }
+
+    public func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport {
+        let q = ["invite": invite, "name": deviceName]
+        return try await call("POST", "/v1/snakey/import", body: JSONEncoder().encode(q))
     }
 
     private func call<T: Decodable & Sendable>(_ method: String, _ target: String, body: Data? = nil,
