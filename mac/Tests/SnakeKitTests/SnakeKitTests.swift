@@ -283,3 +283,9 @@ final class OneShotServer: @unchecked Sendable {
         #expect(old.openvpn == nil)
     }
 }
+
+@Test func saveWaitsLongerThanTheSlowestTunnel() {
+    // snake-core opens tunnels side by side; an OpenVPN tunnel may take
+    // up to 30 s before the helper answers a save.
+    #expect(HelperClient.saveTimeout > 30)
+}
