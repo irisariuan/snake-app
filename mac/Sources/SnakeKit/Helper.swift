@@ -15,6 +15,11 @@ public protocol HelperAPI: Sendable {
     /// Makes this device's key for a snakey server from its invite.
     /// Nothing is saved: the caller adds a tunnel with the result.
     func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport
+    /// Starts routing (the app opened). Nothing happens when it already routes.
+    func startRouting() async throws -> HelperStatus
+    /// Stops routing while the helper keeps running (the app quits):
+    /// no routes, no tunnels, until startRouting.
+    func stopRouting() async throws -> HelperStatus
 }
 
 /// The helper's local API on its unix socket.
@@ -62,6 +67,14 @@ public struct HelperClient: HelperAPI {
     public func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport {
         let q = ["invite": invite, "name": deviceName]
         return try await call("POST", "/v1/snakey/import", body: JSONEncoder().encode(q))
+    }
+
+    public func startRouting() async throws -> HelperStatus {
+        try await call("POST", "/v1/start")
+    }
+
+    public func stopRouting() async throws -> HelperStatus {
+        try await call("POST", "/v1/stop", timeout: 5)
     }
 
     private func call<T: Decodable & Sendable>(_ method: String, _ target: String, body: Data? = nil,

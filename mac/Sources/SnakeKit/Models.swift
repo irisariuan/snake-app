@@ -252,6 +252,8 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var snakey: Bool?
     /// Connected mode (nil: an older helper without it).
     public var home: HomeStatus?
+    /// The helper runs but routes nothing: Snake was quit (nil: routing, or an older helper).
+    public var stopped: Bool?
     public var stats: Totals
     @NullAsEmpty public var unsupported: [String] = []
 }

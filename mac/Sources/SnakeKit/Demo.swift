@@ -5,6 +5,7 @@ import Foundation
 public actor DemoHelper: HelperAPI {
     private var cfg: ClientConfig
     private let started = Date()
+    private var stopped = false
 
     public init() {
         var c = ClientConfig()
@@ -60,6 +61,16 @@ public actor DemoHelper: HelperAPI {
 
     public func checkHome() async throws -> HelperStatus { try await status() }
 
+    public func startRouting() async throws -> HelperStatus {
+        stopped = false
+        return try await status()
+    }
+
+    public func stopRouting() async throws -> HelperStatus {
+        stopped = true
+        return try await status()
+    }
+
     public func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport {
         guard Snakey.invite(in: invite) != nil else {
             throw HelperError.refused("an invite starts with \(Snakey.invitePrefix)")
@@ -77,7 +88,7 @@ public actor DemoHelper: HelperAPI {
             """
         }.joined(separator: ",")
         let json = """
-            {"version":"demo","mode":"\(cfg.mode)","interface":"utun7","openvpn":true,"snakey":true,"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","mode":"\(cfg.mode)","interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         return try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))

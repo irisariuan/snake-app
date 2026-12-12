@@ -57,6 +57,11 @@ func fixture(_ name: String) throws -> Data {
         ok.tunnels.removeLast()
         #expect(MenuSummary(status: ok).symbol == "checkmark.shield")
         #expect(MenuSummary(status: ok).tunnels[0].hasSuffix(": Connected"))
+        var stopped = s
+        stopped.stopped = true
+        #expect(MenuSummary(status: stopped).title == "Routing Stopped")
+        #expect(MenuSummary(status: stopped).symbol == "shield.slash" && MenuSummary(status: stopped).tunnels.isEmpty)
+        #expect(s.stopped == nil)
         let home = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-home"))
         #expect(MenuSummary(status: home).title == "Connected, at Home")
         #expect(MenuSummary(status: home).symbol == "checkmark.shield")
@@ -484,5 +489,13 @@ final class OneShotServer: @unchecked Sendable {
         #expect(s.home?.state == HomeStatus.home && s.home?.name == "Flat" && s.home?.group == "Home")
         let c = try await d.config()
         #expect(c.routerGroups == ["Home", "Work"])
+    }
+
+    @Test func demoStopsAndStartsRouting() async throws {
+        let demo = DemoHelper()
+        let off = try await demo.stopRouting()
+        #expect(off.stopped == true)
+        let on = try await demo.startRouting()
+        #expect(on.stopped == false)
     }
 }

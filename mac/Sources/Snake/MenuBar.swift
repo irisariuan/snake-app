@@ -70,7 +70,7 @@ struct SettingsView: View {
             Section {
                 Toggle("Show Snake in the Menu Bar", isOn: $showMenuBarExtra)
             } footer: {
-                Text("With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. The helper routes traffic either way, also after Snake quits.")
+                Text("With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again.")
             }
             Section {
                 Toggle("Ask Before Quitting", isOn: $askBeforeQuitting)
@@ -120,18 +120,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// "Called after the application's Quit menu item has been selected,
-    /// or after the terminate(_:) method has been called" (Apple). Asks
-    /// first, unless the Mac itself is logging out, restarting or
-    /// shutting down, or the person turned the question off.
+    /// or after the terminate(_:) method has been called" (Apple).
+    /// Quitting Snake stops routing, so it asks first, unless the person
+    /// turned the question off. A log out, restart or shut down neither
+    /// asks nor stops routing: the Mac keeps its routing (and its kill
+    /// switches) when it starts again.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if quitsWithWindow || !QuitSetting.asks || AppDelegate.systemIsQuitting { return .terminateNow }
+        if AppDelegate.systemIsQuitting { return .terminateNow }
+        if quitsWithWindow || !QuitSetting.asks || askToQuit() {
+            // "Return terminateLater … call reply(toApplicationShouldTerminate:)" (Apple).
+            Task { @MainActor in
+                await AppModel.current?.stopRouting()
+                NSApp.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
+        DockPresence.hideIfWindowless()
+        return .terminateCancel
+    }
+
+    private func askToQuit() -> Bool {
         DockPresence.show()
         NSApp.activate()
         let alert = NSAlert()
-        alert.messageText = "Quit Snake?"
+        alert.messageText = "Quit Snake and Stop Routing?"
         alert.informativeText = MenuBarSetting.isOn
-            ? "Routing keeps working: the helper runs in the background, with the tunnels and policies as they are now. Only this app and its menu bar item go away. To leave the menu bar item, close the window instead."
-            : "Routing keeps working: the helper runs in the background, with the tunnels and policies as they are now. Only this app goes away."
+            ? "The helper closes the tunnels and stops routing until you open Snake again: apps connect directly and kill switches no longer block anything. To keep routing in the background, close the window instead."
+            : "The helper closes the tunnels and stops routing until you open Snake again: apps connect directly and kill switches no longer block anything. To keep routing in the background, turn on the menu bar item in Settings and close the window instead."
         alert.addButton(withTitle: "Quit")
         alert.addButton(withTitle: "Cancel")
         alert.showsSuppressionButton = true
@@ -139,9 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if alert.suppressionButton?.state == .on {
             UserDefaults.standard.set(false, forKey: QuitSetting.key)
         }
-        if answer == .alertFirstButtonReturn { return .terminateNow }
-        DockPresence.hideIfWindowless()
-        return .terminateCancel
+        return answer == .alertFirstButtonReturn
     }
 
     /// True when the quit comes from a log out, restart or shut down:
