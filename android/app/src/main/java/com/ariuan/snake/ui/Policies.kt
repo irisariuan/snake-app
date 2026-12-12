@@ -117,7 +117,8 @@ private fun summary(p: Policy, config: Config): String {
         else -> {
             val names = p.tunnels.map { id -> config.tunnel(id)?.name?.ifEmpty { id } ?: id }
             val own = if (names.isEmpty()) "no tunnel chosen" else "through " + names.joinToString(", then ")
-            if (p.routerPolicy.isNotEmpty()) "$own; at home: ${p.routerPolicy}" else own
+            val atRouter = p.routerPolicyNames
+            if (atRouter.isNotEmpty()) "$own; at home: ${atRouter.joinToString(", ")}" else own
         }
     }
     return "$what · $where" + if (p.killSwitch && p.effectiveAction == ACTION_TUNNEL) " · kill switch" else ""
@@ -217,7 +218,7 @@ fun PolicyEditor(
                 }
 
                 val offered = status.home.policies.map { it.name }
-                if (config.mode == MODE_CONNECTED || p.routerPolicy.isNotEmpty()) {
+                if (config.mode == MODE_CONNECTED || p.routerPolicyNames.isNotEmpty()) {
                     SectionTitle("At home, use the router's policy")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
@@ -237,6 +238,35 @@ fun PolicyEditor(
                         if (offered.isEmpty()) "The router's policies show here when this device is at home and Snake is on."
                         else "At home the router carries these connections by its own policy; away from home the tunnels above are used.",
                     )
+                    // Another choice per group of saved routers (Home,
+                    // Office, ...), shown once there is more than one
+                    // group or a choice was made before.
+                    val groups = (config.routerGroups + p.groupPolicies.keys).distinct()
+                    if (groups.size > 1 || p.groupPolicies.isNotEmpty()) {
+                        groups.forEach { group ->
+                            val own = p.groupPolicies[group]
+                            SectionTitle("At routers of the group $group")
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = own == null,
+                                    onClick = { p = p.copy(groupPolicies = p.groupPolicies - group) },
+                                    label = { Text("Same as above") },
+                                )
+                                FilterChip(
+                                    selected = own == "",
+                                    onClick = { p = p.copy(groupPolicies = p.groupPolicies + (group to "")) },
+                                    label = { Text("Router decides") },
+                                )
+                                (offered + listOfNotNull(own?.takeIf { it.isNotEmpty() && it !in offered })).forEach { name ->
+                                    FilterChip(
+                                        selected = own == name,
+                                        onClick = { p = p.copy(groupPolicies = p.groupPolicies + (group to name)) },
+                                        label = { Text(name) },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Row(

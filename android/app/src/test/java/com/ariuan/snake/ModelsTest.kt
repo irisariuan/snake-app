@@ -104,8 +104,32 @@ class ModelsTest {
         assertEquals(MODE_CONNECTED, c.mode)
         assertEquals("Tokyo apps", c.policies[0].routerPolicy)
         assertTrue(c.policies[0].killSwitch)
-        assertEquals("Home", c.router?.name)
+        // The one router of older versions becomes a saved router in
+        // the group "Home", as in the core.
+        assertEquals(1, c.routers.size)
+        assertEquals("Home", c.routers[0].name)
+        assertEquals("Home", c.routers[0].group)
+        assertFalse(c.toJson().has("router"))
         assertTrue(c.tunnels.isEmpty())
+    }
+
+    @Test
+    fun savedRoutersAndGroupPolicies() {
+        val text = """{"version":1,"mode":"connected","tunnels":[],"rule_lists":[],"router_port":9444,
+            "policies":[{"id":1,"name":"Browsers","enabled":true,"router_policy":"Tokyo apps","router_policies":{"Office":"Work","Cafe":""}}],
+            "routers":[{"key":"a2V5MQ==","name":"Flat","group":"Home","tags":["fibre"]},{"key":"a2V5Mg==","name":"Desk","port":9445,"group":"Office"}]}"""
+        val c = Config.parse(text)
+        assertEquals(listOf("Home", "Office"), c.routerGroups)
+        assertEquals(9444, c.routerPort)
+        assertEquals(listOf("fibre"), c.routers[0].tags)
+        assertEquals(9445, c.savedRouter("a2V5Mg==")?.port)
+        val p = c.policies[0]
+        assertEquals("Work", p.routerPolicyFor("Office"))
+        assertEquals("", p.routerPolicyFor("Cafe"))
+        assertEquals("Tokyo apps", p.routerPolicyFor("Home"))
+        assertEquals(setOf("Tokyo apps", "Work"), p.routerPolicyNames)
+        assertEquals(c, Config.parse(c.toJson().toString()))
+        assertEquals("", c.toJson().getJSONArray("policies").getJSONObject(0).getJSONObject("router_policies").getString("Cafe"))
     }
 
     @Test

@@ -28,7 +28,7 @@ private class DemoCore : CoreApi {
           {"id":3,"name":"Trackers","enabled":true,"action":"block","domains":["ads.example.org","telemetry.example.org"]},
           {"id":4,"name":"Streaming","enabled":false,"tunnels":["tokyo"],"domains":["video.example.jp"]}],
          "rule_lists":[],
-         "router":{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Home"}}
+         "routers":[{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Flat","group":"Home"}]}
     """.trimIndent()
 
     override fun call(method: String, path: String, body: String?): ApiResult = when {
@@ -59,7 +59,7 @@ private class DemoCore : CoreApi {
         val connected = cfg.optString("mode") == MODE_CONNECTED
         val home = JSONObject().put("state", if (!connected) "off" else if (on) "home" else "away").put("policies", JSONArray())
         if (connected && on) {
-            home.put("router", "192.168.50.1")
+            home.put("router", "192.168.50.1").put("name", "Flat").put("group", "Home")
                 .put("key", "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=")
                 .put("fingerprint", "3b6a 27bc ceb6 a42d")
                 .put("version", "v2.0.0")

@@ -22,8 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
+import com.ariuan.snake.HomeStatus
 import com.ariuan.snake.MODE_CONNECTED
 import com.ariuan.snake.MODE_ISOLATED
+import com.ariuan.snake.OLD_ROUTER_GROUP
 import com.ariuan.snake.RouterLink
 import com.ariuan.snake.Status
 
@@ -69,13 +71,13 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
                 add(
                     when {
                         !routing -> "Snake is off" to "Switch Snake on to look for the router."
-                        home.state == "home" -> "At home" to when (home.marking) {
+                        home.state == "home" -> homeTitle(home) to when (home.marking) {
                             "tag" -> "Connections are handed to the router by a tag on their packets."
                             "register" -> "Tags do not arrive, so the router is told about each connection."
                             else -> "The router cannot be told which policy a connection follows."
                         }
 
-                        home.state == "found" -> "A snake router is here" to "It is not saved as your home router."
+                        home.state == "found" -> "A snake router is here" to "It is not one of your saved routers."
                         else -> "Away from home" to home.error.ifEmpty { "No snake router on this network." }.replaceFirstChar { it.uppercase() }
                     },
                 )
@@ -88,13 +90,19 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
 
         Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (home.state == "found" && home.key.isNotEmpty()) {
-                Button(onClick = { model.save(config.copy(router = RouterLink(key = home.key, name = "Home"))) }) {
+                // Saved into the group "Home"; groups are what policies
+                // choose a router policy for.
+                Button(onClick = {
+                    model.save(config.copy(routers = config.routers + RouterLink(key = home.key, name = "Home", group = OLD_ROUTER_GROUP)))
+                }) {
                     Text("Use this router as home")
                 }
             }
             if (routing) FilledTonalButton(onClick = { model.checkHome() }) { Text("Look again") }
-            if (config.router != null) {
-                OutlinedButton(onClick = { model.save(config.copy(router = null)) }) { Text("Forget home router") }
+            if (home.state == "home" && config.savedRouter(home.key) != null) {
+                OutlinedButton(onClick = { model.save(config.copy(routers = config.routers.filter { it.key != home.key })) }) {
+                    Text("Forget this router")
+                }
             }
         }
         if (home.state == "found") {
@@ -105,7 +113,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             SectionTitle("Policies the router offers")
             Group {
                 home.policies.forEachIndexed { i, p ->
-                    val used = config.policies.filter { it.routerPolicy == p.name }.map { it.name }
+                    val used = config.policies.filter { it.routerPolicyFor(home.group) == p.name }.map { it.name }
                     GroupItem(
                         index = i,
                         count = home.policies.size,
@@ -117,8 +125,28 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             }
             Note("Choose one in a policy of this device (\"At home, use the router's policy\").")
         }
+        if (config.routers.isNotEmpty()) {
+            SectionTitle("Saved routers")
+            Group {
+                config.routers.forEachIndexed { i, r ->
+                    GroupItem(
+                        index = i,
+                        count = config.routers.size,
+                        title = r.name.ifEmpty { "Router" },
+                        supporting = (listOf(r.group.ifEmpty { "No group" }) + r.tags).joinToString(" · ") +
+                            if (home.state == "home" && r.key == home.key) " · here now" else "",
+                    )
+                }
+            }
+        }
         if (home.missing.isNotEmpty()) {
             Note("Not offered by the router any more: " + home.missing.joinToString(", ") + ". Those policies follow their kill switch at home.")
         }
     }
+}
+
+/** "At Flat (Home)": the saved router's name and group, when it has them. */
+private fun homeTitle(home: HomeStatus): String {
+    val name = home.name.ifEmpty { "home" }
+    return if (home.group.isNotEmpty() && home.group != home.name) "At $name (${home.group})" else "At $name"
 }

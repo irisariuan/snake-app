@@ -58,6 +58,12 @@ data class Policy(
     val tunnels: List<String> = emptyList(),
     /** Name of the home router's policy used at home (connected mode). */
     val routerPolicy: String = "",
+    /**
+     * Group of saved routers -> the router's policy used at that
+     * group's routers, instead of routerPolicy. "" there: the router
+     * decides by itself.
+     */
+    val groupPolicies: Map<String, String> = emptyMap(),
     val killSwitch: Boolean = false,
     val apps: List<String> = emptyList(),
     val excludeApps: List<String> = emptyList(),
@@ -68,6 +74,12 @@ data class Policy(
 ) {
     val effectiveAction: String get() = action.ifEmpty { ACTION_TUNNEL }
 
+    /** The router's policy this policy uses at a router of the group. */
+    fun routerPolicyFor(group: String): String = groupPolicies[group] ?: routerPolicy
+
+    /** Every router policy this policy names anywhere. */
+    val routerPolicyNames: Set<String> get() = (groupPolicies.values + routerPolicy).filter { it.isNotEmpty() }.toSet()
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
         put("name", name)
@@ -75,6 +87,9 @@ data class Policy(
         if (action.isNotEmpty()) put("action", action)
         if (tunnels.isNotEmpty()) put("tunnels", JSONArray(tunnels))
         if (routerPolicy.isNotEmpty()) put("router_policy", routerPolicy)
+        if (groupPolicies.isNotEmpty()) {
+            put("router_policies", JSONObject().also { m -> groupPolicies.forEach { (g, n) -> m.put(g, n) } })
+        }
         if (killSwitch) put("kill_switch", true)
         if (apps.isNotEmpty()) put("apps", JSONArray(apps))
         if (excludeApps.isNotEmpty()) put("exclude_apps", JSONArray(excludeApps))
@@ -92,6 +107,7 @@ data class Policy(
             action = o.optString("action"),
             tunnels = o.strings("tunnels"),
             routerPolicy = o.optString("router_policy"),
+            groupPolicies = o.optJSONObject("router_policies")?.let { m -> m.keys().asSequence().associateWith { m.optString(it) } } ?: emptyMap(),
             killSwitch = o.optBoolean("kill_switch"),
             apps = o.strings("apps"),
             excludeApps = o.strings("exclude_apps"),
@@ -103,13 +119,30 @@ data class Policy(
     }
 }
 
-data class RouterLink(val key: String, val name: String = "", val port: Int = 0) {
+/** A saved router of connected mode. Nothing secret: only its public key. */
+data class RouterLink(
+    val key: String,
+    val name: String = "",
+    val port: Int = 0,
+    /** The router's one group (Home, Office, ...): policies can pick a router policy per group. */
+    val group: String = "",
+    val tags: List<String> = emptyList(),
+) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("key", key)
         if (name.isNotEmpty()) put("name", name)
         if (port != 0) put("port", port)
+        if (group.isNotEmpty()) put("group", group)
+        if (tags.isNotEmpty()) put("tags", JSONArray(tags))
+    }
+
+    companion object {
+        fun from(o: JSONObject) = RouterLink(o.optString("key"), o.optString("name"), o.optInt("port"), o.optString("group"), o.strings("tags"))
     }
 }
+
+/** The group a router saved by an older version gets (the core's config.OldRouterGroup). */
+const val OLD_ROUTER_GROUP = "Home"
 
 data class Config(
     val version: Int = 1,
@@ -118,7 +151,10 @@ data class Config(
     val policies: List<Policy> = emptyList(),
     /** Rule lists are kept as they came: this app does not edit them yet. */
     val ruleLists: String = "[]",
-    val router: RouterLink? = null,
+    /** The saved routers of connected mode. */
+    val routers: List<RouterLink> = emptyList(),
+    /** Where a router that is not saved yet is looked for (0: the default port). */
+    val routerPort: Int = 0,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("version", version)
@@ -126,10 +162,16 @@ data class Config(
         put("tunnels", JSONArray().also { a -> tunnels.forEach { a.put(it.toJson()) } })
         put("policies", JSONArray().also { a -> policies.forEach { a.put(it.toJson()) } })
         put("rule_lists", JSONArray(ruleLists))
-        router?.let { put("router", it.toJson()) }
+        if (routers.isNotEmpty()) put("routers", JSONArray().also { a -> routers.forEach { a.put(it.toJson()) } })
+        if (routerPort != 0) put("router_port", routerPort)
     }
 
     fun tunnel(id: String): Tunnel? = tunnels.firstOrNull { it.id == id }
+
+    fun savedRouter(key: String): RouterLink? = routers.firstOrNull { it.key == key }
+
+    /** The groups of the saved routers, in the order they were saved. */
+    val routerGroups: List<String> get() = routers.map { it.group }.filter { it.isNotEmpty() }.distinct()
 
     /** A policy with the kill switch on, as new policies start. */
     fun newPolicy(): Policy = Policy(
@@ -151,14 +193,21 @@ data class Config(
     companion object {
         fun parse(text: String): Config {
             val o = JSONObject(text)
-            val r = o.optJSONObject("router")
+            // "router" is the one saved router of older versions; the
+            // core moves it into "routers" the same way.
+            val old = o.optJSONObject("router")?.let(RouterLink::from)
+            var routers = o.objects("routers").map(RouterLink::from)
+            if (old != null && old.key.isNotEmpty() && routers.none { it.key == old.key }) {
+                routers = routers + old.copy(group = old.group.ifEmpty { OLD_ROUTER_GROUP })
+            }
             return Config(
                 version = o.optInt("version", 1),
                 mode = o.optString("mode", MODE_ISOLATED),
                 tunnels = o.objects("tunnels").map(Tunnel::from),
                 policies = o.objects("policies").map(Policy::from),
                 ruleLists = (o.optJSONArray("rule_lists") ?: JSONArray()).toString(),
-                router = r?.let { RouterLink(it.optString("key"), it.optString("name"), it.optInt("port")) },
+                routers = routers,
+                routerPort = o.optInt("router_port").takeIf { it != 0 } ?: (old?.port ?: 0),
             )
         }
     }
@@ -181,6 +230,9 @@ data class HomeStatus(
     val state: String = "off",
     val router: String = "",
     val key: String = "",
+    /** The saved router's name and group, when this network's router is one. */
+    val name: String = "",
+    val group: String = "",
     val fingerprint: String = "",
     val version: String = "",
     val policies: List<RouterPolicy> = emptyList(),
@@ -229,6 +281,8 @@ data class Status(
                     state = h.optString("state", "off"),
                     router = h.optString("router"),
                     key = h.optString("key"),
+                    name = h.optString("name"),
+                    group = h.optString("group"),
                     fingerprint = h.optString("fingerprint"),
                     version = h.optString("version"),
                     policies = h.objects("policies").map {
