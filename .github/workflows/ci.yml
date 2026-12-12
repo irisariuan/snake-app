@@ -6,6 +6,58 @@ on:
 permissions:
   contents: read
 jobs:
+  android:
+    # The Android app without the routing core (flavor "demo": sample
+    # data): compiles, unit tests, and pictures of every page from an
+    # emulator. The app with the core inside is built by snake-core's CI.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: ./gradlew --no-daemon --stacktrace testDemoDebugUnitTest assembleDemoDebug
+      - run: ls -l app/build/outputs/apk/demo/debug/
+      - name: let the emulator use hardware virtualisation
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: start the app on an emulator and take pictures
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          disable-animations: false
+          working-directory: android
+          script: sh scripts/pictures.sh app/build/outputs/apk/demo/debug/app-demo-debug.apk shots
+      - name: pictures as text (small copies, readable from the job log)
+        continue-on-error: true
+        run: |
+          command -v convert >/dev/null || { sudo apt-get update -q; sudo apt-get install -y -q imagemagick; }
+          for f in shots/*.png; do
+            convert "$f" -resize 540x -quality 60 "${f%.png}.jpg"
+            echo "BEGIN-PICTURE $(basename "${f%.png}.jpg")"
+            base64 -w 76 "${f%.png}.jpg"
+            echo "END-PICTURE"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-demo
+          path: |
+            android/app/build/outputs/apk/demo/debug/*.apk
+            android/shots/*.png
+          if-no-files-found: ignore
+
   mac:
     runs-on: macos-26
     timeout-minutes: 20
@@ -149,6 +201,86 @@ jobs:
         with:
           name: Snake-app
           path: mac/Snake.zip
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: windows
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet --version; (Get-CimInstance Win32_OperatingSystem).Caption; [Environment]::OSVersion.Version
+      - run: dotnet test SnakeKit.Tests
+      - run: ./scripts/build.ps1
+      - name: check the folder
+        run: |
+          Get-ChildItem build/Snake | Measure-Object -Property Length -Sum | ForEach-Object { "{0} files, {1:N0} MB" -f $_.Count, ($_.Sum / 1MB) }
+          foreach ($f in 'Snake.exe', 'Snake.pri', 'SnakeKit.dll', 'Assets/Snake.ico') {
+            if (-not (Test-Path "build/Snake/$f")) { throw "missing $f" }
+          }
+      - name: start the app with sample data and take pictures
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $env:SNAKE_DEMO = '1'
+          $env:SNAKE_TRACE = '1'
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          $env:SNAKE_WINDOW = "0,0,$($screen.Width),$($screen.Height)"
+          $crash = Join-Path $env:TEMP 'snake-crash.txt'
+          $trace = Join-Path $env:TEMP 'snake-trace.txt'
+          foreach ($page in 'overview', 'policies', 'tunnels', 'router', 'activity', 'helper') {
+            $env:SNAKE_PAGE = $page
+            $p = Start-Process build/Snake/Snake.exe -PassThru
+            Start-Sleep 8
+            $p.Refresh()
+            if ($p.HasExited) {
+              if (Test-Path $crash) { Get-Content $crash }
+              if (Test-Path $trace) { Get-Content $trace -TotalCount 120 }
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2; StartTime = (Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue | Select-Object -First 4 | Format-List TimeCreated, ProviderName, Message
+              throw "the app stopped by itself on page $page (exit code $($p.ExitCode))"
+            }
+            if ($p.MainWindowHandle -eq 0) { Write-Host "page ${page}: no window handle seen" } else { Write-Host "page ${page}: window '$($p.MainWindowTitle)'" }
+            try {
+              $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+              $g = [System.Drawing.Graphics]::FromImage($bmp)
+              $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+              $bmp.Save("$PWD/shots/$page.png")
+              $g.Dispose(); $bmp.Dispose()
+            } catch { Write-Host "no picture of ${page}: $_" }
+            Stop-Process -Id $p.Id -Force
+            $p.WaitForExit()
+          }
+          if (Test-Path $trace) { 'errors raised while the pages were shown:'; Get-Content $trace -TotalCount 120 }
+          if (Test-Path $crash) { Get-Content $crash; throw 'the app wrote a crash report' }
+      - name: pictures as text (small copies, readable from the job log)
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+          $q = New-Object System.Drawing.Imaging.EncoderParameters 1
+          $q.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 55L
+          foreach ($f in Get-ChildItem shots/*.png) {
+            $img = [System.Drawing.Image]::FromFile($f.FullName)
+            $jpg = [IO.Path]::ChangeExtension($f.FullName, '.jpg')
+            $img.Save($jpg, $codec, $q); $img.Dispose()
+            Write-Host "BEGIN-PICTURE $($f.BaseName)"
+            $text = [Convert]::ToBase64String([IO.File]::ReadAllBytes($jpg))
+            for ($i = 0; $i -lt $text.Length; $i += 4000) { Write-Host $text.Substring($i, [Math]::Min(4000, $text.Length - $i)) }
+            Write-Host 'END-PICTURE'
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-screenshots
+          path: windows/shots
+          if-no-files-found: ignore
+      - run: Compress-Archive build/Snake Snake-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Snake-windows-x64
+          path: windows/Snake-windows-x64.zip
 
   ios:
     # The iPhone app: its shared code is tested on the Mac, then the app

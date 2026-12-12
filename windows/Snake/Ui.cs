@@ -1,0 +1,153 @@
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+
+namespace Snake;
+
+/// Small builders for the pages, so they read as content. Colors and
+/// text styles come from the system's theme resources, so the app
+/// follows light and dark mode and the accent color.
+public static class Ui
+{
+    public static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
+
+    public static Style Style(string key) => (Style)Application.Current.Resources[key];
+
+    /// Segoe Fluent Icons code points (Microsoft's icon font table).
+    public static class Glyph
+    {
+        public const string Home = "\uE80F", Shield = "\uEA18", Vpn = "\uE705", Network = "\uE968", History = "\uE81C",
+            Repair = "\uE90F", Add = "\uE710", Delete = "\uE74D", Edit = "\uE70F", Refresh = "\uE72C", OpenFile = "\uE8E5",
+            Completed = "\uE930", Error = "\uE783", Warning = "\uE7BA", Blocked = "\uECE4", Globe = "\uE774", Link = "\uE71B";
+    }
+
+    public static FontIcon Icon(string glyph, double size = 16) => new() { Glyph = glyph, FontSize = size };
+
+    public static TextBlock Title(string text) => new() { Text = text, Style = Style("TitleTextBlockStyle"), Margin = new Thickness(0, 0, 0, 4) };
+
+    public static TextBlock Heading(string text) => new() { Text = text, Style = Style("BodyStrongTextBlockStyle") };
+
+    public static TextBlock Text(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };
+
+    /// Smaller, quieter text for explanations.
+    public static TextBlock Note(string text) => new()
+    {
+        Text = text, TextWrapping = TextWrapping.Wrap, Style = Style("CaptionTextBlockStyle"),
+        Foreground = Brush("TextFillColorSecondaryBrush"),
+    };
+
+    public static TextBlock Big(string text) => new() { Text = text, FontSize = 28, FontWeight = FontWeights.SemiBold };
+
+    /// A card: the rounded panel Windows 11 groups settings in.
+    public static Border Card(params UIElement[] children)
+    {
+        var stack = new StackPanel { Spacing = 8 };
+        foreach (var c in children) stack.Children.Add(c);
+        return new Border
+        {
+            Child = stack,
+            Padding = new Thickness(16),
+            CornerRadius = new CornerRadius(8),
+            BorderThickness = new Thickness(1),
+            Background = Brush("CardBackgroundFillColorDefaultBrush"),
+            BorderBrush = Brush("CardStrokeColorDefaultBrush"),
+        };
+    }
+
+    /// A row with a label on the left and something on the right.
+    public static Grid Row(UIElement left, UIElement? right)
+    {
+        var g = new Grid { ColumnSpacing = 12 };
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.Children.Add(left);
+        if (right is FrameworkElement r)
+        {
+            r.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(r, 1);
+            g.Children.Add(r);
+        }
+        return g;
+    }
+
+    public static StackPanel Stack(double spacing, params UIElement[] children)
+    {
+        var s = new StackPanel { Spacing = spacing };
+        foreach (var c in children) s.Children.Add(c);
+        return s;
+    }
+
+    public static StackPanel Across(double spacing, params UIElement[] children)
+    {
+        var s = new StackPanel { Spacing = spacing, Orientation = Orientation.Horizontal };
+        foreach (var c in children) s.Children.Add(c);
+        return s;
+    }
+
+    /// An icon with text beside it; the text wraps in the room that is left.
+    public static Grid Lead(FontIcon icon, FrameworkElement text)
+    {
+        var g = new Grid { ColumnSpacing = 12 };
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        text.VerticalAlignment = VerticalAlignment.Center;
+        g.Children.Add(icon);
+        Grid.SetColumn(text, 1);
+        g.Children.Add(text);
+        return g;
+    }
+
+    /// A label with one or two lines.
+    public static StackPanel Label(string title, string? detail = null)
+    {
+        var s = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        s.Children.Add(Text(title));
+        if (!string.IsNullOrEmpty(detail)) s.Children.Add(Note(detail));
+        return s;
+    }
+
+    public static Button Button(string text, string? glyph, Action click, bool accent = false)
+    {
+        var b = new Button();
+        if (glyph is null) b.Content = text;
+        else b.Content = Across(8, Icon(glyph, 14), new TextBlock { Text = text });
+        if (accent) b.Style = Style("AccentButtonStyle");
+        b.Click += (_, _) => click();
+        return b;
+    }
+
+    public static InfoBar Info(InfoBarSeverity severity, string title, string message, UIElement? action = null)
+    {
+        var bar = new InfoBar { Severity = severity, Title = title, Message = message, IsOpen = true, IsClosable = false };
+        if (action is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase b) bar.ActionButton = b;
+        return bar;
+    }
+
+    /// A scrolling page body with the usual margins.
+    public static ScrollViewer Page(StackPanel content)
+    {
+        content.Spacing = 12;
+        content.Padding = new Thickness(36, 24, 36, 36);
+        content.MaxWidth = 1000;
+        content.HorizontalAlignment = HorizontalAlignment.Stretch;
+        return new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+    }
+
+    public static async Task<bool> Confirm(XamlRoot root, string title, string message, string yes)
+    {
+        var d = new ContentDialog
+        {
+            XamlRoot = root, Title = title, Content = Text(message), PrimaryButtonText = yes, CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await d.ShowAsync() == ContentDialogResult.Primary;
+    }
+
+    public static async Task Tell(XamlRoot root, string title, string message)
+    {
+        var d = new ContentDialog { XamlRoot = root, Title = title, Content = Text(message), CloseButtonText = "OK" };
+        await d.ShowAsync();
+    }
+}

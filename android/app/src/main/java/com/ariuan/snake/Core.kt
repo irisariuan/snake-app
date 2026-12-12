@@ -1,0 +1,96 @@
+package com.ariuan.snake
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.File
+
+/** One answer of the core's local API. */
+data class ApiResult(val status: Int, val body: String) {
+    val ok: Boolean get() = status in 200..299
+}
+
+/**
+ * The routing core (snake-core, package mobile). The real one is the Go
+ * library inside the app (flavor "full"); the "demo" flavor has sample
+ * data and routes nothing.
+ */
+interface CoreApi {
+    /** Sample data: no VPN is set up. */
+    val demo: Boolean
+    val version: String
+
+    /** One request of the local API, for example call("GET", "/v1/status"). */
+    fun call(method: String, path: String, body: String? = null): ApiResult
+
+    /** JSON with the addresses the VPN interface must get (mobile.TunSetup). */
+    fun tunSetup(): String
+
+    /** Routes what arrives on the VPN interface. The core closes the descriptor. */
+    fun start(tunFd: Int)
+    fun stop()
+    val running: Boolean
+    fun networkChanged()
+}
+
+/** What the core asks the app (snake-core mobile.Host). */
+interface CoreHost {
+    fun protect(fd: Int): Boolean
+    fun app(protocol: Int, srcIp: String, srcPort: Int, dstIp: String, dstPort: Int): String
+    fun gateway(): String
+    fun resolvers(): String
+    fun log(line: String)
+}
+
+/** The app's one core and what the VPN service tells the screens. */
+object Snake : CoreHost {
+    @Volatile
+    private var coreOrNull: CoreApi? = null
+
+    /** The running VPN service, which answers the core's questions. */
+    @Volatile
+    var service: SnakeVpnService? = null
+
+    /** Routing is on (or, in the demo, switched on). */
+    val routing = MutableStateFlow(false)
+
+    /** Being switched on right now. */
+    val starting = MutableStateFlow(false)
+
+    /** Why the last start failed. */
+    val startError = MutableStateFlow<String?>(null)
+
+    /** The system's always-on and "block connections without VPN" settings, known while routing. */
+    val alwaysOn = MutableStateFlow(false)
+    val lockdown = MutableStateFlow(false)
+
+    private val logLines = ArrayDeque<String>()
+
+    fun core(context: Context): CoreApi {
+        coreOrNull?.let { return it }
+        synchronized(this) {
+            coreOrNull?.let { return it }
+            val c = CoreFactory.create(File(context.applicationContext.filesDir, "core"), this)
+            coreOrNull = c
+            return c
+        }
+    }
+
+    fun logText(): String = synchronized(logLines) { logLines.joinToString("\n") }
+
+    override fun protect(fd: Int): Boolean = service?.protect(fd) ?: false
+
+    override fun app(protocol: Int, srcIp: String, srcPort: Int, dstIp: String, dstPort: Int): String =
+        service?.appOf(protocol, srcIp, srcPort, dstIp, dstPort) ?: ""
+
+    override fun gateway(): String = service?.gateway ?: ""
+
+    override fun resolvers(): String = service?.resolvers ?: ""
+
+    override fun log(line: String) {
+        android.util.Log.i("snake", line)
+        synchronized(logLines) {
+            logLines.addLast(line)
+            while (logLines.size > 300) logLines.removeFirst()
+        }
+    }
+}

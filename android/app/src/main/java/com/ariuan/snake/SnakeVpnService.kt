@@ -1,0 +1,308 @@
+package com.ariuan.snake
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.net.VpnService
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Process
+import org.json.JSONObject
+import java.net.Inet4Address
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.thread
+
+/**
+ * The VPN service: it asks the system for the virtual interface every
+ * app's traffic is routed into, hands the interface to the core, and
+ * answers what only an app can ask the system:
+ *
+ *  - protect(): keeps one of the core's own sockets out of the interface
+ *    (VpnService.protect).
+ *  - appOf(): the app behind a connection (ConnectivityManager
+ *    .getConnectionOwnerUid, which only the active VPN app may call).
+ *  - gateway and resolvers of the real network under the VPN.
+ *
+ * Android docs: https://developer.android.com/develop/connectivity/vpn
+ */
+class SnakeVpnService : VpnService() {
+    private lateinit var cm: ConnectivityManager
+    private var callbackThread: HandlerThread? = null
+
+    /** The real network the VPN's own traffic leaves through. */
+    @Volatile
+    private var network: Network? = null
+
+    @Volatile
+    var gateway: String = ""
+        private set
+
+    @Volatile
+    var resolvers: String = ""
+        private set
+
+    /** Another real network became the best one; the core has not been told yet. Callback thread only. */
+    private var moved = false
+
+    private val names = ConcurrentHashMap<Int, String>()
+    private val lock = Any()
+    private var started = false
+
+    // The best network that is not a VPN: Android calls onAvailable
+    // again whenever another network becomes the best one.
+    private val callback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(n: Network) {
+            if (n != network) moved = true
+            network = n
+            setUnderlyingNetworks(arrayOf(n))
+        }
+
+        // Always follows onAvailable. The core is told of another
+        // network only here, when its gateway and resolvers are known.
+        override fun onLinkPropertiesChanged(n: Network, lp: LinkProperties) {
+            if (n != network) return
+            read(lp)
+            if (moved) {
+                moved = false
+                changed()
+            }
+        }
+
+        override fun onLost(n: Network) {
+            if (n != network) return
+            network = null
+            gateway = ""
+            resolvers = ""
+        }
+    }
+
+    private fun changed() {
+        val core = Snake.core(this)
+        if (core.running) thread(name = "snake-network") { core.networkChanged() }
+    }
+
+    private fun read(lp: LinkProperties) {
+        resolvers = lp.dnsServers.mapNotNull { it.hostAddress }.joinToString(",")
+        gateway = lp.routes.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address && it.hasGateway() }
+            ?.gateway?.hostAddress ?: ""
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        cm = getSystemService(ConnectivityManager::class.java)
+        Snake.service = this
+        val t = HandlerThread("snake-network-callback").also { it.start() }
+        callbackThread = t
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
+        cm.registerBestMatchingNetworkCallback(request, callback, Handler(t.looper))
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopRouting()
+            return START_NOT_STICKY
+        }
+        // Started by the app's switch, or by the system for always-on
+        // VPN (after a restart of the phone, or of the app).
+        // Android refuses the notification when the person has not (or no
+        // longer) allowed snake as a VPN: say so instead of stopping.
+        try {
+            foreground()
+        } catch (e: SecurityException) {
+            Snake.startError.value = "Android did not allow snake to run as a VPN. Turn it on again from the app."
+            Snake.starting.value = false
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        synchronized(lock) {
+            if (started) return START_STICKY
+            started = true
+        }
+        Snake.starting.value = true
+        Snake.startError.value = null
+        thread(name = "snake-start") {
+            try {
+                connect()
+                Snake.routing.value = Snake.core(this).running
+            } catch (e: Throwable) {
+                Snake.log("start: ${e.message}")
+                Snake.startError.value = e.message ?: e.toString()
+                stopRouting()
+            } finally {
+                Snake.starting.value = false
+            }
+        }
+        return START_STICKY
+    }
+
+    private fun connect() {
+        val core = Snake.core(this)
+        // The real network as it is now, before the VPN exists.
+        cm.activeNetwork?.let { n ->
+            val caps = cm.getNetworkCapabilities(n)
+            if (caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) {
+                network = n
+                cm.getLinkProperties(n)?.let { read(it) }
+            }
+        }
+        val setup = JSONObject(core.tunSetup())
+        val builder = Builder()
+            .setSession(getString(R.string.app_name))
+            .setMtu(setup.getInt("mtu"))
+            .addAddress(setup.getString("addr4"), setup.getInt("prefix4"))
+            .addAddress(setup.getString("addr6"), setup.getInt("prefix6"))
+            // Everything is routed in; the core decides per connection.
+            .addRoute("0.0.0.0", 0)
+            .addRoute("::", 0)
+            // Lookups go to an address inside the interface, where the
+            // core answers them through the real network's resolvers.
+            .addDnsServer(setup.getString("dns4"))
+            .addDnsServer(setup.getString("dns6"))
+            // Metered only when the real network is.
+            .setMetered(false)
+            .setConfigureIntent(
+                PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
+            )
+        network?.let { builder.setUnderlyingNetworks(arrayOf(it)) }
+        val pfd = builder.establish()
+            ?: throw IllegalStateException("Android has not allowed Snake to be the VPN (or another VPN is set as always-on)")
+        // From here the core owns the descriptor and closes it.
+        core.start(pfd.detachFd())
+        // Switched off while the interface was being set up.
+        if (synchronized(lock) { !started }) {
+            core.stop()
+            return
+        }
+        Snake.alwaysOn.value = isAlwaysOn
+        Snake.lockdown.value = isLockdownEnabled
+    }
+
+    /** The app that owns a connection, as the system names it. */
+    fun appOf(protocol: Int, srcIp: String, srcPort: Int, dstIp: String, dstPort: Int): String {
+        return try {
+            val uid = cm.getConnectionOwnerUid(
+                protocol,
+                InetSocketAddress(InetAddress.getByName(srcIp), srcPort),
+                InetSocketAddress(InetAddress.getByName(dstIp), dstPort),
+            )
+            if (uid == Process.INVALID_UID) "" else names.getOrPut(uid) { nameOf(uid) }
+        } catch (e: Exception) {
+            ""
+        }
+    }
+
+    // Several packages can share one user id: the first in order names
+    // them all. System parts without a package get the system's name
+    // for the id ("android.uid.system:1000" style).
+    private fun nameOf(uid: Int): String =
+        packageManager.getPackagesForUid(uid)?.minOrNull()
+            ?: packageManager.getNameForUid(uid)
+            ?: "uid:$uid"
+
+    /** Android took the VPN away: another VPN app was started, or the person disconnected it in Settings. */
+    override fun onRevoke() {
+        stopRouting()
+    }
+
+    override fun onDestroy() {
+        stopRouting()
+        try {
+            cm.unregisterNetworkCallback(callback)
+        } catch (e: Exception) {
+            // Was not registered.
+        }
+        callbackThread?.quitSafely()
+        if (Snake.service === this) Snake.service = null
+        super.onDestroy()
+    }
+
+    private fun stopRouting() {
+        synchronized(lock) { started = false }
+        try {
+            Snake.core(this).stop()
+        } catch (e: Throwable) {
+            Snake.log("stop: ${e.message}")
+        }
+        Snake.routing.value = false
+        Snake.alwaysOn.value = false
+        Snake.lockdown.value = false
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    // A VPN app must show a notification that cannot be swiped away
+    // while it is active, and be a foreground service.
+    private fun foreground() {
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, "Routing", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Shown while Snake routes this device's traffic"
+                setShowBadge(false)
+            },
+        )
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(
+            this, 1, Intent(this, SnakeVpnService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Snake is routing")
+            .setContentText("Tap to see what goes where")
+            .setContentIntent(open)
+            .setOngoing(true)
+            .addAction(Notification.Action.Builder(null, "Turn off", stop).build())
+            .build()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
+        } else {
+            startForeground(NOTIFICATION, n)
+        }
+    }
+
+    companion object {
+        const val ACTION_START = "com.ariuan.snake.START"
+        const val ACTION_STOP = "com.ariuan.snake.STOP"
+        private const val CHANNEL = "routing"
+        private const val NOTIFICATION = 1
+
+        fun start(context: Context) {
+            // Sample data: nothing is routed, so no VPN, no service and
+            // none of Android's questions.
+            val core = Snake.core(context)
+            if (core.demo) {
+                core.start(-1)
+                Snake.routing.value = true
+                return
+            }
+            context.startForegroundService(Intent(context, SnakeVpnService::class.java).setAction(ACTION_START))
+        }
+
+        fun stop(context: Context) {
+            val core = Snake.core(context)
+            if (core.demo) {
+                core.stop()
+                Snake.routing.value = false
+                return
+            }
+            // Delivered to the running service; nothing to stop otherwise.
+            if (Snake.service != null) {
+                context.startService(Intent(context, SnakeVpnService::class.java).setAction(ACTION_STOP))
+            }
+        }
+    }
+}
