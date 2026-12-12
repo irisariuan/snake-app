@@ -52,13 +52,21 @@ public sealed class MainWindow : Window
         nav.MenuItems.Add(Item("Overview", "overview", Ui.Glyph.Home));
         nav.MenuItems.Add(Item("Policies", "policies", Ui.Glyph.Shield));
         nav.MenuItems.Add(Item("Tunnels", "tunnels", Ui.Glyph.Vpn));
-        nav.MenuItems.Add(Item("Router", "router", Ui.Glyph.Network));
+        nav.MenuItems.Add(Item("Routers", "router", Ui.Glyph.Network));
         nav.MenuItems.Add(Item("Activity", "activity", Ui.Glyph.History));
         helperItem = Item("Helper", "helper", Ui.Glyph.Repair);
         nav.FooterMenuItems.Add(helperItem);
+        // Closing the window keeps routing (the helper is a service of its
+        // own). Quit asks whether routing should stop too.
+        var quit = new NavigationViewItem { Content = "Quit…", Tag = "quit", Icon = Ui.Icon("\uE7E8"), SelectsOnInvoked = false };
+        nav.FooterMenuItems.Add(quit);
+        nav.ItemInvoked += async (sender, e) =>
+        {
+            if (e.InvokedItemContainer == quit) await Quit();
+        };
         nav.SelectionChanged += (_, e) =>
         {
-            if (e.SelectedItem is NavigationViewItem { Tag: string tag }) nav.Content = pages[tag]();
+            if (e.SelectedItem is NavigationViewItem { Tag: string tag } && pages.TryGetValue(tag, out var make)) nav.Content = make();
         };
 
         var root = new Grid();
@@ -79,7 +87,44 @@ public sealed class MainWindow : Window
         model.Start();
         // SNAKE_PAGE opens a page directly (used for screenshots).
         // The navigation view refuses a selection before it is loaded.
-        nav.Loaded += (_, _) => Show(Environment.GetEnvironmentVariable("SNAKE_PAGE") ?? "overview");
+        nav.Loaded += async (_, _) =>
+        {
+            Show(Environment.GetEnvironmentVariable("SNAKE_PAGE") ?? "overview");
+            if (Environment.GetEnvironmentVariable("SNAKE_OPEN") != "quit") return;
+            // For screenshots: the Quit question, once the helper's state is known.
+            for (var i = 0; i < 50 && model.Status is null; i++) await Task.Delay(100);
+            await Quit();
+        };
+    }
+
+    private bool asking;
+
+    /// Quit: stop routing and close, or only close and keep routing.
+    private async Task Quit()
+    {
+        if (asking) return;
+        // Nothing is routing: there is nothing to ask.
+        if (model.Status is null or { Stopped: true })
+        {
+            Close();
+            return;
+        }
+        asking = true;
+        var d = new ContentDialog
+        {
+            XamlRoot = Content.XamlRoot, Title = "Quit Snake?",
+            Content = Ui.Text("Routing is done by the helper, which keeps working without this window. Stop routing too, and this computer's traffic goes out as if Snake were not installed, until you start it again."),
+            PrimaryButtonText = "Stop routing and quit", SecondaryButtonText = "Just close", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Secondary,
+        };
+        var answer = await d.ShowAsync();
+        asking = false;
+        if (answer == ContentDialogResult.None) return;
+        if (answer == ContentDialogResult.Primary && await model.SetRouting(false) is { } problem)
+        {
+            await Ui.Tell(Content.XamlRoot, "Routing could not stop", problem);
+            return;
+        }
+        Close();
     }
 
     private static NavigationViewItem Item(string text, string tag, string glyph) =>
@@ -89,6 +134,6 @@ public sealed class MainWindow : Window
     public void Show(string page)
     {
         var all = nav.MenuItems.Concat(nav.FooterMenuItems).OfType<NavigationViewItem>();
-        nav.SelectedItem = all.FirstOrDefault(i => (string)i.Tag == page) ?? all.First();
+        nav.SelectedItem = all.FirstOrDefault(i => (string)i.Tag == page && pages.ContainsKey(page)) ?? all.First();
     }
 }

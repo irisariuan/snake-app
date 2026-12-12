@@ -14,6 +14,44 @@ public interface IHelperApi
     Task<List<FlowRecord>> RecordsAsync(CancellationToken ct = default);
     Task<Verdict> TestAsync(string appPath, string name, string address, CancellationToken ct = default);
     Task<HelperStatus> CheckHomeAsync(CancellationToken ct = default);
+    /// Starts and stops routing; the helper itself keeps running.
+    Task<HelperStatus> StartAsync(CancellationToken ct = default);
+    Task<HelperStatus> StopAsync(CancellationToken ct = default);
+    /// Makes this device's key and a tunnel profile from a snakey server's invite. Nothing is saved.
+    Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default);
+    /// The policies the router of this network lets the device copy.
+    Task<RouterCopies> CopiesAsync(CancellationToken ct = default);
+    /// Those of them, by name, as policies of this device (rules only). Nothing is saved.
+    Task<List<Policy>> CopyAsync(List<string> names, CancellationToken ct = default);
+}
+
+public sealed class SnakeyImport
+{
+    [System.Text.Json.Serialization.JsonPropertyName("conf")] public string Conf { get; set; } = "";
+    /// What the server's owner must be told so the server lets this device in.
+    [System.Text.Json.Serialization.JsonPropertyName("pin")] public string Pin { get; set; } = "";
+}
+
+public sealed class CopyPolicy
+{
+    [System.Text.Json.Serialization.JsonPropertyName("name")] public string Name { get; set; } = "";
+    [System.Text.Json.Serialization.JsonPropertyName("enabled")] public bool Enabled { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("tunnels")] public List<string> Tunnels { get; set => field = value ?? []; } = [];
+    [System.Text.Json.Serialization.JsonPropertyName("domains")] public List<string> Domains { get; set => field = value ?? []; } = [];
+    [System.Text.Json.Serialization.JsonPropertyName("asns")] public List<int> Asns { get; set => field = value ?? []; } = [];
+    [System.Text.Json.Serialization.JsonPropertyName("cidrs")] public List<string> Cidrs { get; set => field = value ?? []; } = [];
+}
+
+public sealed class RouterCopies
+{
+    [System.Text.Json.Serialization.JsonPropertyName("router")] public string Router { get; set; } = "";
+    [System.Text.Json.Serialization.JsonPropertyName("key")] public string Key { get; set; } = "";
+    [System.Text.Json.Serialization.JsonPropertyName("policies")] public List<CopyPolicy> Policies { get; set => field = value ?? []; } = [];
+}
+
+internal sealed class CopiedPolicies
+{
+    [System.Text.Json.Serialization.JsonPropertyName("policies")] public List<Policy> Policies { get; set => field = value ?? []; } = [];
 }
 
 /// The helper is not there, or it said no.
@@ -78,6 +116,19 @@ public sealed class HelperClient : IHelperApi, IDisposable
         Call<Verdict>(HttpMethod.Post, "/v1/test", Json.Write(new Dictionary<string, string> { ["app"] = appPath, ["name"] = name, ["dst"] = address }), 15, ct);
 
     public Task<HelperStatus> CheckHomeAsync(CancellationToken ct = default) => Call<HelperStatus>(HttpMethod.Post, "/v1/home/check", null, 15, ct);
+
+    /// Starting waits while the adapter and the tunnels come up.
+    public Task<HelperStatus> StartAsync(CancellationToken ct = default) => Call<HelperStatus>(HttpMethod.Post, "/v1/start", null, 90, ct);
+
+    public Task<HelperStatus> StopAsync(CancellationToken ct = default) => Call<HelperStatus>(HttpMethod.Post, "/v1/stop", null, 30, ct);
+
+    public Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default) =>
+        Call<SnakeyImport>(HttpMethod.Post, "/v1/snakey/import", Json.Write(new Dictionary<string, string> { ["invite"] = invite, ["name"] = deviceName }), 15, ct);
+
+    public Task<RouterCopies> CopiesAsync(CancellationToken ct = default) => Call<RouterCopies>(HttpMethod.Get, "/v1/home/copies", null, 20, ct);
+
+    public async Task<List<Policy>> CopyAsync(List<string> names, CancellationToken ct = default) =>
+        (await Call<CopiedPolicies>(HttpMethod.Post, "/v1/home/copies", Json.Write(new Dictionary<string, List<string>> { ["names"] = names }), 20, ct)).Policies;
 
     private async Task<T> Call<T>(HttpMethod method, string path, string? body, int seconds, CancellationToken ct) where T : class
     {

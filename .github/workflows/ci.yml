@@ -203,7 +203,7 @@ jobs:
           path: mac/Snake.zip
   windows:
     runs-on: windows-2025
-    timeout-minutes: 25
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: windows
@@ -229,8 +229,17 @@ jobs:
           $env:SNAKE_WINDOW = "0,0,$($screen.Width),$($screen.Height)"
           $crash = Join-Path $env:TEMP 'snake-crash.txt'
           $trace = Join-Path $env:TEMP 'snake-trace.txt'
-          foreach ($page in 'overview', 'policies', 'tunnels', 'router', 'activity', 'helper') {
+          # A page, or a page with one of its dialogs open (SNAKE_OPEN).
+          $shots = 'overview', 'policies', 'tunnels', 'router', 'activity', 'helper',
+            'policies=policy:1:0=policy-rules', 'policies=policy:4:1=policy-away', 'policies=policy:1:2=policy-at-routers',
+            'policies=policy:1:3=policy-other-routers', 'policies=policy:2:4=policy-leak', 'policies=folder:Work=folder', 'policies=defaults=defaults',
+            'router=router=router-sheet', 'router=copy=router-copy', 'tunnels=tunnel:office=tunnel-edit', 'tunnels=invite=tunnel-invite',
+            'activity=row=activity-row', 'overview=quit=quit'
+          foreach ($shot in $shots) {
+            $page, $open, $name = $shot.Split('=')
+            if (-not $name) { $name = $page }
             $env:SNAKE_PAGE = $page
+            $env:SNAKE_OPEN = $open
             $p = Start-Process build/Snake/Snake.exe -PassThru
             Start-Sleep 8
             $p.Refresh()
@@ -238,17 +247,17 @@ jobs:
               if (Test-Path $crash) { Get-Content $crash }
               if (Test-Path $trace) { Get-Content $trace -TotalCount 120 }
               Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2; StartTime = (Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue | Select-Object -First 4 | Format-List TimeCreated, ProviderName, Message
-              throw "the app stopped by itself on page $page (exit code $($p.ExitCode))"
+              throw "the app stopped by itself on $name (exit code $($p.ExitCode))"
             }
-            if ($p.MainWindowHandle -eq 0) { Write-Host "page ${page}: no window handle seen" } else { Write-Host "page ${page}: window '$($p.MainWindowTitle)'" }
+            if ($p.MainWindowHandle -eq 0) { Write-Host "${name}: no window handle seen" } else { Write-Host "${name}: window '$($p.MainWindowTitle)'" }
             try {
               $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
               $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
               $g = [System.Drawing.Graphics]::FromImage($bmp)
               $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-              $bmp.Save("$PWD/shots/$page.png")
+              $bmp.Save("$PWD/shots/$name.png")
               $g.Dispose(); $bmp.Dispose()
-            } catch { Write-Host "no picture of ${page}: $_" }
+            } catch { Write-Host "no picture of ${name}: $_" }
             Stop-Process -Id $p.Id -Force
             $p.WaitForExit()
           }

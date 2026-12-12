@@ -1,0 +1,224 @@
+using System.Text.Json.Nodes;
+using SnakeKit;
+using Xunit;
+
+/// The policy model: an action per place, folders and defaults, rules.
+public class ModelTests
+{
+    private const string Key = "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=";
+
+    private static ClientConfig Places() =>
+        Json.Read<ClientConfig>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "config-places.json")));
+
+    [Fact]
+    public void ReadsWhatTheCoreWrites()
+    {
+        var c = Places();
+        var browsers = c.Policies[0];
+        Assert.Equal(PolicyKind.Tunnel, browsers.Kind);
+        Assert.Equal(Words.RouterPolicy, browsers.AtRouters![Key].Action);
+        Assert.Equal("Tokyo Apps", browsers.AtRouters[Key].RouterPolicy);
+        Assert.Equal(Words.Direct, browsers.OtherRouters!.Action);
+        Assert.Equal(Words.Ipv6Block, browsers.Leak!.Ipv6);
+        Assert.Equal(Words.DnsAnnounced, browsers.Leak.DnsServer);
+        var work = c.Policies[1];
+        Assert.Equal(PolicyKind.Via, work.Kind);
+        Assert.Equal(Key, work.Via);
+        Assert.Equal(Words.FallbackBlock, work.ViaFallback);
+        Assert.Equal("Work", work.Folder);
+        Assert.True(c.Policies[2].AllTraffic);
+        Assert.False(c.Policies[2].KillSwitch);
+        Assert.Equal("tokyo", c.Routers[0].Tunnel);
+        Assert.Equal(["Tokyo Apps"], c.Routers[0].Offered);
+        Assert.Equal(Words.Always, c.BlockDot);
+        Assert.False(c.DohCanary);
+        Assert.True(c.Global!.KillSwitch);
+        Assert.Equal("10.0.0.53", c.Folders[0].Leak!.DnsServer);
+    }
+
+    [Fact]
+    public void WritesBackTheSameSettings()
+    {
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "config-places.json"));
+        var before = JsonNode.Parse(text)!;
+        var after = JsonNode.Parse(Json.Write(Json.Read<ClientConfig>(text)))!;
+        // Everything the core wrote is still there with the same value
+        // (the app may add empty lists, which the core reads as nothing).
+        void Same(JsonNode? a, JsonNode? b, string at)
+        {
+            switch (a)
+            {
+                case JsonObject o:
+                    foreach (var (k, v) in o)
+                    {
+                        if (v is null) continue;
+                        Assert.True(b is JsonObject bo && bo.ContainsKey(k), $"{at}.{k} was lost");
+                        Same(v, b![k], $"{at}.{k}");
+                    }
+                    break;
+                case JsonArray arr:
+                    Assert.Equal(arr.Count, (b as JsonArray)?.Count);
+                    for (var i = 0; i < arr.Count; i++) Same(arr[i], b![i], $"{at}[{i}]");
+                    break;
+                default:
+                    Assert.Equal(a?.ToJsonString(), b?.ToJsonString());
+                    break;
+            }
+        }
+        Same(before, after, "config");
+    }
+
+    [Fact]
+    public void PolicyOverFolderOverDefaults()
+    {
+        var c = Places();
+        var browsers = c.Policies[0];
+        var work = c.Policies[1];
+        // No own kill switch: the defaults' counts.
+        Assert.True(c.KillSwitchOf(browsers));
+        Assert.False(c.KillSwitchOf(c.Policies[2]));
+        // Leak: the policy's IPv6, the defaults' QUIC.
+        var l = c.LeakOf(browsers);
+        Assert.Equal(Words.Ipv6Block, l.Ipv6);
+        Assert.True(l.BlockQuic);
+        Assert.Null(l.BlockDoh);
+        // In the folder: its DNS server and its "allow" for DoH, the defaults' QUIC.
+        l = c.LeakOf(work);
+        Assert.Equal("10.0.0.53", l.DnsServer);
+        Assert.False(l.BlockDoh);
+        Assert.True(l.BlockQuic);
+        // Tunnels: none of its own, so the folder's.
+        Assert.Equal(["tokyo"], c.TunnelsOf(work));
+        Assert.Contains("Work", c.PoliciesUsing("tokyo"));
+        c.Folders[0].Off = true;
+        Assert.False(c.IsOn(work));
+        Assert.True(c.IsOn(browsers));
+    }
+
+    [Fact]
+    public void TidyDropsWhatSaysNothing()
+    {
+        var p = new Policy { Id = 1, Via = Key, ViaFallback = Words.FallbackBlock, AllTraffic = false, Folder = " ", Leak = new Leak(), OtherRouters = new Place() };
+        p.AtRouters = new() { [Key] = new Place() };
+        p.Tidy();
+        Assert.Null(p.Via);
+        Assert.Null(p.ViaFallback);
+        Assert.Null(p.AllTraffic);
+        Assert.Null(p.Folder);
+        Assert.Null(p.Leak);
+        Assert.Null(p.OtherRouters);
+        Assert.Null(p.AtRouters);
+        var text = Json.Write(p);
+        Assert.DoesNotContain("at_routers", text);
+        Assert.DoesNotContain("leak", text);
+    }
+
+    [Fact]
+    public void RulesAsOneList()
+    {
+        var p = new Policy { Apps = ["children:name:chrome"], ExcludeApps = ["pid:7"], Domains = ["example.org"], Asns = [13335], Cidrs = ["10.0.0.0/8"], Lists = ["ads"] };
+        var rules = Rule.Of(p);
+        Assert.Equal([RuleKind.Program, RuleKind.NotProgram, RuleKind.Site, RuleKind.Asn, RuleKind.Range, RuleKind.List], rules.Select(r => r.Kind));
+        Assert.Equal("AS13335", rules[3].Value);
+        rules.Add(new Rule(RuleKind.Asn, "as15169"));
+        rules.Add(new Rule(RuleKind.Site, " example.org "));
+        rules.Add(new Rule(RuleKind.Site, ""));
+        var q = new Policy();
+        Assert.Null(Rule.Apply(q, rules));
+        Assert.Equal(["children:name:chrome"], q.Apps);
+        Assert.Equal(["pid:7"], q.ExcludeApps);
+        Assert.Equal(["example.org"], q.Domains);
+        Assert.Equal([13335, 15169], q.Asns);
+        Assert.Equal(["10.0.0.0/8"], q.Cidrs);
+        Assert.Equal(["ads"], q.Lists);
+        Assert.NotNull(Rule.Apply(q, [new Rule(RuleKind.Asn, "cloudflare")]));
+    }
+
+    [Theory]
+    [InlineData(@"C:\Program Files\Mozilla Firefox\firefox.exe", RuleKind.Program)]
+    [InlineData("name:/^python3(\\.\\d+)?$/", RuleKind.Program)]
+    [InlineData("pid:4321", RuleKind.Program)]
+    [InlineData("children:name:code", RuleKind.Program)]
+    [InlineData("curl.exe", RuleKind.Program)]
+    [InlineData("AS13335", RuleKind.Asn)]
+    [InlineData("203.0.113.0/24", RuleKind.Range)]
+    [InlineData("2001:db8::/32", RuleKind.Range)]
+    [InlineData("192.0.2.7", RuleKind.Range)]
+    [InlineData("example.com", RuleKind.Site)]
+    [InlineData("*.example.org", RuleKind.Site)]
+    [InlineData("asus.com", RuleKind.Site)]
+    public void GuessesTheKindOfATypedRule(string text, RuleKind want) => Assert.Equal(want, Rule.Guess(text));
+
+    [Fact]
+    public void FoldersKeepTheirPoliciesTogether()
+    {
+        var c = new ClientConfig
+        {
+            Policies =
+            [
+                new Policy { Id = 1, Name = "a", Folder = "Work" },
+                new Policy { Id = 2, Name = "b" },
+                new Policy { Id = 3, Name = "c", Folder = "Work" },
+                new Policy { Id = 4, Name = "d" },
+            ],
+            Folders = [new Folder { Name = "Work" }],
+        };
+        // An edit that keeps the folder keeps the place.
+        c.Put(new Policy { Id = 2, Name = "b2" });
+        Assert.Equal([1, 2, 3, 4], c.Policies.Select(p => p.Id));
+        // Entering a folder: after that folder's last policy.
+        c.Put(new Policy { Id = 4, Name = "d", Folder = "Work" });
+        Assert.Equal([1, 2, 3, 4], c.Policies.Select(p => p.Id));
+        c.Put(new Policy { Id = 2, Name = "b2", Folder = "Work" });
+        Assert.Equal([1, 3, 4, 2], c.Policies.Select(p => p.Id));
+        // A new policy goes last, or after its folder's last.
+        c.Put(new Policy { Id = 5, Name = "e" });
+        c.Put(new Policy { Id = 6, Name = "f", Folder = "Work" });
+        Assert.Equal([1, 3, 4, 2, 6, 5], c.Policies.Select(p => p.Id));
+        Assert.True(c.Move(5, -1));
+        Assert.False(c.Move(5, -9));
+        Assert.Equal(["Work"], c.FolderNames());
+        c.RenameFolder("Work", "Office");
+        Assert.All(c.Policies.Where(p => p.Id != 5), p => Assert.Equal("Office", p.Folder));
+        Assert.Equal("Office", c.Folders[0].Name);
+        c.RenameFolder("Office", "");
+        Assert.Empty(c.Folders);
+        Assert.All(c.Policies, p => Assert.Null(p.Folder));
+    }
+
+    [Fact]
+    public void ForgettingARouterAndATunnel()
+    {
+        var c = Places();
+        c.RemoveTunnel("tokyo");
+        Assert.Empty(c.Tunnels);
+        Assert.Empty(c.Policies[0].Tunnels);
+        Assert.Null(c.Folders[0].Tunnels);
+        Assert.Null(c.Routers[0].Tunnel);
+        c.ForgetRouter(Key);
+        Assert.Empty(c.Routers);
+        Assert.Null(c.Policies[0].AtRouters);
+        // No tunnels left for it: kept, turned off.
+        Assert.Equal(PolicyKind.Direct, c.Policies[1].Kind);
+        Assert.False(c.Policies[1].Enabled);
+        Assert.Null(c.Policies[1].Via);
+    }
+
+    [Fact]
+    public async Task DemoStopsStartsAndCopies()
+    {
+        var d = new DemoHelper();
+        Assert.Null((await d.StatusAsync()).Stopped);
+        Assert.True((await d.StopAsync()).Stopped);
+        Assert.Null((await d.StartAsync()).Stopped);
+        var made = await d.CopyAsync(["Tokyo Apps"]);
+        var p = Assert.Single(made);
+        Assert.Equal(["tokyo"], p.Tunnels);
+        Assert.Equal("Home", p.Folder);
+        await Assert.ThrowsAsync<HelperException>(() => d.SnakeyImportAsync("hello", "pc"));
+        var cfg = await d.ConfigAsync();
+        var t = cfg.AddSnakey("Home server", (await d.SnakeyImportAsync("snakey-invite:abc", "pc")).Conf);
+        Assert.Equal("home-server", t.Id);
+        Assert.Equal(TunnelType.Snakey, t.Type);
+    }
+}

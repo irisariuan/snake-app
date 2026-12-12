@@ -5,14 +5,22 @@ namespace SnakeKit;
 public sealed class DemoHelper : IHelperApi
 {
     private const string RouterKey = "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=";
+    private const string OfficeKey = "q83vEjRWeJCrze8SNFZ2mJy63P7+ykNlDhUTvRh8xLo=";
     private ClientConfig cfg;
+    private bool stopped;
 
     public DemoHelper()
     {
         cfg = new ClientConfig
         {
             Mode = Mode.Connected,
-            Router = new RouterLink { Key = RouterKey, Name = "Home" },
+            Routers =
+            [
+                new RouterLink { Key = RouterKey, Name = "Home", Group = "Home", Tunnel = "home", Offered = ["Tokyo Apps", "Work"] },
+                new RouterLink { Key = OfficeKey, Name = "Office", Group = "Office", Offered = ["Guests"] },
+            ],
+            Global = new Settings { KillSwitch = true, Leak = new Leak { BlockQuic = true } },
+            Folders = [new Folder { Name = "Work", Leak = new Leak { DnsServer = "10.20.0.53", BlockDoh = true } }],
             Tunnels =
             [
                 new Tunnel { Id = "home", Name = "Home", Conf = "[Interface]\n" },
@@ -23,45 +31,83 @@ public sealed class DemoHelper : IHelperApi
             [
                 new Policy
                 {
-                    Id = 1, Name = "Browsers", Tunnels = ["tokyo", "home"], KillSwitch = true, RouterPolicy = "Tokyo Apps",
-                    Apps = [@"C:\Program Files\Google\Chrome\Application", "name:msedge"],
+                    Id = 1, Name = "Browsers", Tunnels = ["tokyo", "home"],
+                    AtRouters = new() { [RouterKey] = new Place { Action = Words.RouterPolicy, RouterPolicy = "Tokyo Apps" } },
+                    Apps = [@"children:C:\Program Files\Google\Chrome\Application", "name:msedge"],
                 },
-                new Policy { Id = 2, Name = "Work sites", Tunnels = ["home"], KillSwitch = false, Domains = ["example.org", "*.example.net"], Cidrs = ["10.20.0.0/16"] },
-                new Policy { Id = 3, Name = "No updates on hotspot", Enabled = false, Action = "block", Apps = ["name:MoUsoCoreWorker"] },
+                new Policy { Id = 2, Name = "Work sites", Folder = "Work", Tunnels = ["office"], KillSwitch = false, Domains = ["example.org", "*.example.net"], Cidrs = ["10.20.0.0/16"], Asns = [64500] },
+                new Policy { Id = 4, Name = "Work tools", Folder = "Work", Action = Words.Via, Via = RouterKey, ViaFallback = Words.FallbackBlock, Apps = ["name:/^teams.*$/"] },
+                new Policy { Id = 3, Name = "No updates on hotspot", Enabled = false, Action = Words.Block, Apps = ["name:MoUsoCoreWorker"] },
+                new Policy { Id = 5, Name = "Everything else", Tunnels = ["home"], AllTraffic = true },
             ],
         };
     }
 
     private HomeStatus Home()
     {
-        if (cfg.Mode != Mode.Connected) return new HomeStatus();
+        if (stopped) return new HomeStatus();
         var h = new HomeStatus
         {
-            State = HomeStatus.Found, Router = "192.168.50.1", Key = RouterKey, Fingerprint = "3b6a 27bc ceb6 a42d", Version = "v1.4.0",
+            State = HomeStatus.Found, Router = "192.168.50.1", Key = RouterKey, Fingerprint = "3b6a 27bc ceb6 a42d", Version = "v2.1.0",
             Policies =
             [
                 new RouterPolicy { Id = 4, Name = "Tokyo Apps", Tag = 27, Tunnels = ["wgc1"], Restricted = false },
                 new RouterPolicy { Id = 6, Name = "Work", Tag = 5, Tunnels = ["wgc2", "wgc1"], Restricted = true },
             ],
         };
-        if (cfg.Router?.Key != RouterKey) return h;
+        var saved = cfg.Routers.FirstOrDefault(r => r.Key == RouterKey);
+        if (saved is null) return h;
         h.State = HomeStatus.Home;
+        h.Name = saved.Name;
+        h.Group = saved.Group;
         h.Marking = "register";
         var offered = h.Policies.Select(p => p.Name).ToHashSet();
-        h.Missing = cfg.Policies.Select(p => p.RouterPolicy).Where(n => !string.IsNullOrEmpty(n) && !offered.Contains(n!)).Select(n => n!).Distinct().ToList();
+        h.Missing = cfg.Policies.Select(p => p.AtRouters?.GetValueOrDefault(RouterKey)?.RouterPolicy).Where(n => !string.IsNullOrEmpty(n) && !offered.Contains(n!)).Select(n => n!).Distinct().ToList();
         return h;
     }
 
     public Task<HelperStatus> StatusAsync(CancellationToken ct = default) => Task.FromResult(new HelperStatus
     {
-        Version = "demo", Mode = cfg.Mode, Interface = "Snake", OpenVPN = true, Home = Home(),
-        Tunnels = cfg.Tunnels.Select(t => new TunnelStatus
+        Version = "demo", Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(),
+        Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {
             Id = t.Id, Name = t.Name, Type = t.Type, Running = t.Enabled,
             LastHandshake = t.Enabled ? DateTimeOffset.Now.AddSeconds(-42) : null, Rx = 48234567, Tx = 3912345,
         }).ToList(),
-        Stats = new Totals { Direct = 1284, Tunnel = 342, Blocked = 17, Failed = 2, Dns = 911 },
+        Stats = stopped ? new Totals() : new Totals { Direct = 1284, Tunnel = 342, Blocked = 17, Failed = 2, Dns = 911 },
     });
+
+    public Task<HelperStatus> StartAsync(CancellationToken ct = default) { stopped = false; return StatusAsync(ct); }
+
+    public Task<HelperStatus> StopAsync(CancellationToken ct = default) { stopped = true; return StatusAsync(ct); }
+
+    public Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default)
+    {
+        if (!invite.Trim().StartsWith("snakey-invite:")) throw new HelperException("that is not a snakey invite (it starts with snakey-invite:)");
+        return Task.FromResult(new SnakeyImport { Conf = "{\"server\":\"vpn.example.org:443\"}", Pin = "sha256:5f1c…" });
+    }
+
+    public Task<RouterCopies> CopiesAsync(CancellationToken ct = default) => Task.FromResult(new RouterCopies
+    {
+        Router = "Home", Key = RouterKey,
+        Policies =
+        [
+            new CopyPolicy { Name = "Tokyo Apps", Enabled = true, Tunnels = ["Tokyo"], Domains = ["netflix.com", "*.nflxvideo.net"] },
+            new CopyPolicy { Name = "Work", Enabled = true, Tunnels = ["wgc2"], Cidrs = ["10.20.0.0/16"] },
+        ],
+    });
+
+    public async Task<List<Policy>> CopyAsync(List<string> names, CancellationToken ct = default)
+    {
+        var all = await CopiesAsync(ct);
+        var next = cfg.NextPolicyId();
+        return all.Policies.Where(p => names.Count == 0 || names.Contains(p.Name)).Select(p => new Policy
+        {
+            Id = next++, Name = p.Name, Enabled = p.Enabled, Folder = "Home", Domains = p.Domains, Asns = p.Asns, Cidrs = p.Cidrs,
+            Tunnels = cfg.Tunnels.Where(t => p.Tunnels.Contains(t.Name)).Select(t => t.Id).ToList(),
+            AtRouters = new() { [RouterKey] = new Place { Action = Words.RouterDecides } },
+        }).ToList();
+    }
 
     public Task<HelperStatus> CheckHomeAsync(CancellationToken ct = default) => StatusAsync(ct);
 
@@ -72,8 +118,7 @@ public sealed class DemoHelper : IHelperApi
         var ids = config.Tunnels.Select(t => t.Id).ToHashSet();
         foreach (var p in config.Policies.Where(p => p.Kind == PolicyKind.Tunnel))
         {
-            if (p.Tunnels.Count == 0 && config.Mode == Mode.Connected && !string.IsNullOrEmpty(p.RouterPolicy)) continue;
-            if (p.Tunnels.Count == 0) throw new HelperException($"policy \"{p.Name}\": no tunnel chosen");
+            if (config.TunnelsOf(p).Count == 0) throw new HelperException($"policy \"{p.Name}\": no tunnel chosen");
             foreach (var t in p.Tunnels.Where(t => !ids.Contains(t))) throw new HelperException($"policy \"{p.Name}\": unknown tunnel \"{t}\"");
         }
         cfg = config.Copy();
@@ -90,8 +135,8 @@ public sealed class DemoHelper : IHelperApi
             Rec(41, "udp", new AppInfo { Pid = 1680, Path = @"C:\Windows\System32\svchost.exe" }, "198.18.0.2:53", "github.com",
                 new Verdict { Action = "direct" }, "direct"),
             Rec(30, "tcp", new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, "140.82.112.3:443", "github.com",
-                new Verdict { Action = "tunnel", Policy = 1, PolicyName = "Browsers", Tunnels = ["tokyo", "home"], KillSwitch = true, Rule = "app", Matched = true }, "tokyo"),
-            Rec(12, "tcp", new AppInfo { Pid = 977, Path = @"C:\Windows\System32\curl.exe", Parents = [@"C:\Program Files\PowerShell\7\pwsh.exe", @"C:\Program Files\WindowsApps\Microsoft.WindowsTerminal\WindowsTerminal.exe"] },
+                new Verdict { Action = "router", Policy = 1, PolicyName = "Browsers", RouterPolicy = "Tokyo Apps", Place = "Home", Rule = "app", Matched = true }, "router:Tokyo Apps"),
+            Rec(12, "tcp", new AppInfo { Pid = 977, Path = @"C:\Windows\System32\curl.exe", ParentPids = [6120, 4388], Parents = [@"C:\Program Files\PowerShell\7\pwsh.exe", @"C:\Program Files\WindowsApps\Microsoft.WindowsTerminal\WindowsTerminal.exe"] },
                 "93.184.215.14:443", "example.org",
                 new Verdict { Action = "tunnel", Policy = 2, PolicyName = "Work sites", Tunnels = ["home"], Rule = "example.org", Matched = true }, "home"),
             Rec(5, "tcp", new AppInfo { Pid = 5021, Path = @"C:\Windows\System32\MoUsoCoreWorker.exe" }, "20.190.160.20:443", "login.live.com",

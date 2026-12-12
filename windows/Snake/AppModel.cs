@@ -62,7 +62,8 @@ public sealed class AppModel
         {
             Status = await Helper.StatusAsync();
             if (withConfig || !Loaded) Config = await Helper.ConfigAsync();
-            Records = await Helper.RecordsAsync();
+            // A stopped helper keeps its settings readable but has no connections to show.
+            Records = Status.Stopped == true ? [] : await Helper.RecordsAsync();
             Problem = null;
             HelperMissing = false;
             Loaded = true;
@@ -99,6 +100,22 @@ public sealed class AppModel
         {
             Status = await Helper.SetConfigAsync(next);
             Config = await Helper.ConfigAsync();
+            Changed?.Invoke();
+            return null;
+        }
+        catch (Exception e)
+        {
+            return e.Message;
+        }
+    }
+
+    /// Starts or stops routing; the helper keeps running either way.
+    /// Returns what the helper said when it could not, null when done.
+    public async Task<string?> SetRouting(bool on)
+    {
+        try
+        {
+            Status = on ? await Helper.StartAsync() : await Helper.StopAsync();
             Changed?.Invoke();
             return null;
         }

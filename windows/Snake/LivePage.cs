@@ -36,7 +36,18 @@ public abstract class LivePage : UserControl
         shown = key;
         body.Children.Clear();
         Build(body);
+        // SNAKE_OPEN opens one of the page's dialogs once its data is there (used for screenshots).
+        if (!opened && Model.Loaded && Environment.GetEnvironmentVariable("SNAKE_OPEN") is { Length: > 0 } what)
+        {
+            opened = true;
+            DispatcherQueue.TryEnqueue(() => Open(what.Split(':')));
+        }
     }
+
+    private static bool opened;
+
+    /// Opens the dialog SNAKE_OPEN names, for the pages that have one.
+    protected virtual void Open(string[] what) { }
 
     /// Builds the page again even if the data is the same.
     protected void Rebuild()
