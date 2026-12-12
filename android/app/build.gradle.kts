@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.ariuan.snake"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.ariuan.snake"
