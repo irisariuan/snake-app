@@ -118,3 +118,29 @@ extension UInt64 {
         ByteCountFormatter.string(fromByteCount: Int64(clamping: self), countStyle: .binary)
     }
 }
+
+/// The `children:` option of app rules: a rule with it also covers the
+/// programs that app starts (a terminal's commands, an editor's tools).
+public enum AppRules {
+    static let prefix = "children:"
+
+    public static func hasChildren(_ rule: String) -> Bool {
+        rule.trimmingCharacters(in: .whitespaces).lowercased().hasPrefix(prefix)
+    }
+
+    /// True when there are rules and every one has the option.
+    public static func allHaveChildren(_ rules: [String]) -> Bool {
+        !rules.isEmpty && rules.allSatisfy(hasChildren)
+    }
+
+    /// Puts the option on every rule, or takes it off.
+    public static func setChildren(_ rules: [String], _ on: Bool) -> [String] {
+        rules.map { rule in
+            var bare = rule.trimmingCharacters(in: .whitespaces)
+            if hasChildren(bare) {
+                bare = String(bare.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
+            }
+            return on ? prefix + bare : bare
+        }
+    }
+}

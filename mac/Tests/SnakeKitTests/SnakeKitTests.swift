@@ -135,6 +135,15 @@ func fixture(_ name: String) throws -> Data {
         #expect(Lines.asns("") == [])
     }
 
+    @Test func appChildren() {
+        let rules = ["/Applications/iTerm.app", "children:name:code", " Children: /usr/bin/make"]
+        #expect(!AppRules.allHaveChildren(rules) && !AppRules.allHaveChildren([]))
+        let on = AppRules.setChildren(rules, true)
+        #expect(on == ["children:/Applications/iTerm.app", "children:name:code", "children:/usr/bin/make"])
+        #expect(AppRules.allHaveChildren(on))
+        #expect(AppRules.setChildren(on, false) == ["/Applications/iTerm.app", "name:code", "/usr/bin/make"])
+    }
+
     @Test func adminCommand() {
         #expect(AdminCommand.shellQuote("it's") == #"'it'\''s'"#)
         let s = AdminCommand.appleScript(["/Applications/My \"App\".app/Contents/Resources/snaked", "install"])

@@ -202,10 +202,14 @@ struct PolicyEditor: View {
                 Section {
                     editor($apps)
                     Button("Choose App…") { choosingApp = true }
+                    Toggle("Include Programs These Apps Start", isOn: Binding(
+                        get: { AppRules.allHaveChildren(Lines.split(apps)) },
+                        set: { apps = Lines.join(AppRules.setChildren(Lines.split(apps), $0)) }))
+                        .disabled(Lines.split(apps).isEmpty)
                 } header: {
                     Text("Apps")
                 } footer: {
-                    Text("One per line: the path of an app, program or folder, or name:curl, or name:Google Chrome*. With apps and nothing below, everything those apps do follows this policy. With apps and sites, only those sites in those apps.")
+                    Text("One per line: the path of an app, program or folder, or name:curl, or name:Google Chrome*. With apps and nothing below, everything those apps do follows this policy. With apps and sites, only those sites in those apps. An app's own helpers inside its bundle are always included. With children: in front of a line (the switch does that for every line), programs from elsewhere that the app starts are included too, such as the commands run in a terminal. Helpers that the system starts on an app's behalf are not started by the app itself, so this does not cover them.")
                 }
                 Section {
                     editor($excluded)
