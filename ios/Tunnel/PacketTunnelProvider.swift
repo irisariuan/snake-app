@@ -113,8 +113,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         log.notice("stopping, reason \(reason.rawValue)")
         monitor?.cancel()
         monitor = nil
+        // The core stays referenced: the packet reader and the app's
+        // messages may still look at it from other threads, and a
+        // stopped core ignores them.
         core?.stop()
-        core = nil
         completionHandler()
     }
 
