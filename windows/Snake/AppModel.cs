@@ -1,0 +1,118 @@
+using Microsoft.UI.Dispatching;
+using SnakeKit;
+
+namespace Snake;
+
+/// What the app knows, kept fresh from the helper. Pages listen to
+/// Changed and redraw.
+public sealed class AppModel
+{
+    public IHelperApi Helper { get; }
+    public bool Demo { get; }
+
+    public HelperStatus? Status { get; private set; }
+    public ClientConfig Config { get; private set; } = new();
+    public List<FlowRecord> Records { get; private set; } = [];
+    /// Why the helper cannot be asked; null when it answers.
+    public string? Problem { get; private set; }
+    /// True when nothing answers at all (not installed, or stopped).
+    public bool HelperMissing { get; private set; }
+    public bool Loaded { get; private set; }
+
+    /// SHA-256 of the helper this app carries, null when it carries none.
+    public string? BundledBuild { get; }
+    public bool UpdateNeeded => HelperUpdate.Needed(Status, BundledBuild);
+
+    public event Action? Changed;
+
+    private DispatcherQueueTimer? timer;
+    private bool busy;
+
+    public AppModel(IHelperApi helper, bool demo)
+    {
+        Helper = helper;
+        Demo = demo;
+        BundledBuild = demo ? null : HelperUpdate.BuildOf(HelperInstall.BundledHelper);
+    }
+
+    /// The model the environment asks for: SNAKE_DEMO=1 gives sample
+    /// data without a helper, SNAKE_PIPE another pipe name.
+    public static AppModel Make()
+    {
+        if (Environment.GetEnvironmentVariable("SNAKE_DEMO") == "1") return new AppModel(new DemoHelper(), true);
+        var pipe = Environment.GetEnvironmentVariable("SNAKE_PIPE");
+        return new AppModel(new HelperClient(string.IsNullOrEmpty(pipe) ? HelperClient.DefaultPipe : pipe), false);
+    }
+
+    /// Starts asking the helper every two seconds. Call on the UI thread.
+    public void Start()
+    {
+        timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
+        timer.Interval = TimeSpan.FromSeconds(2);
+        timer.Tick += async (_, _) => await Refresh();
+        timer.Start();
+        _ = Refresh(withConfig: true);
+    }
+
+    public async Task Refresh(bool withConfig = false)
+    {
+        if (busy) return;
+        busy = true;
+        try
+        {
+            Status = await Helper.StatusAsync();
+            if (withConfig || !Loaded) Config = await Helper.ConfigAsync();
+            Records = await Helper.RecordsAsync();
+            Problem = null;
+            HelperMissing = false;
+            Loaded = true;
+        }
+        catch (HelperException e)
+        {
+            Status = null;
+            Problem = e.Message;
+            HelperMissing = e.NotRunning;
+            Loaded = false;
+        }
+        catch (Exception e)
+        {
+            Status = null;
+            Problem = e.Message;
+            Loaded = false;
+        }
+        finally
+        {
+            busy = false;
+        }
+        Changed?.Invoke();
+    }
+
+    /// Changes the configuration and saves it. Returns what the helper
+    /// said when it refused, null when it was saved.
+    public async Task<string?> Save(Action<ClientConfig> change)
+    {
+        var next = Config.Copy();
+        change(next);
+        try
+        {
+            Status = await Helper.SetConfigAsync(next);
+            Config = await Helper.ConfigAsync();
+            Changed?.Invoke();
+            return null;
+        }
+        catch (HelperException e)
+        {
+            return e.Message;
+        }
+    }
+
+    public async Task CheckHome()
+    {
+        try
+        {
+            Status = await Helper.CheckHomeAsync();
+            Changed?.Invoke();
+        }
+        catch (HelperException) { }
+    }
+}

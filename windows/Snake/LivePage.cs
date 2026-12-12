@@ -1,0 +1,57 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Snake;
+
+/// A page that redraws when what it shows has changed. The helper is
+/// asked every two seconds; a page is only rebuilt when its own data is
+/// different, so scrolling and typing are not disturbed.
+public abstract class LivePage : UserControl
+{
+    protected AppModel Model { get; }
+    private readonly StackPanel body = new();
+    private string? shown;
+
+    protected LivePage(AppModel model)
+    {
+        Model = model;
+        Content = Ui.Page(body);
+        Loaded += (_, _) =>
+        {
+            Model.Changed += Redraw;
+            Redraw();
+        };
+        Unloaded += (_, _) => Model.Changed -= Redraw;
+    }
+
+    /// Everything the page shows, as text: when it changes, the page is built again.
+    protected abstract string Key();
+
+    protected abstract void Build(StackPanel page);
+
+    protected void Redraw()
+    {
+        var key = Key();
+        if (key == shown) return;
+        shown = key;
+        body.Children.Clear();
+        Build(body);
+    }
+
+    /// Builds the page again even if the data is the same.
+    protected void Rebuild()
+    {
+        shown = null;
+        Redraw();
+    }
+
+    /// The line every page shows instead of its content while the helper cannot be asked.
+    protected bool HelperProblem(StackPanel page, Action<string>? show = null)
+    {
+        if (Model.Problem is null) return false;
+        var title = Model.HelperMissing ? "The helper is not running" : "The helper cannot be asked";
+        var message = Model.HelperMissing ? "Snake routes through a small background service. Install or start it on the Helper page." : Model.Problem;
+        page.Children.Add(Ui.Info(InfoBarSeverity.Warning, title, message, show is null ? null : Ui.Button("Open Helper", null, () => show("helper"))));
+        return true;
+    }
+}
