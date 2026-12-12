@@ -24,9 +24,6 @@ extension TunnelStatus {
 /// What the menu bar item shows: a symbol for the state, one line that
 /// says it in words, and a line per tunnel in use.
 public struct MenuSummary: Equatable, Sendable {
-    /// The symbol while everything that should route does.
-    public static let routingSymbol = "checkmark.shield"
-
     public var symbol: String
     public var title: String
     public var tunnels: [String]
@@ -44,6 +41,6 @@ public struct MenuSummary: Equatable, Sendable {
         // this Mac is no trouble there.
         let atHome = status.home?.state == HomeStatus.home
         let trouble = !atHome && status.tunnels.contains { !$0.running || ($0.error?.isEmpty == false) }
-        symbol = trouble ? "exclamationmark.shield" : MenuSummary.routingSymbol
+        symbol = trouble ? "exclamationmark.shield" : "checkmark.shield"
     }
 }

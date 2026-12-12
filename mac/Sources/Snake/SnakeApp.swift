@@ -20,12 +20,7 @@ struct SnakeApp: App {
                 .environment(model)
         } label: {
             let summary = MenuSummary(status: model.status)
-            // The snake, faint while nothing is being routed.
-            Label {
-                Text("Snake: \(summary.title)")
-            } icon: {
-                Image(nsImage: MenuGlyph.image(dimmed: summary.symbol != MenuSummary.routingSymbol))
-            }
+            Label("Snake: \(summary.title)", systemImage: summary.symbol)
         }
 
         Settings {

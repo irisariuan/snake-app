@@ -24,30 +24,5 @@ if [ -n "${SNAKED:-}" ]; then
 	cp "$SNAKED" "$app/Contents/Resources/snaked"
 	chmod 755 "$app/Contents/Resources/snaked"
 fi
-# The app icon is an Icon Composer file (Support/Snake.icon, made by the
-# project's owner; the original is in the snake repository). Xcode's
-# asset compiler turns it into the Assets.car the system reads; the
-# name given to --app-icon must be the file's name (Apple: "Creating
-# your app icon using Icon Composer"). It also writes the Info.plist
-# keys that point at the icon, which are merged in here.
-if xcrun --find actool >/dev/null 2>&1; then
-	work=$(mktemp -d)
-	mkdir "$work/out"
-	if xcrun actool Support/Snake.icon --compile "$work/out" \
-		--output-format human-readable-text --notices --warnings \
-		--output-partial-info-plist "$work/icon.plist" \
-		--app-icon Snake --include-all-app-icons \
-		--enable-on-demand-resources NO --development-region en \
-		--target-device mac --minimum-deployment-target 26.0 --platform macosx; then
-		cp "$work"/out/* "$app/Contents/Resources/"
-		/usr/libexec/PlistBuddy -c "Merge $work/icon.plist" "$app/Contents/Info.plist"
-		echo "icon: $(ls "$work/out" | tr '\n' ' ')"
-	else
-		echo "warning: the app icon could not be compiled; the app gets the default icon" >&2
-	fi
-	rm -rf "$work"
-else
-	echo "warning: actool not found (needs Xcode); the app gets the default icon" >&2
-fi
 codesign --force --deep --sign - "$app"
 echo "$app"

@@ -23,21 +23,6 @@ jobs:
           codesign --verify --deep --strict build/Snake.app
           plutil -lint build/Snake.app/Contents/Info.plist
           test "$(defaults read "$PWD/build/Snake.app/Contents/Info" CFBundleIdentifier)" = com.ariuan.snake
-      - name: the app carries its icon
-        run: |
-          ls -la build/Snake.app/Contents/Resources
-          test -f build/Snake.app/Contents/Resources/Assets.car
-          test "$(defaults read "$PWD/build/Snake.app/Contents/Info" CFBundleIconName)" = Snake
-          # The icon as the system draws it for this app (Finder, Dock).
-          mkdir -p shots
-          cat > /tmp/icon.swift <<'EOT'
-          import AppKit
-          let image = NSWorkspace.shared.icon(forFile: CommandLine.arguments[1])
-          image.size = NSSize(width: 256, height: 256)
-          let rep = NSBitmapImageRep(data: image.tiffRepresentation!)!
-          try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
-          EOT
-          swift /tmp/icon.swift "$PWD/build/Snake.app" shots/icon.png || echo "the icon picture could not be made"
       - name: start the app with sample data and take pictures
         continue-on-error: true
         run: |
