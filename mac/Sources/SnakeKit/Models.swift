@@ -230,10 +230,26 @@ public struct AppInfo: Codable, Equatable, Sendable {
     public var pid: Int?
     public var path: String?
     public var id: String?
+    /// The programs that started this one, nearest first (executable paths).
+    @NullAsEmpty public var parents: [String] = []
 
     /// "Safari" for /Applications/Safari.app/Contents/MacOS/Safari.
     public var displayName: String {
         guard let path, !path.isEmpty else { return id ?? "" }
+        return AppInfo.name(of: path)
+    }
+
+    /// The app this program was started from, when it is another one:
+    /// the nearest parent that is an app, otherwise the nearest parent.
+    /// "iTerm" for curl typed in an iTerm window.
+    public var startedBy: String? {
+        let own = displayName
+        let names = parents.map(AppInfo.name(of:)).filter { !$0.isEmpty && $0 != own }
+        let apps = parents.filter { $0.contains(".app/") }.map(AppInfo.name(of:)).filter { $0 != own }
+        return apps.first ?? names.first
+    }
+
+    static func name(of path: String) -> String {
         let parts = path.split(separator: "/")
         if let bundle = parts.first(where: { $0.hasSuffix(".app") }) {
             return String(bundle.dropLast(4))

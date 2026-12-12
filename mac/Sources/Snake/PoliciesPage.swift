@@ -200,10 +200,13 @@ struct PolicyEditor: View {
                 Section {
                     editor($apps)
                     Button("Choose App…") { choosingApp = true }
-                    Toggle("Include Programs These Apps Start", isOn: Binding(
+                    Toggle(isOn: Binding(
                         get: { AppRules.allHaveChildren(Lines.split(apps)) },
-                        set: { apps = Lines.join(AppRules.setChildren(Lines.split(apps), $0)) }))
-                        .disabled(Lines.split(apps).isEmpty)
+                        set: { apps = Lines.join(AppRules.setChildren(Lines.split(apps), $0)) })) {
+                        Text("Include Programs These Apps Start")
+                        Text("For example the commands run in a terminal, or the tools an editor runs.")
+                    }
+                    .disabled(Lines.split(apps).isEmpty)
                 } header: {
                     Text("Apps")
                 } footer: {

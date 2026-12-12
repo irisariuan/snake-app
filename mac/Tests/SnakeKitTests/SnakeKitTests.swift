@@ -135,6 +135,19 @@ func fixture(_ name: String) throws -> Data {
         #expect(Lines.asns("") == [])
     }
 
+    @Test func startedBy() async throws {
+        let records = try await DemoHelper().records()
+        let curl = try #require(records.first { $0.app.path == "/usr/bin/curl" })
+        #expect(curl.app.parents.count == 2 && curl.app.startedBy == "iTerm")
+        let safari = try #require(records.first { $0.app.displayName == "Safari" })
+        #expect(safari.app.parents.isEmpty && safari.app.startedBy == nil)
+        // A helper inside the app's own bundle is not "started by" the app.
+        let helper = try JSONDecoder().decode(AppInfo.self, from: Data(#"{"path":"/Applications/A.app/Contents/Frameworks/H.app/Contents/MacOS/H","parents":["/Applications/A.app/Contents/MacOS/A"]}"#.utf8))
+        #expect(helper.startedBy == nil)
+        let tool = try JSONDecoder().decode(AppInfo.self, from: Data(#"{"path":"/usr/bin/git","parents":["/bin/sh"]}"#.utf8))
+        #expect(tool.startedBy == "sh")
+    }
+
     @Test func appChildren() {
         let rules = ["/Applications/iTerm.app", "children:name:code", " Children: /usr/bin/make"]
         #expect(!AppRules.allHaveChildren(rules) && !AppRules.allHaveChildren([]))

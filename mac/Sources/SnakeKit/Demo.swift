@@ -90,7 +90,7 @@ public actor DemoHelper: HelperAPI {
             {"time":"\(now)","network":"tcp","app":{"pid":412,"path":"/Applications/Safari.app/Contents/MacOS/Safari"},\
             "dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,\
             "policy_name":"Browsers","tunnels":["tokyo","home"],"kill_switch":true,"rule":"app","matched":true},"via":"tokyo"},
-            {"time":"\(now)","network":"tcp","app":{"pid":977,"path":"/usr/bin/curl"},\
+            {"time":"\(now)","network":"tcp","app":{"pid":977,"path":"/usr/bin/curl","parents":["/bin/zsh","/Applications/iTerm.app/Contents/MacOS/iTerm2"]},\
             "dst":"93.184.215.14:443","name":"example.org","verdict":{"action":"tunnel","policy":2,\
             "policy_name":"Work Sites","tunnels":["home"],"rule":"example.org","matched":true},"via":"home"},
             {"time":"\(now)","network":"tcp","app":{"pid":88,"path":"/usr/libexec/softwareupdated"},\
