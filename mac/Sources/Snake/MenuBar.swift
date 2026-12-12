@@ -128,12 +128,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if AppDelegate.systemIsQuitting { return .terminateNow }
         if quitsWithWindow || !QuitSetting.asks || askToQuit() {
-            // "Return terminateLater … call reply(toApplicationShouldTerminate:)" (Apple).
-            Task { @MainActor in
-                await AppModel.current?.stopRouting()
-                NSApp.reply(toApplicationShouldTerminate: true)
-            }
-            return .terminateLater
+            // Waits here, at most five seconds, rather than returning
+            // terminateLater: a quit that comes from a block on the main
+            // queue would never see a main-actor task run.
+            AppModel.current?.stopRoutingAndWait()
+            return .terminateNow
         }
         DockPresence.hideIfWindowless()
         return .terminateCancel

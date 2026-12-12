@@ -169,9 +169,15 @@ final class AppModel {
 
     /// Quitting: routing stops until the app opens again. Gives up after
     /// a few seconds so a stuck helper cannot hold the quit.
-    func stopRouting() async {
+    func stopRoutingAndWait() {
         loop?.cancel()
-        _ = try? await helper.stopRouting()
+        let helper = helper
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            _ = try? await helper.stopRouting()
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 5)
     }
 
     /// True on the home network in connected mode.
