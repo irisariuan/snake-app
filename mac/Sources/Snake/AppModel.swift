@@ -49,6 +49,8 @@ final class AppModel {
 
     /// The helper inside the app, and its build (read once: the file does not change while the app runs).
     @ObservationIgnored let bundledHelper = Bundle.main.url(forResource: "snaked", withExtension: nil)
+    /// The command line tool inside the app.
+    @ObservationIgnored let bundledTool = Bundle.main.url(forResource: "snake", withExtension: nil)
     @ObservationIgnored private(set) lazy var bundledBuild: String? = bundledHelper.flatMap(HelperUpdate.build(of:))
 
     /// The helper that runs is not the one inside this app.
@@ -58,6 +60,11 @@ final class AppModel {
 
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var haveConfig = false
+    /// Routing was started for this run of the app (Quit stops it).
+    @ObservationIgnored private var routingStarted = false
+
+    /// The model of this run of the app, for the quit question.
+    @ObservationIgnored static weak var current: AppModel?
 
     init(helper: any HelperAPI, demo: Bool) {
         self.helper = helper
@@ -72,6 +79,7 @@ final class AppModel {
             ? DemoHelper()
             : HelperClient(socketPath: env["SNAKE_SOCKET"] ?? HelperClient.defaultSocket)
         let model = AppModel(helper: helper, demo: demo)
+        current = model
         if let page = env["SNAKE_PAGE"].flatMap(Page.init(rawValue:)) {
             model.page = page
         }
@@ -93,11 +101,18 @@ final class AppModel {
 
     func refresh() async {
         do {
+            // Opening the app starts routing again after a quit. An
+            // older helper does not know the call (it always routes),
+            // and the call is tried again while the helper is missing.
+            if !routingStarted {
+                if (try? await helper.startRouting()) != nil { routingStarted = true }
+            }
             let s = try await helper.status()
             if !haveConfig {
                 var loaded = try await helper.config()
                 // A helper of an older version still sends its one router.
                 loaded.moveOldRouter()
+                loaded.movePoliciesToRouters()
                 config = loaded
                 haveConfig = true
             }
@@ -153,6 +168,19 @@ final class AppModel {
                 alert = error.localizedDescription
             }
         }
+    }
+
+    /// Quitting: routing stops until the app opens again. Gives up after
+    /// a few seconds so a stuck helper cannot hold the quit.
+    func stopRoutingAndWait() {
+        loop?.cancel()
+        let helper = helper
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            _ = try? await helper.stopRouting()
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 5)
     }
 
     /// True on the home network in connected mode.

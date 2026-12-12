@@ -5,6 +5,7 @@ import Foundation
 public actor DemoHelper: HelperAPI {
     private var cfg: ClientConfig
     private let started = Date()
+    private var stopped = false
 
     public init() {
         var c = ClientConfig()
@@ -20,23 +21,42 @@ public actor DemoHelper: HelperAPI {
         var browser = Policy(id: 1, name: "Browsers")
         browser.tunnels = ["tokyo", "home"]
         browser.killSwitch = true
-        browser.routerPolicy = "Tokyo Apps"
         browser.apps = ["/Applications/Safari.app", "name:Google Chrome*"]
         var work = Policy(id: 2, name: "Work Sites")
         work.tunnels = ["home"]
         work.killSwitch = false
         work.domains = ["example.org", "*.example.net"]
         work.cidrs = ["10.20.0.0/16"]
+        work.folder = "Work"
         var games = Policy(id: 3, name: "No Updates on Hotspot", enabled: false)
         games.kind = .block
         games.apps = ["name:softwareupdated"]
-        c.policies = [browser, work, games]
+        // The fallback: everything no policy above took goes home, where
+        // the router's own rules decide.
+        var rest = Policy(id: 4, name: "Everything Else")
+        rest.allTraffic = true
+        rest.awayAction = .via
+        rest.via = DemoHelper.routerKey
+        rest.viaFallback = "block"
+        rest.tunnels = ["home"]
+        c.policies = [browser, work, games, rest]
+        c.folders = [Folder(name: "Work")]
         c.mode = Mode.connected
         c.routers = [
             RouterLink(key: DemoHelper.routerKey, name: "Flat", group: "Home", tags: ["Wi-Fi 7", "living room"]),
             RouterLink(key: "dGhlIG9mZmljZSByb3V0ZXIncyBrZXkgKHNhbXBsZSk=", name: "Office", group: "Work", tags: ["5 GHz"]),
         ]
-        c.policies[0].groupPolicies = ["Work": ""]
+        c.routers[0].tunnel = "my-server"
+        c.policies[0].atRouters = [DemoHelper.routerKey: Place(action: .routerPolicy, routerPolicy: "Tokyo Apps")]
+        c.policies[0].otherRouters = Place(action: .tunnel)
+        c.routers[0].offered = ["Tokyo Apps", "Work"]
+        c.routers[1].offered = ["Office VPN"]
+        c.policies[0].leak = {
+            var l = Leak()
+            l.blockDoH = true
+            l.blockQUIC = true
+            return l
+        }()
         cfg = c
     }
 
@@ -52,13 +72,58 @@ public actor DemoHelper: HelperAPI {
             """
         guard let saved = cfg.savedRouter(key: DemoHelper.routerKey) else { return "{\"state\":\"found\",\(router)}" }
         let offered: Set = ["Tokyo Apps", "Work"]
-        let missing = cfg.policies.compactMap { $0.routerPolicy(forGroup: saved.group) }.filter { !$0.isEmpty && !offered.contains($0) }
+        let missing = cfg.policies.compactMap { p -> String? in
+            let pl = cfg.place(of: p, at: saved.key)
+            return pl.kind == .routerPolicy ? pl.routerPolicy : nil
+        }.filter { !$0.isEmpty && !offered.contains($0) }
         let list = missing.map { "\"\($0)\"" }.joined(separator: ",")
         let who = "\"name\":\"\(saved.name ?? "")\",\"group\":\"\(saved.group ?? "")\""
         return "{\"state\":\"home\",\"marking\":\"tag\",\"missing\":[\(list)],\(who),\(router)}"
     }
 
     public func checkHome() async throws -> HelperStatus { try await status() }
+
+    private static let copyable = [
+        CopyPolicy(name: "Streaming", enabled: true, tunnels: ["Tokyo"], killSwitch: true, domains: ["**.video.example"]),
+        CopyPolicy(name: "Office Network", enabled: true, tunnels: ["wgc2"], cidrs: ["10.30.0.0/16"]),
+    ]
+
+    public func copies() async throws -> RouterCopies {
+        guard let saved = cfg.savedRouter(key: DemoHelper.routerKey) else {
+            throw HelperError.refused("the router of this network is not saved: save it first")
+        }
+        return RouterCopies(router: saved.name, key: saved.key, policies: DemoHelper.copyable)
+    }
+
+    public func copyPolicies(names: [String]) async throws -> [Policy] {
+        let saved = cfg.savedRouter(key: DemoHelper.routerKey)
+        var next = cfg.nextPolicyID
+        return DemoHelper.copyable.filter { names.isEmpty || names.contains($0.name) }.map { c in
+            var p = Policy(id: next, name: c.name, enabled: c.enabled)
+            next += 1
+            p.folder = saved?.name ?? "Router"
+            p.domains = c.domains
+            p.cidrs = c.cidrs
+            p.killSwitch = c.killSwitch
+            p.tunnels = c.tunnels.compactMap { name in cfg.tunnels.first { $0.name == name }?.id }
+            p.atRouters = [DemoHelper.routerKey: Place(action: .routerDecides)]
+            if p.tunnels.isEmpty {
+                p.awayAction = .via
+                p.via = DemoHelper.routerKey
+            }
+            return p
+        }
+    }
+
+    public func startRouting() async throws -> HelperStatus {
+        stopped = false
+        return try await status()
+    }
+
+    public func stopRouting() async throws -> HelperStatus {
+        stopped = true
+        return try await status()
+    }
 
     public func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport {
         guard Snakey.invite(in: invite) != nil else {
@@ -77,7 +142,7 @@ public actor DemoHelper: HelperAPI {
             """
         }.joined(separator: ",")
         let json = """
-            {"version":"demo","mode":"\(cfg.mode)","interface":"utun7","openvpn":true,"snakey":true,"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","mode":"\(cfg.mode)","interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         return try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
@@ -87,8 +152,9 @@ public actor DemoHelper: HelperAPI {
 
     public func setConfig(_ config: ClientConfig) async throws -> HelperStatus {
         let ids = Set(config.tunnels.map(\.id))
-        for p in config.policies where p.kind == .tunnel {
-            if p.tunnels.isEmpty, config.mode == Mode.connected, p.usesRouter { continue }
+        for own in config.policies where own.awayAction == .tunnel {
+            let p = config.effective(own)
+            if p.tunnels.isEmpty, config.mode == Mode.connected, config.routerCarries(p) { continue }
             if p.tunnels.isEmpty { throw HelperError.refused("policy \"\(p.name)\": no tunnel chosen") }
             for t in p.tunnels where !ids.contains(t) {
                 throw HelperError.refused("policy \"\(p.name)\": unknown tunnel \"\(t)\"")
@@ -107,12 +173,16 @@ public actor DemoHelper: HelperAPI {
             "owners":["/Applications/Safari.app/Contents/MacOS/Safari"]},\
             "dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,\
             "policy_name":"Browsers","tunnels":["tokyo","home"],"kill_switch":true,"rule":"app","matched":true},"via":"tokyo"},
-            {"time":"\(now)","network":"tcp","app":{"pid":977,"path":"/usr/bin/curl","parents":["/bin/zsh","/Applications/iTerm.app/Contents/MacOS/iTerm2"]},\
+            {"time":"\(now)","network":"tcp","app":{"pid":977,"path":"/usr/bin/curl","parents":["/bin/zsh","/Applications/iTerm.app/Contents/MacOS/iTerm2"],"parent_pids":[951,602]},\
             "dst":"93.184.215.14:443","name":"example.org","verdict":{"action":"tunnel","policy":2,\
             "policy_name":"Work Sites","tunnels":["home"],"rule":"example.org","matched":true},"via":"home"},
             {"time":"\(now)","network":"tcp","app":{"pid":88,"path":"/usr/libexec/softwareupdated"},\
             "dst":"17.253.144.10:443","name":"swscan.apple.com","verdict":{"action":"block","policy":3,\
-            "policy_name":"No Updates on Hotspot","rule":"app","matched":true},"via":"block"}]
+            "policy_name":"No Updates on Hotspot","rule":"app","matched":true},"via":"block"},
+            {"time":"\(now)","network":"tcp","app":{"pid":1203,"path":"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"},\
+            "dst":"[2606:4700::6810:84e5]:443","name":"a-very-long-host-name-for-the-activity-page.example.net","verdict":{"action":"tunnel","policy":1,\
+            "policy_name":"Browsers","tunnels":["tokyo","home"],"kill_switch":true,"rule":"app","matched":true},"via":"tokyo",\
+            "error":"no tunnel is usable and the kill switch is on: tokyo has no IPv6 address, home is not connected"}]
             """
         return try GoTime.decoder().decode([FlowRecord].self, from: Data(json.utf8))
     }
