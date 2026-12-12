@@ -105,7 +105,7 @@ private struct ActivityRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(record.time, format: .dateTime.hour().minute().second())
-                Text(record.app.pid.map { "PID \($0)" } ?? "PID –")
+                Text(verbatim: record.app.pid.map { "PID \($0)" } ?? "PID –")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .help(record.app.parentPIDs.isEmpty ? "Process ID"
