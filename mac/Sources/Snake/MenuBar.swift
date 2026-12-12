@@ -139,7 +139,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return .terminateCancel
     }
 
-    private func askToQuit() -> Bool {
+    @MainActor private func askToQuit() -> Bool {
         DockPresence.show()
         NSApp.activate()
         let alert = NSAlert()
