@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "mode": "isolated",
+  "tunnels": [
+    {
+      "id": "home",
+      "name": "Home",
+      "type": "wireguard",
+      "enabled": true,
+      "conf": "[Interface]\nPrivateKey = x\n"
+    }
+  ],
+  "policies": [
+    {
+      "id": 1,
+      "name": "Browser",
+      "enabled": true,
+      "tunnels": [
+        "home"
+      ],
+      "kill_switch": true,
+      "apps": [
+        "/Applications/Safari.app"
+      ],
+      "domains": [
+        "example.org"
+      ],
+      "asns": [
+        13335
+      ],
+      "cidrs": [
+        "10.9.0.0/16"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "No games",
+      "enabled": false,
+      "action": "block",
+      "apps": [
+        "name:steam*"
+      ]
+    }
+  ],
+  "rule_lists": null
+}
