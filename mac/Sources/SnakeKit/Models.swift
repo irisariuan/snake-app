@@ -88,6 +88,19 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     @NullAsEmpty public var lists: [String] = []
     /// Leak protection, like the router's policy options.
     public var leak: Leak?
+    /// The saved router's key when the action away is "via".
+    public var via: String?
+    /// "tunnels" (nil too) or "block": what "via" does while the
+    /// router's tunnel does not work.
+    public var viaFallback: String?
+    /// What the policy does on a saved router's network, by the router's key.
+    public var atRouters: [String: Place]?
+    /// What it does at saved routers not in atRouters.
+    public var otherRouters: Place?
+    /// Every destination of its apps but the local network.
+    public var allTraffic: Bool?
+    /// Its folder in the list.
+    public var folder: String?
 
     enum CodingKeys: String, CodingKey {
         case id, name, enabled, action, tunnels
@@ -96,7 +109,12 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case groupPolicies = "router_policies"
         case apps
         case excludeApps = "exclude_apps"
-        case domains, asns, cidrs, lists, leak
+        case domains, asns, cidrs, lists, leak, via
+        case viaFallback = "via_fallback"
+        case atRouters = "at_routers"
+        case otherRouters = "other_routers"
+        case allTraffic = "all_traffic"
+        case folder
     }
 
     public init(id: Int, name: String, enabled: Bool = true) {
@@ -108,6 +126,96 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     public var kind: Action {
         get { Action(rawValue: action ?? "") ?? .tunnel }
         set { action = newValue == .tunnel ? nil : newValue.rawValue }
+    }
+}
+
+/// What a policy does at one place (away, at a saved router).
+public enum PlaceAction: String, CaseIterable, Identifiable, Sendable {
+    /// The policy's own tunnels, in order.
+    case tunnel
+    /// Handed to a saved router, which routes it by its own rules.
+    case via
+    case direct
+    case block
+    /// At a router: that router's policy carries it.
+    case routerPolicy = "router_policy"
+    /// At a router: out as it is, the router's own rules apply.
+    case routerDecides = "router_decides"
+    public var id: String { rawValue }
+}
+
+/// A policy's choice for one place.
+public struct Place: Codable, Equatable, Hashable, Sendable {
+    /// PlaceAction raw value; nil at a router: as "other routers" says.
+    public var action: String?
+    /// The saved router's key for "via".
+    public var via: String?
+    /// The router's policy for "router_policy".
+    public var routerPolicy: String?
+
+    enum CodingKeys: String, CodingKey {
+        case action, via
+        case routerPolicy = "router_policy"
+    }
+
+    public init(action: PlaceAction? = nil, via: String? = nil, routerPolicy: String? = nil) {
+        self.action = action?.rawValue
+        self.via = via
+        self.routerPolicy = routerPolicy
+    }
+
+    public var kind: PlaceAction? { action.flatMap(PlaceAction.init(rawValue:)) }
+}
+
+/// What the global settings and a folder give the policies under them,
+/// field by field, unless the level below sets it.
+public struct PolicySettings: Codable, Equatable, Sendable {
+    public var tunnels: [String]?
+    public var killSwitch: Bool?
+    public var leak: Leak?
+
+    enum CodingKeys: String, CodingKey {
+        case tunnels
+        case killSwitch = "kill_switch"
+        case leak
+    }
+
+    public init() {}
+
+    public var isEmpty: Bool { (tunnels ?? []).isEmpty && killSwitch == nil && (leak?.isEmpty ?? true) }
+}
+
+/// A folder of policies, with settings its policies inherit.
+public struct Folder: Codable, Equatable, Identifiable, Sendable {
+    public var name: String
+    public var off: Bool?
+    public var tunnels: [String]?
+    public var killSwitch: Bool?
+    public var leak: Leak?
+
+    enum CodingKeys: String, CodingKey {
+        case name, off, tunnels
+        case killSwitch = "kill_switch"
+        case leak
+    }
+
+    public init(name: String) { self.name = name }
+
+    public var id: String { name }
+
+    public var settings: PolicySettings {
+        get {
+            var s = PolicySettings()
+            s.tunnels = tunnels
+            s.killSwitch = killSwitch
+            s.leak = leak
+            return s
+        }
+        set {
+            tunnels = (newValue.tunnels ?? []).isEmpty ? nil : newValue.tunnels
+            killSwitch = newValue.killSwitch
+            leak = (newValue.leak?.isEmpty ?? true) ? nil : newValue.leak
+        }
     }
 }
 
@@ -161,6 +269,9 @@ public struct RouterLink: Codable, Equatable, Identifiable, Sendable {
     public var policies: [String: String]?
     /// The names of the policies this router offered when last seen.
     public var offered: [String]?
+    /// This Mac's tunnel that ends at the router, for policies that hand
+    /// their traffic to it away from its network.
+    public var tunnel: String?
 
     public var id: String { key }
 
@@ -226,6 +337,9 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     public var blockDoH: String?
     /// Canary names answered "no such name" (nil: on).
     public var dohCanary: Bool?
+    /// Settings the folders and policies inherit.
+    public var global: PolicySettings?
+    @NullAsEmpty public var folders: [Folder] = []
 
     enum CodingKeys: String, CodingKey {
         case version, mode, tunnels, policies
@@ -236,6 +350,7 @@ public struct ClientConfig: Codable, Equatable, Sendable {
         case blockDoT = "block_dot"
         case blockDoH = "block_doh"
         case dohCanary = "doh_canary"
+        case global, folders
     }
 
     public init() {

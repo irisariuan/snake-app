@@ -27,16 +27,28 @@ public actor DemoHelper: HelperAPI {
         work.killSwitch = false
         work.domains = ["example.org", "*.example.net"]
         work.cidrs = ["10.20.0.0/16"]
+        work.folder = "Work"
         var games = Policy(id: 3, name: "No Updates on Hotspot", enabled: false)
         games.kind = .block
         games.apps = ["name:softwareupdated"]
-        c.policies = [browser, work, games]
+        // The fallback: everything no policy above took goes home, where
+        // the router's own rules decide.
+        var rest = Policy(id: 4, name: "Everything Else")
+        rest.allTraffic = true
+        rest.awayAction = .via
+        rest.via = DemoHelper.routerKey
+        rest.viaFallback = "block"
+        rest.tunnels = ["home"]
+        c.policies = [browser, work, games, rest]
+        c.folders = [Folder(name: "Work")]
         c.mode = Mode.connected
         c.routers = [
             RouterLink(key: DemoHelper.routerKey, name: "Flat", group: "Home", tags: ["Wi-Fi 7", "living room"]),
             RouterLink(key: "dGhlIG9mZmljZSByb3V0ZXIncyBrZXkgKHNhbXBsZSk=", name: "Office", group: "Work", tags: ["5 GHz"]),
         ]
-        c.routers[0].policies = ["1": "Tokyo Apps"]
+        c.routers[0].tunnel = "my-server"
+        c.policies[0].atRouters = [DemoHelper.routerKey: Place(action: .routerPolicy, routerPolicy: "Tokyo Apps")]
+        c.policies[0].otherRouters = Place(action: .tunnel)
         c.routers[0].offered = ["Tokyo Apps", "Work"]
         c.routers[1].offered = ["Office VPN"]
         c.policies[0].leak = {
@@ -60,13 +72,48 @@ public actor DemoHelper: HelperAPI {
             """
         guard let saved = cfg.savedRouter(key: DemoHelper.routerKey) else { return "{\"state\":\"found\",\(router)}" }
         let offered: Set = ["Tokyo Apps", "Work"]
-        let missing = cfg.policies.map { saved.policy(for: $0.id) }.filter { !$0.isEmpty && !offered.contains($0) }
+        let missing = cfg.policies.compactMap { p -> String? in
+            let pl = cfg.place(of: p, at: saved.key)
+            return pl.kind == .routerPolicy ? pl.routerPolicy : nil
+        }.filter { !$0.isEmpty && !offered.contains($0) }
         let list = missing.map { "\"\($0)\"" }.joined(separator: ",")
         let who = "\"name\":\"\(saved.name ?? "")\",\"group\":\"\(saved.group ?? "")\""
         return "{\"state\":\"home\",\"marking\":\"tag\",\"missing\":[\(list)],\(who),\(router)}"
     }
 
     public func checkHome() async throws -> HelperStatus { try await status() }
+
+    private static let copyable = [
+        CopyPolicy(name: "Streaming", enabled: true, tunnels: ["Tokyo"], killSwitch: true, domains: ["**.video.example"]),
+        CopyPolicy(name: "Office Network", enabled: true, tunnels: ["wgc2"], cidrs: ["10.30.0.0/16"]),
+    ]
+
+    public func copies() async throws -> RouterCopies {
+        guard let saved = cfg.savedRouter(key: DemoHelper.routerKey) else {
+            throw HelperError.refused("the router of this network is not saved: save it first")
+        }
+        return RouterCopies(router: saved.name, key: saved.key, policies: DemoHelper.copyable)
+    }
+
+    public func copyPolicies(names: [String]) async throws -> [Policy] {
+        let saved = cfg.savedRouter(key: DemoHelper.routerKey)
+        var next = cfg.nextPolicyID
+        return DemoHelper.copyable.filter { names.isEmpty || names.contains($0.name) }.map { c in
+            var p = Policy(id: next, name: c.name, enabled: c.enabled)
+            next += 1
+            p.folder = saved?.name ?? "Router"
+            p.domains = c.domains
+            p.cidrs = c.cidrs
+            p.killSwitch = c.killSwitch
+            p.tunnels = c.tunnels.compactMap { name in cfg.tunnels.first { $0.name == name }?.id }
+            p.atRouters = [DemoHelper.routerKey: Place(action: .routerDecides)]
+            if p.tunnels.isEmpty {
+                p.awayAction = .via
+                p.via = DemoHelper.routerKey
+            }
+            return p
+        }
+    }
 
     public func startRouting() async throws -> HelperStatus {
         stopped = false
@@ -105,7 +152,8 @@ public actor DemoHelper: HelperAPI {
 
     public func setConfig(_ config: ClientConfig) async throws -> HelperStatus {
         let ids = Set(config.tunnels.map(\.id))
-        for p in config.policies where p.kind == .tunnel {
+        for own in config.policies where own.awayAction == .tunnel {
+            let p = config.effective(own)
             if p.tunnels.isEmpty, config.mode == Mode.connected, config.routerCarries(p) { continue }
             if p.tunnels.isEmpty { throw HelperError.refused("policy \"\(p.name)\": no tunnel chosen") }
             for t in p.tunnels where !ids.contains(t) {

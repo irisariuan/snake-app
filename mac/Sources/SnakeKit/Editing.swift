@@ -322,29 +322,128 @@ extension ClientConfig {
         routers.first { $0.key == key }
     }
 
-    /// Moves the older router choices kept in the policies (one router
-    /// policy, or one per group) into each saved router, as the helper
-    /// does when it reads such settings.
+    /// Moves the older router choices (a policy's router policy, one per
+    /// group, a router's list by policy id) into the policies' choices per
+    /// router, as the helper does when it reads such settings.
     public mutating func movePoliciesToRouters() {
-        guard !routers.isEmpty else { return }
-        for i in routers.indices {
-            for p in policies {
-                let key = String(p.id)
-                if routers[i].policies?[key] != nil { continue }
-                if let name = p.routerPolicy(forGroup: routers[i].group), !name.isEmpty {
-                    routers[i].policies = (routers[i].policies ?? [:]).merging([key: name]) { a, _ in a }
+        for i in policies.indices {
+            for r in routers {
+                let listed = r.policies?[String(policies[i].id)]
+                var name: String?
+                if let listed {
+                    name = listed
+                } else if r.policies?.isEmpty == false {
+                    name = ""
+                } else if policies[i].atRouters?[r.key] == nil {
+                    name = policies[i].routerPolicy(forGroup: r.group)
                 }
+                guard let name else { continue }
+                var map = policies[i].atRouters ?? [:]
+                if name.isEmpty {
+                    if map[r.key]?.kind == .routerPolicy { map.removeValue(forKey: r.key) }
+                } else {
+                    map[r.key] = Place(action: .routerPolicy, routerPolicy: name)
+                }
+                policies[i].atRouters = map.isEmpty ? nil : map
             }
         }
+        for i in routers.indices { routers[i].policies = nil }
+        guard !routers.isEmpty else { return }
         for i in policies.indices {
             policies[i].routerPolicy = nil
             policies[i].groupPolicies = nil
         }
     }
 
-    /// Whether a saved router carries the policy on its network.
+    /// Whether a router's policy carries the policy somewhere.
     public func routerCarries(_ policy: Policy) -> Bool {
-        policy.usesRouter || routers.contains { !($0.policies?[String(policy.id)] ?? "").isEmpty }
+        if policy.usesRouter || policy.otherRouters?.kind == .routerPolicy { return true }
+        if (policy.atRouters ?? [:]).values.contains(where: { $0.kind == .routerPolicy }) { return true }
+        return routers.contains { !($0.policies?[String(policy.id)] ?? "").isEmpty }
+    }
+
+    /// What the policy does away from saved routers (key nil) or on the
+    /// network of the saved router with this key, as the helper decides it.
+    public func place(of p: Policy, at key: String?) -> Place {
+        guard let key else {
+            return Place(action: p.awayAction, via: p.via)
+        }
+        var pl = p.atRouters?[key] ?? Place()
+        if pl.kind == nil { pl = p.otherRouters ?? Place() }
+        if pl.kind == nil, p.awayAction != .tunnel {
+            pl = Place(action: p.awayAction, via: p.via)
+        }
+        if pl.kind == nil || (pl.kind == .via && pl.via == key) {
+            return Place(action: .routerDecides)
+        }
+        return pl
+    }
+
+    /// The policy with its unset settings filled in from its folder, then
+    /// the global settings ("policy > folder > global"), as it routes.
+    public func effective(_ p: Policy) -> Policy {
+        var q = p
+        let g = global ?? PolicySettings()
+        var base = g
+        if let name = p.folder, let f = folders.first(where: { $0.name == name }) {
+            if f.off == true { q.enabled = false }
+            base.tunnels = (f.tunnels ?? []).isEmpty ? g.tunnels : f.tunnels
+            base.killSwitch = f.killSwitch ?? g.killSwitch
+            base.leak = (f.leak ?? Leak()).over(g.leak ?? Leak())
+        }
+        if q.tunnels.isEmpty { q.tunnels = base.tunnels ?? [] }
+        q.killSwitch = p.killSwitch ?? base.killSwitch ?? false
+        q.leak = (p.leak ?? Leak()).over(base.leak ?? Leak())
+        return q
+    }
+
+    /// The folder names in list order: those that have policies, in the
+    /// order of their first policy, then empty ones.
+    public var folderOrder: [String] {
+        var names: [String] = []
+        for p in policies {
+            if let f = p.folder, !f.isEmpty, !names.contains(f) { names.append(f) }
+        }
+        for f in folders where !names.contains(f.name) { names.append(f.name) }
+        return names
+    }
+
+    /// Keeps each folder's policies next to each other (the list order
+    /// decides, so a folder reads as one block): policies without a
+    /// folder keep their places; a folder's block starts where its first
+    /// policy is.
+    public mutating func groupFolders() {
+        var out: [Policy] = []
+        var done = Set<String>()
+        for p in policies {
+            guard let f = p.folder, !f.isEmpty else { out.append(p); continue }
+            if done.contains(f) { continue }
+            done.insert(f)
+            out.append(contentsOf: policies.filter { $0.folder == f })
+        }
+        policies = out
+    }
+
+    /// Adds policies copied from a router, after the others.
+    public mutating func addCopies(_ copies: [Policy]) {
+        if let name = copies.first?.folder, !folders.contains(where: { $0.name == name }) {
+            folders.append(Folder(name: name))
+        }
+        policies.append(contentsOf: copies)
+        groupFolders()
+    }
+}
+
+extension Leak {
+    /// Fields set here win; the others come from below.
+    public func over(_ base: Leak) -> Leak {
+        var l = base
+        if dnsServer != nil { l.dnsServer = dnsServer }
+        if blockDoT != nil { l.blockDoT = blockDoT }
+        if blockDoH != nil { l.blockDoH = blockDoH }
+        if blockQUIC != nil { l.blockQUIC = blockQUIC }
+        if ipv6 != nil { l.ipv6 = ipv6 }
+        return l
     }
 }
 
@@ -362,6 +461,22 @@ extension RouterLink {
 }
 
 extension Policy {
+    /// The action away from saved routers.
+    public var awayAction: PlaceAction {
+        get {
+            switch action {
+            case "via": return .via
+            case "direct": return .direct
+            case "block": return .block
+            default: return .tunnel
+            }
+        }
+        set {
+            action = newValue == .tunnel ? nil : newValue.rawValue
+            if newValue != .via { via = nil }
+        }
+    }
+
     /// The router policy this policy uses at a router of the group (nil or
     /// empty: the router routes it by itself), as the helper decides it.
     public func routerPolicy(forGroup group: String?) -> String? {

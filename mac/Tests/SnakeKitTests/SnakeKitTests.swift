@@ -318,7 +318,7 @@ final class OneShotServer: @unchecked Sendable {
         var c = try await d.config()
         // At home a policy needs no tunnel of its own when it names a router policy.
         c.policies[0].tunnels = []
-        c.routers[0].setPolicy("Gone", for: c.policies[0].id)
+        c.policies[0].atRouters = [c.routers[0].key: Place(action: .routerPolicy, routerPolicy: "Gone")]
         s = try await d.setConfig(c)
         #expect(s.home?.missing == ["Gone"])
         // Without the router a tunnel policy needs a tunnel of its own again.
@@ -536,7 +536,7 @@ final class OneShotServer: @unchecked Sendable {
         #expect(AdminCommand.unlinkTool().contains("[ -L /usr/local/bin/snake ] && rm /usr/local/bin/snake"))
     }
 
-    @Test func routerPoliciesPerRouter() throws {
+    @Test func routerChoicesMoveToPolicies() throws {
         var c = ClientConfig()
         c.saveRouter(RouterLink(key: "k1", group: "Home"))
         c.saveRouter(RouterLink(key: "k2", group: "Work"))
@@ -545,18 +545,93 @@ final class OneShotServer: @unchecked Sendable {
         p.groupPolicies = ["Work": "Office VPN"]
         c.policies = [p]
         c.movePoliciesToRouters()
-        #expect(c.routers[0].policy(for: 7) == "Tokyo" && c.routers[1].policy(for: 7) == "Office VPN")
-        #expect(c.policies[0].routerPolicy == nil && c.policies[0].groupPolicies == nil)
-        #expect(c.routerCarries(c.policies[0]))
-        c.routers[0].setPolicy("", for: 7)
-        c.routers[1].setPolicy("", for: 7)
-        #expect(c.routers[0].policies == nil && !c.routerCarries(c.policies[0]))
-        c.routers[1].setPolicy("Office VPN", for: 7)
+        #expect(c.policies[0].atRouters?["k1"] == Place(action: .routerPolicy, routerPolicy: "Tokyo"))
+        #expect(c.policies[0].atRouters?["k2"]?.routerPolicy == "Office VPN")
+        #expect(c.policies[0].routerPolicy == nil && c.policies[0].groupPolicies == nil && c.routerCarries(c.policies[0]))
+        // A router's own list (older app) is the latest word, "" leaves it to the router.
+        c.routers[0].policies = ["7": ""]
+        c.movePoliciesToRouters()
+        #expect(c.policies[0].atRouters?["k1"] == nil && c.routers[0].policies == nil)
         let text = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
-        #expect(text.contains(#""policies":{"7":"Office VPN"}"#))
-        // The helper writes the map with string keys too (Go map[int]string).
-        let back = try JSONDecoder().decode(RouterLink.self, from: Data(#"{"key":"k","policies":{"7":"A"},"offered":["A","B"]}"#.utf8))
-        #expect(back.policy(for: 7) == "A" && back.offered == ["A", "B"])
+        #expect(text.contains(#""at_routers":{"k2":{"action":"router_policy","router_policy":"Office VPN"}}"#))
+        // The helper writes router lists with string keys (Go map[int]string).
+        let back = try JSONDecoder().decode(RouterLink.self, from: Data(#"{"key":"k","policies":{"7":"A"},"offered":["A","B"],"tunnel":"t"}"#.utf8))
+        #expect(back.policy(for: 7) == "A" && back.offered == ["A", "B"] && back.tunnel == "t")
+    }
+
+    @Test func places() {
+        var c = ClientConfig()
+        c.saveRouter(RouterLink(key: "H", name: "Home"))
+        c.saveRouter(RouterLink(key: "O", name: "Office"))
+        var via = Policy(id: 1, name: "via")
+        via.awayAction = .via
+        via.via = "H"
+        var plain = Policy(id: 2, name: "plain")
+        plain.tunnels = ["t"]
+        var placed = Policy(id: 3, name: "placed")
+        placed.atRouters = ["H": Place(action: .routerPolicy, routerPolicy: "Tokyo")]
+        placed.otherRouters = Place(action: .block)
+        #expect(c.place(of: via, at: nil) == Place(action: .via, via: "H"))
+        #expect(c.place(of: via, at: "H").kind == .routerDecides)
+        #expect(c.place(of: via, at: "O") == Place(action: .via, via: "H"))
+        #expect(c.place(of: plain, at: nil).kind == .tunnel)
+        #expect(c.place(of: plain, at: "O").kind == .routerDecides)
+        #expect(c.place(of: placed, at: "H").routerPolicy == "Tokyo")
+        #expect(c.place(of: placed, at: "O").kind == .block)
+        var json = String(decoding: try! JSONEncoder().encode(via), as: UTF8.self)
+        #expect(json.contains(#""action":"via""#) && json.contains(#""via":"H""#))
+        via.awayAction = .direct
+        json = String(decoding: try! JSONEncoder().encode(via), as: UTF8.self)
+        #expect(!json.contains(#""via""#))
+    }
+
+    @Test func settingsLayers() {
+        var c = ClientConfig()
+        var g = PolicySettings()
+        g.tunnels = ["g"]
+        g.killSwitch = true
+        var gl = Leak()
+        gl.blockDoT = true
+        gl.dnsServer = "10.0.0.53"
+        g.leak = gl
+        c.global = g
+        var f = Folder(name: "Work")
+        f.tunnels = ["f"]
+        f.killSwitch = false
+        var fl = Leak()
+        fl.blockQUIC = true
+        f.leak = fl
+        c.folders = [f, { var o = Folder(name: "Off"); o.off = true; return o }()]
+        let plain = Policy(id: 1, name: "plain")
+        var work = Policy(id: 2, name: "work")
+        work.folder = "Work"
+        var wl = Leak()
+        wl.blockDoT = false
+        work.leak = wl
+        var off = Policy(id: 3, name: "off")
+        off.folder = "Off"
+        var e = c.effective(plain)
+        #expect(e.tunnels == ["g"] && e.killSwitch == true && e.leak?.blockDoT == true && e.leak?.dnsServer == "10.0.0.53")
+        e = c.effective(work)
+        #expect(e.tunnels == ["f"] && e.killSwitch == false && e.leak?.blockDoT == false && e.leak?.blockQUIC == true)
+        #expect(!c.effective(off).enabled)
+        // Folders stay together in the list.
+        var a = Policy(id: 4, name: "a"); a.folder = "Work"
+        c.policies = [work, plain, a, off]
+        c.groupFolders()
+        #expect(c.policies.map(\.id) == [2, 4, 1, 3])
+        #expect(c.folderOrder == ["Work", "Off"])
+    }
+
+    @Test func demoCopies() async throws {
+        let d = DemoHelper()
+        let got = try await d.copies()
+        #expect(got.router == "Flat" && got.policies.map(\.name) == ["Streaming", "Office Network"])
+        let pols = try await d.copyPolicies(names: ["Office Network"])
+        #expect(pols.count == 1 && pols[0].awayAction == .via && pols[0].folder == "Flat")
+        var c = try await d.config()
+        c.addCopies(pols)
+        #expect(c.folders.contains { $0.name == "Flat" } && c.policies.last?.name == "Office Network")
     }
 
     @Test func policyRules() {
