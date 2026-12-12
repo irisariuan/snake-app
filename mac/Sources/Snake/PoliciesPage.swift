@@ -1,3 +1,4 @@
+import AppKit
 import SnakeKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -137,6 +138,7 @@ struct PolicyEditor: View {
     @State private var addresses: String
     @State private var networks: String
     @State private var choosingApp = false
+    @State private var choosingProcess = false
     @State private var saving = false
     @State private var complaint: String?
     private let isNew: Bool
@@ -213,7 +215,10 @@ struct PolicyEditor: View {
                 }
                 Section {
                     editor($apps)
-                    Button("Choose App…") { choosingApp = true }
+                    HStack {
+                        Button("Choose App…") { choosingApp = true }
+                        Button("Choose Running Process…") { choosingProcess = true }
+                    }
                     Toggle(isOn: Binding(
                         get: { AppRules.allHaveChildren(Lines.split(apps)) },
                         set: { apps = Lines.join(AppRules.setChildren(Lines.split(apps), $0)) })) {
@@ -224,7 +229,7 @@ struct PolicyEditor: View {
                 } header: {
                     Text("Apps")
                 } footer: {
-                    Text("One per line: the path of an app, program or folder, or name:curl, or name:Google Chrome*. With apps and nothing below, everything those apps do follows this policy. With apps and sites, only those sites in those apps. An app's own helpers are always included: those inside its bundle, and the services macOS runs for it (Safari's web connections are made by such a service). With children: in front of a line (the switch does that for every line), programs from elsewhere that the app starts are included too, such as the commands run in a terminal.")
+                    Text("One per line: the path of an app, program or folder; or a program name in the format of rule lists: name:curl (the whole name), name:Google Chrome* (wildcards * ? [ ]), name:~chrome (contains), name:/^python3(\\.\\d+)?$/ (regular expression); or pid:4321 for one running process (its number is reused after it ends). With apps and nothing below, everything those apps do follows this policy. With apps and sites, only those sites in those apps. An app's own helpers are always included: those inside its bundle, and the services macOS runs for it (Safari's web connections are made by such a service). With children: in front of a line (the switch does that for every line), programs from elsewhere that the app starts are included too, such as the commands run in a terminal.")
                 }
                 Section {
                     editor($excluded)
@@ -272,6 +277,11 @@ struct PolicyEditor: View {
             }
         }
         .fileDialogDefaultDirectory(URL(fileURLWithPath: "/Applications"))
+        .sheet(isPresented: $choosingProcess) {
+            ProcessPicker { rule in
+                apps = Lines.join(Lines.split(apps) + [rule])
+            }
+        }
     }
 
     private func editor(_ text: Binding<String>) -> some View {
@@ -437,5 +447,58 @@ struct TestSheet: View {
         case .block:
             return "Policy “\(policy)”\(rule) blocks it."
         }
+    }
+}
+
+/// The running apps, to add one by name or by process id.
+struct ProcessPicker: View {
+    @Environment(\.dismiss) private var dismiss
+    let add: (String) -> Void
+    @State private var search = ""
+
+    private var running: [NSRunningApplication] {
+        NSWorkspace.shared.runningApplications
+            .filter { $0.executableURL != nil && $0.processIdentifier > 0 }
+            .filter { app in
+                let q = search.trimmingCharacters(in: .whitespaces)
+                return q.isEmpty || (app.localizedName ?? "").localizedCaseInsensitiveContains(q)
+                    || (app.executableURL?.lastPathComponent ?? "").localizedCaseInsensitiveContains(q)
+            }
+            .sorted { ($0.localizedName ?? "") .localizedCaseInsensitiveCompare($1.localizedName ?? "") == .orderedAscending }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List(running, id: \.processIdentifier) { app in
+                HStack {
+                    if let icon = app.icon {
+                        Image(nsImage: icon).resizable().frame(width: 20, height: 20)
+                    }
+                    VStack(alignment: .leading) {
+                        Text(app.localizedName ?? app.executableURL?.lastPathComponent ?? "?")
+                        Text("\(app.executableURL?.lastPathComponent ?? "") · process \(app.processIdentifier)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("By Name") {
+                        add("name:" + (app.executableURL?.lastPathComponent ?? ""))
+                        dismiss()
+                    }
+                    Button("By Process ID") {
+                        add("pid:\(app.processIdentifier)")
+                        dismiss()
+                    }
+                }
+            }
+            .searchable(text: $search, prompt: "Name")
+            .navigationTitle("Running Apps")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
+        .frame(minWidth: 520, minHeight: 440)
     }
 }
