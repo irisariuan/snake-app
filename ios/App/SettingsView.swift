@@ -39,6 +39,24 @@ struct SettingsView: View {
             }
 
             Section {
+                Picker("DNS over TLS", selection: encrypted(\.dotMode)) { modes }
+                Picker("Known DNS over HTTPS", selection: encrypted(\.dohMode)) { modes }
+                Toggle(isOn: Binding(get: { model.config.canaryOn }, set: { on in
+                    var c = model.config
+                    c.canaryOn = on
+                    model.apply(c)
+                })) {
+                    Text("Tell Apps to Use Plain DNS")
+                    Text("Answers the names that make Firefox turn its DNS over HTTPS off and Apple devices turn iCloud Private Relay off.")
+                }
+            } header: {
+                Text("Encrypted DNS")
+            } footer: {
+                Text("As on the router. Blocked, apps fall back to plain DNS, which Snake answers itself and can match to your policies.")
+            }
+            .disabled(model.status == nil)
+
+            Section {
                 TextField("Resolvers", text: $resolvers, prompt: Text(FallbackResolvers.standard.joined(separator: ", ")))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -91,6 +109,20 @@ struct SettingsView: View {
             })
     }
 
+    @ViewBuilder private var modes: some View {
+        Text("As Each Policy Says").tag(EncryptedDNS.Mode.policy)
+        Text("Blocked for All Apps").tag(EncryptedDNS.Mode.always)
+        Text("Allowed for All Apps").tag(EncryptedDNS.Mode.never)
+    }
+
+    private func encrypted(_ path: WritableKeyPath<ClientConfig, EncryptedDNS.Mode>) -> Binding<EncryptedDNS.Mode> {
+        Binding(get: { model.config[keyPath: path] }, set: { new in
+            var c = model.config
+            c[keyPath: path] = new
+            model.apply(c)
+        })
+    }
+
     private func saveResolvers() {
         guard let list = FallbackResolvers.parse(resolvers) else {
             model.alert = "Resolvers are addresses such as 1.1.1.1, separated by commas."
@@ -99,6 +131,71 @@ struct SettingsView: View {
         vpn.fallbackResolvers = list.isEmpty ? FallbackResolvers.standard : list
         resolvers = vpn.fallbackResolvers.joined(separator: ", ")
         Task { await vpn.settingsChanged() }
+    }
+}
+
+/// One saved router: its name, group and this device's tunnel to it.
+struct RouterDetail: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let key: String
+    @State private var name = ""
+    @State private var group = ""
+    @State private var tunnel = ""
+    @State private var loaded = false
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("Name", text: $name)
+                TextField("Group", text: $group, prompt: Text(oldRouterGroup))
+                LabeledContent("Key Fingerprint") {
+                    Text(RouterLink.fingerprint(of: key) ?? "").monospaced()
+                }
+            }
+            Section {
+                Picker("Tunnel to This Router", selection: $tunnel) {
+                    Text("None").tag("")
+                    ForEach(model.config.tunnels) { t in Text(t.name).tag(t.id) }
+                }
+            } footer: {
+                Text("One of this \(deviceName)'s tunnels that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when you are away, and the router's own policies route it from there.")
+            }
+            Section {
+                Button("Save") { save() }
+                Button("Forget This Router", role: .destructive) {
+                    var c = model.config
+                    c.moveOldRouter()
+                    c.forgetRouter(key: key)
+                    model.apply(c)
+                    dismiss()
+                }
+            }
+        }
+        .navigationTitle("Router")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            guard !loaded else { return }
+            loaded = true
+            var c = model.config
+            c.moveOldRouter()
+            guard let r = c.savedRouter(key: key) else { return }
+            name = r.name ?? ""
+            group = r.group ?? ""
+            tunnel = r.tunnel ?? ""
+        }
+    }
+
+    private func save() {
+        var c = model.config
+        c.moveOldRouter()
+        guard var r = c.savedRouter(key: key) else { return }
+        r.name = name
+        r.group = group
+        r.tunnel = tunnel.isEmpty ? nil : tunnel
+        c.saveRouter(r)
+        model.apply(c)
+        dismiss()
     }
 }
 
@@ -170,13 +267,17 @@ struct RouterView: View {
         if !saved.isEmpty {
             Section {
                 ForEach(saved) { r in
-                    LabeledContent {
-                        Text(r.group ?? "")
+                    NavigationLink {
+                        RouterDetail(key: r.key)
                     } label: {
-                        VStack(alignment: .leading) {
-                            Text(r.name ?? "Router")
-                            Text(RouterLink.fingerprint(of: r.key) ?? "").font(.caption).monospaced()
-                                .foregroundStyle(.secondary)
+                        LabeledContent {
+                            Text(r.group ?? "")
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(PlaceText.title(r))
+                                Text(RouterLink.fingerprint(of: r.key) ?? "").font(.caption).monospaced()
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                     .swipeActions {
@@ -191,7 +292,7 @@ struct RouterView: View {
             } header: {
                 Text("My Routers")
             } footer: {
-                Text("A network with one of these routers is treated as home. Swipe a router to forget it.")
+                Text("A network with one of these routers is treated as home. Open a router to name it and to choose this \(deviceName)'s tunnel to it; swipe to forget it.")
             }
         }
         if home.state != HomeStatus.away, home.state != HomeStatus.off {
