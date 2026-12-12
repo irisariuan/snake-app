@@ -3,7 +3,7 @@ import Observation
 import SnakeKit
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview, policies, tunnels, activity, helper
+    case overview, policies, tunnels, router, activity, helper
 
     var id: Self { self }
 
@@ -12,6 +12,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .overview: return "Overview"
         case .policies: return "Policies"
         case .tunnels: return "Tunnels"
+        case .router: return "Router"
         case .activity: return "Activity"
         case .helper: return "Helper"
         }
@@ -22,6 +23,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .overview: return "gauge.with.dots.needle.50percent"
         case .policies: return "arrow.triangle.branch"
         case .tunnels: return "lock.shield"
+        case .router: return "wifi.router"
         case .activity: return "list.bullet.rectangle"
         case .helper: return "gearshape.2"
         }
@@ -64,6 +66,9 @@ final class AppModel {
         if let page = env["SNAKE_PAGE"].flatMap(Page.init(rawValue:)) {
             model.page = page
         }
+        // The menu bar item shows the state without the window, so the
+        // reading starts with the app, not with the window.
+        model.start()
         return model
     }
 
@@ -113,6 +118,33 @@ final class AppModel {
             if let complaint = await save(new) { alert = complaint }
         }
     }
+
+    func setMode(_ mode: String) {
+        var c = config
+        c.mode = mode
+        apply(c)
+    }
+
+    func setPolicy(_ id: Int, enabled: Bool) {
+        var c = config
+        guard let i = c.policies.firstIndex(where: { $0.id == id }) else { return }
+        c.policies[i].enabled = enabled
+        apply(c)
+    }
+
+    /// Connected mode: asks the helper to look at the network again.
+    func checkHome() {
+        Task {
+            do {
+                status = try await helper.checkHome()
+            } catch {
+                alert = error.localizedDescription
+            }
+        }
+    }
+
+    /// True on the home network in connected mode.
+    var atHome: Bool { status?.home?.state == HomeStatus.home }
 
     func tunnelName(_ id: String) -> String {
         config.tunnels.first { $0.id == id }?.name ?? id

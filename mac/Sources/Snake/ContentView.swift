@@ -20,6 +20,7 @@ struct ContentView: View {
             case .overview: OverviewPage()
             case .policies: PoliciesPage()
             case .tunnels: TunnelsPage()
+            case .router: RouterPage()
             case .activity: ActivityPage()
             case .helper: HelperPage()
             }
@@ -59,7 +60,7 @@ struct OverviewPage: View {
             if let s = model.status {
                 Form {
                     Section("Routing") {
-                        LabeledContent("Mode", value: s.mode == Mode.connected ? "Connected to Router" : "Isolated")
+                        LabeledContent("Mode", value: s.modeText)
                         LabeledContent("Policies", value: "\(model.config.policies.filter(\.enabled).count) on")
                         LabeledContent("Interface", value: s.interface)
                         LabeledContent("Helper Version", value: s.version)

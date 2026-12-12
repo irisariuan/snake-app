@@ -27,6 +27,51 @@ func fixture(_ name: String) throws -> Data {
         #expect(abs(hs.timeIntervalSince1970 - 1_797_068_401.123456789) < 0.001)
     }
 
+    @Test func homeStatus() throws {
+        let s = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-home"))
+        let home = try #require(s.home)
+        #expect(home.state == HomeStatus.home)
+        #expect(home.router == "192.168.50.1")
+        #expect(home.fingerprint == "3b6a 27bc ceb6 a42d")
+        #expect(home.marking == "tag")
+        #expect(home.policies.count == 2)
+        #expect(home.policies[1].name == "Work" && home.policies[1].tag == 5)
+        #expect(home.policies[1].tunnels == ["wgx2", "wgc1"] && home.policies[1].restricted == true)
+        #expect(home.missing == ["Old one"])
+        // An older helper says nothing about home; isolated mode says "off".
+        let old = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status"))
+        #expect(old.home == nil)
+        let off = try JSONDecoder().decode(HomeStatus.self, from: Data(#"{"state":"off","policies":[],"checked":"0001-01-01T00:00:00Z"}"#.utf8))
+        #expect(off.state == HomeStatus.off && off.policies.isEmpty && off.marking == nil)
+    }
+
+    @Test func menuSummary() throws {
+        let none = MenuSummary(status: nil)
+        #expect(none.symbol == "shield.slash" && none.title == "Helper Not Running" && none.tunnels.isEmpty)
+        // The fixture has one tunnel running and one with an error.
+        let s = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status"))
+        let m = MenuSummary(status: s)
+        #expect(m.title == "Isolated" && m.symbol == "exclamationmark.shield")
+        #expect(m.tunnels.count == 2 && m.tunnels[1].hasSuffix(": OpenVPN tunnels are not supported yet"))
+        var ok = s
+        ok.tunnels.removeLast()
+        #expect(MenuSummary(status: ok).symbol == "checkmark.shield")
+        #expect(MenuSummary(status: ok).tunnels[0].hasSuffix(": Connected"))
+        let home = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-home"))
+        #expect(MenuSummary(status: home).title == "Connected, at Home")
+        #expect(MenuSummary(status: home).symbol == "checkmark.shield")
+    }
+
+    @Test func connectedConfig() throws {
+        let c = try JSONDecoder().decode(ClientConfig.self, from: fixture("config-connected"))
+        #expect(c.mode == Mode.connected)
+        #expect(c.router == RouterLink(key: "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=", name: "Home"))
+        #expect(c.policies[0].routerPolicy == "Tokyo apps" && c.policies[0].tunnels.isEmpty)
+        let text = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
+        #expect(text.contains("\"router_policy\":\"Tokyo apps\""))
+        #expect(!text.contains("\"port\""))
+    }
+
     @Test func emptyListsAreNull() throws {
         let s = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-empty"))
         #expect(s.tunnels.isEmpty && s.unsupported.isEmpty)
@@ -88,6 +133,28 @@ func fixture(_ name: String) throws -> Data {
         #expect(Lines.asns("13335, AS15169 as32934") == [13335, 15169, 32934])
         #expect(Lines.asns("13335, cloudflare") == nil)
         #expect(Lines.asns("") == [])
+    }
+
+    @Test func startedBy() async throws {
+        let records = try await DemoHelper().records()
+        let curl = try #require(records.first { $0.app.path == "/usr/bin/curl" })
+        #expect(curl.app.parents.count == 2 && curl.app.startedBy == "iTerm")
+        let safari = try #require(records.first { $0.app.displayName == "Safari" })
+        #expect(safari.app.parents.isEmpty && safari.app.startedBy == nil)
+        // A helper inside the app's own bundle is not "started by" the app.
+        let helper = try JSONDecoder().decode(AppInfo.self, from: Data(#"{"path":"/Applications/A.app/Contents/Frameworks/H.app/Contents/MacOS/H","parents":["/Applications/A.app/Contents/MacOS/A"]}"#.utf8))
+        #expect(helper.startedBy == nil)
+        let tool = try JSONDecoder().decode(AppInfo.self, from: Data(#"{"path":"/usr/bin/git","parents":["/bin/sh"]}"#.utf8))
+        #expect(tool.startedBy == "sh")
+    }
+
+    @Test func appChildren() {
+        let rules = ["/Applications/iTerm.app", "children:name:code", " Children: /usr/bin/make"]
+        #expect(!AppRules.allHaveChildren(rules) && !AppRules.allHaveChildren([]))
+        let on = AppRules.setChildren(rules, true)
+        #expect(on == ["children:/Applications/iTerm.app", "children:name:code", "children:/usr/bin/make"])
+        #expect(AppRules.allHaveChildren(on))
+        #expect(AppRules.setChildren(on, false) == ["/Applications/iTerm.app", "name:code", "/usr/bin/make"])
     }
 
     @Test func adminCommand() {
@@ -207,8 +274,29 @@ final class OneShotServer: @unchecked Sendable {
         #expect(s.tunnels.count == 3)
         #expect(try await d.records().count == 4)
         var c = try await d.config()
-        c.policies[0].tunnels = []
+        c.policies[1].tunnels = []
         await #expect(throws: HelperError.self) { _ = try await d.setConfig(c) }
+    }
+
+    @Test func demoHome() async throws {
+        let d = DemoHelper()
+        var s = try await d.status()
+        #expect(s.home?.state == HomeStatus.home && s.home?.marking == "tag")
+        #expect(s.home?.policies.map(\.name) == ["Tokyo Apps", "Work"])
+        var c = try await d.config()
+        // At home a policy needs no tunnel of its own when it names a router policy.
+        c.policies[0].tunnels = []
+        c.policies[0].routerPolicy = "Gone"
+        s = try await d.setConfig(c)
+        #expect(s.home?.missing == ["Gone"])
+        c.router = nil
+        s = try await d.setConfig(c)
+        #expect(s.home?.state == HomeStatus.found && s.home?.key != nil)
+        c.policies[0].tunnels = ["tokyo"]
+        c.mode = Mode.isolated
+        s = try await d.checkHome()
+        s = try await d.setConfig(c)
+        #expect(s.home?.state == HomeStatus.off)
     }
 
     @Test func openVPNSignIn() throws {

@@ -72,6 +72,9 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     public var action: String?
     @NullAsEmpty public var tunnels: [String] = []
     public var killSwitch: Bool?
+    /// Connected mode: the name of the router's policy this traffic
+    /// follows on the home network.
+    public var routerPolicy: String?
     @NullAsEmpty public var apps: [String] = []
     @NullAsEmpty public var excludeApps: [String] = []
     @NullAsEmpty public var domains: [String] = []
@@ -82,6 +85,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, name, enabled, action, tunnels
         case killSwitch = "kill_switch"
+        case routerPolicy = "router_policy"
         case apps
         case excludeApps = "exclude_apps"
         case domains, asns, cidrs, lists
@@ -108,10 +112,49 @@ public struct RuleList: Codable, Equatable, Sendable {
     @NullAsEmpty public var cidrs: [String] = []
 }
 
+/// The home router: its public key, which is what makes a network "home".
 public struct RouterLink: Codable, Equatable, Sendable {
-    public var url: String
-    public var token: String?
+    public var key: String
     public var name: String?
+    public var port: Int?
+
+    public init(key: String, name: String? = nil, port: Int? = nil) {
+        self.key = key
+        self.name = name
+        self.port = port
+    }
+}
+
+/// A policy the router offers to devices.
+public struct RouterPolicy: Codable, Equatable, Identifiable, Sendable {
+    public var id: Int
+    public var name: String
+    public var tag: Int
+    @NullAsEmpty public var tunnels: [String] = []
+    /// Only some devices may use it.
+    public var restricted: Bool?
+}
+
+/// The state of connected mode, as the helper reports it.
+public struct HomeStatus: Codable, Equatable, Sendable {
+    public static let off = "off"
+    public static let away = "away"
+    public static let found = "found"
+    public static let home = "home"
+
+    /// off (isolated mode), away, found (a snake router is here but it
+    /// is not the saved one) or home.
+    public var state: String
+    public var router: String?
+    public var key: String?
+    public var fingerprint: String?
+    public var version: String?
+    @NullAsEmpty public var policies: [RouterPolicy] = []
+    /// "tag", "register" or nil when neither works.
+    public var marking: String?
+    /// Router policies the configuration names that the router does not offer.
+    @NullAsEmpty public var missing: [String] = []
+    public var error: String?
 }
 
 public struct ClientConfig: Codable, Equatable, Sendable {
@@ -177,6 +220,8 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     @NullAsEmpty public var tunnels: [TunnelStatus] = []
     /// Whether this helper was built with OpenVPN inside (nil: an older helper that does not say).
     public var openvpn: Bool?
+    /// Connected mode (nil: an older helper without it).
+    public var home: HomeStatus?
     public var stats: Totals
     @NullAsEmpty public var unsupported: [String] = []
 }
@@ -185,10 +230,26 @@ public struct AppInfo: Codable, Equatable, Sendable {
     public var pid: Int?
     public var path: String?
     public var id: String?
+    /// The programs that started this one, nearest first (executable paths).
+    @NullAsEmpty public var parents: [String] = []
 
     /// "Safari" for /Applications/Safari.app/Contents/MacOS/Safari.
     public var displayName: String {
         guard let path, !path.isEmpty else { return id ?? "" }
+        return AppInfo.name(of: path)
+    }
+
+    /// The app this program was started from, when it is another one:
+    /// the nearest parent that is an app, otherwise the nearest parent.
+    /// "iTerm" for curl typed in an iTerm window.
+    public var startedBy: String? {
+        let own = displayName
+        let names = parents.map(AppInfo.name(of:)).filter { !$0.isEmpty && $0 != own }
+        let apps = parents.filter { $0.contains(".app/") }.map(AppInfo.name(of:)).filter { $0 != own }
+        return apps.first ?? names.first
+    }
+
+    static func name(of path: String) -> String {
         let parts = path.split(separator: "/")
         if let bundle = parts.first(where: { $0.hasSuffix(".app") }) {
             return String(bundle.dropLast(4))

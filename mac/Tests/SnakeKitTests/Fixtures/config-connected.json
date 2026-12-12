@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "mode": "connected",
+  "tunnels": null,
+  "policies": [
+    {
+      "id": 1,
+      "name": "Browsers",
+      "enabled": true,
+      "router_policy": "Tokyo apps",
+      "kill_switch": true,
+      "apps": [
+        "/Applications/Safari.app"
+      ]
+    }
+  ],
+  "rule_lists": null,
+  "router": {
+    "key": "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=",
+    "name": "Home"
+  }
+}

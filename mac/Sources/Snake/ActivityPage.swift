@@ -15,7 +15,7 @@ struct ActivityPage: View {
         let needle = search.lowercased()
         return model.records.enumerated().reversed().compactMap { i, r in
             if !needle.isEmpty {
-                let hay = [r.app.displayName, r.app.path ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? ""]
+                let hay = [r.app.displayName, r.app.path ?? "", r.app.startedBy ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? ""]
                     .joined(separator: " ").lowercased()
                 if !hay.contains(needle) { return nil }
             }
@@ -35,8 +35,15 @@ struct ActivityPage: View {
                     }
                     .width(min: 70, ideal: 80, max: 100)
                     TableColumn("App") { row in
-                        Text(row.record.app.displayName.isEmpty ? "Unknown" : row.record.app.displayName)
-                            .help(row.record.app.path ?? "")
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(row.record.app.displayName.isEmpty ? "Unknown" : row.record.app.displayName)
+                            if let parent = row.record.app.startedBy {
+                                Text("started by \(parent)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .help(([row.record.app.path ?? ""] + row.record.app.parents).joined(separator: "\nstarted by "))
                     }
                     TableColumn("Destination") { row in
                         Text(row.record.name ?? row.record.dst)
@@ -68,7 +75,10 @@ struct ActivityPage: View {
         switch r.via {
         case "direct": return "Directly"
         case "block": return "Blocked"
-        default: return "Through \(model.tunnelName(r.via))"
+        default:
+            // At home: handed to a policy of the router ("router:<name>").
+            if r.via.hasPrefix("router:") { return "By the Router's \(r.via.dropFirst(7))" }
+            return "Through \(model.tunnelName(r.via))"
         }
     }
 

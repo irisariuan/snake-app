@@ -27,7 +27,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p shots
-          for page in overview policies tunnels activity helper; do
+          for page in overview policies tunnels router activity helper; do
             SNAKE_DEMO=1 SNAKE_PAGE=$page build/Snake.app/Contents/MacOS/Snake &
             pid=$!
             sleep 6
@@ -39,6 +39,24 @@ jobs:
             wait $pid 2>/dev/null || true
           done
           ls -l shots
+      - name: the app stays in the menu bar when its window is closed
+        run: |
+          SNAKE_DEMO=1 SNAKE_TEST_CLOSE_WINDOW=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 9
+          if ! kill -0 $pid 2>/dev/null; then echo "the app quit when its window closed"; exit 1; fi
+          echo "still running after its window closed"
+          screencapture -x shots/menubar.png || true
+          kill $pid
+          wait $pid 2>/dev/null || true
+          # Without the menu bar item it quits with its window.
+          defaults write com.ariuan.snake showMenuBarExtra -bool false
+          SNAKE_DEMO=1 SNAKE_TEST_CLOSE_WINDOW=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 9
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "the app kept running without a menu bar item"; exit 1; fi
+          echo "quit with its window when the menu bar item is off"
+          defaults delete com.ariuan.snake showMenuBarExtra
       - name: pictures as text (small copies, readable from the job log)
         continue-on-error: true
         run: |
