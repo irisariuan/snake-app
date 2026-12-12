@@ -215,6 +215,8 @@ public struct Totals: Codable, Equatable, Sendable {
 
 public struct HelperStatus: Codable, Equatable, Sendable {
     public var version: String
+    /// SHA-256 of the helper's program file (nil: an older helper that does not say).
+    public var build: String?
     public var mode: String
     public var interface: String
     @NullAsEmpty public var tunnels: [TunnelStatus] = []

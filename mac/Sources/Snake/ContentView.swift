@@ -13,6 +13,7 @@ struct ContentView: View {
         NavigationSplitView {
             List(Page.allCases, selection: $model.page) { page in
                 Label(page.title, systemImage: page.symbol)
+                    .badge(page == .helper && model.helperUpdate ? Text("Update") : nil)
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 260)
         } detail: {
@@ -59,6 +60,15 @@ struct OverviewPage: View {
         Group {
             if let s = model.status {
                 Form {
+                    if model.helperUpdate {
+                        Section {
+                            LabeledContent {
+                                Button("Show") { model.page = .helper }
+                            } label: {
+                                Label("A helper update is ready", systemImage: "arrow.triangle.2.circlepath")
+                            }
+                        }
+                    }
                     Section("Routing") {
                         LabeledContent("Mode", value: s.modeText)
                         LabeledContent("Policies", value: "\(model.config.policies.filter(\.enabled).count) on")

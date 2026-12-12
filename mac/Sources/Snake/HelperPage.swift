@@ -14,7 +14,7 @@ struct HelperPage: View {
     @State private var working = false
     @State private var complaint: String?
 
-    private var bundled: URL? { Bundle.main.url(forResource: "snaked", withExtension: nil) }
+    private var bundled: URL? { model.bundledHelper }
 
     var body: some View {
         Form {
@@ -23,10 +23,26 @@ struct HelperPage: View {
                 if let s = model.status {
                     LabeledContent("Version", value: s.version)
                     LabeledContent("Interface", value: s.interface)
+                    if model.bundledBuild != nil {
+                        LabeledContent("Same as This App's", value: model.helperUpdate ? "No" : "Yes")
+                    }
                 }
                 if model.demo {
                     Text("Sample data is shown. No helper is in use.")
                         .foregroundStyle(.secondary)
+                }
+            }
+            if model.helperUpdate {
+                Section {
+                    Label("The helper that is running is not the one inside this app.", systemImage: "arrow.triangle.2.circlepath")
+                    Button("Update Helper…") {
+                        run(["install", "-socket-owner", "\(getuid())"])
+                    }
+                    .disabled(working)
+                } header: {
+                    Text("Update")
+                } footer: {
+                    Text("This happens after the app was updated. Updating replaces the installed helper with this app's own and restarts it; connections are interrupted for a moment.")
                 }
             }
             Section {

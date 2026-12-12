@@ -328,3 +328,31 @@ final class OneShotServer: @unchecked Sendable {
     // up to 30 s before the helper answers a save.
     #expect(HelperClient.saveTimeout > 30)
 }
+
+@Suite struct HelperUpdates {
+    private func status(build: String?) throws -> HelperStatus {
+        var s = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status"))
+        s.build = build
+        return s
+    }
+
+    @Test func buildOfFile() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("snake-build-\(getpid())")
+        try Data("abc".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        // SHA-256("abc"), FIPS 180-2 appendix B.1: the value snake-core's test checks too.
+        #expect(HelperUpdate.build(of: file) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        #expect(HelperUpdate.build(of: file.appendingPathExtension("missing")) == nil)
+    }
+
+    @Test func needed() throws {
+        let same = try status(build: "AA11")
+        #expect(!HelperUpdate.needed(running: same, bundled: "aa11"))
+        #expect(HelperUpdate.needed(running: same, bundled: "bb22"))
+        // An older helper says nothing about itself.
+        #expect(HelperUpdate.needed(running: try status(build: nil), bundled: "aa11"))
+        // No helper running, or an app without a helper inside: nothing to offer.
+        #expect(!HelperUpdate.needed(running: nil, bundled: "aa11"))
+        #expect(!HelperUpdate.needed(running: same, bundled: nil))
+    }
+}
