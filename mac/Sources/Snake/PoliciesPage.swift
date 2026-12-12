@@ -7,6 +7,7 @@ struct PoliciesPage: View {
     @Environment(AppModel.self) private var model
     @State private var editing: Draft?
     @State private var testing = false
+    @State private var shownForTest = false
 
     /// A policy open in the editor.
     struct Draft: Identifiable {
@@ -74,6 +75,14 @@ struct PoliciesPage: View {
             PolicyEditor(policy: draft.policy, isNew: draft.isNew)
         }
         .sheet(isPresented: $testing) { TestSheet() }
+        .onChange(of: model.config.policies, initial: true) {
+            // SNAKE_TEST_EDIT=policy opens the first policy's editor (for pictures).
+            if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "policy", editing == nil, !shownForTest,
+               let first = model.config.policies.first {
+                shownForTest = true
+                editing = Draft(policy: first, isNew: false)
+            }
+        }
     }
 
     private func add() {
