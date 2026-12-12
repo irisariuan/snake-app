@@ -42,6 +42,9 @@ struct SnakeMenu: View {
         .disabled(model.status == nil)
         Divider()
         Button("Open Snake") {
+            // Back in the Dock first: the window of an app that is not
+            // there cannot come to the front like a normal one.
+            DockPresence.show()
             openWindow(id: "main")
             NSApp.activate()
         }
@@ -60,13 +63,17 @@ struct SnakeMenu: View {
 /// Apple's guidance is to let people decide that in the settings.
 struct SettingsView: View {
     @AppStorage(MenuBarSetting.key) private var showMenuBarExtra = true
+    @AppStorage(QuitSetting.key) private var askBeforeQuitting = true
 
     var body: some View {
         Form {
             Section {
                 Toggle("Show Snake in the Menu Bar", isOn: $showMenuBarExtra)
             } footer: {
-                Text("With the menu bar item shown, Snake keeps running when its window is closed. The helper routes traffic either way.")
+                Text("With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. The helper routes traffic either way, also after Snake quits.")
+            }
+            Section {
+                Toggle("Ask Before Quitting", isOn: $askBeforeQuitting)
             }
         }
         .formStyle(.grouped)
@@ -74,18 +81,105 @@ struct SettingsView: View {
     }
 }
 
+/// Where the choice to be asked before quitting is kept.
+enum QuitSetting {
+    static let key = "askBeforeQuitting"
+
+    static var asks: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+}
+
+/// Whether the app shows in the Dock. While it has a window it is a
+/// regular app; with only its menu bar item left it is an accessory:
+/// "doesn't appear in the Dock and doesn't have a menu bar, but it may
+/// be activated programmatically" (NSApplication.ActivationPolicy).
+@MainActor
+enum DockPresence {
+    static func show() {
+        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+    }
+
+    /// Leaves the Dock when no window is left and the menu bar item is there.
+    static func hideIfWindowless(except closing: NSWindow? = nil) {
+        guard MenuBarSetting.isOn else { return }
+        let left = NSApp.windows.contains { $0 !== closing && $0.isVisible && $0.styleMask.contains(.titled) }
+        if !left && NSApp.activationPolicy() == .regular { NSApp.setActivationPolicy(.accessory) }
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Set when the app quits because its last window closed (menu bar
+    /// item off): that was the person's own choice, so no question.
+    private var quitsWithWindow = false
+
     /// With the menu bar item shown, closing the window leaves the app
     /// running there. Without it the app quits with its window, as an
     /// app with a single window does.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        !MenuBarSetting.isOn
+        quitsWithWindow = !MenuBarSetting.isOn
+        return quitsWithWindow
+    }
+
+    /// "Called after the application's Quit menu item has been selected,
+    /// or after the terminate(_:) method has been called" (Apple). Asks
+    /// first, unless the Mac itself is logging out, restarting or
+    /// shutting down, or the person turned the question off.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if quitsWithWindow || !QuitSetting.asks || AppDelegate.systemIsQuitting { return .terminateNow }
+        DockPresence.show()
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = "Quit Snake?"
+        alert.informativeText = MenuBarSetting.isOn
+            ? "Routing keeps working: the helper runs in the background, with the tunnels and policies as they are now. Only this app and its menu bar item go away. To leave the menu bar item, close the window instead."
+            : "Routing keeps working: the helper runs in the background, with the tunnels and policies as they are now. Only this app goes away."
+        alert.addButton(withTitle: "Quit")
+        alert.addButton(withTitle: "Cancel")
+        alert.showsSuppressionButton = true
+        let answer = alert.runModal()
+        if alert.suppressionButton?.state == .on {
+            UserDefaults.standard.set(false, forKey: QuitSetting.key)
+        }
+        if answer == .alertFirstButtonReturn { return .terminateNow }
+        DockPresence.hideIfWindowless()
+        return .terminateCancel
+    }
+
+    /// True when the quit comes from a log out, restart or shut down:
+    /// the quit event then carries a reason ('why?').
+    private static var systemIsQuitting: Bool {
+        let why: UInt32 = 0x7768_793F // 'why?'
+        guard let reason = NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword: why) else {
+            return false
+        }
+        return reason.typeCodeValue != 0
+    }
+
+    /// Opened again from the Dock, Finder or Spotlight while only the
+    /// menu bar item was left.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        DockPresence.show()
+        return true
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let center = NotificationCenter.default
+        center.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
+            let closing = note.object as? NSWindow
+            MainActor.assumeIsolated { DockPresence.hideIfWindowless(except: closing) }
+        }
+        center.addObserver(forName: NSWindow.didBecomeMainNotification, object: nil, queue: .main) { note in
+            guard let window = note.object as? NSWindow, window.styleMask.contains(.titled) else { return }
+            MainActor.assumeIsolated { DockPresence.show() }
+        }
+        let env = ProcessInfo.processInfo.environment
+        // For the automatic check of the question before quitting:
+        // SNAKE_TEST_QUIT=1 asks to quit after three seconds.
+        if env["SNAKE_TEST_QUIT"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { NSApp.terminate(nil) }
+        }
         // For the automatic check that the app outlives its window:
         // SNAKE_TEST_CLOSE_WINDOW=1 closes the window after three seconds.
-        guard ProcessInfo.processInfo.environment["SNAKE_TEST_CLOSE_WINDOW"] == "1" else { return }
+        guard env["SNAKE_TEST_CLOSE_WINDOW"] == "1" else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
             for window in NSApp.windows where window.styleMask.contains(.titled) {
                 window.performClose(nil)

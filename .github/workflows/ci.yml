@@ -106,6 +106,38 @@ jobs:
             kill $pid
             wait $pid 2>/dev/null || true
           done
+          # The two snakey sheets: the invite, and a tunnel with its device pin.
+          for sheet in invite my-server; do
+            SNAKE_DEMO=1 SNAKE_PAGE=tunnels SNAKE_TEST_EDIT=$sheet build/Snake.app/Contents/MacOS/Snake &
+            pid=$!
+            sleep 7
+            if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself with sheet $sheet"; exit 1; fi
+            osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+            sleep 1
+            screencapture -x shots/snakey-$sheet.png || true
+            kill $pid
+            wait $pid 2>/dev/null || true
+          done
+          # A saved router's sheet (group and tags).
+          SNAKE_DEMO=1 SNAKE_PAGE=router SNAKE_TEST_EDIT=router build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 7
+          if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself with the router sheet"; exit 1; fi
+          osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+          sleep 1
+          screencapture -x shots/router-edit.png || true
+          kill $pid
+          wait $pid 2>/dev/null || true
+          # A tunnel's sheet with its profile open for editing.
+          SNAKE_DEMO=1 SNAKE_PAGE=tunnels SNAKE_TEST_EDIT=home SNAKE_TEST_PROFILE=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 7
+          if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself with the profile open"; exit 1; fi
+          osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+          sleep 1
+          screencapture -x shots/profile.png || true
+          kill $pid
+          wait $pid 2>/dev/null || true
           ls -l shots
       - name: the app stays in the menu bar when its window is closed
         run: |
@@ -115,6 +147,10 @@ jobs:
           if ! kill -0 $pid 2>/dev/null; then echo "the app quit when its window closed"; exit 1; fi
           echo "still running after its window closed"
           screencapture -x shots/menubar.png || true
+          # With only the menu bar item left it is out of the Dock.
+          kind=$(lsappinfo info -only ApplicationType $pid)
+          echo "after the window closed: $kind"
+          case "$kind" in *UIElement*) echo "out of the Dock";; *) echo "the app is still in the Dock"; exit 1;; esac
           kill $pid
           wait $pid 2>/dev/null || true
           # Without the menu bar item it quits with its window.
@@ -125,6 +161,26 @@ jobs:
           if kill -0 $pid 2>/dev/null; then kill $pid; echo "the app kept running without a menu bar item"; exit 1; fi
           echo "quit with its window when the menu bar item is off"
           defaults delete com.ariuan.snake showMenuBarExtra
+      - name: quitting asks first
+        run: |
+          SNAKE_DEMO=1 SNAKE_TEST_QUIT=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 2
+          echo "with its window: $(lsappinfo info -only ApplicationType $pid)"
+          sleep 7
+          if ! kill -0 $pid 2>/dev/null; then echo "the app quit without asking"; exit 1; fi
+          echo "still running: the question is showing"
+          screencapture -x shots/quit.png || true
+          kill $pid
+          wait $pid 2>/dev/null || true
+          # Turned off in the settings, it quits at once.
+          defaults write com.ariuan.snake askBeforeQuitting -bool false
+          SNAKE_DEMO=1 SNAKE_TEST_QUIT=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 9
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "the app asked although the question is off"; exit 1; fi
+          echo "quit at once with the question off"
+          defaults delete com.ariuan.snake askBeforeQuitting
       - name: pictures as text (small copies, readable from the job log)
         continue-on-error: true
         run: |
