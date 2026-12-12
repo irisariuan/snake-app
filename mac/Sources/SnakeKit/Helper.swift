@@ -31,8 +31,14 @@ public struct HelperClient: HelperAPI {
     }
 
     public func setConfig(_ config: ClientConfig) async throws -> HelperStatus {
-        try await call("PUT", "/v1/config", body: JSONEncoder().encode(config))
+        // The helper answers once the tunnels have started, which can take
+        // as long as its slowest tunnel (up to 30 s for OpenVPN), so a save
+        // waits longer than the other calls.
+        try await call("PUT", "/v1/config", body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
     }
+
+    /// Seconds a save may take before the app gives up on the answer.
+    public static let saveTimeout = 90
 
     public func records() async throws -> [FlowRecord] {
         let list: [FlowRecord]? = try await call("GET", "/v1/records")
@@ -44,11 +50,12 @@ public struct HelperClient: HelperAPI {
         return try await call("POST", "/v1/test", body: JSONEncoder().encode(q))
     }
 
-    private func call<T: Decodable & Sendable>(_ method: String, _ target: String, body: Data? = nil) async throws -> T {
+    private func call<T: Decodable & Sendable>(_ method: String, _ target: String, body: Data? = nil,
+                                               timeout: Int = 15) async throws -> T {
         let path = socketPath
         // The socket calls block, so they stay off the caller's thread.
         let reply = try await Task.detached {
-            try UnixHTTP.request(socketPath: path, method: method, target: target, body: body)
+            try UnixHTTP.request(socketPath: path, method: method, target: target, body: body, timeout: timeout)
         }.value
         guard (200..<300).contains(reply.status) else {
             let said = try? JSONDecoder().decode([String: String].self, from: reply.body)
