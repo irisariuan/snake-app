@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window before Compose draws; all colours come from the
+         Compose theme. -->
+    <style name="Theme.Snake" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

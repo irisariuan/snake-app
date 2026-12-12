@@ -1,0 +1,104 @@
+package com.ariuan.snake
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/** Sample data in place of the core: to look at the app without it. */
+object CoreFactory {
+    fun create(dir: File, host: CoreHost): CoreApi = DemoCore()
+}
+
+private class DemoCore : CoreApi {
+    override val demo: Boolean get() = true
+    override val version: String get() = "demo"
+
+    @Volatile
+    private var on = false
+
+    @Volatile
+    private var config: String = """
+        {"version":1,"mode":"connected",
+         "tunnels":[
+          {"id":"tokyo","name":"Tokyo","type":"wireguard","enabled":true,"conf":"[Interface]\nPrivateKey = (sample)\nAddress = 10.9.0.2/32\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 0.0.0.0/0\nEndpoint = tokyo.example.net:51820\n"},
+          {"id":"office","name":"Office","type":"wireguard","enabled":true,"conf":"[Interface]\nPrivateKey = (sample)\nAddress = 10.20.0.7/32\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 10.20.0.0/16\nEndpoint = vpn.example.com:51820\n"}],
+         "policies":[
+          {"id":1,"name":"Browsers","enabled":true,"tunnels":["tokyo"],"router_policy":"Tokyo apps","kill_switch":true,"apps":["id:com.android.chrome","id:org.mozilla.firefox"]},
+          {"id":2,"name":"Work","enabled":true,"tunnels":["office"],"kill_switch":true,"domains":["corp.example.com","*.internal.example.com"],"cidrs":["10.20.0.0/16"]},
+          {"id":3,"name":"Trackers","enabled":true,"action":"block","domains":["ads.example.org","telemetry.example.org"]},
+          {"id":4,"name":"Streaming","enabled":false,"tunnels":["tokyo"],"domains":["video.example.jp"]}],
+         "rule_lists":[],
+         "router":{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Home"}}
+    """.trimIndent()
+
+    override fun call(method: String, path: String, body: String?): ApiResult = when {
+        method == "GET" && path == "/v1/config" -> ApiResult(200, config)
+        method == "PUT" && path == "/v1/config" -> {
+            config = body ?: config
+            ApiResult(200, status())
+        }
+        method == "GET" && path == "/v1/records" -> ApiResult(200, if (on) records else "[]")
+        path == "/v1/status" || path == "/v1/home/check" -> ApiResult(200, status())
+        else -> ApiResult(404, """{"error":"not in the demo"}""")
+    }
+
+    private fun status(): String {
+        val cfg = JSONObject(config)
+        val tunnels = JSONArray()
+        val all = cfg.optJSONArray("tunnels") ?: JSONArray()
+        for (i in 0 until all.length()) {
+            val t = all.getJSONObject(i)
+            val o = JSONObject()
+                .put("id", t.optString("id")).put("name", t.optString("name")).put("type", t.optString("type"))
+                .put("running", on && t.optBoolean("enabled"))
+            if (on && t.optBoolean("enabled")) {
+                o.put("last_handshake", "2026-12-12T09:40:00Z").put("rx", 48_300_000L * (i + 1)).put("tx", 5_200_000L * (i + 1))
+            }
+            tunnels.put(o)
+        }
+        val connected = cfg.optString("mode") == MODE_CONNECTED
+        val home = JSONObject().put("state", if (!connected) "off" else if (on) "home" else "away").put("policies", JSONArray())
+        if (connected && on) {
+            home.put("router", "192.168.50.1")
+                .put("key", "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=")
+                .put("fingerprint", "3b6a 27bc ceb6 a42d")
+                .put("version", "v2.0.0")
+                .put("marking", "tag")
+                .put(
+                    "policies",
+                    JSONArray()
+                        .put(JSONObject().put("id", 4).put("name", "Tokyo apps").put("tag", 27).put("tunnels", JSONArray().put("wgc1")).put("restricted", false))
+                        .put(JSONObject().put("id", 6).put("name", "Work").put("tag", 5).put("tunnels", JSONArray().put("wgx2")).put("restricted", true)),
+                )
+        }
+        return JSONObject()
+            .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
+            .put("tunnels", tunnels).put("home", home).put("openvpn", false)
+            .put(
+                "stats",
+                if (on) JSONObject().put("Direct", 1284).put("Tunnel", 412).put("Blocked", 37).put("Failed", 3).put("DNS", 2210)
+                else JSONObject().put("Direct", 0).put("Tunnel", 0).put("Blocked", 0).put("Failed", 0).put("DNS", 0),
+            )
+            .toString()
+    }
+
+    private val records = """
+        [{"time":"2026-12-12T09:40:07Z","network":"tcp","app":{"id":"com.android.chrome"},"dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"kill_switch":true,"rule":"app","matched":true},"via":"router: Tokyo apps"},
+         {"time":"2026-12-12T09:40:05Z","network":"tcp","app":{"id":"com.android.vending"},"dst":"142.250.196.110:443","name":"play.googleapis.com","verdict":{"action":"direct","matched":false},"via":"direct"},
+         {"time":"2026-12-12T09:40:04Z","network":"tcp","app":{"id":"com.example.news"},"dst":"203.0.113.9:443","name":"ads.example.org","verdict":{"action":"block","policy":3,"policy_name":"Trackers","rule":"ads.example.org","matched":true},"via":"block"},
+         {"time":"2026-12-12T09:40:02Z","network":"tcp","app":{"id":"com.example.mail"},"dst":"10.20.3.4:993","name":"mail.corp.example.com","verdict":{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"rule":"corp.example.com","matched":true},"via":"office"},
+         {"time":"2026-12-12T09:40:01Z","network":"udp","app":{},"dst":"198.51.100.20:443","verdict":{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"matched":true},"via":"block","error":"office is not connected and the kill switch is on"}]
+    """.trimIndent()
+
+    override fun tunSetup(): String = "{}"
+    override fun start(tunFd: Int) {
+        on = true
+    }
+
+    override fun stop() {
+        on = false
+    }
+
+    override val running: Boolean get() = on
+    override fun networkChanged() {}
+}

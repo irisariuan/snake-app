@@ -1,0 +1,13 @@
+{
+  "version": "dev",
+  "mode": "isolated",
+  "interface": "utun7",
+  "tunnels": null,
+  "stats": {
+    "Direct": 0,
+    "Tunnel": 0,
+    "Blocked": 0,
+    "Failed": 0,
+    "DNS": 0
+  }
+}

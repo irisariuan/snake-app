@@ -1,0 +1,268 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+
+package com.ariuan.snake.ui
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.VpnService
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.ariuan.snake.AppModel
+import com.ariuan.snake.Snake
+import com.ariuan.snake.SnakeVpnService
+import kotlinx.coroutines.delay
+
+enum class Tab(val title: String, val icon: ImageVector) {
+    Overview("Snake", Icons.Filled.Home),
+    Policies("Policies", Icons.Filled.CheckCircle),
+    Tunnels("Tunnels", Icons.Filled.Lock),
+    Activity("Activity", Icons.AutoMirrored.Filled.List),
+    Router("Router", Icons.Filled.Share),
+}
+
+/** A full-screen editor over the tabs. */
+private sealed interface Editing {
+    /** id null: a new policy. */
+    data class OfPolicy(val id: Int?) : Editing
+
+    /** id null: a new tunnel. */
+    data class OfTunnel(val id: String?) : Editing
+}
+
+@Composable
+fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview) {
+    val status by model.status.collectAsStateWithLifecycle()
+    val config by model.config.collectAsStateWithLifecycle()
+    val records by model.records.collectAsStateWithLifecycle()
+    val message by model.message.collectAsStateWithLifecycle()
+    val routing by Snake.routing.collectAsStateWithLifecycle()
+    val starting by Snake.starting.collectAsStateWithLifecycle()
+    val startError by Snake.startError.collectAsStateWithLifecycle()
+    val alwaysOn by Snake.alwaysOn.collectAsStateWithLifecycle()
+    val lockdown by Snake.lockdown.collectAsStateWithLifecycle()
+
+    var tab by rememberSaveable { mutableStateOf(startTab) }
+    var editing by remember { mutableStateOf<Editing?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    // The state is read again every two seconds while the app is on
+    // screen, and not at all while it is not.
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                model.refresh()
+                delay(2000)
+            }
+        }
+    }
+    LaunchedEffect(message) {
+        message?.let {
+            snackbar.showSnackbar(it)
+            model.message.value = null
+        }
+    }
+
+    val connect = rememberConnect(model.demo)
+    val toggle: () -> Unit = {
+        if (routing || starting) SnakeVpnService.stop(context) else connect()
+    }
+
+    when (val e = editing) {
+        is Editing.OfPolicy -> {
+            BackHandler { editing = null }
+            PolicyEditor(
+                model = model,
+                config = config,
+                status = status,
+                original = e.id?.let { id -> config.policies.firstOrNull { it.id == id } },
+                snackbar = snackbar,
+                onDone = { editing = null },
+            )
+            return
+        }
+
+        is Editing.OfTunnel -> {
+            BackHandler { editing = null }
+            TunnelEditor(
+                model = model,
+                config = config,
+                status = status,
+                original = e.id?.let { config.tunnel(it) },
+                snackbar = snackbar,
+                onDone = { editing = null },
+            )
+            return
+        }
+
+        null -> {}
+    }
+
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        topBar = {
+            LargeFlexibleTopAppBar(
+                title = { Text(tab.title) },
+                subtitle = { Text(subtitle(tab, status, config, routing, model.demo)) },
+                scrollBehavior = scroll,
+            )
+        },
+        bottomBar = {
+            ShortNavigationBar {
+                Tab.entries.forEach { t ->
+                    ShortNavigationBarItem(
+                        selected = tab == t,
+                        onClick = { tab = t },
+                        icon = { Icon(t.icon, contentDescription = null) },
+                        label = { Text(if (t == Tab.Overview) "Overview" else t.title) },
+                    )
+                }
+            }
+        },
+        floatingActionButton = {
+            when (tab) {
+                Tab.Policies -> ExtendedFloatingActionButton(
+                    text = { Text("New policy") },
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    onClick = { editing = Editing.OfPolicy(null) },
+                )
+
+                Tab.Tunnels -> ExtendedFloatingActionButton(
+                    text = { Text("Add tunnel") },
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    onClick = { editing = Editing.OfTunnel(null) },
+                )
+
+                else -> {}
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
+            when (tab) {
+                Tab.Overview -> OverviewScreen(
+                    status = status,
+                    config = config,
+                    routing = routing,
+                    starting = starting,
+                    startError = startError,
+                    alwaysOn = alwaysOn,
+                    lockdown = lockdown,
+                    demo = model.demo,
+                    onToggle = toggle,
+                    onVpnSettings = {
+                        // The system's VPN page, where always-on and
+                        // "Block connections without VPN" are.
+                        context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
+                    },
+                )
+
+                Tab.Policies -> PoliciesScreen(
+                    config = config,
+                    model = model,
+                    onEdit = { editing = Editing.OfPolicy(it) },
+                )
+
+                Tab.Tunnels -> TunnelsScreen(
+                    config = config,
+                    status = status,
+                    model = model,
+                    onEdit = { editing = Editing.OfTunnel(it) },
+                )
+
+                Tab.Activity -> ActivityScreen(records = records, routing = routing, model = model)
+                Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model)
+            }
+        }
+    }
+}
+
+private fun subtitle(tab: Tab, status: com.ariuan.snake.Status, config: com.ariuan.snake.Config, routing: Boolean, demo: Boolean): String {
+    val sample = if (demo) " · sample data" else ""
+    return when (tab) {
+        Tab.Overview -> (if (routing) "Routing this device" else "Off") + sample
+        Tab.Policies -> "${config.policies.count { it.enabled }} of ${config.policies.size} on"
+        Tab.Tunnels -> "${status.tunnels.count { it.running }} of ${config.tunnels.size} connected"
+        Tab.Activity -> "What went where"
+        Tab.Router -> if (config.mode == com.ariuan.snake.MODE_CONNECTED) "Working with a snake router" else "Working alone"
+    }
+}
+
+/**
+ * Switching on: Android asks the person once whether Snake may be the
+ * VPN (VpnService.prepare gives the system's question to show), and on
+ * Android 13 and later whether it may show its notification.
+ */
+@Composable
+private fun rememberConnect(demo: Boolean): () -> Unit {
+    val context = LocalContext.current
+    val askVpn = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            SnakeVpnService.start(context)
+        } else {
+            Snake.startError.value = "Android did not allow Snake to be the VPN."
+        }
+    }
+    val start: () -> Unit = {
+        val question = if (demo) null else VpnService.prepare(context)
+        if (question != null) askVpn.launch(question) else SnakeVpnService.start(context)
+    }
+    // Routing starts whatever the answer: the notification is only
+    // hidden when the person says no.
+    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { start() }
+    return {
+        Snake.startError.value = null
+        val needsAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needsAsk) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) else start()
+    }
+}

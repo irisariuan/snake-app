@@ -1,0 +1,30 @@
+package com.ariuan.snake
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import com.ariuan.snake.ui.SnakeApp
+import com.ariuan.snake.ui.SnakeTheme
+import com.ariuan.snake.ui.Tab
+
+class MainActivity : ComponentActivity() {
+    private val model: AppModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        // For pictures of the demo build (CI): open on a page, switched on.
+        //   am start -n com.ariuan.snake.demo/com.ariuan.snake.MainActivity --es page policies --ez on true
+        val page = Tab.entries.firstOrNull { it.name.equals(intent?.getStringExtra("page"), ignoreCase = true) } ?: Tab.Overview
+        if (model.demo && intent?.getBooleanExtra("on", false) == true && savedInstanceState == null) {
+            SnakeVpnService.start(this)
+        }
+        setContent {
+            SnakeTheme {
+                SnakeApp(model, startTab = page)
+            }
+        }
+    }
+}

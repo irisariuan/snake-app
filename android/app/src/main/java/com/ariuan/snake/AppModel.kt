@@ -1,0 +1,131 @@
+package com.ariuan.snake
+
+import android.app.Application
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.graphics.drawable.Drawable
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
+
+/** An installed app, for choosing apps in a policy. */
+data class InstalledApp(val packageName: String, val label: String, val system: Boolean)
+
+/** What the screens show: the core's state, read through its local API. */
+class AppModel(app: Application) : AndroidViewModel(app) {
+    private val core: CoreApi get() = Snake.core(getApplication())
+
+    val status = MutableStateFlow(Status())
+    val config = MutableStateFlow(Config())
+    val records = MutableStateFlow<List<Record>>(emptyList())
+
+    /** The configuration was read at least once. */
+    val loaded = MutableStateFlow(false)
+
+    /** Shown once, at the bottom of the screen. */
+    val message = MutableStateFlow<String?>(null)
+
+    val demo: Boolean get() = core.demo
+
+    private val labels = ConcurrentHashMap<String, String>()
+    private val icons = ConcurrentHashMap<String, Drawable>()
+
+    /** Reads the state again. Called every two seconds while the app is on screen. */
+    suspend fun refresh() = withContext(Dispatchers.IO) {
+        try {
+            val s = core.call("GET", "/v1/status")
+            if (s.ok) status.value = Status.parse(s.body)
+            val r = core.call("GET", "/v1/records")
+            if (r.ok) records.value = Record.parseList(r.body).sortedByDescending { it.time }
+            if (!loaded.value) {
+                val c = core.call("GET", "/v1/config")
+                if (c.ok) {
+                    config.value = Config.parse(c.body)
+                    loaded.value = true
+                } else {
+                    message.value = apiError(c.body)
+                }
+            }
+        } catch (e: Throwable) {
+            message.value = e.message ?: e.toString()
+        }
+    }
+
+    /** Saves a configuration; the core checks it and applies it at once. */
+    fun save(new: Config, done: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try {
+                    val r = core.call("PUT", "/v1/config", new.toJson().toString())
+                    if (r.ok) {
+                        config.value = new
+                        status.value = Status.parse(r.body)
+                    } else {
+                        message.value = apiError(r.body)
+                    }
+                    r.ok
+                } catch (e: Throwable) {
+                    message.value = e.message ?: e.toString()
+                    false
+                }
+            }
+            done(ok)
+        }
+    }
+
+    /** Connected mode: look at the network again now. */
+    fun checkHome() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                try {
+                    val r = core.call("POST", "/v1/home/check")
+                    if (r.ok) status.value = Status.parse(r.body)
+                } catch (e: Throwable) {
+                    message.value = e.message ?: e.toString()
+                }
+            }
+        }
+    }
+
+    /** The name the person knows an app by; the package name when it is not installed. */
+    fun label(packageName: String): String {
+        if (packageName.isEmpty()) return "Unknown app"
+        return labels.getOrPut(packageName) {
+            val pm = getApplication<Application>().packageManager
+            try {
+                pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+            } catch (e: PackageManager.NameNotFoundException) {
+                packageName
+            }
+        }
+    }
+
+    fun icon(packageName: String): Drawable? {
+        if (packageName.isEmpty()) return null
+        icons[packageName]?.let { return it }
+        return try {
+            getApplication<Application>().packageManager.getApplicationIcon(packageName).also { icons[packageName] = it }
+        } catch (e: PackageManager.NameNotFoundException) {
+            null
+        }
+    }
+
+    /** Every installed app, apps the person can open first. */
+    suspend fun installedApps(): List<InstalledApp> = withContext(Dispatchers.IO) {
+        val pm = getApplication<Application>().packageManager
+        pm.getInstalledApplications(0).map { info ->
+            val label = pm.getApplicationLabel(info).toString()
+            labels[info.packageName] = label
+            InstalledApp(
+                packageName = info.packageName,
+                label = label,
+                system = pm.getLaunchIntentForPackage(info.packageName) == null &&
+                    (info.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+            )
+        }.sortedWith(compareBy<InstalledApp> { it.system }.thenBy { it.label.lowercase() })
+    }
+}
