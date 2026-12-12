@@ -75,7 +75,8 @@ public sealed class MainWindow : Window
         };
         model.Start();
         // SNAKE_PAGE opens a page directly (used for screenshots).
-        Show(Environment.GetEnvironmentVariable("SNAKE_PAGE") ?? "overview");
+        // The navigation view refuses a selection before it is loaded.
+        nav.Loaded += (_, _) => Show(Environment.GetEnvironmentVariable("SNAKE_PAGE") ?? "overview");
     }
 
     private static NavigationViewItem Item(string text, string tag, string glyph) =>
