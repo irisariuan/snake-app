@@ -20,7 +20,7 @@ struct SettingsView: View {
                     NavigationLink {
                         RouterView()
                     } label: {
-                        LabeledContent("Home Router", value: model.status?.home.map(RouterView.state) ?? "Unknown")
+                        LabeledContent("Routers", value: model.status?.home.map(RouterView.state) ?? "Unknown")
                     }
                 }
             } header: {
@@ -219,7 +219,7 @@ struct RouterView: View {
                 Section { CoreMissing() }
             }
         }
-        .navigationTitle("Home Router")
+        .navigationTitle("Routers")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

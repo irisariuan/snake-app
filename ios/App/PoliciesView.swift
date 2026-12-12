@@ -160,7 +160,7 @@ struct PolicyRow: View {
                     Text(policy.name.isEmpty ? "Unnamed" : policy.name)
                         .foregroundStyle(.primary)
                     if let folder = policy.folder, !folder.isEmpty {
-                        Label(folder, systemImage: "folder")
+                        Text("\(Image(systemName: "folder")) \(folder)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
