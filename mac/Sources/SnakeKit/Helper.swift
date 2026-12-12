@@ -22,6 +22,14 @@ public protocol HelperAPI: Sendable {
     func stopRouting() async throws -> HelperStatus
 }
 
+extension HelperAPI {
+    /// Where routing cannot be stopped apart from the helper (the
+    /// iPhone's VPN is turned on and off as a whole), these answer the
+    /// status unchanged.
+    public func startRouting() async throws -> HelperStatus { try await status() }
+    public func stopRouting() async throws -> HelperStatus { try await status() }
+}
+
 /// The helper's local API on its unix socket.
 public struct HelperClient: HelperAPI {
     public static let defaultSocket = "/var/run/snake.sock"
