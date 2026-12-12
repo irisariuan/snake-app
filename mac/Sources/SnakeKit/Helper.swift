@@ -10,6 +10,8 @@ public protocol HelperAPI: Sendable {
     func records() async throws -> [FlowRecord]
     /// Asks which policy a connection would follow.
     func test(appPath: String, name: String, address: String) async throws -> Verdict
+    /// Connected mode: looks at the network again now.
+    func checkHome() async throws -> HelperStatus
 }
 
 /// The helper's local API on its unix socket.
@@ -42,6 +44,10 @@ public struct HelperClient: HelperAPI {
     public func test(appPath: String, name: String, address: String) async throws -> Verdict {
         let q = ["app": appPath, "name": name, "dst": address]
         return try await call("POST", "/v1/test", body: JSONEncoder().encode(q))
+    }
+
+    public func checkHome() async throws -> HelperStatus {
+        try await call("POST", "/v1/home/check")
     }
 
     private func call<T: Decodable & Sendable>(_ method: String, _ target: String, body: Data? = nil) async throws -> T {

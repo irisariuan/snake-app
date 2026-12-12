@@ -27,7 +27,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p shots
-          for page in overview policies tunnels activity helper; do
+          for page in overview policies tunnels router activity helper; do
             SNAKE_DEMO=1 SNAKE_PAGE=$page build/Snake.app/Contents/MacOS/Snake &
             pid=$!
             sleep 6

@@ -17,6 +17,7 @@ public actor DemoHelper: HelperAPI {
         var browser = Policy(id: 1, name: "Browsers")
         browser.tunnels = ["tokyo", "home"]
         browser.killSwitch = true
+        browser.routerPolicy = "Tokyo Apps"
         browser.apps = ["/Applications/Safari.app", "name:Google Chrome*"]
         var work = Policy(id: 2, name: "Work Sites")
         work.tunnels = ["home"]
@@ -27,8 +28,29 @@ public actor DemoHelper: HelperAPI {
         games.kind = .block
         games.apps = ["name:softwareupdated"]
         c.policies = [browser, work, games]
+        c.mode = Mode.connected
+        c.router = RouterLink(key: DemoHelper.routerKey, name: "Home")
         cfg = c
     }
+
+    static let routerKey = "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik="
+
+    /// The sample network has one snake router; it is home when its key is the saved one.
+    private var home: String {
+        guard cfg.mode == Mode.connected else { return #"{"state":"off","policies":[]}"# }
+        let router = """
+            "router":"192.168.50.1","key":"\(DemoHelper.routerKey)","fingerprint":"3b6a 27bc ceb6 a42d","version":"v1.4.0",\
+            "policies":[{"id":4,"name":"Tokyo Apps","tag":27,"tunnels":["wgc1"],"restricted":false},\
+            {"id":6,"name":"Work","tag":5,"tunnels":["wgc2","wgc1"],"restricted":true}]
+            """
+        guard cfg.router?.key == DemoHelper.routerKey else { return "{\"state\":\"found\",\(router)}" }
+        let offered: Set = ["Tokyo Apps", "Work"]
+        let missing = cfg.policies.compactMap(\.routerPolicy).filter { !$0.isEmpty && !offered.contains($0) }
+        let list = missing.map { "\"\($0)\"" }.joined(separator: ",")
+        return "{\"state\":\"home\",\"marking\":\"tag\",\"missing\":[\(list)],\(router)}"
+    }
+
+    public func checkHome() async throws -> HelperStatus { try await status() }
 
     public func status() async throws -> HelperStatus {
         let tunnels = cfg.tunnels.map { t in
@@ -39,7 +61,7 @@ public actor DemoHelper: HelperAPI {
             """
         }.joined(separator: ",")
         let json = """
-            {"version":"demo","mode":"\(cfg.mode)","interface":"utun7","openvpn":true,"tunnels":[\(tunnels)],\
+            {"version":"demo","mode":"\(cfg.mode)","interface":"utun7","openvpn":true,"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         return try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
@@ -50,6 +72,7 @@ public actor DemoHelper: HelperAPI {
     public func setConfig(_ config: ClientConfig) async throws -> HelperStatus {
         let ids = Set(config.tunnels.map(\.id))
         for p in config.policies where p.kind == .tunnel {
+            if p.tunnels.isEmpty, config.mode == Mode.connected, p.routerPolicy?.isEmpty == false { continue }
             if p.tunnels.isEmpty { throw HelperError.refused("policy \"\(p.name)\": no tunnel chosen") }
             for t in p.tunnels where !ids.contains(t) {
                 throw HelperError.refused("policy \"\(p.name)\": unknown tunnel \"\(t)\"")

@@ -108,7 +108,14 @@ struct PolicyRow: View {
         let route: String
         switch policy.kind {
         case .tunnel:
-            route = "through " + policy.tunnels.map(model.tunnelName).joined(separator: ", then ")
+            let home = policy.routerPolicy.flatMap { $0.isEmpty ? nil : $0 }
+            let own = policy.tunnels.isEmpty
+                ? nil : "through " + policy.tunnels.map(model.tunnelName).joined(separator: ", then ")
+            let connected = model.config.mode == Mode.connected
+            let parts: [String?] = [connected ? home.map { "at home by the router's \"\($0)\"" } : nil,
+                         connected && home != nil ? own.map { "away " + $0 } : own]
+            let said = parts.compactMap { $0 }
+            route = (said.isEmpty ? "no tunnel chosen" : said.joined(separator: ", "))
                 + (policy.killSwitch == true ? ", kill switch on" : ", kill switch off")
         case .direct: route = "directly"
         case .block: route = "blocked"
@@ -163,6 +170,14 @@ struct PolicyEditor: View {
                         ForEach(model.config.tunnels) { tunnel in
                             Toggle(tunnel.name, isOn: uses(tunnel.id))
                         }
+                        if model.config.mode == Mode.connected {
+                            Picker("At Home, Use the Router's", selection: routerPolicy) {
+                                Text("Nothing (Router Decides)").tag("")
+                                ForEach(routerChoices, id: \.self) { name in
+                                    Text(name).tag(name)
+                                }
+                            }
+                        }
                         Toggle("Kill Switch", isOn: Binding(
                             get: { policy.killSwitch ?? false },
                             set: { policy.killSwitch = $0 }))
@@ -172,6 +187,9 @@ struct PolicyEditor: View {
                 } footer: {
                     if policy.kind == .tunnel {
                         VStack(alignment: .leading, spacing: 4) {
+                            if model.config.mode == Mode.connected {
+                                Text("On the home network the router carries this traffic with the policy chosen here, and the tunnels above are used away from home.")
+                            }
                             if policy.tunnels.count > 1 {
                                 Text("Order: \(policy.tunnels.map(model.tunnelName).joined(separator: ", then ")). The next one is used when the one before it does not work.")
                             }
@@ -244,6 +262,20 @@ struct PolicyEditor: View {
             .autocorrectionDisabled()
     }
 
+    private var routerPolicy: Binding<String> {
+        Binding(
+            get: { policy.routerPolicy ?? "" },
+            set: { policy.routerPolicy = $0.isEmpty ? nil : $0 })
+    }
+
+    /// The router's offered policies, and the saved choice when the
+    /// router is not in reach to list it.
+    private var routerChoices: [String] {
+        var names = (model.status?.home?.policies ?? []).map(\.name)
+        if let saved = policy.routerPolicy, !saved.isEmpty, !names.contains(saved) { names.append(saved) }
+        return names
+    }
+
     /// A tunnel's switch: turning it on puts it last in the order.
     private func uses(_ id: String) -> Binding<Bool> {
         Binding(
@@ -269,6 +301,7 @@ struct PolicyEditor: View {
         if p.kind != .tunnel {
             p.tunnels = []
             p.killSwitch = nil
+            p.routerPolicy = nil
         }
         var c = model.config
         if let i = c.policies.firstIndex(where: { $0.id == p.id }) {

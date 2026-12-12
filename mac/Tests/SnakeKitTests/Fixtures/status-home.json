@@ -1,0 +1,48 @@
+{
+  "version": "0.1.0",
+  "mode": "connected",
+  "interface": "utun7",
+  "tunnels": [],
+  "home": {
+    "state": "home",
+    "router": "192.168.50.1",
+    "key": "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=",
+    "fingerprint": "3b6a 27bc ceb6 a42d",
+    "version": "v1.4.0",
+    "policies": [
+      {
+        "id": 4,
+        "name": "Tokyo apps",
+        "tag": 27,
+        "tunnels": [
+          "wgc1"
+        ],
+        "restricted": false
+      },
+      {
+        "id": 6,
+        "name": "Work",
+        "tag": 5,
+        "tunnels": [
+          "wgx2",
+          "wgc1"
+        ],
+        "restricted": true
+      }
+    ],
+    "marking": "tag",
+    "missing": [
+      "Old one"
+    ],
+    "error": "the router does not offer: [Old one]",
+    "checked": "2026-12-12T11:00:00.123456789Z"
+  },
+  "openvpn": true,
+  "stats": {
+    "Direct": 0,
+    "Tunnel": 0,
+    "Blocked": 0,
+    "Failed": 0,
+    "DNS": 0
+  }
+}

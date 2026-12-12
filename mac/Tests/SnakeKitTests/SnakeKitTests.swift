@@ -27,6 +27,34 @@ func fixture(_ name: String) throws -> Data {
         #expect(abs(hs.timeIntervalSince1970 - 1_797_068_401.123456789) < 0.001)
     }
 
+    @Test func homeStatus() throws {
+        let s = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-home"))
+        let home = try #require(s.home)
+        #expect(home.state == HomeStatus.home)
+        #expect(home.router == "192.168.50.1")
+        #expect(home.fingerprint == "3b6a 27bc ceb6 a42d")
+        #expect(home.marking == "tag")
+        #expect(home.policies.count == 2)
+        #expect(home.policies[1].name == "Work" && home.policies[1].tag == 5)
+        #expect(home.policies[1].tunnels == ["wgx2", "wgc1"] && home.policies[1].restricted == true)
+        #expect(home.missing == ["Old one"])
+        // An older helper says nothing about home; isolated mode says "off".
+        let old = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status"))
+        #expect(old.home == nil)
+        let off = try JSONDecoder().decode(HomeStatus.self, from: Data(#"{"state":"off","policies":[],"checked":"0001-01-01T00:00:00Z"}"#.utf8))
+        #expect(off.state == HomeStatus.off && off.policies.isEmpty && off.marking == nil)
+    }
+
+    @Test func connectedConfig() throws {
+        let c = try JSONDecoder().decode(ClientConfig.self, from: fixture("config-connected"))
+        #expect(c.mode == Mode.connected)
+        #expect(c.router == RouterLink(key: "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=", name: "Home"))
+        #expect(c.policies[0].routerPolicy == "Tokyo apps" && c.policies[0].tunnels.isEmpty)
+        let text = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
+        #expect(text.contains("\"router_policy\":\"Tokyo apps\""))
+        #expect(!text.contains("\"port\""))
+    }
+
     @Test func emptyListsAreNull() throws {
         let s = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-empty"))
         #expect(s.tunnels.isEmpty && s.unsupported.isEmpty)
@@ -207,8 +235,29 @@ final class OneShotServer: @unchecked Sendable {
         #expect(s.tunnels.count == 3)
         #expect(try await d.records().count == 4)
         var c = try await d.config()
-        c.policies[0].tunnels = []
+        c.policies[1].tunnels = []
         await #expect(throws: HelperError.self) { _ = try await d.setConfig(c) }
+    }
+
+    @Test func demoHome() async throws {
+        let d = DemoHelper()
+        var s = try await d.status()
+        #expect(s.home?.state == HomeStatus.home && s.home?.marking == "tag")
+        #expect(s.home?.policies.map(\.name) == ["Tokyo Apps", "Work"])
+        var c = try await d.config()
+        // At home a policy needs no tunnel of its own when it names a router policy.
+        c.policies[0].tunnels = []
+        c.policies[0].routerPolicy = "Gone"
+        s = try await d.setConfig(c)
+        #expect(s.home?.missing == ["Gone"])
+        c.router = nil
+        s = try await d.setConfig(c)
+        #expect(s.home?.state == HomeStatus.found && s.home?.key != nil)
+        c.policies[0].tunnels = ["tokyo"]
+        c.mode = Mode.isolated
+        s = try await d.checkHome()
+        s = try await d.setConfig(c)
+        #expect(s.home?.state == HomeStatus.off)
     }
 
     @Test func openVPNSignIn() throws {
