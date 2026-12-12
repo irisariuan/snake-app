@@ -6,7 +6,7 @@ import PackageDescription
 // Snake: the Mac app (SwiftUI, macOS 26).
 let package = Package(
     name: "Snake",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v26), .iOS(.v26)],
     products: [
         .library(name: "SnakeKit", targets: ["SnakeKit"]),
         .executable(name: "Snake", targets: ["Snake"]),
