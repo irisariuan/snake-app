@@ -41,6 +41,7 @@ public enum Action: String, CaseIterable, Identifiable, Sendable {
 public enum TunnelType {
     public static let wireGuard = "wireguard"
     public static let openVPN = "openvpn"
+    public static let snakey = "snakey"
 }
 
 public struct Tunnel: Codable, Equatable, Identifiable, Sendable {
@@ -222,6 +223,8 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     @NullAsEmpty public var tunnels: [TunnelStatus] = []
     /// Whether this helper was built with OpenVPN inside (nil: an older helper that does not say).
     public var openvpn: Bool?
+    /// Whether this helper can make and run snakey tunnels (nil: an older helper that does not say).
+    public var snakey: Bool?
     /// Connected mode (nil: an older helper without it).
     public var home: HomeStatus?
     public var stats: Totals

@@ -13,6 +13,8 @@ public actor DemoHelper: HelperAPI {
             Tunnel(id: "tokyo", name: "Tokyo", type: TunnelType.wireGuard, conf: "[Interface]\n"),
             Tunnel(id: "office", name: "Office", type: TunnelType.openVPN, conf: "client\nauth-user-pass\n",
                    username: "alice", password: "secret"),
+            Tunnel(id: "my-server", name: "My Server", type: TunnelType.snakey,
+                   conf: #"{"name":"MacBook","pin":"sha256:9f2c41d07a6be8351c0d5e7fa2b4c69810e3d7f5a4b2c6e8091a3b5c7d9e1f20"}"#),
         ]
         var browser = Policy(id: 1, name: "Browsers")
         browser.tunnels = ["tokyo", "home"]
@@ -52,6 +54,14 @@ public actor DemoHelper: HelperAPI {
 
     public func checkHome() async throws -> HelperStatus { try await status() }
 
+    public func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport {
+        guard Snakey.invite(in: invite) != nil else {
+            throw HelperError.refused("an invite starts with \(Snakey.invitePrefix)")
+        }
+        let pin = "sha256:9f2c41d07a6be8351c0d5e7fa2b4c69810e3d7f5a4b2c6e8091a3b5c7d9e1f20"
+        return SnakeyImport(conf: #"{"name":"\#(deviceName)","pin":"\#(pin)"}"#, pin: pin)
+    }
+
     public func status() async throws -> HelperStatus {
         let tunnels = cfg.tunnels.map { t in
             """
@@ -61,7 +71,7 @@ public actor DemoHelper: HelperAPI {
             """
         }.joined(separator: ",")
         let json = """
-            {"version":"demo","mode":"\(cfg.mode)","interface":"utun7","openvpn":true,"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","mode":"\(cfg.mode)","interface":"utun7","openvpn":true,"snakey":true,"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         return try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))

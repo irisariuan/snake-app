@@ -54,6 +54,18 @@ jobs:
             kill $pid
             wait $pid 2>/dev/null || true
           done
+          # The two snakey sheets: the invite, and a tunnel with its device pin.
+          for sheet in invite my-server; do
+            SNAKE_DEMO=1 SNAKE_PAGE=tunnels SNAKE_TEST_EDIT=$sheet build/Snake.app/Contents/MacOS/Snake &
+            pid=$!
+            sleep 7
+            if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself with sheet $sheet"; exit 1; fi
+            osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+            sleep 1
+            screencapture -x shots/snakey-$sheet.png || true
+            kill $pid
+            wait $pid 2>/dev/null || true
+          done
           ls -l shots
       - name: the app stays in the menu bar when its window is closed
         run: |

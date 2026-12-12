@@ -49,8 +49,73 @@ extension ClientConfig {
     }
 }
 
+/// What the helper makes from a snakey server's invite: the tunnel's
+/// settings (with this device's new key inside) and the device's pin,
+/// which the server's owner has to allow.
+public struct SnakeyImport: Codable, Equatable, Sendable {
+    public var conf: String
+    public var pin: String
+
+    public init(conf: String, pin: String) {
+        self.conf = conf
+        self.pin = pin
+    }
+}
+
+public enum Snakey {
+    /// How every invite starts.
+    public static let invitePrefix = "snakey-invite:"
+
+    /// The invite in a pasted text: surrounding spaces and line breaks
+    /// are dropped, as are line breaks a mail program put in the middle.
+    /// nil when the text holds no invite.
+    public static func invite(in text: String) -> String? {
+        guard let start = text.range(of: invitePrefix) else { return nil }
+        let rest = text[start.upperBound...]
+        // The part after the prefix is base64url: letters, digits, - and _.
+        var body = ""
+        for ch in rest.unicodeScalars {
+            if ch.properties.isWhitespace { continue }
+            guard ch.isASCII, CharacterSet.alphanumerics.contains(ch) || ch == "-" || ch == "_" else { break }
+            body.unicodeScalars.append(ch)
+        }
+        return body.isEmpty ? nil : invitePrefix + body
+    }
+}
+
+extension ClientConfig {
+    /// Adds a snakey tunnel the helper made from an invite.
+    public mutating func addSnakey(name: String, made: SnakeyImport) -> Tunnel {
+        let t = Tunnel(id: tunnelID(for: name), name: name, type: TunnelType.snakey, conf: made.conf)
+        tunnels.append(t)
+        return t
+    }
+}
+
 extension Tunnel {
     public var isOpenVPN: Bool { type == TunnelType.openVPN }
+    public var isSnakey: Bool { type == TunnelType.snakey }
+
+    /// The kind of tunnel, as shown to people.
+    public var kindName: String {
+        switch type {
+        case TunnelType.openVPN: "OpenVPN"
+        case TunnelType.snakey: "Snakey"
+        default: "WireGuard"
+        }
+    }
+
+    /// A snakey tunnel's device pin and device name, read from its settings.
+    public var snakeyDevice: (name: String, pin: String)? {
+        guard isSnakey else { return nil }
+        struct Part: Decodable {
+            var name: String?
+            var pin: String?
+        }
+        guard let part = try? JSONDecoder().decode(Part.self, from: Data(conf.utf8)),
+              let pin = part.pin, !pin.isEmpty else { return nil }
+        return (part.name ?? "", pin)
+    }
 
     /// True when an OpenVPN profile asks for a user name and password:
     /// a line "auth-user-pass" with no file after it.

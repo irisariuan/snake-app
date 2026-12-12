@@ -276,7 +276,7 @@ final class OneShotServer: @unchecked Sendable {
     @Test func demoHelper() async throws {
         let d = DemoHelper()
         let s = try await d.status()
-        #expect(s.tunnels.count == 3)
+        #expect(s.tunnels.count == 4)
         #expect(try await d.records().count == 4)
         var c = try await d.config()
         c.policies[1].tunnels = []
@@ -359,5 +359,45 @@ final class OneShotServer: @unchecked Sendable {
         // No helper running, or an app without a helper inside: nothing to offer.
         #expect(!HelperUpdate.needed(running: nil, bundled: "aa11"))
         #expect(!HelperUpdate.needed(running: same, bundled: nil))
+    }
+}
+
+@Suite struct SnakeyTunnels {
+    @Test func inviteInPastedText() {
+        #expect(Snakey.invite(in: "snakey-invite:eyJ2IjoxfQ") == "snakey-invite:eyJ2IjoxfQ")
+        // Copied with the words around it, and broken by a mail program.
+        #expect(Snakey.invite(in: "Here it is:\n  snakey-invite:eyJ2Ijo\n  xfQ-_ \n") == "snakey-invite:eyJ2IjoxfQ-_")
+        #expect(Snakey.invite(in: "snakey-invite:abc. Thanks") == "snakey-invite:abc")
+        #expect(Snakey.invite(in: "snakey-invite:") == nil)
+        #expect(Snakey.invite(in: "[Interface]\nPrivateKey = x") == nil)
+    }
+
+    @Test func tunnelFromInvite() async throws {
+        let made = try await DemoHelper().importSnakey(invite: "snakey-invite:eyJ2IjoxfQ", deviceName: "Work Mac")
+        var c = ClientConfig()
+        let t = c.addSnakey(name: "My Server", made: made)
+        #expect(t.id == "my-server" && t.isSnakey && !t.isOpenVPN && t.kindName == "Snakey")
+        #expect(c.tunnels == [t])
+        #expect(t.snakeyDevice?.name == "Work Mac")
+        #expect(t.snakeyDevice?.pin == made.pin)
+        #expect(!t.asksForSignIn)
+        // What the helper writes (snake-core snakey.Conf): the pin sits beside the keys.
+        let real = Tunnel(id: "s", name: "S", type: TunnelType.snakey,
+                          conf: #"{"name":"mac","pin":"sha256:ab","cert":"-----BEGIN","key":"k","server_pin":"sha256:cd","transports":["quic","ws"]}"#)
+        #expect(real.snakeyDevice?.pin == "sha256:ab")
+        #expect(Tunnel(id: "w", name: "W", type: TunnelType.wireGuard, conf: "{}").snakeyDevice == nil)
+        #expect(Tunnel(id: "w", name: "W", type: TunnelType.wireGuard, conf: "").kindName == "WireGuard")
+    }
+
+    @Test func demoRefusesWhatIsNoInvite() async {
+        await #expect(throws: HelperError.self) {
+            _ = try await DemoHelper().importSnakey(invite: "hello", deviceName: "Mac")
+        }
+    }
+
+    @Test func statusSaysWhetherTheHelperRunsSnakey() async throws {
+        #expect(try await DemoHelper().status().snakey == true)
+        // An older helper says nothing.
+        #expect(try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-empty")).snakey == nil)
     }
 }
