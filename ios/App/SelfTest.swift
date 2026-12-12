@@ -38,6 +38,8 @@ enum SelfTest {
         if wanted == "core" { check("the routing core is inside the app", real) }
         let helper = TransportHelper(transport: LocalCore.make(directory: dir))
         do {
+            let status = try await helper.status()
+            lines.append("openvpn: \(status.openvpn == true ? "built in" : "not built in")")
             let empty = try await helper.config()
             check("a new configuration is empty", empty.tunnels.isEmpty && empty.policies.isEmpty)
 
