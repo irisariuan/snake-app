@@ -131,6 +131,13 @@ struct RouterView: View {
         }
     }
 
+    /// The saved routers, the one of an older configuration included.
+    private var saved: [RouterLink] {
+        var c = model.config
+        c.moveOldRouter()
+        return c.routers
+    }
+
     @ViewBuilder
     private func router(_ home: HomeStatus) -> some View {
         Section {
@@ -148,23 +155,44 @@ struct RouterView: View {
                 LabeledContent("Connections Are Handed Over", value: Self.marking(home.marking))
             }
             if home.state == HomeStatus.found, let key = home.key {
-                Button(model.config.router == nil ? "Use This Router as Home" : "Replace My Home Router with This One") {
+                Button("Save This Router as One of Mine") {
                     var c = model.config
-                    c.router = RouterLink(key: key, name: c.router?.name, port: c.router?.port)
-                    model.apply(c)
-                }
-            }
-            if model.config.router != nil {
-                Button("Forget My Home Router", role: .destructive) {
-                    var c = model.config
-                    c.router = nil
+                    c.moveOldRouter()
+                    c.saveRouter(RouterLink(key: key, group: c.routerGroups.first ?? oldRouterGroup))
                     model.apply(c)
                 }
             }
         } header: {
-            Text("Home Router")
+            Text("Router on This Network")
         } footer: {
-            Text(Self.advice(home, saved: model.config.router != nil))
+            Text(Self.advice(home, saved: !saved.isEmpty))
+        }
+        if !saved.isEmpty {
+            Section {
+                ForEach(saved) { r in
+                    LabeledContent {
+                        Text(r.group ?? "")
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(r.name ?? "Router")
+                            Text(RouterLink.fingerprint(of: r.key) ?? "").font(.caption).monospaced()
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .swipeActions {
+                        Button("Forget", role: .destructive) {
+                            var c = model.config
+                            c.moveOldRouter()
+                            c.forgetRouter(key: r.key)
+                            model.apply(c)
+                        }
+                    }
+                }
+            } header: {
+                Text("My Routers")
+            } footer: {
+                Text("A network with one of these routers is treated as home. Swipe a router to forget it.")
+            }
         }
         if home.state != HomeStatus.away, home.state != HomeStatus.off {
             Section {
@@ -222,8 +250,8 @@ struct RouterView: View {
             return "This network is home. The device's own tunnels rest; the router carries the traffic."
         case HomeStatus.found:
             return saved
-                ? "This router is not the one saved as home, so this device works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\") before you replace it."
-                : "Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then choose this router as home. Nothing else is needed to pair."
+                ? "This router is not one of the saved ones, so this device works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\") before you save it."
+                : "Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair."
         default:
             let why = home.error.map { " (\($0))" } ?? ""
             return "No home router on this network\(why). This device uses its own tunnels."

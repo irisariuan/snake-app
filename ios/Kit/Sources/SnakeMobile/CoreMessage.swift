@@ -77,6 +77,11 @@ public struct TransportHelper: HelperAPI {
 
     public func checkHome() async throws -> HelperStatus { try await call("POST", "/v1/home/check") }
 
+    public func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport {
+        let q = ["invite": invite, "name": deviceName]
+        return try await call("POST", "/v1/snakey/import", body: JSONEncoder().encode(q))
+    }
+
     private func call<T: Decodable & Sendable>(_ method: String, _ path: String, body: Data? = nil,
                                                timeout: Int = 15) async throws -> T {
         let reply = try await transport.call(CoreRequest(method: method, path: path, body: body), timeout: timeout)
