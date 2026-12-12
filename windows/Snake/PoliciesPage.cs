@@ -255,7 +255,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         fallback.Items.Add("Block these connections");
         fallback.SelectedIndex = p.ViaFallback == Words.FallbackBlock ? 1 : 0;
         var viaPart = Ui.Stack(12, via,
-            Ui.Note("On that router's own network the connections go out as they are. Elsewhere they travel through this computer's tunnel to the router, which you choose on the Router page."),
+            Ui.Note("On that router's own network the connections go out as they are. Elsewhere they travel through this computer's tunnel to the router, which you choose on the Routers page."),
             fallback);
         var awayTab = Ui.Stack(12, kind, viaPart, tunnelPart);
         void ShowParts()
@@ -278,7 +278,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             atTab.Children.Add(box);
             readPlaces.Add((r.Key, read));
         }
-        if (c.Routers.Count == 0) atTab.Children.Add(Ui.Card(Ui.Text("No saved routers yet."), Ui.Note("Save your snake router on the Router page while this computer is on its network.")));
+        if (c.Routers.Count == 0) atTab.Children.Add(Ui.Card(Ui.Text("No saved routers yet."), Ui.Note("Save your snake router on the Routers page while this computer is on its network.")));
 
         // Other known routers
         var (other, readOther) = Editors.PlacePicker(c, Model.Status, p, null, p.OtherRouters);

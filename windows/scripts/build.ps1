@@ -1,14 +1,16 @@
 # Builds the Snake app for Windows into build\Snake (a folder that runs
 # by itself: .NET and the Windows App SDK are inside).
 #
-#   .\scripts\build.ps1 [-Arch x64|arm64] [-Helper <snaked.exe>] [-Wintun <wintun.dll>]
+#   .\scripts\build.ps1 [-Arch x64|arm64] [-Helper <snaked.exe>] [-Wintun <wintun.dll>] [-Cli <snake.exe>]
 #
 # With -Helper the folder also carries the helper, and wintun.dll next to
-# it (downloaded from wintun.net unless -Wintun gives one).
+# it (downloaded from wintun.net unless -Wintun gives one). With -Cli it
+# carries the snake command for terminals (build\Snake\snake.exe).
 param(
     [ValidateSet('x64', 'arm64')] [string] $Arch = 'x64',
     [string] $Helper = '',
-    [string] $Wintun = ''
+    [string] $Wintun = '',
+    [string] $Cli = ''
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -46,5 +48,12 @@ if ($Helper) {
     }
     $signature = Get-AuthenticodeSignature (Join-Path $dir 'wintun.dll')
     if ($signature.Status -ne 'Valid') { throw "wintun.dll is not signed: $($signature.Status)" }
+}
+# Not next to Snake.exe under the same name: Windows would start the
+# app for "snake" typed in that folder. It gets a folder of its own.
+if ($Cli) {
+    $dir = Join-Path $out 'cli'
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    Copy-Item $Cli (Join-Path $dir 'snake.exe')
 }
 Write-Host "built $out\Snake.exe"

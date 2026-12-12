@@ -86,7 +86,7 @@ public static class Editors
     public static (StackPanel view, Func<(Leak leak, string? problem)> read) LeakEditor(Leak? own, Leak? above, bool top)
     {
         own ??= new Leak();
-        string As(string now) => top ? $"Off (default)" : $"As above (now: {now})";
+        string As(string now) => top ? "Allow (default)" : $"As above (now: {now})";
 
         var dns = new ComboBox { Header = "Name lookups (DNS) through the tunnel ask", HorizontalAlignment = HorizontalAlignment.Stretch };
         var aboveDns = string.IsNullOrEmpty(above?.DnsServer) || above!.DnsServer == Words.DnsAnnounced ? "the tunnel's own server" : above.DnsServer!;
