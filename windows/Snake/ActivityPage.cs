@@ -7,7 +7,7 @@ namespace Snake;
 /// The newest connections and what was decided for each.
 public sealed class ActivityPage(AppModel model) : LivePage(model)
 {
-    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => (r.Time, r.Dst, r.Via, r.Error)).ToList() });
+    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Via, r.Error }).ToList() });
 
     protected override void Build(StackPanel page)
     {

@@ -91,6 +91,8 @@ public sealed class AppModel
     /// said when it refused, null when it was saved.
     public async Task<string?> Save(Action<ClientConfig> change)
     {
+        // Without the helper's settings in hand, a save would replace them with an empty set.
+        if (!Loaded) return Problem ?? "The helper's settings are not loaded yet.";
         var next = Config.Copy();
         change(next);
         try
@@ -100,7 +102,7 @@ public sealed class AppModel
             Changed?.Invoke();
             return null;
         }
-        catch (HelperException e)
+        catch (Exception e)
         {
             return e.Message;
         }

@@ -8,7 +8,7 @@ namespace Snake;
 /// The policies: which programs and destinations go through which tunnel.
 public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model)
 {
-    protected override string Key() => Json.Write(new { Model.Problem, Model.Config.Policies, t = Model.Config.Tunnels.Select(t => (t.Id, t.Name)).ToList(), Model.Config.Mode });
+    protected override string Key() => Json.Write(new { Model.Problem, Model.Config.Policies, t = Model.Config.Tunnels.Select(t => new { t.Id, t.Name }).ToList(), Model.Config.Mode });
 
     protected override void Build(StackPanel page)
     {
