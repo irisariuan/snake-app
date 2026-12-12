@@ -5,6 +5,12 @@ import UniformTypeIdentifiers
 
 /// Words for a place's action, for lists and summaries.
 enum PlaceText {
+    /// For use inside a sentence: names keep their capitals.
+    static func lowerFirst(_ s: String) -> String {
+        guard let f = s.first else { return s }
+        return f.lowercased() + s.dropFirst()
+    }
+
     static func describe(_ pl: Place, in c: ClientConfig) -> String {
         switch pl.kind {
         case .tunnel: return "My tunnels"

@@ -314,11 +314,11 @@ struct PolicyRow: View {
             route.append(e.tunnels.isEmpty ? "no tunnel chosen" : "through " + e.tunnels.map(model.tunnelName).joined(separator: ", then "))
             route.append(e.killSwitch == true ? "kill switch on" : "kill switch off")
         default:
-            route.append(PlaceText.describe(away, in: c).lowercased())
+            route.append(PlaceText.lowerFirst(PlaceText.describe(away, in: c)))
         }
         if c.mode == Mode.connected || away.kind == .via {
             for r in c.routers where policy.atRouters?[r.key] != nil {
-                route.append("at \(RouterPage.title(r)): " + PlaceText.describe(c.place(of: policy, at: r.key), in: c).lowercased())
+                route.append("at \(RouterPage.title(r)): " + PlaceText.lowerFirst(PlaceText.describe(c.place(of: policy, at: r.key), in: c)))
             }
         }
         if e.leak.map({ !$0.isEmpty }) == true { route.append("leak protection") }
