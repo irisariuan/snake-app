@@ -261,7 +261,7 @@ private fun rememberConnect(demo: Boolean): () -> Unit {
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { start() }
     return {
         Snake.startError.value = null
-        val needsAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        val needsAsk = !demo && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         if (needsAsk) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) else start()
     }

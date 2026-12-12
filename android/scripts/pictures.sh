@@ -9,9 +9,6 @@ PKG=com.ariuan.snake.demo
 mkdir -p "$OUT"
 adb install -r "$APK"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
-# What the person's "OK" on Android's VPN question gives; the service's
-# notification needs it.
-adb shell appops set $PKG ACTIVATE_VPN allow
 # A fresh emulator is busy for a while; its own "isn't responding"
 # dialogs would cover the pictures.
 adb shell settings put global hide_error_dialogs 1 || true

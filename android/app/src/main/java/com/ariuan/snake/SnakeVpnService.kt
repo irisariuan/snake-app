@@ -53,6 +53,9 @@ class SnakeVpnService : VpnService() {
     var resolvers: String = ""
         private set
 
+    /** Another real network became the best one; the core has not been told yet. Callback thread only. */
+    private var moved = false
+
     private val names = ConcurrentHashMap<Int, String>()
     private val lock = Any()
     private var started = false
@@ -61,18 +64,20 @@ class SnakeVpnService : VpnService() {
     // again whenever another network becomes the best one.
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(n: Network) {
-            val before = network
+            if (n != network) moved = true
             network = n
             setUnderlyingNetworks(arrayOf(n))
-            if (before != null && before != n) changed()
         }
 
+        // Always follows onAvailable. The core is told of another
+        // network only here, when its gateway and resolvers are known.
         override fun onLinkPropertiesChanged(n: Network, lp: LinkProperties) {
             if (n != network) return
-            val had = resolvers.isNotEmpty()
             read(lp)
-            // The first network after none at all: tell the core too.
-            if (!had && resolvers.isNotEmpty()) changed()
+            if (moved) {
+                moved = false
+                changed()
+            }
         }
 
         override fun onLost(n: Network) {
@@ -133,7 +138,7 @@ class SnakeVpnService : VpnService() {
         thread(name = "snake-start") {
             try {
                 connect()
-                Snake.routing.value = true
+                Snake.routing.value = Snake.core(this).running
             } catch (e: Throwable) {
                 Snake.log("start: ${e.message}")
                 Snake.startError.value = e.message ?: e.toString()
@@ -154,10 +159,6 @@ class SnakeVpnService : VpnService() {
                 network = n
                 cm.getLinkProperties(n)?.let { read(it) }
             }
-        }
-        if (core.demo) {
-            core.start(-1)
-            return
         }
         val setup = JSONObject(core.tunSetup())
         val builder = Builder()
@@ -182,6 +183,11 @@ class SnakeVpnService : VpnService() {
             ?: throw IllegalStateException("Android has not allowed Snake to be the VPN (or another VPN is set as always-on)")
         // From here the core owns the descriptor and closes it.
         core.start(pfd.detachFd())
+        // Switched off while the interface was being set up.
+        if (synchronized(lock) { !started }) {
+            core.stop()
+            return
+        }
         Snake.alwaysOn.value = isAlwaysOn
         Snake.lockdown.value = isLockdownEnabled
     }
@@ -275,10 +281,24 @@ class SnakeVpnService : VpnService() {
         private const val NOTIFICATION = 1
 
         fun start(context: Context) {
+            // Sample data: nothing is routed, so no VPN, no service and
+            // none of Android's questions.
+            val core = Snake.core(context)
+            if (core.demo) {
+                core.start(-1)
+                Snake.routing.value = true
+                return
+            }
             context.startForegroundService(Intent(context, SnakeVpnService::class.java).setAction(ACTION_START))
         }
 
         fun stop(context: Context) {
+            val core = Snake.core(context)
+            if (core.demo) {
+                core.stop()
+                Snake.routing.value = false
+                return
+            }
             // Delivered to the running service; nothing to stop otherwise.
             if (Snake.service != null) {
                 context.startService(Intent(context, SnakeVpnService::class.java).setAction(ACTION_STOP))
