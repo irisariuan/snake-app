@@ -127,33 +127,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// switches) when it starts again.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if AppDelegate.systemIsQuitting { return .terminateNow }
-        if quitsWithWindow || !QuitSetting.asks || askToQuit() {
+        let answer: QuitAnswer = quitsWithWindow || !QuitSetting.asks ? .quit : askToQuit()
+        switch answer {
+        case .quit:
             // Waits here, at most five seconds, rather than returning
             // terminateLater: a quit that comes from a block on the main
             // queue would never see a main-actor task run.
             AppModel.current?.stopRoutingAndWait()
             return .terminateNow
+        case .close:
+            closeToBackground()
+            return .terminateCancel
+        case .cancel:
+            DockPresence.hideIfWindowless()
+            return .terminateCancel
         }
-        DockPresence.hideIfWindowless()
-        return .terminateCancel
     }
 
-    @MainActor private func askToQuit() -> Bool {
+    enum QuitAnswer { case quit, close, cancel }
+
+    @MainActor private func askToQuit() -> QuitAnswer {
         DockPresence.show()
         NSApp.activate()
         let alert = NSAlert()
         alert.messageText = "Quit Snake and Stop Routing?"
-        alert.informativeText = MenuBarSetting.isOn
-            ? "The helper closes the tunnels and stops routing until you open Snake again: apps connect directly and kill switches no longer block anything. To keep routing in the background, close the window instead."
-            : "The helper closes the tunnels and stops routing until you open Snake again: apps connect directly and kill switches no longer block anything. To keep routing in the background, turn on the menu bar item in Settings and close the window instead."
-        alert.addButton(withTitle: "Quit")
+        alert.informativeText = "Quitting closes the tunnels and stops routing until you open Snake again: apps connect directly and kill switches no longer block anything. Close Window keeps routing in the background, with Snake in the menu bar."
+        alert.addButton(withTitle: "Quit and Stop Routing")
+        alert.addButton(withTitle: "Close Window")
         alert.addButton(withTitle: "Cancel")
         alert.showsSuppressionButton = true
         let answer = alert.runModal()
-        if alert.suppressionButton?.state == .on {
+        if alert.suppressionButton?.state == .on, answer == .alertFirstButtonReturn {
             UserDefaults.standard.set(false, forKey: QuitSetting.key)
         }
-        return answer == .alertFirstButtonReturn
+        switch answer {
+        case .alertFirstButtonReturn: return .quit
+        case .alertSecondButtonReturn: return .close
+        default: return .cancel
+        }
+    }
+
+    /// Closes the windows and leaves the Dock; routing goes on. Without
+    /// the menu bar item the app would quit with its last window, so the
+    /// item is turned on: it is the way back to Snake.
+    @MainActor private func closeToBackground() {
+        if !MenuBarSetting.isOn {
+            UserDefaults.standard.set(true, forKey: MenuBarSetting.key)
+        }
+        for window in NSApp.windows where window.styleMask.contains(.titled) && window.isVisible {
+            window.close()
+        }
+        NSApp.setActivationPolicy(.accessory)
     }
 
     /// True when the quit comes from a log out, restart or shut down:
