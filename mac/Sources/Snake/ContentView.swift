@@ -1,0 +1,124 @@
+import SnakeKit
+import SwiftUI
+
+// The layout follows Apple's "Adopting Liquid Glass": a standard split
+// view with a sidebar, standard toolbars, grouped forms and sheets,
+// and no custom backgrounds, so the system draws the glass layer for
+// navigation and controls and the content stays plain.
+struct ContentView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationSplitView {
+            List(Page.allCases, selection: $model.page) { page in
+                Label(page.title, systemImage: page.symbol)
+            }
+            .navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 260)
+        } detail: {
+            switch model.page ?? .overview {
+            case .overview: OverviewPage()
+            case .policies: PoliciesPage()
+            case .tunnels: TunnelsPage()
+            case .activity: ActivityPage()
+            case .helper: HelperPage()
+            }
+        }
+        .alert(
+            "Could Not Save",
+            isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.alert = nil } })
+        ) {
+            Button("OK") {}
+        } message: {
+            Text(model.alert ?? "")
+        }
+        .task { model.start() }
+    }
+}
+
+/// Shown in place of a page when the helper cannot be reached.
+struct HelperMissing: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Helper Not Running", systemImage: "bolt.horizontal.circle")
+        } description: {
+            Text("Snake routes traffic with a small helper that runs in the background. \(model.problem ?? "")")
+        } actions: {
+            Button("Set Up Helper") { model.page = .helper }
+        }
+    }
+}
+
+struct OverviewPage: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Group {
+            if let s = model.status {
+                Form {
+                    Section("Routing") {
+                        LabeledContent("Mode", value: s.mode == Mode.connected ? "Connected to Router" : "Isolated")
+                        LabeledContent("Policies", value: "\(model.config.policies.filter(\.enabled).count) on")
+                        LabeledContent("Interface", value: s.interface)
+                        LabeledContent("Helper Version", value: s.version)
+                    }
+                    Section("Connections Since Start") {
+                        LabeledContent("Direct", value: s.stats.direct.formatted())
+                        LabeledContent("Through a Tunnel", value: s.stats.tunnel.formatted())
+                        LabeledContent("Blocked", value: s.stats.blocked.formatted())
+                        LabeledContent("Failed", value: s.stats.failed.formatted())
+                        LabeledContent("Name Lookups", value: s.stats.dns.formatted())
+                    }
+                    Section("Tunnels") {
+                        if s.tunnels.isEmpty {
+                            Text("No tunnel is in use. Import one on the Tunnels page and choose it in a policy.")
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(s.tunnels) { t in
+                            TunnelStatusRow(status: t)
+                        }
+                    }
+                    if !s.unsupported.isEmpty {
+                        Section("Rules Not Applied Yet") {
+                            ForEach(s.unsupported, id: \.self) { rule in
+                                Text(rule).monospaced()
+                            }
+                        }
+                    }
+                }
+                .formStyle(.grouped)
+            } else {
+                HelperMissing()
+            }
+        }
+        .navigationTitle("Overview")
+    }
+}
+
+struct TunnelStatusRow: View {
+    let status: TunnelStatus
+
+    var body: some View {
+        LabeledContent {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(state)
+                if status.running {
+                    Text("\(status.rx.byteText) received, \(status.tx.byteText) sent")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } label: {
+            Label(status.name, systemImage: status.running ? "checkmark.shield" : "exclamationmark.shield")
+        }
+    }
+
+    private var state: String {
+        if let error = status.error, !error.isEmpty { return error }
+        guard status.running else { return "Off" }
+        guard let seen = status.lastHandshake else { return "Waiting for the Server" }
+        return "Connected, last contact \(seen.formatted(.relative(presentation: .numeric)))"
+    }
+}

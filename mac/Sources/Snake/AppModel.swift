@@ -1,0 +1,120 @@
+import Foundation
+import Observation
+import SnakeKit
+
+enum Page: String, CaseIterable, Identifiable {
+    case overview, policies, tunnels, activity, helper
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .overview: return "Overview"
+        case .policies: return "Policies"
+        case .tunnels: return "Tunnels"
+        case .activity: return "Activity"
+        case .helper: return "Helper"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .overview: return "gauge.with.dots.needle.50percent"
+        case .policies: return "arrow.triangle.branch"
+        case .tunnels: return "lock.shield"
+        case .activity: return "list.bullet.rectangle"
+        case .helper: return "gearshape.2"
+        }
+    }
+}
+
+/// What the app shows: the helper's state, read every two seconds, and
+/// the configuration being edited.
+@MainActor
+@Observable
+final class AppModel {
+    var page: Page? = .overview
+    var status: HelperStatus?
+    var config = ClientConfig()
+    var records: [FlowRecord] = []
+    /// Why the helper cannot be reached.
+    var problem: String?
+    /// An error to show in an alert.
+    var alert: String?
+
+    let helper: any HelperAPI
+    let demo: Bool
+
+    @ObservationIgnored private var loop: Task<Void, Never>?
+    @ObservationIgnored private var haveConfig = false
+
+    init(helper: any HelperAPI, demo: Bool) {
+        self.helper = helper
+        self.demo = demo
+    }
+
+    /// SNAKE_DEMO=1 shows sample data without a helper; SNAKE_PAGE opens a page.
+    static func make() -> AppModel {
+        let env = ProcessInfo.processInfo.environment
+        let demo = env["SNAKE_DEMO"] == "1"
+        let helper: any HelperAPI = demo
+            ? DemoHelper()
+            : HelperClient(socketPath: env["SNAKE_SOCKET"] ?? HelperClient.defaultSocket)
+        let model = AppModel(helper: helper, demo: demo)
+        if let page = env["SNAKE_PAGE"].flatMap(Page.init(rawValue:)) {
+            model.page = page
+        }
+        return model
+    }
+
+    func start() {
+        guard loop == nil else { return }
+        loop = Task { [weak self] in
+            while !Task.isCancelled {
+                await self?.refresh()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    func refresh() async {
+        do {
+            let s = try await helper.status()
+            if !haveConfig {
+                config = try await helper.config()
+                haveConfig = true
+            }
+            let r = try await helper.records()
+            if status != s { status = s }
+            if records != r { records = r }
+            problem = nil
+        } catch {
+            status = nil
+            haveConfig = false
+            problem = error.localizedDescription
+        }
+    }
+
+    /// Sends a configuration to the helper. Returns the helper's
+    /// complaint, or nil when it was saved and applied.
+    func save(_ new: ClientConfig) async -> String? {
+        do {
+            status = try await helper.setConfig(new)
+            config = new
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    /// Saves and shows a complaint in an alert.
+    func apply(_ new: ClientConfig) {
+        Task {
+            if let complaint = await save(new) { alert = complaint }
+        }
+    }
+
+    func tunnelName(_ id: String) -> String {
+        config.tunnels.first { $0.id == id }?.name ?? id
+    }
+}

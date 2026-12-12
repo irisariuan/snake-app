@@ -1,0 +1,259 @@
+import Foundation
+
+// The helper's JSON, as snake-core writes it (config/config.go,
+// daemon/daemon.go, engine/engine.go, decide/decide.go). Go writes an
+// empty list as null, so every list here reads null as empty.
+
+/// A list that reads a missing or null value as empty.
+@propertyWrapper
+public struct NullAsEmpty<Element: Codable & Equatable & Sendable>: Codable, Equatable, Sendable {
+    public var wrappedValue: [Element]
+
+    public init(wrappedValue: [Element] = []) { self.wrappedValue = wrappedValue }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        wrappedValue = c.decodeNil() ? [] : try c.decode([Element].self)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(wrappedValue)
+    }
+}
+
+extension KeyedDecodingContainer {
+    public func decode<E>(_ type: NullAsEmpty<E>.Type, forKey key: Key) throws -> NullAsEmpty<E> {
+        try decodeIfPresent(type, forKey: key) ?? NullAsEmpty()
+    }
+}
+
+public enum Mode {
+    public static let isolated = "isolated"
+    public static let connected = "connected"
+}
+
+public enum Action: String, CaseIterable, Identifiable, Sendable {
+    case tunnel, direct, block
+    public var id: String { rawValue }
+}
+
+public enum TunnelType {
+    public static let wireGuard = "wireguard"
+    public static let openVPN = "openvpn"
+}
+
+public struct Tunnel: Codable, Equatable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var type: String
+    public var enabled: Bool
+    public var conf: String
+    public var username: String?
+    public var password: String?
+
+    public init(id: String, name: String, type: String, enabled: Bool = true, conf: String,
+                username: String? = nil, password: String? = nil) {
+        self.id = id
+        self.name = name
+        self.type = type
+        self.enabled = enabled
+        self.conf = conf
+        self.username = username
+        self.password = password
+    }
+}
+
+public struct Policy: Codable, Equatable, Identifiable, Sendable {
+    public var id: Int
+    public var name: String
+    public var enabled: Bool
+    /// tunnel (also when missing), direct or block.
+    public var action: String?
+    @NullAsEmpty public var tunnels: [String] = []
+    public var killSwitch: Bool?
+    @NullAsEmpty public var apps: [String] = []
+    @NullAsEmpty public var excludeApps: [String] = []
+    @NullAsEmpty public var domains: [String] = []
+    @NullAsEmpty public var asns: [Int] = []
+    @NullAsEmpty public var cidrs: [String] = []
+    @NullAsEmpty public var lists: [String] = []
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, enabled, action, tunnels
+        case killSwitch = "kill_switch"
+        case apps
+        case excludeApps = "exclude_apps"
+        case domains, asns, cidrs, lists
+    }
+
+    public init(id: Int, name: String, enabled: Bool = true) {
+        self.id = id
+        self.name = name
+        self.enabled = enabled
+    }
+
+    public var kind: Action {
+        get { Action(rawValue: action ?? "") ?? .tunnel }
+        set { action = newValue == .tunnel ? nil : newValue.rawValue }
+    }
+}
+
+public struct RuleList: Codable, Equatable, Sendable {
+    public var name: String
+    public var description: String?
+    public var source: String?
+    @NullAsEmpty public var domains: [String] = []
+    @NullAsEmpty public var asns: [Int] = []
+    @NullAsEmpty public var cidrs: [String] = []
+}
+
+public struct RouterLink: Codable, Equatable, Sendable {
+    public var url: String
+    public var token: String?
+    public var name: String?
+}
+
+public struct ClientConfig: Codable, Equatable, Sendable {
+    public var version: Int
+    public var mode: String
+    @NullAsEmpty public var tunnels: [Tunnel] = []
+    @NullAsEmpty public var policies: [Policy] = []
+    @NullAsEmpty public var ruleLists: [RuleList] = []
+    public var router: RouterLink?
+
+    enum CodingKeys: String, CodingKey {
+        case version, mode, tunnels, policies
+        case ruleLists = "rule_lists"
+        case router
+    }
+
+    public init() {
+        version = 1
+        mode = Mode.isolated
+    }
+}
+
+public struct TunnelStatus: Codable, Equatable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var type: String
+    public var running: Bool
+    public var error: String?
+    public var lastHandshake: Date?
+    public var rx: UInt64
+    public var tx: UInt64
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, type, running, error
+        case lastHandshake = "last_handshake"
+        case rx, tx
+    }
+}
+
+public struct Totals: Codable, Equatable, Sendable {
+    public var direct: UInt64 = 0
+    public var tunnel: UInt64 = 0
+    public var blocked: UInt64 = 0
+    public var failed: UInt64 = 0
+    public var dns: UInt64 = 0
+
+    // The Go struct has no JSON names, so the field names are used.
+    enum CodingKeys: String, CodingKey {
+        case direct = "Direct"
+        case tunnel = "Tunnel"
+        case blocked = "Blocked"
+        case failed = "Failed"
+        case dns = "DNS"
+    }
+
+    public init() {}
+}
+
+public struct HelperStatus: Codable, Equatable, Sendable {
+    public var version: String
+    public var mode: String
+    public var interface: String
+    @NullAsEmpty public var tunnels: [TunnelStatus] = []
+    /// Whether this helper was built with OpenVPN inside (nil: an older helper that does not say).
+    public var openvpn: Bool?
+    public var stats: Totals
+    @NullAsEmpty public var unsupported: [String] = []
+}
+
+public struct AppInfo: Codable, Equatable, Sendable {
+    public var pid: Int?
+    public var path: String?
+    public var id: String?
+
+    /// "Safari" for /Applications/Safari.app/Contents/MacOS/Safari.
+    public var displayName: String {
+        guard let path, !path.isEmpty else { return id ?? "" }
+        let parts = path.split(separator: "/")
+        if let bundle = parts.first(where: { $0.hasSuffix(".app") }) {
+            return String(bundle.dropLast(4))
+        }
+        return parts.last.map(String.init) ?? path
+    }
+}
+
+public struct Verdict: Codable, Equatable, Sendable {
+    public var action: String
+    public var policy: Int?
+    public var policyName: String?
+    @NullAsEmpty public var tunnels: [String] = []
+    public var killSwitch: Bool?
+    public var rule: String?
+    public var matched: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case action, policy
+        case policyName = "policy_name"
+        case tunnels
+        case killSwitch = "kill_switch"
+        case rule, matched
+    }
+}
+
+public struct FlowRecord: Codable, Equatable, Sendable {
+    public var time: Date
+    public var network: String
+    public var app: AppInfo
+    public var dst: String
+    public var name: String?
+    public var verdict: Verdict
+    /// "direct", "block" or the tunnel's id.
+    public var via: String
+    public var error: String?
+}
+
+/// Go writes times as RFC 3339 with up to nine fraction digits and
+/// leaves the fraction out when it is zero.
+public enum GoTime {
+    public static func parse(_ text: String) -> Date? {
+        var base = text
+        var fraction = 0.0
+        if let dot = text.firstIndex(of: ".") {
+            let after = text[text.index(after: dot)...]
+            let digits = after.prefix { ("0"..."9").contains($0) }
+            fraction = Double("0." + digits) ?? 0
+            base = String(text[..<dot]) + after.dropFirst(digits.count)
+        }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f.date(from: base)?.addingTimeInterval(fraction)
+    }
+
+    public static func decoder() -> JSONDecoder {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .custom { decoder in
+            let c = try decoder.singleValueContainer()
+            let s = try c.decode(String.self)
+            guard let date = parse(s) else {
+                throw DecodingError.dataCorruptedError(in: c, debugDescription: "not a time: \(s)")
+            }
+            return date
+        }
+        return d
+    }
+}

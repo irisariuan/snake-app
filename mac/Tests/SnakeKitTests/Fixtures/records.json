@@ -1,0 +1,36 @@
+[
+  {
+    "time": "2026-12-12T09:40:01.123456789Z",
+    "network": "tcp",
+    "app": {
+      "pid": 412,
+      "path": "/Applications/Safari.app/Contents/MacOS/Safari"
+    },
+    "dst": "140.82.112.3:443",
+    "name": "github.com",
+    "verdict": {
+      "action": "tunnel",
+      "policy": 1,
+      "policy_name": "Browser",
+      "tunnels": [
+        "home"
+      ],
+      "kill_switch": true,
+      "rule": "app",
+      "matched": true
+    },
+    "via": "home"
+  },
+  {
+    "time": "2026-12-12T09:40:02Z",
+    "network": "udp",
+    "app": {},
+    "dst": "1.1.1.1:53",
+    "verdict": {
+      "action": "direct",
+      "matched": false
+    },
+    "via": "direct",
+    "error": "timeout"
+  }
+]

@@ -1,0 +1,61 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mac
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers && xcodebuild -version && swift --version
+      - run: swift build
+      - run: swift test
+      - run: sh scripts/bundle.sh build
+      - name: check the bundle
+        run: |
+          codesign --verify --deep --strict build/Snake.app
+          plutil -lint build/Snake.app/Contents/Info.plist
+          test "$(defaults read "$PWD/build/Snake.app/Contents/Info" CFBundleIdentifier)" = com.ariuan.snake
+      - name: start the app with sample data and take pictures
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          for page in overview policies tunnels activity helper; do
+            SNAKE_DEMO=1 SNAKE_PAGE=$page build/Snake.app/Contents/MacOS/Snake &
+            pid=$!
+            sleep 6
+            if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself on page $page"; exit 1; fi
+            osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+            sleep 1
+            screencapture -x shots/$page.png || true
+            kill $pid
+            wait $pid 2>/dev/null || true
+          done
+          ls -l shots
+      - name: pictures as text (small copies, readable from the job log)
+        continue-on-error: true
+        run: |
+          for f in shots/*.png; do
+            sips -s format jpeg -s formatOptions 55 -Z 1500 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "BEGIN-PICTURE $(basename "${f%.png}")"
+            base64 -i "${f%.png}.jpg" | fold -w 4000
+            echo "END-PICTURE"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: mac/shots
+          if-no-files-found: ignore
+      - run: ditto -c -k --keepParent build/Snake.app Snake.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Snake-app
+          path: mac/Snake.zip

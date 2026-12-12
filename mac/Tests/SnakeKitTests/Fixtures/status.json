@@ -1,0 +1,35 @@
+{
+  "version": "dev",
+  "mode": "isolated",
+  "interface": "utun7",
+  "tunnels": [
+    {
+      "id": "home",
+      "name": "Home",
+      "type": "wireguard",
+      "running": true,
+      "last_handshake": "2026-12-12T09:40:01.123456789Z",
+      "rx": 1234567,
+      "tx": 7654
+    },
+    {
+      "id": "work",
+      "name": "Work",
+      "type": "openvpn",
+      "running": false,
+      "error": "OpenVPN tunnels are not supported yet",
+      "rx": 0,
+      "tx": 0
+    }
+  ],
+  "stats": {
+    "Direct": 3,
+    "Tunnel": 1,
+    "Blocked": 2,
+    "Failed": 0,
+    "DNS": 2
+  },
+  "unsupported": [
+    "if:port=443 example.org"
+  ]
+}

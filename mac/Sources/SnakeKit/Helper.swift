@@ -1,0 +1,63 @@
+import Foundation
+
+/// What the app needs from the routing helper.
+public protocol HelperAPI: Sendable {
+    func status() async throws -> HelperStatus
+    func config() async throws -> ClientConfig
+    /// Checks, saves and applies a configuration.
+    func setConfig(_ config: ClientConfig) async throws -> HelperStatus
+    /// The newest decided connections, oldest first.
+    func records() async throws -> [FlowRecord]
+    /// Asks which policy a connection would follow.
+    func test(appPath: String, name: String, address: String) async throws -> Verdict
+}
+
+/// The helper's local API on its unix socket.
+public struct HelperClient: HelperAPI {
+    public static let defaultSocket = "/var/run/snake.sock"
+
+    public var socketPath: String
+
+    public init(socketPath: String = HelperClient.defaultSocket) {
+        self.socketPath = socketPath
+    }
+
+    public func status() async throws -> HelperStatus {
+        try await call("GET", "/v1/status")
+    }
+
+    public func config() async throws -> ClientConfig {
+        try await call("GET", "/v1/config")
+    }
+
+    public func setConfig(_ config: ClientConfig) async throws -> HelperStatus {
+        try await call("PUT", "/v1/config", body: JSONEncoder().encode(config))
+    }
+
+    public func records() async throws -> [FlowRecord] {
+        let list: [FlowRecord]? = try await call("GET", "/v1/records")
+        return list ?? []
+    }
+
+    public func test(appPath: String, name: String, address: String) async throws -> Verdict {
+        let q = ["app": appPath, "name": name, "dst": address]
+        return try await call("POST", "/v1/test", body: JSONEncoder().encode(q))
+    }
+
+    private func call<T: Decodable & Sendable>(_ method: String, _ target: String, body: Data? = nil) async throws -> T {
+        let path = socketPath
+        // The socket calls block, so they stay off the caller's thread.
+        let reply = try await Task.detached {
+            try UnixHTTP.request(socketPath: path, method: method, target: target, body: body)
+        }.value
+        guard (200..<300).contains(reply.status) else {
+            let said = try? JSONDecoder().decode([String: String].self, from: reply.body)
+            throw HelperError.refused(said?["error"] ?? "The helper answered \(reply.status).")
+        }
+        do {
+            return try GoTime.decoder().decode(T.self, from: reply.body)
+        } catch {
+            throw HelperError.badReply("\(error)")
+        }
+    }
+}
