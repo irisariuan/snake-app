@@ -120,9 +120,9 @@ final class OneShotServer: @unchecked Sendable {
             }
         }
         guard rc == 0, listen(fd, 1) == 0 else { throw HelperError.notRunning("test socket") }
-        let fd = self.fd
+        let listener = self.fd
         Thread.detachNewThread { [self] in
-            let c = accept(fd, nil, nil)
+            let c = accept(listener, nil, nil)
             guard c >= 0 else { return }
             var buf = [UInt8](repeating: 0, count: 65536)
             var seen = Data()
