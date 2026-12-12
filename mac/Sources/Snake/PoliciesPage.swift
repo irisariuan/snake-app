@@ -53,8 +53,6 @@ struct PoliciesPage: View {
                             c.policies.move(fromOffsets: from, toOffset: to)
                             model.apply(c)
                         }
-                    } footer: {
-                        Text("When two policies cover the same connection, the higher one wins. Drag to reorder, double-click to edit.")
                     }
                 }
             }
