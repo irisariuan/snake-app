@@ -9,16 +9,22 @@ PKG=com.ariuan.snake.demo
 mkdir -p "$OUT"
 adb install -r "$APK"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+# A fresh emulator is busy for a while; its own "isn't responding"
+# dialogs would cover the pictures.
+adb shell settings put global hide_error_dialogs 1 || true
+sleep 20
 fail=0
 shot() { # name, extra am arguments
 	name=$1
 	shift
 	adb shell am force-stop $PKG
+	adb logcat -b crash -c || true
 	adb shell am start -W -n $PKG/com.ariuan.snake.MainActivity "$@"
-	sleep 6
-	if ! adb shell pidof $PKG >/dev/null; then
+	sleep 8
+	crash=$(adb logcat -b crash -d | grep -v '^-----' || true)
+	if [ -n "$crash" ] || ! adb shell pidof $PKG >/dev/null; then
 		echo "FAIL the app stopped by itself on page $name"
-		adb logcat -d -t 300 '*:E' | tail -80
+		echo "$crash" | head -60
 		fail=1
 		return
 	fi
