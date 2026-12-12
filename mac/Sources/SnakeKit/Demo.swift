@@ -32,7 +32,11 @@ public actor DemoHelper: HelperAPI {
         games.apps = ["name:softwareupdated"]
         c.policies = [browser, work, games]
         c.mode = Mode.connected
-        c.router = RouterLink(key: DemoHelper.routerKey, name: "Home")
+        c.routers = [
+            RouterLink(key: DemoHelper.routerKey, name: "Flat", group: "Home", tags: ["Wi-Fi 7", "living room"]),
+            RouterLink(key: "dGhlIG9mZmljZSByb3V0ZXIncyBrZXkgKHNhbXBsZSk=", name: "Office", group: "Work", tags: ["5 GHz"]),
+        ]
+        c.policies[0].groupPolicies = ["Work": ""]
         cfg = c
     }
 
@@ -46,11 +50,12 @@ public actor DemoHelper: HelperAPI {
             "policies":[{"id":4,"name":"Tokyo Apps","tag":27,"tunnels":["wgc1"],"restricted":false},\
             {"id":6,"name":"Work","tag":5,"tunnels":["wgc2","wgc1"],"restricted":true}]
             """
-        guard cfg.router?.key == DemoHelper.routerKey else { return "{\"state\":\"found\",\(router)}" }
+        guard let saved = cfg.savedRouter(key: DemoHelper.routerKey) else { return "{\"state\":\"found\",\(router)}" }
         let offered: Set = ["Tokyo Apps", "Work"]
-        let missing = cfg.policies.compactMap(\.routerPolicy).filter { !$0.isEmpty && !offered.contains($0) }
+        let missing = cfg.policies.compactMap { $0.routerPolicy(forGroup: saved.group) }.filter { !$0.isEmpty && !offered.contains($0) }
         let list = missing.map { "\"\($0)\"" }.joined(separator: ",")
-        return "{\"state\":\"home\",\"marking\":\"tag\",\"missing\":[\(list)],\(router)}"
+        let who = "\"name\":\"\(saved.name ?? "")\",\"group\":\"\(saved.group ?? "")\""
+        return "{\"state\":\"home\",\"marking\":\"tag\",\"missing\":[\(list)],\(who),\(router)}"
     }
 
     public func checkHome() async throws -> HelperStatus { try await status() }
@@ -83,7 +88,7 @@ public actor DemoHelper: HelperAPI {
     public func setConfig(_ config: ClientConfig) async throws -> HelperStatus {
         let ids = Set(config.tunnels.map(\.id))
         for p in config.policies where p.kind == .tunnel {
-            if p.tunnels.isEmpty, config.mode == Mode.connected, p.routerPolicy?.isEmpty == false { continue }
+            if p.tunnels.isEmpty, config.mode == Mode.connected, p.usesRouter { continue }
             if p.tunnels.isEmpty { throw HelperError.refused("policy \"\(p.name)\": no tunnel chosen") }
             for t in p.tunnels where !ids.contains(t) {
                 throw HelperError.refused("policy \"\(p.name)\": unknown tunnel \"\(t)\"")

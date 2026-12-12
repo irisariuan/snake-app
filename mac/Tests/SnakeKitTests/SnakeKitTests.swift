@@ -66,6 +66,10 @@ func fixture(_ name: String) throws -> Data {
         let c = try JSONDecoder().decode(ClientConfig.self, from: fixture("config-connected"))
         #expect(c.mode == Mode.connected)
         #expect(c.router == RouterLink(key: "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=", name: "Home"))
+        // An older helper's one router moves into the list, group Home.
+        var moved = c
+        moved.moveOldRouter()
+        #expect(moved.router == nil && moved.routers == [RouterLink(key: "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=", name: "Home", group: oldRouterGroup)])
         #expect(c.policies[0].routerPolicy == "Tokyo apps" && c.policies[0].tunnels.isEmpty)
         let text = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
         #expect(text.contains("\"router_policy\":\"Tokyo apps\""))
@@ -294,7 +298,7 @@ final class OneShotServer: @unchecked Sendable {
         c.policies[0].routerPolicy = "Gone"
         s = try await d.setConfig(c)
         #expect(s.home?.missing == ["Gone"])
-        c.router = nil
+        c.routers = []
         s = try await d.setConfig(c)
         #expect(s.home?.state == HomeStatus.found && s.home?.key != nil)
         c.policies[0].tunnels = ["tokyo"]
@@ -426,4 +430,59 @@ final class OneShotServer: @unchecked Sendable {
     // Nothing else changes: keys and blank lines inside stay as typed.
     let conf = "[Interface]\nPrivateKey = aGVsbG8=\n\n[Peer]\nAllowedIPs = 0.0.0.0/0\n"
     #expect(TunnelProfile.tidied(conf) == conf)
+}
+
+@Suite struct SavedRouters {
+    @Test func groupsTagsAndChoices() throws {
+        var c = ClientConfig()
+        c.saveRouter(RouterLink(key: "k1", name: " Flat ", group: " Home ", tags: ["a"]))
+        c.saveRouter(RouterLink(key: "k2", name: "", group: "Work"))
+        c.saveRouter(RouterLink(key: "k3", group: "Home"))
+        c.saveRouter(RouterLink(key: "k4"))
+        #expect(c.routers.count == 4 && c.routers[0].name == "Flat" && c.routers[0].group == "Home")
+        #expect(c.routers[1].name == nil)
+        #expect(c.routerGroups == ["Home", "Work"])
+        // Saving the same key again changes it, not a second entry.
+        c.saveRouter(RouterLink(key: "k2", name: "Office", group: "Work", tags: ["5 GHz"]))
+        #expect(c.routers.count == 4 && c.savedRouter(key: "k2")?.name == "Office")
+        c.forgetRouter(key: "k3")
+        #expect(c.routers.map(\.key) == ["k1", "k2", "k4"])
+
+        var p = Policy(id: 1, name: "p")
+        p.routerPolicy = "Tokyo"
+        p.groupPolicies = ["Work": "", "Cafe": "Work VPN"]
+        #expect(p.routerPolicy(forGroup: "Home") == "Tokyo")
+        #expect(p.routerPolicy(forGroup: "Work") == "")
+        #expect(p.routerPolicy(forGroup: "Cafe") == "Work VPN")
+        #expect(p.routerPolicy(forGroup: nil) == "Tokyo")
+        #expect(p.usesRouter)
+        p.routerPolicy = nil
+        p.groupPolicies = ["Work": ""]
+        #expect(!p.usesRouter)
+
+        // What the helper reads (snake-core config: routers, router_port, router_policies).
+        c.policies = [p]
+        c.routerPort = 9000
+        let text = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
+        #expect(text.contains(#""router_policies":{"Work":""}"#) && text.contains(#""router_port":9000"#))
+        #expect(text.contains(#""tags":["5 GHz"]"#) && text.contains(#""routers":["#))
+        let back = try JSONDecoder().decode(ClientConfig.self, from: Data(text.utf8))
+        #expect(back.routers == c.routers && back.policies[0].groupPolicies == ["Work": ""])
+    }
+
+    @Test func tagsAndFingerprints() {
+        #expect(Tags.split(" living room, Wi-Fi 7 ,, living room ") == ["living room", "Wi-Fi 7"])
+        #expect(Tags.join(["a", "b"]) == "a, b")
+        // The same short form as snake-core router.Fingerprint and the router's page.
+        #expect(RouterLink.fingerprint(of: "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=") == "3b6a 27bc ceb6 a42d")
+        #expect(RouterLink.fingerprint(of: "not base64") == nil)
+    }
+
+    @Test func demoKnowsWhichRouterIsHere() async throws {
+        let d = DemoHelper()
+        let s = try await d.status()
+        #expect(s.home?.state == HomeStatus.home && s.home?.name == "Flat" && s.home?.group == "Home")
+        let c = try await d.config()
+        #expect(c.routerGroups == ["Home", "Work"])
+    }
 }

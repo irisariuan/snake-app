@@ -250,3 +250,101 @@ public enum TunnelProfile {
         return out
     }
 }
+
+/// The group a router saved by an older version gets (the helper does the same).
+public let oldRouterGroup = "Home"
+
+extension ClientConfig {
+    /// Moves the one router of an older configuration into the list, as
+    /// the helper does when it reads such a file.
+    public mutating func moveOldRouter() {
+        guard let old = router else { return }
+        if routerPort == nil { routerPort = old.port }
+        if !old.key.isEmpty, !routers.contains(where: { $0.key == old.key }) {
+            var r = old
+            if (r.group ?? "").isEmpty { r.group = oldRouterGroup }
+            routers.append(r)
+        }
+        router = nil
+    }
+
+    /// The groups of the saved routers, in the order first used, without
+    /// empty ones.
+    public var routerGroups: [String] {
+        var seen: [String] = []
+        for r in routers {
+            if let g = r.group?.trimmingCharacters(in: .whitespaces), !g.isEmpty, !seen.contains(g) { seen.append(g) }
+        }
+        return seen
+    }
+
+    /// Saves a router, or changes the saved one with the same key.
+    public mutating func saveRouter(_ router: RouterLink) {
+        var r = router
+        r.name = r.name?.trimmingCharacters(in: .whitespaces)
+        if r.name?.isEmpty == true { r.name = nil }
+        r.group = r.group?.trimmingCharacters(in: .whitespaces)
+        if r.group?.isEmpty == true { r.group = nil }
+        if let i = routers.firstIndex(where: { $0.key == r.key }) {
+            routers[i] = r
+        } else {
+            routers.append(r)
+        }
+    }
+
+    /// Forgets a saved router.
+    public mutating func forgetRouter(key: String) {
+        routers.removeAll { $0.key == key }
+    }
+
+    /// The saved router with this key.
+    public func savedRouter(key: String) -> RouterLink? {
+        routers.first { $0.key == key }
+    }
+}
+
+extension Policy {
+    /// The router policy this policy uses at a router of the group (nil or
+    /// empty: the router routes it by itself), as the helper decides it.
+    public func routerPolicy(forGroup group: String?) -> String? {
+        if let group, let chosen = groupPolicies?[group] { return chosen }
+        return routerPolicy
+    }
+
+    /// Whether the policy names a router policy for any group.
+    public var usesRouter: Bool {
+        if routerPolicy?.isEmpty == false { return true }
+        return groupPolicies?.values.contains { !$0.isEmpty } ?? false
+    }
+}
+
+/// Tags typed as one line: split at commas, trimmed, no empty or repeated ones.
+public enum Tags {
+    public static func split(_ text: String) -> [String] {
+        var out: [String] = []
+        for part in text.split(separator: ",") {
+            let t = part.trimmingCharacters(in: .whitespaces)
+            if !t.isEmpty && !out.contains(t) { out.append(t) }
+        }
+        return out
+    }
+
+    public static func join(_ tags: [String]) -> String { tags.joined(separator: ", ") }
+}
+
+extension RouterLink {
+    /// The short form of a router key the router's own page shows: the
+    /// first 8 bytes in hex, in groups of four digits (snake-core
+    /// router.Fingerprint).
+    public static func fingerprint(of key: String) -> String? {
+        guard let bytes = Data(base64Encoded: key), bytes.count >= 8 else { return nil }
+        let hex = bytes.prefix(8).map { String(format: "%02x", $0) }.joined()
+        var groups: [String] = []
+        var rest = Substring(hex)
+        while !rest.isEmpty {
+            groups.append(String(rest.prefix(4)))
+            rest = rest.dropFirst(4)
+        }
+        return groups.joined(separator: " ")
+    }
+}
