@@ -1,0 +1,349 @@
+import SnakeKit
+import SwiftUI
+import UIKit
+
+/// The editor for a policy's rules: a UIKit text view, because SwiftUI's
+/// TextEditor cannot underline a stretch of plain text or put words above
+/// the keyboard.
+///
+/// - Colours: the core splits every line into parts (POST
+///   /v1/rules/check), shown in system colours that follow light and
+///   dark mode.
+/// - Checking: a line the core would refuse on save gets a red dotted
+///   underline, one that likely does not do what was meant an orange
+///   one; the reasons are listed under the editor.
+/// - Suggestions: what can go at the cursor shows in a bar above the
+///   keyboard (UIResponder.inputAccessoryView, the documented place for
+///   custom controls on the system keyboard; iOS has no completion list
+///   for apps to fill). Tapping one puts it in.
+struct RuleEditor: View {
+    @Environment(AppModel.self) private var model
+    @Binding var text: String
+    let mode: RuleCheck.Mode
+    let label: String
+    let placeholder: String
+    @State private var check = RuleCheck()
+
+    var body: some View {
+        RuleTextViewRepresentable(text: $text, check: $check, mode: mode, label: label, placeholder: placeholder,
+                                  helper: model.helper)
+            .frame(minHeight: 140)
+        RuleProblems(check: check, text: text)
+    }
+}
+
+/// The problems of the checked text, one row per line.
+struct RuleProblems: View {
+    let check: RuleCheck
+    let text: String
+
+    var body: some View {
+        let rows = problems
+        ForEach(rows.prefix(12), id: \.line) { p in
+            Label {
+                Text(verbatim: "Line \(p.line): \(p.text.sentence)")
+            } icon: {
+                Image(systemName: p.error ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(p.error ? .red : .orange)
+            }
+            .font(.caption)
+        }
+        if rows.count > 12 {
+            Text(verbatim: "\(rows.count - 12) more")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private struct Problem { var line: Int; var text: String; var error: Bool }
+
+    private var problems: [Problem] {
+        var out: [Problem] = []
+        let parsed = Dictionary(PolicyRules.parse(text).map { ($0.number, $0) }, uniquingKeysWith: { a, _ in a })
+        for l in check.lines {
+            if let p = l.problem {
+                out.append(Problem(line: l.line, text: p, error: l.error != nil))
+            } else if let k = parsed[l.line]?.kind, k == .app || k == .leftOut {
+                // iOS tells no app which app owns a connection.
+                out.append(Problem(line: l.line, text: "app rules never match on \(deviceName)", error: false))
+            }
+        }
+        return out
+    }
+}
+
+/// Colours for the parts the core names.
+enum RuleColors {
+    static func color(_ kind: String) -> UIColor {
+        switch kind {
+        case "comment": return .secondaryLabel
+        case "keyword": return .systemPurple
+        case "negate": return .systemRed
+        case "operator", "wildcard": return .systemOrange
+        case "regex": return .systemTeal
+        case "number": return .systemBlue
+        case "path": return .systemBrown
+        case "name": return .systemIndigo
+        default: return .label
+        }
+    }
+}
+
+struct RuleTextViewRepresentable: UIViewRepresentable {
+    @Binding var text: String
+    @Binding var check: RuleCheck
+    let mode: RuleCheck.Mode
+    let label: String
+    let placeholder: String
+    let helper: any HelperAPI
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> RuleTextView {
+        // TextKit 2 (UITextView(usingTextLayoutManager:), iOS 16+).
+        let tv = RuleTextView(usingTextLayoutManager: true)
+        tv.isScrollEnabled = false
+        tv.backgroundColor = .clear
+        tv.font = RuleTextView.font
+        tv.adjustsFontForContentSizeCategory = true
+        tv.textContainerInset = UIEdgeInsets(top: 6, left: 0, bottom: 6, right: 0)
+        tv.textContainer.lineFragmentPadding = 0
+        tv.autocorrectionType = .no
+        tv.autocapitalizationType = .none
+        tv.spellCheckingType = .no
+        tv.smartQuotesType = .no
+        tv.smartDashesType = .no
+        tv.smartInsertDeleteType = .no
+        tv.inlinePredictionType = .no
+        tv.dataDetectorTypes = []
+        tv.keyboardType = .asciiCapable
+        tv.typingAttributes = [.font: RuleTextView.font, .foregroundColor: UIColor.label]
+        tv.accessibilityLabel = label
+        tv.placeholder = placeholder
+        tv.delegate = context.coordinator
+        tv.text = text
+        tv.choose = { [weak coordinator = context.coordinator] item in coordinator?.insert(item) }
+        context.coordinator.view = tv
+        context.coordinator.recheck(cursor: nil)
+        // SNAKE_TEST_COMPLETE=1: types the start of a rule and shows the
+        // suggestions, for a picture.
+        if ProcessInfo.processInfo.environment["SNAKE_TEST_COMPLETE"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak tv] in
+                guard let tv else { return }
+                tv.becomeFirstResponder()
+                tv.selectedRange = NSRange(location: (tv.text as NSString).length, length: 0)
+                tv.insertText("\nbad site.com\nas")
+            }
+        }
+        return tv
+    }
+
+    func updateUIView(_ tv: RuleTextView, context: Context) {
+        context.coordinator.parent = self
+        if tv.text != text {
+            // Changed from outside.
+            tv.text = text
+            context.coordinator.recheck(cursor: nil)
+        }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: RuleTextView, context: Context) -> CGSize? {
+        guard let width = proposal.width, width > 0 else { return nil }
+        let fit = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        return CGSize(width: width, height: max(fit.height, 140))
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var parent: RuleTextViewRepresentable
+        weak var view: RuleTextView?
+        private var task: Task<Void, Never>?
+        /// The last suggestions and the range they replace.
+        private var completion: RuleCompletion?
+
+        init(_ parent: RuleTextViewRepresentable) { self.parent = parent }
+
+        func textViewDidChange(_ tv: UITextView) {
+            parent.text = tv.text
+            (tv as? RuleTextView)?.setNeedsDisplay()
+            recheck(cursor: tv.selectedRange.length == 0 ? tv.selectedRange.location : nil)
+        }
+
+        func textViewDidChangeSelection(_ tv: UITextView) {
+            // Moving the cursor away from the suggested word drops them.
+            if let c = completion, tv.selectedRange.location != c.end || tv.selectedRange.length != 0 {
+                show(nil)
+            }
+        }
+
+        func textViewDidEndEditing(_ tv: UITextView) { show(nil) }
+
+        /// Asks the core again, a moment after the last key.
+        func recheck(cursor: Int?) {
+            task?.cancel()
+            let text = view?.text ?? parent.text
+            let mode = parent.mode
+            let helper = parent.helper
+            task = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(cursor == nil ? 250 : 120))
+                guard !Task.isCancelled else { return }
+                guard let result = try? await helper.checkRules(text, mode: mode, cursor: cursor) else { return }
+                guard !Task.isCancelled, let self, let tv = self.view, tv.text == text else { return }
+                self.apply(result, to: tv)
+                if let cursor, tv.isFirstResponder, tv.selectedRange == NSRange(location: cursor, length: 0) {
+                    var c = result.completion
+                    if c?.end != cursor { c = nil }
+                    self.show(c)
+                } else {
+                    self.show(nil)
+                }
+            }
+        }
+
+        private func apply(_ result: RuleCheck, to tv: RuleTextView) {
+            parent.check = result
+            let storage = tv.textStorage
+            let ns = tv.text as NSString
+            var starts: [Int] = []
+            var at = 0
+            for line in tv.text.split(separator: "\n", omittingEmptySubsequences: false) {
+                starts.append(at)
+                at += line.utf16.count + 1
+            }
+            let selected = tv.selectedRange
+            let all = NSRange(location: 0, length: ns.length)
+            storage.beginEditing()
+            storage.setAttributes([.font: RuleTextView.font, .foregroundColor: UIColor.label], range: all)
+            for l in result.lines where l.line - 1 < starts.count && l.line >= 1 {
+                let base = starts[l.line - 1]
+                for p in l.parts {
+                    let r = NSRange(location: base + p.start, length: p.len)
+                    guard r.location >= 0, NSMaxRange(r) <= ns.length else { continue }
+                    storage.addAttribute(.foregroundColor, value: RuleColors.color(p.kind), range: r)
+                }
+                if let mark = l.mark, l.problem != nil {
+                    var r = NSRange(location: base + mark.start, length: max(mark.len, 1))
+                    if NSMaxRange(r) > ns.length { r.length = ns.length - r.location }
+                    guard r.location >= 0, r.length > 0 else { continue }
+                    storage.addAttributes([
+                        .underlineStyle: NSUnderlineStyle.thick.rawValue | NSUnderlineStyle.patternDot.rawValue,
+                        .underlineColor: l.error != nil ? UIColor.systemRed : UIColor.systemOrange,
+                    ], range: r)
+                }
+            }
+            storage.endEditing()
+            tv.selectedRange = selected
+            tv.typingAttributes = [.font: RuleTextView.font, .foregroundColor: UIColor.label]
+        }
+
+        private func show(_ c: RuleCompletion?) {
+            completion = (c?.items.isEmpty ?? true) ? nil : c
+            view?.suggestions = completion?.items ?? []
+        }
+
+        /// Puts a suggestion in place of what it completes.
+        func insert(_ item: RuleItem) {
+            guard let tv = view, let c = completion else { return }
+            let ns = tv.text as NSString
+            guard c.start >= 0, c.start <= c.end, c.end <= ns.length,
+                  let from = tv.position(from: tv.beginningOfDocument, offset: c.start),
+                  let to = tv.position(from: tv.beginningOfDocument, offset: c.end),
+                  let range = tv.textRange(from: from, to: to) else { return }
+            show(nil)
+            // Through UITextInput, so undo and the delegate see it.
+            tv.replace(range, withText: item.text)
+        }
+    }
+}
+
+/// The text view, with a bar of suggestions above the keyboard and a
+/// placeholder while empty.
+final class RuleTextView: UITextView {
+    static var font: UIFont {
+        UIFontMetrics(forTextStyle: .body).scaledFont(for: .monospacedSystemFont(ofSize: 15, weight: .regular))
+    }
+
+    var placeholder = "" { didSet { setNeedsDisplay() } }
+    var choose: (@MainActor (RuleItem) -> Void)?
+    var suggestions: [RuleItem] = [] { didSet { if suggestions != oldValue { bar.show(suggestions) } } }
+
+    private lazy var bar: SuggestionBar = {
+        let b = SuggestionBar(frame: CGRect(x: 0, y: 0, width: 320, height: 44))
+        b.choose = { [weak self] in self?.choose?($0) }
+        return b
+    }()
+
+    override var inputAccessoryView: UIView? {
+        get { bar }
+        set {}
+    }
+
+    override func draw(_ rect: CGRect) {
+        super.draw(rect)
+        guard text.isEmpty, !placeholder.isEmpty else { return }
+        let attrs: [NSAttributedString.Key: Any] = [.font: Self.font, .foregroundColor: UIColor.placeholderText]
+        (placeholder as NSString).draw(at: CGPoint(x: textContainerInset.left + textContainer.lineFragmentPadding,
+                                                   y: textContainerInset.top),
+                                       withAttributes: attrs)
+    }
+}
+
+/// A row of suggestion buttons; empty, it says what it is for.
+final class SuggestionBar: UIView {
+    var choose: (@MainActor (RuleItem) -> Void)?
+    private let scroll = UIScrollView()
+    private let stack = UIStackView()
+    private let hint = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        autoresizingMask = .flexibleWidth
+        backgroundColor = .clear
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        stack.axis = .horizontal
+        stack.spacing = 8
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        hint.text = "Suggestions show here as you type"
+        hint.font = .preferredFont(forTextStyle: .footnote)
+        hint.textColor = .secondaryLabel
+        hint.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(hint)
+        addSubview(scroll)
+        scroll.addSubview(stack)
+        NSLayoutConstraint.activate([
+            scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
+            scroll.topAnchor.constraint(equalTo: topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
+            stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 12),
+            stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -12),
+            stack.centerYAnchor.constraint(equalTo: scroll.centerYAnchor),
+            hint.centerXAnchor.constraint(equalTo: centerXAnchor),
+            hint.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+        isAccessibilityElement = false
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    func show(_ items: [RuleItem]) {
+        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        hint.isHidden = !items.isEmpty
+        for item in items.prefix(30) {
+            var config = UIButton.Configuration.gray()
+            config.cornerStyle = .capsule
+            config.title = item.text
+            config.subtitle = item.detail
+            config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { a in
+                var a = a
+                a.font = UIFont.monospacedSystemFont(ofSize: 15, weight: .medium)
+                return a
+            }
+            let b = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in self?.choose?(item) })
+            b.accessibilityLabel = "Suggestion \(item.text)"
+            stack.addArrangedSubview(b)
+        }
+        scroll.contentOffset = .zero
+    }
+}
