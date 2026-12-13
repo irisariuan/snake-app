@@ -129,4 +129,9 @@ routing core is the same Go code as on the Mac, built as a library
   PR 20). They need a core with snake-core
   PR 19, which keeps each of the tunnel's own connections out of the
   VPN; an older core says it cannot run them.
+- Pause: Overview > Pause (5 or 30 minutes, 1 hour, until you resume),
+  the routing notification (Pause 30 min / Resume) and the Quick
+  Settings tile "Pause Snake". While paused everything goes out
+  directly, kill switches too; tunnels stay connected. Needs snake-core
+  PR 21.
 

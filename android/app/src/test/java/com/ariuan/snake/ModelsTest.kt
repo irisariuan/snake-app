@@ -433,4 +433,82 @@ class ModelsTest {
         val viperOnly = Tunnel(id = "v", name = "V", type = TYPE_SNAKEY, conf = """{"pin":"p","quic":{"addr":"a:1","knock_key":"k"}}""")
         assertNull(viperOnly.snakeyOffload)
     }
+
+    private val profilesJson = """
+        {"version":1,"policies":[{"id":1,"name":"A"},{"id":2,"name":"B"},{"id":3,"name":"C"}],
+         "routers":[{"key":"home","name":"Flat"},{"key":"work","name":"Office"}],
+         "profiles":[{"id":1,"name":"Home","routers":["home"],"policies":[1,2],"extra":true},{"id":2,"name":"Work","policies":[2,3]}],
+         "default_profile":2}
+    """.trimIndent()
+
+    @Test
+    fun profilesRoundTrip() {
+        val c = Config.parse(profilesJson)
+        assertEquals(2, c.profiles.size)
+        assertEquals(2, c.defaultProfile)
+        assertEquals(0, c.profilePick)
+        val o = c.toJson()
+        assertEquals(2, o.getInt("default_profile"))
+        assertFalse(o.has("profile_pick"))
+        val home = o.getJSONArray("profiles").getJSONObject(0)
+        assertEquals("home", home.getJSONArray("routers").getString(0))
+        assertTrue(home.getBoolean("extra"))
+        // A profile with no policies still says so: the core reads a missing list as none too.
+        val (empty, made) = Config().withNewProfile("Empty")
+        assertEquals(1, made.id)
+        assertEquals(0, empty.toJson().getJSONArray("profiles").getJSONObject(0).getJSONArray("policies").length())
+    }
+
+    @Test
+    fun profileAtFollowsPickRouterDefault() {
+        val c = Config.parse(profilesJson)
+        assertEquals("Home", c.profileAt("home")?.name)
+        assertEquals("Work", c.profileAt("work")?.name)
+        assertEquals("Work", c.profileAt(null)?.name)
+        assertEquals("Home", c.copy(profilePick = 1).profileAt("work")?.name)
+        assertNull(c.copy(defaultProfile = 0).profileAt(null))
+        assertNull(Config().profileAt("home"))
+    }
+
+    @Test
+    fun profileEditing() {
+        var c = Config.parse(profilesJson)
+        assertEquals(setOf(1, 2), c.profilesUsing(2))
+        c = c.withPolicyIn(3, setOf(1))
+        assertEquals(listOf(1, 2, 3), c.profile(1)!!.policies)
+        assertEquals(listOf(2), c.profile(2)!!.policies)
+        c = c.withRouterLinked("home", 2)
+        assertTrue(c.profile(1)!!.routers.isEmpty())
+        assertEquals("Work", c.profileLinkedTo("home")?.name)
+        c = c.withRouterLinked("home", 0)
+        assertNull(c.profileLinkedTo("home"))
+        c = c.copy(profilePick = 2).withoutProfile(2)
+        assertEquals(0, c.defaultProfile)
+        assertEquals(0, c.profilePick)
+        assertEquals(listOf("Home"), c.profiles.map { it.name })
+    }
+
+    @Test
+    fun newPolicyJoinsRunningElseDefault() {
+        val c = Config.parse(profilesJson)
+        assertEquals(setOf(1), c.profilesForNewPolicy(ProfileStatus(1, "Home", PROFILE_BY_ROUTER)))
+        assertEquals(setOf(2), c.profilesForNewPolicy(null))
+        assertTrue(c.copy(defaultProfile = 0).profilesForNewPolicy(null).isEmpty())
+        val s = Status.parse("""{"profile":{"id":1,"name":"Home","why":"router"}}""")
+        assertEquals(ProfileStatus(1, "Home", PROFILE_BY_ROUTER), s.profile)
+        assertNull(Status.parse("{}").profile)
+    }
+
+    @Test
+    fun pausedStatus() {
+        assertNull(Status.parse("{}").paused)
+        val forever = Status.parse("""{"paused":{}}""").paused!!
+        assertNull(forever.ends)
+        assertEquals("Paused until resumed", forever.text())
+        val timed = Status.parse("""{"paused":{"until":"2026-12-13T06:05:00.123456789Z"}}""").paused!!
+        assertEquals(java.time.Instant.parse("2026-12-13T06:05:00.123456789Z"), timed.ends)
+        assertEquals("Paused until 14:05", timed.text(java.time.ZoneId.of("Asia/Hong_Kong"), java.util.Locale.UK))
+        assertEquals(30, JSONObject(pauseBody(30)).getInt("minutes"))
+        assertEquals(listOf(5, 30, 60, 0), PAUSE_CHOICES.map { it.first })
+    }
 }

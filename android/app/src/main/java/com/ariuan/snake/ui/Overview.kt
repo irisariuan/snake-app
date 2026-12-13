@@ -2,6 +2,14 @@
 
 package com.ariuan.snake.ui
 
+import com.ariuan.snake.PAUSE_MEANS
+import com.ariuan.snake.PAUSE_CHOICES
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -62,6 +70,8 @@ fun OverviewScreen(
     demo: Boolean,
     onToggle: () -> Unit,
     onVpnSettings: () -> Unit,
+    onPause: (Int) -> Unit = {},
+    onResume: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -76,6 +86,7 @@ fun OverviewScreen(
         Text(
             text = when {
                 starting -> "Starting…"
+                routing && status.paused != null -> "Paused"
                 routing -> "Routing"
                 else -> "Off"
             },
@@ -88,6 +99,47 @@ fun OverviewScreen(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 4.dp),
         )
+
+        if (routing && !starting) {
+            val paused = status.paused
+            if (paused != null) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp),
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(paused.text(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Text(
+                            "$PAUSE_MEANS. Tunnels stay connected, so Resume is instant.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                        FilledTonalButton(onClick = onResume, modifier = Modifier.padding(top = 8.dp)) { Text("Resume") }
+                    }
+                }
+            } else {
+                var menu by remember { mutableStateOf(false) }
+                Box(Modifier.padding(top = 12.dp)) {
+                    OutlinedButton(onClick = { menu = true }) { Text("Pause") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        Text(
+                            PAUSE_MEANS,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                        PAUSE_CHOICES.forEach { (minutes, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = {
+                                menu = false
+                                onPause(minutes)
+                            })
+                        }
+                    }
+                }
+            }
+        }
 
         if (startError != null) {
             Card(

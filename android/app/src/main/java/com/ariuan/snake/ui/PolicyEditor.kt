@@ -2,6 +2,9 @@
 
 package com.ariuan.snake.ui
 
+import com.ariuan.snake.withPolicyIn
+import com.ariuan.snake.profilesForNewPolicy
+import com.ariuan.snake.profilesUsing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -96,6 +99,8 @@ fun PolicyEditor(
     onDone: () -> Unit,
 ) {
     var p by remember { mutableStateOf(original ?: config.newPolicy()) }
+    // The profiles it is in; a new policy joins the running profile, else the default.
+    var inProfiles by remember { mutableStateOf(if (original != null) config.profilesUsing(original.id) else config.profilesForNewPolicy(status.profile)) }
     var tab by remember { mutableIntStateOf(startTab.coerceIn(0, policyTabs.size - 1)) }
     var saving by remember { mutableStateOf(false) }
 
@@ -103,7 +108,7 @@ fun PolicyEditor(
         val out = p.copy(name = p.name.trim())
         val policies = if (original == null) config.policies + out else config.policies.map { if (it.id == out.id) out else it }
         saving = true
-        model.save(config.copy(policies = policies)) { ok ->
+        model.save(config.copy(policies = policies).withPolicyIn(out.id, inProfiles)) { ok ->
             saving = false
             if (ok) onDone()
         }
@@ -141,7 +146,7 @@ fun PolicyEditor(
                     .padding(top = 12.dp, bottom = 32.dp),
             ) {
                 when (tab) {
-                    0 -> RulesTab(model, config, p) { p = it }
+                    0 -> RulesTab(model, config, p, inProfiles, { inProfiles = it }) { p = it }
                     1 -> AwayTab(config, p) { p = it }
                     2 -> RoutersTab(config, status, p, startRouter) { p = it }
                     else -> LeakTab(config, p) { p = it }
@@ -183,7 +188,7 @@ fun SwitchRow(title: String, text: String, checked: Boolean, onChange: (Boolean)
 
 /** What the policy catches: one list of apps, excluded apps, sites, networks and address ranges. */
 @Composable
-private fun RulesTab(model: AppModel, config: Config, p: Policy, set: (Policy) -> Unit) {
+private fun RulesTab(model: AppModel, config: Config, p: Policy, inProfiles: Set<Int>, setProfiles: (Set<Int>) -> Unit, set: (Policy) -> Unit) {
     // Which list the app picker fills: null when it is closed.
     var picking by remember { mutableStateOf<RuleKind?>(null) }
     var typed by remember { mutableStateOf("") }
@@ -201,6 +206,16 @@ private fun RulesTab(model: AppModel, config: Config, p: Policy, set: (Policy) -
         SectionTitle("Folder")
         val names = (config.folders.map { it.name } + p.folder).filter { it.isNotEmpty() }.distinct()
         Choice(listOf("" to "None") + names.map { it to it }, p.folder) { set(p.copy(folder = it)) }
+    }
+
+    if (config.profiles.isNotEmpty()) {
+        SectionTitle("Profiles")
+        Note("The profiles this policy runs in. It is left out while another profile runs.")
+        config.profiles.forEach { pr ->
+            SwitchRow(pr.name.ifEmpty { "Profile ${pr.id}" }, if (pr.id == config.defaultProfile) "Default profile" else "", pr.id in inProfiles) {
+                setProfiles(if (it) inProfiles + pr.id else inProfiles - pr.id)
+            }
+        }
     }
 
     SwitchRow(

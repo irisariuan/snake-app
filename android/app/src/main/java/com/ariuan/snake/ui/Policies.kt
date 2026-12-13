@@ -2,6 +2,8 @@
 
 package com.ariuan.snake.ui
 
+import com.ariuan.snake.profile
+import com.ariuan.snake.Status
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -72,7 +74,7 @@ import com.ariuan.snake.listEntries
 import com.ariuan.snake.Policy
 
 @Composable
-fun PoliciesScreen(config: Config, model: AppModel, onEdit: (Int) -> Unit, onFolder: (String) -> Unit) {
+fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -80,6 +82,8 @@ fun PoliciesScreen(config: Config, model: AppModel, onEdit: (Int) -> Unit, onFol
             .padding(bottom = 96.dp),
     ) {
         var ordering by remember { mutableStateOf(false) }
+        ProfileRow(config, status, onProfiles)
+        Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Note(
                 if (config.policies.isEmpty()) {
@@ -93,6 +97,8 @@ fun PoliciesScreen(config: Config, model: AppModel, onEdit: (Int) -> Unit, onFol
                 TextButton(onClick = { ordering = !ordering }) { Text(if (ordering) "Done" else "Reorder") }
             }
         }
+        // Policies outside the running profile are left out.
+        val running = status.profile?.let { config.profile(it.id) }
         // Moves the policy at index i by one place and saves the order.
         fun move(i: Int, by: Int) {
             val j = i + by
@@ -109,7 +115,7 @@ fun PoliciesScreen(config: Config, model: AppModel, onEdit: (Int) -> Unit, onFol
                 index = index,
                 count = count,
                 title = p.name.ifEmpty { "Policy ${p.id}" },
-                supporting = summary(p, config),
+                supporting = summary(p, config) + (running?.let { if (p.id in it.policies) "" else " · Not in ${it.name}" } ?: ""),
                 leading = {
                     Text("$number", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
