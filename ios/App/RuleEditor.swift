@@ -206,11 +206,11 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
             parent.check = result
             let storage = tv.textStorage
             let ns = tv.text as NSString
-            var starts: [Int] = []
-            var at = 0
-            for line in tv.text.split(separator: "\n", omittingEmptySubsequences: false) {
-                starts.append(at)
-                at += line.utf16.count + 1
+            // Line starts in UTF-16 units, split on "\n" only, as the core
+            // does (a Swift Character holds "\r\n" as one).
+            var starts: [Int] = [0]
+            for (i, u) in tv.text.utf16.enumerated() where u == 0x0A {
+                starts.append(i + 1)
             }
             let selected = tv.selectedRange
             let all = NSRange(location: 0, length: ns.length)

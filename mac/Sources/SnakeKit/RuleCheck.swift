@@ -149,18 +149,22 @@ extension RuleCheck {
             let c = min(max(cursor, 0), ns.length)
             let lineStart = ns.lineRange(for: NSRange(location: c, length: 0)).location
             // Only leading spaces are left out: the range ends at the cursor.
-            let typed = String(ns.substring(with: NSRange(location: lineStart, length: c - lineStart))
-                .drop { $0 == " " || $0 == "\t" }).lowercased()
-            if let r = typed.range(of: "app:"), !typed[r.upperBound...].contains(":") {
-                let rest = String(typed[r.upperBound...])
+            // Lengths come from the text as typed: lowercasing can change
+            // them (İ becomes two units).
+            let raw = String(ns.substring(with: NSRange(location: lineStart, length: c - lineStart))
+                .drop { $0 == " " || $0 == "\t" })
+            let typed = raw.lowercased()
+            if let r = raw.range(of: "app:", options: .caseInsensitive), !raw[r.upperBound...].contains(":") {
+                let rawRest = raw[r.upperBound...]
+                let rest = rawRest.lowercased()
                 let items = ["folder:", "exact:", "where:", "name:", "id:", "pid:", "children:"]
                     .filter { $0.hasPrefix(rest) && $0 != rest }.map { RuleItem(text: $0, kind: "keyword") }
-                out.completion = RuleCompletion(start: c - rest.utf16.count, end: c, items: items)
+                out.completion = RuleCompletion(start: c - rawRest.utf16.count, end: c, items: items)
             } else if !typed.contains(":") {
                 var words = ["app:", "!app:"]
                 if mode != .apps { words += ["asn:", "cidr:"] }
                 let items = words.filter { $0.hasPrefix(typed) && $0 != typed }.map { RuleItem(text: $0, kind: "keyword") }
-                out.completion = RuleCompletion(start: c - typed.utf16.count, end: c, items: items)
+                out.completion = RuleCompletion(start: c - raw.utf16.count, end: c, items: items)
             }
         }
         return out
