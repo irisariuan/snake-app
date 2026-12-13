@@ -96,6 +96,17 @@ public struct TransportHelper: HelperAPI {
         return a.policies
     }
 
+    public func checkRules(_ text: String, mode: RuleCheck.Mode, cursor: Int?) async throws -> RuleCheck {
+        struct Q: Encodable { var text: String; var mode: String; var cursor: Int? }
+        do {
+            return try await call("POST", "/v1/rules/check",
+                                  body: JSONEncoder().encode(Q(text: text, mode: mode.rawValue, cursor: cursor)), timeout: 5)
+        } catch HelperError.refused(let why) where why.contains("404") || why.lowercased().contains("not found") {
+            // A core from before the rule check: check here.
+            return RuleCheck.local(text, mode: mode, cursor: cursor)
+        }
+    }
+
     private func call<T: Decodable & Sendable>(_ method: String, _ path: String, body: Data? = nil,
                                                timeout: Int = 15) async throws -> T {
         let reply = try await transport.call(CoreRequest(method: method, path: path, body: body), timeout: timeout)
