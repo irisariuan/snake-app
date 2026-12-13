@@ -146,7 +146,7 @@ struct TunnelStatusRow: View {
                 }
             }
         } label: {
-            Label(status.name, systemImage: status.running ? "checkmark.shield" : "exclamationmark.shield")
+            Label(status.label, systemImage: status.running ? "checkmark.shield" : "exclamationmark.shield")
         }
     }
 
