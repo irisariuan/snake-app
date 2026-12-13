@@ -107,7 +107,7 @@ struct TunnelsPage: View {
         ) { tunnel in
             Button("Delete", role: .destructive) {
                 var c = model.config
-                c.tunnels.removeAll { $0.id == tunnel.id }
+                c.removeTunnel(id: tunnel.id)
                 model.apply(c)
             }
         } message: { tunnel in

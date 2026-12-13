@@ -750,4 +750,14 @@ final class OneShotServer: @unchecked Sendable {
         let st = try GoTime.decoder().decode(PauseStatus.self, from: Data(#"{"until":"2026-12-13T12:05:00.123456789Z"}"#.utf8))
         #expect(st.until != nil)
     }
+
+    @Test func removeTunnelUnlinks() {
+        var c = ClientConfig()
+        c.tunnels = [Tunnel(id: "snakey", name: "S", type: TunnelType.snakey, conf: "{}")]
+        c.routers = [RouterLink(key: "k", name: "Flat")]
+        c.routers[0].tunnel = "snakey"
+        c.otherDNS = "snakey"
+        c.removeTunnel(id: "snakey")
+        #expect(c.tunnels.isEmpty && c.routers[0].tunnel == nil && c.otherDNS == nil)
+    }
 }

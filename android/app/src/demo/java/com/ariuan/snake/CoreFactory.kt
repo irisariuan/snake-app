@@ -4,6 +4,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
+/** A snakey tunnel's settings as the core makes them from an invite (sample keys). */
+private fun sampleSnakey(device: String): JSONObject = JSONObject()
+    .put("name", device)
+    .put("pin", "sha256/q3Jt0b8Yc1W2u5Xn9kD7aLr4ZpVfE6sHmGiTyNoQ1cE=")
+    .put("cert", "-----BEGIN CERTIFICATE-----\n(sample)\n-----END CERTIFICATE-----\n")
+    .put("key", "-----BEGIN PRIVATE KEY-----\n(sample)\n-----END PRIVATE KEY-----\n")
+    .put("server_pin", "sha256/Hx2mKc0pV7rT9sW1yZ3bN5dF8gJ4lQ6eA0uI2oP7vXk=")
+    .put("mamba", JSONObject().put("addr", "vps.example.net:7443").put("server_key", "kX9uG2bP6tR1mW8yQ4zL7nV3cF5hJ0aE2sD9oI6pU1g=").put("key", "(sample)").put("pub", "Zt4qN8vB2xK6mR0wP3yH7cL1fJ5sG9dA4eU8iO2nT6k="))
+    .put("quic", JSONObject().put("addr", "vps.example.net:443").put("knock_key", "(sample)"))
+    .put("ws", JSONObject().put("url", "wss://cdn.example.net/snakey"))
+
 /** Sample data in place of the core: to look at the app without it. */
 object CoreFactory {
     fun create(dir: File, host: CoreHost): CoreApi = DemoCore()
@@ -21,7 +32,8 @@ private class DemoCore : CoreApi {
         {"version":1,"mode":"connected",
          "tunnels":[
           {"id":"tokyo","name":"Tokyo","type":"wireguard","enabled":true,"conf":"[Interface]\nPrivateKey = (sample)\nAddress = 10.9.0.2/32\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 0.0.0.0/0\nEndpoint = tokyo.example.net:51820\n"},
-          {"id":"office","name":"Office","type":"wireguard","enabled":true,"conf":"[Interface]\nPrivateKey = (sample)\nAddress = 10.20.0.7/32\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 10.20.0.0/16\nEndpoint = vpn.example.com:51820\n"}],
+          {"id":"office","name":"Office","type":"wireguard","enabled":true,"conf":"[Interface]\nPrivateKey = (sample)\nAddress = 10.20.0.7/32\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 10.20.0.0/16\nEndpoint = vpn.example.com:51820\n"},
+          {"id":"home-vps","name":"Home VPS","type":"snakey","enabled":true,"conf":"__SNAKEY__"}],
          "policies":[
           {"id":1,"name":"Browsers","enabled":true,"tunnels":["tokyo","office"],"kill_switch":true,"apps":["id:com.android.chrome","id:org.mozilla.firefox"],"exclude_apps":["id:com.android.vending"],"domains":["example.jp"],"asns":[13335],
            "at_routers":{"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=":{"action":"router_policy","router_policy":"Tokyo apps"}},"leak":{"block_quic":true,"ipv6":"block"}},
@@ -35,8 +47,32 @@ private class DemoCore : CoreApi {
          "routers":[{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Flat","group":"Home","tunnel":"tokyo","offered":["Tokyo apps","Work"]}]}
     """.trimIndent()
 
+    init {
+        // The snakey tunnel's settings: JSON inside the JSON, made here so it needs no escaping by hand.
+        config = JSONObject(config).also { c ->
+            val t = c.getJSONArray("tunnels")
+            for (i in 0 until t.length()) {
+                val o = t.getJSONObject(i)
+                if (o.optString("conf") == "__SNAKEY__") o.put("conf", sampleSnakey("Pixel").toString(2))
+            }
+        }.toString()
+    }
+
     override fun call(method: String, path: String, body: String?): ApiResult = when {
         method == "GET" && path == "/v1/config" -> ApiResult(200, config)
+        method == "POST" && path == "/v1/snakey/import" -> {
+            val q = JSONObject(body ?: "{}")
+            if (!q.optString("invite").startsWith("snakey-invite:")) {
+                ApiResult(400, """{"error":"not a snakey invite"}""")
+            } else {
+                val conf = sampleSnakey(q.optString("name"))
+                ApiResult(
+                    200,
+                    JSONObject().put("conf", conf.toString(2)).put("pin", conf.getString("pin"))
+                        .put("mamba_key", conf.getJSONObject("mamba").getString("pub")).toString(),
+                )
+            }
+        }
         method == "PUT" && path == "/v1/config" -> {
             config = body ?: config
             ApiResult(200, status())
@@ -91,7 +127,7 @@ private class DemoCore : CoreApi {
         }
         return JSONObject()
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
-            .put("tunnels", tunnels).put("home", home).put("openvpn", false)
+            .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)
             .put(
                 "stats",
                 if (on) JSONObject().put("Direct", 1284).put("Tunnel", 412).put("Blocked", 37).put("Failed", 3).put("DNS", 2210)

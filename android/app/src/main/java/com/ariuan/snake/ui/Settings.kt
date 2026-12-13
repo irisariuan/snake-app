@@ -136,7 +136,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
                 listOfNotNull(c.otherDns.takeIf { it.isNotEmpty() && c.tunnel(it) == null }?.let { it to "Through $it (gone)" }),
             c.otherDns,
         ) { c = c.copy(otherDns = it) }
-        Note("Away from your saved routers, name lookups that no policy takes go this way. When the tunnel cannot answer, they go directly.")
+        Note("A lookup goes the way of the app that asked for it, when Android tells which app that is: it follows that app's policy. Lookups no policy takes, and those Android cannot credit to an app (such as the system's own), go the way you choose here, away from your saved routers. When that tunnel cannot answer, they go directly.")
 
         SectionTitle("Encrypted DNS")
         val modes = listOf(BLOCK_POLICY to "Set by each policy", BLOCK_ALWAYS to "Block for all", BLOCK_NEVER to "Allow for all")
