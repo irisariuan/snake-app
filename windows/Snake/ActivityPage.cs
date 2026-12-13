@@ -105,6 +105,9 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
             actions.Children.Add(Ui.Button("Copy rule for this process", null, () => CopyText($"pid:{r.App.Pid}")));
         if (r.App.DisplayName.Length > 0)
             actions.Children.Add(Ui.Button("Copy rule for this program name", null, () => CopyText("name:" + r.App.DisplayName)));
+        var dir = System.IO.Path.GetDirectoryName(r.App.Path);
+        if (!string.IsNullOrEmpty(dir))
+            actions.Children.Add(Ui.Button("Copy rule for this program's folder", null, () => CopyText("folder:" + dir)));
         return Ui.Stack(10, grid, actions, Ui.Note("Paste a copied rule into a policy's rule list (Policies, Edit, Rules)."));
     }
 

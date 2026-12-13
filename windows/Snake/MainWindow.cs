@@ -39,6 +39,7 @@ public sealed class MainWindow : Window
             ["tunnels"] = () => new TunnelsPage(model, this),
             ["router"] = () => new RouterPage(model),
             ["activity"] = () => new ActivityPage(model),
+            ["settings"] = () => new SettingsPage(model),
             ["helper"] = () => new HelperPage(model),
         };
         nav = new NavigationView
@@ -54,6 +55,7 @@ public sealed class MainWindow : Window
         nav.MenuItems.Add(Item("Tunnels", "tunnels", Ui.Glyph.Vpn));
         nav.MenuItems.Add(Item("Routers", "router", Ui.Glyph.Network));
         nav.MenuItems.Add(Item("Activity", "activity", Ui.Glyph.History));
+        nav.MenuItems.Add(Item("Settings", "settings", "\uE713"));
         helperItem = Item("Helper", "helper", Ui.Glyph.Repair);
         nav.FooterMenuItems.Add(helperItem);
         // Closing the window keeps routing (the helper is a service of its

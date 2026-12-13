@@ -203,7 +203,7 @@ public sealed record Rule(RuleKind Kind, string Value)
         var t = text.Trim();
         var lo = t.ToLowerInvariant();
         if (lo.StartsWith("children:")) return RuleKind.Program;
-        if (lo.StartsWith("name:") || lo.StartsWith("pid:") || lo.StartsWith("id:") || lo.StartsWith("path:")) return RuleKind.Program;
+        if (lo.StartsWith("name:") || lo.StartsWith("pid:") || lo.StartsWith("id:") || lo.StartsWith("path:") || lo.StartsWith("folder:") || lo.StartsWith("exact:") || lo.StartsWith("where:")) return RuleKind.Program;
         if (t.StartsWith('/') && !t.StartsWith("//") && !lo.EndsWith('/') && !t.Contains('.') ) return RuleKind.Program;
         if (t.StartsWith(@"\\") || (t.Length >= 3 && t[1] == ':' && (t[2] == '\\' || t[2] == '/'))) return RuleKind.Program;
         if (lo.EndsWith(".exe")) return RuleKind.Program;

@@ -14,26 +14,24 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Name }).ToList(), Model.Status?.Stopped, home = Model.Status?.Home?.Key,
     });
 
-    /// policy:<id>:<tab number>, folder:<name>, defaults.
+    /// policy:<id>:<tab number>, folder:<name>.
     protected override void Open(string[] what)
     {
         switch (what[0])
         {
             case "policy": _ = Edit(int.Parse(what[1]), what.Length > 2 ? int.Parse(what[2]) : 0); break;
             case "folder": _ = EditFolder(what[1]); break;
-            case "defaults": _ = EditDefaults(); break;
         }
     }
 
     protected override void Build(StackPanel page)
     {
         page.Children.Add(Ui.Row(Ui.Title("Policies"), Ui.Across(8,
-            Ui.Button("Defaults", null, () => _ = EditDefaults()),
             Ui.Button("New folder", null, () => _ = EditFolder(null)),
             Ui.Button("New policy", Ui.Glyph.Add, () => _ = Edit(null), accent: true))));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note("A connection follows the first policy in this list that matches it; the numbers show the order. A connection no policy matches goes out directly. " +
-            "A setting a policy leaves alone comes from its folder, then from the defaults."));
+            "A setting a policy leaves alone comes from its folder, then from the defaults on the Settings page."));
         var c = Model.Config;
         var list = c.Policies;
         if (list.Count == 0)
@@ -154,7 +152,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 var now = Kinds[Math.Max(0, k.SelectedIndex)];
                 v.PlaceholderText = now switch
                 {
-                    RuleKind.Program or RuleKind.NotProgram => @"C:\Program Files\App\app.exe, name:curl, name:/^python.*/ or pid:1234",
+                    RuleKind.Program or RuleKind.NotProgram => @"C:\Program Files\App\app.exe, folder:C:\Tools, where:C:\Users\*\Downloads\**, name:curl or pid:1234",
                     RuleKind.Site => "example.com or *.example.org",
                     RuleKind.Asn => "AS13335",
                     RuleKind.Range => "203.0.113.0/24",
@@ -227,11 +225,19 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             var picked = await picker.PickSingleFileAsync();
             if (picked is not null) rules.Add(RuleKind.Program, picked.Path);
         };
+        var pickFolder = Ui.Button("Add a folder…", Ui.Glyph.OpenFile, () => { });
+        pickFolder.Click += async (_, _) =>
+        {
+            var picker = new FolderPicker(window.AppWindow.Id) { SuggestedStartLocation = PickerLocationId.ComputerFolder };
+            var picked = await picker.PickSingleFolderAsync();
+            if (picked is not null) rules.Add(RuleKind.Program, "folder:" + picked.Path);
+        };
         var rulesTab = Ui.Stack(12, name, folder,
             Ui.Stack(2, all, Ui.Note("Takes every destination of its programs, or of every program when it names none, except the local network. First in the list it works like an ordinary VPN; last it catches what no other policy took.")),
             Ui.Heading("Rules"),
-            Ui.Note("With programs and destinations both in the list, a connection must match one of each. A program is its full path or folder, name:curl for a file name anywhere (wildcards and name:/regex/ work), or pid:1234 for one running process."),
-            rules.View, Ui.Row(quick, Ui.Across(8, add, pick)));
+            Ui.Note("With programs and destinations both in the list, a connection must match one of each. A program is its full path, name:curl for a file name anywhere (wildcards and name:/regex/ work), or pid:1234 for one running process."),
+            Ui.Note(@"By location: folder:C:\Tools takes every program in that folder and the folders inside it, exact:C:\Tools\a.exe takes that one file, and where: takes a pattern over the whole path, ignoring case. In a pattern * ? [a-z] stay inside one folder name and ** spans folders (where:C:\Users\*\Downloads\**), where:~text means the path contains the text, and where:re: starts a regular expression."),
+            rules.View, Ui.Row(quick, Ui.Across(8, add, pick, pickFolder)));
 
         // Away
         var kind = new RadioButtons { Header = "Away from saved routers, matching connections", MaxColumns = 1 };
@@ -398,63 +404,6 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 var at = cfg.Folders.FindIndex(x => x.Name == to);
                 if (at >= 0) cfg.Folders[at] = f;
                 else cfg.Folders.Add(f);
-            });
-        });
-        await dialog.ShowAsync();
-        Rebuild();
-    }
-
-    /// The defaults: what counts for every policy and folder that does
-    /// not say otherwise, and the device-wide switches.
-    private async Task EditDefaults()
-    {
-        var c = Model.Config;
-        var g = c.Copy().Global ?? new Settings();
-        var (tunnels, readTunnels) = Editors.TunnelOrder(c, g.Tunnels ?? [], "None ticked: each policy chooses its own tunnels.");
-        var kill = new ToggleSwitch
-        {
-            Header = "Kill switch: when no tunnel works", IsOn = g.KillSwitch == true,
-            OnContent = "Refuse the connections", OffContent = "Let them go out directly",
-        };
-        var (leak, readLeak) = Editors.LeakEditor(g.Leak, null, top: true);
-        ComboBox Wide(string header, string? value)
-        {
-            var b = new ComboBox { Header = header, HorizontalAlignment = HorizontalAlignment.Stretch };
-            b.Items.Add("Each policy's leak protection decides");
-            b.Items.Add("Always refuse, for every program");
-            b.Items.Add("Never refuse, whatever policies say");
-            b.SelectedIndex = value switch { Words.Always => 1, Words.Never => 2, _ => 0 };
-            return b;
-        }
-        string? Word(ComboBox b) => b.SelectedIndex switch { 1 => Words.Always, 2 => Words.Never, _ => null };
-        var dot = Wide("DNS over TLS on this computer", c.BlockDot);
-        var doh = Wide("Well-known DNS over HTTPS servers on this computer", c.BlockDoh);
-        var canary = new ToggleSwitch
-        {
-            Header = "Ask browsers to turn their own encrypted DNS off", IsOn = c.DohCanary != false,
-            OnContent = "On: the names Firefox and iCloud Private Relay check are answered \"no such name\"", OffContent = "Off",
-        };
-        var problem = Editors.Problem();
-        var form = Ui.Stack(14, problem,
-            Ui.Note("A policy's own setting wins, then its folder's, then these defaults."),
-            Ui.Heading("Tunnels for policies that choose none"), tunnels, kill,
-            Ui.Heading("Leak protection"), leak,
-            Ui.Heading("This computer"), dot, doh, canary);
-        var dialog = Editors.Dialog(XamlRoot, "Defaults", form);
-        Editors.OnSave(dialog, problem, async () =>
-        {
-            var (l, leakProblem) = readLeak();
-            if (leakProblem is not null) return leakProblem;
-            g.Tunnels = readTunnels();
-            g.KillSwitch = kill.IsOn ? true : null;
-            g.Leak = l;
-            g.Tidy();
-            return await Model.Save(cfg =>
-            {
-                cfg.Global = g.SaysNothing ? null : g;
-                cfg.BlockDot = Word(dot);
-                cfg.BlockDoh = Word(doh);
-                cfg.DohCanary = canary.IsOn ? null : false;
             });
         });
         await dialog.ShowAsync();
