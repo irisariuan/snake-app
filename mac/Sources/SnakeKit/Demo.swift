@@ -168,7 +168,8 @@ public actor DemoHelper: HelperAPI {
         let now = ISO8601DateFormatter().string(from: Date())
         let json = """
             [{"time":"\(now)","network":"udp","app":{"pid":301,"path":"/usr/sbin/mDNSResponder"},\
-            "dst":"192.168.1.1:53","name":"github.com","verdict":{"action":"direct","matched":false},"via":"direct"},
+            "dst":"192.168.1.1:53","name":"github.com","verdict":{"action":"direct","matched":false},"via":"direct",\
+            "lookup":true,"answers":["140.82.112.3"]},
             {"time":"\(now)","network":"tcp","app":{"pid":412,"path":"/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",\
             "owners":["/Applications/Safari.app/Contents/MacOS/Safari"]},\
             "dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,\

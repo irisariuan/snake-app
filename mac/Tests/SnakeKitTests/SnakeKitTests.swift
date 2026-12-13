@@ -138,6 +138,29 @@ func fixture(_ name: String) throws -> Data {
         #expect(String(decoding: try! JSONEncoder().encode(p), as: UTF8.self).contains("\"kill_switch\":true"))
     }
 
+    @Test func demoLookup() async throws {
+        let records = try await DemoHelper().records()
+        #expect(records.first?.isLookup == true)
+        #expect(records.first?.answers == ["140.82.112.3"])
+        #expect(records.dropFirst().allSatisfy { !$0.isLookup })
+    }
+
+    @Test func splitApps() throws {
+        let text = "app:/Applications/Safari.app\n!app:name:softwareupdated\n\nexample.com\nasn:13335"
+        let split = PolicyRules.splitApps(text)
+        #expect(split.apps == "app:/Applications/Safari.app\n!app:name:softwareupdated")
+        #expect(split.rest == "example.com\nasn:13335")
+        var p = Policy(id: 1, name: "x")
+        #expect(PolicyRules.apply(PolicyRules.parse(split.apps + "\n" + split.rest), to: &p))
+        #expect(p.apps == ["/Applications/Safari.app"])
+        #expect(p.excludeApps == ["name:softwareupdated"])
+        #expect(p.domains == ["example.com"])
+        #expect(p.asns == [13335])
+        // File location rules are app lines too.
+        let located = PolicyRules.splitApps("app:folder:/Users/me/Tools\napp:where:/Users/*/Downloads/**\nexample.com")
+        #expect(located.apps == "app:folder:/Users/me/Tools\napp:where:/Users/*/Downloads/**")
+    }
+
     @Test func encryptedDNS() throws {
         var c = ClientConfig()
         #expect(c.dotMode == .policy && c.dohMode == .policy && c.canaryOn)

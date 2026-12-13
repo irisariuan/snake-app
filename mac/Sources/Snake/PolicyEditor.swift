@@ -223,14 +223,23 @@ struct PolicyEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
-    enum Tab: Hashable { case rules, away, routers, others, leak }
+    enum Tab: String, Hashable, CaseIterable {
+        case rules = "Rules", away = "Away", routers = "Routers", leak = "Leak Protection"
+    }
 
     @State private var policy: Policy
+    /// Sites, networks and addresses.
     @State private var rules: String
+    /// app: and !app: lines.
+    @State private var apps: String
     @State private var leak: Leak
     @State private var tab: Tab = .rules
+    /// The router the Routers tab shows: a saved router's key, or "" for
+    /// every other router.
+    @State private var routerShown: String
     @State private var choosingApp = false
     @State private var choosingProcess = false
+    @State private var choosingFolder = false
     @State private var saving = false
     @State private var complaint: String?
     private let isNew: Bool
@@ -238,12 +247,16 @@ struct PolicyEditor: View {
     init(policy: Policy, isNew: Bool, tab: Tab = .rules) {
         self.isNew = isNew
         _policy = State(initialValue: policy)
-        _rules = State(initialValue: PolicyRules.text(of: policy))
+        let split = PolicyRules.splitApps(PolicyRules.text(of: policy))
+        _apps = State(initialValue: split.apps)
+        _rules = State(initialValue: split.rest)
         _leak = State(initialValue: policy.leak ?? Leak())
         _tab = State(initialValue: tab)
+        _routerShown = State(initialValue: policy.atRouters?.keys.sorted().first ?? "")
     }
 
     private var lines: [PolicyRules.Line] { PolicyRules.parse(rules) }
+    private var appLines: [PolicyRules.Line] { PolicyRules.parse(apps) }
 
     /// The policy as the level above leaves it: what unset fields come to.
     private var above: Policy {
@@ -257,18 +270,29 @@ struct PolicyEditor: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                TabView(selection: $tab) {
-                    form { rulesTab }
-                        .tabItem { Text("Rules") }.tag(Tab.rules)
-                    form { awayTab }
-                        .tabItem { Text("Away") }.tag(Tab.away)
-                    form { routersTab }
-                        .tabItem { Text("At Routers") }.tag(Tab.routers)
-                    form { othersTab }
-                        .tabItem { Text("Other Known Routers") }.tag(Tab.others)
-                    form { leakTab }
-                        .tabItem { Text("Leak Protection") }.tag(Tab.leak)
+                // A segmented control as wide as the sheet: every label
+                // shows in full and every segment can be clicked (the
+                // TabView cut labels short in a wide window; fixedSize
+                // made segments wider than the sheet on macOS 27).
+                Picker("Section", selection: $tab) {
+                    ForEach(Tab.allCases, id: \.self) { t in
+                        Text(t.rawValue).tag(t)
+                    }
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                Form {
+                    switch tab {
+                    case .rules: rulesTab
+                    case .away: awayTab
+                    case .routers: routersTab
+                    case .leak: leakTab
+                    }
+                }
+                .formStyle(.grouped)
                 if let complaint {
                     Label(complaint, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.red)
@@ -286,22 +310,18 @@ struct PolicyEditor: View {
                 }
             }
         }
-        .frame(minWidth: 620, minHeight: 640)
+        .frame(minWidth: 660, minHeight: 640)
         .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.applicationBundle, .unixExecutable]) { result in
             if case .success(let url) = result {
-                rules = PolicyRules.adding(apps: [url.path(percentEncoded: false).trimmingSuffix("/")], to: rules)
+                apps = PolicyRules.adding(apps: [url.path(percentEncoded: false).trimmingSuffix("/")], to: apps)
             }
         }
         .fileDialogDefaultDirectory(URL(fileURLWithPath: "/Applications"))
         .sheet(isPresented: $choosingProcess) {
             ProcessPicker { rule in
-                rules = PolicyRules.adding(apps: [rule], to: rules)
+                apps = PolicyRules.adding(apps: [rule], to: apps)
             }
         }
-    }
-
-    private func form<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        Form { content() }.formStyle(.grouped)
     }
 
     // MARK: Rules: what the policy catches
@@ -318,9 +338,10 @@ struct PolicyEditor: View {
         Section {
             Toggle(isOn: Binding(get: { policy.allTraffic ?? false }, set: { policy.allTraffic = $0 ? true : nil })) {
                 Text("Route All Traffic")
-                Text("Every destination of the apps below (of every app when none are listed), except this Mac's local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
+                Text("Every destination of the policy's apps (of every app when none are listed), except this Mac's local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
             }
         }
+        appSections
         let parsed = lines
         Section {
             TextEditor(text: $rules)
@@ -329,6 +350,27 @@ struct PolicyEditor: View {
                 .autocorrectionDisabled()
                 .accessibilityLabel("Rules")
             RulesPreview(lines: parsed)
+            Text(PolicyRules.summary(parsed))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } header: {
+            Text("Sites and Addresses")
+        } footer: {
+            Text("One rule per line. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. With apps above, only these sites in those apps; with no rules here, everything those apps do.")
+        }
+    }
+
+    // MARK: Apps: which programs the policy covers
+
+    @ViewBuilder private var appSections: some View {
+        let parsed = appLines
+        Section {
+            TextEditor(text: $apps)
+                .font(.body.monospaced())
+                .frame(minHeight: 140)
+                .autocorrectionDisabled()
+                .accessibilityLabel("Apps")
+            RulesPreview(lines: parsed)
             HStack {
                 Text(PolicyRules.summary(parsed))
                     .font(.caption)
@@ -336,19 +378,28 @@ struct PolicyEditor: View {
                 Spacer()
                 Button("Add App…") { choosingApp = true }
                 Button("Add Running Process…") { choosingProcess = true }
+                Button("Add Folder…") { choosingFolder = true }
+                    .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
+                        if case .success(let url) = result {
+                            let folder = url.path(percentEncoded: false).trimmingSuffix("/")
+                            apps = PolicyRules.adding(apps: ["folder:" + folder], to: apps)
+                        }
+                    }
             }
-            let apps = PolicyRules.appRules(in: rules)
+        } header: {
+            Text("Apps")
+        } footer: {
+            Text("One app per line. app: an app this policy covers, !app: an app it leaves out, # a comment. After app: write a path (that file, or anything inside that app or folder), folder:/path (every program in that folder), exact:/path (that file only), where:/Users/*/Downloads/** (a pattern over the whole path: * within one folder, ** across folders; also where:~text and where:re:regex), name:Google Chrome* or name:~chrome or name:/regex/ (the program's name), or pid:4321. No apps: the policy covers every app.")
+        }
+        let appRules = PolicyRules.appRules(in: apps)
+        Section {
             Toggle(isOn: Binding(
-                get: { AppRules.allHaveChildren(apps) },
-                set: { rules = PolicyRules.replacingAppRules(in: rules, with: AppRules.setChildren(apps, $0)) })) {
+                get: { AppRules.allHaveChildren(appRules) },
+                set: { apps = PolicyRules.replacingAppRules(in: apps, with: AppRules.setChildren(appRules, $0)) })) {
                 Text("Include Programs These Apps Start")
                 Text("For example the commands run in a terminal, or the tools an editor runs.")
             }
-            .disabled(apps.isEmpty)
-        } header: {
-            Text("Rules")
-        } footer: {
-            Text("One rule per line. app: an app this policy covers (a path, name:Google Chrome* with wildcards, name:~chrome, name:/regex/, pid:4321), !app: an app it leaves out, example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. Apps only: everything those apps do. Apps and sites: only those sites in those apps.")
+            .disabled(appRules.isEmpty)
         }
     }
 
@@ -382,43 +433,59 @@ struct PolicyEditor: View {
         }
     }
 
-    // MARK: At routers: one row per saved router set up here
+    // MARK: Routers: what the policy does on a saved router's network,
+    // one router at a time (chosen at the top), or for every other one
 
     @ViewBuilder private var routersTab: some View {
-        let set = model.config.routers.filter { policy.atRouters?[$0.key] != nil }
-        if model.config.routers.isEmpty {
-            Section {
+        Section {
+            Picker("Router", selection: $routerShown) {
+                Text("Other Routers").tag("")
+                if !model.config.routers.isEmpty { Divider() }
+                ForEach(model.config.routers) { r in
+                    Text(policy.atRouters?[r.key] != nil ? "\(RouterPage.title(r)) (set up)" : RouterPage.title(r)).tag(r.key)
+                }
+            }
+        } footer: {
+            if model.config.routers.isEmpty {
                 Text("No saved routers. Save one on the Routers page while this Mac is on its network.")
-                    .foregroundStyle(.secondary)
             }
         }
-        ForEach(set) { r in
-            Section {
-                PlacePicker(title: "Matching Traffic Goes", place: atBinding(r.key), router: r, unset: nil)
-                Button("Remove", role: .destructive) {
-                    var map = policy.atRouters ?? [:]
-                    map.removeValue(forKey: r.key)
-                    policy.atRouters = map.isEmpty ? nil : map
-                }
-            } header: {
-                Text("On \(RouterPage.title(r))'s Network")
-            }
-        }
-        let unset = model.config.routers.filter { policy.atRouters?[$0.key] == nil }
-        if !unset.isEmpty {
-            Section {
-                Menu("Set Up for a Router") {
-                    ForEach(unset) { r in
-                        Button(RouterPage.title(r)) {
-                            var map = policy.atRouters ?? [:]
-                            map[r.key] = Place(action: .routerDecides)
-                            policy.atRouters = map
-                        }
+        if let r = model.config.routers.first(where: { $0.key == routerShown }) {
+            if policy.atRouters?[r.key] != nil {
+                Section {
+                    PlacePicker(title: "Matching Traffic Goes", place: atBinding(r.key), router: r, unset: nil)
+                    Button("Use the Other Routers Setting Here", role: .destructive) {
+                        var map = policy.atRouters ?? [:]
+                        map.removeValue(forKey: r.key)
+                        policy.atRouters = map.isEmpty ? nil : map
                     }
+                } header: {
+                    Text("On \(RouterPage.title(r))'s Network")
                 }
-                .fixedSize()
+            } else {
+                Section {
+                    Text("This router follows the Other Routers setting.")
+                        .foregroundStyle(.secondary)
+                    Button("Set Up for This Router") {
+                        var map = policy.atRouters ?? [:]
+                        map[r.key] = Place(action: .routerDecides)
+                        policy.atRouters = map
+                    }
+                } header: {
+                    Text("On \(RouterPage.title(r))'s Network")
+                }
+            }
+        } else {
+            Section {
+                PlacePicker(title: "Matching Traffic Goes",
+                            place: Binding(get: { policy.otherRouters ?? Place() },
+                                           set: { policy.otherRouters = $0.kind == nil ? nil : $0 }),
+                            router: RouterLink(key: "", name: "any router"),
+                            unset: policy.awayAction == .tunnel ? "Default (Router Decides)" : "Default (Same as Away)")
+            } header: {
+                Text("On Other Saved Routers' Networks")
             } footer: {
-                Text("Routers not set up here follow the Other Known Routers tab.")
+                Text("Every saved router not set up on its own above. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is.")
             }
         }
     }
@@ -426,22 +493,6 @@ struct PolicyEditor: View {
     private func atBinding(_ key: String) -> Binding<Place> {
         Binding(get: { policy.atRouters?[key] ?? Place(action: .routerDecides) },
                 set: { var map = policy.atRouters ?? [:]; map[key] = $0; policy.atRouters = map })
-    }
-
-    // MARK: Other known routers: saved routers not set up in this policy
-
-    @ViewBuilder private var othersTab: some View {
-        Section {
-            PlacePicker(title: "Matching Traffic Goes",
-                        place: Binding(get: { policy.otherRouters ?? Place() },
-                                       set: { policy.otherRouters = $0.kind == nil ? nil : $0 }),
-                        router: RouterLink(key: "", name: "any router"),
-                        unset: policy.awayAction == .tunnel ? "Default (Router Decides)" : "Default (Same as Away)")
-        } header: {
-            Text("At My Other Routers")
-        } footer: {
-            Text("On the network of a saved router this policy has no row for in At Routers. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is.")
-        }
     }
 
     // MARK: Leak protection, as on the router
@@ -457,12 +508,17 @@ struct PolicyEditor: View {
     private func save() {
         var p = policy
         p.name = p.name.trimmingCharacters(in: .whitespaces)
-        let parsed = lines
-        guard PolicyRules.apply(parsed, to: &p) else {
-            complaint = PolicyRules.problems(parsed).first
+        if let problem = PolicyRules.problems(appLines).first {
+            complaint = "Apps, " + problem
             tab = .rules
             return
         }
+        if let problem = PolicyRules.problems(lines).first {
+            complaint = "Rules, " + problem
+            tab = .rules
+            return
+        }
+        _ = PolicyRules.apply(PolicyRules.parse(apps + "\n" + rules), to: &p)
         p.leak = leak.isEmpty ? nil : leak
         var c = model.config
         if let f = p.folder, !c.folders.contains(where: { $0.name == f }) {

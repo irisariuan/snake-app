@@ -109,6 +109,18 @@ public enum PolicyRules {
         return t.isEmpty ? added : t + "\n" + added
     }
 
+    /// Splits rules text into its app lines (app:, !app:) and the rest.
+    public static func splitApps(_ text: String) -> (apps: String, rest: String) {
+        var apps: [String] = [], rest: [String] = []
+        for line in parse(text) {
+            if line.kind == .app || line.kind == .leftOut { apps.append(line.text) } else { rest.append(line.text) }
+        }
+        func tidy(_ l: [String]) -> String {
+            l.joined(separator: "\n").trimmingCharacters(in: .newlines)
+        }
+        return (tidy(apps), tidy(rest))
+    }
+
     /// The app rules of the text, and the text with them replaced.
     public static func appRules(in text: String) -> [String] {
         parse(text).filter { $0.kind == .app }.map(\.value)

@@ -4,6 +4,7 @@ import SwiftUI
 struct ActivityPage: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
+    @AppStorage("activityShowsLookups") private var showsLookups = true
     @State private var selected: Row.ID?
     /// The connection shown in the inspector, kept as it was clicked (rows move as new ones come in).
     @State private var detail: FlowRecord?
@@ -17,8 +18,9 @@ struct ActivityPage: View {
     private var rows: [Row] {
         let needle = search.lowercased()
         return model.records.enumerated().reversed().compactMap { i, r in
+            if r.isLookup && !showsLookups { return nil }
             if !needle.isEmpty {
-                let hay = [r.app.pid.map(String.init) ?? "", r.app.displayName, r.app.path ?? "", r.app.startedBy ?? "", r.app.worksFor ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? ""]
+                let hay = [r.isLookup ? "dns lookup" : "", r.app.pid.map(String.init) ?? "", r.app.displayName, r.app.path ?? "", r.app.startedBy ?? "", r.app.worksFor ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? ""]
                     .joined(separator: " ").lowercased()
                 if !hay.contains(needle) { return nil }
             }
@@ -39,7 +41,8 @@ struct ActivityPage: View {
                         ActivityRow(record: row.record, went: went(row.record), symbol: symbol(row.record))
                     }
                 }
-                .listStyle(.inset(alternatesRowBackgrounds: true))
+                // No striped rows behind the empty message.
+                .listStyle(.inset(alternatesRowBackgrounds: !rows.isEmpty))
                 // For the automatic pictures: SNAKE_TEST_DETAIL=1 opens the newest row.
                 .onChange(of: model.records.count, initial: true) {
                     guard detail == nil, ProcessInfo.processInfo.environment["SNAKE_TEST_DETAIL"] == "1",
@@ -59,7 +62,9 @@ struct ActivityPage: View {
                     }
                 }
                 .overlay {
-                    if rows.isEmpty {
+                    if rows.isEmpty && !search.isEmpty {
+                        ContentUnavailableView.search(text: search)
+                    } else if rows.isEmpty {
                         ContentUnavailableView(
                             "No Connections Yet", systemImage: "list.bullet.rectangle",
                             description: Text("New connections from this Mac appear here."))
@@ -68,11 +73,24 @@ struct ActivityPage: View {
             }
         }
         .navigationTitle("Activity")
-        .searchable(text: $search, prompt: "App, PID, site or policy")
+        .searchable(text: $search, prompt: "App, PID, site, policy or DNS")
+        .toolbar {
+            ToolbarItem {
+                Toggle("Show DNS Lookups", systemImage: "text.magnifyingglass", isOn: $showsLookups)
+                    .help(showsLookups ? "Hide DNS lookups" : "Show DNS lookups")
+            }
+        }
     }
 
     private func went(_ r: FlowRecord) -> String {
         if let error = r.error, !error.isEmpty { return "Failed: \(error)" }
+        if r.isLookup {
+            switch r.via {
+            case "direct": return "Asked Directly"
+            case "block": return "Answered \"No Such Name\""
+            default: return "Asked Through \(model.tunnelName(r.via))"
+            }
+        }
         switch r.via {
         case "direct": return "Directly"
         case "block": return "Blocked"
@@ -85,6 +103,7 @@ struct ActivityPage: View {
 
     private func symbol(_ r: FlowRecord) -> String {
         if let error = r.error, !error.isEmpty { return "exclamationmark.triangle" }
+        if r.isLookup { return r.via == "block" ? "nosign" : "text.magnifyingglass" }
         switch r.via {
         case "direct": return "arrow.right"
         case "block": return "nosign"
@@ -125,9 +144,21 @@ private struct ActivityRow: View {
                 }
                 .help((([record.app.path ?? ""] + record.app.parents).joined(separator: "\nstarted by ")
                     + record.app.owners.map { "\nworking for \($0)" }.joined()))
-                Text(record.name ?? record.dst)
-                    .foregroundStyle(.secondary)
-                    .help("\(record.network) \(record.dst)")
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    if record.isLookup {
+                        Text("DNS")
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 4)
+                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 3))
+                    }
+                    Text(record.name ?? record.dst)
+                        .foregroundStyle(.secondary)
+                    if let answers = record.answers, !answers.isEmpty {
+                        Text("→ " + answers.joined(separator: ", "))
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .help(record.isLookup ? "Lookup asked of \(record.dst) over \(record.network.uppercased())" : "\(record.network) \(record.dst)")
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Label(went, systemImage: symbol)
                     Text("·").foregroundStyle(.tertiary)
@@ -151,13 +182,16 @@ private struct ActivityDetail: View {
 
     var body: some View {
         Form {
-            Section("Connection") {
+            Section(record.isLookup ? "Lookup" : "Connection") {
                 LabeledContent("Time") {
                     Text(record.time, format: .dateTime.year().month().day().hour().minute().second())
                 }
                 LabeledContent("Protocol", value: record.network.uppercased())
                 if let name = record.name { LabeledContent("Name", value: name) }
-                LabeledContent("Address", value: record.dst)
+                LabeledContent(record.isLookup ? "Server Asked" : "Address", value: record.dst)
+                if let answers = record.answers, !answers.isEmpty {
+                    LabeledContent("Answer", value: answers.joined(separator: "\n"))
+                }
                 LabeledContent("Went") { Label(went, systemImage: symbol) }
                 if let error = record.error, !error.isEmpty {
                     LabeledContent("Problem", value: error)
