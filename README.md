@@ -98,7 +98,9 @@ routing core is the same Go code as on the Mac, built as a library
 - Apps are matched by package name: a policy's app list holds `id:` rules.
   Android tells a VPN app only the uid of a connection's owner, so the
   core's rules by process name, process id and parent program do not
-  exist here.
+  exist here. Rules by file location (`folder:`, `exact:`, `where:`)
+  match the path of the app's base APK, which the service sends to the
+  core next to the package name (needs a core that reads it).
 - "Copy this router's policies" (Router page, on a saved router's
   network) needs a router whose snake version offers its policies to
   the app.

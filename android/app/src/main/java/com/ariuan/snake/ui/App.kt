@@ -21,11 +21,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
@@ -204,6 +206,12 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             LargeFlexibleTopAppBar(
                 title = { Text(tab.title) },
                 subtitle = { Text(subtitle(tab, status, config, routing, model.demo)) },
+                // Settings for every policy have a page of their own.
+                actions = {
+                    IconButton(onClick = { editing = Editing.OfSettings }) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Global settings")
+                    }
+                },
                 scrollBehavior = scroll,
             )
         },
@@ -266,7 +274,6 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     model = model,
                     onEdit = { editing = Editing.OfPolicy(it) },
                     onFolder = { editing = Editing.OfFolder(it, false) },
-                    onSettings = { editing = Editing.OfSettings },
                 )
 
                 Tab.Tunnels -> TunnelsScreen(

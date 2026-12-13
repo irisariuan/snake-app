@@ -46,5 +46,9 @@ shot policy-leak --es page policies --ez on true --ei policy 1 --es tab leak-pro
 shot settings --es page policies --ez on true --es screen settings
 shot folder --es page policies --ez on true --es folder Office
 shot router-settings --es page router --ez on true --es screen router
+# Where Android keeps apps (what rules by file location match).
+for p in $PKG com.android.chrome com.android.settings com.android.vending; do
+	echo "apk path of $p: $(adb shell pm path $p 2>/dev/null | head -1 | tr -d '\r')"
+done
 ls -l "$OUT"
 exit $fail

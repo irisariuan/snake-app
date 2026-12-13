@@ -355,10 +355,38 @@ private val v6Form = Regex("^[0-9a-fA-F:.]*:[0-9a-fA-F:.]*:[0-9a-fA-F:.]*(/\\d{1
 fun typedRule(text: String): Rule? {
     val t = text.trim()
     if (t.isEmpty()) return null
+    // Apps by where they are installed (the core's folder:, exact: and
+    // where: app rules), and any app rule written out with app: in
+    // front; "!" or "!app:" excludes those apps.
+    val not = t.startsWith("!")
+    val body = t.removePrefix("!").trim()
+    val named = body.startsWith("app:", ignoreCase = true)
+    val rule = if (named) body.substring(4).trim() else body
+    if (named || locationOf(rule) != null) {
+        return if (rule.isEmpty()) null else Rule(if (not) RuleKind.ExcludedApp else RuleKind.App, rule)
+    }
     asnForm.matchEntire(t)?.let { m -> return m.groupValues[1].toIntOrNull()?.let { Rule(RuleKind.Asn, it.toString()) } }
     if (v4Form.matches(t) || v6Form.matches(t)) return Rule(RuleKind.Range, t)
     return Rule(RuleKind.Site, t)
 }
+
+/**
+ * For an app rule by file location, how it reads the path: "folder"
+ * (every app installed inside it), "exact" (that file) or "where" (a
+ * pattern over the whole path). null for the other app rules.
+ */
+fun locationOf(appRule: String): String? {
+    val r = appRule.trim().lowercase()
+    return listOf("folder", "exact", "where").firstOrNull { r.startsWith("$it:") }
+}
+
+/**
+ * What the service tells the core about a connection's app: the
+ * package name, then a tab and the path of its base APK when the
+ * system gives one. Rules by file location match that path.
+ */
+fun appAnswer(packageName: String, apkPath: String?): String =
+    if (apkPath.isNullOrEmpty() || !apkPath.startsWith("/")) packageName else "$packageName\t$apkPath"
 
 /** Config without a saved router: the router and every policy's choice for it go. */
 fun Config.forgetRouter(key: String): Config = copy(

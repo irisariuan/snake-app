@@ -252,6 +252,31 @@ class ModelsTest {
     }
 
     @Test
+    fun appRulesByFileLocation() {
+        assertEquals(Rule(RuleKind.App, "folder:/system"), typedRule("folder:/system"))
+        assertEquals(Rule(RuleKind.App, "exact:/product/app/Chrome/Chrome.apk"), typedRule(" exact:/product/app/Chrome/Chrome.apk "))
+        assertEquals(Rule(RuleKind.App, "where:/data/app/**/com.example.*"), typedRule("app:where:/data/app/**/com.example.*"))
+        assertEquals(Rule(RuleKind.ExcludedApp, "folder:/system"), typedRule("!app:folder:/system"))
+        assertEquals(Rule(RuleKind.ExcludedApp, "where:~/priv-app/"), typedRule("!where:~/priv-app/"))
+        assertEquals(Rule(RuleKind.App, "id:com.example"), typedRule("app:id:com.example"))
+        assertNull(typedRule("app:"))
+        // A site whose name starts like a keyword is still a site.
+        assertEquals(Rule(RuleKind.Site, "folder.example.com"), typedRule("folder.example.com"))
+        assertEquals("folder", locationOf("Folder:/system"))
+        assertEquals("where", locationOf("where:re:^/system/"))
+        assertNull(locationOf("id:com.example"))
+        val p = Policy(1, "P").with(typedRule("folder:/system")!!).with(typedRule("!exact:/system/app/A/A.apk")!!)
+        assertEquals(listOf("folder:/system"), p.apps)
+        assertEquals(listOf("exact:/system/app/A/A.apk"), p.excludeApps)
+        assertEquals(p, Policy.from(p.toJson()))
+
+        // What the core is told: the package, then the base APK's path.
+        assertEquals("com.example\t/data/app/x/base.apk", appAnswer("com.example", "/data/app/x/base.apk"))
+        assertEquals("com.example", appAnswer("com.example", null))
+        assertEquals("com.example", appAnswer("com.example", ""))
+    }
+
+    @Test
     fun foldersInTheList() {
         val c = Config.parse(placesJson)
         val e = c.listEntries()

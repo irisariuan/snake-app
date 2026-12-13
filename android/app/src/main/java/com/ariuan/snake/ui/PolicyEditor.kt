@@ -72,6 +72,7 @@ import com.ariuan.snake.Rule
 import com.ariuan.snake.RuleKind
 import com.ariuan.snake.Status
 import com.ariuan.snake.appRule
+import com.ariuan.snake.locationOf
 import com.ariuan.snake.packageOfRule
 import com.ariuan.snake.rules
 import com.ariuan.snake.typedRule
@@ -225,7 +226,13 @@ private fun RulesTab(model: AppModel, config: Config, p: Policy, set: (Policy) -
                     index = i,
                     count = rules.size,
                     title = title,
-                    supporting = if (pkg != null) "${rule.kind.label} · $pkg" else rule.kind.label,
+                    supporting = when {
+                        pkg != null -> "${rule.kind.label} · $pkg"
+                        locationOf(rule.value) == "folder" -> "${rule.kind.label}s installed in this folder"
+                        locationOf(rule.value) == "exact" -> "${rule.kind.label} with exactly this file"
+                        locationOf(rule.value) == "where" -> "${rule.kind.label}s whose install path fits this pattern"
+                        else -> rule.kind.label
+                    },
                     leading = if (pkg != null) {
                         { AppIcon(model.icon(pkg), title) }
                     } else {
@@ -262,6 +269,12 @@ private fun RulesTab(model: AppModel, config: Config, p: Policy, set: (Policy) -
         FilledTonalButton(onClick = { picking = RuleKind.App }) { Text("Choose apps") }
         OutlinedButton(onClick = { picking = RuleKind.ExcludedApp }) { Text("Exclude apps") }
     }
+    Note(
+        "Apps by where they are installed: folder:/system takes every app inside that folder, exact:/path/base.apk one file, " +
+            "where:/data/app/**/com.example.* a pattern over the whole path (** is any number of folders; where:~text and where:re:regex work too). " +
+            "Put ! in front to exclude those apps instead. The path is the app's base APK, which Android gives a new folder when the app is updated, " +
+            "so a folder or a pattern holds longer than an exact path.",
+    )
     Note(
         "With apps and other rules together, a connection must come from one of the apps and go to one of the sites, networks or ranges. " +
             "Only apps: everything those apps do. Excluded apps are never taken by this policy. " +

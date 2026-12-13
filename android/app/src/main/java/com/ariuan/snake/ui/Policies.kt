@@ -72,7 +72,7 @@ import com.ariuan.snake.listEntries
 import com.ariuan.snake.Policy
 
 @Composable
-fun PoliciesScreen(config: Config, model: AppModel, onEdit: (Int) -> Unit, onFolder: (String) -> Unit, onSettings: () -> Unit) {
+fun PoliciesScreen(config: Config, model: AppModel, onEdit: (Int) -> Unit, onFolder: (String) -> Unit) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -172,8 +172,7 @@ fun PoliciesScreen(config: Config, model: AppModel, onEdit: (Int) -> Unit, onFol
             }
         }
 
-        FilledTonalButton(onClick = onSettings, modifier = Modifier.padding(top = 16.dp)) { Text("Folders and global settings") }
-        Note("A setting a policy leaves open comes from its folder, then from the global settings.")
+        Note("A setting a policy leaves open comes from its folder, then from the global settings (the gear at the top).")
     }
 }
 

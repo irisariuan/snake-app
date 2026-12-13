@@ -87,7 +87,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
     var c by remember { mutableStateOf(config) }
     var saving by remember { mutableStateOf(false) }
     EditorPage(
-        title = "Global settings",
+        title = "Settings",
         snackbar = snackbar,
         canSave = !saving && c != config,
         onSave = {
