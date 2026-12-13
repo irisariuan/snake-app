@@ -132,20 +132,14 @@ struct PolicyEditor: View {
         }
         let parsed = lines
         Section {
-            TextEditor(text: $rules)
-                .font(.body.monospaced())
-                .frame(minHeight: 140)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .accessibilityLabel("Rules")
+            RuleEditor(text: $rules, mode: .any, label: "Rules", placeholder: "example.com")
             Text(PolicyRules.summary(parsed))
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            RulesPreview(lines: parsed)
         } header: {
             Text("Rules")
         } footer: {
-            Text("One rule per line. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. Lines with app: or !app: come from a computer and never match here: iOS does not tell an app like this one which app or process owns a connection.")
+            Text("One rule per line; words are suggested above the keyboard as you type, and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. Lines with app: or !app: come from a computer and never match here: iOS does not tell an app like this one which app or process owns a connection.")
         }
     }
 

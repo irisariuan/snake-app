@@ -74,6 +74,7 @@ private class DemoCore : CoreApi {
             pausedUntil = null
             ApiResult(200, status())
         }
+        method == "POST" && path == "/v1/rules/check" -> ApiResult(200, DemoRules.check(body ?: "{}"))
         method == "POST" && path == "/v1/snakey/import" -> {
             val q = JSONObject(body ?: "{}")
             if (!q.optString("invite").startsWith("snakey-invite:")) {

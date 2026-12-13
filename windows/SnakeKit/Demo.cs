@@ -119,6 +119,9 @@ public sealed class DemoHelper : IHelperApi
         return StatusAsync(ct);
     }
 
+    public Task<RulesCheck> CheckRulesAsync(string text, string mode, int? cursor, CancellationToken ct = default) =>
+        Task.FromResult(RulesText.Local(text, mode, cursor));
+
     public Task<HelperStatus> ResumeAsync(CancellationToken ct = default) { paused = null; return StatusAsync(ct); }
 
     public Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default)

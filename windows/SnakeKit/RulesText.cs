@@ -1,0 +1,249 @@
+using System.Globalization;
+using System.Text.Json.Serialization;
+
+namespace SnakeKit;
+
+/// The helper's answer to POST /v1/rules/check: the coloured parts of
+/// every line, what is wrong with a line (the same checks as saving),
+/// and suggestions at the cursor. Offsets are UTF-16, as C# counts.
+public sealed class RulesCheck
+{
+    [JsonPropertyName("lines")] public List<RuleLine> Lines { get; set => field = value ?? []; } = [];
+    [JsonPropertyName("errors")] public int Errors { get; set; }
+    [JsonPropertyName("warnings")] public int Warnings { get; set; }
+    [JsonPropertyName("completion")] public RuleCompletion? Completion { get; set; }
+}
+
+public sealed class RuleLine
+{
+    /// From 1.
+    [JsonPropertyName("line")] public int Line { get; set; }
+    [JsonPropertyName("kind")] public string Kind { get; set; } = "";
+    [JsonPropertyName("parts")] public List<RulePart> Parts { get; set => field = value ?? []; } = [];
+    /// The line would be refused when the policy is saved.
+    [JsonPropertyName("error")] public string? Error { get; set; }
+    /// The line works, but likely not as meant.
+    [JsonPropertyName("warning")] public string? Warning { get; set; }
+    /// The stretch of the line the error or warning is about.
+    [JsonPropertyName("mark")] public RulePart? Mark { get; set; }
+}
+
+/// A stretch of a line: start and length within the line.
+public sealed class RulePart
+{
+    public const string Comment = "comment", Keyword = "keyword", Negate = "negate", Operator = "operator", Wildcard = "wildcard",
+        Regex = "regex", Number = "number", Path = "path", Name = "name", Domain = "domain";
+
+    [JsonPropertyName("start")] public int Start { get; set; }
+    [JsonPropertyName("len")] public int Len { get; set; }
+    [JsonPropertyName("kind")] public string Kind { get; set; } = "";
+}
+
+/// Items replace the text from Start to End (offsets into the whole text).
+public sealed class RuleCompletion
+{
+    [JsonPropertyName("start")] public int Start { get; set; }
+    [JsonPropertyName("end")] public int End { get; set; }
+    [JsonPropertyName("items")] public List<RuleItem> Items { get; set => field = value ?? []; } = [];
+}
+
+public sealed class RuleItem
+{
+    public const string Keyword = "keyword", Recent = "recent", Path = "path", Name = "name";
+    [JsonPropertyName("text")] public string Text { get; set; } = "";
+    [JsonPropertyName("detail")] public string? Detail { get; set; }
+    [JsonPropertyName("kind")] public string Kind { get; set; } = Keyword;
+}
+
+/// The text the rule editors show, and back. The Apps box has one
+/// app: line per program (!app: for one the policy leaves out); the
+/// Sites box has sites, asn:N networks and cidr: address ranges, as the
+/// helper's rules check reads them.
+public static class RulesText
+{
+    public const string ModeApps = "apps", ModeSites = "sites";
+
+    public static string Apps(Policy p) =>
+        string.Join("\n", p.Apps.Select(a => "app:" + a).Concat(p.ExcludeApps.Select(a => "!app:" + a)));
+
+    public static string Sites(Policy p) =>
+        string.Join("\n", p.Domains
+            .Concat(p.Asns.Select(a => "asn:" + a.ToString(CultureInfo.InvariantCulture)))
+            .Concat(p.Cidrs.Select(c => "cidr:" + c)));
+
+    /// The rule of a line without its comment; null for a blank or comment line.
+    private static string? Rule(string line, bool app)
+    {
+        var t = line.Trim();
+        if (t.Length == 0 || t.StartsWith('#')) return null;
+        // App rules may hold # (a file name); sites end at " #".
+        if (!app && t.IndexOf(" #", StringComparison.Ordinal) is var i and > 0) t = t[..i].TrimEnd();
+        return t;
+    }
+
+    /// Reads both boxes into rules. Lines the check calls errors are
+    /// refused before this, so what is left is taken as it is.
+    public static List<Rule> Read(string apps, string sites)
+    {
+        var rules = new List<Rule>();
+        foreach (var line in apps.Split('\n'))
+        {
+            if (Rule(line, app: true) is not { } t) continue;
+            if (t.StartsWith("!app:", StringComparison.OrdinalIgnoreCase)) rules.Add(new Rule(RuleKind.NotProgram, t[5..].Trim()));
+            else if (t.StartsWith("app:", StringComparison.OrdinalIgnoreCase)) rules.Add(new Rule(RuleKind.Program, t[4..].Trim()));
+        }
+        foreach (var line in sites.Split('\n'))
+        {
+            if (Rule(line, app: false) is not { } t) continue;
+            var lo = t.ToLowerInvariant();
+            if (lo.StartsWith("asn:")) rules.Add(new Rule(RuleKind.Asn, t[4..].Trim()));
+            else if (lo.StartsWith("cidr:")) rules.Add(new Rule(RuleKind.Range, t[5..].Trim()));
+            else if (lo.StartsWith("ip:")) rules.Add(new Rule(RuleKind.Range, t[3..].Trim()));
+            else if (System.Net.IPNetwork.TryParse(t, out _) || System.Net.IPAddress.TryParse(t, out _)) rules.Add(new Rule(RuleKind.Range, t));
+            else rules.Add(new Rule(RuleKind.Site, t));
+        }
+        return rules;
+    }
+
+    /// "Line 3 (Apps): what is wrong" for the first error, null when none.
+    public static string? FirstError(RulesCheck check, string box) =>
+        check.Lines.FirstOrDefault(l => !string.IsNullOrEmpty(l.Error)) is { } bad ? $"Line {bad.Line} ({box}): {Format.Sentence(bad.Error!)}." : null;
+
+    private static readonly RuleItem[] StartApps =
+    [
+        new() { Text = "app:", Detail = "a program the policy covers" },
+        new() { Text = "!app:", Detail = "a program it leaves out" },
+    ];
+
+    private static readonly RuleItem[] AppKinds =
+    [
+        new() { Text = "folder:", Detail = "every program in a folder and below" },
+        new() { Text = "exact:", Detail = "one file, nothing else" },
+        new() { Text = "where:", Detail = "a pattern over the whole path" },
+        new() { Text = "name:", Detail = "a file name anywhere" },
+        new() { Text = "pid:", Detail = "one running process" },
+        new() { Text = "children:", Detail = "also the programs it starts" },
+    ];
+
+    private static readonly RuleItem[] StartSites =
+    [
+        new() { Text = "asn:", Detail = "a network number" },
+        new() { Text = "cidr:", Detail = "an address range" },
+        new() { Text = "*.", Detail = "every name under a site" },
+    ];
+
+    /// A small check for when the helper cannot be asked (sample data,
+    /// or a helper from before the rules check): colours, the plain
+    /// errors, and rule words. The helper's own check knows more.
+    public static RulesCheck Local(string text, string mode, int? cursor)
+    {
+        var res = new RulesCheck();
+        var lines = text.Split('\n');
+        var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var l = lines[i].TrimEnd('\r');
+            var ln = new RuleLine { Line = i + 1 };
+            var lead = l.Length - l.TrimStart().Length;
+            var t = l.Trim();
+            var lo = t.ToLowerInvariant();
+            void Part(int from, int to, string kind) { if (to > from) ln.Parts.Add(new RulePart { Start = from, Len = to - from, Kind = kind }); }
+            if (t.Length == 0) ln.Kind = "blank";
+            else if (t.StartsWith('#')) { ln.Kind = "comment"; Part(lead, l.Length, RulePart.Comment); }
+            else if (lo.StartsWith("app:") || lo.StartsWith("!app:"))
+            {
+                var at = lead;
+                ln.Kind = "app";
+                if (t[0] == '!') { ln.Kind = "leftout"; Part(at, at + 1, RulePart.Negate); at++; }
+                Part(at, at + 4, RulePart.Keyword);
+                at += 4;
+                if (l[at..].TrimStart().StartsWith("children:", StringComparison.OrdinalIgnoreCase)) { at = l.IndexOf(':', at) + 1; Part(at - 9, at, RulePart.Keyword); }
+                var val = l[at..].Trim();
+                var colon = val.IndexOf(':');
+                var kindWord = colon > 1 ? val[..(colon + 1)].ToLowerInvariant() : "";
+                if (AppKinds.Any(k => k.Text == kindWord) || kindWord is "id:" or "path:")
+                {
+                    var k0 = l.IndexOf(val, at, StringComparison.Ordinal);
+                    Part(k0, k0 + kindWord.Length, RulePart.Keyword);
+                    Part(k0 + kindWord.Length, l.Length, kindWord is "name:" or "id:" ? RulePart.Name : kindWord == "pid:" ? RulePart.Number : RulePart.Path);
+                    if (kindWord == "pid:" && !int.TryParse(val[4..], out _)) ln.Error = "a process id is a number, such as pid:1234";
+                }
+                else Part(l.IndexOf(val, at, StringComparison.Ordinal) is var s and >= 0 ? s : at, l.Length, RulePart.Path);
+                if (val.Length == 0) ln.Error = $"write a program after {l[lead..at].Trim()}, such as {l[lead..at].Trim()}C:\\Program Files\\App\\app.exe";
+                if (mode == ModeSites && ln.Error is null) ln.Warning = "app lines go in the Apps box";
+            }
+            else if (lo.StartsWith("asn:"))
+            {
+                ln.Kind = "asn";
+                Part(lead, lead + 4, RulePart.Keyword);
+                Part(lead + 4, l.Length, RulePart.Number);
+                var n = t[4..].Trim().ToUpperInvariant();
+                if (n.StartsWith("AS")) n = n[2..];
+                if (!int.TryParse(n, NumberStyles.None, CultureInfo.InvariantCulture, out var v) || v <= 0) ln.Error = "a network number, such as asn:13335";
+            }
+            else if (lo.StartsWith("cidr:") || lo.StartsWith("ip:"))
+            {
+                ln.Kind = "address";
+                var k = t.IndexOf(':') + 1;
+                Part(lead, lead + k, RulePart.Keyword);
+                Part(lead + k, l.Length, RulePart.Number);
+                var r = t[k..].Trim();
+                if (!System.Net.IPNetwork.TryParse(r, out _) && !System.Net.IPAddress.TryParse(r, out _)) ln.Error = $"an address or range, such as {t[..k]}203.0.113.0/24";
+            }
+            else if (System.Net.IPNetwork.TryParse(t, out _) || System.Net.IPAddress.TryParse(t, out _)) { ln.Kind = "address"; Part(lead, l.Length, RulePart.Number); }
+            else
+            {
+                ln.Kind = "site";
+                var at = lead;
+                if (t.StartsWith('!')) { Part(at, at + 1, RulePart.Negate); at++; }
+                for (var j = at; j < l.Length; j++)
+                    if (l[j] is '*' or '?') Part(j, j + 1, RulePart.Wildcard);
+                    else Part(j, j + 1, RulePart.Domain);
+                if (t.Contains(' ') && !t.Contains(" #")) ln.Error = "a site has no spaces";
+            }
+            if (ln.Kind is not ("blank" or "comment"))
+            {
+                if (mode == ModeApps && ln.Kind is not ("app" or "leftout"))
+                    ln.Error = "start an app line with app: (or !app: to leave the app out); sites go in the Sites box";
+                if (seen.TryGetValue(t, out var j) && ln.Warning is null) ln.Warning = $"the same rule as line {j + 1}";
+                else seen.TryAdd(t, i);
+                if (ln.Error is not null || ln.Warning is not null) ln.Mark = new RulePart { Start = lead, Len = t.Length };
+            }
+            if (ln.Error is not null) { ln.Warning = null; res.Errors++; }
+            else if (ln.Warning is not null) res.Warnings++;
+            res.Lines.Add(ln);
+        }
+        if (cursor is { } cur) res.Completion = LocalComplete(text, mode, Math.Clamp(cur, 0, text.Length));
+        return res;
+    }
+
+    private static RuleCompletion? LocalComplete(string text, string mode, int cur)
+    {
+        var ls = text.LastIndexOf('\n', Math.Max(0, cur - 1)) + 1;
+        if (cur == 0) ls = 0;
+        var before = text[ls..cur];
+        var lead = before.Length - before.TrimStart().Length;
+        var typed = before[lead..];
+        var lo = typed.ToLowerInvariant();
+        if (lo.StartsWith('#')) return null;
+        var c = new RuleCompletion { End = cur };
+        void Add(IEnumerable<RuleItem> items, string t)
+        {
+            foreach (var it in items)
+                if (it.Text.StartsWith(t, StringComparison.OrdinalIgnoreCase) && !it.Text.Equals(t, StringComparison.OrdinalIgnoreCase)) c.Items.Add(it);
+        }
+        if (lo.StartsWith("app:") || lo.StartsWith("!app:"))
+        {
+            var at = lo[0] == '!' ? 5 : 4;
+            if (lo[at..].StartsWith("children:")) at += 9;
+            if (lo[at..].Contains(':')) return null;
+            c.Start = ls + lead + at;
+            Add(AppKinds, typed[at..]);
+            return c;
+        }
+        c.Start = ls + lead;
+        Add(StartApps, typed);
+        if (mode != ModeApps) Add(StartSites, typed);
+        return c;
+    }
+}

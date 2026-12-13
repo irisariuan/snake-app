@@ -572,4 +572,77 @@ class ModelsTest {
         val st = Status.parse("""{"running":true,"tunnels":[{"id":"s","name":"S","type":"snakey","running":true,"protocol":"Mamba","rx":1,"tx":2}]}""")
         assertEquals("Connected over Mamba", st.tunnels[0].connectedText)
     }
+
+    @Test
+    fun rulesRoundTripAsText() {
+        val p = Policy(1, "P").copy(
+            apps = listOf("id:com.android.chrome", "folder:/system"),
+            excludeApps = listOf("id:com.example.bank"),
+            domains = listOf("example.com", "**.video.example"),
+            asns = listOf(13335),
+            cidrs = listOf("203.0.113.0/24"),
+            lists = listOf("ads"),
+        )
+        val apps = RuleText.appsText(p)
+        val sites = RuleText.sitesText(p)
+        assertEquals("app:id:com.android.chrome\napp:folder:/system\n!app:id:com.example.bank", apps)
+        assertEquals("example.com\n**.video.example\n\nasn:13335\n\ncidr:203.0.113.0/24", sites)
+        assertEquals(p, RuleText.apply(apps, sites, p.copy(apps = emptyList(), domains = emptyList())))
+        // Comments, blank lines, AS prefixes and bare addresses.
+        val q = RuleText.apply("# mine\nAPP: id:x\n", "asn:AS64500\n2001:db8::/32\n# c\n198.51.100.7\nip:192.0.2.0/24", Policy(2, "Q"))
+        assertEquals(listOf("id:x"), q.apps)
+        assertEquals(listOf(64500), q.asns)
+        assertEquals(listOf("2001:db8::/32", "198.51.100.7", "192.0.2.0/24"), q.cidrs)
+        assertTrue(q.domains.isEmpty())
+        // Lines with a problem are left out and named.
+        val bad = "app:\nasn:x\ncidr:300.1.1.1"
+        assertEquals(listOf("line 1: an app rule after app:", "line 2: a network number, such as asn:13335", "line 3: an address or range, such as 203.0.113.0/24"), RuleText.problems(RuleText.parse(bad)))
+        assertEquals("2 apps · 1 app left out", RuleText.summary(RuleText.parse(apps)))
+        assertFalse(RuleText.isAddress("example.com"))
+        assertFalse(RuleText.isAddress("10.0.0.0/33"))
+        assertTrue(RuleText.isAddress("::1"))
+    }
+
+    @Test
+    fun appLinesAddAndRemove() {
+        var t = RuleText.addingApps("# browsers\napp:id:a", listOf("id:a", "id:b"))
+        assertEquals("# browsers\napp:id:a\napp:id:b", t)
+        t = RuleText.removingApps(t, setOf("id:a"))
+        assertEquals("# browsers\napp:id:b", t)
+        assertEquals("!app:folder:/vendor", RuleText.addingApps("", listOf("folder:/vendor"), leftOut = true))
+    }
+
+    @Test
+    fun coreRuleCheckIsRead() {
+        val c = RuleCheck.parse("""{"lines":[{"line":1,"kind":"app","parts":[{"start":0,"len":4,"kind":"keyword"},{"start":4,"len":2,"kind":"name"}]},{"line":3,"kind":"site","parts":[{"start":0,"len":12,"kind":"domain"}],"error":"invalid domain \"exa mple.com\"","mark":{"start":0,"len":12,"kind":""}}],"errors":1,"warnings":0,"completion":{"start":4,"end":6,"items":[{"text":"folder:","detail":"every program inside a folder","kind":"keyword"},{"text":"pid:","detail":"one running process","kind":"keyword"}]}}""")
+        assertEquals(1, c.errors)
+        assertEquals(RulePart(4, 2, "name"), c.lines[0].parts[1])
+        assertEquals("invalid domain \"exa mple.com\"", c.lines[1].error)
+        assertEquals(RulePart(0, 12, ""), c.lines[1].mark)
+        assertEquals(listOf("folder:"), c.completion!!.forAndroid()!!.items.map { it.text })
+        val body = JSONObject(RuleCheck.body("a", RULES_APPS, null))
+        assertEquals("a", body.getString("text"))
+        assertEquals("apps", body.getString("mode"))
+        assertTrue(body.isNull("cursor"))
+        assertEquals(7, JSONObject(RuleCheck.body("a", RULES_SITES, 7)).getInt("cursor"))
+    }
+
+    @Test
+    fun installedAppsAreSuggested() {
+        val apps = listOf(InstalledApp("com.android.chrome", "Chrome", false), InstalledApp("org.mozilla.firefox", "Firefox", false))
+        val text = "app:id:com.example\napp:id:chr"
+        val c = packageCompletion(text, text.length, apps)!!
+        assertEquals(text.indexOf("id:chr"), c.start)
+        assertEquals(listOf("id:com.android.chrome"), c.items.map { it.text })
+        val (t, at) = applySuggestion(text, c, c.items[0])
+        assertEquals("app:id:com.example\napp:id:com.android.chrome", t)
+        assertEquals(t.length, at)
+        // By label, after app: alone; nothing for a bare app: or a site line.
+        assertEquals("id:org.mozilla.firefox", packageCompletion("!app:fire", 9, apps)!!.items.single().text)
+        assertNull(packageCompletion("app:", 4, apps))
+        assertNull(packageCompletion("example.com", 5, apps))
+        val core = RuleCompletion(4, 7, listOf(RuleSuggestion("id:", "", "keyword")))
+        val merged = mergeCompletions(core, packageCompletion("app:fire", 8, apps))!!
+        assertEquals(listOf("id:", "id:org.mozilla.firefox"), merged.items.map { it.text })
+    }
 }

@@ -43,6 +43,10 @@ SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPE
 sleep 5
 xcrun simctl io "$udid" screenshot "shots/policy-editor.png"
 xcrun simctl terminate "$udid" $id || true
+SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy SIMCTL_CHILD_SNAKE_TEST_COMPLETE=1 xcrun simctl launch "$udid" $id
+sleep 7
+xcrun simctl io "$udid" screenshot "shots/rule-editor.png"
+xcrun simctl terminate "$udid" $id || true
 SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=routers xcrun simctl launch "$udid" $id
 sleep 5
 xcrun simctl io "$udid" screenshot "shots/policy-routers.png"
@@ -72,6 +76,27 @@ xcrun simctl io "$udid" screenshot "shots/overview-dark.png"
 xcrun simctl terminate "$udid" $id || true
 xcrun simctl ui "$udid" appearance light || true
 ls -l shots
+# Crash reports of the app, if any picture caught it gone.
+for f in "$HOME"/Library/Logs/DiagnosticReports/Snake*.ips; do
+	[ -f "$f" ] || continue
+	echo "=== crash report $f"
+	python3 - "$f" <<'PY' || head -c 4000 "$f"
+import json, sys
+text = open(sys.argv[1]).read()
+head, _, body = text.partition("\n")
+d = json.loads(body)
+print(d.get("exception"), d.get("termination", {}).get("indicator"))
+for a in (d.get("asi") or {}).values():
+    print("asi:", a)
+images = d.get("usedImages", [])
+for t in d.get("threads", []):
+    if not t.get("triggered"):
+        continue
+    for fr in t.get("frames", [])[:40]:
+        img = images[fr["imageIndex"]].get("name", "?") if fr.get("imageIndex", -1) < len(images) else "?"
+        print(" ", img, fr.get("symbol", hex(fr.get("imageOffset", 0))))
+PY
+done
 # Small copies as text: artifacts cannot be fetched from everywhere,
 # the job log can.
 for f in shots/*.png; do
