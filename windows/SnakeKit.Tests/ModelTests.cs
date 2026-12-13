@@ -250,6 +250,27 @@ public class ModelTests
     }
 
     [Fact]
+    public void ReadsAPause()
+    {
+        var timed = Json.Read<HelperStatus>("""{"version":"x","paused":{"until":"2026-12-13T06:05:00Z"}}""");
+        Assert.Equal(DateTimeOffset.Parse("2026-12-13T06:05:00Z"), timed.Paused?.Until);
+        Assert.StartsWith("Paused until ", timed.Paused!.Text(DateTimeOffset.Parse("2026-12-13T06:00:00Z")));
+        var open = Json.Read<HelperStatus>("""{"version":"x","paused":{}}""");
+        Assert.Equal("Paused until resumed", open.Paused!.Text(DateTimeOffset.Now));
+        Assert.Null(Json.Read<HelperStatus>("""{"version":"x"}""").Paused);
+    }
+
+    [Fact]
+    public async Task DemoPausesAndResumes()
+    {
+        var h = new DemoHelper();
+        Assert.NotNull((await h.PauseAsync(5)).Paused?.Until);
+        Assert.NotNull((await h.StatusAsync()).Paused?.Until);
+        Assert.Null((await h.PauseAsync(0)).Paused!.Until);
+        Assert.Null((await h.ResumeAsync()).Paused);
+    }
+
+    [Fact]
     public void SnakeyProtocolPickerEditsTransports()
     {
         var t = new Tunnel { Type = TunnelType.Snakey, Conf = DemoHelper.SnakeyConf };

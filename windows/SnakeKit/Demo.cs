@@ -24,6 +24,7 @@ public sealed class DemoHelper : IHelperApi
     private const string OfficeKey = "q83vEjRWeJCrze8SNFZ2mJy63P7+ykNlDhUTvRh8xLo=";
     private ClientConfig cfg;
     private bool stopped;
+    private PauseStatus? paused;
 
     public DemoHelper()
     {
@@ -99,6 +100,7 @@ public sealed class DemoHelper : IHelperApi
     public Task<HelperStatus> StatusAsync(CancellationToken ct = default) => Task.FromResult(new HelperStatus
     {
         Version = "demo", Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
+        Paused = stopped || paused?.Until < DateTimeOffset.Now ? null : paused,
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {
             Id = t.Id, Name = t.Name, Type = t.Type, Running = t.Enabled,
@@ -109,7 +111,15 @@ public sealed class DemoHelper : IHelperApi
 
     public Task<HelperStatus> StartAsync(CancellationToken ct = default) { stopped = false; return StatusAsync(ct); }
 
-    public Task<HelperStatus> StopAsync(CancellationToken ct = default) { stopped = true; return StatusAsync(ct); }
+    public Task<HelperStatus> StopAsync(CancellationToken ct = default) { stopped = true; paused = null; return StatusAsync(ct); }
+
+    public Task<HelperStatus> PauseAsync(int minutes, CancellationToken ct = default)
+    {
+        paused = new PauseStatus { Until = minutes > 0 ? DateTimeOffset.Now.AddMinutes(minutes) : null };
+        return StatusAsync(ct);
+    }
+
+    public Task<HelperStatus> ResumeAsync(CancellationToken ct = default) { paused = null; return StatusAsync(ct); }
 
     public Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default)
     {

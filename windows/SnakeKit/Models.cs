@@ -272,6 +272,18 @@ public sealed class ProfileStatus
     [JsonPropertyName("why")] public string Why { get; set; } = "";
 }
 
+/// A pause of routing: everything goes out directly, kill switches too.
+/// Until is null for a pause that lasts until resumed.
+public sealed class PauseStatus
+{
+    [JsonPropertyName("until")] public DateTimeOffset? Until { get; set; }
+
+    /// "Paused until 14:05" or "Paused until resumed", in local time.
+    public string Text(DateTimeOffset now) => Until is { } u
+        ? "Paused until " + u.ToLocalTime().ToString(u.ToLocalTime().Date == now.ToLocalTime().Date ? "HH:mm" : "ddd HH:mm", System.Globalization.CultureInfo.CurrentCulture)
+        : "Paused until resumed";
+}
+
 public sealed class RouterPolicy
 {
     [JsonPropertyName("id")] public int Id { get; set; }
@@ -339,6 +351,8 @@ public sealed class HelperStatus
     [JsonPropertyName("home")] public HomeStatus? Home { get; set; }
     /// The profile running now; null: every policy runs.
     [JsonPropertyName("profile")] public ProfileStatus? Profile { get; set; }
+    /// Routing is paused (null: not paused).
+    [JsonPropertyName("paused")] public PauseStatus? Paused { get; set; }
     [JsonPropertyName("stats")] public Totals Stats { get; set => field = value ?? new(); } = new();
     [JsonPropertyName("unsupported")] public List<string> Unsupported { get; set => field = value ?? []; } = [];
 
