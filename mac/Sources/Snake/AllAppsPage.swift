@@ -32,6 +32,20 @@ struct AllAppsPage: View {
                         Text("For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these.")
                     }
                     Section {
+                        Picker("Other Lookups Go", selection: Binding(
+                            get: { current.otherDNS ?? "" },
+                            set: { var c = current; c.otherDNS = $0.isEmpty ? nil : $0; draft = c })) {
+                            Text("Directly").tag("")
+                            ForEach(current.tunnels, id: \.id) { t in
+                                Text("Through \(t.name)").tag(t.id)
+                            }
+                        }
+                    } header: {
+                        Text("DNS Lookups")
+                    } footer: {
+                        Text("A lookup of a name a policy covers goes through that policy's tunnel. Apps on a Mac look names up through a system service, so a policy with app rules only does not see its apps' lookups: these go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly.")
+                    }
+                    Section {
                         dnsPicker("DNS over TLS", \.dotMode)
                         dnsPicker("Known DNS over HTTPS", \.dohMode)
                         Toggle(isOn: config(\.canaryOn)) {
