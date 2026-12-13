@@ -100,8 +100,10 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> RuleTextView {
-        // TextKit 2 (UITextView(usingTextLayoutManager:), iOS 16+).
-        let tv = RuleTextView(usingTextLayoutManager: true)
+        // The designated initializer: init(usingTextLayoutManager:) is a
+        // convenience (factory) initializer, and on a subclass it left
+        // this class's own properties unset (crash seen in CI).
+        let tv = RuleTextView(frame: .zero, textContainer: nil)
         tv.isScrollEnabled = false
         tv.backgroundColor = .clear
         tv.font = RuleTextView.font
