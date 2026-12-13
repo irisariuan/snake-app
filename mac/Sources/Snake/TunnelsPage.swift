@@ -233,21 +233,26 @@ struct TunnelEditor: View {
                     }
                 }
                 Section {
-                    // A plain button rather than a DisclosureGroup: in a
-                    // grouped form on the Mac only the small arrow of a
-                    // DisclosureGroup opens it, not its title.
-                    Button {
-                        withAnimation { showsProfile.toggle() }
-                    } label: {
-                        Label(showsProfile ? "Hide Profile" : "Edit Profile",
-                              systemImage: showsProfile ? "chevron.down" : "chevron.right")
-                    }
-                    if showsProfile {
+                    // A standard disclosure triangle (HIG "Disclosure
+                    // controls": points inward when hidden, down when shown,
+                    // with a descriptive label). The label is a plain,
+                    // borderless button so a click on the title opens it
+                    // too, not only a click on the small triangle.
+                    DisclosureGroup(isExpanded: $showsProfile) {
                         TextEditor(text: $tunnel.conf)
                             .font(.callout.monospaced())
                             .autocorrectionDisabled()
                             .frame(minHeight: 220)
                             .accessibilityLabel("Profile")
+                    } label: {
+                        Button {
+                            withAnimation { showsProfile.toggle() }
+                        } label: {
+                            Text("Profile")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                     }
                 } footer: {
                     Text(profileNote)
