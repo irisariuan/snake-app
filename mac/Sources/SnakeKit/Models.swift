@@ -342,6 +342,12 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     /// Settings the folders and policies inherit.
     public var global: PolicySettings?
     @NullAsEmpty public var folders: [Folder] = []
+    /// Named sets of the policies above (none: every policy runs).
+    @NullAsEmpty public var profiles: [Profile] = []
+    /// The profile (id) that runs away from routers linked to a profile.
+    public var defaultProfile: Int?
+    /// The profile (id) picked by hand; nil switches by router.
+    public var profilePick: Int?
 
     enum CodingKeys: String, CodingKey {
         case version, mode, tunnels, policies
@@ -353,7 +359,9 @@ public struct ClientConfig: Codable, Equatable, Sendable {
         case blockDoH = "block_doh"
         case dohCanary = "doh_canary"
         case otherDNS = "other_dns"
-        case global, folders
+        case global, folders, profiles
+        case defaultProfile = "default_profile"
+        case profilePick = "profile_pick"
     }
 
     public init() {
@@ -413,8 +421,64 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var home: HomeStatus?
     /// The helper runs but routes nothing: Snake was quit (nil: routing, or an older helper).
     public var stopped: Bool?
+    /// The running pause (nil: not paused, or an older helper).
+    public var paused: PauseStatus?
+    /// The profile running now (nil: every policy runs, or an older helper).
+    public var profile: ProfileStatus?
     public var stats: Totals
     @NullAsEmpty public var unsupported: [String] = []
+}
+
+/// A named set of policies (snake-core config.Profile). The policy list is
+/// shared: a policy can be in several profiles.
+public struct Profile: Codable, Equatable, Identifiable, Sendable {
+    public var id: Int
+    public var name: String
+    /// Keys of saved routers whose network switches to this profile.
+    @NullAsEmpty public var routers: [String] = []
+    /// Ids of the policies this profile uses.
+    @NullAsEmpty public var policies: [Int] = []
+
+    public init(id: Int, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+/// A pause of routing: everything goes out directly until `until`
+/// (nil: until resumed). Tunnels stay connected.
+public struct PauseStatus: Codable, Equatable, Sendable {
+    public var until: Date?
+
+    public init(until: Date? = nil) { self.until = until }
+
+    /// "Paused until 14:05" or "Paused until resumed".
+    public var text: String {
+        guard let until else { return "Paused Until Resumed" }
+        return "Paused Until " + until.formatted(date: .omitted, time: .shortened)
+    }
+}
+
+/// The running profile and why it runs: "picked", "router" or "default".
+public struct ProfileStatus: Codable, Equatable, Sendable {
+    public var id: Int
+    public var name: String
+    public var why: String
+
+    public init(id: Int, name: String, why: String) {
+        self.id = id
+        self.name = name
+        self.why = why
+    }
+
+    /// Why, as shown to people.
+    public var reason: String {
+        switch why {
+        case "picked": "picked by hand"
+        case "router": "this network's router is linked to it"
+        default: "the default profile"
+        }
+    }
 }
 
 public struct AppInfo: Codable, Equatable, Sendable {
