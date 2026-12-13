@@ -148,8 +148,9 @@ extension RuleCheck {
             let ns = text as NSString
             let c = min(max(cursor, 0), ns.length)
             let lineStart = ns.lineRange(for: NSRange(location: c, length: 0)).location
-            let typed = ns.substring(with: NSRange(location: lineStart, length: c - lineStart))
-                .trimmingCharacters(in: .whitespaces).lowercased()
+            // Only leading spaces are left out: the range ends at the cursor.
+            let typed = String(ns.substring(with: NSRange(location: lineStart, length: c - lineStart))
+                .drop { $0 == " " || $0 == "\t" }).lowercased()
             if let r = typed.range(of: "app:"), !typed[r.upperBound...].contains(":") {
                 let rest = String(typed[r.upperBound...])
                 let items = ["folder:", "exact:", "where:", "name:", "id:", "pid:", "children:"]
