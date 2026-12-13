@@ -115,6 +115,13 @@ func fixture(_ name: String) throws -> Data {
         #expect(r[1].verdict.matched == false && r[1].error == "timeout")
     }
 
+    @Test func abandonedAttempt() throws {
+        let json = #"[{"time":"2026-12-13T13:00:00Z","network":"tcp","app":{},"dst":"203.0.113.9:443","verdict":{"action":"tunnel","matched":true},"via":"tokyo","abandoned":true}]"#
+        let r = try GoTime.decoder().decode([FlowRecord].self, from: Data(json.utf8))
+        #expect(r.first?.isAbandoned == true)
+        #expect(r.first?.error == nil)
+    }
+
     @Test func times() {
         #expect(GoTime.parse("2026-12-12T09:40:02Z")?.timeIntervalSince1970 == 1_797_068_402)
         #expect(GoTime.parse("2026-12-12T17:40:02.5+08:00")?.timeIntervalSince1970 == 1_797_068_402.5)

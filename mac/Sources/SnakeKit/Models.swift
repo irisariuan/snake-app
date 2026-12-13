@@ -571,8 +571,12 @@ public struct FlowRecord: Codable, Equatable, Sendable {
     public var lookup: Bool?
     /// The addresses in a lookup's reply.
     public var answers: [String]?
+    /// The app gave up on this attempt before it was answered, usually
+    /// because another attempt to the same site connected first.
+    public var abandoned: Bool?
 
     public var isLookup: Bool { lookup ?? false }
+    public var isAbandoned: Bool { abandoned ?? false }
 }
 
 /// Go writes times as RFC 3339 with up to nine fraction digits and
