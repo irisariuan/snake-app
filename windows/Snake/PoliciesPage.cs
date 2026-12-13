@@ -19,7 +19,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     {
         switch (what[0])
         {
-            case "policy": _ = Edit(int.Parse(what[1]), what.Length > 2 ? int.Parse(what[2]) : 0); break;
+            case "policy": _ = Edit(int.Parse(what[1]), what.Length > 2 ? int.Parse(what[2]) : 0, tryRules: what.Length > 3 && what[3] == "try"); break;
             case "folder": _ = EditFolder(what[1]); break;
         }
     }
@@ -136,68 +136,6 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         await Report(await Model.Save(cfg => cfg.Policies.RemoveAll(x => x.Id == id)));
     }
 
-    /// The rule list of the editor: one row per rule, each with its kind.
-    private sealed class RuleRows(ClientConfig config, RuleKind[] Kinds)
-    {
-        public static readonly RuleKind[] Apps = [RuleKind.Program, RuleKind.NotProgram];
-        public static readonly RuleKind[] Sites = [RuleKind.Site, RuleKind.Asn, RuleKind.Range, RuleKind.List];
-        public readonly StackPanel View = new() { Spacing = 6 };
-        private readonly List<(ComboBox kind, TextBox value, CheckBox children)> rows = [];
-
-        public void Add(RuleKind kind, string value)
-        {
-            var k = new ComboBox { Width = 170 };
-            foreach (var one in Kinds) k.Items.Add(Rule.Word(one));
-            k.SelectedIndex = Array.IndexOf(Kinds, kind);
-            var isProgram = kind is RuleKind.Program or RuleKind.NotProgram;
-            var starts = new CheckBox { Content = "and what it starts", IsChecked = isProgram && AppRules.HasChildren(value), MinWidth = 0 };
-            var v = new TextBox { Text = isProgram ? AppRules.SetChildren([value], false)[0] : value, IsSpellCheckEnabled = false, HorizontalAlignment = HorizontalAlignment.Stretch };
-            void Hint()
-            {
-                var now = Kinds[Math.Max(0, k.SelectedIndex)];
-                v.PlaceholderText = now switch
-                {
-                    RuleKind.Program or RuleKind.NotProgram => @"C:\Program Files\App\app.exe, folder:C:\Tools, where:C:\Users\*\Downloads\**, name:curl or pid:1234",
-                    RuleKind.Site => "example.com or *.example.org",
-                    RuleKind.Asn => "AS13335",
-                    RuleKind.Range => "203.0.113.0/24",
-                    _ => config.RuleLists.Count > 0 ? "One of: " + string.Join(", ", config.RuleLists.Select(l => l.Name)) : "The name of a rule list",
-                };
-                starts.Visibility = now is RuleKind.Program or RuleKind.NotProgram ? Visibility.Visible : Visibility.Collapsed;
-            }
-            k.SelectionChanged += (_, _) => Hint();
-            Hint();
-            var row = new Grid { ColumnSpacing = 8 };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var entry = (k, v, starts);
-            var remove = Editors.Remove(() =>
-            {
-                rows.Remove(entry);
-                View.Children.Remove(row);
-            });
-            row.Children.Add(k);
-            Grid.SetColumn(v, 1);
-            row.Children.Add(v);
-            Grid.SetColumn(starts, 2);
-            row.Children.Add(starts);
-            Grid.SetColumn(remove, 3);
-            row.Children.Add(remove);
-            rows.Add(entry);
-            View.Children.Add(row);
-        }
-
-        public List<Rule> Read() => rows.Where(r => r.value.Text.Trim().Length > 0).Select(r =>
-        {
-            var kind = Kinds[Math.Max(0, r.kind.SelectedIndex)];
-            var text = r.value.Text.Trim();
-            if (kind is RuleKind.Program or RuleKind.NotProgram) text = AppRules.SetChildren([text], r.children.IsChecked == true)[0];
-            return new Rule(kind, text);
-        }).ToList();
-    }
-
     /// The programs running in this sign-in session, sorted by name;
     /// one without a readable path is added as name:<file>.
     private static MenuFlyout RunningMenu(Action<string> add)
@@ -237,7 +175,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
 
     /// The editor, for a new policy (id null) or an existing one. It stays
     /// open with the helper's words when the helper refuses the policy.
-    private async Task Edit(int? id, int tab = 0)
+    private async Task Edit(int? id, int tab = 0, bool tryRules = false)
     {
         var c = Model.Config;
         var p = id is null ? c.NewPolicy() : c.Copy().Policies.FirstOrDefault(x => x.Id == id);
@@ -249,36 +187,29 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         foreach (var f in c.FolderNames()) folder.Items.Add(f);
         folder.Text = p.Folder ?? "";
         var all = new CheckBox { Content = "Route all traffic", IsChecked = p.AllTraffic == true };
-        var apps = new RuleRows(c, RuleRows.Apps);
-        var sites = new RuleRows(c, RuleRows.Sites);
-        void Put(RuleKind k, string v) => (RuleRows.Apps.Contains(k) ? apps : sites).Add(k, v);
-        foreach (var r in Rule.Of(p)) Put(r.Kind, r.Value);
+        var apps = new RuleEditor(Model.Helper, RulesText.ModeApps, "Apps", RulesText.Apps(p), @"app:C:\Program Files\App\app.exe");
+        var sites = new RuleEditor(Model.Helper, RulesText.ModeSites, "Sites", RulesText.Sites(p), "example.com");
         var pick = Ui.Button("Add app…", Ui.Glyph.OpenFile, () => { });
         pick.Click += async (_, _) =>
         {
             var picker = new FileOpenPicker(window.AppWindow.Id) { SuggestedStartLocation = PickerLocationId.ComputerFolder };
             picker.FileTypeFilter.Add(".exe");
             var picked = await picker.PickSingleFileAsync();
-            if (picked is not null) apps.Add(RuleKind.Program, picked.Path);
+            if (picked is not null) apps.AddLine("app:" + picked.Path);
         };
         var running = Ui.Button("Add running process", null, () => { });
-        running.Flyout = RunningMenu(path => apps.Add(RuleKind.Program, path));
+        running.Flyout = RunningMenu(path => apps.AddLine("app:" + path));
         var pickFolder = Ui.Button("Add folder…", Ui.Glyph.OpenFile, () => { });
         pickFolder.Click += async (_, _) =>
         {
             var picker = new FolderPicker(window.AppWindow.Id) { SuggestedStartLocation = PickerLocationId.ComputerFolder };
             var picked = await picker.PickSingleFolderAsync();
-            if (picked is not null) apps.Add(RuleKind.Program, "folder:" + picked.Path);
+            if (picked is not null) apps.AddLine("app:folder:" + picked.Path);
         };
-        var typedApp = Ui.Button("Type one", Ui.Glyph.Add, () => apps.Add(RuleKind.Program, ""));
-        var quick = new TextBox { PlaceholderText = "Type or paste sites, networks or ranges, one per line, then press Add", AcceptsReturn = true, MaxHeight = 90, IsSpellCheckEnabled = false, HorizontalAlignment = HorizontalAlignment.Stretch };
-        var add = Ui.Button("Add", Ui.Glyph.Add, () =>
-        {
-            var lines = Lines.Split(quick.Text);
-            if (lines.Count == 0) sites.Add(RuleKind.Site, "");
-            foreach (var line in lines) Put(Rule.Guess(line), line);
-            quick.Text = "";
-        });
+        // Rule lists are picked, not typed.
+        var listBoxes = c.RuleLists.Select(l => (l.Name, box: new CheckBox { Content = l.Name, IsChecked = p.Lists.Contains(l.Name) })).ToList();
+        foreach (var gone in p.Lists.Where(n => c.RuleLists.All(l => l.Name != n)))
+            listBoxes.Add((gone, new CheckBox { Content = gone + " (no longer saved)", IsChecked = true }));
         // Profiles this policy is in; a new one joins the running profile
         // (else the default) so it works right away.
         var runningProfile = Model.Status?.Profile?.Id ?? c.DefaultProfile;
@@ -289,13 +220,19 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var rulesTab = Ui.Stack(12, name, folder,
             Ui.Stack(2, all, Ui.Note("Takes every destination of its programs, or of every program when it names none, except the local network. First in the list it works like an ordinary VPN; last it catches what no other policy took.")),
             Ui.Note("With apps and sites both listed, a connection must match one of each."),
+            Ui.Note("Type one rule per line. Colours show how each line is read, a wavy line marks a problem, and suggestions come as you type (Ctrl+Space asks for them). Lines starting with # are notes and are not kept."),
             Ui.Heading("Apps"),
-            Ui.Note("A program is its full path, name:curl for a file name anywhere (wildcards and name:/regex/ work), or pid:1234 for one running process."),
-            Ui.Note(@"By location: folder:C:\Tools takes every program in that folder and the folders inside it, exact:C:\Tools\a.exe takes that one file, and where: takes a pattern over the whole path, ignoring case. In a pattern * ? [a-z] stay inside one folder name and ** spans folders (where:C:\Users\*\Downloads\**), where:~text means the path contains the text, and where:re: starts a regular expression."),
-            apps.View, Ui.Across(8, pick, running, pickFolder, typedApp),
+            Ui.Note("app: and the program's full path, app:name:curl for a file name anywhere (wildcards and name:/regex/ work), or app:pid:1234 for one running process. !app: leaves a program out; app:children: also covers the programs it starts."),
+            Ui.Note(@"By location: app:folder:C:\Tools takes every program in that folder and the folders inside it, exact:C:\Tools\a.exe takes that one file, and where: takes a pattern over the whole path, ignoring case. In a pattern * ? [a-z] stay inside one folder name and ** spans folders (where:C:\Users\*\Downloads\**), where:~text means the path contains the text, and where:re: starts a regular expression."),
+            apps.View, Ui.Across(8, pick, running, pickFolder),
             Ui.Heading("Sites"),
-            Ui.Note("Names (example.com, *.example.org), networks (AS13335), address ranges (203.0.113.0/24) or a rule list."),
-            sites.View, Ui.Row(quick, add));
+            Ui.Note("Names (example.com, *.example.org), networks (asn:13335) and address ranges (cidr:203.0.113.0/24)."),
+            sites.View);
+        if (listBoxes.Count > 0)
+        {
+            rulesTab.Children.Add(Ui.Heading("Rule lists"));
+            foreach (var (_, box) in listBoxes) rulesTab.Children.Add(box);
+        }
         if (profileBoxes.Count > 0)
         {
             rulesTab.Children.Add(Ui.Heading("Profiles"));
@@ -403,10 +340,23 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
 
         var problem = Editors.Problem();
         var dialog = Editors.Dialog(XamlRoot, id is null ? "New policy" : "Edit policy", Ui.Stack(14, problem, tabs, body), 640);
+        // For screenshots (SNAKE_OPEN=policy:<id>:0:try): a few typed lines, a problem and suggestions.
+        if (tryRules)
+            dialog.Opened += async (_, _) =>
+            {
+                sites.AddLine("asn:abc");
+                sites.AddLine("example.org");
+                await Task.Delay(800);
+                apps.AddLine("app:fo");
+                apps.SuggestAtEnd();
+            };
         Editors.OnSave(dialog, problem, async () =>
         {
             if (name.Text.Trim().Length == 0) return "Give the policy a name (Rules).";
-            var bad = Rule.Apply(p, [.. apps.Read(), .. sites.Read()]);
+            if (await apps.Problem() is { } appsBad) return appsBad;
+            if (await sites.Problem() is { } sitesBad) return sitesBad;
+            var bad = Rule.Apply(p, [.. RulesText.Read(apps.Text(), sites.Text()),
+                .. listBoxes.Where(x => x.box.IsChecked == true).Select(x => new Rule(RuleKind.List, x.Name))]);
             if (bad is not null) return bad;
             var (l, leakProblem) = readLeak();
             if (leakProblem is not null) return leakProblem + " (Leak protection)";

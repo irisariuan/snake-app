@@ -275,6 +275,39 @@ public class ModelTests
     }
 
     [Fact]
+    public void RuleTextRoundTrips()
+    {
+        var p = new Policy { Apps = [@"C:\Tools\a.exe", "children:name:pwsh"], ExcludeApps = ["name:curl"], Domains = ["example.org"], Asns = [13335], Cidrs = ["10.0.0.0/8"] };
+        var apps = RulesText.Apps(p);
+        var sites = RulesText.Sites(p);
+        Assert.Equal("app:C:\\Tools\\a.exe\napp:children:name:pwsh\n!app:name:curl", apps);
+        Assert.Equal("example.org\nasn:13335\ncidr:10.0.0.0/8", sites);
+        var back = new Policy();
+        Assert.Null(Rule.Apply(back, RulesText.Read(apps + "\n# a note\n", sites + "\n203.0.113.9 # one host\n")));
+        Assert.Equal(p.Apps, back.Apps);
+        Assert.Equal(p.ExcludeApps, back.ExcludeApps);
+        Assert.Equal(p.Domains, back.Domains);
+        Assert.Equal(p.Asns, back.Asns);
+        Assert.Equal(["10.0.0.0/8", "203.0.113.9"], back.Cidrs);
+    }
+
+    [Fact]
+    public void LocalRuleCheck()
+    {
+        var r = RulesText.Local("asn:abc\nexample.org\nexample.org\napp:x", RulesText.ModeSites, null);
+        Assert.Equal(1, r.Errors);
+        Assert.Equal(2, r.Warnings);
+        Assert.Contains(r.Lines[0].Parts, x => x.Kind == RulePart.Keyword && x.Start == 0 && x.Len == 4);
+        Assert.Equal("Line 1 (Sites): A network number, such as asn:13335.", RulesText.FirstError(r, "Sites"));
+        var apps = RulesText.Local("example.org", RulesText.ModeApps, null);
+        Assert.Equal(1, apps.Errors);
+        var c = RulesText.Local("app:fo", RulesText.ModeApps, 6).Completion!;
+        Assert.Equal(4, c.Start);
+        Assert.Contains(c.Items, i => i.Text == "folder:");
+        Assert.Null(Json.Read<RulesCheck>("""{"lines":[{"line":1,"kind":"site","parts":[{"start":0,"len":11,"kind":"domain"}]}],"errors":0,"warnings":0}""").Completion);
+    }
+
+    [Fact]
     public void ErrorWording()
     {
         Assert.Equal("The tunnel is used", Format.Sentence("the tunnel is used"));
