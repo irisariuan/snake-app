@@ -71,13 +71,14 @@ struct PolicyEditor: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .fixedSize()
                 }
+                // Symbol buttons (✕ and ✓, iOS 26 button roles) leave the
+                // title bar's width to the parts, so no label is cut off.
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button(role: .close) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }
+                    Button(role: .confirm) { save() }
                         .disabled(saving || policy.name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
