@@ -358,4 +358,67 @@ class ModelsTest {
         assertEquals("mode: unknown", apiError("""{"error":"mode: unknown"}"""))
         assertEquals("plain", apiError("plain"))
     }
+
+    private val snakeyConf = """
+        {"name":"Pixel","pin":"sha256/abc","cert":"c","key":"k","server_pin":"sha256/srv",
+         "mamba":{"addr":"vps.example.net:7443","server_key":"S","key":"K","pub":"P"},
+         "quic":{"addr":"vps.example.net:443","knock_key":"N"},
+         "ws":{"url":"wss://cdn.example.net/snakey"},"mtu":1280}
+    """.trimIndent()
+
+    @Test
+    fun snakeyInviteIsFoundInPastedText() {
+        assertEquals("snakey-invite:AbC-_9", snakeyInvite("  here:\nsnakey-invite:AbC\n-_9. Thanks"))
+        assertNull(snakeyInvite("no invite here"))
+        assertNull(snakeyInvite("snakey-invite: "))
+    }
+
+    @Test
+    fun snakeyProtocolPickerKeepsTheRest() {
+        val t = Tunnel(id = "vps", name = "VPS", type = TYPE_SNAKEY, conf = snakeyConf)
+        assertEquals("Snakey", t.kindName)
+        assertEquals("Pixel" to "sha256/abc", t.snakeyDevice)
+        assertEquals("P", t.snakeyMambaKey)
+        assertEquals(listOf(SnakeyProtocol.MAMBA, SnakeyProtocol.VIPER, SnakeyProtocol.BOA), t.snakeyProtocols)
+        assertNull(t.snakeyProtocol)
+        val boa = t.withSnakeyProtocol(SnakeyProtocol.BOA)
+        assertEquals(SnakeyProtocol.BOA, boa.snakeyProtocol)
+        assertEquals("ws", JSONObject(boa.conf).getJSONArray("transports").getString(0))
+        assertEquals(1280, JSONObject(boa.conf).getInt("mtu"))
+        assertEquals("K", JSONObject(boa.conf).getJSONObject("mamba").getString("key"))
+        val auto = boa.withSnakeyProtocol(null)
+        assertNull(auto.snakeyProtocol)
+        assertFalse(JSONObject(auto.conf).has("transports"))
+        // "viper" and "boa" are read as the config names quic and ws.
+        assertEquals(SnakeyProtocol.VIPER, SnakeyProtocol.of("viper"))
+        assertEquals(SnakeyProtocol.BOA, SnakeyProtocol.of("Boa"))
+    }
+
+    @Test
+    fun snakeyBbrOnlyWithViper() {
+        val t = Tunnel(id = "vps", name = "VPS", type = TYPE_SNAKEY, conf = snakeyConf)
+        assertEquals(false, t.snakeyUsesBbr)
+        val on = t.withSnakeyBbr(true)
+        assertEquals(true, on.snakeyUsesBbr)
+        assertEquals(false, on.withSnakeyBbr(false).snakeyUsesBbr)
+        val noViper = Tunnel(id = "m", name = "M", type = TYPE_SNAKEY, conf = """{"pin":"p","mamba":{"addr":"a:1","server_key":"s","key":"k"}}""")
+        assertNull(noViper.snakeyUsesBbr)
+        assertEquals("", noViper.snakeyMambaKey)
+        // Not snakey: nothing to read, nothing changed.
+        val wg = Tunnel(id = "w", name = "W", type = TYPE_WIREGUARD, conf = "[Interface]")
+        assertTrue(wg.snakeyProtocols.isEmpty())
+        assertEquals(wg, wg.withSnakeyProtocol(SnakeyProtocol.MAMBA))
+    }
+
+    @Test
+    fun snakeyImportAddsATunnel() {
+        val made = SnakeyImport.parse(JSONObject().put("conf", snakeyConf).put("pin", "sha256/abc").put("mamba_key", "P").toString())
+        assertEquals("P", made.mambaKey)
+        val (c, t) = Config().withSnakey("Home VPS", made)
+        assertEquals("home-vps", t.id)
+        assertEquals(TYPE_SNAKEY, c.tunnels.single().type)
+        assertEquals("snakey", c.toJson().getJSONArray("tunnels").getJSONObject(0).getString("type"))
+        assertTrue(Status.parse("""{"snakey":true}""").snakey)
+        assertFalse(Status.parse("{}").snakey)
+    }
 }

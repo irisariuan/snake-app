@@ -16,6 +16,7 @@ const val ACTION_BLOCK = "block"
 
 const val TYPE_WIREGUARD = "wireguard"
 const val TYPE_OPENVPN = "openvpn"
+const val TYPE_SNAKEY = "snakey"
 
 data class Tunnel(
     val id: String,
@@ -637,6 +638,8 @@ data class Status(
     val tunnels: List<TunnelStatus> = emptyList(),
     val home: HomeStatus = HomeStatus(),
     val openvpn: Boolean = false,
+    /** The core can run snakey tunnels on this device. */
+    val snakey: Boolean = false,
     val stats: Stats = Stats(),
     val unsupported: List<String> = emptyList(),
 ) {
@@ -679,6 +682,7 @@ data class Status(
                     error = h.optString("error"),
                 ),
                 openvpn = o.optBoolean("openvpn"),
+                snakey = o.optBoolean("snakey"),
                 stats = Stats(s.optLong("Direct"), s.optLong("Tunnel"), s.optLong("Blocked"), s.optLong("Failed"), s.optLong("DNS")),
                 unsupported = o.strings("unsupported"),
             )
@@ -795,4 +799,121 @@ fun bytesText(n: Long): String = when {
     n >= 1L shl 20 -> String.format(java.util.Locale.US, "%.1f MB", n / (1L shl 20).toDouble())
     n >= 1L shl 10 -> String.format(java.util.Locale.US, "%.0f KB", n / (1L shl 10).toDouble())
     else -> "$n B"
+}
+
+// Snakey tunnels. The conf is the JSON of snake-core's snakey.Conf: the
+// device's key pair, the server pin and one object per protocol the
+// server offers ("mamba", "quic" = Viper, "ws" = Boa). "transports" with
+// one entry pins the tunnel to that protocol; no "transports" tries every
+// one, Mamba first.
+
+/** The snake family of snakey protocols, by their config names. */
+enum class SnakeyProtocol(val key: String, val title: String, val summary: String) {
+    MAMBA("mamba", "Mamba", "plain UDP, smallest overhead"),
+    VIPER("quic", "Viper", "HTTP/3 over UDP"),
+    BOA("ws", "Boa", "WebSocket over TLS, works through a CDN");
+
+    companion object {
+        /** A config name or a snake name ("viper" is quic, "boa" is ws). */
+        fun of(name: String): SnakeyProtocol? = when (name.trim().lowercase()) {
+            "mamba" -> MAMBA
+            "quic", "viper" -> VIPER
+            "ws", "boa" -> BOA
+            else -> null
+        }
+    }
+}
+
+const val SNAKEY_INVITE_PREFIX = "snakey-invite:"
+
+/**
+ * The invite in a pasted text: spaces and line breaks around and inside it
+ * (a mail program may break the line) are dropped. null when there is none.
+ */
+fun snakeyInvite(text: String): String? {
+    val start = text.indexOf(SNAKEY_INVITE_PREFIX)
+    if (start < 0) return null
+    val body = StringBuilder()
+    for (ch in text.substring(start + SNAKEY_INVITE_PREFIX.length)) {
+        if (ch.isWhitespace()) continue
+        if (ch in 'a'..'z' || ch in 'A'..'Z' || ch in '0'..'9' || ch == '-' || ch == '_') body.append(ch) else break
+    }
+    return if (body.isEmpty()) null else SNAKEY_INVITE_PREFIX + body
+}
+
+/** What POST /v1/snakey/import answers. */
+data class SnakeyImport(val conf: String, val pin: String, val mambaKey: String = "") {
+    companion object {
+        fun parse(text: String): SnakeyImport {
+            val o = JSONObject(text)
+            return SnakeyImport(o.optString("conf"), o.optString("pin"), o.optString("mamba_key"))
+        }
+    }
+}
+
+private val Tunnel.snakeyRoot: JSONObject?
+    get() = if (type != TYPE_SNAKEY) null else try {
+        JSONObject(conf)
+    } catch (e: Exception) {
+        null
+    }
+
+private fun Tunnel.withSnakeyRoot(root: JSONObject): Tunnel = copy(conf = root.toString(2) + "\n")
+
+/** The kind of tunnel, as shown to people. */
+val Tunnel.kindName: String
+    get() = when (type) {
+        TYPE_OPENVPN -> "OpenVPN"
+        TYPE_SNAKEY -> "Snakey"
+        else -> "WireGuard"
+    }
+
+/** The device name and pin in a snakey tunnel's settings; null when it has none. */
+val Tunnel.snakeyDevice: Pair<String, String>?
+    get() {
+        val r = snakeyRoot ?: return null
+        val pin = r.optString("pin")
+        return if (pin.isEmpty()) null else r.optString("name") to pin
+    }
+
+/** This device's Mamba public key, which the server's owner adds beside the pin; "" without Mamba. */
+val Tunnel.snakeyMambaKey: String
+    get() = snakeyRoot?.optJSONObject("mamba")?.optString("pub").orEmpty()
+
+/** The protocols the tunnel's server offers, Mamba, Viper, Boa order. */
+val Tunnel.snakeyProtocols: List<SnakeyProtocol>
+    get() {
+        val r = snakeyRoot ?: return emptyList()
+        return SnakeyProtocol.entries.filter { r.optJSONObject(it.key) != null }
+    }
+
+/** The one protocol the tunnel is pinned to; null tries them all. */
+val Tunnel.snakeyProtocol: SnakeyProtocol?
+    get() {
+        val list = snakeyRoot?.optJSONArray("transports") ?: return null
+        return if (list.length() == 1) SnakeyProtocol.of(list.optString(0)) else null
+    }
+
+/** Pins the tunnel to one protocol, or (null) lets it try all. Everything else is kept. */
+fun Tunnel.withSnakeyProtocol(p: SnakeyProtocol?): Tunnel {
+    val r = snakeyRoot ?: return this
+    if (p == null) r.remove("transports") else r.put("transports", JSONArray().put(p.key))
+    return withSnakeyRoot(r)
+}
+
+/** Whether Viper paces what this device sends with BBR; null without Viper. */
+val Tunnel.snakeyUsesBbr: Boolean?
+    get() = snakeyRoot?.optJSONObject("quic")?.let { it.optString("congestion") == "bbr" }
+
+fun Tunnel.withSnakeyBbr(on: Boolean): Tunnel {
+    val r = snakeyRoot ?: return this
+    val q = r.optJSONObject("quic") ?: return this
+    if (on) q.put("congestion", "bbr") else q.remove("congestion")
+    return withSnakeyRoot(r)
+}
+
+/** A new snakey tunnel from what the core made of an invite. */
+fun Config.withSnakey(name: String, made: SnakeyImport): Pair<Config, Tunnel> {
+    val t = Tunnel(id = newTunnelId(name), name = name, type = TYPE_SNAKEY, conf = made.conf)
+    return copy(tunnels = tunnels + t) to t
 }

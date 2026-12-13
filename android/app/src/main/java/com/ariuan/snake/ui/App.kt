@@ -40,6 +40,7 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -69,16 +70,17 @@ enum class Tab(val title: String, val icon: ImageVector) {
 /**
  * For pictures of the demo build: an editor to open at the start.
  * policy with tab (a name of policyTabs), "settings", a folder's name
- * or "router" (the first saved one).
+ * or "router" (the first saved one), a tunnel by its id, or "invite"
+ * (a new tunnel from a snakey invite).
  */
-data class Open(val policy: Int = 0, val tab: String = "", val screen: String = "", val folder: String = "", val router: String = "")
+data class Open(val policy: Int = 0, val tab: String = "", val screen: String = "", val folder: String = "", val router: String = "", val tunnel: String = "")
 
 private sealed interface Editing {
     /** id null: a new policy. */
     data class OfPolicy(val id: Int?) : Editing
 
-    /** id null: a new tunnel. */
-    data class OfTunnel(val id: String?) : Editing
+    /** id null: a new tunnel (invite: from a snakey invite). */
+    data class OfTunnel(val id: String?, val invite: Boolean = false) : Editing
 
     /** The global settings and the list of folders. */
     data object OfSettings : Editing
@@ -117,6 +119,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.folder.isNotEmpty() -> Editing.OfFolder(open.folder, false)
             open.screen == "settings" -> Editing.OfSettings
             open.screen == "router" -> config.routers.firstOrNull()?.let { Editing.OfRouter(it.key) }
+            open.screen == "invite" -> Editing.OfTunnel(null, invite = true)
+            open.tunnel.isNotEmpty() -> Editing.OfTunnel(open.tunnel)
             else -> null
         }
     }
@@ -185,14 +189,20 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
 
         is Editing.OfTunnel -> {
             BackHandler { editing = null }
-            TunnelEditor(
-                model = model,
-                config = config,
-                status = status,
-                original = e.id?.let { config.tunnel(it) },
-                snackbar = snackbar,
-                onDone = { editing = null },
-            )
+            // A fresh editor for each tunnel: after an invite, the new tunnel's page opens.
+            key(e.id) {
+                TunnelEditor(
+                    model = model,
+                    config = config,
+                    status = status,
+                    // The shown config can be a frame behind the model's right after a save.
+                    original = e.id?.let { config.tunnel(it) ?: model.config.value.tunnel(it) },
+                    snackbar = snackbar,
+                    onDone = { editing = null },
+                    onOpen = { editing = Editing.OfTunnel(it) },
+                    startInvite = e.invite,
+                )
+            }
             return
         }
 

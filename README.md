@@ -9,7 +9,7 @@ per-platform apps.
 | --- | --- | --- |
 | Mac (macOS 26 or later) | `mac/` | first version: policies, tunnels, router (connected mode), activity, helper install |
 | iPhone | | waits for a paid Apple developer account (Network Extension) |
-| Android (12 or later) | `android/` | first version: policies with per-app routing, WireGuard tunnels, router (connected mode), activity |
+| Android (12 or later) | `android/` | first version: policies with per-app routing, WireGuard, OpenVPN and snakey tunnels, router (connected mode), activity |
 | Windows (10 version 2004 or later, 11) | `windows/` | first version: the same pages as the Mac app, helper service install |
 | Linux | | not started |
 
@@ -112,4 +112,10 @@ routing core is the same Go code as on the Mac, built as a library
 - WireGuard and OpenVPN tunnels. OpenVPN is the OpenVPN 3 library inside
   the core; `build-android.sh` builds what it needs (OpenSSL, LZ4) for
   Android the first time, which takes a few minutes.
+- Snakey tunnels come from a server's invite (Tunnels > Add tunnel >
+  From a snakey invite). The tunnel's page shows the pin and the Mamba
+  key to give the server's owner, and lets you pick the protocol
+  (Automatic, Mamba, Viper or Boa). They need a core with snake-core
+  PR 19, which keeps each of the tunnel's own connections out of the
+  VPN; an older core says it cannot run them.
 

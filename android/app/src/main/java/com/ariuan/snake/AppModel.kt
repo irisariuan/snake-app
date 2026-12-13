@@ -112,6 +112,19 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Makes this device's snakey key and a tunnel's settings from a
+     * server's invite (POST /v1/snakey/import). Nothing is saved yet.
+     */
+    suspend fun importSnakey(invite: String, deviceName: String): Result<SnakeyImport> = withContext(Dispatchers.IO) {
+        try {
+            val r = core.call("POST", "/v1/snakey/import", JSONObject().put("invite", invite).put("name", deviceName).toString())
+            if (r.ok) Result.success(SnakeyImport.parse(r.body)) else Result.failure(Exception(apiError(r.body)))
+        } catch (e: Throwable) {
+            Result.failure(e)
+        }
+    }
+
     /** Copies the router's policies with these names into this device's list (rules only; in a folder named after the router). */
     fun copyFromRouter(names: List<String>, done: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
