@@ -21,7 +21,8 @@ extension TunnelStatus {
     public var shortState: String {
         if let error, !error.isEmpty { return error }
         if !running { return "Off" }
-        return lastHandshake == nil ? "Waiting for the Server" : "Connected"
+        if lastHandshake == nil { return "Waiting for the Server" }
+        return self.protocol.map { "Connected over \($0)" } ?? "Connected"
     }
 }
 

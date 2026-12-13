@@ -95,10 +95,10 @@ struct ActivityPage: View {
                 // for a blocked app the connection is what gets refused.
                 switch r.verdict.action {
                 case "router":
-                    // The lookup goes out as usual; the app's
-                    // connections are handed to the router's policy.
+                    // The lookup goes out as usual; the router carries the
+                    // app's connections through its policy's tunnel.
                     let carrier = r.verdict.routerPolicy.map { "the Router’s “\($0)”" } ?? "the Router"
-                    return "Asked Directly; Connections Go Through \(carrier)"
+                    return "Asked Directly · App Protected by \(carrier)"
                 case "block": return "Asked Directly, Connections Blocked"
                 default: return "Asked Directly"
                 }
@@ -119,7 +119,12 @@ struct ActivityPage: View {
     private func symbol(_ r: FlowRecord) -> String {
         if let error = r.error, !error.isEmpty { return "exclamationmark.triangle" }
         if r.isAbandoned { return "arrow.uturn.backward" }
-        if r.isLookup { return r.via == "block" ? "nosign" : "text.magnifyingglass" }
+        if r.isLookup {
+            if r.via == "block" { return "nosign" }
+            // Protected by the router: the same lock as a tunnel.
+            if r.verdict.action == "router" { return "lock.shield" }
+            return "text.magnifyingglass"
+        }
         switch r.via {
         case "direct": return "arrow.right"
         case "block": return "nosign"

@@ -174,7 +174,8 @@ struct TunnelRow: View {
         if let error = status.error, !error.isEmpty { return error }
         if !status.running { return "stopped" }
         guard let seen = status.lastHandshake else { return "waiting for the server" }
-        return "connected, last contact \(seen.formatted(.relative(presentation: .numeric)))"
+        let over = status.protocol.map { " over \($0)" } ?? ""
+        return "connected\(over), last contact \(seen.formatted(.relative(presentation: .numeric)))"
     }
 }
 

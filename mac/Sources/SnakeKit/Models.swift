@@ -376,12 +376,14 @@ public struct TunnelStatus: Codable, Equatable, Identifiable, Sendable {
     public var type: String
     public var running: Bool
     public var error: String?
+    /// The snake a connected snakey tunnel uses: Mamba, Viper or Boa.
+    public var `protocol`: String?
     public var lastHandshake: Date?
     public var rx: UInt64
     public var tx: UInt64
 
     enum CodingKeys: String, CodingKey {
-        case id, name, type, running, error
+        case id, name, type, running, error, `protocol`
         case lastHandshake = "last_handshake"
         case rx, tx
     }
