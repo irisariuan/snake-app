@@ -349,7 +349,7 @@ struct RouterEditor: View {
     }
 
     private var offeredNote: String {
-        let change = "Each policy says what it does here in its At Routers tab."
+        let change = "Each policy says what it does here in its Routers tab."
         if isHere {
             return "This router offers \(liveOffered.isEmpty ? "no policies" : liveOffered.joined(separator: ", ")) to devices. " + change
         }

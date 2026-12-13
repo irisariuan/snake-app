@@ -337,6 +337,8 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     public var blockDoH: String?
     /// Canary names answered "no such name" (nil: on).
     public var dohCanary: Bool?
+    /// The tunnel (id) that asks lookups no policy takes; nil: directly.
+    public var otherDNS: String?
     /// Settings the folders and policies inherit.
     public var global: PolicySettings?
     @NullAsEmpty public var folders: [Folder] = []
@@ -350,6 +352,7 @@ public struct ClientConfig: Codable, Equatable, Sendable {
         case blockDoT = "block_dot"
         case blockDoH = "block_doh"
         case dohCanary = "doh_canary"
+        case otherDNS = "other_dns"
         case global, folders
     }
 
@@ -500,6 +503,12 @@ public struct FlowRecord: Codable, Equatable, Sendable {
     /// "direct", "block" or the tunnel's id.
     public var via: String
     public var error: String?
+    /// A name lookup (DNS) the helper answered, not a connection.
+    public var lookup: Bool?
+    /// The addresses in a lookup's reply.
+    public var answers: [String]?
+
+    public var isLookup: Bool { lookup ?? false }
 }
 
 /// Go writes times as RFC 3339 with up to nine fraction digits and

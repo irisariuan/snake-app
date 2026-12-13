@@ -3,7 +3,7 @@ import Observation
 import SnakeKit
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview, policies, tunnels, router, activity, helper
+    case overview, policies, allApps, tunnels, router, activity, helper
 
     var id: Self { self }
 
@@ -11,6 +11,7 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "Overview"
         case .policies: return "Policies"
+        case .allApps: return "All Apps"
         case .tunnels: return "Tunnels"
         case .router: return "Routers"
         case .activity: return "Activity"
@@ -22,6 +23,7 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "gauge.with.dots.needle.50percent"
         case .policies: return "arrow.triangle.branch"
+        case .allApps: return "square.grid.2x2"
         case .tunnels: return "lock.shield"
         case .router: return "wifi.router"
         case .activity: return "list.bullet.rectangle"
@@ -135,8 +137,15 @@ final class AppModel {
             config = new
             return nil
         } catch {
-            return error.localizedDescription
+            return error.localizedDescription + olderHelperHint
         }
+    }
+
+    /// A refused setting is often one an older helper does not know yet.
+    private var olderHelperHint: String {
+        if helperUpdate { return " This app carries a newer helper: choose Update Helper on the Helper page." }
+        if !demo && bundledBuild == nil { return " If the helper is older than this app, rebuild it from the latest snake-core and update it." }
+        return ""
     }
 
     /// Saves and shows a complaint in an alert.
