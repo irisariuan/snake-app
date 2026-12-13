@@ -14,9 +14,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
-/** An installed app, for choosing apps in a policy. */
-data class InstalledApp(val packageName: String, val label: String, val system: Boolean)
-
 /** What the screens show: the core's state, read through its local API. */
 class AppModel(app: Application) : AndroidViewModel(app) {
     private val core: CoreApi get() = Snake.core(getApplication())
@@ -186,6 +183,20 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         return try {
             getApplication<Application>().packageManager.getApplicationIcon(packageName).also { icons[packageName] = it }
         } catch (e: PackageManager.NameNotFoundException) {
+            null
+        }
+    }
+
+    /**
+     * The core's check of rule text: colours, problems and suggestions
+     * at the cursor (null: none). null when the core cannot check (an
+     * older core): the editor then shows plain text.
+     */
+    suspend fun checkRules(text: String, mode: String, cursor: Int?): RuleCheck? = withContext(Dispatchers.IO) {
+        try {
+            val r = core.call("POST", "/v1/rules/check", RuleCheck.body(text, mode, cursor))
+            if (r.ok) RuleCheck.parse(r.body) else null
+        } catch (e: Throwable) {
             null
         }
     }

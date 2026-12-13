@@ -75,7 +75,7 @@ enum class Tab(val title: String, val icon: ImageVector) {
  * or "router" (the first saved one), a tunnel by its id, or "invite"
  * (a new tunnel from a snakey invite).
  */
-data class Open(val policy: Int = 0, val tab: String = "", val screen: String = "", val folder: String = "", val router: String = "", val tunnel: String = "")
+data class Open(val policy: Int = 0, val tab: String = "", val screen: String = "", val folder: String = "", val router: String = "", val tunnel: String = "", val rules: Boolean = false)
 
 private sealed interface Editing {
     /** id null: a new policy. */
@@ -180,6 +180,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 snackbar = snackbar,
                 startTab = startPolicyTab,
                 startRouter = open?.router ?: "",
+                // Demo pictures: rules with a mistake and a half-typed app.
+                sampleRules = model.demo && open?.rules == true && e.id == open.policy,
                 onDone = {
                     startPolicyTab = 0
                     editing = null
