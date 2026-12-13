@@ -34,7 +34,9 @@ struct ContentView: View {
         ) {
             Button("OK") {}
         } message: {
-            Text(model.alert ?? "")
+            // The helper writes its reasons in lower case: start the
+            // sentence with a capital.
+            Text((model.alert ?? "").prefix(1).uppercased() + (model.alert ?? "").dropFirst())
         }
         .task { model.start() }
     }

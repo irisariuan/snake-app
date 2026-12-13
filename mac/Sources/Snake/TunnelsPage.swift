@@ -13,6 +13,13 @@ struct TunnelsPage: View {
     /// The tunnel an invite just made; its sheet opens when the invite's sheet is gone.
     @State private var invited: Tunnel?
 
+    private var deletingTitle: String {
+        guard let t = deleting else { return "" }
+        return model.config.policies(using: t.id).isEmpty
+            ? "Delete the tunnel “\(t.label)”?"
+            : "Could Not Delete “\(t.label)”"
+    }
+
     var body: some View {
         Group {
             if model.status == nil {
@@ -101,7 +108,7 @@ struct TunnelsPage: View {
             SnakeyInviteSheet { added in invited = added }
         }
         .confirmationDialog(
-            "Delete the tunnel “\(deleting?.label ?? "")”?",
+            deletingTitle,
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             presenting: deleting
         ) { tunnel in
@@ -121,7 +128,7 @@ struct TunnelsPage: View {
             if users.isEmpty {
                 Text("Its keys are removed from this Mac.")
             } else {
-                Text("It is used by: \(users.joined(separator: ", ")). Take it out of those policies first.")
+                Text("This tunnel is still in use by \(users.map { "“\($0)”" }.formatted(.list(type: .and))). Take it out of \(users.count == 1 ? "that policy" : "those policies") first.")
             }
         }
     }
