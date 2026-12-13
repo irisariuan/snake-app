@@ -85,13 +85,20 @@ struct ActivityPage: View {
 
     private func went(_ r: FlowRecord) -> String {
         if let error = r.error, !error.isEmpty { return "Failed: \(error)" }
+        // Apps try several addresses at once and drop the slower tries
+        // (Happy Eyeballs, RFC 8305): not a failure.
+        if r.isAbandoned { return "Not Used: the App Connected Another Way" }
         if r.isLookup {
             switch r.via {
             case "direct":
                 // At home the router resolves for a policy it carries;
                 // for a blocked app the connection is what gets refused.
                 switch r.verdict.action {
-                case "router": return "Asked Directly, the Router Routes It"
+                case "router":
+                    // The lookup goes out as usual; the router carries the
+                    // app's connections through its policy's tunnel.
+                    let carrier = r.verdict.routerPolicy.map { "the Router’s “\($0)”" } ?? "the Router"
+                    return "Asked Directly · App Protected by \(carrier)"
                 case "block": return "Asked Directly, Connections Blocked"
                 default: return "Asked Directly"
                 }
@@ -111,7 +118,13 @@ struct ActivityPage: View {
 
     private func symbol(_ r: FlowRecord) -> String {
         if let error = r.error, !error.isEmpty { return "exclamationmark.triangle" }
-        if r.isLookup { return r.via == "block" ? "nosign" : "text.magnifyingglass" }
+        if r.isAbandoned { return "arrow.uturn.backward" }
+        if r.isLookup {
+            if r.via == "block" { return "nosign" }
+            // Protected by the router: the same lock as a tunnel.
+            if r.verdict.action == "router" { return "lock.shield" }
+            return "text.magnifyingglass"
+        }
         switch r.via {
         case "direct": return "arrow.right"
         case "block": return "nosign"
@@ -172,6 +185,12 @@ private struct ActivityRow: View {
                     Text("·").foregroundStyle(.tertiary)
                     Text(record.verdict.policyName ?? "No Policy")
                         .foregroundStyle(record.verdict.matched ? .primary : .secondary)
+                    if let took = record.tookText {
+                        Text("·").foregroundStyle(.tertiary)
+                        Text(took)
+                            .monospacedDigit()
+                            .foregroundStyle((record.tookMs ?? 0) >= 1000 ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    }
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -201,6 +220,7 @@ private struct ActivityDetail: View {
                     LabeledContent("Answer", value: answers.joined(separator: "\n"))
                 }
                 LabeledContent("Went") { Label(went, systemImage: symbol) }
+                if let took = record.tookText { LabeledContent("Answered In", value: took) }
                 if let error = record.error, !error.isEmpty {
                     LabeledContent("Problem", value: error)
                 }

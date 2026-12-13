@@ -12,7 +12,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .overview: return "Overview"
         case .policies: return "Policies"
         case .profiles: return "Profiles"
-        case .allApps: return "All Apps"
+        case .allApps: return "Default"
         case .tunnels: return "Tunnels"
         case .router: return "Routers"
         case .activity: return "Activity"
@@ -214,6 +214,6 @@ final class AppModel {
     var atHome: Bool { status?.home?.state == HomeStatus.home }
 
     func tunnelName(_ id: String) -> String {
-        config.tunnels.first { $0.id == id }?.name ?? id
+        config.tunnels.first { $0.id == id }?.label ?? id
     }
 }

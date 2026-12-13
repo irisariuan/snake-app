@@ -115,6 +115,14 @@ func fixture(_ name: String) throws -> Data {
         #expect(r[1].verdict.matched == false && r[1].error == "timeout")
     }
 
+    @Test func abandonedAttempt() throws {
+        let json = #"[{"time":"2026-12-13T13:00:00Z","network":"tcp","app":{},"dst":"203.0.113.9:443","verdict":{"action":"tunnel","matched":true},"via":"tokyo","abandoned":true,"took_ms":1234}]"#
+        let r = try GoTime.decoder().decode([FlowRecord].self, from: Data(json.utf8))
+        #expect(r.first?.isAbandoned == true)
+        #expect(r.first?.error == nil)
+        #expect(r.first?.tookText == "1.2 s")
+    }
+
     @Test func times() {
         #expect(GoTime.parse("2026-12-12T09:40:02Z")?.timeIntervalSince1970 == 1_797_068_402)
         #expect(GoTime.parse("2026-12-12T17:40:02.5+08:00")?.timeIntervalSince1970 == 1_797_068_402.5)
@@ -421,6 +429,19 @@ final class OneShotServer: @unchecked Sendable {
         #expect(Snakey.invite(in: "snakey-invite:abc. Thanks") == "snakey-invite:abc")
         #expect(Snakey.invite(in: "snakey-invite:") == nil)
         #expect(Snakey.invite(in: "[Interface]\nPrivateKey = x") == nil)
+    }
+
+    @Test func tunnelNames() async throws {
+        let made = try await DemoHelper().importSnakey(invite: "snakey-invite:eyJ2IjoxfQ", deviceName: "Work Mac")
+        var c = ClientConfig()
+        let a = c.addSnakey(name: "Tokyo", made: made)
+        let b = c.addSnakey(name: " tokyo ", made: made)
+        let w = c.addTunnel(fileName: "Tokyo.conf", text: "[Interface]")
+        #expect(a.label == "Tokyo (Snakey)" && b.label == "tokyo 2 (Snakey)" && w.label == "Tokyo (WireGuard)")
+        #expect(c.tunnelNameTaken("TOKYO", type: TunnelType.snakey))
+        #expect(!c.tunnelNameTaken("Tokyo", type: TunnelType.snakey, except: a.id))
+        #expect(!c.tunnelNameTaken("Tokyo", type: TunnelType.openVPN))
+        #expect(!c.tunnelNameTaken("tokyo 2", type: TunnelType.snakey, except: b.id))
     }
 
     @Test func tunnelFromInvite() async throws {

@@ -376,12 +376,14 @@ public struct TunnelStatus: Codable, Equatable, Identifiable, Sendable {
     public var type: String
     public var running: Bool
     public var error: String?
+    /// The snake a connected snakey tunnel uses: Mamba, Viper or Boa.
+    public var `protocol`: String?
     public var lastHandshake: Date?
     public var rx: UInt64
     public var tx: UInt64
 
     enum CodingKeys: String, CodingKey {
-        case id, name, type, running, error
+        case id, name, type, running, error, `protocol`
         case lastHandshake = "last_handshake"
         case rx, tx
     }
@@ -547,6 +549,8 @@ public struct Verdict: Codable, Equatable, Sendable {
     public var killSwitch: Bool?
     public var rule: String?
     public var matched: Bool
+    /// The router's policy that carries the connection (action "router").
+    public var routerPolicy: String?
 
     enum CodingKeys: String, CodingKey {
         case action, policy
@@ -554,6 +558,7 @@ public struct Verdict: Codable, Equatable, Sendable {
         case tunnels
         case killSwitch = "kill_switch"
         case rule, matched
+        case routerPolicy = "router_policy"
     }
 }
 
@@ -571,8 +576,25 @@ public struct FlowRecord: Codable, Equatable, Sendable {
     public var lookup: Bool?
     /// The addresses in a lookup's reply.
     public var answers: [String]?
+    /// The app gave up on this attempt before it was answered, usually
+    /// because another attempt to the same site connected first.
+    public var abandoned: Bool?
+    /// How long the helper took to answer the app, in milliseconds.
+    public var tookMs: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case time, network, app, dst, name, verdict, via, error, lookup, answers, abandoned
+        case tookMs = "took_ms"
+    }
 
     public var isLookup: Bool { lookup ?? false }
+    public var isAbandoned: Bool { abandoned ?? false }
+
+    /// "120 ms" or "2.3 s"; nil when not known.
+    public var tookText: String? {
+        guard let ms = tookMs else { return nil }
+        return ms < 1000 ? "\(ms) ms" : String(format: "%.1f s", Double(ms) / 1000)
+    }
 }
 
 /// Go writes times as RFC 3339 with up to nine fraction digits and

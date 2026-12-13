@@ -204,10 +204,10 @@ public actor DemoHelper: HelperAPI {
             {"time":"\(now)","network":"tcp","app":{"pid":412,"path":"/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",\
             "owners":["/Applications/Safari.app/Contents/MacOS/Safari"]},\
             "dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,\
-            "policy_name":"Browsers","tunnels":["tokyo","home"],"kill_switch":true,"rule":"app","matched":true},"via":"tokyo"},
+            "policy_name":"Browsers","tunnels":["tokyo","home"],"kill_switch":true,"rule":"app","matched":true},"via":"tokyo","took_ms":182},
             {"time":"\(now)","network":"tcp","app":{"pid":977,"path":"/usr/bin/curl","parents":["/bin/zsh","/Applications/iTerm.app/Contents/MacOS/iTerm2"],"parent_pids":[951,602]},\
             "dst":"93.184.215.14:443","name":"example.org","verdict":{"action":"tunnel","policy":2,\
-            "policy_name":"Work Sites","tunnels":["home"],"rule":"example.org","matched":true},"via":"home"},
+            "policy_name":"Work Sites","tunnels":["home"],"rule":"example.org","matched":true},"via":"home","took_ms":1460},
             {"time":"\(now)","network":"tcp","app":{"pid":88,"path":"/usr/libexec/softwareupdated"},\
             "dst":"17.253.144.10:443","name":"swscan.apple.com","verdict":{"action":"block","policy":3,\
             "policy_name":"No Updates on Hotspot","rule":"app","matched":true},"via":"block"},
