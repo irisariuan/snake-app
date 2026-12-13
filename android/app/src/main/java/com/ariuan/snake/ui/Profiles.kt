@@ -1,0 +1,207 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+
+package com.ariuan.snake.ui
+
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.ariuan.snake.AppModel
+import com.ariuan.snake.Config
+import com.ariuan.snake.PROFILE_BY_ROUTER
+import com.ariuan.snake.PROFILE_DEFAULT
+import com.ariuan.snake.PROFILE_PICKED
+import com.ariuan.snake.Profile
+import com.ariuan.snake.ProfileStatus
+import com.ariuan.snake.RouterLink
+import com.ariuan.snake.Status
+import com.ariuan.snake.profile
+import com.ariuan.snake.profileLinkedTo
+import com.ariuan.snake.replaceProfile
+import com.ariuan.snake.withNewProfile
+import com.ariuan.snake.withoutProfile
+
+/** "Home, because this network's router is linked to it", or that every policy runs. */
+internal fun runningText(running: ProfileStatus?, config: Config): String {
+    if (running == null) {
+        return if (config.profiles.isEmpty()) "No profiles: every policy runs" else "No profile runs here: every policy runs"
+    }
+    val name = running.name.ifEmpty { config.profile(running.id)?.name ?: "Profile ${running.id}" }
+    return name + when (running.why) {
+        PROFILE_PICKED -> ", picked by hand"
+        PROFILE_BY_ROUTER -> ", because this network's router is linked to it"
+        PROFILE_DEFAULT -> ", the default profile"
+        else -> ""
+    }
+}
+
+private fun RouterLink.title(): String = name.ifEmpty { key.take(12) }
+
+/** The row on top of the Policies page that opens the profiles. */
+@Composable
+fun ProfileRow(config: Config, status: Status, onOpen: () -> Unit) {
+    Group {
+        GroupItem(
+            index = 0,
+            count = 1,
+            title = "Profiles",
+            supporting = "Running now: " + runningText(status.profile, config),
+            onClick = onOpen,
+        )
+    }
+}
+
+/**
+ * The profiles: which one runs and why, a pick by hand, the default and
+ * the list. Changes save at once.
+ */
+@Composable
+fun ProfilesPage(model: AppModel, config: Config, status: Status, snackbar: SnackbarHostState, onProfile: (Int?) -> Unit, onDone: () -> Unit) {
+    EditorPage(title = "Profiles", snackbar = snackbar, canSave = false, onSave = null, onBack = onDone) {
+        Note("A profile is a set of your policies. One profile runs at a time: the one you pick here, else the one linked to the saved router of the network you are on, else the default. Policies outside the running profile are left out. With no profile running, every policy runs.")
+
+        SectionTitle("Running now")
+        Text(runningText(status.profile, config), style = MaterialTheme.typography.bodyLarge)
+
+        if (config.profiles.isNotEmpty()) {
+            SectionTitle("Choose profile")
+            Choice(listOf(0 to "Automatically") + config.profiles.map { it.id to it.name }, config.profilePick.takeIf { config.profile(it) != null } ?: 0) {
+                model.save(config.copy(profilePick = it))
+            }
+            Note("Automatically follows the saved router of the network you are on, else the default profile.")
+
+            SectionTitle("Default profile")
+            Choice(listOf(0 to "None") + config.profiles.map { it.id to it.name }, config.defaultProfile.takeIf { config.profile(it) != null } ?: 0) {
+                model.save(config.copy(defaultProfile = it))
+            }
+            Note("Runs where no linked router is found. None: every policy runs there.")
+
+            SectionTitle("Profiles")
+            Group {
+                config.profiles.forEachIndexed { i, p ->
+                    val marks = listOfNotNull(
+                        "Running".takeIf { status.profile?.id == p.id },
+                        "Default".takeIf { config.defaultProfile == p.id },
+                    )
+                    val routers = config.routers.filter { it.key in p.routers }.map { it.title() }
+                    val text = buildList {
+                        addAll(marks)
+                        add(if (p.policies.size == 1) "1 policy" else "${p.policies.size} policies")
+                        if (routers.isNotEmpty()) add("runs on " + routers.joinToString(", "))
+                    }.joinToString(" · ")
+                    GroupItem(index = i, count = config.profiles.size, title = p.name.ifEmpty { "Profile ${p.id}" }, supporting = text, onClick = { onProfile(p.id) })
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        FilledTonalButton(onClick = { onProfile(null) }) { Text("Add profile") }
+    }
+}
+
+/** One profile: name, default, the routers that switch to it and its policies. */
+@Composable
+fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarHostState, onDone: () -> Unit) {
+    val original = id?.let { config.profile(it) }
+    var p by remember { mutableStateOf(original ?: Profile(id = 0, name = "", policies = config.policies.map { it.id })) }
+    var isDefault by remember { mutableStateOf(original != null && config.defaultProfile == original.id) }
+    var saving by remember { mutableStateOf(false) }
+
+    val save: () -> Unit = {
+        var c = config
+        var out = p.copy(name = p.name.trim())
+        if (original == null) {
+            val (next, made) = c.withNewProfile(out.name)
+            out = out.copy(id = made.id)
+            c = next
+        }
+        // A router is linked to one profile at most: it leaves the others.
+        c = c.copy(profiles = c.profiles.map { o -> if (o.id == out.id) out else o.copy(routers = o.routers - out.routers.toSet()) })
+        c = c.copy(defaultProfile = if (isDefault) out.id else if (c.defaultProfile == out.id) 0 else c.defaultProfile)
+        saving = true
+        model.save(c) { ok ->
+            saving = false
+            if (ok) onDone()
+        }
+    }
+
+    EditorPage(
+        title = if (original == null) "New profile" else p.name.ifBlank { "Profile" },
+        snackbar = snackbar,
+        canSave = !saving && p.name.isNotBlank(),
+        onSave = save,
+        onBack = onDone,
+    ) {
+        OutlinedTextField(
+            value = p.name,
+            onValueChange = { p = p.copy(name = it) },
+            label = { Text("Name") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SwitchRow("Default profile", "Runs where no linked router is found and nothing is picked by hand.", isDefault) { isDefault = it }
+
+        SectionTitle("Routers")
+        if (config.routers.isEmpty()) {
+            Note("No saved routers yet. Save your router on the Router page to switch to this profile on its network.")
+        } else {
+            Note("On the network of a router switched on here, this profile runs by itself.")
+            config.routers.forEach { r ->
+                val other = config.profileLinkedTo(r.key)?.takeIf { it.id != p.id }
+                val on = r.key in p.routers
+                SwitchRow(
+                    r.title(),
+                    when {
+                        on && other != null -> "Now linked to ${other.name}: saving moves it here"
+                        other != null -> "Now linked to ${other.name}"
+                        else -> r.group.ifEmpty { "Saved router" }
+                    },
+                    on,
+                ) { p = p.copy(routers = if (it) p.routers + r.key else p.routers - r.key) }
+            }
+        }
+
+        SectionTitle("Policies")
+        if (config.policies.isEmpty()) {
+            Note("No policies yet.")
+        } else {
+            Note("Policies are shared: one policy can be in several profiles. Their order stays the one on the Policies page.")
+            config.policies.forEach { pol ->
+                val also = config.profiles.filter { it.id != p.id && pol.id in it.policies }.map { it.name }
+                SwitchRow(
+                    pol.name.ifEmpty { "Policy ${pol.id}" },
+                    if (also.isEmpty()) "In no other profile" else "Also in " + also.joinToString(", "),
+                    pol.id in p.policies,
+                ) { p = p.copy(policies = if (it) p.policies + pol.id else p.policies - pol.id) }
+            }
+        }
+
+        if (original != null) {
+            Spacer(Modifier.height(24.dp))
+            OutlinedButton(
+                enabled = !saving,
+                onClick = {
+                    saving = true
+                    model.save(config.withoutProfile(original.id)) { ok ->
+                        saving = false
+                        if (ok) onDone()
+                    }
+                },
+            ) { Text("Delete profile", color = MaterialTheme.colorScheme.error) }
+            Note("Its policies stay; only this set of them goes.")
+        }
+    }
+}

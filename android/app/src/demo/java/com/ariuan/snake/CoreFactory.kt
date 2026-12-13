@@ -44,6 +44,7 @@ private class DemoCore : CoreApi {
          "rule_lists":[],
          "global":{"kill_switch":true,"leak":{"block_dot":true}},"other_dns":"tokyo",
          "folders":[{"name":"Office","tunnels":["office"],"leak":{"dns_server":"10.20.0.53"}}],
+         "profiles":[{"id":1,"name":"Home","routers":["O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik="],"policies":[1,4,5]},{"id":2,"name":"Work","policies":[1,2,3,4]}],"default_profile":2,
          "routers":[{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Flat","group":"Home","tunnel":"tokyo","offered":["Tokyo apps","Work"]}]}
     """.trimIndent()
 
@@ -125,7 +126,14 @@ private class DemoCore : CoreApi {
                         .put(JSONObject().put("id", 6).put("name", "Work").put("tag", 5).put("tunnels", JSONArray().put("wgx2")).put("restricted", true)),
                 )
         }
+        // The running profile, as the core picks it (config.ProfileAt).
+        val parsed = Config.parse(config)
+        val pick = parsed.profile(parsed.profilePick)
+        val atRouter = if (connected && on) parsed.profileLinkedTo("O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=") else null
+        val running = pick?.let { it to PROFILE_PICKED } ?: atRouter?.let { it to PROFILE_BY_ROUTER }
+            ?: parsed.profile(parsed.defaultProfile)?.let { it to PROFILE_DEFAULT }
         return JSONObject()
+            .also { o -> running?.let { (p, why) -> o.put("profile", JSONObject().put("id", p.id).put("name", p.name).put("why", why)) } }
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
             .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)
             .put(

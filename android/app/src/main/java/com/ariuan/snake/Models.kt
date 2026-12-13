@@ -499,6 +499,12 @@ data class Config(
     /** Fill in what folders and policies leave unset. */
     val global: Settings = Settings(),
     val folders: List<Folder> = emptyList(),
+    /** Named sets of the policies; one runs at a time (see profileAt). */
+    val profiles: List<Profile> = emptyList(),
+    /** The profile that runs when no pick and no linked router says otherwise (0: none). */
+    val defaultProfile: Int = 0,
+    /** The profile picked by hand (0: chosen automatically). */
+    val profilePick: Int = 0,
     val rest: Map<String, String> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
@@ -516,6 +522,9 @@ data class Config(
         if (otherDns.isNotEmpty()) put("other_dns", otherDns)
         if (!global.isEmpty) put("global", JSONObject().also { global.writeTo(it) })
         if (folders.isNotEmpty()) put("folders", JSONArray().also { a -> folders.forEach { a.put(it.toJson()) } })
+        if (profiles.isNotEmpty()) put("profiles", JSONArray().also { a -> profiles.forEach { a.put(it.toJson()) } })
+        if (defaultProfile != 0) put("default_profile", defaultProfile)
+        if (profilePick != 0) put("profile_pick", profilePick)
     }
 
     fun tunnel(id: String): Tunnel? = tunnels.firstOrNull { it.id == id }
@@ -568,7 +577,7 @@ data class Config(
     companion object {
         private val known = setOf(
             "version", "mode", "tunnels", "policies", "rule_lists", "routers", "router_port", "router", "block_dot", "block_doh",
-            "doh_canary", "global", "folders", "other_dns",
+            "doh_canary", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick",
         )
 
         fun parse(text: String): Config {
@@ -594,6 +603,9 @@ data class Config(
                 otherDns = o.optString("other_dns"),
                 global = Settings.from(o.optJSONObject("global")),
                 folders = o.objects("folders").map(Folder::from),
+                profiles = o.objects("profiles").map(Profile::from),
+                defaultProfile = o.optInt("default_profile"),
+                profilePick = o.optInt("profile_pick"),
                 rest = o.rest(known),
             )
         }
@@ -640,6 +652,8 @@ data class Status(
     val openvpn: Boolean = false,
     /** The core can run snakey tunnels on this device. */
     val snakey: Boolean = false,
+    /** The profile that runs and why; null: every policy runs. */
+    val profile: ProfileStatus? = null,
     val stats: Stats = Stats(),
     val unsupported: List<String> = emptyList(),
 ) {
@@ -683,6 +697,7 @@ data class Status(
                 ),
                 openvpn = o.optBoolean("openvpn"),
                 snakey = o.optBoolean("snakey"),
+                profile = o.optJSONObject("profile")?.let { ProfileStatus(it.optInt("id"), it.optString("name"), it.optString("why")) },
                 stats = Stats(s.optLong("Direct"), s.optLong("Tunnel"), s.optLong("Blocked"), s.optLong("Failed"), s.optLong("DNS")),
                 unsupported = o.strings("unsupported"),
             )
@@ -931,3 +946,92 @@ fun Config.withSnakey(name: String, made: SnakeyImport): Pair<Config, Tunnel> {
     val t = Tunnel(id = newTunnelId(name), name = name, type = TYPE_SNAKEY, conf = made.conf)
     return copy(tunnels = tunnels + t) to t
 }
+
+// Profiles: named sets of the shared policies. One runs at a time: the one
+// picked by hand, else the one linked to this network's saved router, else
+// the default; with none of those every policy runs (snake-core
+// config.ProfileAt). A router is linked to one profile at most.
+
+const val PROFILE_PICKED = "picked"
+const val PROFILE_BY_ROUTER = "router"
+const val PROFILE_DEFAULT = "default"
+
+data class Profile(
+    val id: Int,
+    val name: String,
+    /** Keys of the saved routers that switch to this profile. */
+    val routers: List<String> = emptyList(),
+    /** Ids of the policies in this profile. */
+    val policies: List<Int> = emptyList(),
+    val rest: Map<String, String> = emptyMap(),
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        putRest(rest)
+        put("id", id)
+        put("name", name)
+        if (routers.isNotEmpty()) put("routers", JSONArray(routers))
+        put("policies", JSONArray(policies))
+    }
+
+    companion object {
+        private val known = setOf("id", "name", "routers", "policies")
+        fun from(o: JSONObject) = Profile(o.optInt("id"), o.optString("name"), o.strings("routers"), o.ints("policies"), o.rest(known))
+    }
+}
+
+/** What the core says about the running profile. why: PROFILE_PICKED, PROFILE_BY_ROUTER or PROFILE_DEFAULT. */
+data class ProfileStatus(val id: Int, val name: String, val why: String)
+
+fun Config.profile(id: Int): Profile? = profiles.firstOrNull { it.id == id }
+
+/** Adds a profile with a free id. */
+fun Config.withNewProfile(name: String): Pair<Config, Profile> {
+    val p = Profile(id = (profiles.maxOfOrNull { it.id } ?: 0) + 1, name = name)
+    return copy(profiles = profiles + p) to p
+}
+
+/** Removes a profile; a default or pick that named it is cleared. */
+fun Config.withoutProfile(id: Int): Config = copy(
+    profiles = profiles.filter { it.id != id },
+    defaultProfile = if (defaultProfile == id) 0 else defaultProfile,
+    profilePick = if (profilePick == id) 0 else profilePick,
+)
+
+fun Config.replaceProfile(p: Profile): Config = copy(profiles = profiles.map { if (it.id == p.id) p else it })
+
+/** The profiles that hold a policy. */
+fun Config.profilesUsing(policyId: Int): Set<Int> = profiles.filter { policyId in it.policies }.map { it.id }.toSet()
+
+/** Puts a policy in exactly these profiles. */
+fun Config.withPolicyIn(policyId: Int, ids: Set<Int>): Config = copy(
+    profiles = profiles.map { p ->
+        val has = policyId in p.policies
+        when {
+            p.id in ids && !has -> p.copy(policies = p.policies + policyId)
+            p.id !in ids && has -> p.copy(policies = p.policies - policyId)
+            else -> p
+        }
+    },
+)
+
+/** Links a router to a profile (0: to none); it leaves any other. */
+fun Config.withRouterLinked(key: String, profileId: Int): Config = copy(
+    profiles = profiles.map { p ->
+        val others = p.routers - key
+        if (p.id == profileId) p.copy(routers = others + key) else p.copy(routers = others)
+    },
+)
+
+fun Config.profileLinkedTo(key: String): Profile? = profiles.firstOrNull { key in it.routers }
+
+/** The profile that runs at a saved router (null key: elsewhere), as the core decides; null: every policy runs. */
+fun Config.profileAt(key: String?): Profile? {
+    if (profiles.isEmpty()) return null
+    profile(profilePick)?.let { return it }
+    if (key != null) profileLinkedTo(key)?.let { return it }
+    return profile(defaultProfile)
+}
+
+/** The profiles a new policy joins: the running one, else the default; none when there are no profiles. */
+fun Config.profilesForNewPolicy(running: ProfileStatus?): Set<Int> =
+    listOfNotNull(running?.id?.takeIf { profile(it) != null }, defaultProfile.takeIf { profile(it) != null }).take(1).toSet()

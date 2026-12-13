@@ -49,6 +49,8 @@ shot folder --es page policies --ez on true --es folder Office
 shot router-settings --es page router --ez on true --es screen router
 shot tunnel-snakey --es page tunnels --ez on true --es tunnel home-vps
 shot tunnel-invite --es page tunnels --ez on true --es screen invite
+shot profiles --es page policies --ez on true --es screen profiles
+shot profile --es page policies --ez on true --es screen profile
 # Where Android keeps apps (what rules by file location match).
 for p in $PKG com.android.chrome com.android.settings com.android.vending; do
 	echo "apk path of $p: $(adb shell pm path $p 2>/dev/null | head -1 | tr -d '\r')"
