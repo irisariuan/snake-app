@@ -130,10 +130,15 @@ public sealed class DemoHelper : IHelperApi
         var now = DateTimeOffset.Now;
         FlowRecord Rec(int secondsAgo, string net, AppInfo app, string dst, string? name, Verdict v, string via, string? error = null) =>
             new() { Time = now.AddSeconds(-secondsAgo), Network = net, App = app, Dst = dst, Name = name, Verdict = v, Via = via, Error = error };
+        FlowRecord Ask(int secondsAgo, AppInfo app, string name, Verdict v, string via, params string[] answers) =>
+            new() { Time = now.AddSeconds(-secondsAgo), Network = "udp", App = app, Dst = "198.18.0.2:53", Name = name, Verdict = v, Via = via, Lookup = true, Answers = answers.Length > 0 ? [.. answers] : null };
         return Task.FromResult<List<FlowRecord>>(
         [
-            Rec(41, "udp", new AppInfo { Pid = 1680, Path = @"C:\Windows\System32\svchost.exe" }, "198.18.0.2:53", "github.com",
-                new Verdict { Action = "direct" }, "direct"),
+            Ask(41, new AppInfo { Pid = 1680, Path = @"C:\Windows\System32\svchost.exe" }, "github.com", new Verdict { Action = "direct" }, "direct", "140.82.112.3"),
+            Ask(13, new AppInfo { Pid = 977, Path = @"C:\Windows\System32\curl.exe" }, "example.org",
+                new Verdict { Action = "tunnel", Policy = 2, PolicyName = "Work sites", Tunnels = ["home"], Rule = "example.org", Matched = true }, "home", "93.184.215.14", "2606:2800:21f:cb07:6820:80da:af6b:8b2c"),
+            Ask(1, new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, "use-application-dns.net",
+                new Verdict { Action = "block", Rule = "leak:doh", Matched = false }, "block"),
             Rec(30, "tcp", new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, "140.82.112.3:443", "github.com",
                 new Verdict { Action = "router", Policy = 1, PolicyName = "Browsers", RouterPolicy = "Tokyo Apps", Place = "Home", Rule = "app", Matched = true }, "router:Tokyo Apps"),
             Rec(12, "tcp", new AppInfo { Pid = 977, Path = @"C:\Windows\System32\curl.exe", ParentPids = [6120, 4388], Parents = [@"C:\Program Files\PowerShell\7\pwsh.exe", @"C:\Program Files\WindowsApps\Microsoft.WindowsTerminal\WindowsTerminal.exe"] },

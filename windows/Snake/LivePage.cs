@@ -29,8 +29,15 @@ public abstract class LivePage : UserControl
 
     protected abstract void Build(StackPanel page);
 
+    /// While true the page is not redrawn (a page saving its own form).
+    protected bool HoldRedraw { get; set; }
+
+    /// Takes what the page shows now as up to date, without building it again.
+    protected void KeepAsShown() => shown = Key();
+
     protected void Redraw()
     {
+        if (HoldRedraw) return;
         var key = Key();
         if (key == shown) return;
         shown = key;

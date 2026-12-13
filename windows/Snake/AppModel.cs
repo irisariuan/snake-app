@@ -105,7 +105,10 @@ public sealed class AppModel
         }
         catch (Exception e)
         {
-            return e.Message;
+            // An older helper refuses settings it does not know yet.
+            return UpdateNeeded && e is HelperException { NotRunning: false }
+                ? e.Message + "\n\nThe helper on this computer is not the one that came with this app. Update it on the Helper page, then save again."
+                : e.Message;
         }
     }
 

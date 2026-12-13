@@ -235,4 +235,13 @@ public class ModelTests
         Assert.Null(c.OtherDns);
         Assert.DoesNotContain("other_dns", Json.Write(c));
     }
+
+    [Fact]
+    public void ReadsALookupRecord()
+    {
+        var r = Json.Read<FlowRecord>("""{"time":"2026-12-13T08:00:00.123456789Z","network":"udp","app":{"pid":9},"dst":"198.18.0.2:53","name":"example.org","verdict":{"action":"tunnel"},"via":"home","lookup":true,"answers":["93.184.215.14"]}""");
+        Assert.True(r.IsLookup);
+        Assert.Equal(["93.184.215.14"], r.Answers);
+        Assert.False(Json.Read<FlowRecord>("""{"time":"2026-12-13T08:00:00Z","network":"tcp","dst":"1.1.1.1:443","via":"direct"}""").IsLookup);
+    }
 }

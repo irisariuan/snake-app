@@ -388,6 +388,12 @@ public sealed class FlowRecord
     [JsonPropertyName("verdict")] public Verdict Verdict { get; set => field = value ?? new(); } = new();
     [JsonPropertyName("via")] public string Via { get; set; } = "";
     [JsonPropertyName("error")] public string? Error { get; set; }
+    /// A name lookup (DNS) the helper answered, not a connection: Dst is
+    /// the server the program asked, Via where the question went.
+    [JsonPropertyName("lookup")] public bool? Lookup { get; set; }
+    /// The addresses in a lookup's reply.
+    [JsonPropertyName("answers")] public List<string>? Answers { get; set; }
+    [JsonIgnore] public bool IsLookup => Lookup == true;
 }
 
 public static class Json
