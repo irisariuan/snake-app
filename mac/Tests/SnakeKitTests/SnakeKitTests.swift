@@ -456,6 +456,23 @@ final class OneShotServer: @unchecked Sendable {
         #expect(Tunnel(id: "g", name: "G", type: TunnelType.wireGuard, conf: "[Interface]").snakeyUsesBBR == nil)
     }
 
+    @Test func snakeyProtocolPicker() throws {
+        var t = Tunnel(id: "s", name: "S", type: TunnelType.snakey,
+                       conf: #"{"pin":"sha256:ab","quic":{"addr":"a:443","knock_key":"k"},"ws":{"url":"wss://x/y"},"mamba":{"addr":"a:7443","server_key":"s","key":"k","pub":"P"},"transports":["mamba","quic","ws"]}"#)
+        #expect(t.snakeyProtocols == [.mamba, .quic, .ws])
+        #expect(t.snakeyProtocol == nil && t.snakeyMambaKey == "P")
+        #expect(t.setSnakeyProtocol(.ws) && t.snakeyProtocol == .ws)
+        #expect(t.conf.contains("wss://x/y") && t.snakeyDevice?.pin == "sha256:ab")
+        #expect(t.setSnakeyProtocol(nil) && t.snakeyProtocol == nil && !t.conf.contains("transports"))
+        // Snake names written by hand read the same.
+        let hand = Tunnel(id: "h", name: "H", type: TunnelType.snakey, conf: #"{"ws":{"url":"x"},"transports":["Boa"]}"#)
+        #expect(hand.snakeyProtocol == .ws && hand.snakeyProtocols == [.ws] && hand.snakeyMambaKey == nil)
+        #expect(SnakeyProtocol.quic.name == "Viper" && SnakeyProtocol(name: "viper") == .quic)
+        #expect(Tunnel(id: "g", name: "G", type: TunnelType.wireGuard, conf: "[Interface]").snakeyProtocols.isEmpty)
+        let made = try JSONDecoder().decode(SnakeyImport.self, from: Data(#"{"conf":"{}","pin":"p","mamba_key":"M"}"#.utf8))
+        #expect(made.mambaKey == "M")
+    }
+
     @Test func demoRefusesWhatIsNoInvite() async {
         await #expect(throws: HelperError.self) {
             _ = try await DemoHelper().importSnakey(invite: "hello", deviceName: "Mac")
