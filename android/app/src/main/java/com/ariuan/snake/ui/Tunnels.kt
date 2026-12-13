@@ -341,14 +341,18 @@ fun TunnelEditor(
             }
 
             if (original != null) {
-                val users = config.policies.filter { original.id in it.tunnels }
+                val users = config.tunnelUsers(original.id)
                 Spacer(Modifier.height(24.dp))
                 OutlinedButton(
                     onClick = {
+                        // A tunnel a policy uses stays until it is taken
+                        // out of that policy (as on the Mac).
+                        config.deleteProblem(original.id)?.let {
+                            model.problem.value = it
+                            return@OutlinedButton
+                        }
                         saving = true
-                        // Policies that named it no longer do.
-                        val policies = config.policies.map { it.copy(tunnels = it.tunnels - original.id) }
-                        model.save(config.copy(tunnels = config.tunnels.filter { it.id != original.id }, policies = policies)) { ok ->
+                        model.save(config.copy(tunnels = config.tunnels.filter { it.id != original.id })) { ok ->
                             saving = false
                             if (ok) onDone()
                         }
@@ -356,7 +360,7 @@ fun TunnelEditor(
                     enabled = !saving,
                 ) { Text("Delete tunnel", color = MaterialTheme.colorScheme.error) }
                 if (users.isNotEmpty()) {
-                    Note("Used by: " + users.joinToString(", ") { it.name.ifEmpty { "Policy ${it.id}" } } + ". Deleting it takes it out of those policies.")
+                    Note("In use by " + users.joinToString(", ") { it.name.ifEmpty { "Policy ${it.id}" } } + ". Take it out of " + (if (users.size == 1) "that policy" else "those policies") + " before deleting it.")
                 }
             }
         }

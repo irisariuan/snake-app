@@ -797,6 +797,33 @@ data class Record(
     }
 }
 
+/** Something that could not be done: a title and why. */
+data class Problem(val title: String, val text: String)
+
+/** The text as a sentence: capital first letter, full stop at the end. */
+fun sentence(text: String): String {
+    val t = text.trim().replaceFirstChar { it.uppercase() }
+    return if (t.isEmpty() || t.last() in ".!?") t else "$t."
+}
+
+/** The policies whose own tunnel list names the tunnel. */
+fun Config.tunnelUsers(id: String): List<Policy> = policies.filter { id in it.tunnels }
+
+/**
+ * Why a tunnel cannot be deleted, or null when nothing uses it. Matches
+ * the Mac app: a tunnel in use is taken out of its policies first.
+ */
+fun Config.deleteProblem(id: String): Problem? {
+    val users = tunnelUsers(id)
+    if (users.isEmpty()) return null
+    val names = users.joinToString(", ") { "\u201c" + it.name.ifEmpty { "Policy ${it.id}" } + "\u201d" }
+    val which = if (users.size == 1) "that policy" else "those policies"
+    return Problem(
+        "Could not delete \u201c" + tunnelName(id) + "\u201d",
+        "This tunnel is still in use by $names. Take it out of $which first.",
+    )
+}
+
 /** The message of an error answer ({"error": "..."}), or the text itself. */
 fun apiError(body: String): String = try {
     JSONObject(body).optString("error").ifEmpty { body }

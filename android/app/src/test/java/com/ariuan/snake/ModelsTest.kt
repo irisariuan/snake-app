@@ -539,4 +539,20 @@ class ModelsTest {
         assertFalse(r[1].abandoned)
         assertEquals("Asked through Tokyo (WireGuard)", r[1].asked(c))
     }
+
+    @Test
+    fun deletingATunnelInUseIsRefused() {
+        val c = Config(
+            tunnels = listOf(Tunnel(id = "tokyo", name = "Tokyo", type = TYPE_WIREGUARD), Tunnel(id = "spare", name = "Spare", type = TYPE_WIREGUARD)),
+            policies = listOf(Policy(id = 1, name = "Claude", tunnels = listOf("tokyo"))),
+        )
+        assertNull(c.deleteProblem("spare"))
+        val p = c.deleteProblem("tokyo")!!
+        assertEquals("Could not delete \u201cTokyo (WireGuard)\u201d", p.title)
+        assertEquals("This tunnel is still in use by \u201cClaude\u201d. Take it out of that policy first.", p.text)
+        val two = c.copy(policies = c.policies + Policy(id = 2, name = "", tunnels = listOf("tokyo")))
+        assertEquals("This tunnel is still in use by \u201cClaude\u201d, \u201cPolicy 2\u201d. Take it out of those policies first.", two.deleteProblem("tokyo")!!.text)
+        assertEquals("The tunnel \"x\" was deleted.", sentence("the tunnel \"x\" was deleted"))
+        assertEquals("Fine.", sentence("Fine."))
+    }
 }
