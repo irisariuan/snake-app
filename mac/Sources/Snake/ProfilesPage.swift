@@ -83,8 +83,9 @@ struct ProfilesPage: View {
         .sheet(isPresented: $adding) {
             ProfileEditor(profile: Profile(id: 0, name: ""), isNew: true)
         }
-        .onAppear {
-            // SNAKE_TEST_EDIT=profile opens the first profile (for pictures).
+        .onChange(of: model.config.profiles.count, initial: true) {
+            // SNAKE_TEST_EDIT=profile opens the first profile (for pictures),
+            // once the configuration has been read.
             if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "profile", !shownForTest,
                let p = model.config.profiles.first {
                 shownForTest = true
