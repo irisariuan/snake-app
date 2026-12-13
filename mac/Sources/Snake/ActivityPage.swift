@@ -176,6 +176,12 @@ private struct ActivityRow: View {
                     Text("·").foregroundStyle(.tertiary)
                     Text(record.verdict.policyName ?? "No Policy")
                         .foregroundStyle(record.verdict.matched ? .primary : .secondary)
+                    if let took = record.tookText {
+                        Text("·").foregroundStyle(.tertiary)
+                        Text(took)
+                            .monospacedDigit()
+                            .foregroundStyle((record.tookMs ?? 0) >= 1000 ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    }
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -205,6 +211,7 @@ private struct ActivityDetail: View {
                     LabeledContent("Answer", value: answers.joined(separator: "\n"))
                 }
                 LabeledContent("Went") { Label(went, systemImage: symbol) }
+                if let took = record.tookText { LabeledContent("Answered In", value: took) }
                 if let error = record.error, !error.isEmpty {
                     LabeledContent("Problem", value: error)
                 }
