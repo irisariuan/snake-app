@@ -242,6 +242,9 @@ struct PolicyEditor: View {
     @State private var choosingFolder = false
     @State private var saving = false
     @State private var complaint: String?
+    /// The profiles this policy is in (ids); read from the configuration on appear.
+    @State private var inProfiles: Set<Int> = []
+    @State private var profilesRead = false
     private let isNew: Bool
 
     init(policy: Policy, isNew: Bool, tab: Tab = .rules) {
@@ -312,6 +315,18 @@ struct PolicyEditor: View {
             }
         }
         .frame(minWidth: 660, minHeight: 640)
+        .onAppear {
+            guard !profilesRead else { return }
+            profilesRead = true
+            let c = model.config
+            if isNew {
+                // A new policy joins the profile running now, so it works
+                // where it is made (or the default profile).
+                if let id = model.status?.profile?.id ?? c.defaultProfile { inProfiles = [id] }
+            } else {
+                inProfiles = c.profiles(using: policy.id)
+            }
+        }
         .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.applicationBundle, .unixExecutable]) { result in
             if case .success(let url) = result {
                 apps = PolicyRules.adding(apps: [url.path(percentEncoded: false).trimmingSuffix("/")], to: apps)
@@ -334,6 +349,19 @@ struct PolicyEditor: View {
             Picker("Folder", selection: Binding(get: { policy.folder ?? "" }, set: { policy.folder = $0.isEmpty ? nil : $0 })) {
                 Text("None").tag("")
                 ForEach(model.config.folderOrder, id: \.self) { Text($0).tag($0) }
+            }
+        }
+        if !model.config.profiles.isEmpty {
+            Section {
+                ForEach(model.config.profiles) { prof in
+                    Toggle(prof.name, isOn: Binding(
+                        get: { inProfiles.contains(prof.id) },
+                        set: { if $0 { inProfiles.insert(prof.id) } else { inProfiles.remove(prof.id) } }))
+                }
+            } header: {
+                Text("Profiles")
+            } footer: {
+                Text("The policy runs while one of these profiles runs. Share it by ticking several.")
             }
         }
         Section {
@@ -530,6 +558,7 @@ struct PolicyEditor: View {
         } else {
             c.policies.append(p)
         }
+        c.setProfiles(inProfiles, for: p.id)
         c.groupFolders()
         saving = true
         Task {
