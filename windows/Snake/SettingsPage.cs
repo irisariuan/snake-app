@@ -49,7 +49,7 @@ public sealed class SettingsPage : LivePage
         var refused = await Model.Save(apply);
         HoldRedraw = false;
         if (refused is null) { saved = form; KeepAsShown(); saving = false; return; }
-        await Ui.Tell(XamlRoot, "Not saved", refused);
+        await Ui.Tell(XamlRoot, "Could not save", refused);
         // Back to the settings the helper has.
         Rebuild();
         saving = false;

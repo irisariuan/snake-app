@@ -158,7 +158,7 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
 
     private async Task Report(string? problem)
     {
-        if (problem is not null) await Ui.Tell(XamlRoot, "Not saved", problem);
+        if (problem is not null) await Ui.Tell(XamlRoot, "Could not save", problem);
         Rebuild();
     }
 }

@@ -267,6 +267,14 @@ public class ModelTests
     }
 
     [Fact]
+    public void ErrorWording()
+    {
+        Assert.Equal("The tunnel is used", Format.Sentence("the tunnel is used"));
+        Assert.Equal("\u201cA\u201d", Format.Quoted(["A"]));
+        Assert.Equal("\u201cA\u201d, \u201cB\u201d and \u201cC\u201d", Format.Quoted(["A", "B", "C"]));
+    }
+
+    [Fact]
     public void ReadsAnAbandonedAttempt()
     {
         var r = Json.Read<FlowRecord>("""{"time":"2026-12-13T08:00:00Z","network":"tcp","dst":"[2001:db8::1]:443","via":"home","abandoned":true}""");

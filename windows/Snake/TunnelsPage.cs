@@ -246,16 +246,21 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     {
         var t = Model.Config.Tunnels.FirstOrDefault(x => x.Id == id);
         if (t is null) return;
+        // A tunnel a policy uses cannot go: the policy would be left without it.
         var used = Model.Config.PoliciesUsing(id);
-        var message = used.Count == 0 ? "No policy uses it."
-            : $"These policies use it and lose it: {string.Join(", ", used)}. A policy left without a tunnel follows its kill switch.";
-        if (!await Ui.Confirm(XamlRoot, $"Remove {t.Label}?", message, "Remove")) return;
+        if (used.Count > 0)
+        {
+            await Ui.Tell(XamlRoot, $"Could not remove \u201c{t.Label}\u201d",
+                $"This tunnel is still in use by {Format.Quoted(used)}. Take it out of {(used.Count == 1 ? "that policy" : "those policies")} first.");
+            return;
+        }
+        if (!await Ui.Confirm(XamlRoot, $"Remove \u201c{t.Label}\u201d?", "No policy uses it.", "Remove")) return;
         await Report(await Model.Save(c => c.RemoveTunnel(id)));
     }
 
     private async Task Report(string? problem)
     {
-        if (problem is not null) await Ui.Tell(XamlRoot, "Not saved", problem);
+        if (problem is not null) await Ui.Tell(XamlRoot, "Could not save", problem);
         Rebuild();
     }
 }

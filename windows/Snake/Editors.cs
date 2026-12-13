@@ -203,5 +203,5 @@ public static class Editors
         };
     }
 
-    public static InfoBar Problem() => new() { Severity = InfoBarSeverity.Error, IsClosable = false, IsOpen = false, Title = "Not saved" };
+    public static InfoBar Problem() => new() { Severity = InfoBarSeverity.Error, IsClosable = false, IsOpen = false, Title = "Could not save" };
 }

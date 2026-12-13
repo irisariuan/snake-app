@@ -384,6 +384,17 @@ public static class TunnelNames
 
 public static class Format
 {
+    /// The helper's reason as a sentence: first letter capital.
+    public static string Sentence(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+
+    /// "A", "A" and "B", "A", "B" and "C", each in quotes.
+    public static string Quoted(IReadOnlyList<string> names) => names.Count switch
+    {
+        0 => "",
+        1 => $"\u201c{names[0]}\u201d",
+        _ => string.Join(", ", names.Take(names.Count - 1).Select(n => $"\u201c{n}\u201d")) + $" and \u201c{names[^1]}\u201d",
+    };
+
     /// "1.2 MB".
     public static string Bytes(ulong n)
     {
