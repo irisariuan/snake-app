@@ -11,7 +11,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     protected override string Key() => Json.Write(new
     {
         Model.Problem, Model.Config.Policies, Model.Config.Folders, Model.Config.Profiles, rp = Model.Status?.Profile?.Id, Model.Config.Global, Model.Config.Routers,
-        t = Model.Config.Tunnels.Select(t => new { t.Id, t.Name }).ToList(), Model.Status?.Stopped, home = Model.Status?.Home?.Key,
+        t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(), Model.Status?.Stopped, home = Model.Status?.Home?.Key,
     });
 
     /// policy:<id>:<tab number>, folder:<name>.
@@ -104,7 +104,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 away = $"Via the router {c.RouterName(p.Via)}" + (p.ViaFallback == Words.FallbackBlock ? ", else blocked." : ", else own tunnels.");
                 break;
             default:
-                var names = c.TunnelsOf(p).Select(id => c.Tunnels.FirstOrDefault(t => t.Id == id)?.Name ?? id).ToList();
+                var names = c.TunnelsOf(p).Select(c.TunnelLabel).ToList();
                 away = (names.Count == 0 ? "No tunnel chosen." : "Through " + string.Join(", then ", names) + ".") + (c.KillSwitchOf(p) ? " Kill switch on." : " Kill switch off.");
                 break;
         }
@@ -311,7 +311,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         kind.Items.Add("Are blocked");
         kind.SelectedIndex = (int)p.Kind;
         var inherited = c.Inherited(p.Folder);
-        var inheritedNames = inherited.tunnels.Select(t => c.Tunnels.FirstOrDefault(x => x.Id == t)?.Name ?? t).ToList();
+        var inheritedNames = inherited.tunnels.Select(c.TunnelLabel).ToList();
         var (tunnels, readTunnels) = Editors.TunnelOrder(c, p.Tunnels,
             inheritedNames.Count > 0 ? "None ticked: the folder's or the defaults' tunnels are used (" + string.Join(", then ", inheritedNames) + ")." : "Tick at least one tunnel.");
         var (kill, readKill) = Editors.Tri("Kill switch: when no tunnel works", p.KillSwitch, $"As the folder or the defaults say (now: {(inherited.kill ? "refuse" : "go out directly")})",
@@ -454,7 +454,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var f = existing is null ? new Folder() : c.Copy().Folders.FirstOrDefault(x => x.Name == existing) ?? new Folder { Name = existing };
         var name = new TextBox { Header = "Name", Text = f.Name, PlaceholderText = "Work, Games, Family…" };
         var off = new ToggleSwitch { Header = "Policies in this folder", IsOn = f.Off != true, OnContent = "Work as each one is set", OffContent = "All turned off" };
-        var globalNames = (c.Global?.Tunnels ?? []).Select(t => c.Tunnels.FirstOrDefault(x => x.Id == t)?.Name ?? t).ToList();
+        var globalNames = (c.Global?.Tunnels ?? []).Select(c.TunnelLabel).ToList();
         var (tunnels, readTunnels) = Editors.TunnelOrder(c, f.Tunnels ?? [],
             globalNames.Count > 0 ? "None ticked: the defaults' tunnels are used (" + string.Join(", then ", globalNames) + ")." : "None ticked: each policy chooses its own tunnels.");
         var (kill, readKill) = Editors.Tri("Kill switch: when no tunnel works", f.KillSwitch, $"As the defaults say (now: {(c.Global?.KillSwitch == true ? "refuse" : "go out directly")})",

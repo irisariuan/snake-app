@@ -29,7 +29,7 @@ public sealed class SettingsPage : LivePage
     protected override string Key() => Json.Write(new
     {
         Model.Problem, Model.Config.Global, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary, Model.Config.OtherDns,
-        t = Model.Config.Tunnels.Select(t => new { t.Id, t.Name }).ToList(),
+        t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(),
     });
 
     /// Looks at the form; once it has stayed the same for 0.8 s and
@@ -94,7 +94,7 @@ public sealed class SettingsPage : LivePage
         };
         var otherDns = new ComboBox { Header = "Other lookups go", HorizontalAlignment = HorizontalAlignment.Stretch };
         otherDns.Items.Add("Directly");
-        foreach (var t in c.Tunnels) otherDns.Items.Add("Through " + t.Name);
+        foreach (var t in c.Tunnels) otherDns.Items.Add("Through " + t.Label);
         otherDns.SelectedIndex = Math.Max(0, c.Tunnels.FindIndex(t => t.Id == c.OtherDns) + 1);
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Tunnels"), Ui.Note("For policies that choose none."), tunnels, kill)));
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Leak protection"), leak)));

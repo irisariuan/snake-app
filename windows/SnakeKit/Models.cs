@@ -19,6 +19,18 @@ public static class TunnelType
     public const string WireGuard = "wireguard";
     public const string OpenVPN = "openvpn";
     public const string Snakey = "snakey";
+
+    /// How a type is written for people.
+    public static string Label(string type) => type switch
+    {
+        WireGuard => "WireGuard",
+        OpenVPN => "OpenVPN",
+        Snakey => "Snakey",
+        _ => type,
+    };
+
+    /// How a tunnel is shown and mentioned everywhere: "Name (Type)".
+    public static string Label(string name, string type) => $"{name} ({Label(type)})";
 }
 
 /// What a policy does with its connections. Via hands them to a saved
@@ -112,6 +124,9 @@ public sealed class Tunnel
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     [JsonIgnore] public bool IsOpenVPN => Type == TunnelType.OpenVPN;
+
+    /// "Name (Type)": how the tunnel is shown and mentioned.
+    [JsonIgnore] public string Label => TunnelType.Label(Name, Type);
 
     /// True when an OpenVPN profile asks for a user name and password
     /// without naming a file (a bare "auth-user-pass" line).
@@ -316,6 +331,7 @@ public sealed class TunnelStatus
     [JsonPropertyName("id")] public string Id { get; set; } = "";
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("type")] public string Type { get; set; } = "";
+    [JsonIgnore] public string Label => TunnelType.Label(Name, Type);
     [JsonPropertyName("running")] public bool Running { get; set; }
     [JsonPropertyName("error")] public string? Error { get; set; }
     [JsonPropertyName("last_handshake")] public DateTimeOffset? LastHandshake { get; set; }
@@ -437,6 +453,11 @@ public sealed class FlowRecord
     /// The addresses in a lookup's reply.
     [JsonPropertyName("answers")] public List<string>? Answers { get; set; }
     [JsonIgnore] public bool IsLookup => Lookup == true;
+    /// The program gave up on this attempt while it was being opened,
+    /// usually because another attempt (another address) connected
+    /// first. Not a failure.
+    [JsonPropertyName("abandoned")] public bool? Abandoned { get; set; }
+    [JsonIgnore] public bool IsAbandoned => Abandoned == true;
 }
 
 public static class Json
