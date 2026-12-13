@@ -138,6 +138,13 @@ func fixture(_ name: String) throws -> Data {
         #expect(String(decoding: try! JSONEncoder().encode(p), as: UTF8.self).contains("\"kill_switch\":true"))
     }
 
+    @Test func demoLookup() async throws {
+        let records = try await DemoHelper().records()
+        #expect(records.first?.isLookup == true)
+        #expect(records.first?.answers == ["140.82.112.3"])
+        #expect(records.dropFirst().allSatisfy { !$0.isLookup })
+    }
+
     @Test func splitApps() throws {
         let text = "app:/Applications/Safari.app\n!app:name:softwareupdated\n\nexample.com\nasn:13335"
         let split = PolicyRules.splitApps(text)

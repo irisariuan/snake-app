@@ -500,6 +500,12 @@ public struct FlowRecord: Codable, Equatable, Sendable {
     /// "direct", "block" or the tunnel's id.
     public var via: String
     public var error: String?
+    /// A name lookup (DNS) the helper answered, not a connection.
+    public var lookup: Bool?
+    /// The addresses in a lookup's reply.
+    public var answers: [String]?
+
+    public var isLookup: Bool { lookup ?? false }
 }
 
 /// Go writes times as RFC 3339 with up to nine fraction digits and
