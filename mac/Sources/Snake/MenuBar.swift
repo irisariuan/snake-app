@@ -24,6 +24,15 @@ struct SnakeMenu: View {
             Text(line)
         }
         Divider()
+        if model.status?.paused != nil {
+            Button("Resume") { model.resume() }
+        } else {
+            Menu("Pause") {
+                PauseChoices()
+            }
+            .disabled(model.status == nil || model.status?.stopped == true)
+        }
+        Divider()
         Picker("This Mac Works", selection: mode) {
             Text("Alone (Isolated)").tag(Mode.isolated)
             Text("With My Router (Connected)").tag(Mode.connected)
@@ -220,6 +229,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             for window in NSApp.windows where window.styleMask.contains(.titled) {
                 window.performClose(nil)
             }
+        }
+    }
+}
+
+/// How long to pause: the same choices in the menu bar and in the app.
+struct PauseChoices: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Section("Everything Goes Out Directly, Kill Switches Too") {
+            Button("For 5 Minutes") { model.pause(minutes: 5) }
+            Button("For 30 Minutes") { model.pause(minutes: 30) }
+            Button("For 1 Hour") { model.pause(minutes: 60) }
+            Button("Until I Resume") { model.pause(minutes: 0) }
         }
     }
 }

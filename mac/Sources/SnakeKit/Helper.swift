@@ -20,6 +20,11 @@ public protocol HelperAPI: Sendable {
     /// Stops routing while the helper keeps running (the app quits):
     /// no routes, no tunnels, until startRouting.
     func stopRouting() async throws -> HelperStatus
+    /// Pauses routing for some minutes (0: until resume): everything goes
+    /// out directly, as if Snake were off, kill switches included.
+    func pause(minutes: Int) async throws -> HelperStatus
+    /// Ends a pause.
+    func resume() async throws -> HelperStatus
     /// The policies the saved router of this network lets the device copy.
     func copies() async throws -> RouterCopies
     /// Those of them by name (none: all) as policies of this device, not saved.
@@ -34,6 +39,12 @@ extension HelperAPI {
     public func stopRouting() async throws -> HelperStatus { try await status() }
     public func copies() async throws -> RouterCopies {
         throw HelperError.refused("copying a router's policies is not available here yet")
+    }
+    public func pause(minutes: Int) async throws -> HelperStatus {
+        throw HelperError.refused("pausing is not available here yet")
+    }
+    public func resume() async throws -> HelperStatus {
+        throw HelperError.refused("pausing is not available here yet")
     }
     public func copyPolicies(names: [String]) async throws -> [Policy] {
         throw HelperError.refused("copying a router's policies is not available here yet")
@@ -120,6 +131,14 @@ public struct HelperClient: HelperAPI {
 
     public func stopRouting() async throws -> HelperStatus {
         try await call("POST", "/v1/stop", timeout: 5)
+    }
+
+    public func pause(minutes: Int) async throws -> HelperStatus {
+        try await call("POST", "/v1/pause", body: JSONEncoder().encode(["minutes": minutes]))
+    }
+
+    public func resume() async throws -> HelperStatus {
+        try await call("POST", "/v1/resume")
     }
 
     public func copies() async throws -> RouterCopies {

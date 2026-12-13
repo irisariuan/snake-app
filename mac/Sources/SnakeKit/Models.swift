@@ -421,6 +421,8 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var home: HomeStatus?
     /// The helper runs but routes nothing: Snake was quit (nil: routing, or an older helper).
     public var stopped: Bool?
+    /// The running pause (nil: not paused, or an older helper).
+    public var paused: PauseStatus?
     /// The profile running now (nil: every policy runs, or an older helper).
     public var profile: ProfileStatus?
     public var stats: Totals
@@ -440,6 +442,20 @@ public struct Profile: Codable, Equatable, Identifiable, Sendable {
     public init(id: Int, name: String) {
         self.id = id
         self.name = name
+    }
+}
+
+/// A pause of routing: everything goes out directly until `until`
+/// (nil: until resumed). Tunnels stay connected.
+public struct PauseStatus: Codable, Equatable, Sendable {
+    public var until: Date?
+
+    public init(until: Date? = nil) { self.until = until }
+
+    /// "Paused until 14:05" or "Paused until resumed".
+    public var text: String {
+        guard let until else { return "Paused Until Resumed" }
+        return "Paused Until " + until.formatted(date: .omitted, time: .shortened)
     }
 }
 
