@@ -117,66 +117,91 @@ struct SettingsView: View {
     }
 }
 
-/// The settings above every policy: the tunnels, kill switch and leak
-/// protection policies inherit, and encrypted DNS for the whole device.
+/// The settings above every policy, edited in place like the Settings
+/// app: a change is saved a moment after the last edit (so typing a DNS
+/// server does not send every letter). Tunnels, kill switch and leak
+/// protection are what folders and policies inherit; encrypted DNS
+/// covers the whole device.
 struct GlobalSettingsView: View {
     @Environment(AppModel.self) private var model
-    @State private var editing = false
+    /// The page's copy; nil until changed, and while it equals the saved one.
+    @State private var draft: ClientConfig?
 
     var body: some View {
         Form {
             Section {
-                LabeledContent("Tunnels", value: tunnelsText)
-                LabeledContent("Kill Switch", value: model.config.global?.killSwitch == true ? "On" : "Off")
-                LabeledContent("Leak Protection", value: (model.config.global?.leak ?? Leak()).isEmpty ? "Standard" : "Changed")
-                Button("Change…") { editing = true }
+                TunnelListEditor(tunnels: setting(\.tunnels, empty: []), inherited: [])
+                TriPicker(title: "Kill Switch", value: global(\.killSwitch), inherited: nil)
             } header: {
-                Text("For Policies")
+                Text("Tunnels")
             } footer: {
-                Text("A policy's own setting wins over its folder's, and a folder's over these.")
+                Text("For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works.")
             }
-
             Section {
-                Picker("DNS over TLS", selection: encrypted(\.dotMode)) { modes }
-                Picker("Known DNS over HTTPS", selection: encrypted(\.dohMode)) { modes }
-                Toggle(isOn: Binding(get: { model.config.canaryOn }, set: { on in
-                    var c = model.config
-                    c.canaryOn = on
-                    model.apply(c)
-                })) {
-                    Text("Tell Apps to Use Plain DNS")
-                    Text("Answers the names that make Firefox turn its DNS over HTTPS off and Apple devices turn iCloud Private Relay off.")
+                LeakEditor(leak: setting(\.leak, empty: Leak()), inherited: nil)
+            } header: {
+                Text("Leak Protection")
+            } footer: {
+                Text("For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these.")
+            }
+            Section {
+                dnsPicker("DNS over TLS", \.dotMode)
+                dnsPicker("Known DNS over HTTPS", \.dohMode)
+                Toggle(isOn: config(\.canaryOn)) {
+                    Text("Ask Firefox and iCloud Private Relay to Use Plain DNS")
+                    Text("Answers \(EncryptedDNS.canaryNames.joined(separator: ", ")) with \"no such name\".")
                 }
             } header: {
                 Text("Encrypted DNS")
             } footer: {
-                Text("As on the router. Blocked, apps fall back to plain DNS, which Snake answers itself and can match to your policies.")
+                Text("Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches.")
             }
-            .disabled(model.status == nil)
-
         }
+        .disabled(model.status == nil)
         .navigationTitle("Global Settings")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $editing) { SettingsEditor(folder: nil) }
+        .task(id: draft) {
+            // Saves 0.8 s after the last change; a refusal shows in the
+            // app's alert and the page goes back to the saved settings.
+            guard let d = draft, d != model.config else { return }
+            try? await Task.sleep(for: .milliseconds(800))
+            guard !Task.isCancelled else { return }
+            if let complaint = await model.save(d) { model.alert = complaint }
+            if draft == d { draft = nil }
+        }
     }
 
-    private var tunnelsText: String {
-        let t = model.config.global?.tunnels ?? []
-        return t.isEmpty ? "None" : t.map(model.tunnelName).joined(separator: ", then ")
+    private var current: ClientConfig { draft ?? model.config }
+
+    private func config<V>(_ path: WritableKeyPath<ClientConfig, V>) -> Binding<V> {
+        Binding(get: { current[keyPath: path] },
+                set: { var c = current; c[keyPath: path] = $0; draft = c })
     }
 
-    @ViewBuilder private var modes: some View {
-        Text("As Each Policy Says").tag(EncryptedDNS.Mode.policy)
-        Text("Blocked for All Apps").tag(EncryptedDNS.Mode.always)
-        Text("Allowed for All Apps").tag(EncryptedDNS.Mode.never)
+    private func global<V>(_ path: WritableKeyPath<PolicySettings, V>) -> Binding<V> {
+        Binding(get: { (current.global ?? PolicySettings())[keyPath: path] },
+                set: {
+                    var c = current
+                    var g = c.global ?? PolicySettings()
+                    g[keyPath: path] = $0
+                    c.global = g.isEmpty ? nil : g
+                    draft = c
+                })
     }
 
-    private func encrypted(_ path: WritableKeyPath<ClientConfig, EncryptedDNS.Mode>) -> Binding<EncryptedDNS.Mode> {
-        Binding(get: { model.config[keyPath: path] }, set: { new in
-            var c = model.config
-            c[keyPath: path] = new
-            model.apply(c)
-        })
+    /// An optional setting shown as a plain value: empty means unset.
+    private func setting<V: Equatable>(_ path: WritableKeyPath<PolicySettings, V?>, empty: V) -> Binding<V> {
+        let inner = global(path)
+        return Binding(get: { inner.wrappedValue ?? empty },
+                       set: { inner.wrappedValue = $0 == empty ? nil : $0 })
+    }
+
+    private func dnsPicker(_ title: String, _ path: WritableKeyPath<ClientConfig, EncryptedDNS.Mode>) -> some View {
+        Picker(title, selection: config(path)) {
+            Text("Set by Each Policy").tag(EncryptedDNS.Mode.policy)
+            Text("Block for All Apps").tag(EncryptedDNS.Mode.always)
+            Text("Allow for All Apps").tag(EncryptedDNS.Mode.never)
+        }
     }
 }
 
