@@ -12,6 +12,108 @@ public static class Editing
     /// A new policy: the kill switch is on unless the person turns it off.
     public static Policy NewPolicy(this ClientConfig c) => new() { Id = c.NextPolicyId(), Name = "", KillSwitch = true };
 
+    public static Folder? FolderOf(this ClientConfig c, Policy p) =>
+        string.IsNullOrEmpty(p.Folder) ? null : c.Folders.FirstOrDefault(f => f.Name == p.Folder);
+
+    /// The kill switch as the policy routes: its own, else its folder's, else the global one, else off.
+    public static bool KillSwitchOf(this ClientConfig c, Policy p) =>
+        p.KillSwitch ?? c.FolderOf(p)?.KillSwitch ?? c.Global?.KillSwitch ?? false;
+
+    /// The tunnels as the policy routes: its own list, else its folder's, else the global one.
+    public static List<string> TunnelsOf(this ClientConfig c, Policy p) =>
+        p.Tunnels.Count > 0 ? p.Tunnels : c.FolderOf(p)?.Tunnels is { Count: > 0 } f ? f : c.Global?.Tunnels ?? [];
+
+    /// Leak protection as the policy routes: policy over folder over global.
+    public static Leak LeakOf(this ClientConfig c, Policy p) =>
+        (p.Leak ?? new Leak()).Over((c.FolderOf(p)?.Leak ?? new Leak()).Over(c.Global?.Leak));
+
+    /// What a policy's settings would be without its own values: its folder over global.
+    public static (bool kill, Leak leak, List<string> tunnels) Inherited(this ClientConfig c, string? folder)
+    {
+        var f = string.IsNullOrEmpty(folder) ? null : c.Folders.FirstOrDefault(x => x.Name == folder);
+        return (f?.KillSwitch ?? c.Global?.KillSwitch ?? false,
+            (f?.Leak ?? new Leak()).Over(c.Global?.Leak),
+            f?.Tunnels is { Count: > 0 } t ? t : c.Global?.Tunnels ?? []);
+    }
+
+    /// True when the policy is on and its folder is not turned off.
+    public static bool IsOn(this ClientConfig c, Policy p) => p.Enabled && c.FolderOf(p)?.Off != true;
+
+    /// Folder names in the order of the list: the folders as saved, then
+    /// names only policies carry.
+    public static List<string> FolderNames(this ClientConfig c) =>
+        c.Folders.Select(f => f.Name).Concat(c.Policies.Select(p => p.Folder ?? "")).Where(n => n.Length > 0).Distinct().ToList();
+
+    /// Puts a policy in the list. The list order decides (first match
+    /// wins), and a folder's policies stay next to each other: a policy
+    /// that enters a folder goes after that folder's last policy.
+    public static void Put(this ClientConfig c, Policy p)
+    {
+        var at = c.Policies.FindIndex(x => x.Id == p.Id);
+        var moved = at < 0 || (c.Policies[at].Folder ?? "") != (p.Folder ?? "");
+        if (!moved) { c.Policies[at] = p; return; }
+        if (at >= 0) c.Policies.RemoveAt(at);
+        var last = string.IsNullOrEmpty(p.Folder) ? -1 : c.Policies.FindLastIndex(x => x.Folder == p.Folder);
+        if (last >= 0) c.Policies.Insert(last + 1, p);
+        else if (at >= 0 && at <= c.Policies.Count) c.Policies.Insert(at, p);
+        else c.Policies.Add(p);
+    }
+
+    /// Moves a policy one step up (-1) or down (1). False at an end.
+    /// Whether Move(id, by) stays inside the policy's folder.
+    public static bool CanMove(this ClientConfig c, int id, int by)
+    {
+        var i = c.Policies.FindIndex(x => x.Id == id);
+        var j = i + by;
+        if (i < 0 || j < 0 || j >= c.Policies.Count) return false;
+        return string.Equals(c.Policies[i].Folder ?? "", c.Policies[j].Folder ?? "", StringComparison.Ordinal);
+    }
+
+    public static bool Move(this ClientConfig c, int id, int by)
+    {
+        var i = c.Policies.FindIndex(x => x.Id == id);
+        var j = i + by;
+        if (i < 0 || j < 0 || j >= c.Policies.Count) return false;
+        // Only inside its folder (or among policies in none): a folder's
+        // policies stay next to each other, as Put keeps them.
+        if (!c.CanMove(id, by)) return false;
+        (c.Policies[i], c.Policies[j]) = (c.Policies[j], c.Policies[i]);
+        return true;
+    }
+
+    /// Renames a folder everywhere, or with an empty new name takes its policies out and removes it.
+    public static void RenameFolder(this ClientConfig c, string from, string to)
+    {
+        to = to.Trim();
+        foreach (var p in c.Policies.Where(p => p.Folder == from)) p.Folder = to.Length == 0 ? null : to;
+        if (to.Length == 0) c.Folders.RemoveAll(f => f.Name == from);
+        else foreach (var f in c.Folders.Where(f => f.Name == from)) f.Name = to;
+    }
+
+    /// Forgets a saved router: its entry and what policies say about it.
+    public static void ForgetRouter(this ClientConfig c, string key)
+    {
+        c.Routers.RemoveAll(r => r.Key == key);
+        if (c.Router?.Key == key) c.Router = null;
+        foreach (var p in c.Policies)
+        {
+            p.AtRouters?.Remove(key);
+            if (p.Kind == PolicyKind.Via && p.Via == key)
+            {
+                // With tunnels of its own it uses those; without any it
+                // cannot route, so it is kept turned off for the person to finish.
+                if (c.TunnelsOf(p).Count > 0) p.Kind = PolicyKind.Tunnel;
+                else { p.Kind = PolicyKind.Direct; p.Enabled = false; }
+            }
+            if (p.OtherRouters?.Via == key) p.OtherRouters = null;
+            foreach (var pl in p.AtRouters?.Values.Where(v => v.Via == key).ToList() ?? []) { pl.Action = null; pl.Via = null; }
+            p.Tidy();
+        }
+    }
+
+    public static string RouterName(this ClientConfig c, string? key) =>
+        c.Routers.FirstOrDefault(r => r.Key == key)?.Shown ?? "a router that is not saved any more";
+
     /// A tunnel id from its name: "Tokyo (fast)" gives "tokyo-fast",
     /// with a number added when it is taken.
     public static string TunnelIdFor(this ClientConfig c, string name)
@@ -33,7 +135,26 @@ public static class Editing
 
     /// Names of the policies that use a tunnel.
     public static List<string> PoliciesUsing(this ClientConfig c, string tunnelId) =>
-        c.Policies.Where(p => p.Tunnels.Contains(tunnelId)).Select(p => p.Name).ToList();
+        c.Policies.Where(p => p.Kind is PolicyKind.Tunnel or PolicyKind.Via && c.TunnelsOf(p).Contains(tunnelId)).Select(p => p.Name).ToList();
+
+    /// Takes a tunnel out of everything that names it.
+    public static void RemoveTunnel(this ClientConfig c, string tunnelId)
+    {
+        c.Tunnels.RemoveAll(x => x.Id == tunnelId);
+        foreach (var p in c.Policies) p.Tunnels.Remove(tunnelId);
+        foreach (var f in c.Folders) { f.Tunnels?.Remove(tunnelId); f.Tidy(); }
+        if (c.Global is not null) { c.Global.Tunnels?.Remove(tunnelId); c.Global.Tidy(); }
+        foreach (var r in c.Routers.Where(r => r.Tunnel == tunnelId)) r.Tunnel = null;
+        if (c.OtherDns == tunnelId) c.OtherDns = null;
+    }
+
+    /// Adds a snakey tunnel from the profile the helper made from an invite.
+    public static Tunnel AddSnakey(this ClientConfig c, string name, string conf)
+    {
+        var t = new Tunnel { Id = c.TunnelIdFor(name), Name = name, Type = TunnelType.Snakey, Conf = conf };
+        c.Tunnels.Add(t);
+        return t;
+    }
 
     /// Adds a tunnel from a profile file: .ovpn is OpenVPN, anything
     /// else (.conf) WireGuard.
@@ -71,6 +192,82 @@ public static class Lines
         return result;
     }
 }
+
+/// One line of a policy's rule list. A policy keeps its rules in
+/// separate lists (programs, excluded programs, names, network numbers,
+/// address ranges, rule lists); the editor shows them as one list.
+public sealed record Rule(RuleKind Kind, string Value)
+{
+    /// The words the editor shows for each kind.
+    public static string Word(RuleKind k) => k switch
+    {
+        RuleKind.Program => "Program",
+        RuleKind.NotProgram => "Not this program",
+        RuleKind.Site => "Site",
+        RuleKind.Asn => "Network (ASN)",
+        RuleKind.Range => "Address range",
+        _ => "Rule list",
+    };
+
+    /// The kind a typed line most likely is: "AS13335" a network,
+    /// "10.0.0.0/8" a range, a path or name:/pid:/id: a program, else a site.
+    public static RuleKind Guess(string text)
+    {
+        var t = text.Trim();
+        var lo = t.ToLowerInvariant();
+        if (lo.StartsWith("children:")) return RuleKind.Program;
+        if (lo.StartsWith("name:") || lo.StartsWith("pid:") || lo.StartsWith("id:") || lo.StartsWith("path:") || lo.StartsWith("folder:") || lo.StartsWith("exact:") || lo.StartsWith("where:")) return RuleKind.Program;
+        if (t.StartsWith('/') && !t.StartsWith("//") && !lo.EndsWith('/') && !t.Contains('.') ) return RuleKind.Program;
+        if (t.StartsWith(@"\\") || (t.Length >= 3 && t[1] == ':' && (t[2] == '\\' || t[2] == '/'))) return RuleKind.Program;
+        if (lo.EndsWith(".exe")) return RuleKind.Program;
+        if (lo.StartsWith("as") && lo.Length > 2 && lo[2..].All(char.IsAsciiDigit)) return RuleKind.Asn;
+        if (System.Net.IPNetwork.TryParse(t, out _) || System.Net.IPAddress.TryParse(t, out _)) return RuleKind.Range;
+        return RuleKind.Site;
+    }
+
+    /// The policy's rules as one list, in a fixed order of kinds.
+    public static List<Rule> Of(Policy p)
+    {
+        var all = new List<Rule>();
+        all.AddRange(p.Apps.Select(a => new Rule(RuleKind.Program, a)));
+        all.AddRange(p.ExcludeApps.Select(a => new Rule(RuleKind.NotProgram, a)));
+        all.AddRange(p.Domains.Select(d => new Rule(RuleKind.Site, d)));
+        all.AddRange(p.Asns.Select(a => new Rule(RuleKind.Asn, "AS" + a.ToString(CultureInfo.InvariantCulture))));
+        all.AddRange(p.Cidrs.Select(r => new Rule(RuleKind.Range, r)));
+        all.AddRange(p.Lists.Select(l => new Rule(RuleKind.List, l)));
+        return all;
+    }
+
+    /// Writes a rule list back into the policy. Returns what is wrong
+    /// with the first bad line, null when all were taken.
+    public static string? Apply(Policy p, IEnumerable<Rule> rules)
+    {
+        List<string> apps = [], not = [], sites = [], ranges = [], lists = [];
+        List<int> asns = [];
+        foreach (var r in rules)
+        {
+            var v = r.Value.Trim();
+            if (v.Length == 0) continue;
+            switch (r.Kind)
+            {
+                case RuleKind.Program: if (!apps.Contains(v)) apps.Add(v); break;
+                case RuleKind.NotProgram: if (!not.Contains(v)) not.Add(v); break;
+                case RuleKind.Site: if (!sites.Contains(v)) sites.Add(v); break;
+                case RuleKind.Range: if (!ranges.Contains(v)) ranges.Add(v); break;
+                case RuleKind.List: if (!lists.Contains(v)) lists.Add(v); break;
+                case RuleKind.Asn:
+                    var n = Lines.Asns(v);
+                    if (n is null || n.Count == 0) return $"\"{v}\" is not a network number. Write a number such as 13335 or AS13335.";
+                    foreach (var one in n) if (!asns.Contains(one)) asns.Add(one);
+                    break;
+            }
+        }
+        (p.Apps, p.ExcludeApps, p.Domains, p.Asns, p.Cidrs, p.Lists) = (apps, not, sites, asns, ranges, lists);
+        return null;
+    }
+}
+
+public enum RuleKind { Program, NotProgram, Site, Asn, Range, List }
 
 /// The children: option of app rules: a rule with it also covers the
 /// programs that app starts (a terminal's commands, an editor's tools).

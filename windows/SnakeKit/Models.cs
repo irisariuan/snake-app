@@ -18,9 +18,87 @@ public static class TunnelType
 {
     public const string WireGuard = "wireguard";
     public const string OpenVPN = "openvpn";
+    public const string Snakey = "snakey";
 }
 
-public enum PolicyKind { Tunnel, Direct, Block }
+/// What a policy does with its connections. Via hands them to a saved
+/// router, which routes them by its own rules.
+public enum PolicyKind { Tunnel, Via, Direct, Block }
+
+/// The words of the configuration file for actions and settings.
+public static class Words
+{
+    public const string Tunnel = "tunnel", Via = "via", Direct = "direct", Block = "block";
+    /// At a saved router only: its policy carries the connections, or the router decides by itself.
+    public const string RouterPolicy = "router_policy", RouterDecides = "router_decides";
+    public const string FallbackTunnels = "tunnels", FallbackBlock = "block";
+    public const string Ipv6Tunnel = "tunnel", Ipv6Block = "block";
+    public const string DnsAnnounced = "announced";
+    /// Device-wide encrypted DNS: each policy decides, always refused, never refused.
+    public const string ByPolicy = "policy", Always = "always", Never = "never";
+}
+
+/// What a policy does at one place (on a saved router's network).
+public sealed class Place
+{
+    [JsonPropertyName("action")] public string? Action { get; set; }
+    [JsonPropertyName("via")] public string? Via { get; set; }
+    [JsonPropertyName("router_policy")] public string? RouterPolicy { get; set; }
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+
+    [JsonIgnore] public bool IsEmpty => string.IsNullOrEmpty(Action);
+}
+
+/// Leak protection. Every field may be unset: then the folder's value
+/// counts, then the global one, then "off".
+public sealed class Leak
+{
+    [JsonPropertyName("dns_server")] public string? DnsServer { get; set; }
+    [JsonPropertyName("block_dot")] public bool? BlockDot { get; set; }
+    [JsonPropertyName("block_doh")] public bool? BlockDoh { get; set; }
+    [JsonPropertyName("block_quic")] public bool? BlockQuic { get; set; }
+    [JsonPropertyName("ipv6")] public string? Ipv6 { get; set; }
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+
+    [JsonIgnore]
+    public bool IsEmpty => string.IsNullOrEmpty(DnsServer) && BlockDot is null && BlockDoh is null && BlockQuic is null && string.IsNullOrEmpty(Ipv6) && Extra is null;
+
+    /// This on top of a base: the fields set here win.
+    public Leak Over(Leak? b) => new()
+    {
+        DnsServer = string.IsNullOrEmpty(DnsServer) ? b?.DnsServer : DnsServer,
+        BlockDot = BlockDot ?? b?.BlockDot,
+        BlockDoh = BlockDoh ?? b?.BlockDoh,
+        BlockQuic = BlockQuic ?? b?.BlockQuic,
+        Ipv6 = string.IsNullOrEmpty(Ipv6) ? b?.Ipv6 : Ipv6,
+    };
+}
+
+/// What the global settings and a folder give the policies under them.
+public class Settings
+{
+    [JsonPropertyName("tunnels")] public List<string>? Tunnels { get; set; }
+    [JsonPropertyName("kill_switch")] public bool? KillSwitch { get; set; }
+    [JsonPropertyName("leak")] public Leak? Leak { get; set; }
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+
+    /// Drops parts that say nothing, so the file stays small.
+    public void Tidy()
+    {
+        if (Tunnels is { Count: 0 }) Tunnels = null;
+        if (Leak is { IsEmpty: true }) Leak = null;
+    }
+
+    [JsonIgnore] public bool SaysNothing => Tunnels is null or { Count: 0 } && KillSwitch is null && Leak is null or { IsEmpty: true } && Extra is null;
+}
+
+/// A folder of the policy list: a name, an off switch for all of its
+/// policies, and settings for them.
+public sealed class Folder : Settings
+{
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("off")] public bool? Off { get; set; }
+}
 
 public sealed class Tunnel
 {
@@ -61,10 +139,25 @@ public sealed class Policy
     [JsonPropertyName("id")] public int Id { get; set; }
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("enabled")] public bool Enabled { get; set; } = true;
+    /// What it does away from saved routers.
     [JsonPropertyName("action")] public string? Action { get; set; }
+    /// The saved router's key when the action is "via".
+    [JsonPropertyName("via")] public string? Via { get; set; }
+    /// What "via" does while the router cannot be reached: own tunnels (unset too) or block.
+    [JsonPropertyName("via_fallback")] public string? ViaFallback { get; set; }
+    /// What it does on a saved router's network, by the router's key.
+    [JsonPropertyName("at_routers")] public Dictionary<string, Place>? AtRouters { get; set; }
+    /// What it does at saved routers that have no entry of their own.
+    [JsonPropertyName("other_routers")] public Place? OtherRouters { get; set; }
     [JsonPropertyName("tunnels")] public List<string> Tunnels { get; set => field = value ?? []; } = [];
+    /// Unset: as the folder says, else the global settings.
     [JsonPropertyName("kill_switch")] public bool? KillSwitch { get; set; }
+    /// The older single choice; the helper moves it into AtRouters.
     [JsonPropertyName("router_policy")] public string? RouterPolicy { get; set; }
+    [JsonPropertyName("leak")] public Leak? Leak { get; set; }
+    /// Takes every destination of its programs (of every program when it names none), except the local network.
+    [JsonPropertyName("all_traffic")] public bool? AllTraffic { get; set; }
+    [JsonPropertyName("folder")] public string? Folder { get; set; }
     [JsonPropertyName("apps")] public List<string> Apps { get; set => field = value ?? []; } = [];
     [JsonPropertyName("exclude_apps")] public List<string> ExcludeApps { get; set => field = value ?? []; } = [];
     [JsonPropertyName("domains")] public List<string> Domains { get; set => field = value ?? []; } = [];
@@ -77,8 +170,23 @@ public sealed class Policy
     [JsonIgnore]
     public PolicyKind Kind
     {
-        get => Action switch { "direct" => PolicyKind.Direct, "block" => PolicyKind.Block, _ => PolicyKind.Tunnel };
-        set => Action = value switch { PolicyKind.Direct => "direct", PolicyKind.Block => "block", _ => null };
+        get => Action switch { Words.Direct => PolicyKind.Direct, Words.Block => PolicyKind.Block, Words.Via => PolicyKind.Via, _ => PolicyKind.Tunnel };
+        set => Action = value switch { PolicyKind.Direct => Words.Direct, PolicyKind.Block => Words.Block, PolicyKind.Via => Words.Via, _ => null };
+    }
+
+    /// Drops parts that say nothing, so the file stays small.
+    public void Tidy()
+    {
+        if (Kind != PolicyKind.Via) { Via = null; ViaFallback = null; }
+        if (AtRouters is not null)
+        {
+            foreach (var k in AtRouters.Where(e => e.Value.IsEmpty).Select(e => e.Key).ToList()) AtRouters.Remove(k);
+            if (AtRouters.Count == 0) AtRouters = null;
+        }
+        if (OtherRouters is { IsEmpty: true }) OtherRouters = null;
+        if (Leak is { IsEmpty: true }) Leak = null;
+        if (AllTraffic == false) AllTraffic = null;
+        if (string.IsNullOrWhiteSpace(Folder)) Folder = null;
     }
 }
 
@@ -93,13 +201,21 @@ public sealed class RuleList
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
 
-/// The home router of connected mode: its public key, saved when the
-/// person chose it.
+/// A saved router: its public key, saved when the person chose it.
+/// Nothing secret is kept.
 public sealed class RouterLink
 {
     [JsonPropertyName("key")] public string Key { get; set; } = "";
     [JsonPropertyName("name")] public string? Name { get; set; }
     [JsonPropertyName("port")] public int? Port { get; set; }
+    /// A label such as Home or Office; it changes no routing.
+    [JsonPropertyName("group")] public string? Group { get; set; }
+    /// This device's tunnel that ends at the router, for policies that go via the router from elsewhere.
+    [JsonPropertyName("tunnel")] public string? Tunnel { get; set; }
+    /// The names of the policies the router offered when it was last seen.
+    [JsonPropertyName("offered")] public List<string>? Offered { get; set; }
+
+    [JsonIgnore] public string Shown => !string.IsNullOrEmpty(Name) ? Name! : !string.IsNullOrEmpty(Group) ? Group! : "Router " + (Key.Length > 8 ? Key[..8] : Key);
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
 
@@ -110,7 +226,19 @@ public sealed class ClientConfig
     [JsonPropertyName("tunnels")] public List<Tunnel> Tunnels { get; set => field = value ?? []; } = [];
     [JsonPropertyName("policies")] public List<Policy> Policies { get; set => field = value ?? []; } = [];
     [JsonPropertyName("rule_lists")] public List<RuleList> RuleLists { get; set => field = value ?? []; } = [];
+    [JsonPropertyName("routers")] public List<RouterLink> Routers { get; set => field = value ?? []; } = [];
+    /// The one saved router of older versions; the helper moves it into Routers.
     [JsonPropertyName("router")] public RouterLink? Router { get; set; }
+    /// Device-wide encrypted DNS (Words.ByPolicy, Always, Never); unset: each policy decides.
+    [JsonPropertyName("block_dot")] public string? BlockDot { get; set; }
+    [JsonPropertyName("block_doh")] public string? BlockDoh { get; set; }
+    /// Tells browsers to turn their own encrypted DNS off; unset: on.
+    [JsonPropertyName("doh_canary")] public bool? DohCanary { get; set; }
+    /// The tunnel (id) that asks the name lookups no policy takes, away
+    /// from saved routers; direct when it can't answer. Null: direct.
+    [JsonPropertyName("other_dns")] public string? OtherDns { get; set; }
+    [JsonPropertyName("global")] public Settings? Global { get; set; }
+    [JsonPropertyName("folders")] public List<Folder> Folders { get; set => field = value ?? []; } = [];
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     /// A copy that shares nothing with this one, for editing.
@@ -133,6 +261,9 @@ public sealed class HomeStatus
     [JsonPropertyName("state")] public string State { get; set; } = Off;
     [JsonPropertyName("router")] public string? Router { get; set; }
     [JsonPropertyName("key")] public string? Key { get; set; }
+    /// The saved router's name and group, at a saved router.
+    [JsonPropertyName("name")] public string? Name { get; set; }
+    [JsonPropertyName("group")] public string? Group { get; set; }
     [JsonPropertyName("fingerprint")] public string? Fingerprint { get; set; }
     [JsonPropertyName("version")] public string? Version { get; set; }
     [JsonPropertyName("policies")] public List<RouterPolicy> Policies { get; set => field = value ?? []; } = [];
@@ -174,16 +305,21 @@ public sealed class HelperStatus
     [JsonPropertyName("interface")] public string Interface { get; set; } = "";
     [JsonPropertyName("tunnels")] public List<TunnelStatus> Tunnels { get; set => field = value ?? []; } = [];
     [JsonPropertyName("openvpn")] public bool? OpenVPN { get; set; }
+    /// Snakey tunnels work on this system.
+    [JsonPropertyName("snakey")] public bool? Snakey { get; set; }
+    /// Routing was stopped from the app: no adapter, no routes, no tunnels.
+    [JsonPropertyName("stopped")] public bool? Stopped { get; set; }
     [JsonPropertyName("home")] public HomeStatus? Home { get; set; }
     [JsonPropertyName("stats")] public Totals Stats { get; set => field = value ?? new(); } = new();
     [JsonPropertyName("unsupported")] public List<string> Unsupported { get; set => field = value ?? []; } = [];
 
     [JsonIgnore]
-    public string ModeText => Mode != SnakeKit.Mode.Connected ? "Isolated" : Home?.State switch
+    public string ModeText => Home?.State switch
     {
-        HomeStatus.Home => "Connected, at home",
-        HomeStatus.Found => "Connected, router not chosen yet",
-        _ => "Connected, away from home",
+        HomeStatus.Home => "At " + (string.IsNullOrEmpty(Home.Name) ? "a saved router" : Home.Name),
+        HomeStatus.Found => "A snake router is here, not saved yet",
+        HomeStatus.Away => "Away from saved routers",
+        _ => "Not looking for routers",
     };
 
     /// True when a tunnel the policies use is not working (and the
@@ -199,6 +335,7 @@ public sealed class AppInfo
     [JsonPropertyName("path")] public string? Path { get; set; }
     [JsonPropertyName("id")] public string? Id { get; set; }
     [JsonPropertyName("parents")] public List<string> Parents { get; set => field = value ?? []; } = [];
+    [JsonPropertyName("parent_pids")] public List<int> ParentPids { get; set => field = value ?? []; } = [];
     [JsonPropertyName("owners")] public List<string> Owners { get; set => field = value ?? []; } = [];
 
     /// "chrome.exe" for C:\Program Files\Google\Chrome\Application\chrome.exe.
@@ -231,6 +368,13 @@ public sealed class Verdict
     [JsonPropertyName("kill_switch")] public bool? KillSwitch { get; set; }
     [JsonPropertyName("rule")] public string? Rule { get; set; }
     [JsonPropertyName("matched")] public bool Matched { get; set; }
+    [JsonPropertyName("dns_server")] public string? DnsServer { get; set; }
+    /// The router's policy that carries it, at a saved router.
+    [JsonPropertyName("router_policy")] public string? RouterPolicy { get; set; }
+    /// The name of the saved router it is handed to.
+    [JsonPropertyName("via")] public string? Via { get; set; }
+    /// Where it was decided: "away", else the saved router's name.
+    [JsonPropertyName("place")] public string? Place { get; set; }
 }
 
 /// One decided connection.
@@ -244,6 +388,12 @@ public sealed class FlowRecord
     [JsonPropertyName("verdict")] public Verdict Verdict { get; set => field = value ?? new(); } = new();
     [JsonPropertyName("via")] public string Via { get; set; } = "";
     [JsonPropertyName("error")] public string? Error { get; set; }
+    /// A name lookup (DNS) the helper answered, not a connection: Dst is
+    /// the server the program asked, Via where the question went.
+    [JsonPropertyName("lookup")] public bool? Lookup { get; set; }
+    /// The addresses in a lookup's reply.
+    [JsonPropertyName("answers")] public List<string>? Answers { get; set; }
+    [JsonIgnore] public bool IsLookup => Lookup == true;
 }
 
 public static class Json

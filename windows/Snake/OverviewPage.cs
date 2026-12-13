@@ -8,6 +8,27 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
 {
     protected override string Key() => Json.Write(new { Model.Problem, Model.Status, Model.UpdateNeeded, n = Model.Config.Policies.Count });
 
+    private bool switching;
+
+    /// The button that starts or stops routing. No administrator is
+    /// asked: the helper itself keeps running.
+    private UIElement Switch(bool start)
+    {
+        if (switching) return new ProgressRing { IsActive = true, Width = 24, Height = 24 };
+        return Ui.Button(start ? "Start routing" : "Stop routing", null, () => _ = SetRouting(start), accent: start);
+    }
+
+    private async Task SetRouting(bool on)
+    {
+        switching = true;
+        Rebuild();
+        var problem = await Model.SetRouting(on);
+        if (on) await Model.Refresh(withConfig: true);
+        switching = false;
+        Rebuild();
+        if (problem is not null) await Ui.Tell(XamlRoot, on ? "Routing could not start" : "Routing could not stop", problem);
+    }
+
     protected override void Build(StackPanel page)
     {
         page.Children.Add(Ui.Title("Overview"));
@@ -22,10 +43,18 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
             page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "The helper can be updated",
                 "The installed helper is not the one this version of the app carries.", Ui.Button("Open Helper", null, () => show("helper"))));
 
+        if (s.Stopped == true)
+        {
+            page.Children.Add(Ui.Card(Ui.Row(
+                Ui.Lead(Ui.Icon(Ui.Glyph.Blocked, 28), Ui.Stack(2, Ui.Big("Routing is stopped"),
+                    Ui.Note("No policy applies: this computer's traffic goes out as if Snake were not installed. It stays stopped after a restart, until you start it."))),
+                Switch(true))));
+            return;
+        }
         var state = s.Trouble ? "A tunnel is not working" : s.Home?.State == HomeStatus.Home ? "Your router is routing" : "Routing";
         page.Children.Add(Ui.Card(
-            Ui.Lead(Ui.Icon(s.Trouble ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(state), Ui.Note(s.ModeText))),
-            Ui.Note($"{Model.Config.Policies.Count(p => p.Enabled)} policies on. Network adapter: {s.Interface}. Helper {s.Version}.")));
+            Ui.Row(Ui.Lead(Ui.Icon(s.Trouble ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(state), Ui.Note(s.ModeText))), Switch(false)),
+            Ui.Note($"{Model.Config.Policies.Count(p => Model.Config.IsOn(p))} policies on. Network adapter: {s.Interface}. Helper {s.Version}. Closing this window keeps routing.")));
 
         var totals = new Grid { ColumnSpacing = 12 };
         (string, ulong)[] cells = [("Direct", s.Stats.Direct), ("Through a tunnel", s.Stats.Tunnel), ("Blocked", s.Stats.Blocked), ("Failed", s.Stats.Failed), ("Name lookups", s.Stats.Dns)];

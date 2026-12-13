@@ -6,6 +6,9 @@ struct TunnelsView: View {
     @Environment(AppModel.self) private var model
     @State private var importing = false
     @State private var pasting = false
+    @State private var inviting = false
+    /// The tunnel an invite just made; its editor opens once the invite's sheet is gone.
+    @State private var invited: Tunnel?
     @State private var editing: Tunnel?
     @State private var deleting: Tunnel?
 
@@ -17,10 +20,11 @@ struct TunnelsView: View {
                 ContentUnavailableView {
                     Label("No Tunnels", systemImage: "lock.shield")
                 } description: {
-                    Text("Import a WireGuard (.conf) or OpenVPN (.ovpn) file. Its keys stay on this \(deviceName).")
+                    Text("Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or paste the invite of a snakey server. Its keys stay on this \(deviceName).")
                 } actions: {
                     Button("Import a File") { importing = true }
                     Button("Paste a Configuration") { pasting = true }
+                    Button("Paste a Snakey Invite") { inviting = true }
                 }
             } else {
                 List {
@@ -45,6 +49,7 @@ struct TunnelsView: View {
                 Menu("Add Tunnel", systemImage: "plus") {
                     Button("Import a File", systemImage: "doc") { importing = true }
                     Button("Paste a Configuration", systemImage: "doc.on.clipboard") { pasting = true }
+                    Button("Paste a Snakey Invite", systemImage: "link") { inviting = true }
                 }
                 .disabled(model.status == nil)
             }
@@ -59,6 +64,18 @@ struct TunnelsView: View {
         }
         .sheet(isPresented: $pasting) { PasteSheet { name, text in add(name: name, text: text) } }
         .sheet(item: $editing) { tunnel in TunnelEditor(tunnel: tunnel) }
+        .sheet(isPresented: $inviting, onDismiss: {
+            editing = invited
+            invited = nil
+        }) {
+            SnakeyInviteSheet { added in invited = added }
+        }
+        .task {
+            // SNAKE_OPEN=snakey opens the first snakey tunnel (for pictures).
+            guard ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "snakey" else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            editing = model.config.tunnels.first { $0.isSnakey }
+        }
         .confirmationDialog(
             "Delete the tunnel “\(deleting?.name ?? "")”?",
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -151,10 +168,14 @@ struct TunnelRow: View {
     }
 
     private var detail: String {
-        let kind = tunnel.isOpenVPN ? "OpenVPN" : "WireGuard"
+        var kind = tunnel.kindName
+        if tunnel.isSnakey, let p = tunnel.snakeyProtocol { kind += " (\(p.name))" }
         if tunnel.missesSignIn { return "\(kind), needs a user name and password" }
         if tunnel.isOpenVPN, model.status?.openvpn == false {
             return "OpenVPN, not supported by this build yet"
+        }
+        if tunnel.isSnakey, model.status?.snakey == false {
+            return "Snakey, this build of the core cannot run it"
         }
         guard model.routing, let status else { return kind }
         if status.running {
@@ -187,6 +208,62 @@ struct TunnelEditor: View {
                     TextField("Name", text: $tunnel.name)
                     LabeledContent("Kind", value: tunnel.kindName)
                 }
+                if let device = tunnel.snakeyDevice {
+                    let shownName = device.name.isEmpty ? "iphone" : device.name
+                    Section {
+                        if !device.name.isEmpty {
+                            LabeledContent("Device Name", value: device.name)
+                        }
+                        LabeledContent("Pin") {
+                            Text(device.pin)
+                                .font(.footnote.monospaced())
+                                .textSelection(.enabled)
+                                .multilineTextAlignment(.trailing)
+                        }
+                        Button("Copy Pin", systemImage: "doc.on.doc") {
+                            UIPasteboard.general.string = device.pin
+                        }
+                        if let mambaKey = tunnel.snakeyMambaKey {
+                            LabeledContent("Mamba Key") {
+                                Text(mambaKey)
+                                    .font(.footnote.monospaced())
+                                    .textSelection(.enabled)
+                                    .multilineTextAlignment(.trailing)
+                            }
+                            Button("Copy Mamba Key", systemImage: "doc.on.doc") {
+                                UIPasteboard.general.string = mambaKey
+                            }
+                        }
+                    } header: {
+                        Text("This Device")
+                    } footer: {
+                        Text(tunnel.snakeyMambaKey == nil
+                             ? "The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin and restart the server. Until then this tunnel keeps trying by itself."
+                             : "The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin, then the Mamba key when it asks, and restart the server. Until then this tunnel keeps trying by itself.")
+                    }
+                    let offered = tunnel.snakeyProtocols
+                    if !offered.isEmpty {
+                        Section {
+                            Picker("Protocol", selection: Binding(
+                                get: { tunnel.snakeyProtocol },
+                                set: { tunnel.setSnakeyProtocol($0) })) {
+                                Text("Automatic").tag(SnakeyProtocol?.none)
+                                ForEach(offered, id: \.self) { p in
+                                    Text("\(p.name) (\(p.summary))").tag(SnakeyProtocol?.some(p))
+                                }
+                            }
+                            if let bbr = tunnel.snakeyUsesBBR, tunnel.snakeyProtocol ?? .quic == .quic {
+                                Toggle("Pace Uploads with BBR", isOn: Binding(
+                                    get: { bbr },
+                                    set: { tunnel.setSnakeyBBR($0) }))
+                            }
+                        } header: {
+                            Text("Connection")
+                        } footer: {
+                            Text("Automatic tries \(offered.map(\.name).joined(separator: ", then ")) and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Boa gets through networks that block UDP. Only the protocols this server offers are listed. BBR: off by default; try it on a slow or lossy upload link. It changes only what this \(deviceName) sends over Viper.")
+                        }
+                    }
+                }
                 if tunnel.isOpenVPN {
                     Section {
                         TextField("User Name", text: $username)
@@ -205,14 +282,14 @@ struct TunnelEditor: View {
                 }
                 if !tunnel.isSnakey {
                     Section {
-                        TextEditor(text: $tunnel.conf)
-                            .font(.footnote.monospaced())
-                            .frame(minHeight: 180)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .accessibilityLabel("Profile")
-                    } header: {
-                        Text("Profile")
+                        DisclosureGroup("Profile") {
+                            TextEditor(text: $tunnel.conf)
+                                .font(.footnote.monospaced())
+                                .frame(minHeight: 180)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .accessibilityLabel("Profile")
+                        }
                     } footer: {
                         Text("The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save.")
                     }
@@ -306,6 +383,89 @@ struct PasteSheet: View {
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty
                         || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
+            }
+        }
+    }
+}
+
+/// Makes a snakey tunnel from the invite of a server: the core makes
+/// this device's key, which never leaves it.
+struct SnakeyInviteSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    /// Called with the tunnel once it is saved.
+    let added: (Tunnel) -> Void
+
+    @State private var name = "Snakey"
+    @State private var device = UIDevice.current.name
+    @State private var invite = ""
+    @State private var working = false
+    @State private var complaint: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Invite", text: $invite, axis: .vertical)
+                        .lineLimit(3...6)
+                        .font(.footnote.monospaced())
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    PasteButton(payloadType: String.self) { strings in
+                        if let first = strings.first { invite = first }
+                    }
+                } footer: {
+                    Text("The line that starts with “snakey-invite:”. The server’s owner gets it from “snakey device invite” on the server.")
+                }
+                Section {
+                    TextField("Tunnel Name", text: $name)
+                    TextField("This Device’s Name", text: $device)
+                } footer: {
+                    Text("Snake makes a new key for this \(deviceName). The key stays here; the server’s owner gets only its pin and Mamba key, which the next step shows.")
+                }
+                if let complaint {
+                    Section {
+                        Label(complaint, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                    }
+                }
+            }
+            .navigationTitle("Snakey Invite")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") { add() }
+                        .disabled(working || Snakey.invite(in: invite) == nil || trimmed(name).isEmpty || trimmed(device).isEmpty)
+                }
+            }
+        }
+    }
+
+    private func trimmed(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func add() {
+        guard let line = Snakey.invite(in: invite) else { return }
+        working = true
+        Task {
+            defer { working = false }
+            do {
+                let made = try await model.helper.importSnakey(invite: line, deviceName: trimmed(device))
+                var c = model.config
+                let tunnel = c.addSnakey(name: trimmed(name), made: made)
+                if let refused = await model.save(c) {
+                    complaint = refused
+                    return
+                }
+                added(tunnel)
+                dismiss()
+            } catch {
+                complaint = error.localizedDescription
             }
         }
     }

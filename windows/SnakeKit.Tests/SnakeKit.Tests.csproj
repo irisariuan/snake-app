@@ -16,5 +16,7 @@
     <!-- The helper's real JSON, generated from the Go types: one set
          of fixtures for every app. -->
     <None Include="..\..\mac\Tests\SnakeKitTests\Fixtures\*.json" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Written by the Go core (config.Config after Validate) for the policy model. -->
+    <None Include="Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

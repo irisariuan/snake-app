@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "mode": "connected",
+  "tunnels": [
+    {
+      "id": "tokyo",
+      "name": "Tokyo",
+      "type": "wireguard",
+      "enabled": true,
+      "conf": "[Interface]\nPrivateKey = 6M4UR0nkGXf0hJ0nhrKUsDu4ifbTlg5yrhU4ZDIQkUs=\nAddress = 10.9.0.2/32\n[Peer]\nPublicKey = 6M4UR0nkGXf0hJ0nhrKUsDu4ifbTlg5yrhU4ZDIQkUs=\nAllowedIPs = 0.0.0.0/0\nEndpoint = 127.0.0.1:51820\n"
+    }
+  ],
+  "policies": [
+    {
+      "id": 1,
+      "name": "Browsers",
+      "enabled": true,
+      "at_routers": {
+        "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=": {
+          "action": "router_policy",
+          "router_policy": "Tokyo Apps"
+        }
+      },
+      "other_routers": {
+        "action": "direct"
+      },
+      "tunnels": [
+        "tokyo"
+      ],
+      "apps": [
+        "children:name:chrome",
+        "pid:4321"
+      ],
+      "leak": {
+        "dns_server": "announced",
+        "ipv6": "block"
+      }
+    },
+    {
+      "id": 2,
+      "name": "Work",
+      "enabled": true,
+      "action": "via",
+      "via": "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=",
+      "via_fallback": "block",
+      "domains": [
+        "example.org"
+      ],
+      "asns": [
+        13335
+      ],
+      "folder": "Work"
+    },
+    {
+      "id": 3,
+      "name": "Rest",
+      "enabled": false,
+      "action": "block",
+      "kill_switch": false,
+      "all_traffic": true
+    }
+  ],
+  "rule_lists": null,
+  "routers": [
+    {
+      "key": "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=",
+      "name": "Home",
+      "group": "Home",
+      "tunnel": "tokyo",
+      "offered": [
+        "Tokyo Apps"
+      ]
+    }
+  ],
+  "block_dot": "always",
+  "doh_canary": false,
+  "global": {
+    "kill_switch": true,
+    "leak": {
+      "block_quic": true
+    }
+  },
+  "folders": [
+    {
+      "name": "Work",
+      "tunnels": [
+        "tokyo"
+      ],
+      "leak": {
+        "dns_server": "10.0.0.53",
+        "block_doh": false
+      }
+    }
+  ]
+}

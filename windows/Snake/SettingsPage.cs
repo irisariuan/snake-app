@@ -1,0 +1,131 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using SnakeKit;
+
+namespace Snake;
+
+/// Settings that are not one policy's: the defaults every policy and
+/// folder falls back to, and what this computer does about encrypted
+/// DNS whatever the policies say. One form, no dialogs: a change is
+/// saved 0.8 s after the last edit; when the helper refuses it, the page
+/// says why and goes back to the saved settings.
+public sealed class SettingsPage : LivePage
+{
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer timer;
+    private Func<(string? form, Action<ClientConfig>? apply, string? problem)>? read;
+    private string? saved, seen;
+    private DateTime seenAt;
+    private bool saving;
+
+    public SettingsPage(AppModel model) : base(model)
+    {
+        timer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(200);
+        timer.Tick += (_, _) => _ = Tick();
+        Loaded += (_, _) => timer.Start();
+        Unloaded += (_, _) => timer.Stop();
+    }
+
+    protected override string Key() => Json.Write(new
+    {
+        Model.Problem, Model.Config.Global, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary, Model.Config.OtherDns,
+        t = Model.Config.Tunnels.Select(t => new { t.Id, t.Name }).ToList(),
+    });
+
+    /// Looks at the form; once it has stayed the same for 0.8 s and
+    /// differs from what was saved, saves it.
+    private async Task Tick()
+    {
+        if (read is null || saving) return;
+        var (form, apply, problem) = read();
+        status.Text = problem is null ? "" : "Not saved yet: " + problem;
+        status.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
+        if (form != seen) { seen = form; seenAt = DateTime.UtcNow; return; }
+        if (form is null || apply is null || form == saved || DateTime.UtcNow - seenAt < TimeSpan.FromMilliseconds(800)) return;
+        saving = true;
+        // The page already shows what is being saved: no redraw, so the
+        // field being typed in keeps its place.
+        HoldRedraw = true;
+        var refused = await Model.Save(apply);
+        HoldRedraw = false;
+        if (refused is null) { saved = form; KeepAsShown(); saving = false; return; }
+        await Ui.Tell(XamlRoot, "Not saved", refused);
+        // Back to the settings the helper has.
+        Rebuild();
+        saving = false;
+    }
+
+    private TextBlock status = new();
+
+    protected override void Build(StackPanel page)
+    {
+        read = null;
+        page.Children.Add(Ui.Title("Settings"));
+        if (HelperProblem(page)) return;
+        page.Children.Add(Ui.Note("A policy's own setting wins, then its folder's, then the defaults here. Changes are saved as you make them."));
+        // A new one each build: WinUI refuses an element still in the old page.
+        status = new TextBlock { Foreground = Ui.Brush("SystemFillColorCriticalBrush"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+        page.Children.Add(status);
+        var c = Model.Config;
+        var g = c.Copy().Global ?? new Settings();
+        var (tunnels, readTunnels) = Editors.TunnelOrder(c, g.Tunnels ?? [], "None ticked: each policy chooses its own tunnels.");
+        var kill = new ToggleSwitch
+        {
+            Header = "Kill switch: when no tunnel works", IsOn = g.KillSwitch == true,
+            OnContent = "Refuse the connections", OffContent = "Let them go out directly",
+        };
+        var (leak, readLeak) = Editors.LeakEditor(g.Leak, null, top: true);
+        ComboBox Wide(string header, string? value)
+        {
+            var b = new ComboBox { Header = header, HorizontalAlignment = HorizontalAlignment.Stretch };
+            b.Items.Add("Set by each policy");
+            b.Items.Add("Block for all");
+            b.Items.Add("Allow for all");
+            b.SelectedIndex = value switch { Words.Always => 1, Words.Never => 2, _ => 0 };
+            return b;
+        }
+        string? Word(ComboBox b) => b.SelectedIndex switch { 1 => Words.Always, 2 => Words.Never, _ => null };
+        var dot = Wide("DNS over TLS (port 853)", c.BlockDot);
+        var doh = Wide("Well-known DNS over HTTPS servers", c.BlockDoh);
+        var canary = new ToggleSwitch
+        {
+            Header = "Ask browsers to turn their own encrypted DNS off", IsOn = c.DohCanary != false,
+            OnContent = "On: the names Firefox and iCloud Private Relay check are answered \"no such name\"", OffContent = "Off",
+        };
+        var otherDns = new ComboBox { Header = "Other lookups go", HorizontalAlignment = HorizontalAlignment.Stretch };
+        otherDns.Items.Add("Directly");
+        foreach (var t in c.Tunnels) otherDns.Items.Add("Through " + t.Name);
+        otherDns.SelectedIndex = Math.Max(0, c.Tunnels.FindIndex(t => t.Id == c.OtherDns) + 1);
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Tunnels"), Ui.Note("For policies that choose none."), tunnels, kill)));
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Leak protection"), leak)));
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Encrypted DNS"), Ui.Note("On this computer, whatever policies say, or left to each policy's leak protection."), dot, doh, canary)));
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("DNS lookups"), otherDns,
+            Ui.Note("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, away from saved routers; if that tunnel can't answer, they go out directly."),
+            Ui.Note("On Windows most programs don't ask themselves: they hand names to the system's DNS Client service, which runs as svchost.exe, so their lookups count as the system's and follow this choice. Programs that ask a DNS server directly, such as a browser with its own DNS, follow their policy."))));
+        read = () =>
+        {
+            var (l, problem) = readLeak();
+            if (problem is not null) return (null, null, problem);
+            var next = c.Copy().Global ?? new Settings();
+            next.Tunnels = readTunnels();
+            next.KillSwitch = kill.IsOn ? true : null;
+            next.Leak = l;
+            next.Tidy();
+            var global = next.SaysNothing ? null : next;
+            var bdot = Word(dot);
+            var bdoh = Word(doh);
+            bool? can = canary.IsOn ? null : false;
+            var other = otherDns.SelectedIndex > 0 ? c.Tunnels[otherDns.SelectedIndex - 1].Id : null;
+            var form = Json.Write(new { global, bdot, bdoh, can, other });
+            return (form, cfg =>
+            {
+                cfg.Global = global;
+                cfg.BlockDot = bdot;
+                cfg.BlockDoh = bdoh;
+                cfg.DohCanary = can;
+                cfg.OtherDns = other;
+            }, null);
+        };
+        saved = seen = read().form;
+    }
+}
