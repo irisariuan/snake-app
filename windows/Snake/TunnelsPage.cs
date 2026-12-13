@@ -15,6 +15,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     {
         if (what[0] == "tunnel") _ = Edit(what[1], showProfile: true);
         if (what[0] == "invite") _ = Invite();
+        if (what[0] == "remove") _ = Remove(what[1]);
         if (what[0] == "added") _ = Added(new SnakeyImport { Pin = "sha256:5f1c9a0e", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" });
     }
 
