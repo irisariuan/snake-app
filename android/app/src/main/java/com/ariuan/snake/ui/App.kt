@@ -237,7 +237,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 // Settings for every policy have a page of their own.
                 actions = {
                     IconButton(onClick = { editing = Editing.OfSettings }) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Settings for all apps")
+                        Icon(Icons.Filled.Settings, contentDescription = "Default settings")
                     }
                 },
                 scrollBehavior = scroll,

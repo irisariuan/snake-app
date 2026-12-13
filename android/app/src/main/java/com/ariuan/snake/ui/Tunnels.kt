@@ -2,6 +2,8 @@
 
 package com.ariuan.snake.ui
 
+import com.ariuan.snake.label
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -65,7 +67,6 @@ import com.ariuan.snake.TYPE_WIREGUARD
 import com.ariuan.snake.Tunnel
 import com.ariuan.snake.asksForSignIn
 import com.ariuan.snake.bytesText
-import com.ariuan.snake.kindName
 import com.ariuan.snake.snakeyDevice
 import com.ariuan.snake.snakeyInvite
 import com.ariuan.snake.snakeyMambaKey
@@ -79,6 +80,7 @@ import com.ariuan.snake.withSnakeyOffload
 import com.ariuan.snake.withSnakeyProtocol
 import kotlinx.coroutines.launch
 import com.ariuan.snake.tunnelTypeOf
+import com.ariuan.snake.typeLabel
 
 @Composable
 fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (String) -> Unit) {
@@ -95,7 +97,6 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
         Group {
             config.tunnels.forEachIndexed { i, t ->
                 val st = status.tunnels.firstOrNull { it.id == t.id }
-                val kind = t.kindName
                 val state = when {
                     !t.enabled -> "Switched off"
                     t.type == TYPE_SNAKEY && status.version.isNotEmpty() && !status.snakey -> "This version of the app cannot run snakey tunnels"
@@ -108,8 +109,8 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
                 GroupItem(
                     index = i,
                     count = config.tunnels.size,
-                    title = t.name.ifEmpty { t.id },
-                    supporting = "$kind · $state",
+                    title = t.label,
+                    supporting = state,
                     trailing = {
                         Switch(
                             checked = t.enabled,
@@ -150,6 +151,8 @@ fun TunnelEditor(
     var fromInvite by remember { mutableStateOf(startInvite && original == null) }
     // The profile holds the keys: hidden until asked for, on a saved tunnel.
     var showProfile by remember { mutableStateOf(original == null) }
+    // No two tunnels of one type share a name.
+    val taken = config.tunnelNameTaken(name, type, original?.id)
 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -158,7 +161,7 @@ fun TunnelEditor(
                 model.message.value = "That file could not be read as a tunnel configuration."
             } else {
                 conf = text
-                if (name.isBlank()) name = fileName(context, uri).substringBeforeLast('.')
+                if (name.isBlank()) name = config.freeTunnelName(fileName(context, uri).substringBeforeLast('.'), tunnelTypeOf(text))
             }
         }
     }
@@ -190,7 +193,7 @@ fun TunnelEditor(
                 },
                 actions = {
                     if (!fromInvite) {
-                        TextButton(onClick = save, enabled = !saving && name.isNotBlank() && conf.isNotBlank()) { Text("Save") }
+                        TextButton(onClick = save, enabled = !saving && name.isNotBlank() && conf.isNotBlank() && !taken) { Text("Save") }
                     }
                 },
             )
@@ -218,6 +221,12 @@ fun TunnelEditor(
                 onValueChange = { name = it },
                 label = { Text("Name") },
                 singleLine = true,
+                isError = taken,
+                supportingText = if (taken) {
+                    { Text("Another ${typeLabel(type)} tunnel is called ${name.trim()}. Give this one another name.") }
+                } else {
+                    null
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -426,7 +435,8 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var invite by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("Snakey") }
+    var name by remember { mutableStateOf(config.freeTunnelName("Snakey", TYPE_SNAKEY)) }
+    val taken = config.tunnelNameTaken(name, TYPE_SNAKEY)
     var device by remember { mutableStateOf(deviceName(context)) }
     var working by remember { mutableStateOf(false) }
     var complaint by remember { mutableStateOf<String?>(null) }
@@ -447,14 +457,26 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
     if (invite.isNotBlank() && line == null) Note("This text holds no snakey invite.")
 
     SectionTitle("Names")
-    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Tunnel name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(
+        value = name,
+        onValueChange = { name = it },
+        label = { Text("Tunnel name") },
+        singleLine = true,
+        isError = taken,
+        supportingText = if (taken) {
+            { Text("Another Snakey tunnel is called ${name.trim()}.") }
+        } else {
+            null
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
     Spacer(Modifier.height(8.dp))
     OutlinedTextField(value = device, onValueChange = { device = it }, label = { Text("This device's name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
     Note("The app makes a new key for this device. The key stays on this phone; the server's owner gets only its pin, which the next page shows.")
     complaint?.let { Warning(it) }
     Spacer(Modifier.height(16.dp))
     FilledTonalButton(
-        enabled = !working && line != null && name.isNotBlank() && device.isNotBlank(),
+        enabled = !working && line != null && name.isNotBlank() && device.isNotBlank() && !taken,
         onClick = {
             working = true
             scope.launch {

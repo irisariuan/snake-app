@@ -529,7 +529,26 @@ data class Config(
 
     fun tunnel(id: String): Tunnel? = tunnels.firstOrNull { it.id == id }
 
-    fun tunnelName(id: String): String = tunnel(id)?.name?.ifEmpty { id } ?: id
+    /** How a tunnel is shown and mentioned: "Name (Type)"; the id when it is gone. */
+    fun tunnelName(id: String): String = tunnel(id)?.label ?: id
+
+    /** A record's via, with a tunnel id written "Name (Type)"; "block", "direct" and "router: ..." stay. */
+    fun viaName(via: String): String = tunnel(via)?.label ?: via
+
+    /** Another tunnel of this type already has this name (case and surrounding spaces ignored). */
+    fun tunnelNameTaken(name: String, type: String, exceptId: String? = null): Boolean {
+        val k = name.trim().lowercase()
+        return k.isNotEmpty() && tunnels.any { it.id != exceptId && it.type == type && it.name.trim().lowercase() == k }
+    }
+
+    /** name, or "name 2", "name 3"... : the first no tunnel of this type has (as the core numbers old duplicates). */
+    fun freeTunnelName(name: String, type: String): String {
+        val base = name.trim()
+        if (!tunnelNameTaken(base, type)) return base
+        var n = 2
+        while (tunnelNameTaken("$base $n", type)) n++
+        return "$base $n"
+    }
 
     fun savedRouter(key: String): RouterLink? = routers.firstOrNull { it.key == key }
 
@@ -728,14 +747,21 @@ data class Record(
     val lookup: Boolean = false,
     /** The addresses in a lookup's answer. */
     val answers: List<String> = emptyList(),
+    /** The app gave up on this attempt (it connected another way): not a failure. */
+    val abandoned: Boolean = false,
 ) {
     /** For a lookup, how it was answered, as the Activity page says it. */
     val asked: String
-        get() = when (via) {
-            "block" -> "Answered no such name"
-            "direct", "" -> "Asked directly"
-            else -> "Asked through $via"
-        }
+        get() = askedVia(via)
+
+    /** The same, with tunnels named "Name (Type)". */
+    fun asked(config: Config): String = askedVia(config.viaName(via))
+
+    private fun askedVia(v: String) = when (v) {
+        "block" -> "Answered no such name"
+        "direct", "" -> "Asked directly"
+        else -> "Asked through $v"
+    }
 
     companion object {
         /** The newest first. The body is `null` when there are none. */
@@ -763,6 +789,7 @@ data class Record(
                     killSwitch = v.optBoolean("kill_switch"),
                     lookup = o.optBoolean("lookup"),
                     answers = o.strings("answers"),
+                    abandoned = o.optBoolean("abandoned"),
                 )
             }
             return out
@@ -878,13 +905,24 @@ private val Tunnel.snakeyRoot: JSONObject?
 
 private fun Tunnel.withSnakeyRoot(root: JSONObject): Tunnel = copy(conf = root.toString(2) + "\n")
 
+/** A tunnel type as people read it. */
+fun typeLabel(type: String): String = when (type) {
+    TYPE_OPENVPN -> "OpenVPN"
+    TYPE_SNAKEY -> "Snakey"
+    TYPE_WIREGUARD -> "WireGuard"
+    else -> type
+}
+
 /** The kind of tunnel, as shown to people. */
 val Tunnel.kindName: String
-    get() = when (type) {
-        TYPE_OPENVPN -> "OpenVPN"
-        TYPE_SNAKEY -> "Snakey"
-        else -> "WireGuard"
-    }
+    get() = typeLabel(type)
+
+/** How a tunnel is shown and mentioned: "Name (Type)" (snake-core config.Tunnel.Label). */
+val Tunnel.label: String
+    get() = "${name.ifEmpty { id }} (${typeLabel(type)})"
+
+val TunnelStatus.label: String
+    get() = "${name.ifEmpty { id }} (${typeLabel(type)})"
 
 /** The device name and pin in a snakey tunnel's settings; null when it has none. */
 val Tunnel.snakeyDevice: Pair<String, String>?
