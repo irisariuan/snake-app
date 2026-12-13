@@ -194,6 +194,8 @@ struct TunnelRow: View {
             return all.prefix(1).uppercased() + all.dropFirst()
         }
         guard model.routing, let status else { return line("off") }
+        // "Connected over Mamba" names the protocol already.
+        if status.protocol != nil { kind = "" }
         if status.running {
             return line(status.shortState, "\(status.rx.byteText) in", "\(status.tx.byteText) out")
         }
