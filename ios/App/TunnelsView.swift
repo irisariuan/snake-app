@@ -185,7 +185,7 @@ struct TunnelEditor: View {
             Form {
                 Section {
                     TextField("Name", text: $tunnel.name)
-                    LabeledContent("Kind", value: tunnel.isOpenVPN ? "OpenVPN" : "WireGuard")
+                    LabeledContent("Kind", value: tunnel.kindName)
                 }
                 if tunnel.isOpenVPN {
                     Section {
@@ -201,6 +201,20 @@ struct TunnelEditor: View {
                         Text(tunnel.asksForSignIn
                             ? "This profile asks for a user name and password."
                             : "Only needed when the server asks for them.")
+                    }
+                }
+                if !tunnel.isSnakey {
+                    Section {
+                        TextEditor(text: $tunnel.conf)
+                            .font(.footnote.monospaced())
+                            .frame(minHeight: 180)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .accessibilityLabel("Profile")
+                    } header: {
+                        Text("Profile")
+                    } footer: {
+                        Text("The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save.")
                     }
                 }
                 Section {
@@ -236,6 +250,7 @@ struct TunnelEditor: View {
         t.name = t.name.trimmingCharacters(in: .whitespaces)
         t.username = username.isEmpty ? nil : username
         t.password = password.isEmpty ? nil : password
+        if !t.isSnakey { t.conf = TunnelProfile.tidied(t.conf) }
         var c = model.config
         guard let i = c.tunnels.firstIndex(where: { $0.id == t.id }) else { return }
         c.tunnels[i] = t

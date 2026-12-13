@@ -15,10 +15,12 @@ xcrun simctl install "$udid" "$app"
 id=com.ariuan.snake
 
 echo "== self test"
-SIMCTL_CHILD_SNAKE_SELFTEST=$want xcrun simctl launch "$udid" $id
+# SNAKE_SELFTEST_OVPN (an OpenVPN profile, base64) makes the app also
+# connect that tunnel with the core.
+SIMCTL_CHILD_SNAKE_SELFTEST=$want SIMCTL_CHILD_SNAKE_SELFTEST_OVPN=${SNAKE_SELFTEST_OVPN:-} xcrun simctl launch "$udid" $id
 data=$(xcrun simctl get_app_container "$udid" $id data)
 i=0
-while [ ! -f "$data/Documents/selftest.txt" ] && [ $i -lt 40 ]; do sleep 1; i=$((i + 1)); done
+while [ ! -f "$data/Documents/selftest.txt" ] && [ $i -lt 90 ]; do sleep 1; i=$((i + 1)); done
 xcrun simctl terminate "$udid" $id || true
 if [ ! -f "$data/Documents/selftest.txt" ]; then
 	echo "the app wrote no self test result"
