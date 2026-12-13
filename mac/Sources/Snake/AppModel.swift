@@ -12,7 +12,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .overview: return "Overview"
         case .policies: return "Policies"
         case .profiles: return "Profiles"
-        case .allApps: return "All Apps"
+        case .allApps: return "Default"
         case .tunnels: return "Tunnels"
         case .router: return "Routers"
         case .activity: return "Activity"
