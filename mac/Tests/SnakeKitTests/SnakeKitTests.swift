@@ -708,4 +708,56 @@ final class OneShotServer: @unchecked Sendable {
         let text = String(decoding: try JSONEncoder().encode(l), as: UTF8.self)
         #expect(text.contains(#""block_doh":true"#) && text.contains(#""ipv6":"block""#) && text.contains(#""dns_server":"10.64.0.1""#))
     }
+
+    @Test func profiles() throws {
+        var c = ClientConfig()
+        c.policies = [Policy(id: 1, name: "A"), Policy(id: 2, name: "B")]
+        let home = c.addProfile(name: "Home")
+        let away = c.addProfile(name: "Away")
+        #expect(home.id == 1 && away.id == 2)
+        c.setProfiles([home.id, away.id], for: 1)
+        c.setProfiles([away.id], for: 2)
+        #expect(c.profiles(using: 1) == [1, 2] && c.profiles(using: 2) == [2])
+        c.link(router: "k", to: home.id)
+        c.link(router: "k", to: away.id)
+        #expect(c.profiles[0].routers.isEmpty && c.profiles[1].routers == ["k"])
+        c.link(router: "k", to: home.id)
+        c.defaultProfile = away.id
+        #expect(c.profileAt(router: "k")?.name == "Home" && c.profileAt(router: nil)?.name == "Away")
+        c.profilePick = away.id
+        #expect(c.profileAt(router: "k")?.name == "Away")
+        c.removeProfile(id: away.id)
+        #expect(c.profilePick == nil && c.defaultProfile == nil && c.profileAt(router: nil) == nil)
+        // The keys the helper reads.
+        let text = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
+        #expect(text.contains(#""profiles""#) && text.contains(#""routers":["k"]"#))
+        let back = try JSONDecoder().decode(ClientConfig.self, from: Data(#"{"version":1,"mode":"isolated","profiles":[{"id":3,"name":"X","policies":null}],"default_profile":3,"profile_pick":3}"#.utf8))
+        #expect(back.profiles.first?.policies == [] && back.defaultProfile == 3 && back.profilePick == 3)
+        let st = try JSONDecoder().decode(ProfileStatus.self, from: Data(#"{"id":3,"name":"X","why":"router"}"#.utf8))
+        #expect(st.reason.contains("router"))
+    }
+
+    @Test func pause() async throws {
+        let demo = DemoHelper()
+        var s = try await demo.pause(minutes: 5)
+        let until = try #require(s.paused?.until)
+        #expect(until.timeIntervalSinceNow > 240 && s.paused?.text.hasPrefix("Paused Until ") == true)
+        #expect(MenuSummary(status: s).symbol == "pause.circle")
+        s = try await demo.pause(minutes: 0)
+        #expect(s.paused != nil && s.paused?.until == nil && s.paused?.text == "Paused Until Resumed")
+        s = try await demo.resume()
+        #expect(s.paused == nil)
+        let st = try GoTime.decoder().decode(PauseStatus.self, from: Data(#"{"until":"2026-12-13T12:05:00.123456789Z"}"#.utf8))
+        #expect(st.until != nil)
+    }
+
+    @Test func removeTunnelUnlinks() {
+        var c = ClientConfig()
+        c.tunnels = [Tunnel(id: "snakey", name: "S", type: TunnelType.snakey, conf: "{}")]
+        c.routers = [RouterLink(key: "k", name: "Flat")]
+        c.routers[0].tunnel = "snakey"
+        c.otherDNS = "snakey"
+        c.removeTunnel(id: "snakey")
+        #expect(c.tunnels.isEmpty && c.routers[0].tunnel == nil && c.otherDNS == nil)
+    }
 }

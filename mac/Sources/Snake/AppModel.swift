@@ -3,7 +3,7 @@ import Observation
 import SnakeKit
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview, policies, allApps, tunnels, router, activity, helper
+    case overview, policies, profiles, allApps, tunnels, router, activity, helper
 
     var id: Self { self }
 
@@ -11,6 +11,7 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "Overview"
         case .policies: return "Policies"
+        case .profiles: return "Profiles"
         case .allApps: return "All Apps"
         case .tunnels: return "Tunnels"
         case .router: return "Routers"
@@ -23,6 +24,7 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "gauge.with.dots.needle.50percent"
         case .policies: return "arrow.triangle.branch"
+        case .profiles: return "rectangle.stack"
         case .allApps: return "square.grid.2x2"
         case .tunnels: return "lock.shield"
         case .router: return "wifi.router"
@@ -88,6 +90,8 @@ final class AppModel {
         // The menu bar item shows the state without the window, so the
         // reading starts with the app, not with the window.
         model.start()
+        // SNAKE_TEST_PAUSE=1 (sample data only) starts paused, for pictures.
+        if demo, env["SNAKE_TEST_PAUSE"] == "1" { model.pause(minutes: 30) }
         return model
     }
 
@@ -166,6 +170,20 @@ final class AppModel {
         guard let i = c.policies.firstIndex(where: { $0.id == id }) else { return }
         c.policies[i].enabled = enabled
         apply(c)
+    }
+
+    /// Pauses routing (minutes 0: until resumed). Everything goes out
+    /// directly, kill switches included; tunnels stay up.
+    func pause(minutes: Int) {
+        Task {
+            do { status = try await helper.pause(minutes: minutes) } catch { alert = error.localizedDescription }
+        }
+    }
+
+    func resume() {
+        Task {
+            do { status = try await helper.resume() } catch { alert = error.localizedDescription }
+        }
     }
 
     /// Connected mode: asks the helper to look at the network again.

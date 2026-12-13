@@ -6,6 +6,8 @@ public actor DemoHelper: HelperAPI {
     private var cfg: ClientConfig
     private let started = Date()
     private var stopped = false
+    private var pausedUntil: Date?
+    private var pausedForever = false
 
     public init() {
         var c = ClientConfig()
@@ -51,6 +53,14 @@ public actor DemoHelper: HelperAPI {
         c.policies[0].otherRouters = Place(action: .tunnel)
         c.routers[0].offered = ["Tokyo Apps", "Work"]
         c.routers[1].offered = ["Office VPN"]
+        let ids = c.policies.map(\.id)
+        var home = c.addProfile(name: "Home")
+        home.routers = [DemoHelper.routerKey]
+        home.policies = Array(ids.prefix(2))
+        var away = c.addProfile(name: "Away")
+        away.policies = ids
+        c.profiles = [home, away]
+        c.defaultProfile = away.id
         c.policies[0].leak = {
             var l = Leak()
             l.blockDoH = true
@@ -120,6 +130,18 @@ public actor DemoHelper: HelperAPI {
         return try await status()
     }
 
+    public func pause(minutes: Int) async throws -> HelperStatus {
+        pausedForever = minutes == 0
+        pausedUntil = minutes == 0 ? nil : Date().addingTimeInterval(TimeInterval(minutes * 60))
+        return try await status()
+    }
+
+    public func resume() async throws -> HelperStatus {
+        pausedForever = false
+        pausedUntil = nil
+        return try await status()
+    }
+
     public func stopRouting() async throws -> HelperStatus {
         stopped = true
         return try await status()
@@ -141,8 +163,17 @@ public actor DemoHelper: HelperAPI {
             "rx":48234567,"tx":3912345}
             """
         }.joined(separator: ",")
+        let running = cfg.profileAt(router: cfg.mode == Mode.connected ? DemoHelper.routerKey : nil)
+        let why = cfg.profilePick != nil ? "picked" : (running?.routers.isEmpty == false && cfg.mode == Mode.connected ? "router" : "default")
+        let profile = running.map { #","profile":{"id":\#($0.id),"name":"\#($0.name)","why":"\#(why)"}"# } ?? ""
+        var paused = ""
+        if pausedForever {
+            paused = #","paused":{}"#
+        } else if let until = pausedUntil, until > Date() {
+            paused = #","paused":{"until":"\#(ISO8601DateFormatter().string(from: until))"}"#
+        }
         let json = """
-            {"version":"demo","mode":"\(cfg.mode)","interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","mode":"\(cfg.mode)"\(profile)\(paused),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         return try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
