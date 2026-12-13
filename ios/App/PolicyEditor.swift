@@ -42,13 +42,6 @@ struct PolicyEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Picker("Part", selection: $tab) {
-                        ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                }
                 switch tab {
                 case .rules: rulesTab
                 case .away: awayTab
@@ -70,6 +63,16 @@ struct PolicyEditor: View {
             .navigationTitle(isNew ? "New Policy" : "Policy")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // The parts sit in the title bar as one segmented control
+                // (HIG: segmented controls switch views in a toolbar).
+                ToolbarItem(placement: .principal) {
+                    Picker("Part", selection: $tab) {
+                        ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
