@@ -30,7 +30,7 @@ private class DemoCore : CoreApi {
           {"id":4,"name":"Trackers","enabled":true,"action":"block","domains":["ads.example.org","telemetry.example.org"]},
           {"id":5,"name":"Everything else","enabled":false,"all_traffic":true,"tunnels":["tokyo"]}],
          "rule_lists":[],
-         "global":{"kill_switch":true,"leak":{"block_dot":true}},
+         "global":{"kill_switch":true,"leak":{"block_dot":true}},"other_dns":"tokyo",
          "folders":[{"name":"Office","tunnels":["office"],"leak":{"dns_server":"10.20.0.53"}}],
          "routers":[{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Flat","group":"Home","tunnel":"tokyo","offered":["Tokyo apps","Work"]}]}
     """.trimIndent()

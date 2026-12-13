@@ -150,7 +150,7 @@ class ModelsTest {
           {"id":2,"name":"B","enabled":true,"action":"via","via":"$key","via_fallback":"block","kill_switch":false,"all_traffic":true},
           {"id":3,"name":"C","enabled":true,"action":"block","folder":"Office"},
           {"id":4,"name":"D","enabled":true,"tunnels":["tokyo"]}],
-         "rule_lists":[],"block_dot":"always","doh_canary":false,
+         "rule_lists":[],"block_dot":"always","doh_canary":false,"other_dns":"tokyo",
          "global":{"tunnels":["tokyo"],"kill_switch":true,"leak":{"block_dot":true,"dns_server":"9.9.9.9"}},
          "folders":[{"name":"Office","off":true,"tunnels":["office"],"leak":{"dns_server":"announced","block_dot":false}},{"name":"Empty"}],
          "routers":[{"key":"$key","name":"Flat","group":"Home","tunnel":"tokyo","offered":["Tokyo apps"],"policies":{"4":"Old"}}]}
@@ -173,6 +173,7 @@ class ModelsTest {
         assertTrue(b.allTraffic)
         assertEquals(BLOCK_ALWAYS, c.blockDot)
         assertEquals(false, c.dohCanary)
+        assertEquals("tokyo", c.otherDns)
         assertEquals("tokyo", c.routers[0].tunnel)
         assertEquals(listOf("Tokyo apps"), c.routers[0].offered)
 

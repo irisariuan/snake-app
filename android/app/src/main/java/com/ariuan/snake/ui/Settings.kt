@@ -129,6 +129,15 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         SectionTitle("Leak protection")
         LeakFields(c.global.leak, null, "") { c = c.copy(global = c.global.copy(leak = it)) }
 
+        SectionTitle("DNS lookups")
+        Text("Other lookups go", style = MaterialTheme.typography.titleMedium)
+        Choice(
+            listOf("" to "Directly") + c.tunnels.map { it.id to "Through ${it.name.ifEmpty { it.id }}" } +
+                listOfNotNull(c.otherDns.takeIf { it.isNotEmpty() && c.tunnel(it) == null }?.let { it to "Through $it (gone)" }),
+            c.otherDns,
+        ) { c = c.copy(otherDns = it) }
+        Note("Away from your saved routers, name lookups that no policy takes go this way. When the tunnel cannot answer, they go directly.")
+
         SectionTitle("Encrypted DNS")
         val modes = listOf(BLOCK_POLICY to "Set by each policy", BLOCK_ALWAYS to "Block for all", BLOCK_NEVER to "Allow for all")
         Text("DNS over TLS", style = MaterialTheme.typography.titleMedium)
