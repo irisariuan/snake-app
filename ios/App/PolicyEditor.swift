@@ -354,7 +354,7 @@ struct SettingsEditor: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle(folder.map { "Folder \($0)" } ?? "Global Settings")
+            .navigationTitle(folder.map { "Folder \($0)" } ?? "Default")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

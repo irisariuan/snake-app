@@ -77,7 +77,7 @@ struct TunnelsView: View {
             editing = model.config.tunnels.first { $0.isSnakey }
         }
         .confirmationDialog(
-            "Delete the tunnel “\(deleting?.name ?? "")”?",
+            "Delete the tunnel “\(deleting?.label ?? "")”?",
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             titleVisibility: .visible,
             presenting: deleting
@@ -145,7 +145,7 @@ struct TunnelRow: View {
         HStack {
             Button(action: edit) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(tunnel.name).foregroundStyle(.primary)
+                    Text(tunnel.label).foregroundStyle(.primary)
                     Text(detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -168,21 +168,26 @@ struct TunnelRow: View {
     }
 
     private var detail: String {
-        var kind = tunnel.kindName
-        if tunnel.isSnakey, let p = tunnel.snakeyProtocol { kind += " (\(p.name))" }
-        if tunnel.missesSignIn { return "\(kind), needs a user name and password" }
+        // The type is in the label already ("Name (Type)").
+        var kind = ""
+        if tunnel.isSnakey, let p = tunnel.snakeyProtocol { kind = p.name }
+        if tunnel.missesSignIn { return "Needs a user name and password" }
         if tunnel.isOpenVPN, model.status?.openvpn == false {
-            return "OpenVPN, not supported by this build yet"
+            return "Not supported by this build yet"
         }
         if tunnel.isSnakey, model.status?.snakey == false {
-            return "Snakey, this build of the core cannot run it"
+            return "This build of the core cannot run it"
         }
-        guard model.routing, let status else { return kind }
+        func line(_ parts: String...) -> String {
+            let all = ([kind] + parts).filter { !$0.isEmpty }.joined(separator: ", ")
+            return all.prefix(1).uppercased() + all.dropFirst()
+        }
+        guard model.routing, let status else { return line("off") }
         if status.running {
-            return "\(kind), \(status.shortState), \(status.rx.byteText) in, \(status.tx.byteText) out"
+            return line(status.shortState, "\(status.rx.byteText) in", "\(status.tx.byteText) out")
         }
-        if model.config.policies(using: tunnel.id).isEmpty { return "\(kind), not used by a policy" }
-        return "\(kind), \(status.shortState)"
+        if model.config.policies(using: tunnel.id).isEmpty { return line("not used by a policy") }
+        return line(status.shortState)
     }
 }
 
@@ -207,6 +212,11 @@ struct TunnelEditor: View {
                 Section {
                     TextField("Name", text: $tunnel.name)
                     LabeledContent("Kind", value: tunnel.kindName)
+                } footer: {
+                    if nameTaken {
+                        Text("Another \(tunnel.kindName) tunnel is already called “\(tunnel.name.trimmingCharacters(in: .whitespaces))”. Choose another name.")
+                            .foregroundStyle(.red)
+                    }
                 }
                 if let device = tunnel.snakeyDevice {
                     let shownName = device.name.isEmpty ? "iphone" : device.name
@@ -316,10 +326,14 @@ struct TunnelEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(saving || tunnel.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(saving || tunnel.name.trimmingCharacters(in: .whitespaces).isEmpty || nameTaken)
                 }
             }
         }
+    }
+
+    private var nameTaken: Bool {
+        model.config.tunnelNameTaken(tunnel.name, type: tunnel.type, except: tunnel.id)
     }
 
     private func save() {

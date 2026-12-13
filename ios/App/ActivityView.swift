@@ -100,6 +100,9 @@ struct ActivityView: View {
 
     private func went(_ r: FlowRecord) -> String {
         if let error = r.error, !error.isEmpty { return "Failed: \(error)" }
+        // Apps try several addresses at once and drop the slower tries
+        // (Happy Eyeballs, RFC 8305): not a failure.
+        if r.isAbandoned { return "Not Used: the App Connected Another Way" }
         if r.isLookup {
             switch r.via {
             case "direct": return "Asked Directly"
@@ -119,6 +122,7 @@ struct ActivityView: View {
 
     private func symbol(_ r: FlowRecord) -> String {
         if failed(r) { return "exclamationmark.triangle" }
+        if r.isAbandoned { return "arrow.uturn.backward" }
         if r.isLookup { return r.via == "block" ? "nosign" : "text.magnifyingglass" }
         switch r.via {
         case "direct": return "arrow.right"

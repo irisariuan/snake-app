@@ -62,7 +62,7 @@ struct OverviewView: View {
                         LabeledContent {
                             Text(model.routing ? t.shortState : "Off")
                         } label: {
-                            Label(t.name, systemImage: symbol(t))
+                            Label(t.label, systemImage: symbol(t))
                         }
                     }
                 }
