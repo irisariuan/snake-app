@@ -41,8 +41,9 @@ struct ActivityPage: View {
                         ActivityRow(record: row.record, went: went(row.record), symbol: symbol(row.record))
                     }
                 }
-                // No striped rows behind the empty message.
-                .listStyle(.inset(alternatesRowBackgrounds: !rows.isEmpty))
+                // No stripes: macOS draws them on to the bottom of the
+                // window, below the last row and behind the empty message.
+                .listStyle(.inset)
                 // For the automatic pictures: SNAKE_TEST_DETAIL=1 opens the newest row.
                 .onChange(of: model.records.count, initial: true) {
                     guard detail == nil, ProcessInfo.processInfo.environment["SNAKE_TEST_DETAIL"] == "1",
