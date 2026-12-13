@@ -100,7 +100,8 @@ public sealed class SettingsPage : LivePage
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Leak protection"), leak)));
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Encrypted DNS"), Ui.Note("On this computer, whatever policies say, or left to each policy's leak protection."), dot, doh, canary)));
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("DNS lookups"), otherDns,
-            Ui.Note("Away from saved routers, for name lookups no policy takes. If that tunnel can't answer, they go out directly."))));
+            Ui.Note("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, away from saved routers; if that tunnel can't answer, they go out directly."),
+            Ui.Note("On Windows most programs don't ask themselves: they hand names to the system's DNS Client service, which runs as svchost.exe, so their lookups count as the system's and follow this choice. Programs that ask a DNS server directly, such as a browser with its own DNS, follow their policy."))));
         read = () =>
         {
             var (l, problem) = readLeak();

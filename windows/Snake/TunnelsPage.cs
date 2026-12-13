@@ -156,8 +156,8 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         var kind = t.IsOpenVPN ? "OpenVPN profile (.ovpn)" : t.Type == TunnelType.Snakey ? "snakey profile" : "WireGuard profile (.conf)";
         form.Children.Add(new Expander
         {
-            Header = "Edit the " + kind, IsExpanded = showProfile, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Content = Ui.Stack(8, Ui.Note("The profile holds this tunnel's keys. Change an address, a port or a setting here instead of importing the file again."), conf),
+            Header = "Profile", IsExpanded = showProfile, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Content = Ui.Stack(8, Ui.Note("The " + kind + " holds this tunnel's keys. Change an address, a port or a setting here instead of importing the file again."), conf),
         });
         var dialog = Editors.Dialog(XamlRoot, "Edit tunnel", form);
         Editors.OnSave(dialog, problem, () => Model.Save(c =>
