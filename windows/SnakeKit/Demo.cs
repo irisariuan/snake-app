@@ -103,7 +103,7 @@ public sealed class DemoHelper : IHelperApi
         Paused = stopped || paused?.Until < DateTimeOffset.Now ? null : paused,
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {
-            Id = t.Id, Name = t.Name, Type = t.Type, Running = t.Enabled,
+            Id = t.Id, Name = t.Name, Type = t.Type, Running = t.Enabled, Protocol = t.Type == TunnelType.Snakey && t.Enabled ? "Mamba" : null,
             LastHandshake = t.Enabled ? DateTimeOffset.Now.AddSeconds(-42) : null, Rx = 48234567, Tx = 3912345,
         }).ToList(),
         Stats = stopped ? new Totals() : new Totals { Direct = 1284, Tunnel = 342, Blocked = 17, Failed = 2, Dns = 911 },
@@ -177,6 +177,8 @@ public sealed class DemoHelper : IHelperApi
             Ask(41, new AppInfo { Pid = 1680, Path = @"C:\Windows\System32\svchost.exe" }, "github.com", new Verdict { Action = "direct" }, "direct", "140.82.112.3"),
             Ask(13, new AppInfo { Pid = 977, Path = @"C:\Windows\System32\curl.exe" }, "example.org",
                 new Verdict { Action = "tunnel", Policy = 2, PolicyName = "Work sites", Tunnels = ["home"], Rule = "example.org", Matched = true }, "home", "93.184.215.14", "2606:2800:21f:cb07:6820:80da:af6b:8b2c"),
+            Ask(31, new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, "github.com",
+                new Verdict { Action = "router", Policy = 1, PolicyName = "Browsers", RouterPolicy = "Tokyo Apps", Place = "Home", Rule = "app", Matched = true }, "direct", "140.82.112.3"),
             Ask(1, new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, "use-application-dns.net",
                 new Verdict { Action = "block", Rule = "leak:doh", Matched = false }, "block"),
             Rec(30, "tcp", new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, "140.82.112.3:443", "github.com",

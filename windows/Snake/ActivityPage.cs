@@ -33,6 +33,10 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         ? r.Via switch
         {
             "block" => "Answered \"No such name\"",
+            // The name is looked up directly, but the program's connections go to the router's policy.
+            "direct" when r.Verdict.Action == "router" => "Asked directly \u00b7 app protected by " +
+                (string.IsNullOrEmpty(r.Verdict.RouterPolicy) ? "the router" : $"the router\u2019s \u201c{r.Verdict.RouterPolicy}\u201d"),
+            "direct" when r.Verdict.Action == "block" => "Asked directly, connections blocked",
             "direct" => "Asked directly",
             var v => "Asked through " + Model.Config.TunnelLabel(v),
         }
@@ -74,7 +78,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         foreach (var r in Enumerable.Reverse(records).Take(200))
         {
             var how = Went(r);
-            var glyph = r.IsLookup ? (r.Via == "block" ? Ui.Glyph.Blocked : Ui.Glyph.Search)
+            var glyph = r.IsLookup ? (r.Via == "block" ? Ui.Glyph.Blocked : r.Verdict.Action == "router" ? Ui.Glyph.Lock : Ui.Glyph.Search)
                 : r.Via switch { "block" => Ui.Glyph.Blocked, "direct" => Ui.Glyph.Globe, var v when v.StartsWith("router:") => Ui.Glyph.Network, _ => Ui.Glyph.Vpn };
             if (!string.IsNullOrEmpty(r.Error)) glyph = Ui.Glyph.Warning;
             if (r.IsAbandoned) glyph = Ui.Glyph.Skipped;

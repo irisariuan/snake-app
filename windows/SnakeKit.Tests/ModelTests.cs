@@ -267,6 +267,14 @@ public class ModelTests
     }
 
     [Fact]
+    public void SnakeyStatusNamesItsProtocol()
+    {
+        var t = Json.Read<TunnelStatus>("""{"id":"lab","name":"Lab","type":"snakey","running":true,"protocol":"Mamba","rx":0,"tx":0}""");
+        Assert.Equal("Connected over Mamba", t.ShortState);
+        Assert.Equal("Lab (Snakey)", t.Label);
+    }
+
+    [Fact]
     public void ErrorWording()
     {
         Assert.Equal("The tunnel is used", Format.Sentence("the tunnel is used"));

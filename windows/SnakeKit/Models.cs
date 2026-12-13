@@ -337,10 +337,14 @@ public sealed class TunnelStatus
     [JsonPropertyName("last_handshake")] public DateTimeOffset? LastHandshake { get; set; }
     [JsonPropertyName("rx")] public ulong Rx { get; set; }
     [JsonPropertyName("tx")] public ulong Tx { get; set; }
+    /// The snake a connected snakey tunnel uses: Mamba, Viper or Boa.
+    [JsonPropertyName("protocol")] public string? Protocol { get; set; }
 
     [JsonIgnore]
     public string ShortState =>
-        !string.IsNullOrEmpty(Error) ? Error! : !Running ? "Off" : LastHandshake is null ? "Waiting for the server" : "Connected";
+        !string.IsNullOrEmpty(Error) ? Error! : !Running ? "Off"
+        : !string.IsNullOrEmpty(Protocol) ? "Connected over " + Protocol
+        : LastHandshake is null ? "Waiting for the server" : "Connected";
 }
 
 public sealed class Totals
