@@ -196,7 +196,7 @@ public static class Editing
     /// Adds a snakey tunnel from the profile the helper made from an invite.
     public static Tunnel AddSnakey(this ClientConfig c, string name, string conf)
     {
-        var t = new Tunnel { Id = c.TunnelIdFor(name), Name = name, Type = TunnelType.Snakey, Conf = conf };
+        var t = new Tunnel { Id = c.TunnelIdFor(name), Name = c.FreeName(name, TunnelType.Snakey), Type = TunnelType.Snakey, Conf = conf };
         c.Tunnels.Add(t);
         return t;
     }
@@ -209,7 +209,7 @@ public static class Editing
         var dot = file.LastIndexOf('.');
         var name = dot > 0 ? file[..dot] : file;
         var type = file.EndsWith(".ovpn", StringComparison.OrdinalIgnoreCase) ? TunnelType.OpenVPN : TunnelType.WireGuard;
-        var t = new Tunnel { Id = c.TunnelIdFor(name), Name = name, Type = type, Conf = text };
+        var t = new Tunnel { Id = c.TunnelIdFor(name), Name = c.FreeName(name, type), Type = type, Conf = text };
         c.Tunnels.Add(t);
         return t;
     }
@@ -358,8 +358,43 @@ public static class HelperUpdate
     }
 }
 
+/// Tunnel names: no two tunnels of one type share a name (case and
+/// surrounding spaces do not count), as the helper's Validate demands.
+public static class TunnelNames
+{
+    private static string Key(string n) => n.Trim().ToLowerInvariant();
+
+    /// "Name (Type)" of the tunnel with this id; the id itself when unknown.
+    public static string TunnelLabel(this ClientConfig c, string id) =>
+        c.Tunnels.FirstOrDefault(t => t.Id == id)?.Label ?? id;
+
+    /// The other tunnel of this type with this name, if any.
+    public static Tunnel? NameTaken(this ClientConfig c, string name, string type, string? exceptId = null) =>
+        Key(name).Length == 0 ? null : c.Tunnels.FirstOrDefault(t => t.Id != exceptId && t.Type == type && Key(t.Name) == Key(name));
+
+    /// The name itself when free for this type, else "Name 2", "Name 3"…
+    public static string FreeName(this ClientConfig c, string name, string type, string? exceptId = null)
+    {
+        name = name.Trim();
+        if (c.NameTaken(name, type, exceptId) is null) return name;
+        for (var n = 2; ; n++)
+            if (c.NameTaken($"{name} {n}", type, exceptId) is null) return $"{name} {n}";
+    }
+}
+
 public static class Format
 {
+    /// The helper's reason as a sentence: first letter capital.
+    public static string Sentence(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+
+    /// "A", "A" and "B", "A", "B" and "C", each in quotes.
+    public static string Quoted(IReadOnlyList<string> names) => names.Count switch
+    {
+        0 => "",
+        1 => $"\u201c{names[0]}\u201d",
+        _ => string.Join(", ", names.Take(names.Count - 1).Select(n => $"\u201c{n}\u201d")) + $" and \u201c{names[^1]}\u201d",
+    };
+
     /// "1.2 MB".
     public static string Bytes(ulong n)
     {

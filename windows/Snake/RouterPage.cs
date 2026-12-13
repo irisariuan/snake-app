@@ -94,7 +94,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
             if (!string.IsNullOrEmpty(r.Group)) says.Add("Group " + r.Group);
             says.Add(own == 0 ? "no policy has its own choice here" : own == 1 ? "1 policy has its own choice here" : $"{own} policies have their own choice here");
             if (via > 0) says.Add(via == 1 ? "1 policy goes via it" : $"{via} policies go via it");
-            var tunnel = c.Tunnels.FirstOrDefault(t => t.Id == r.Tunnel)?.Name;
+            var tunnel = c.Tunnels.FirstOrDefault(t => t.Id == r.Tunnel)?.Label;
             says.Add(tunnel is null ? "no tunnel to it" : "reached through the tunnel " + tunnel);
             page.Children.Add(Ui.Card(Ui.Row(
                 Ui.Lead(Ui.Icon(here ? Ui.Glyph.Completed : Ui.Glyph.Network, 20), Ui.Label(r.Shown + (here ? "  (here now)" : ""), string.Join(", ", says) + ".")),
@@ -124,7 +124,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         group.Text = r.Group ?? "";
         var tunnel = new ComboBox { Header = "This computer's tunnel that ends at this router", HorizontalAlignment = HorizontalAlignment.Stretch };
         tunnel.Items.Add("None");
-        foreach (var t in c.Tunnels) tunnel.Items.Add(t.Name);
+        foreach (var t in c.Tunnels) tunnel.Items.Add(t.Label);
         tunnel.SelectedIndex = c.Tunnels.FindIndex(t => t.Id == r.Tunnel) + 1;
         var form = Ui.Stack(12, name, group, tunnel,
             Ui.Note("Policies that go \"via\" this router use this tunnel while this computer is somewhere else, for example a snakey or WireGuard server that runs on the router."));
@@ -249,7 +249,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
 
     private async Task Report(string? problem)
     {
-        if (problem is not null) await Ui.Tell(XamlRoot, "Not saved", problem);
+        if (problem is not null) await Ui.Tell(XamlRoot, "Could not save", problem);
         await Model.CheckHome();
         Rebuild();
     }

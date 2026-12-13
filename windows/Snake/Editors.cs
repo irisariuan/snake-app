@@ -59,7 +59,7 @@ public static class Editors
                 var id = order[i];
                 var at = i;
                 var isOn = picked.Contains(id);
-                var name = config.Tunnels.First(t => t.Id == id).Name;
+                var name = config.TunnelLabel(id);
                 var box = new CheckBox { Content = isOn ? $"{++n}.  {name}" : name, IsChecked = isOn, MinWidth = 0 };
                 box.Click += (_, _) =>
                 {
@@ -203,5 +203,5 @@ public static class Editors
         };
     }
 
-    public static InfoBar Problem() => new() { Severity = InfoBarSeverity.Error, IsClosable = false, IsOpen = false, Title = "Not saved" };
+    public static InfoBar Problem() => new() { Severity = InfoBarSeverity.Error, IsClosable = false, IsOpen = false, Title = "Could not save" };
 }

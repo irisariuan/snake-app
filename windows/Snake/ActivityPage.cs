@@ -7,7 +7,7 @@ namespace Snake;
 /// The newest connections and what was decided for each.
 public sealed class ActivityPage(AppModel model) : LivePage(model)
 {
-    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.App.Pid }).ToList() });
+    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.Abandoned, r.App.Pid }).ToList() });
 
     // Controls are made anew on each build (WinUI refuses an element that
     // still sits in the old page); the search text carries over.
@@ -29,19 +29,23 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         noResults.Visibility = shown == 0 && needle.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private string Went(FlowRecord r) => r.IsLookup
+    private string Went(FlowRecord r) => r.IsAbandoned ? "Not used: the app connected another way" : r.IsLookup
         ? r.Via switch
         {
             "block" => "Answered \"No such name\"",
+            // The name is looked up directly, but the program's connections go to the router's policy.
+            "direct" when r.Verdict.Action == "router" => "Asked directly \u00b7 app protected by " +
+                (string.IsNullOrEmpty(r.Verdict.RouterPolicy) ? "the router" : $"the router\u2019s \u201c{r.Verdict.RouterPolicy}\u201d"),
+            "direct" when r.Verdict.Action == "block" => "Asked directly, connections blocked",
             "direct" => "Asked directly",
-            var v => "Asked through " + (Model.Config.Tunnels.FirstOrDefault(t => t.Id == v)?.Name ?? v),
+            var v => "Asked through " + Model.Config.TunnelLabel(v),
         }
         : r.Via switch
         {
             "block" => "Blocked",
             "direct" => "Direct",
             var v when v.StartsWith("router:") => "Router's policy " + v[7..],
-            var v => "Tunnel " + (Model.Config.Tunnels.FirstOrDefault(t => t.Id == v)?.Name ?? v),
+            var v => "Through " + Model.Config.TunnelLabel(v),
         };
 
     protected override void Build(StackPanel page)
@@ -74,9 +78,10 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         foreach (var r in Enumerable.Reverse(records).Take(200))
         {
             var how = Went(r);
-            var glyph = r.IsLookup ? (r.Via == "block" ? Ui.Glyph.Blocked : Ui.Glyph.Search)
+            var glyph = r.IsLookup ? (r.Via == "block" ? Ui.Glyph.Blocked : r.Verdict.Action == "router" ? Ui.Glyph.Lock : Ui.Glyph.Search)
                 : r.Via switch { "block" => Ui.Glyph.Blocked, "direct" => Ui.Glyph.Globe, var v when v.StartsWith("router:") => Ui.Glyph.Network, _ => Ui.Glyph.Vpn };
             if (!string.IsNullOrEmpty(r.Error)) glyph = Ui.Glyph.Warning;
+            if (r.IsAbandoned) glyph = Ui.Glyph.Skipped;
             var who = r.App.DisplayName.Length > 0 ? r.App.DisplayName : "Unknown program";
             if (r.App.Pid is > 0) who += $"  ·  PID {r.App.Pid}";
             if (r.App.StartedBy is { } parent) who += $"  (started by {parent})";
@@ -169,7 +174,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
             var rule => rule,
         });
         Line("Decided", !v.Matched ? null : string.IsNullOrEmpty(v.Place) || v.Place == "away" ? "as away from saved routers" : "as at the router " + v.Place);
-        Line("Tunnels, in order", v.Tunnels.Count > 0 ? string.Join(", then ", v.Tunnels.Select(id => c.Tunnels.FirstOrDefault(t => t.Id == id)?.Name ?? id)) : null);
+        Line("Tunnels, in order", v.Tunnels.Count > 0 ? string.Join(", then ", v.Tunnels.Select(c.TunnelLabel)) : null);
         Line("Kill switch", v.Action == Words.Tunnel ? (v.KillSwitch == true ? "on" : "off") : null);
         Line("Router's policy", v.RouterPolicy);
         Line("Via the router", v.Via);

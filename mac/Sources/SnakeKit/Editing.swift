@@ -11,6 +11,8 @@ extension ClientConfig {
             routers[i].tunnel = nil
         }
         if otherDNS == id { otherDNS = nil }
+        global?.tunnels?.removeAll { $0 == id }
+        for i in folders.indices { folders[i].tunnels?.removeAll { $0 == id } }
     }
 
     /// The next free policy id.
@@ -51,6 +53,23 @@ extension ClientConfig {
         return "\(slug)-\(n)"
     }
 
+    /// Whether another tunnel of this type already has this name (case
+    /// and surrounding spaces aside): the helper refuses two alike.
+    public func tunnelNameTaken(_ name: String, type: String, except id: String? = nil) -> Bool {
+        let key = Tunnel.nameKey(name)
+        guard !key.isEmpty else { return false }
+        return tunnels.contains { $0.id != id && $0.type == type && Tunnel.nameKey($0.name) == key }
+    }
+
+    /// The name, or the name with the first free number ("Tokyo 2").
+    public func freeTunnelName(_ name: String, type: String) -> String {
+        let base = name.trimmingCharacters(in: .whitespaces)
+        guard tunnelNameTaken(base, type: type) else { return base }
+        var n = 2
+        while tunnelNameTaken("\(base) \(n)", type: type) { n += 1 }
+        return "\(base) \(n)"
+    }
+
     /// Names of the policies that use a tunnel.
     public func policies(using tunnelID: String) -> [String] {
         policies.filter { $0.tunnels.contains(tunnelID) }.map(\.name)
@@ -61,7 +80,8 @@ extension ClientConfig {
         let url = URL(fileURLWithPath: fileName)
         let name = url.deletingPathExtension().lastPathComponent
         let type = url.pathExtension.lowercased() == "ovpn" ? TunnelType.openVPN : TunnelType.wireGuard
-        let t = Tunnel(id: tunnelID(for: name), name: name, type: type, conf: text)
+        let unique = freeTunnelName(name, type: type)
+        let t = Tunnel(id: tunnelID(for: unique), name: unique, type: type, conf: text)
         tunnels.append(t)
         return t
     }
@@ -146,7 +166,8 @@ public enum Snakey {
 extension ClientConfig {
     /// Adds a snakey tunnel the helper made from an invite.
     public mutating func addSnakey(name: String, made: SnakeyImport) -> Tunnel {
-        let t = Tunnel(id: tunnelID(for: name), name: name, type: TunnelType.snakey, conf: made.conf)
+        let unique = freeTunnelName(name, type: TunnelType.snakey)
+        let t = Tunnel(id: tunnelID(for: unique), name: unique, type: TunnelType.snakey, conf: made.conf)
         tunnels.append(t)
         return t
     }
@@ -157,12 +178,21 @@ extension Tunnel {
     public var isSnakey: Bool { type == TunnelType.snakey }
 
     /// The kind of tunnel, as shown to people.
-    public var kindName: String {
+    public var kindName: String { Tunnel.kindName(type) }
+
+    public static func kindName(_ type: String) -> String {
         switch type {
         case TunnelType.openVPN: "OpenVPN"
         case TunnelType.snakey: "Snakey"
         default: "WireGuard"
         }
+    }
+
+    /// How a tunnel is shown and mentioned: "Name (Type)".
+    public var label: String { "\(name) (\(kindName))" }
+
+    static func nameKey(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespaces).lowercased()
     }
 
     private var snakeyRoot: [String: Any]? {

@@ -120,7 +120,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
             var ok = t.Running && string.IsNullOrEmpty(t.Error);
             var detail = t.LastHandshake is { } seen ? $"{t.ShortState}, heard from the server {Format.Ago(seen, DateTimeOffset.Now)}" : t.ShortState;
             page.Children.Add(Ui.Card(Ui.Row(
-                Ui.Lead(Ui.Icon(ok ? Ui.Glyph.Completed : t.Running ? Ui.Glyph.Warning : Ui.Glyph.Blocked, 20), Ui.Label(t.Name, detail)),
+                Ui.Lead(Ui.Icon(ok ? Ui.Glyph.Completed : t.Running ? Ui.Glyph.Warning : Ui.Glyph.Blocked, 20), Ui.Label(t.Label, detail)),
                 Ui.Note($"{Format.Bytes(t.Rx)} in, {Format.Bytes(t.Tx)} out"))));
         }
         if (s.Unsupported.Count > 0)

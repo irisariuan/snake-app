@@ -13,6 +13,13 @@ struct TunnelsPage: View {
     /// The tunnel an invite just made; its sheet opens when the invite's sheet is gone.
     @State private var invited: Tunnel?
 
+    private var deletingTitle: String {
+        guard let t = deleting else { return "" }
+        return model.config.policies(using: t.id).isEmpty
+            ? "Delete the tunnel “\(t.label)”?"
+            : "Could Not Delete “\(t.label)”"
+    }
+
     var body: some View {
         Group {
             if model.status == nil {
@@ -101,21 +108,27 @@ struct TunnelsPage: View {
             SnakeyInviteSheet { added in invited = added }
         }
         .confirmationDialog(
-            "Delete the tunnel “\(deleting?.name ?? "")”?",
+            deletingTitle,
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             presenting: deleting
         ) { tunnel in
-            Button("Delete", role: .destructive) {
-                var c = model.config
-                c.removeTunnel(id: tunnel.id)
-                model.apply(c)
+            // A tunnel a policy still uses stays: the policy would be
+            // left without its tunnel.
+            if model.config.policies(using: tunnel.id).isEmpty {
+                Button("Delete", role: .destructive) {
+                    var c = model.config
+                    c.removeTunnel(id: tunnel.id)
+                    model.apply(c)
+                }
+            } else {
+                Button("OK", role: .cancel) {}
             }
         } message: { tunnel in
             let users = model.config.policies(using: tunnel.id)
             if users.isEmpty {
                 Text("Its keys are removed from this Mac.")
             } else {
-                Text("It is used by: \(users.joined(separator: ", ")). Take it out of those policies first.")
+                Text("This tunnel is still in use by \(users.map { "“\($0)”" }.formatted(.list(type: .and))). Take it out of \(users.count == 1 ? "that policy" : "those policies") first.")
             }
         }
     }
@@ -138,8 +151,8 @@ struct TunnelRow: View {
             })
         ) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(tunnel.name)
-                Text("\(kind), \(state)")
+                Text(tunnel.label)
+                Text(state)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -147,7 +160,6 @@ struct TunnelRow: View {
         .toggleStyle(.switch)
     }
 
-    private var kind: String { tunnel.kindName }
 
     private var state: String {
         if tunnel.isOpenVPN && model.status?.openvpn == false {
@@ -162,7 +174,8 @@ struct TunnelRow: View {
         if let error = status.error, !error.isEmpty { return error }
         if !status.running { return "stopped" }
         guard let seen = status.lastHandshake else { return "waiting for the server" }
-        return "connected, last contact \(seen.formatted(.relative(presentation: .numeric)))"
+        let over = status.protocol.map { " over \($0)" } ?? ""
+        return "connected\(over), last contact \(seen.formatted(.relative(presentation: .numeric)))"
     }
 }
 
@@ -192,6 +205,11 @@ struct TunnelEditor: View {
                 Section {
                     TextField("Name", text: $tunnel.name)
                     LabeledContent("Kind", value: tunnel.kindName)
+                } footer: {
+                    if nameTaken {
+                        Text("Another \(tunnel.kindName) tunnel is already called “\(tunnel.name.trimmingCharacters(in: .whitespaces))”. Choose another name.")
+                            .foregroundStyle(.red)
+                    }
                 }
                 if let device = tunnel.snakeyDevice {
                     let shownName = device.name.isEmpty ? "mac" : device.name
@@ -296,18 +314,22 @@ struct TunnelEditor: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(tunnel.name.isEmpty ? "Tunnel" : tunnel.name)
+            .navigationTitle(tunnel.name.isEmpty ? "Tunnel" : tunnel.label)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(saving || tunnel.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(saving || tunnel.name.trimmingCharacters(in: .whitespaces).isEmpty || nameTaken)
                 }
             }
         }
         .frame(minWidth: 460, minHeight: showsProfile ? 560 : (tunnel.isOpenVPN ? 420 : (tunnel.isSnakey ? 620 : 280)))
+    }
+
+    private var nameTaken: Bool {
+        model.config.tunnelNameTaken(tunnel.name, type: tunnel.type, except: tunnel.id)
     }
 
     private var profileNote: String {

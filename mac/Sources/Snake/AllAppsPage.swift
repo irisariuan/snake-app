@@ -37,7 +37,7 @@ struct AllAppsPage: View {
                             set: { var c = current; c.otherDNS = $0.isEmpty ? nil : $0; draft = c })) {
                             Text("Directly").tag("")
                             ForEach(current.tunnels, id: \.id) { t in
-                                Text("Through \(t.name)").tag(t.id)
+                                Text("Through \(t.label)").tag(t.id)
                             }
                         }
                     } header: {
@@ -61,7 +61,7 @@ struct AllAppsPage: View {
                 .formStyle(.grouped)
             }
         }
-        .navigationTitle("All Apps")
+        .navigationTitle("Default")
         .task(id: draft) {
             // Saves 0.8 s after the last change; a refusal shows in the
             // app's alert and the page goes back to the saved settings.
