@@ -224,7 +224,7 @@ struct PolicyEditor: View {
     @Environment(\.dismiss) private var dismiss
 
     enum Tab: String, Hashable, CaseIterable {
-        case rules = "Rules", apps = "Apps", away = "Away", routers = "At Routers"
+        case rules = "Rules", away = "Away", routers = "At Routers"
         case others = "Other Known Routers", leak = "Leak Protection"
     }
 
@@ -282,7 +282,6 @@ struct PolicyEditor: View {
                 Form {
                     switch tab {
                     case .rules: rulesTab
-                    case .apps: appsTab
                     case .away: awayTab
                     case .routers: routersTab
                     case .others: othersTab
@@ -335,9 +334,10 @@ struct PolicyEditor: View {
         Section {
             Toggle(isOn: Binding(get: { policy.allTraffic ?? false }, set: { policy.allTraffic = $0 ? true : nil })) {
                 Text("Route All Traffic")
-                Text("Every destination of the policy's apps (of every app when the Apps tab lists none), except this Mac's local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
+                Text("Every destination of the policy's apps (of every app when none are listed), except this Mac's local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
             }
         }
+        appSections
         let parsed = lines
         Section {
             TextEditor(text: $rules)
@@ -352,13 +352,13 @@ struct PolicyEditor: View {
         } header: {
             Text("Sites and Addresses")
         } footer: {
-            Text("One rule per line. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. With apps in the Apps tab, only these sites in those apps; with no rules here, everything those apps do.")
+            Text("One rule per line. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. With apps above, only these sites in those apps; with no rules here, everything those apps do.")
         }
     }
 
     // MARK: Apps: which programs the policy covers
 
-    @ViewBuilder private var appsTab: some View {
+    @ViewBuilder private var appSections: some View {
         let parsed = appLines
         Section {
             TextEditor(text: $apps)
@@ -506,7 +506,7 @@ struct PolicyEditor: View {
         p.name = p.name.trimmingCharacters(in: .whitespaces)
         if let problem = PolicyRules.problems(appLines).first {
             complaint = "Apps, " + problem
-            tab = .apps
+            tab = .rules
             return
         }
         if let problem = PolicyRules.problems(lines).first {

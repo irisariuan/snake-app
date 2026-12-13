@@ -8,7 +8,6 @@ struct PoliciesPage: View {
     @State private var editing: Draft?
     @State private var testing = false
     @State private var shownForTest = false
-    @State private var encryptedDNS = false
     @State private var editingFolder: FolderDraft?
     @State private var copying = false
     @State private var newFolder = false
@@ -71,7 +70,6 @@ struct PoliciesPage: View {
                     Text("A policy sends chosen apps, sites or addresses through a tunnel, directly, or blocks them. Everything else goes out directly.")
                 } actions: {
                     Button("Add Policy") { add() }
-                    Button("Encrypted DNS…") { encryptedDNS = true }
                 }
             } else {
                 List {
@@ -86,28 +84,6 @@ struct PoliciesPage: View {
                                 FolderHeader(name: folder) { editingFolder = FolderDraft(name: folder) }
                             }
                         }
-                    }
-                    Section("All Apps") {
-                        Button { editingFolder = FolderDraft(name: nil) } label: {
-                            LabeledContent {
-                                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-                            } label: {
-                                Text("Global Settings")
-                                Text("Tunnels, kill switch and leak protection that folders and policies inherit.")
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        Button { encryptedDNS = true } label: {
-                            LabeledContent {
-                                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-                            } label: {
-                                Text("Encrypted DNS")
-                                Text(EncryptedDNS.summary(model.config))
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -146,26 +122,16 @@ struct PoliciesPage: View {
             PolicyEditor(policy: draft.policy, isNew: draft.isNew, tab: draft.tab)
         }
         .sheet(isPresented: $testing) { TestSheet() }
-        .sheet(isPresented: $encryptedDNS) { EncryptedDNSSheet() }
         .onChange(of: model.config.policies, initial: true) {
-            // SNAKE_TEST_EDIT=dns opens the encrypted DNS sheet (for pictures).
-            if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "dns", !shownForTest {
-                shownForTest = true
-                encryptedDNS = true
-            }
             // SNAKE_TEST_EDIT=policy opens the first policy's editor, on the
-            // tab SNAKE_TEST_TAB names (apps, away, routers, others, leak), for
-            // pictures; =global the global settings.
+            // tab SNAKE_TEST_TAB names (away, routers, others, leak), for
+            // pictures.
             let env = ProcessInfo.processInfo.environment
             if env["SNAKE_TEST_EDIT"] == "policy", editing == nil, !shownForTest,
                let first = model.config.policies.first {
                 shownForTest = true
-                let tabs: [String: PolicyEditor.Tab] = ["apps": .apps, "away": .away, "routers": .routers, "others": .others, "leak": .leak]
+                let tabs: [String: PolicyEditor.Tab] = ["away": .away, "routers": .routers, "others": .others, "leak": .leak]
                 editing = Draft(policy: first, isNew: false, tab: tabs[env["SNAKE_TEST_TAB"] ?? ""] ?? .rules)
-            }
-            if env["SNAKE_TEST_EDIT"] == "global", !shownForTest {
-                shownForTest = true
-                editingFolder = FolderDraft(name: nil)
             }
         }
     }

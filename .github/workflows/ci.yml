@@ -95,7 +95,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p shots
-          for page in overview policies tunnels router activity helper; do
+          for page in overview policies allApps tunnels router activity helper; do
             SNAKE_DEMO=1 SNAKE_PAGE=$page build/Snake.app/Contents/MacOS/Snake &
             pid=$!
             sleep 6
@@ -129,9 +129,9 @@ jobs:
           kill $pid
           wait $pid 2>/dev/null || true
           # The policy editor's other tabs, and the global settings.
-          for tab in apps away routers leak global; do
+          for tab in away routers leak global; do
             if [ $tab = global ]; then
-              SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=global build/Snake.app/Contents/MacOS/Snake &
+              SNAKE_DEMO=1 SNAKE_PAGE=allApps SNAKE_TEST_EDIT=global build/Snake.app/Contents/MacOS/Snake &
             else
               SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy SNAKE_TEST_TAB=$tab build/Snake.app/Contents/MacOS/Snake &
             fi
@@ -145,7 +145,7 @@ jobs:
             wait $pid 2>/dev/null || true
           done
           # The encrypted DNS sheet (all apps).
-          SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=dns build/Snake.app/Contents/MacOS/Snake &
+          SNAKE_DEMO=1 SNAKE_PAGE=allApps SNAKE_TEST_EDIT=dns build/Snake.app/Contents/MacOS/Snake &
           pid=$!
           sleep 7
           if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself with the encrypted DNS sheet"; exit 1; fi
