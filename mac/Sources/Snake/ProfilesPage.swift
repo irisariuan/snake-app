@@ -1,0 +1,286 @@
+import SnakeKit
+import SwiftUI
+
+/// Profiles: named sets of the shared policies. One runs at a time: the
+/// one linked to the router of this network, else the default, unless
+/// one is picked by hand. A policy can be in several profiles.
+struct ProfilesPage: View {
+    @Environment(AppModel.self) private var model
+    @State private var editing: Profile?
+    @State private var adding = false
+    @State private var shownForTest = false
+
+    var body: some View {
+        Group {
+            if let s = model.status {
+                let c = model.config
+                Form {
+                    Section {
+                        LabeledContent("Running Now") {
+                            if let p = s.profile {
+                                VStack(alignment: .trailing) {
+                                    Text(p.name)
+                                    Text(p.reason).font(.caption).foregroundStyle(.secondary)
+                                }
+                            } else {
+                                Text(c.profiles.isEmpty ? "Every Policy" : "Every Policy (no profile applies)")
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        // A pop-up button: a flat list of mutually exclusive
+                        // choices (HIG, Pop-up buttons).
+                        Picker("Choose Profile", selection: config(\.profilePick)) {
+                            Text("Automatically").tag(Int?.none)
+                            if !c.profiles.isEmpty { Divider() }
+                            ForEach(c.profiles) { p in
+                                Text(p.name).tag(Int?.some(p.id))
+                            }
+                        }
+                        .disabled(c.profiles.isEmpty)
+                        Picker("Default Profile", selection: config(\.defaultProfile)) {
+                            Text("None (Every Policy)").tag(Int?.none)
+                            if !c.profiles.isEmpty { Divider() }
+                            ForEach(c.profiles) { p in
+                                Text(p.name).tag(Int?.some(p.id))
+                            }
+                        }
+                        .disabled(c.profiles.isEmpty)
+                    } footer: {
+                        Text("Automatically: on the network of a router linked to a profile, that profile runs; everywhere else the default profile runs. A profile picked by hand runs everywhere until you choose Automatically again.")
+                    }
+                    Section {
+                        if c.profiles.isEmpty {
+                            Text("No profiles yet: every policy runs. Add a profile to run only some policies, for example one set at home and another away.")
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(c.profiles) { p in
+                            ProfileRow(profile: p, running: s.profile?.id == p.id, isDefault: c.defaultProfile == p.id)
+                                .contentShape(Rectangle())
+                                .onTapGesture(count: 2) { editing = p }
+                                .contextMenu { Button("Edit…") { editing = p } }
+                        }
+                    } header: {
+                        Text("Profiles")
+                    } footer: {
+                        if !c.profiles.isEmpty {
+                            Text("Double-click a profile to choose its policies and routers. A policy can be in several profiles.")
+                        }
+                    }
+                }
+                .formStyle(.grouped)
+            } else {
+                HelperMissing()
+            }
+        }
+        .navigationTitle("Profiles")
+        .toolbar {
+            ToolbarItem {
+                Button("New Profile", systemImage: "plus") { adding = true }
+                    .help("New Profile")
+            }
+        }
+        .sheet(item: $editing) { p in ProfileEditor(profile: p, isNew: false) }
+        .sheet(isPresented: $adding) {
+            ProfileEditor(profile: Profile(id: 0, name: ""), isNew: true)
+        }
+        .onAppear {
+            // SNAKE_TEST_EDIT=profile opens the first profile (for pictures).
+            if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "profile", !shownForTest,
+               let p = model.config.profiles.first {
+                shownForTest = true
+                editing = p
+            }
+        }
+    }
+
+    private func config<V>(_ key: WritableKeyPath<ClientConfig, V>) -> Binding<V> {
+        Binding(get: { model.config[keyPath: key] },
+                set: { var c = model.config; c[keyPath: key] = $0; model.apply(c) })
+    }
+}
+
+private struct ProfileRow: View {
+    @Environment(AppModel.self) private var model
+    let profile: Profile
+    let running: Bool
+    let isDefault: Bool
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(profile.name)
+                    if isDefault {
+                        Text("Default").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Text(detail).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if running {
+                Label("Running", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .labelStyle(.titleAndIcon)
+            }
+        }
+    }
+
+    private var detail: String {
+        let n = profile.policies.count
+        let policies = n == 1 ? "1 policy" : "\(n) policies"
+        let routers = profile.routers.compactMap { key in
+            model.config.routers.first { $0.key == key }.map(RouterPage.title)
+        }
+        return routers.isEmpty ? policies : policies + ", runs on " + routers.joined(separator: ", ")
+    }
+}
+
+/// One profile: its name, the routers that switch to it, its policies.
+struct ProfileEditor: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var profile: Profile
+    @State private var isDefault = false
+    @State private var loaded = false
+    @State private var complaint: String?
+    @State private var deleting = false
+    private let isNew: Bool
+
+    init(profile: Profile, isNew: Bool) {
+        _profile = State(initialValue: profile)
+        self.isNew = isNew
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: $profile.name)
+                    Toggle("Default Profile", isOn: $isDefault)
+                } footer: {
+                    Text("The default profile runs away from the routers linked to a profile.")
+                }
+                Section {
+                    if model.config.routers.isEmpty {
+                        Text("No saved routers. Save one on the Routers page to switch profiles by network.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(model.config.routers) { r in
+                        Toggle(isOn: routerBinding(r.key)) {
+                            Text(RouterPage.title(r))
+                            if let other = otherProfile(linkedTo: r.key) {
+                                Text("Now linked to \(other.name)")
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Runs on These Routers' Networks")
+                } footer: {
+                    Text("A router is linked to one profile. Linking it here unlinks it from another profile.")
+                }
+                Section {
+                    if model.config.policies.isEmpty {
+                        Text("No policies yet.").foregroundStyle(.secondary)
+                    }
+                    ForEach(model.config.policies) { p in
+                        Toggle(isOn: policyBinding(p.id)) {
+                            Text(p.name)
+                            let others = model.config.profiles
+                                .filter { $0.id != profile.id && $0.policies.contains(p.id) }
+                                .map(\.name)
+                            if !others.isEmpty {
+                                Text("Also in " + others.joined(separator: ", "))
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Policies")
+                } footer: {
+                    Text("The policies keep the order of the Policies page: the first that matches a connection decides.")
+                }
+                if let complaint {
+                    Section {
+                        Label(complaint, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle(isNew ? "New Profile" : profile.name)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                if !isNew {
+                    ToolbarItem(placement: .destructiveAction) {
+                        Button("Delete Profile…", role: .destructive) { deleting = true }
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }
+                        .disabled(profile.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .confirmationDialog("Delete the profile “\(profile.name)”?", isPresented: $deleting) {
+                Button("Delete", role: .destructive) { delete() }
+            } message: {
+                Text("Its policies stay on the Policies page.")
+            }
+        }
+        .frame(minWidth: 460, minHeight: 520)
+        .onAppear {
+            guard !loaded else { return }
+            loaded = true
+            isDefault = profile.id != 0 && model.config.defaultProfile == profile.id
+        }
+    }
+
+    private func otherProfile(linkedTo key: String) -> Profile? {
+        model.config.profile(linkedTo: key).flatMap { $0.id == profile.id ? nil : $0 }
+    }
+
+    private func routerBinding(_ key: String) -> Binding<Bool> {
+        Binding(get: { profile.routers.contains(key) },
+                set: { on in
+                    profile.routers.removeAll { $0 == key }
+                    if on { profile.routers.append(key) }
+                })
+    }
+
+    private func policyBinding(_ id: Int) -> Binding<Bool> {
+        Binding(get: { profile.policies.contains(id) },
+                set: { on in
+                    profile.policies.removeAll { $0 == id }
+                    if on { profile.policies.append(id) }
+                })
+    }
+
+    private func save() {
+        var c = model.config
+        var p = profile
+        p.name = p.name.trimmingCharacters(in: .whitespaces)
+        if isNew {
+            p.id = c.addProfile(name: p.name).id
+        }
+        let routers = p.routers
+        if let i = c.profiles.firstIndex(where: { $0.id == p.id }) {
+            c.profiles[i] = p
+        }
+        for key in routers { c.link(router: key, to: p.id) }
+        if isDefault {
+            c.defaultProfile = p.id
+        } else if c.defaultProfile == p.id {
+            c.defaultProfile = nil
+        }
+        Task {
+            complaint = await model.save(c)
+            if complaint == nil { dismiss() }
+        }
+    }
+
+    private func delete() {
+        var c = model.config
+        c.removeProfile(id: profile.id)
+        Task {
+            complaint = await model.save(c)
+            if complaint == nil { dismiss() }
+        }
+    }
+}
