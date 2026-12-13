@@ -220,10 +220,15 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var rulesTab = Ui.Stack(12, name, folder,
             Ui.Stack(2, all, Ui.Note("Takes every destination of its programs, or of every program when it names none, except the local network. First in the list it works like an ordinary VPN; last it catches what no other policy took.")),
             Ui.Note("With apps and sites both listed, a connection must match one of each."),
-            Ui.Note("Type one rule per line. Colours show how each line is read, a wavy line marks a problem, and suggestions come as you type (Ctrl+Space asks for them). Lines starting with # are notes and are not kept."),
             Ui.Heading("Apps"),
-            Ui.Note("app: and the program's full path, app:name:curl for a file name anywhere (wildcards and name:/regex/ work), or app:pid:1234 for one running process. !app: leaves a program out; app:children: also covers the programs it starts."),
-            Ui.Note(@"By location: app:folder:C:\Tools takes every program in that folder and the folders inside it, exact:C:\Tools\a.exe takes that one file, and where: takes a pattern over the whole path, ignoring case. In a pattern * ? [a-z] stay inside one folder name and ** spans folders (where:C:\Users\*\Downloads\**), where:~text means the path contains the text, and where:re: starts a regular expression."),
+            Ui.Note("One rule per line, coloured as it is read; a wavy line marks a problem. Suggestions come as you type (Ctrl+Space). Lines starting with # are notes and are not kept."),
+            new Expander
+            {
+                Header = "How to write app rules", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Content = Ui.Stack(6,
+                    Ui.Note(@"app:C:\Program Files\App\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts."),
+                    Ui.Note(@"By location: app:folder:C:\Tools takes every program in that folder and the folders inside it, app:exact:C:\Tools\a.exe that one file, and app:where: a pattern over the whole path, ignoring case. In a pattern * ? [a-z] stay inside one folder name and ** spans folders (where:C:\Users\*\Downloads\**), where:~text means the path contains the text, and where:re: starts a regular expression.")),
+            },
             apps.View, Ui.Across(8, pick, running, pickFolder),
             Ui.Heading("Sites"),
             Ui.Note("Names (example.com, *.example.org), networks (asn:13335) and address ranges (cidr:203.0.113.0/24)."),
@@ -345,7 +350,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             dialog.Opened += async (_, _) =>
             {
                 sites.AddLine("asn:abc");
-                sites.AddLine("example.org");
+                apps.AddLine("app:pid:abc");
                 await Task.Delay(800);
                 apps.AddLine("app:fo");
                 apps.SuggestAtEnd();
