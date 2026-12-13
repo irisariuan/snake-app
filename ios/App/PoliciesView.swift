@@ -9,6 +9,7 @@ struct PoliciesView: View {
     @State private var copying = false
     @State private var namingFolder = false
     @State private var folderName = ""
+    @State private var showProfiles = false
 
     /// A policy open in the editor.
     struct Draft: Identifiable {
@@ -30,6 +31,21 @@ struct PoliciesView: View {
                 CoreMissing()
             } else {
                 List {
+                    Section {
+                        NavigationLink {
+                            ProfilesView()
+                        } label: {
+                            LabeledContent {
+                                Text(profileText)
+                            } label: {
+                                Label("Profile", systemImage: "rectangle.stack")
+                            }
+                        }
+                    } footer: {
+                        if !model.config.profiles.isEmpty {
+                            Text("Only the running profile's policies apply. The numbers below stay the order for all profiles.")
+                        }
+                    }
                     if model.config.policies.isEmpty {
                         Section {
                             Text("A policy sends chosen sites or addresses through your tunnels, via one of your routers, directly, or blocks them. Everything else goes out directly.")
@@ -80,6 +96,7 @@ struct PoliciesView: View {
             }
         }
         .navigationTitle("Policies")
+        .navigationDestination(isPresented: $showProfiles) { ProfilesView() }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 if !model.config.policies.isEmpty { EditButton() }
@@ -113,12 +130,22 @@ struct PoliciesView: View {
         .task {
             // SNAKE_OPEN=policy or routers opens the first policy (for pictures).
             let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"]
+            if open == "profiles" || open == "profile" {
+                try? await Task.sleep(for: .seconds(1.5))
+                showProfiles = true
+                return
+            }
             guard open == "policy" || open == "routers" else { return }
             try? await Task.sleep(for: .seconds(1.5))
             if let first = model.config.policies.first {
                 editing = Draft(policy: first, isNew: false, tab: open == "routers" ? .routers : .rules)
             }
         }
+    }
+
+    private var profileText: String {
+        if let p = model.status?.profile { return p.name }
+        return model.config.profiles.isEmpty ? "Every Policy" : "None Applies"
     }
 
     private func add() {
