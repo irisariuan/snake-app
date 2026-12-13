@@ -271,6 +271,21 @@ struct PolicyEditor: View {
         NavigationStack {
             VStack(spacing: 0) {
                 Form {
+                    // The tabs are the form's first row. In a sheet the
+                    // title bar is not a toolbar: a principal toolbar item
+                    // was not drawn there on the macOS 26 runner, and a
+                    // picker above the form left a band of another colour.
+                    Section {
+                        Picker("Section", selection: $tab) {
+                            ForEach(Tab.allCases, id: \.self) { t in
+                                Text(t.rawValue).tag(t)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                    }
                     switch tab {
                     case .rules: rulesTab
                     case .away: awayTab
@@ -286,23 +301,7 @@ struct PolicyEditor: View {
                 }
             }
             .navigationTitle(isNew ? "New Policy" : "Edit Policy")
-            // The title would sit oddly next to the tabs; the window
-            // keeps it for VoiceOver and the Window menu.
-            .toolbar(removing: .title)
             .toolbar {
-                // The tabs sit in the title bar, so no band of another
-                // colour runs between the title and the form (seen on
-                // macOS 26 and 27 with the picker above the form).
-                ToolbarItem(placement: .principal) {
-                    Picker("Section", selection: $tab) {
-                        ForEach(Tab.allCases, id: \.self) { t in
-                            Text(t.rawValue).tag(t)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
