@@ -15,8 +15,9 @@ public static class Prefs
         get
         {
             if (values is not null) return values;
-            try { values = JsonSerializer.Deserialize<Dictionary<string, bool>>(System.IO.File.ReadAllText(File)); }
-            catch (Exception) { }
+            if (System.IO.File.Exists(File))
+                try { values = JsonSerializer.Deserialize<Dictionary<string, bool>>(System.IO.File.ReadAllText(File)); }
+                catch (Exception) { }
             return values ??= [];
         }
     }

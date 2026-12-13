@@ -55,6 +55,10 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
             search.TextChanged += (_, _) => Filter();
         }
         rows.Clear();
+        // The search box and "No results" live across rebuilds: take them
+        // out of the old page first, or adding them again fails.
+        foreach (var kept in new FrameworkElement[] { search, noResults })
+            if (kept.Parent is Panel old) old.Children.Remove(kept);
         page.Children.Add(Ui.Row(Ui.Title("Activity"), Ui.Across(8, search, toggle)));
         if (HelperProblem(page)) return;
         var records = Model.Records.Where(r => lookups || !r.IsLookup).ToList();
