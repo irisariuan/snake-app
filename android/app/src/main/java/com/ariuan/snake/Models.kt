@@ -698,7 +698,19 @@ data class Record(
     /** The policy's tunnels, in order (ids). */
     val tunnels: List<String> = emptyList(),
     val killSwitch: Boolean = false,
+    /** A name lookup (DNS) Snake answered, not a connection: dst is the server asked. */
+    val lookup: Boolean = false,
+    /** The addresses in a lookup's answer. */
+    val answers: List<String> = emptyList(),
 ) {
+    /** For a lookup, how it was answered, as the Activity page says it. */
+    val asked: String
+        get() = when (via) {
+            "block" -> "Answered no such name"
+            "direct", "" -> "Asked directly"
+            else -> "Asked through $via"
+        }
+
     companion object {
         /** The newest first. The body is `null` when there are none. */
         fun parseList(text: String): List<Record> {
@@ -723,6 +735,8 @@ data class Record(
                     rule = v.optString("rule"),
                     tunnels = v.strings("tunnels"),
                     killSwitch = v.optBoolean("kill_switch"),
+                    lookup = o.optBoolean("lookup"),
+                    answers = o.strings("answers"),
                 )
             }
             return out

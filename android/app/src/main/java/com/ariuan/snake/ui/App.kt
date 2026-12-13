@@ -166,7 +166,6 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
         }
 
         Editing.OfSettings -> {
-            BackHandler { editing = null }
             SettingsEditor(model, config, snackbar, onFolder = { editing = Editing.OfFolder(it, true) }, onDone = { editing = null })
             return
         }
@@ -210,7 +209,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 // Settings for every policy have a page of their own.
                 actions = {
                     IconButton(onClick = { editing = Editing.OfSettings }) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Global settings")
+                        Icon(Icons.Filled.Settings, contentDescription = "Settings for all apps")
                     }
                 },
                 scrollBehavior = scroll,

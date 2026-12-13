@@ -42,6 +42,7 @@ shot policy-rules --es page policies --ez on true --ei policy 1 --es tab rules
 shot policy-away --es page policies --ez on true --ei policy 3 --es tab away
 shot policy-routers --es page policies --ez on true --ei policy 1 --es tab routers
 shot policy-routers-other --es page policies --ez on true --ei policy 1 --es tab routers --es router other
+shot policy-routers-flat --es page policies --ez on true --ei policy 2 --es tab routers
 shot policy-leak --es page policies --ez on true --ei policy 1 --es tab leak-protection
 shot settings --es page policies --ez on true --es screen settings
 shot folder --es page policies --ez on true --es folder Office

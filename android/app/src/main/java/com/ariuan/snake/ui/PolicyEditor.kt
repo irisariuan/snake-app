@@ -187,6 +187,7 @@ private fun RulesTab(model: AppModel, config: Config, p: Policy, set: (Policy) -
     // Which list the app picker fills: null when it is closed.
     var picking by remember { mutableStateOf<RuleKind?>(null) }
     var typed by remember { mutableStateOf("") }
+    var addingFolder by remember { mutableStateOf(false) }
 
     OutlinedTextField(
         value = p.name,
@@ -212,40 +213,23 @@ private fun RulesTab(model: AppModel, config: Config, p: Policy, set: (Policy) -
         p.allTraffic,
     ) { set(p.copy(allTraffic = it)) }
 
-    SectionTitle("Rules")
-    val rules = p.rules
-    if (rules.isNotEmpty()) {
-        Group {
-            rules.forEachIndexed { i, rule ->
-                val pkg = if (rule.kind == RuleKind.App || rule.kind == RuleKind.ExcludedApp) packageOfRule(rule.value) else null
-                val title = when {
-                    pkg != null -> model.label(pkg)
-                    rule.kind == RuleKind.Asn -> "AS${rule.value}"
-                    else -> rule.value
-                }
-                GroupItem(
-                    index = i,
-                    count = rules.size,
-                    title = title,
-                    supporting = when {
-                        pkg != null -> "${rule.kind.label} · $pkg"
-                        locationOf(rule.value) == "folder" -> "${rule.kind.label}s installed in this folder"
-                        locationOf(rule.value) == "exact" -> "${rule.kind.label} with exactly this file"
-                        locationOf(rule.value) == "where" -> "${rule.kind.label}s whose install path fits this pattern"
-                        else -> rule.kind.label
-                    },
-                    leading = if (pkg != null) {
-                        { AppIcon(model.icon(pkg), title) }
-                    } else {
-                        null
-                    },
-                    trailing = {
-                        IconButton(onClick = { set(p.without(rule)) }) { Icon(Icons.Filled.Close, contentDescription = "Remove") }
-                    },
-                )
-            }
-        }
+    // Apps first: the core checks them first.
+    SectionTitle("Apps")
+    val all = p.rules
+    val appRules = all.filter { it.kind == RuleKind.App || it.kind == RuleKind.ExcludedApp }
+    RuleRows(model, appRules) { set(p.without(it)) }
+    FlowRow(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilledTonalButton(onClick = { picking = RuleKind.App }) { Text("Add app") }
+        OutlinedButton(onClick = { picking = RuleKind.ExcludedApp }) { Text("Exclude apps") }
+        OutlinedButton(onClick = { addingFolder = true }) { Text("Add folder") }
     }
+    Note(
+        "Add folder takes every app installed in it (for example /system for the apps that came with the phone). " +
+            "Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id or parent program here.",
+    )
+
+    SectionTitle("Sites")
+    RuleRows(model, all - appRules.toSet()) { set(p.without(it)) }
     val add: () -> Unit = {
         typedRule(typed)?.let {
             set(p.with(it))
@@ -266,21 +250,18 @@ private fun RulesTab(model: AppModel, config: Config, p: Policy, set: (Policy) -
             .fillMaxWidth()
             .padding(top = 8.dp),
     )
-    FlowRow(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilledTonalButton(onClick = { picking = RuleKind.App }) { Text("Choose apps") }
-        OutlinedButton(onClick = { picking = RuleKind.ExcludedApp }) { Text("Exclude apps") }
-    }
     Note(
-        "Apps by where they are installed: folder:/system takes every app inside that folder, exact:/path/base.apk one file, " +
-            "where:/data/app/**/com.example.* a pattern over the whole path (** is any number of folders; where:~text and where:re:regex work too). " +
-            "Put ! in front to exclude those apps instead. The path is the app's base APK, which Android gives a new folder when the app is updated, " +
-            "so a folder or a pattern holds longer than an exact path.",
-    )
-    Note(
-        "With apps and other rules together, a connection must come from one of the apps and go to one of the sites, networks or ranges. " +
+        "With apps and sites together, a connection must come from one of the apps and go to one of the sites. " +
             "Only apps: everything those apps do. Excluded apps are never taken by this policy. " +
-            "Android tells Snake only which app a connection belongs to, so rules by process name, process id or parent program do not exist here.",
+            "App rules can be typed here too: folder:/path, exact:/path/base.apk or where:pattern (** is any number of folders), with ! in front to exclude.",
     )
+
+    if (addingFolder) {
+        FolderRuleDialog(onDismiss = { addingFolder = false }) { rule ->
+            set(p.with(rule))
+            addingFolder = false
+        }
+    }
 
     picking?.let { kind ->
         val current = if (kind == RuleKind.App) p.apps else p.excludeApps
@@ -301,6 +282,91 @@ private fun RulesTab(model: AppModel, config: Config, p: Policy, set: (Policy) -
             },
         )
     }
+}
+
+/** Rule rows with a button to remove each. */
+@Composable
+private fun RuleRows(model: AppModel, rules: List<Rule>, onRemove: (Rule) -> Unit) {
+    if (rules.isEmpty()) return
+    Group {
+        rules.forEachIndexed { i, rule ->
+            val pkg = if (rule.kind == RuleKind.App || rule.kind == RuleKind.ExcludedApp) packageOfRule(rule.value) else null
+            val title = when {
+                pkg != null -> model.label(pkg)
+                rule.kind == RuleKind.Asn -> "AS${rule.value}"
+                else -> rule.value
+            }
+            GroupItem(
+                index = i,
+                count = rules.size,
+                title = title,
+                supporting = when {
+                    pkg != null -> "${rule.kind.label} · $pkg"
+                    locationOf(rule.value) == "folder" -> "${rule.kind.label}s installed in this folder"
+                    locationOf(rule.value) == "exact" -> "${rule.kind.label} with exactly this file"
+                    locationOf(rule.value) == "where" -> "${rule.kind.label}s whose install path fits this pattern"
+                    else -> rule.kind.label
+                },
+                leading = if (pkg != null) {
+                    { AppIcon(model.icon(pkg), title) }
+                } else {
+                    null
+                },
+                trailing = {
+                    IconButton(onClick = { onRemove(rule) }) { Icon(Icons.Filled.Close, contentDescription = "Remove") }
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Apps by the folder they are installed in. Android keeps apps that
+ * came with the phone under /system, /product, /system_ext and /vendor,
+ * and installed ones under /data/app.
+ */
+@Composable
+private fun FolderRuleDialog(onDismiss: () -> Unit, onAdd: (Rule) -> Unit) {
+    var path by remember { mutableStateOf("/system") }
+    var exclude by remember { mutableStateOf(false) }
+    val ok = path.trim().startsWith("/") && path.trim() != "/"
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add folder") },
+        text = {
+            Column {
+                Choice(
+                    listOf("/system" to "/system", "/product" to "/product", "/system_ext" to "/system_ext", "/vendor" to "/vendor", "/data/app" to "/data/app"),
+                    path.trim(),
+                ) { path = it }
+                OutlinedTextField(
+                    value = path,
+                    onValueChange = { path = it },
+                    label = { Text("Folder") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                )
+                Note("/system, /product, /system_ext and /vendor hold the apps that came with the phone; /data/app the ones installed later.")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = exclude, role = Role.Checkbox, onValueChange = { exclude = it }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = exclude, onCheckedChange = null)
+                    Text("Exclude these apps instead", modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onAdd(Rule(if (exclude) RuleKind.ExcludedApp else RuleKind.App, "folder:" + path.trim().trimEnd('/'))) }, enabled = ok) {
+                Text("Add")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 /** Away from every saved router: this device's tunnels, through a router, direct or blocked. */
@@ -380,7 +446,7 @@ private fun RoutersTab(config: Config, status: Status, p: Policy, start: String,
     Choice(
         config.routers.map { r ->
             val chosen = p.atRouters[r.key]?.isSet == true
-            r.key to (r.label + if (chosen) " ✓" else "")
+            r.key to (r.label + if (chosen) " (set up)" else "")
         } + (OTHER_ROUTERS to "Other routers"),
         picked,
     ) { picked = it }
@@ -409,13 +475,18 @@ private fun RoutersTab(config: Config, status: Status, p: Policy, start: String,
     SectionTitle("At " + r.label + (if (r.group.isNotEmpty() && r.group != r.name) " (${r.group})" else "") + if (here) " · here now" else "")
     val names = ((if (here) home.policies.map { it.name } else emptyList()) + r.offered).distinct()
     val place = p.atRouters[r.key] ?: com.ariuan.snake.Place()
-    PlaceChooser(config, place, r, "As at other routers", names) { pl ->
-        set(p.copy(atRouters = if (pl.isSet) p.atRouters + (r.key to pl) else p.atRouters - r.key))
+    if (!place.isSet) {
+        // Not set up: it does what "Other routers" says.
+        Note("Not set up for this router, so it does as for other routers: ${placeText(p.placeAt(r.key), config)}.")
+        FilledTonalButton(
+            onClick = { set(p.copy(atRouters = p.atRouters + (r.key to p.placeAt(r.key)))) },
+            modifier = Modifier.padding(top = 4.dp),
+        ) { Text("Set up for this router") }
+        return
     }
-    Note(
-        (if (place.isSet) "" else "Now: ${placeText(p.placeAt(r.key), config)}. ") +
-            if (names.isEmpty()) "This router's policies show here once this device has been on its network with Snake on." else "",
-    )
+    PlaceChooser(config, place, r, null, names) { pl -> set(p.copy(atRouters = p.atRouters + (r.key to pl))) }
+    if (names.isEmpty()) Note("This router's policies show here once this device has been on its network with Snake on.")
+    TextButton(onClick = { set(p.copy(atRouters = p.atRouters - r.key)) }) { Text("Do as for other routers instead") }
 }
 
 /** Leak protection of this policy's traffic. */

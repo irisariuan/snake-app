@@ -277,6 +277,23 @@ class ModelsTest {
     }
 
     @Test
+    fun readsNameLookups() {
+        val r = Record.parseList(
+            """[{"time":"2026-12-12T09:40:08Z","network":"udp","app":{"id":"a.b"},"dst":"198.18.0.2:53","name":"x.example","verdict":{"action":"tunnel"},"via":"tokyo","lookup":true,"answers":["192.0.2.1","2001:db8::1"]},
+                {"time":"2026-12-12T09:40:07Z","network":"udp","app":{},"dst":"198.18.0.2:53","name":"use-application-dns.net","verdict":{"action":"block"},"via":"block","lookup":true},
+                {"time":"2026-12-12T09:40:06Z","network":"udp","app":{},"dst":"198.18.0.2:53","name":"plain.example","verdict":{},"via":"direct","lookup":true,"answers":null},
+                {"time":"2026-12-12T09:40:05Z","network":"tcp","app":{},"dst":"192.0.2.1:443","name":"x.example","verdict":{"action":"direct"},"via":"direct"}]""",
+        )
+        assertTrue(r[0].lookup)
+        assertEquals(listOf("192.0.2.1", "2001:db8::1"), r[0].answers)
+        assertEquals("Asked through tokyo", r[0].asked)
+        assertEquals("Answered no such name", r[1].asked)
+        assertEquals("Asked directly", r[2].asked)
+        assertTrue(r[2].answers.isEmpty())
+        assertFalse(r[3].lookup)
+    }
+
+    @Test
     fun foldersInTheList() {
         val c = Config.parse(placesJson)
         val e = c.listEntries()

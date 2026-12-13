@@ -320,9 +320,9 @@ fun placeText(pl: Place, config: Config): String = when (pl.action) {
  * other saved routers). unset is the label of "no choice here".
  */
 @Composable
-fun PlaceChooser(config: Config, place: Place, at: RouterLink?, unset: String, names: List<String>, onChange: (Place) -> Unit) {
+fun PlaceChooser(config: Config, place: Place, at: RouterLink?, unset: String?, names: List<String>, onChange: (Place) -> Unit) {
     val options = buildList {
-        add(Place() to unset)
+        if (unset != null) add(Place() to unset)
         add(Place(PLACE_ROUTER_DECIDES) to "The router decides")
         (names + listOfNotNull(place.routerPolicy.takeIf { place.action == PLACE_ROUTER_POLICY && it !in names })).forEach {
             add(Place(PLACE_ROUTER_POLICY, routerPolicy = it) to "Router's policy: $it")

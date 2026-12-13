@@ -2,6 +2,7 @@
 
 package com.ariuan.snake.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,12 +28,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.BLOCK_ALWAYS
 import com.ariuan.snake.BLOCK_NEVER
@@ -49,16 +52,18 @@ fun EditorPage(
     title: String,
     snackbar: SnackbarHostState,
     canSave: Boolean,
-    onSave: () -> Unit,
+    /** null: the page saves by itself, so it has no Save button. */
+    onSave: (() -> Unit)?,
     onBack: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    BackHandler { onBack() }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
-                actions = { TextButton(onClick = onSave, enabled = canSave) { Text("Save") } },
+                actions = { if (onSave != null) TextButton(onClick = onSave, enabled = canSave) { Text("Save") } },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -81,26 +86,39 @@ internal fun settingsText(s: Settings, config: Config): String = buildList {
     if (!s.leak.isEmpty) add("leak protection")
 }.joinToString(" · ").ifEmpty { "Nothing set" }.replaceFirstChar { it.uppercase() }
 
-/** The global settings, the device-wide encrypted DNS switches, and the folders. */
+/**
+ * Settings for all apps: tunnels, leak protection, encrypted DNS, and
+ * the folders. Changes save by themselves 0.8 s after the last one; when
+ * the core refuses, the saved settings come back.
+ */
 @Composable
 fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState, onFolder: (String?) -> Unit, onDone: () -> Unit) {
     var c by remember { mutableStateOf(config) }
-    var saving by remember { mutableStateOf(false) }
+    LaunchedEffect(c) {
+        if (c == model.config.value) return@LaunchedEffect
+        delay(800)
+        val sent = c
+        model.save(sent) { ok ->
+            // What the core keeps is shown, unless a newer change waits.
+            if (!ok || c == sent) c = model.config.value
+        }
+    }
+    // Leaving before the 0.8 s are up still saves the last change.
+    val flush = { if (c != model.config.value) model.save(c) }
     EditorPage(
-        title = "Settings",
+        title = "All apps",
         snackbar = snackbar,
-        canSave = !saving && c != config,
-        onSave = {
-            saving = true
-            model.save(c) { ok ->
-                saving = false
-                if (ok) onDone()
-            }
+        canSave = false,
+        onSave = null,
+        onBack = {
+            flush()
+            onDone()
         },
-        onBack = onDone,
     ) {
-        Note("These fill in what a folder and a policy leave open. A policy's own setting wins, then its folder's, then these.")
-        SectionTitle("Tunnels for policies that choose none")
+        Note("Settings for every policy. A policy's own setting wins, then its folder's, then these. Changes are saved as you make them.")
+
+        SectionTitle("Tunnels")
+        Note("Used, in this order, by policies that choose none of their own.")
         TunnelOrder(c, c.global.tunnels) { c = c.copy(global = c.global.copy(tunnels = it)) }
         TriState(
             "Kill switch",
@@ -111,13 +129,13 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         SectionTitle("Leak protection")
         LeakFields(c.global.leak, null, "") { c = c.copy(global = c.global.copy(leak = it)) }
 
-        SectionTitle("Encrypted DNS on the whole device")
-        val modes = listOf(BLOCK_POLICY to "Each policy decides", BLOCK_ALWAYS to "Always refuse", BLOCK_NEVER to "Never refuse")
+        SectionTitle("Encrypted DNS")
+        val modes = listOf(BLOCK_POLICY to "Set by each policy", BLOCK_ALWAYS to "Block for all", BLOCK_NEVER to "Allow for all")
         Text("DNS over TLS", style = MaterialTheme.typography.titleMedium)
         Choice(modes, c.blockDot.ifEmpty { BLOCK_POLICY }) { c = c.copy(blockDot = if (it == BLOCK_POLICY) "" else it) }
         Text("DNS over HTTPS", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
         Choice(modes, c.blockDoh.ifEmpty { BLOCK_POLICY }) { c = c.copy(blockDoh = if (it == BLOCK_POLICY) "" else it) }
-        Note("Always: for every app, with or without a policy. Never: overrides every policy. Refused, apps fall back to ordinary DNS, which Snake answers.")
+        Note("Block for all: for every app, with or without a policy. Allow for all: overrides every policy. Blocked, apps fall back to ordinary DNS, which Snake answers.")
         SwitchRow(
             "Ask browsers to use ordinary DNS",
             "Answers the names Firefox and iCloud Private Relay check with \"no such name\", so they turn their own encrypted DNS off.",
@@ -125,25 +143,27 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         ) { c = c.copy(dohCanary = if (it) null else false) }
 
         SectionTitle("Folders")
-        if (c != config) {
-            Note("Save the changes above before you open a folder.")
-        } else {
-            if (config.folders.isNotEmpty()) {
-                Group {
-                    config.folders.forEachIndexed { i, f ->
-                        val n = config.policies.count { it.folder == f.name }
-                        GroupItem(
-                            index = i,
-                            count = config.folders.size,
-                            title = f.name,
-                            supporting = (if (n == 1) "1 policy" else "$n policies") + (if (f.off) " · off" else "") + " · " + settingsText(f.settings, config),
-                            onClick = { onFolder(f.name) },
-                        )
-                    }
+        if (config.folders.isNotEmpty()) {
+            Group {
+                config.folders.forEachIndexed { i, f ->
+                    val n = config.policies.count { it.folder == f.name }
+                    GroupItem(
+                        index = i,
+                        count = config.folders.size,
+                        title = f.name,
+                        supporting = (if (n == 1) "1 policy" else "$n policies") + (if (f.off) " · off" else "") + " · " + settingsText(f.settings, config),
+                        onClick = {
+                            flush()
+                            onFolder(f.name)
+                        },
+                    )
                 }
             }
-            FilledTonalButton(onClick = { onFolder(null) }, modifier = Modifier.padding(top = 8.dp)) { Text("New folder") }
         }
+        FilledTonalButton(onClick = {
+            flush()
+            onFolder(null)
+        }, modifier = Modifier.padding(top = 8.dp)) { Text("New folder") }
         Note("A folder keeps policies together, gives them settings, and can turn them all off at once. It does not change the order policies are tried in.")
     }
 }

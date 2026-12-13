@@ -101,7 +101,9 @@ private class DemoCore : CoreApi {
     }
 
     private val records = """
-        [{"time":"2026-12-12T09:40:07Z","network":"tcp","app":{"id":"com.android.chrome"},"dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"kill_switch":true,"rule":"app","matched":true},"via":"router: Tokyo apps"},
+        [{"time":"2026-12-12T09:40:08Z","network":"udp","app":{"id":"com.android.chrome"},"dst":"198.18.0.2:53","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"rule":"app","matched":true},"via":"tokyo","lookup":true,"answers":["140.82.112.3"]},
+         {"time":"2026-12-12T09:40:06Z","network":"udp","app":{"id":"org.mozilla.firefox"},"dst":"198.18.0.2:53","name":"use-application-dns.net","verdict":{"action":"block","rule":"canary","matched":true,"policy_name":"Encrypted DNS (all apps)"},"via":"block","lookup":true},
+         {"time":"2026-12-12T09:40:07Z","network":"tcp","app":{"id":"com.android.chrome"},"dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"kill_switch":true,"rule":"app","matched":true},"via":"router: Tokyo apps"},
          {"time":"2026-12-12T09:40:05Z","network":"tcp","app":{"id":"com.android.vending"},"dst":"142.250.196.110:443","name":"play.googleapis.com","verdict":{"action":"direct","matched":false},"via":"direct"},
          {"time":"2026-12-12T09:40:04Z","network":"tcp","app":{"id":"com.example.news"},"dst":"203.0.113.9:443","name":"ads.example.org","verdict":{"action":"block","policy":4,"policy_name":"Trackers","rule":"ads.example.org","matched":true},"via":"block"},
          {"time":"2026-12-12T09:40:02Z","network":"tcp","app":{"id":"com.example.mail"},"dst":"10.20.3.4:993","name":"mail.corp.example.com","verdict":{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"rule":"corp.example.com","matched":true},"via":"office"},
