@@ -20,6 +20,7 @@ struct ContentView: View {
             switch model.page ?? .overview {
             case .overview: OverviewPage()
             case .policies: PoliciesPage()
+            case .allApps: AllAppsPage()
             case .tunnels: TunnelsPage()
             case .router: RouterPage()
             case .activity: ActivityPage()

@@ -11,6 +11,14 @@
 # copy downloaded from elsewhere is stopped by Gatekeeper, which needs
 # a Developer ID signature from the paid Apple developer program.
 set -eu
+# Paths given relative to where the script was started from.
+if [ -n "${SNAKED:-}" ]; then
+	[ -f "$SNAKED" ] || { echo "SNAKED: no file at $SNAKED" >&2; exit 1; }
+	SNAKED=$(cd "$(dirname "$SNAKED")" && pwd)/$(basename "$SNAKED")
+fi
+if [ -n "${SNAKE_CLI:-}" ] && [ -f "$SNAKE_CLI" ]; then
+	SNAKE_CLI=$(cd "$(dirname "$SNAKE_CLI")" && pwd)/$(basename "$SNAKE_CLI")
+fi
 cd "$(dirname "$0")/.."
 out=${1:-build}
 swift build -c release
