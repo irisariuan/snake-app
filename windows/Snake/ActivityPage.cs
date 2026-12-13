@@ -9,10 +9,11 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
 {
     protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.App.Pid }).ToList() });
 
-    private readonly TextBox search = new() { PlaceholderText = "Program, PID, site, policy or DNS", Width = 280, IsSpellCheckEnabled = false };
+    // Controls are made anew on each build (WinUI refuses an element that
+    // still sits in the old page); the search text carries over.
+    private TextBox search = new();
     private readonly List<(UIElement row, string hay)> rows = [];
-    private readonly TextBlock noResults = Ui.Note("No results");
-    private bool searchHooked;
+    private TextBlock noResults = new();
 
     /// The search only hides rows: the page is not built again while typing.
     private void Filter()
@@ -49,16 +50,16 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         var toggle = new Microsoft.UI.Xaml.Controls.Primitives.ToggleButton { Content = "DNS lookups", IsChecked = lookups };
         ToolTipService.SetToolTip(toggle, lookups ? "Hide DNS lookups" : "Show DNS lookups");
         toggle.Click += (_, _) => { Prefs.Set("activityShowsLookups", toggle.IsChecked == true); Rebuild(); };
-        if (!searchHooked)
+        var typing = search.FocusState != FocusState.Unfocused;
+        search = new TextBox { PlaceholderText = "Program, PID, site, policy or DNS", Width = 280, IsSpellCheckEnabled = false, Text = search.Text };
+        search.TextChanged += (_, _) => Filter();
+        if (typing)
         {
-            searchHooked = true;
-            search.TextChanged += (_, _) => Filter();
+            var box = search;
+            box.Loaded += (_, _) => { box.Focus(FocusState.Programmatic); box.SelectionStart = box.Text.Length; };
         }
+        noResults = Ui.Note("No results");
         rows.Clear();
-        // The search box and "No results" live across rebuilds: take them
-        // out of the old page first, or adding them again fails.
-        foreach (var kept in new FrameworkElement[] { search, noResults })
-            if (kept.Parent is Panel old) old.Children.Remove(kept);
         page.Children.Add(Ui.Row(Ui.Title("Activity"), Ui.Across(8, search, toggle)));
         if (HelperProblem(page)) return;
         var records = Model.Records.Where(r => lookups || !r.IsLookup).ToList();
