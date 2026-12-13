@@ -209,15 +209,46 @@ struct TunnelEditor: View {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(device.pin, forType: .string)
                         }
-                        if let bbr = tunnel.snakeyUsesBBR {
-                            Toggle("Pace Uploads with BBR", isOn: Binding(
-                                get: { bbr },
-                                set: { tunnel.setSnakeyBBR($0) }))
+                        if let mambaKey = tunnel.snakeyMambaKey {
+                            LabeledContent("Mamba Key") {
+                                Text(mambaKey)
+                                    .font(.callout.monospaced())
+                                    .textSelection(.enabled)
+                                    .multilineTextAlignment(.trailing)
+                            }
+                            Button("Copy Mamba Key", systemImage: "doc.on.doc") {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(mambaKey, forType: .string)
+                            }
                         }
                     } header: {
                         Text("This Device")
                     } footer: {
-                        Text("The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.\n\nPace Uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what this Mac sends over the fast path (QUIC).")
+                        Text(tunnel.snakeyMambaKey == nil
+                             ? "The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself."
+                             : "The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin, then paste the Mamba key when it asks, and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.")
+                    }
+                    let offered = tunnel.snakeyProtocols
+                    if !offered.isEmpty {
+                        Section {
+                            Picker("Protocol", selection: Binding(
+                                get: { tunnel.snakeyProtocol },
+                                set: { tunnel.setSnakeyProtocol($0) })) {
+                                Text("Automatic").tag(SnakeyProtocol?.none)
+                                ForEach(offered, id: \.self) { p in
+                                    Text("\(p.name) (\(p.summary))").tag(SnakeyProtocol?.some(p))
+                                }
+                            }
+                            if let bbr = tunnel.snakeyUsesBBR, tunnel.snakeyProtocol ?? .quic == .quic {
+                                Toggle("Pace Uploads with BBR", isOn: Binding(
+                                    get: { bbr },
+                                    set: { tunnel.setSnakeyBBR($0) }))
+                            }
+                        } header: {
+                            Text("Connection")
+                        } footer: {
+                            Text("Automatic tries \(offered.map(\.name).joined(separator: ", then ")), and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Boa gets through networks that block UDP. Only the protocols this server offers are listed.\n\nPace Uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what this Mac sends over Viper.")
+                        }
                     }
                 }
                 if tunnel.isOpenVPN {
@@ -276,7 +307,7 @@ struct TunnelEditor: View {
                 }
             }
         }
-        .frame(minWidth: 460, minHeight: showsProfile ? 560 : (tunnel.isOpenVPN ? 420 : (tunnel.isSnakey ? 480 : 280)))
+        .frame(minWidth: 460, minHeight: showsProfile ? 560 : (tunnel.isOpenVPN ? 420 : (tunnel.isSnakey ? 620 : 280)))
     }
 
     private var profileNote: String {
