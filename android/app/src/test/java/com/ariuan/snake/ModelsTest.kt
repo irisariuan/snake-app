@@ -421,4 +421,16 @@ class ModelsTest {
         assertTrue(Status.parse("""{"snakey":true}""").snakey)
         assertFalse(Status.parse("{}").snakey)
     }
+
+    @Test
+    fun snakeyOffloadOnlyWithMamba() {
+        val t = Tunnel(id = "vps", name = "VPS", type = TYPE_SNAKEY, conf = snakeyConf)
+        assertEquals(true, t.snakeyOffload)
+        val off = t.withSnakeyOffload(false)
+        assertEquals(false, off.snakeyOffload)
+        assertTrue(JSONObject(off.conf).getJSONObject("mamba").getBoolean("no_offload"))
+        assertFalse(JSONObject(off.withSnakeyOffload(true).conf).getJSONObject("mamba").has("no_offload"))
+        val viperOnly = Tunnel(id = "v", name = "V", type = TYPE_SNAKEY, conf = """{"pin":"p","quic":{"addr":"a:1","knock_key":"k"}}""")
+        assertNull(viperOnly.snakeyOffload)
+    }
 }

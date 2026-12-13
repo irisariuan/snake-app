@@ -912,6 +912,20 @@ fun Tunnel.withSnakeyBbr(on: Boolean): Tunnel {
     return withSnakeyRoot(r)
 }
 
+/**
+ * Whether Mamba lets the kernel join datagrams (UDP GSO/GRO, Linux and so
+ * Android only); null without Mamba. Stored inverted, as "no_offload".
+ */
+val Tunnel.snakeyOffload: Boolean?
+    get() = snakeyRoot?.optJSONObject("mamba")?.let { !it.optBoolean("no_offload") }
+
+fun Tunnel.withSnakeyOffload(on: Boolean): Tunnel {
+    val r = snakeyRoot ?: return this
+    val m = r.optJSONObject("mamba") ?: return this
+    if (on) m.remove("no_offload") else m.put("no_offload", true)
+    return withSnakeyRoot(r)
+}
+
 /** A new snakey tunnel from what the core made of an invite. */
 fun Config.withSnakey(name: String, made: SnakeyImport): Pair<Config, Tunnel> {
     val t = Tunnel(id = newTunnelId(name), name = name, type = TYPE_SNAKEY, conf = made.conf)

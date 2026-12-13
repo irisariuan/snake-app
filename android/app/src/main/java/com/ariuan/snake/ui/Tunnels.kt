@@ -69,11 +69,13 @@ import com.ariuan.snake.kindName
 import com.ariuan.snake.snakeyDevice
 import com.ariuan.snake.snakeyInvite
 import com.ariuan.snake.snakeyMambaKey
+import com.ariuan.snake.snakeyOffload
 import com.ariuan.snake.snakeyProtocol
 import com.ariuan.snake.snakeyProtocols
 import com.ariuan.snake.snakeyUsesBbr
 import com.ariuan.snake.withSnakey
 import com.ariuan.snake.withSnakeyBbr
+import com.ariuan.snake.withSnakeyOffload
 import com.ariuan.snake.withSnakeyProtocol
 import kotlinx.coroutines.launch
 import com.ariuan.snake.tunnelTypeOf
@@ -251,9 +253,17 @@ fun TunnelEditor(
                             trailingContent = { Switch(checked = bbr, onCheckedChange = { conf = now.withSnakeyBbr(it).conf }) },
                         )
                     }
+                    val offload = now.snakeyOffload
+                    if (offload != null && (chosen ?: SnakeyProtocol.MAMBA) == SnakeyProtocol.MAMBA) {
+                        ListItem(
+                            headlineContent = { Text("Kernel UDP offload") },
+                            trailingContent = { Switch(checked = offload, onCheckedChange = { conf = now.withSnakeyOffload(it).conf }) },
+                        )
+                    }
                     Note(
                         "Automatic tries " + offered.joinToString(", then ") { it.title } + ", and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Boa gets through networks that block UDP. Only the protocols this server offers are listed." +
-                            (if (bbr != null) "\n\nPace uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what this phone sends over Viper." else ""),
+                            (if (bbr != null) "\n\nPace uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what this phone sends over Viper." else "") +
+                            (if (offload != null) "\n\nKernel UDP offload: on by default. Mamba hands the system several packets at once, which is faster. Turn it off if Mamba is slow or stalls on this phone." else ""),
                     )
                 }
             }

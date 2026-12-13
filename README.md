@@ -115,7 +115,9 @@ routing core is the same Go code as on the Mac, built as a library
 - Snakey tunnels come from a server's invite (Tunnels > Add tunnel >
   From a snakey invite). The tunnel's page shows the pin and the Mamba
   key to give the server's owner, and lets you pick the protocol
-  (Automatic, Mamba, Viper or Boa). They need a core with snake-core
+  (Automatic, Mamba, Viper or Boa) and, for Mamba, kernel UDP offload
+  (on by default; off writes `"no_offload": true`, needs snake-core
+  PR 20). They need a core with snake-core
   PR 19, which keeps each of the tunnel's own connections out of the
   VPN; an older core says it cannot run them.
 
