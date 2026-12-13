@@ -245,6 +245,8 @@ public sealed class RuleEditor
     {
         if (item?.Tag is not RuleItem it || completion is null) return;
         popup.Hide();
+        // The suggestions were made for the text as it was checked: typed on since, they may not fit.
+        if (Text() != checkedText || completion.End > checkedText.Length) return;
         var range = edit.Document.GetRange(completion.Start, completion.End);
         range.Text = it.Text;
         edit.Document.Selection.SetRange(completion.Start + it.Text.Length, completion.Start + it.Text.Length);
