@@ -1,0 +1,314 @@
+import AppKit
+import SnakeKit
+import SwiftUI
+
+/// The editor for a policy's rules: an AppKit text view, because
+/// SwiftUI's TextEditor cannot colour parts of its text or offer
+/// completions.
+///
+/// - Colours: the helper splits every line into parts (POST
+///   /v1/rules/check), shown in system colours that follow light and
+///   dark mode.
+/// - Checking: a line the helper would refuse on save gets a red dotted
+///   underline, one that likely does not do what was meant an orange one;
+///   the reason shows as a tooltip and in the list below the editor.
+/// - Completion: typing a rule word, a path or a name offers how to go
+///   on, through the text system's own completion list
+///   (NSTextView.complete(_:), also on F5 and Option-Esc). Paths are
+///   completed from this Mac's files, names and sites also from what the
+///   Mac saw lately.
+struct RuleEditor: View {
+    @Environment(AppModel.self) private var model
+    @Binding var text: String
+    let mode: RuleCheck.Mode
+    let label: String
+    let placeholder: String
+    @State private var check = RuleCheck()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            RuleTextViewRepresentable(text: $text, check: $check, mode: mode, label: label, placeholder: placeholder,
+                                      helper: model.helper)
+                .frame(minHeight: 140)
+            RuleProblems(check: check)
+        }
+    }
+}
+
+/// The problems of the checked text, one row per line.
+struct RuleProblems: View {
+    let check: RuleCheck
+
+    var body: some View {
+        let bad = check.lines.filter { $0.problem != nil }
+        if !bad.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(bad.prefix(12), id: \.line) { l in
+                    Label {
+                        Text(verbatim: "Line \(l.line): \(l.problem ?? "")")
+                    } icon: {
+                        Image(systemName: l.error != nil ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
+                            .foregroundStyle(l.error != nil ? .red : .orange)
+                    }
+                    .font(.caption)
+                }
+                if bad.count > 12 {
+                    Text(verbatim: "\(bad.count - 12) more")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .textSelection(.enabled)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// Colours for the parts the helper names.
+enum RuleColors {
+    static func color(_ kind: String) -> NSColor {
+        switch kind {
+        case "comment": return .secondaryLabelColor
+        case "keyword": return .systemPurple
+        case "negate": return .systemRed
+        case "operator", "wildcard": return .systemOrange
+        case "regex": return .systemTeal
+        case "number": return .systemBlue
+        case "path": return .systemBrown
+        case "name": return .systemIndigo
+        default: return .labelColor
+        }
+    }
+}
+
+struct RuleTextViewRepresentable: NSViewRepresentable {
+    @Binding var text: String
+    @Binding var check: RuleCheck
+    let mode: RuleCheck.Mode
+    let label: String
+    let placeholder: String
+    let helper: any HelperAPI
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        // A TextKit 2 text view in a scroll view, wrapping lines to the
+        // width (NSTextView init(usingTextLayoutManager:)).
+        let tv = RuleTextView(usingTextLayoutManager: true)
+        tv.autoresizingMask = [.width]
+        tv.isVerticallyResizable = true
+        tv.isHorizontallyResizable = false
+        tv.minSize = NSSize(width: 0, height: 0)
+        tv.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        tv.textContainer?.widthTracksTextView = true
+        let scroll = NSScrollView()
+        scroll.borderType = .noBorder
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.drawsBackground = false
+        scroll.documentView = tv
+        tv.isRichText = false
+        tv.importsGraphics = false
+        tv.allowsUndo = true
+        tv.usesFindBar = true
+        tv.isAutomaticQuoteSubstitutionEnabled = false
+        tv.isAutomaticDashSubstitutionEnabled = false
+        tv.isAutomaticTextReplacementEnabled = false
+        tv.isAutomaticSpellingCorrectionEnabled = false
+        tv.isContinuousSpellCheckingEnabled = false
+        tv.isGrammarCheckingEnabled = false
+        tv.isAutomaticLinkDetectionEnabled = false
+        tv.isAutomaticDataDetectionEnabled = false
+        tv.isAutomaticTextCompletionEnabled = false
+        tv.smartInsertDeleteEnabled = false
+        tv.font = RuleTextView.font
+        tv.typingAttributes = [.font: RuleTextView.font, .foregroundColor: NSColor.labelColor]
+        tv.drawsBackground = false
+        tv.textContainerInset = NSSize(width: 2, height: 6)
+        tv.placeholder = placeholder
+        tv.setAccessibilityLabel(label)
+        tv.delegate = context.coordinator
+        tv.string = text
+        context.coordinator.view = tv
+        context.coordinator.recheck(cursor: nil)
+        // SNAKE_TEST_COMPLETE=1: types the start of an app rule into the
+        // Apps editor and asks for suggestions, for a picture.
+        if mode == .apps, ProcessInfo.processInfo.environment["SNAKE_TEST_COMPLETE"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak tv] in
+                guard let tv else { return }
+                tv.window?.makeFirstResponder(tv)
+                let end = (tv.string as NSString).length
+                tv.setSelectedRange(NSRange(location: end, length: 0))
+                tv.insertText("\napp:na", replacementRange: NSRange(location: end, length: 0))
+                context.coordinator.recheck(cursor: (tv.string as NSString).length)
+            }
+        }
+        return scroll
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        context.coordinator.parent = self
+        guard let tv = context.coordinator.view else { return }
+        if tv.string != text {
+            // Changed from outside (Add App…, the children toggle).
+            tv.string = text
+            context.coordinator.recheck(cursor: nil)
+        }
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        var parent: RuleTextViewRepresentable
+        weak var view: RuleTextView?
+        private var task: Task<Void, Never>?
+        /// The user typed a character that can start or go on with a word
+        /// (not a deletion, a paste or a completion being inserted).
+        private var typed = false
+
+        init(_ parent: RuleTextViewRepresentable) { self.parent = parent }
+
+        func textView(_ textView: NSTextView, shouldChangeTextIn range: NSRange, replacementString: String?) -> Bool {
+            let s = replacementString ?? ""
+            typed = s.count == 1 && !(view?.inserting ?? false)
+                && s.unicodeScalars.allSatisfy { !CharacterSet.whitespacesAndNewlines.contains($0) }
+            return true
+        }
+
+        func textDidChange(_ notification: Notification) {
+            guard let tv = view else { return }
+            parent.text = tv.string
+            recheck(cursor: typed ? tv.selectedRange().location : nil)
+            typed = false
+        }
+
+        /// Asks the helper again, a moment after the last key.
+        func recheck(cursor: Int?) {
+            task?.cancel()
+            let text = view?.string ?? parent.text
+            let mode = parent.mode
+            let helper = parent.helper
+            task = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(cursor == nil ? 250 : 120))
+                guard !Task.isCancelled else { return }
+                guard let result = try? await helper.checkRules(text, mode: mode, cursor: cursor) else { return }
+                guard !Task.isCancelled, let self, let tv = self.view, tv.string == text else { return }
+                self.apply(result, to: tv)
+                if let cursor, tv.selectedRange() == NSRange(location: cursor, length: 0) {
+                    self.offer(result.completion, in: tv, cursor: cursor)
+                }
+            }
+        }
+
+        private func apply(_ result: RuleCheck, to tv: RuleTextView) {
+            parent.check = result
+            guard let storage = tv.textStorage else { return }
+            let ns = tv.string as NSString
+            var starts: [Int] = []
+            var at = 0
+            for line in tv.string.split(separator: "\n", omittingEmptySubsequences: false) {
+                starts.append(at)
+                at += line.utf16.count + 1
+            }
+            let all = NSRange(location: 0, length: ns.length)
+            storage.beginEditing()
+            storage.setAttributes([.font: RuleTextView.font, .foregroundColor: NSColor.labelColor], range: all)
+            for l in result.lines where l.line - 1 < starts.count {
+                let base = starts[l.line - 1]
+                for p in l.parts {
+                    let r = NSRange(location: base + p.start, length: p.len)
+                    guard NSMaxRange(r) <= ns.length else { continue }
+                    storage.addAttribute(.foregroundColor, value: RuleColors.color(p.kind), range: r)
+                }
+                if let mark = l.mark, let problem = l.problem {
+                    let r = NSRange(location: base + mark.start, length: max(mark.len, 1))
+                    guard NSMaxRange(r) <= ns.length else { continue }
+                    storage.addAttributes([
+                        .underlineStyle: NSUnderlineStyle.thick.rawValue | NSUnderlineStyle.patternDot.rawValue,
+                        .underlineColor: l.error != nil ? NSColor.systemRed : NSColor.systemOrange,
+                        .toolTip: problem,
+                    ], range: r)
+                }
+            }
+            storage.endEditing()
+        }
+
+        /// Shows the suggestions through the text system's completion list.
+        private func offer(_ c: RuleCompletion?, in tv: RuleTextView, cursor: Int) {
+            guard var c else { return }
+            let ns = tv.string as NSString
+            guard c.start >= 0, c.start <= cursor, cursor <= ns.length else { return }
+            let typed = ns.substring(with: NSRange(location: c.start, length: cursor - c.start))
+            // Paths: this Mac's files (the helper runs as root and does
+            // not list folders for the app).
+            if typed.hasPrefix("/") || typed.hasPrefix("~/") {
+                c.items = RuleFiles.complete(typed) + c.items
+            }
+            guard !c.items.isEmpty else { return }
+            tv.pending = (NSRange(location: c.start, length: cursor - c.start), c.items.map(\.text))
+            tv.complete(nil)
+        }
+    }
+}
+
+/// The text view: completions come from the last check.
+final class RuleTextView: NSTextView {
+    static let font = NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+
+    /// The range to complete and the words for it, from the last check.
+    var pending: (range: NSRange, words: [String])?
+    /// A completion is being put in the text (not typing).
+    private(set) var inserting = false
+    var placeholder = ""
+
+    override var rangeForUserCompletion: NSRange {
+        if let p = pending, NSMaxRange(p.range) <= (string as NSString).length { return p.range }
+        return super.rangeForUserCompletion
+    }
+
+    override func completions(forPartialWordRange charRange: NSRange,
+                              indexOfSelectedItem index: UnsafeMutablePointer<Int>) -> [String]? {
+        if let p = pending, p.range == charRange {
+            index.pointee = 0
+            return p.words
+        }
+        return []
+    }
+
+    override func insertCompletion(_ word: String, forPartialWordRange charRange: NSRange, movement: Int, isFinal flag: Bool) {
+        inserting = true
+        super.insertCompletion(word, forPartialWordRange: charRange, movement: movement, isFinal: flag)
+        inserting = false
+        if flag { pending = nil }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard string.isEmpty, !placeholder.isEmpty else { return }
+        let attrs: [NSAttributedString.Key: Any] = [.font: Self.font, .foregroundColor: NSColor.placeholderTextColor]
+        let origin = NSPoint(x: textContainerInset.width + (textContainer?.lineFragmentPadding ?? 5),
+                             y: textContainerInset.height)
+        (placeholder as NSString).draw(at: origin, withAttributes: attrs)
+    }
+}
+
+/// File and folder names for completing a path.
+enum RuleFiles {
+    static func complete(_ typed: String) -> [RuleItem] {
+        let expanded = (typed as NSString).expandingTildeInPath
+        let isDirTyped = typed.hasSuffix("/")
+        let folder = isDirTyped ? expanded : (expanded as NSString).deletingLastPathComponent
+        let start = isDirTyped ? "" : (expanded as NSString).lastPathComponent.lowercased()
+        let shownFolder = isDirTyped ? typed : String(typed.dropLast((typed as NSString).lastPathComponent.count))
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder) else { return [] }
+        return names
+            .filter { !$0.hasPrefix(".") && (start.isEmpty || $0.lowercased().hasPrefix(start)) }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            .prefix(40)
+            .map { name in
+                var dir: ObjCBool = false
+                FileManager.default.fileExists(atPath: (folder as NSString).appendingPathComponent(name), isDirectory: &dir)
+                let isBundle = name.hasSuffix(".app")
+                return RuleItem(text: shownFolder + name + (dir.boolValue && !isBundle ? "/" : ""), kind: "path")
+            }
+    }
+}
