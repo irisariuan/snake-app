@@ -198,8 +198,8 @@ struct ProfileEditor: View {
                     }
                 }
                 if let complaint {
-                    Section {
-                        Label(complaint, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                    Section("Could Not Save") {
+                        Label(complaint.sentence, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
                     }
                 }
             }

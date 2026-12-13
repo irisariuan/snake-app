@@ -77,26 +77,37 @@ struct TunnelsView: View {
             editing = model.config.tunnels.first { $0.isSnakey }
         }
         .confirmationDialog(
-            "Delete the tunnel “\(deleting?.label ?? "")”?",
+            deletingTitle,
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             titleVisibility: .visible,
             presenting: deleting
         ) { tunnel in
+            // A tunnel a policy still uses stays: the policy would be
+            // left without its tunnel.
             if model.config.policies(using: tunnel.id).isEmpty {
                 Button("Delete", role: .destructive) {
                     var c = model.config
-                    c.tunnels.removeAll { $0.id == tunnel.id }
+                    c.removeTunnel(id: tunnel.id)
                     model.apply(c)
                 }
+            } else {
+                Button("OK", role: .cancel) {}
             }
         } message: { tunnel in
             let users = model.config.policies(using: tunnel.id)
             if users.isEmpty {
                 Text("Its keys are removed from this \(deviceName).")
             } else {
-                Text("It is used by: \(users.joined(separator: ", ")). Take it out of those policies first.")
+                Text("This tunnel is still in use by \(users.map { "“\($0)”" }.formatted(.list(type: .and))). Take it out of \(users.count == 1 ? "that policy" : "those policies") first.")
             }
         }
+    }
+
+    private var deletingTitle: String {
+        guard let t = deleting else { return "" }
+        return model.config.policies(using: t.id).isEmpty
+            ? "Delete the tunnel “\(t.label)”?"
+            : "Could Not Delete “\(t.label)”"
     }
 
     private func add(_ urls: [URL]) {
@@ -127,7 +138,7 @@ struct TunnelsView: View {
     private func finish(_ c: ClientConfig, _ last: Tunnel) {
         Task {
             if let complaint = await model.save(c) {
-                model.alert = complaint
+                model.couldNotSave(complaint)
             } else if last.missesSignIn {
                 editing = last
             }
@@ -312,8 +323,8 @@ struct TunnelEditor: View {
                     Text("Used by")
                 }
                 if let complaint {
-                    Section {
-                        Label(complaint, systemImage: "exclamationmark.triangle")
+                    Section("Could Not Save") {
+                        Label(complaint.sentence, systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.red)
                     }
                 }
@@ -439,8 +450,8 @@ struct SnakeyInviteSheet: View {
                     Text("Snake makes a new key for this \(deviceName). The key stays here; the server’s owner gets only its pin and Mamba key, which the next step shows.")
                 }
                 if let complaint {
-                    Section {
-                        Label(complaint, systemImage: "exclamationmark.triangle")
+                    Section("Could Not Add") {
+                        Label(complaint.sentence, systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.red)
                     }
                 }

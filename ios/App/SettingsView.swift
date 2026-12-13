@@ -180,7 +180,7 @@ struct GlobalSettingsView: View {
             guard let d = draft, d != model.config else { return }
             try? await Task.sleep(for: .milliseconds(800))
             guard !Task.isCancelled else { return }
-            if let complaint = await model.save(d) { model.alert = complaint }
+            if let complaint = await model.save(d) { model.couldNotSave(complaint) }
             if draft == d { draft = nil }
         }
     }
