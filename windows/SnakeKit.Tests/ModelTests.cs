@@ -226,4 +226,13 @@ public class ModelTests
         Assert.Equal("home-server", t.Id);
         Assert.Equal(TunnelType.Snakey, t.Type);
     }
+
+    [Fact]
+    public void RemovingATunnelClearsOtherDns()
+    {
+        var c = new ClientConfig { Tunnels = [new Tunnel { Id = "home", Name = "Home" }], OtherDns = "home" };
+        c.RemoveTunnel("home");
+        Assert.Null(c.OtherDns);
+        Assert.DoesNotContain("other_dns", Json.Write(c));
+    }
 }

@@ -133,6 +133,7 @@ public static class Editing
         foreach (var f in c.Folders) { f.Tunnels?.Remove(tunnelId); f.Tidy(); }
         if (c.Global is not null) { c.Global.Tunnels?.Remove(tunnelId); c.Global.Tidy(); }
         foreach (var r in c.Routers.Where(r => r.Tunnel == tunnelId)) r.Tunnel = null;
+        if (c.OtherDns == tunnelId) c.OtherDns = null;
     }
 
     /// Adds a snakey tunnel from the profile the helper made from an invite.

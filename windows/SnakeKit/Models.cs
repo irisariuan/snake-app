@@ -234,6 +234,9 @@ public sealed class ClientConfig
     [JsonPropertyName("block_doh")] public string? BlockDoh { get; set; }
     /// Tells browsers to turn their own encrypted DNS off; unset: on.
     [JsonPropertyName("doh_canary")] public bool? DohCanary { get; set; }
+    /// The tunnel (id) that asks the name lookups no policy takes, away
+    /// from saved routers; direct when it can't answer. Null: direct.
+    [JsonPropertyName("other_dns")] public string? OtherDns { get; set; }
     [JsonPropertyName("global")] public Settings? Global { get; set; }
     [JsonPropertyName("folders")] public List<Folder> Folders { get; set => field = value ?? []; } = [];
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }

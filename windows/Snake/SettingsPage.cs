@@ -11,7 +11,7 @@ public sealed class SettingsPage(AppModel model) : LivePage(model)
 {
     protected override string Key() => Json.Write(new
     {
-        Model.Problem, Model.Config.Global, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary,
+        Model.Problem, Model.Config.Global, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary, Model.Config.OtherDns,
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Name }).ToList(),
     });
 
@@ -49,6 +49,12 @@ public sealed class SettingsPage(AppModel model) : LivePage(model)
         };
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Tunnels for policies that choose none"), tunnels, kill)));
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Leak protection"), leak)));
+        var otherDns = new ComboBox { Header = "Other lookups go", HorizontalAlignment = HorizontalAlignment.Stretch };
+        otherDns.Items.Add("Directly");
+        foreach (var t in c.Tunnels) otherDns.Items.Add("Through " + t.Name);
+        otherDns.SelectedIndex = Math.Max(0, c.Tunnels.FindIndex(t => t.Id == c.OtherDns) + 1);
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("DNS lookups"), otherDns,
+            Ui.Note("Away from saved routers, for name lookups no policy takes. If that tunnel can't answer, they go out directly."))));
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Encrypted DNS on this computer"), dot, doh, canary)));
         save.Click += async (_, _) =>
         {
@@ -65,6 +71,7 @@ public sealed class SettingsPage(AppModel model) : LivePage(model)
                     cfg.BlockDot = Word(dot);
                     cfg.BlockDoh = Word(doh);
                     cfg.DohCanary = canary.IsOn ? null : false;
+                    cfg.OtherDns = otherDns.SelectedIndex > 0 ? c.Tunnels[otherDns.SelectedIndex - 1].Id : null;
                 });
             }
             if (problem is not null) await Ui.Tell(XamlRoot, "Not saved", problem);
