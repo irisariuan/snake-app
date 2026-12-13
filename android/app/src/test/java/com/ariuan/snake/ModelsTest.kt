@@ -511,4 +511,65 @@ class ModelsTest {
         assertEquals(30, JSONObject(pauseBody(30)).getInt("minutes"))
         assertEquals(listOf(5, 30, 60, 0), PAUSE_CHOICES.map { it.first })
     }
+
+    @Test
+    fun tunnelLabelsAndNames() {
+        val c = Config(
+            tunnels = listOf(
+                Tunnel(id = "tokyo", name = "Tokyo", type = TYPE_WIREGUARD),
+                Tunnel(id = "tokyo-2", name = "Tokyo", type = TYPE_OPENVPN),
+                Tunnel(id = "vps", name = "", type = TYPE_SNAKEY),
+            ),
+        )
+        assertEquals("Tokyo (WireGuard)", c.tunnelName("tokyo"))
+        assertEquals("Tokyo (OpenVPN)", c.tunnelName("tokyo-2"))
+        assertEquals("vps (Snakey)", c.tunnelName("vps"))
+        assertEquals("gone", c.tunnelName("gone"))
+        // Same name, other type: allowed. Same type: taken, case and spaces ignored.
+        assertTrue(c.tunnelNameTaken(" tokyo ", TYPE_WIREGUARD))
+        assertFalse(c.tunnelNameTaken("Tokyo", TYPE_SNAKEY))
+        assertFalse(c.tunnelNameTaken("Tokyo", TYPE_WIREGUARD, exceptId = "tokyo"))
+        assertFalse(c.tunnelNameTaken("", TYPE_SNAKEY))
+        assertEquals("Tokyo 2", c.freeTunnelName("Tokyo", TYPE_WIREGUARD))
+        assertEquals("Osaka", c.freeTunnelName("Osaka", TYPE_WIREGUARD))
+        assertEquals("Tokyo (WireGuard)", c.viaName("tokyo"))
+        assertEquals("direct", c.viaName("direct"))
+        val r = Record.parseList("""[{"time":"t","network":"tcp","dst":"1.2.3.4:443","via":"tokyo","abandoned":true,"error":"the app no longer wanted this attempt","verdict":{}},{"time":"t","network":"udp","dst":"198.18.0.2:53","name":"a.b","via":"tokyo","lookup":true,"verdict":{}}]""")
+        assertTrue(r[0].abandoned)
+        assertFalse(r[1].abandoned)
+        assertEquals("Asked through Tokyo (WireGuard)", r[1].asked(c))
+    }
+
+    @Test
+    fun deletingATunnelInUseIsRefused() {
+        val c = Config(
+            tunnels = listOf(Tunnel(id = "tokyo", name = "Tokyo", type = TYPE_WIREGUARD), Tunnel(id = "spare", name = "Spare", type = TYPE_WIREGUARD)),
+            policies = listOf(Policy(id = 1, name = "Claude", tunnels = listOf("tokyo"))),
+        )
+        assertNull(c.deleteProblem("spare"))
+        val p = c.deleteProblem("tokyo")!!
+        assertEquals("Could not delete \u201cTokyo (WireGuard)\u201d", p.title)
+        assertEquals("This tunnel is still in use by \u201cClaude\u201d. Take it out of that policy first.", p.text)
+        val two = c.copy(policies = c.policies + Policy(id = 2, name = "", tunnels = listOf("tokyo")))
+        assertEquals("This tunnel is still in use by \u201cClaude\u201d, \u201cPolicy 2\u201d. Take it out of those policies first.", two.deleteProblem("tokyo")!!.text)
+        assertEquals("The tunnel \"x\" was deleted.", sentence("the tunnel \"x\" was deleted"))
+        assertEquals("Fine.", sentence("Fine."))
+    }
+
+    @Test
+    fun lookupsProtectedByTheRouterSaySo() {
+        val list = Record.parseList("""[
+            {"network":"udp","name":"a","verdict":{"action":"router","router_policy":"Tokyo apps"},"via":"direct","lookup":true},
+            {"network":"udp","name":"b","verdict":{"action":"router"},"via":"direct","lookup":true},
+            {"network":"udp","name":"c","verdict":{"action":"block"},"via":"direct","lookup":true},
+            {"network":"udp","name":"d","verdict":{"action":"direct"},"via":"direct","lookup":true},
+            {"network":"tcp","name":"e","verdict":{"action":"tunnel"},"via":"tokyo"}]""")
+        assertEquals("Asked directly \u00b7 App protected by the router\u2019s \u201cTokyo apps\u201d", list[0].asked)
+        assertEquals("Asked directly \u00b7 App protected by the router", list[1].asked)
+        assertEquals("Asked directly, connections blocked", list[2].asked)
+        assertEquals("Asked directly", list[3].asked)
+        assertEquals(listOf(true, true, false, false, true), list.map { it.locked })
+        val st = Status.parse("""{"running":true,"tunnels":[{"id":"s","name":"S","type":"snakey","running":true,"protocol":"Mamba","rx":1,"tx":2}]}""")
+        assertEquals("Connected over Mamba", st.tunnels[0].connectedText)
+    }
 }

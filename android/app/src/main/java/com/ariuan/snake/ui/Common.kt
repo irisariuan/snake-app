@@ -2,6 +2,8 @@
 
 package com.ariuan.snake.ui
 
+import com.ariuan.snake.label
+
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -223,7 +225,7 @@ fun TunnelOrder(config: Config, tunnels: List<String>, onChange: (List<String>) 
     if (others.isNotEmpty()) {
         FlowRow(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             others.forEach { t ->
-                FilterChip(selected = false, onClick = { onChange(tunnels + t.id) }, label = { Text("Add ${t.name.ifEmpty { t.id }}") })
+                FilterChip(selected = false, onClick = { onChange(tunnels + t.id) }, label = { Text("Add ${t.label}") })
             }
         }
     }

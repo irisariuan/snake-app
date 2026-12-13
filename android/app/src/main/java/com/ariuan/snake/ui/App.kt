@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -35,6 +36,7 @@ import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -146,6 +148,15 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             }
         }
     }
+    val problem by model.problem.collectAsStateWithLifecycle()
+    problem?.let { p ->
+        AlertDialog(
+            onDismissRequest = { model.problem.value = null },
+            title = { Text(p.title) },
+            text = { Text(p.text) },
+            confirmButton = { TextButton(onClick = { model.problem.value = null }) { Text("OK") } },
+        )
+    }
     LaunchedEffect(message) {
         message?.let {
             snackbar.showSnackbar(it)
@@ -237,7 +248,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 // Settings for every policy have a page of their own.
                 actions = {
                     IconButton(onClick = { editing = Editing.OfSettings }) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Settings for all apps")
+                        Icon(Icons.Filled.Settings, contentDescription = "Default settings")
                     }
                 },
                 scrollBehavior = scroll,

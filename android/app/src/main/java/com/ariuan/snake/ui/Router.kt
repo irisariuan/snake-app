@@ -2,6 +2,8 @@
 
 package com.ariuan.snake.ui
 
+import com.ariuan.snake.label
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -310,7 +312,7 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
         )
 
         SectionTitle("Tunnel that reaches this router")
-        Choice(listOf("" to "None") + c.tunnels.map { it.id to it.name.ifEmpty { it.id } }, r.tunnel) { setRouter(r.copy(tunnel = it)) }
+        Choice(listOf("" to "None") + c.tunnels.map { it.id to it.label }, r.tunnel) { setRouter(r.copy(tunnel = it)) }
         Note("A tunnel of this device that ends at this router. Policies that go \"through a router\" use it away from the router's network, and the router then routes them by its own policies.")
 
         SectionTitle("What each policy does on this router's network")

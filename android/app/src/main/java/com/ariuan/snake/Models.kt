@@ -13,6 +13,8 @@ const val MODE_CONNECTED = "connected"
 const val ACTION_TUNNEL = "tunnel"
 const val ACTION_DIRECT = "direct"
 const val ACTION_BLOCK = "block"
+/** A record's verdict: the policy hands the connection to the router's policy (at a saved router). */
+const val ACTION_ROUTER = "router"
 
 const val TYPE_WIREGUARD = "wireguard"
 const val TYPE_OPENVPN = "openvpn"
@@ -529,7 +531,26 @@ data class Config(
 
     fun tunnel(id: String): Tunnel? = tunnels.firstOrNull { it.id == id }
 
-    fun tunnelName(id: String): String = tunnel(id)?.name?.ifEmpty { id } ?: id
+    /** How a tunnel is shown and mentioned: "Name (Type)"; the id when it is gone. */
+    fun tunnelName(id: String): String = tunnel(id)?.label ?: id
+
+    /** A record's via, with a tunnel id written "Name (Type)"; "block", "direct" and "router: ..." stay. */
+    fun viaName(via: String): String = tunnel(via)?.label ?: via
+
+    /** Another tunnel of this type already has this name (case and surrounding spaces ignored). */
+    fun tunnelNameTaken(name: String, type: String, exceptId: String? = null): Boolean {
+        val k = name.trim().lowercase()
+        return k.isNotEmpty() && tunnels.any { it.id != exceptId && it.type == type && it.name.trim().lowercase() == k }
+    }
+
+    /** name, or "name 2", "name 3"... : the first no tunnel of this type has (as the core numbers old duplicates). */
+    fun freeTunnelName(name: String, type: String): String {
+        val base = name.trim()
+        if (!tunnelNameTaken(base, type)) return base
+        var n = 2
+        while (tunnelNameTaken("$base $n", type)) n++
+        return "$base $n"
+    }
 
     fun savedRouter(key: String): RouterLink? = routers.firstOrNull { it.key == key }
 
@@ -621,7 +642,13 @@ data class TunnelStatus(
     val lastHandshake: String,
     val rx: Long,
     val tx: Long,
-)
+    /** The snake a connected snakey tunnel uses: Mamba, Viper or Boa ("" otherwise). */
+    val protocol: String = "",
+) {
+    /** "Connected", or "Connected over Mamba" for a snakey tunnel. */
+    val connectedText: String
+        get() = if (protocol.isEmpty()) "Connected" else "Connected over $protocol"
+}
 
 data class RouterPolicy(val id: Int, val name: String, val tag: Int, val tunnels: List<String>, val restricted: Boolean)
 
@@ -680,6 +707,7 @@ data class Status(
                         lastHandshake = it.optString("last_handshake"),
                         rx = it.optLong("rx"),
                         tx = it.optLong("tx"),
+                        protocol = it.optString("protocol"),
                     )
                 },
                 home = HomeStatus(
@@ -728,14 +756,35 @@ data class Record(
     val lookup: Boolean = false,
     /** The addresses in a lookup's answer. */
     val answers: List<String> = emptyList(),
+    /** The app gave up on this attempt (it connected another way): not a failure. */
+    val abandoned: Boolean = false,
+    /** The router's policy that carries the app's connections (action "router"), "" when not named. */
+    val routerPolicy: String = "",
 ) {
+    /**
+     * The traffic is protected: it went through a tunnel or the router,
+     * or (a lookup asked directly) the app's connections go through the
+     * router's policy. Shown with a lock.
+     */
+    val locked: Boolean
+        get() = !abandoned && via != "block" && via != "direct" && via.isNotEmpty() ||
+            lookup && action == ACTION_ROUTER && via != "block"
+
     /** For a lookup, how it was answered, as the Activity page says it. */
     val asked: String
-        get() = when (via) {
-            "block" -> "Answered no such name"
-            "direct", "" -> "Asked directly"
-            else -> "Asked through $via"
-        }
+        get() = askedVia(via)
+
+    /** The same, with tunnels named "Name (Type)". */
+    fun asked(config: Config): String = askedVia(config.viaName(via))
+
+    private fun askedVia(v: String) = when {
+        v == "block" -> "Answered no such name"
+        (v == "direct" || v == "") && action == ACTION_ROUTER ->
+            "Asked directly \u00b7 App protected by " + (if (routerPolicy.isEmpty()) "the router" else "the router\u2019s \u201c$routerPolicy\u201d")
+        (v == "direct" || v == "") && action == ACTION_BLOCK -> "Asked directly, connections blocked"
+        v == "direct" || v == "" -> "Asked directly"
+        else -> "Asked through $v"
+    }
 
     companion object {
         /** The newest first. The body is `null` when there are none. */
@@ -763,11 +812,40 @@ data class Record(
                     killSwitch = v.optBoolean("kill_switch"),
                     lookup = o.optBoolean("lookup"),
                     answers = o.strings("answers"),
+                    abandoned = o.optBoolean("abandoned"),
+                    routerPolicy = v.optString("router_policy"),
                 )
             }
             return out
         }
     }
+}
+
+/** Something that could not be done: a title and why. */
+data class Problem(val title: String, val text: String)
+
+/** The text as a sentence: capital first letter, full stop at the end. */
+fun sentence(text: String): String {
+    val t = text.trim().replaceFirstChar { it.uppercase() }
+    return if (t.isEmpty() || t.last() in ".!?") t else "$t."
+}
+
+/** The policies whose own tunnel list names the tunnel. */
+fun Config.tunnelUsers(id: String): List<Policy> = policies.filter { id in it.tunnels }
+
+/**
+ * Why a tunnel cannot be deleted, or null when nothing uses it. Matches
+ * the Mac app: a tunnel in use is taken out of its policies first.
+ */
+fun Config.deleteProblem(id: String): Problem? {
+    val users = tunnelUsers(id)
+    if (users.isEmpty()) return null
+    val names = users.joinToString(", ") { "\u201c" + it.name.ifEmpty { "Policy ${it.id}" } + "\u201d" }
+    val which = if (users.size == 1) "that policy" else "those policies"
+    return Problem(
+        "Could not delete \u201c" + tunnelName(id) + "\u201d",
+        "This tunnel is still in use by $names. Take it out of $which first.",
+    )
 }
 
 /** The message of an error answer ({"error": "..."}), or the text itself. */
@@ -878,13 +956,24 @@ private val Tunnel.snakeyRoot: JSONObject?
 
 private fun Tunnel.withSnakeyRoot(root: JSONObject): Tunnel = copy(conf = root.toString(2) + "\n")
 
+/** A tunnel type as people read it. */
+fun typeLabel(type: String): String = when (type) {
+    TYPE_OPENVPN -> "OpenVPN"
+    TYPE_SNAKEY -> "Snakey"
+    TYPE_WIREGUARD -> "WireGuard"
+    else -> type
+}
+
 /** The kind of tunnel, as shown to people. */
 val Tunnel.kindName: String
-    get() = when (type) {
-        TYPE_OPENVPN -> "OpenVPN"
-        TYPE_SNAKEY -> "Snakey"
-        else -> "WireGuard"
-    }
+    get() = typeLabel(type)
+
+/** How a tunnel is shown and mentioned: "Name (Type)" (snake-core config.Tunnel.Label). */
+val Tunnel.label: String
+    get() = "${name.ifEmpty { id }} (${typeLabel(type)})"
+
+val TunnelStatus.label: String
+    get() = "${name.ifEmpty { id }} (${typeLabel(type)})"
 
 /** The device name and pin in a snakey tunnel's settings; null when it has none. */
 val Tunnel.snakeyDevice: Pair<String, String>?

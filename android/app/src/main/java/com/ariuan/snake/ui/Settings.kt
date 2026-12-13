@@ -2,6 +2,8 @@
 
 package com.ariuan.snake.ui
 
+import com.ariuan.snake.label
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -106,7 +108,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
     // Leaving before the 0.8 s are up still saves the last change.
     val flush = { if (c != model.config.value) model.save(c) }
     EditorPage(
-        title = "All apps",
+        title = "Default",
         snackbar = snackbar,
         canSave = false,
         onSave = null,
@@ -132,7 +134,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         SectionTitle("DNS lookups")
         Text("Other lookups go", style = MaterialTheme.typography.titleMedium)
         Choice(
-            listOf("" to "Directly") + c.tunnels.map { it.id to "Through ${it.name.ifEmpty { it.id }}" } +
+            listOf("" to "Directly") + c.tunnels.map { it.id to "Through ${it.label}" } +
                 listOfNotNull(c.otherDns.takeIf { it.isNotEmpty() && c.tunnel(it) == null }?.let { it to "Through $it (gone)" }),
             c.otherDns,
         ) { c = c.copy(otherDns = it) }

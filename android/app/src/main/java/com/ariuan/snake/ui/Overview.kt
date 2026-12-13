@@ -2,6 +2,8 @@
 
 package com.ariuan.snake.ui
 
+import com.ariuan.snake.label
+
 import com.ariuan.snake.PAUSE_MEANS
 import com.ariuan.snake.PAUSE_CHOICES
 import androidx.compose.runtime.setValue
@@ -176,12 +178,12 @@ fun OverviewScreen(
                 status.tunnels.forEachIndexed { i, t ->
                     val state = when {
                         !routing -> "Off"
-                        t.running && t.lastHandshake.isNotEmpty() -> "Connected · ↓ ${bytesText(t.rx)}  ↑ ${bytesText(t.tx)}"
+                        t.running && t.lastHandshake.isNotEmpty() -> "${t.connectedText} · ↓ ${bytesText(t.rx)}  ↑ ${bytesText(t.tx)}"
                         t.running -> "Waiting for the server"
                         t.error.isNotEmpty() -> t.error.replaceFirstChar { it.uppercase() }
                         else -> "Not used by a policy"
                     }
-                    GroupItem(index = i, count = status.tunnels.size, title = t.name.ifEmpty { t.id }, supporting = state)
+                    GroupItem(index = i, count = status.tunnels.size, title = t.label, supporting = state)
                 }
             }
         }

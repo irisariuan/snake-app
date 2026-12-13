@@ -2,11 +2,14 @@
 
 package com.ariuan.snake.ui
 
+import com.ariuan.snake.Config
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,17 +53,18 @@ private const val SHOW_LOOKUPS = "show_lookups"
 
 @Composable
 fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
+    val config by model.config.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     // Whether name lookups show between the connections: remembered.
     var lookups by remember { mutableStateOf(prefs.getBoolean(SHOW_LOOKUPS, true)) }
     var query by remember { mutableStateOf("") }
     var shown by remember { mutableStateOf<Record?>(null) }
-    shown?.let { r -> RecordDetails(r, model) { shown = null } }
+    shown?.let { r -> RecordDetails(r, model, config) { shown = null } }
 
     val q = query.trim().lowercase()
     val rows = records.filter { r ->
-        (lookups || !r.lookup) && (q.isEmpty() || matches(r, q, model))
+        (lookups || !r.lookup) && (q.isEmpty() || matches(r, q, model, config))
     }
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -105,24 +110,24 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
-                items(rows) { r -> RecordRow(r, model) { shown = r } }
+                items(rows) { r -> RecordRow(r, model, config) { shown = r } }
             }
         }
     }
 }
 
 /** Search: the app, name, address, policy, where it went; "dns" finds the lookups. */
-private fun matches(r: Record, q: String, model: AppModel): Boolean {
+private fun matches(r: Record, q: String, model: AppModel, config: Config): Boolean {
     if (r.lookup && ("dns".startsWith(q) || "lookup".startsWith(q))) return true
     val text = listOf(
-        r.name, r.dst, r.app, if (r.app.isNotEmpty()) model.label(r.app) else "", r.policyName, r.via, r.error,
+        r.name, r.dst, r.app, if (r.app.isNotEmpty()) model.label(r.app) else "", r.policyName, r.via, config.viaName(r.via), r.error,
         r.answers.joinToString(" "), if (r.lookup) r.asked else "",
     )
     return text.any { it.lowercase().contains(q) }
 }
 
 @Composable
-private fun RecordRow(r: Record, model: AppModel, onClick: () -> Unit) {
+private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () -> Unit) {
     val known = r.app.isNotEmpty()
     val label = if (known) model.label(r.app) else "Unknown app"
     if (r.lookup) {
@@ -138,19 +143,22 @@ private fun RecordRow(r: Record, model: AppModel, onClick: () -> Unit) {
             leadingContent = { AppIcon(if (known) model.icon(r.app) else null, label) },
             overlineContent = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             supportingContent = {
-                Text(
-                    listOfNotNull(r.asked, r.policyName.takeIf { it.isNotEmpty() }?.let { "policy $it" }, clock(r.time)).joinToString(" · "),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = color,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (r.locked) LockIcon()
+                    Text(
+                        listOfNotNull(r.asked(config), r.policyName.takeIf { it.isNotEmpty() }?.let { "policy $it" }, clock(r.time)).joinToString(" · "),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = color,
+                    )
+                }
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier.clickable(onClick = onClick),
         )
         return
     }
-    val (viaText, viaColor) = via(r)
+    val (viaText, viaColor) = via(r, config)
     ListItem(
         headlineContent = { Text(r.name.ifEmpty { r.dst }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingContent = { AppIcon(if (known) model.icon(r.app) else null, label) },
@@ -167,12 +175,19 @@ private fun RecordRow(r: Record, model: AppModel, onClick: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (r.error.isNotEmpty()) {
+                if (r.abandoned) {
+                    Text("Not used: the app connected another way", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else if (r.error.isNotEmpty()) {
                     Text(r.error.replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.error)
                 }
             }
         },
-        trailingContent = { Text(viaText, color = viaColor, style = MaterialTheme.typography.labelLarge) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (r.locked) LockIcon(viaColor)
+                Text(viaText, color = viaColor, style = MaterialTheme.typography.labelLarge)
+            }
+        },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
     )
@@ -180,7 +195,7 @@ private fun RecordRow(r: Record, model: AppModel, onClick: () -> Unit) {
 
 /** Everything the core recorded about one connection or lookup. */
 @Composable
-private fun RecordDetails(r: Record, model: AppModel, onClose: () -> Unit) {
+private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: () -> Unit) {
     val rows = buildList {
         add("App" to if (r.app.isEmpty()) "Unknown (Android could not name it)" else "${model.label(r.app)}\n${r.app}")
         if (r.lookup) {
@@ -193,7 +208,7 @@ private fun RecordDetails(r: Record, model: AppModel, onClose: () -> Unit) {
                     else -> r.answers.joinToString("\n")
                 },
             )
-            add("Went" to r.asked)
+            add("Went" to r.asked(config))
         } else {
             if (r.name.isNotEmpty()) add("Name" to r.name)
             add("Address" to "${r.dst} · ${r.network.uppercase()}")
@@ -204,14 +219,14 @@ private fun RecordDetails(r: Record, model: AppModel, onClose: () -> Unit) {
                 "Decision" to when (r.action) {
                     "block" -> "Block"
                     "direct" -> "Direct"
-                    else -> "Tunnel" + if (r.tunnels.isNotEmpty()) " (${r.tunnels.joinToString(", then ")})" else ""
+                    else -> "Tunnel" + if (r.tunnels.isNotEmpty()) ": " + r.tunnels.joinToString(", then ") { config.tunnelName(it) } else ""
                 } + if (r.killSwitch) " · kill switch on" else "",
             )
         }
         add("Policy" to r.policyName.ifEmpty { "None matched" })
         if (r.rule.isNotEmpty()) add("Matched by" to r.rule)
-        if (!r.lookup) add("Went" to r.via.ifEmpty { "nowhere" })
-        if (r.error.isNotEmpty()) add("Problem" to r.error.replaceFirstChar { it.uppercase() })
+        if (!r.lookup) add("Went" to if (r.abandoned) "Not used: the app connected another way" else config.viaName(r.via).ifEmpty { "nowhere" })
+        if (r.error.isNotEmpty() && !r.abandoned) add("Problem" to r.error.replaceFirstChar { it.uppercase() })
     }
     AlertDialog(
         onDismissRequest = onClose,
@@ -229,11 +244,23 @@ private fun RecordDetails(r: Record, model: AppModel, onClose: () -> Unit) {
 }
 
 @Composable
-private fun via(r: Record): Pair<String, Color> = when {
+private fun via(r: Record, config: Config): Pair<String, Color> = when {
+    r.abandoned -> "Not used" to MaterialTheme.colorScheme.onSurfaceVariant
     r.via == "block" -> "Blocked" to MaterialTheme.colorScheme.error
     r.via == "direct" -> "Direct" to MaterialTheme.colorScheme.onSurfaceVariant
     r.via.startsWith("router") -> "Router" to MaterialTheme.colorScheme.tertiary
-    else -> r.via to MaterialTheme.colorScheme.primary
+    else -> config.viaName(r.via) to MaterialTheme.colorScheme.primary
+}
+
+/** The lock of protected traffic (through a tunnel or the router), as on the Tunnels tab. */
+@Composable
+private fun LockIcon(tint: Color = MaterialTheme.colorScheme.primary) {
+    Icon(
+        Icons.Filled.Lock,
+        contentDescription = "Protected",
+        tint = tint,
+        modifier = Modifier.padding(end = 4.dp).size(14.dp),
+    )
 }
 
 /** "09:40:07" out of an RFC 3339 time. */

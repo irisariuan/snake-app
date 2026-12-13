@@ -31,6 +31,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Shown once, at the bottom of the screen. */
     val message = MutableStateFlow<String?>(null)
 
+    /** Shown in a dialog until it is closed: something could not be done. */
+    val problem = MutableStateFlow<Problem?>(null)
+
     val demo: Boolean get() = core.demo
 
     private val labels = ConcurrentHashMap<String, String>()
@@ -71,11 +74,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                         config.value = if (c.ok) Config.parse(c.body) else new
                         status.value = Status.parse(r.body)
                     } else {
-                        message.value = apiError(r.body)
+                        problem.value = Problem("Could not save", sentence(apiError(r.body)))
                     }
                     r.ok
                 } catch (e: Throwable) {
-                    message.value = e.message ?: e.toString()
+                    problem.value = Problem("Could not save", sentence(e.message ?: e.toString()))
                     false
                 }
             }

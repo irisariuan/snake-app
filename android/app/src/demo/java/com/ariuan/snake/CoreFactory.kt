@@ -120,6 +120,7 @@ private class DemoCore : CoreApi {
                 .put("id", t.optString("id")).put("name", t.optString("name")).put("type", t.optString("type"))
                 .put("running", on && t.optBoolean("enabled"))
             if (on && t.optBoolean("enabled")) {
+                if (t.optString("type") == "snakey") o.put("protocol", "Mamba")
                 o.put("last_handshake", "2026-12-12T09:40:00Z").put("rx", 48_300_000L * (i + 1)).put("tx", 5_200_000L * (i + 1))
             }
             tunnels.put(o)
@@ -160,6 +161,7 @@ private class DemoCore : CoreApi {
 
     private val records = """
         [{"time":"2026-12-12T09:40:08Z","network":"udp","app":{"id":"com.android.chrome"},"dst":"198.18.0.2:53","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"rule":"app","matched":true},"via":"tokyo","lookup":true,"answers":["140.82.112.3"]},
+         {"time":"2026-12-12T09:40:07Z","network":"udp","app":{"id":"com.android.chrome"},"dst":"192.168.50.1:53","name":"github.com","verdict":{"action":"router","policy":1,"policy_name":"Browsers","router_policy":"Tokyo apps","place":"Flat","rule":"app","matched":true},"via":"direct","lookup":true,"answers":["140.82.112.3"]},
          {"time":"2026-12-12T09:40:06Z","network":"udp","app":{"id":"org.mozilla.firefox"},"dst":"198.18.0.2:53","name":"use-application-dns.net","verdict":{"action":"block","rule":"canary","matched":true,"policy_name":"Encrypted DNS (all apps)"},"via":"block","lookup":true},
          {"time":"2026-12-12T09:40:07Z","network":"tcp","app":{"id":"com.android.chrome"},"dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"kill_switch":true,"rule":"app","matched":true},"via":"router: Tokyo apps"},
          {"time":"2026-12-12T09:40:05Z","network":"tcp","app":{"id":"com.android.vending"},"dst":"142.250.196.110:443","name":"play.googleapis.com","verdict":{"action":"direct","matched":false},"via":"direct"},
