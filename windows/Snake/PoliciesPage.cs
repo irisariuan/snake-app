@@ -31,7 +31,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             Ui.Button("New policy", Ui.Glyph.Add, () => _ = Edit(null), accent: true))));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note("A connection follows the first policy in this list that matches it; the numbers show the order. A connection no policy matches goes out directly. " +
-            "A setting a policy leaves alone comes from its folder, then from the defaults on the Settings page."));
+            "A setting a policy leaves alone comes from its folder, then from the Default page."));
         var c = Model.Config;
         var list = c.Policies;
         if (list.Count == 0)

@@ -60,7 +60,7 @@ public sealed class SettingsPage : LivePage
     protected override void Build(StackPanel page)
     {
         read = null;
-        page.Children.Add(Ui.Title("Settings"));
+        page.Children.Add(Ui.Title("Default"));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note("A policy's own setting wins, then its folder's, then the defaults here. Changes are saved as you make them."));
         // A new one each build: WinUI refuses an element still in the old page.
