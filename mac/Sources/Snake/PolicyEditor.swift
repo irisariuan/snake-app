@@ -223,10 +223,16 @@ struct PolicyEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
-    enum Tab: Hashable { case rules, away, routers, others, leak }
+    enum Tab: String, Hashable, CaseIterable {
+        case rules = "Rules", apps = "Apps", away = "Away", routers = "At Routers"
+        case others = "Other Known Routers", leak = "Leak Protection"
+    }
 
     @State private var policy: Policy
+    /// Sites, networks and addresses.
     @State private var rules: String
+    /// app: and !app: lines.
+    @State private var apps: String
     @State private var leak: Leak
     @State private var tab: Tab = .rules
     @State private var choosingApp = false
@@ -238,12 +244,15 @@ struct PolicyEditor: View {
     init(policy: Policy, isNew: Bool, tab: Tab = .rules) {
         self.isNew = isNew
         _policy = State(initialValue: policy)
-        _rules = State(initialValue: PolicyRules.text(of: policy))
+        let split = PolicyRules.splitApps(PolicyRules.text(of: policy))
+        _apps = State(initialValue: split.apps)
+        _rules = State(initialValue: split.rest)
         _leak = State(initialValue: policy.leak ?? Leak())
         _tab = State(initialValue: tab)
     }
 
     private var lines: [PolicyRules.Line] { PolicyRules.parse(rules) }
+    private var appLines: [PolicyRules.Line] { PolicyRules.parse(apps) }
 
     /// The policy as the level above leaves it: what unset fields come to.
     private var above: Policy {
@@ -257,18 +266,29 @@ struct PolicyEditor: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                TabView(selection: $tab) {
-                    form { rulesTab }
-                        .tabItem { Text("Rules") }.tag(Tab.rules)
-                    form { awayTab }
-                        .tabItem { Text("Away") }.tag(Tab.away)
-                    form { routersTab }
-                        .tabItem { Text("At Routers") }.tag(Tab.routers)
-                    form { othersTab }
-                        .tabItem { Text("Other Known Routers") }.tag(Tab.others)
-                    form { leakTab }
-                        .tabItem { Text("Leak Protection") }.tag(Tab.leak)
+                // A segmented control sizes each label to its text, so no
+                // label is cut short and every segment can be clicked at
+                // any window width.
+                Picker("Section", selection: $tab) {
+                    ForEach(Tab.allCases, id: \.self) { t in
+                        Text(t.rawValue).tag(t)
+                    }
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .padding(.vertical, 8)
+                Form {
+                    switch tab {
+                    case .rules: rulesTab
+                    case .apps: appsTab
+                    case .away: awayTab
+                    case .routers: routersTab
+                    case .others: othersTab
+                    case .leak: leakTab
+                    }
+                }
+                .formStyle(.grouped)
                 if let complaint {
                     Label(complaint, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.red)
@@ -289,19 +309,15 @@ struct PolicyEditor: View {
         .frame(minWidth: 620, minHeight: 640)
         .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.applicationBundle, .unixExecutable]) { result in
             if case .success(let url) = result {
-                rules = PolicyRules.adding(apps: [url.path(percentEncoded: false).trimmingSuffix("/")], to: rules)
+                apps = PolicyRules.adding(apps: [url.path(percentEncoded: false).trimmingSuffix("/")], to: apps)
             }
         }
         .fileDialogDefaultDirectory(URL(fileURLWithPath: "/Applications"))
         .sheet(isPresented: $choosingProcess) {
             ProcessPicker { rule in
-                rules = PolicyRules.adding(apps: [rule], to: rules)
+                apps = PolicyRules.adding(apps: [rule], to: apps)
             }
         }
-    }
-
-    private func form<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        Form { content() }.formStyle(.grouped)
     }
 
     // MARK: Rules: what the policy catches
@@ -318,7 +334,7 @@ struct PolicyEditor: View {
         Section {
             Toggle(isOn: Binding(get: { policy.allTraffic ?? false }, set: { policy.allTraffic = $0 ? true : nil })) {
                 Text("Route All Traffic")
-                Text("Every destination of the apps below (of every app when none are listed), except this Mac's local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
+                Text("Every destination of the policy's apps (of every app when the Apps tab lists none), except this Mac's local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
             }
         }
         let parsed = lines
@@ -329,6 +345,27 @@ struct PolicyEditor: View {
                 .autocorrectionDisabled()
                 .accessibilityLabel("Rules")
             RulesPreview(lines: parsed)
+            Text(PolicyRules.summary(parsed))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } header: {
+            Text("Sites and Addresses")
+        } footer: {
+            Text("One rule per line. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. With apps in the Apps tab, only these sites in those apps; with no rules here, everything those apps do.")
+        }
+    }
+
+    // MARK: Apps: which programs the policy covers
+
+    @ViewBuilder private var appsTab: some View {
+        let parsed = appLines
+        Section {
+            TextEditor(text: $apps)
+                .font(.body.monospaced())
+                .frame(minHeight: 140)
+                .autocorrectionDisabled()
+                .accessibilityLabel("Apps")
+            RulesPreview(lines: parsed)
             HStack {
                 Text(PolicyRules.summary(parsed))
                     .font(.caption)
@@ -337,18 +374,20 @@ struct PolicyEditor: View {
                 Button("Add App…") { choosingApp = true }
                 Button("Add Running Process…") { choosingProcess = true }
             }
-            let apps = PolicyRules.appRules(in: rules)
+        } header: {
+            Text("Apps")
+        } footer: {
+            Text("One app per line. app: an app this policy covers (a path, name:Google Chrome* with wildcards, name:~chrome, name:/regex/, pid:4321), !app: an app it leaves out, # a comment. No apps: the policy covers every app.")
+        }
+        let appRules = PolicyRules.appRules(in: apps)
+        Section {
             Toggle(isOn: Binding(
-                get: { AppRules.allHaveChildren(apps) },
-                set: { rules = PolicyRules.replacingAppRules(in: rules, with: AppRules.setChildren(apps, $0)) })) {
+                get: { AppRules.allHaveChildren(appRules) },
+                set: { apps = PolicyRules.replacingAppRules(in: apps, with: AppRules.setChildren(appRules, $0)) })) {
                 Text("Include Programs These Apps Start")
                 Text("For example the commands run in a terminal, or the tools an editor runs.")
             }
-            .disabled(apps.isEmpty)
-        } header: {
-            Text("Rules")
-        } footer: {
-            Text("One rule per line. app: an app this policy covers (a path, name:Google Chrome* with wildcards, name:~chrome, name:/regex/, pid:4321), !app: an app it leaves out, example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. Apps only: everything those apps do. Apps and sites: only those sites in those apps.")
+            .disabled(appRules.isEmpty)
         }
     }
 
@@ -457,12 +496,17 @@ struct PolicyEditor: View {
     private func save() {
         var p = policy
         p.name = p.name.trimmingCharacters(in: .whitespaces)
-        let parsed = lines
-        guard PolicyRules.apply(parsed, to: &p) else {
-            complaint = PolicyRules.problems(parsed).first
+        if let problem = PolicyRules.problems(appLines).first {
+            complaint = "Apps, " + problem
+            tab = .apps
+            return
+        }
+        if let problem = PolicyRules.problems(lines).first {
+            complaint = "Rules, " + problem
             tab = .rules
             return
         }
+        _ = PolicyRules.apply(PolicyRules.parse(apps + "\n" + rules), to: &p)
         p.leak = leak.isEmpty ? nil : leak
         var c = model.config
         if let f = p.folder, !c.folders.contains(where: { $0.name == f }) {

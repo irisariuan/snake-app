@@ -129,7 +129,7 @@ jobs:
           kill $pid
           wait $pid 2>/dev/null || true
           # The policy editor's other tabs, and the global settings.
-          for tab in away routers leak global; do
+          for tab in apps away routers leak global; do
             if [ $tab = global ]; then
               SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=global build/Snake.app/Contents/MacOS/Snake &
             else

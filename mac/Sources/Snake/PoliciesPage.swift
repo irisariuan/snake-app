@@ -154,13 +154,13 @@ struct PoliciesPage: View {
                 encryptedDNS = true
             }
             // SNAKE_TEST_EDIT=policy opens the first policy's editor, on the
-            // tab SNAKE_TEST_TAB names (away, routers, others, leak), for
+            // tab SNAKE_TEST_TAB names (apps, away, routers, others, leak), for
             // pictures; =global the global settings.
             let env = ProcessInfo.processInfo.environment
             if env["SNAKE_TEST_EDIT"] == "policy", editing == nil, !shownForTest,
                let first = model.config.policies.first {
                 shownForTest = true
-                let tabs: [String: PolicyEditor.Tab] = ["away": .away, "routers": .routers, "others": .others, "leak": .leak]
+                let tabs: [String: PolicyEditor.Tab] = ["apps": .apps, "away": .away, "routers": .routers, "others": .others, "leak": .leak]
                 editing = Draft(policy: first, isNew: false, tab: tabs[env["SNAKE_TEST_TAB"] ?? ""] ?? .rules)
             }
             if env["SNAKE_TEST_EDIT"] == "global", !shownForTest {
@@ -176,10 +176,16 @@ struct PoliciesPage: View {
 
     private func row(_ policy: Policy, number: Int) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(verbatim: "\(number)")
+            // As wide as the longest number in the list, so numbers line
+            // up without empty space in front of them.
+            Text(verbatim: String(repeating: "0", count: String(model.config.policies.count).count))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: 24, alignment: .trailing)
+                .hidden()
+                .overlay(alignment: .trailing) {
+                    Text(verbatim: "\(number)")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
             PolicyRow(policy: policy) { on in
                 var c = model.config
                 if let i = c.policies.firstIndex(where: { $0.id == policy.id }) {

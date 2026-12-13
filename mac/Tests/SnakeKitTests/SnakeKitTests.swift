@@ -138,6 +138,19 @@ func fixture(_ name: String) throws -> Data {
         #expect(String(decoding: try! JSONEncoder().encode(p), as: UTF8.self).contains("\"kill_switch\":true"))
     }
 
+    @Test func splitApps() throws {
+        let text = "app:/Applications/Safari.app\n!app:name:softwareupdated\n\nexample.com\nasn:13335"
+        let split = PolicyRules.splitApps(text)
+        #expect(split.apps == "app:/Applications/Safari.app\n!app:name:softwareupdated")
+        #expect(split.rest == "example.com\nasn:13335")
+        var p = Policy(id: 1, name: "x")
+        #expect(PolicyRules.apply(PolicyRules.parse(split.apps + "\n" + split.rest), to: &p))
+        #expect(p.apps == ["/Applications/Safari.app"])
+        #expect(p.excludeApps == ["name:softwareupdated"])
+        #expect(p.domains == ["example.com"])
+        #expect(p.asns == [13335])
+    }
+
     @Test func encryptedDNS() throws {
         var c = ClientConfig()
         #expect(c.dotMode == .policy && c.dohMode == .policy && c.canaryOn)
