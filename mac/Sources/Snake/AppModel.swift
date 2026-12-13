@@ -90,6 +90,8 @@ final class AppModel {
         // The menu bar item shows the state without the window, so the
         // reading starts with the app, not with the window.
         model.start()
+        // SNAKE_TEST_PAUSE=1 (sample data only) starts paused, for pictures.
+        if demo, env["SNAKE_TEST_PAUSE"] == "1" { model.pause(minutes: 30) }
         return model
     }
 
@@ -168,6 +170,20 @@ final class AppModel {
         guard let i = c.policies.firstIndex(where: { $0.id == id }) else { return }
         c.policies[i].enabled = enabled
         apply(c)
+    }
+
+    /// Pauses routing (minutes 0: until resumed). Everything goes out
+    /// directly, kill switches included; tunnels stay up.
+    func pause(minutes: Int) {
+        Task {
+            do { status = try await helper.pause(minutes: minutes) } catch { alert = error.localizedDescription }
+        }
+    }
+
+    func resume() {
+        Task {
+            do { status = try await helper.resume() } catch { alert = error.localizedDescription }
+        }
     }
 
     /// Connected mode: asks the helper to look at the network again.

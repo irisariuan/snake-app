@@ -736,4 +736,18 @@ final class OneShotServer: @unchecked Sendable {
         let st = try JSONDecoder().decode(ProfileStatus.self, from: Data(#"{"id":3,"name":"X","why":"router"}"#.utf8))
         #expect(st.reason.contains("router"))
     }
+
+    @Test func pause() async throws {
+        let demo = DemoHelper()
+        var s = try await demo.pause(minutes: 5)
+        let until = try #require(s.paused?.until)
+        #expect(until.timeIntervalSinceNow > 240 && s.paused?.text.hasPrefix("Paused Until ") == true)
+        #expect(MenuSummary(status: s).symbol == "pause.circle")
+        s = try await demo.pause(minutes: 0)
+        #expect(s.paused != nil && s.paused?.until == nil && s.paused?.text == "Paused Until Resumed")
+        s = try await demo.resume()
+        #expect(s.paused == nil)
+        let st = try GoTime.decoder().decode(PauseStatus.self, from: Data(#"{"until":"2026-12-13T12:05:00.123456789Z"}"#.utf8))
+        #expect(st.until != nil)
+    }
 }

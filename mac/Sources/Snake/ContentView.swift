@@ -71,6 +71,16 @@ struct OverviewPage: View {
                             }
                         }
                     }
+                    if let p = s.paused {
+                        Section {
+                            LabeledContent {
+                                Button("Resume") { model.resume() }
+                            } label: {
+                                Label(p.text, systemImage: "pause.circle")
+                                Text("Every app goes out directly, as if Snake were off; kill switches too. Tunnels stay connected.")
+                            }
+                        }
+                    }
                     Section("Routing") {
                         LabeledContent("Mode", value: s.modeText)
                         LabeledContent("Policies", value: "\(model.config.policies.filter(\.enabled).count) on")
@@ -107,6 +117,18 @@ struct OverviewPage: View {
             }
         }
         .navigationTitle("Overview")
+        .toolbar {
+            ToolbarItem {
+                if model.status?.paused != nil {
+                    Button("Resume", systemImage: "play.circle") { model.resume() }
+                        .help("Resume Routing")
+                } else {
+                    Menu("Pause", systemImage: "pause.circle") { PauseChoices() }
+                        .help("Pause Routing")
+                        .disabled(model.status == nil || model.status?.stopped == true)
+                }
+            }
+        }
     }
 }
 
