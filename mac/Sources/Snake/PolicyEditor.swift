@@ -270,20 +270,6 @@ struct PolicyEditor: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // A segmented control as wide as the sheet: every label
-                // shows in full and every segment can be clicked (the
-                // TabView cut labels short in a wide window; fixedSize
-                // made segments wider than the sheet on macOS 27).
-                Picker("Section", selection: $tab) {
-                    ForEach(Tab.allCases, id: \.self) { t in
-                        Text(t.rawValue).tag(t)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
                 Form {
                     switch tab {
                     case .rules: rulesTab
@@ -300,7 +286,23 @@ struct PolicyEditor: View {
                 }
             }
             .navigationTitle(isNew ? "New Policy" : "Edit Policy")
+            // The title would sit oddly next to the tabs; the window
+            // keeps it for VoiceOver and the Window menu.
+            .toolbar(removing: .title)
             .toolbar {
+                // The tabs sit in the title bar, so no band of another
+                // colour runs between the title and the form (seen on
+                // macOS 26 and 27 with the picker above the form).
+                ToolbarItem(placement: .principal) {
+                    Picker("Section", selection: $tab) {
+                        ForEach(Tab.allCases, id: \.self) { t in
+                            Text(t.rawValue).tag(t)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
