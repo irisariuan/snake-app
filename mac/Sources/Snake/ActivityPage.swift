@@ -94,7 +94,11 @@ struct ActivityPage: View {
                 // At home the router resolves for a policy it carries;
                 // for a blocked app the connection is what gets refused.
                 switch r.verdict.action {
-                case "router": return "Asked Directly, the Router Routes It"
+                case "router":
+                    // The lookup goes out as usual; the app's
+                    // connections are handed to the router's policy.
+                    let carrier = r.verdict.routerPolicy.map { "the Router’s “\($0)”" } ?? "the Router"
+                    return "Asked Directly; Connections Go Through \(carrier)"
                 case "block": return "Asked Directly, Connections Blocked"
                 default: return "Asked Directly"
                 }

@@ -547,6 +547,8 @@ public struct Verdict: Codable, Equatable, Sendable {
     public var killSwitch: Bool?
     public var rule: String?
     public var matched: Bool
+    /// The router's policy that carries the connection (action "router").
+    public var routerPolicy: String?
 
     enum CodingKeys: String, CodingKey {
         case action, policy
@@ -554,6 +556,7 @@ public struct Verdict: Codable, Equatable, Sendable {
         case tunnels
         case killSwitch = "kill_switch"
         case rule, matched
+        case routerPolicy = "router_policy"
     }
 }
 
