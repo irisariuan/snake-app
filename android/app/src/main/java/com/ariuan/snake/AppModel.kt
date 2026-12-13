@@ -14,7 +14,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
-/** An installed app, for choosing apps in a policy. */
 /** What the screens show: the core's state, read through its local API. */
 class AppModel(app: Application) : AndroidViewModel(app) {
     private val core: CoreApi get() = Snake.core(getApplication())
