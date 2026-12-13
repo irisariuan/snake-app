@@ -4,6 +4,7 @@ import SwiftUI
 struct ActivityView: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
+    @State private var detail: Row?
 
     struct Row: Identifiable {
         let id: String
@@ -50,6 +51,13 @@ struct ActivityView: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture { detail = row }
+                    .accessibilityAddTraits(.isButton)
+                }
+                .sheet(item: $detail) { row in
+                    RecordDetail(record: row.record, went: went(row.record))
                 }
                 .overlay {
                     if rows.isEmpty {
@@ -89,5 +97,61 @@ struct ActivityView: View {
         case "block": return "nosign"
         default: return "lock.shield"
         }
+    }
+}
+
+/// Everything the core noted about one connection.
+struct RecordDetail: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let record: FlowRecord
+    let went: String
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Connection") {
+                    if let name = record.name, !name.isEmpty {
+                        LabeledContent("Site", value: name)
+                    }
+                    LabeledContent("Address", value: record.dst)
+                    LabeledContent("Protocol", value: record.network.uppercased())
+                    LabeledContent("Time") {
+                        Text(record.time, format: .dateTime.year().month().day().hour().minute().second())
+                    }
+                }
+                Section("Decision") {
+                    LabeledContent("Went", value: went)
+                    LabeledContent("Policy", value: record.verdict.policyName ?? "None")
+                    if let rule = record.verdict.rule, !rule.isEmpty {
+                        LabeledContent("Rule", value: rule)
+                    }
+                    if !record.verdict.tunnels.isEmpty {
+                        LabeledContent("Policy's Tunnels",
+                                       value: record.verdict.tunnels.map(model.tunnelName).joined(separator: ", then "))
+                    }
+                    if let k = record.verdict.killSwitch {
+                        LabeledContent("Kill Switch", value: k ? "On" : "Off")
+                    }
+                }
+                if let error = record.error, !error.isEmpty {
+                    Section("Problem") {
+                        Text(error).foregroundStyle(.red)
+                    }
+                }
+                Section {
+                    Text("iOS does not tell which app made a connection, so none is shown.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .textSelection(.enabled)
+            .navigationTitle("Connection")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

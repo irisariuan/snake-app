@@ -70,7 +70,7 @@ struct SettingsView: View {
             Section {
                 Toggle("Show Snake in the Menu Bar", isOn: $showMenuBarExtra)
             } footer: {
-                Text("With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. The helper routes traffic either way, also after Snake quits.")
+                Text("With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again.")
             }
             Section {
                 Toggle("Ask Before Quitting", isOn: $askBeforeQuitting)
@@ -120,28 +120,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// "Called after the application's Quit menu item has been selected,
-    /// or after the terminate(_:) method has been called" (Apple). Asks
-    /// first, unless the Mac itself is logging out, restarting or
-    /// shutting down, or the person turned the question off.
+    /// or after the terminate(_:) method has been called" (Apple).
+    /// Quitting Snake stops routing, so it asks first, unless the person
+    /// turned the question off. A log out, restart or shut down neither
+    /// asks nor stops routing: the Mac keeps its routing (and its kill
+    /// switches) when it starts again.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if quitsWithWindow || !QuitSetting.asks || AppDelegate.systemIsQuitting { return .terminateNow }
+        if AppDelegate.systemIsQuitting { return .terminateNow }
+        let answer: QuitAnswer = quitsWithWindow || !QuitSetting.asks ? .quit : askToQuit()
+        switch answer {
+        case .quit:
+            // Waits here, at most five seconds, rather than returning
+            // terminateLater: a quit that comes from a block on the main
+            // queue would never see a main-actor task run.
+            AppModel.current?.stopRoutingAndWait()
+            return .terminateNow
+        case .close:
+            closeToBackground()
+            return .terminateCancel
+        case .cancel:
+            DockPresence.hideIfWindowless()
+            return .terminateCancel
+        }
+    }
+
+    enum QuitAnswer { case quit, close, cancel }
+
+    @MainActor private func askToQuit() -> QuitAnswer {
         DockPresence.show()
         NSApp.activate()
         let alert = NSAlert()
-        alert.messageText = "Quit Snake?"
-        alert.informativeText = MenuBarSetting.isOn
-            ? "Routing keeps working: the helper runs in the background, with the tunnels and policies as they are now. Only this app and its menu bar item go away. To leave the menu bar item, close the window instead."
-            : "Routing keeps working: the helper runs in the background, with the tunnels and policies as they are now. Only this app goes away."
-        alert.addButton(withTitle: "Quit")
+        alert.messageText = "Quit Snake and Stop Routing?"
+        alert.informativeText = "Quitting closes the tunnels and stops routing until you open Snake again: apps connect directly and kill switches no longer block anything. Close Window keeps routing in the background, with Snake in the menu bar."
+        alert.addButton(withTitle: "Quit and Stop Routing")
+        alert.addButton(withTitle: "Close Window")
         alert.addButton(withTitle: "Cancel")
         alert.showsSuppressionButton = true
         let answer = alert.runModal()
-        if alert.suppressionButton?.state == .on {
+        if alert.suppressionButton?.state == .on, answer == .alertFirstButtonReturn {
             UserDefaults.standard.set(false, forKey: QuitSetting.key)
         }
-        if answer == .alertFirstButtonReturn { return .terminateNow }
-        DockPresence.hideIfWindowless()
-        return .terminateCancel
+        switch answer {
+        case .alertFirstButtonReturn: return .quit
+        case .alertSecondButtonReturn: return .close
+        default: return .cancel
+        }
+    }
+
+    /// Closes the windows and leaves the Dock; routing goes on. Without
+    /// the menu bar item the app would quit with its last window, so the
+    /// item is turned on: it is the way back to Snake.
+    @MainActor private func closeToBackground() {
+        if !MenuBarSetting.isOn {
+            UserDefaults.standard.set(true, forKey: MenuBarSetting.key)
+        }
+        for window in NSApp.windows where window.styleMask.contains(.titled) && window.isVisible {
+            window.close()
+        }
+        NSApp.setActivationPolicy(.accessory)
     }
 
     /// True when the quit comes from a log out, restart or shut down:

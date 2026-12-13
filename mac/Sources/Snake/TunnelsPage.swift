@@ -233,7 +233,16 @@ struct TunnelEditor: View {
                     }
                 }
                 Section {
-                    DisclosureGroup("Edit Profile", isExpanded: $showsProfile) {
+                    // A plain button rather than a DisclosureGroup: in a
+                    // grouped form on the Mac only the small arrow of a
+                    // DisclosureGroup opens it, not its title.
+                    Button {
+                        withAnimation { showsProfile.toggle() }
+                    } label: {
+                        Label(showsProfile ? "Hide Profile" : "Edit Profile",
+                              systemImage: showsProfile ? "chevron.down" : "chevron.right")
+                    }
+                    if showsProfile {
                         TextEditor(text: $tunnel.conf)
                             .font(.callout.monospaced())
                             .autocorrectionDisabled()
