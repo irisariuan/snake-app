@@ -13,6 +13,8 @@ const val MODE_CONNECTED = "connected"
 const val ACTION_TUNNEL = "tunnel"
 const val ACTION_DIRECT = "direct"
 const val ACTION_BLOCK = "block"
+/** A record's verdict: the policy hands the connection to the router's policy (at a saved router). */
+const val ACTION_ROUTER = "router"
 
 const val TYPE_WIREGUARD = "wireguard"
 const val TYPE_OPENVPN = "openvpn"
@@ -640,7 +642,13 @@ data class TunnelStatus(
     val lastHandshake: String,
     val rx: Long,
     val tx: Long,
-)
+    /** The snake a connected snakey tunnel uses: Mamba, Viper or Boa ("" otherwise). */
+    val protocol: String = "",
+) {
+    /** "Connected", or "Connected over Mamba" for a snakey tunnel. */
+    val connectedText: String
+        get() = if (protocol.isEmpty()) "Connected" else "Connected over $protocol"
+}
 
 data class RouterPolicy(val id: Int, val name: String, val tag: Int, val tunnels: List<String>, val restricted: Boolean)
 
@@ -699,6 +707,7 @@ data class Status(
                         lastHandshake = it.optString("last_handshake"),
                         rx = it.optLong("rx"),
                         tx = it.optLong("tx"),
+                        protocol = it.optString("protocol"),
                     )
                 },
                 home = HomeStatus(
@@ -749,7 +758,18 @@ data class Record(
     val answers: List<String> = emptyList(),
     /** The app gave up on this attempt (it connected another way): not a failure. */
     val abandoned: Boolean = false,
+    /** The router's policy that carries the app's connections (action "router"), "" when not named. */
+    val routerPolicy: String = "",
 ) {
+    /**
+     * The traffic is protected: it went through a tunnel or the router,
+     * or (a lookup asked directly) the app's connections go through the
+     * router's policy. Shown with a lock.
+     */
+    val locked: Boolean
+        get() = !abandoned && via != "block" && via != "direct" && via.isNotEmpty() ||
+            lookup && action == ACTION_ROUTER && via != "block"
+
     /** For a lookup, how it was answered, as the Activity page says it. */
     val asked: String
         get() = askedVia(via)
@@ -757,9 +777,12 @@ data class Record(
     /** The same, with tunnels named "Name (Type)". */
     fun asked(config: Config): String = askedVia(config.viaName(via))
 
-    private fun askedVia(v: String) = when (v) {
-        "block" -> "Answered no such name"
-        "direct", "" -> "Asked directly"
+    private fun askedVia(v: String) = when {
+        v == "block" -> "Answered no such name"
+        (v == "direct" || v == "") && action == ACTION_ROUTER ->
+            "Asked directly \u00b7 App protected by " + (if (routerPolicy.isEmpty()) "the router" else "the router\u2019s \u201c$routerPolicy\u201d")
+        (v == "direct" || v == "") && action == ACTION_BLOCK -> "Asked directly, connections blocked"
+        v == "direct" || v == "" -> "Asked directly"
         else -> "Asked through $v"
     }
 
@@ -790,6 +813,7 @@ data class Record(
                     lookup = o.optBoolean("lookup"),
                     answers = o.strings("answers"),
                     abandoned = o.optBoolean("abandoned"),
+                    routerPolicy = v.optString("router_policy"),
                 )
             }
             return out

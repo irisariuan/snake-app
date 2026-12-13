@@ -103,7 +103,7 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
                     !t.enabled -> "Switched off"
                     t.type == TYPE_SNAKEY && status.version.isNotEmpty() && !status.snakey -> "This version of the app cannot run snakey tunnels"
                     st == null || !status.running -> "Starts with Snake"
-                    st.running && st.lastHandshake.isNotEmpty() -> "Connected · ↓ ${bytesText(st.rx)}  ↑ ${bytesText(st.tx)}"
+                    st.running && st.lastHandshake.isNotEmpty() -> "${st.connectedText} · ↓ ${bytesText(st.rx)}  ↑ ${bytesText(st.tx)}"
                     st.running -> "Waiting for the server"
                     st.error.isNotEmpty() -> st.error.replaceFirstChar { it.uppercase() }
                     else -> "Not used by a policy"

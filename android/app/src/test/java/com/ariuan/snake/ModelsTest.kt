@@ -555,4 +555,21 @@ class ModelsTest {
         assertEquals("The tunnel \"x\" was deleted.", sentence("the tunnel \"x\" was deleted"))
         assertEquals("Fine.", sentence("Fine."))
     }
+
+    @Test
+    fun lookupsProtectedByTheRouterSaySo() {
+        val list = Record.parseList("""[
+            {"network":"udp","name":"a","verdict":{"action":"router","router_policy":"Tokyo apps"},"via":"direct","lookup":true},
+            {"network":"udp","name":"b","verdict":{"action":"router"},"via":"direct","lookup":true},
+            {"network":"udp","name":"c","verdict":{"action":"block"},"via":"direct","lookup":true},
+            {"network":"udp","name":"d","verdict":{"action":"direct"},"via":"direct","lookup":true},
+            {"network":"tcp","name":"e","verdict":{"action":"tunnel"},"via":"tokyo"}]""")
+        assertEquals("Asked directly \u00b7 App protected by the router\u2019s \u201cTokyo apps\u201d", list[0].asked)
+        assertEquals("Asked directly \u00b7 App protected by the router", list[1].asked)
+        assertEquals("Asked directly, connections blocked", list[2].asked)
+        assertEquals("Asked directly", list[3].asked)
+        assertEquals(listOf(true, true, false, false, true), list.map { it.locked })
+        val st = Status.parse("""{"running":true,"tunnels":[{"id":"s","name":"S","type":"snakey","running":true,"protocol":"Mamba","rx":1,"tx":2}]}""")
+        assertEquals("Connected over Mamba", st.tunnels[0].connectedText)
+    }
 }

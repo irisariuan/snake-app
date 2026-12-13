@@ -178,7 +178,7 @@ fun OverviewScreen(
                 status.tunnels.forEachIndexed { i, t ->
                     val state = when {
                         !routing -> "Off"
-                        t.running && t.lastHandshake.isNotEmpty() -> "Connected · ↓ ${bytesText(t.rx)}  ↑ ${bytesText(t.tx)}"
+                        t.running && t.lastHandshake.isNotEmpty() -> "${t.connectedText} · ↓ ${bytesText(t.rx)}  ↑ ${bytesText(t.tx)}"
                         t.running -> "Waiting for the server"
                         t.error.isNotEmpty() -> t.error.replaceFirstChar { it.uppercase() }
                         else -> "Not used by a policy"

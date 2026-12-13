@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -141,12 +143,15 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
             leadingContent = { AppIcon(if (known) model.icon(r.app) else null, label) },
             overlineContent = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             supportingContent = {
-                Text(
-                    listOfNotNull(r.asked(config), r.policyName.takeIf { it.isNotEmpty() }?.let { "policy $it" }, clock(r.time)).joinToString(" · "),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = color,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (r.locked) LockIcon()
+                    Text(
+                        listOfNotNull(r.asked(config), r.policyName.takeIf { it.isNotEmpty() }?.let { "policy $it" }, clock(r.time)).joinToString(" · "),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = color,
+                    )
+                }
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier.clickable(onClick = onClick),
@@ -177,7 +182,12 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
                 }
             }
         },
-        trailingContent = { Text(viaText, color = viaColor, style = MaterialTheme.typography.labelLarge) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (r.locked) LockIcon(viaColor)
+                Text(viaText, color = viaColor, style = MaterialTheme.typography.labelLarge)
+            }
+        },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
     )
@@ -240,6 +250,17 @@ private fun via(r: Record, config: Config): Pair<String, Color> = when {
     r.via == "direct" -> "Direct" to MaterialTheme.colorScheme.onSurfaceVariant
     r.via.startsWith("router") -> "Router" to MaterialTheme.colorScheme.tertiary
     else -> config.viaName(r.via) to MaterialTheme.colorScheme.primary
+}
+
+/** The lock of protected traffic (through a tunnel or the router), as on the Tunnels tab. */
+@Composable
+private fun LockIcon(tint: Color = MaterialTheme.colorScheme.primary) {
+    Icon(
+        Icons.Filled.Lock,
+        contentDescription = "Protected",
+        tint = tint,
+        modifier = Modifier.padding(end = 4.dp).size(14.dp),
+    )
 }
 
 /** "09:40:07" out of an RFC 3339 time. */
