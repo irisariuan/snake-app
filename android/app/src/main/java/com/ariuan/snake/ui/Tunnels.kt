@@ -81,6 +81,8 @@ import com.ariuan.snake.withSnakeyProtocol
 import kotlinx.coroutines.launch
 import com.ariuan.snake.tunnelTypeOf
 import com.ariuan.snake.typeLabel
+import com.ariuan.snake.tunnelUsers
+import com.ariuan.snake.deleteProblem
 
 @Composable
 fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (String) -> Unit) {
