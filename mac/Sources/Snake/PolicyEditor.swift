@@ -237,6 +237,7 @@ struct PolicyEditor: View {
     @State private var tab: Tab = .rules
     @State private var choosingApp = false
     @State private var choosingProcess = false
+    @State private var choosingFolder = false
     @State private var saving = false
     @State private var complaint: String?
     private let isNew: Bool
@@ -373,11 +374,18 @@ struct PolicyEditor: View {
                 Spacer()
                 Button("Add App…") { choosingApp = true }
                 Button("Add Running Process…") { choosingProcess = true }
+                Button("Add Folder…") { choosingFolder = true }
+                    .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
+                        if case .success(let url) = result {
+                            let folder = url.path(percentEncoded: false).trimmingSuffix("/")
+                            apps = PolicyRules.adding(apps: ["folder:" + folder], to: apps)
+                        }
+                    }
             }
         } header: {
             Text("Apps")
         } footer: {
-            Text("One app per line. app: an app this policy covers (a path, name:Google Chrome* with wildcards, name:~chrome, name:/regex/, pid:4321), !app: an app it leaves out, # a comment. No apps: the policy covers every app.")
+            Text("One app per line. app: an app this policy covers, !app: an app it leaves out, # a comment. After app: write a path (that file, or anything inside that app or folder), folder:/path (every program in that folder), exact:/path (that file only), where:/Users/*/Downloads/** (a pattern over the whole path: * within one folder, ** across folders; also where:~text and where:re:regex), name:Google Chrome* or name:~chrome or name:/regex/ (the program's name), or pid:4321. No apps: the policy covers every app.")
         }
         let appRules = PolicyRules.appRules(in: apps)
         Section {

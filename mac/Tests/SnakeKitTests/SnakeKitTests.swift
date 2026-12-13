@@ -149,6 +149,9 @@ func fixture(_ name: String) throws -> Data {
         #expect(p.excludeApps == ["name:softwareupdated"])
         #expect(p.domains == ["example.com"])
         #expect(p.asns == [13335])
+        // File location rules are app lines too.
+        let located = PolicyRules.splitApps("app:folder:/Users/me/Tools\napp:where:/Users/*/Downloads/**\nexample.com")
+        #expect(located.apps == "app:folder:/Users/me/Tools\napp:where:/Users/*/Downloads/**")
     }
 
     @Test func encryptedDNS() throws {
