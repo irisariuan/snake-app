@@ -38,6 +38,7 @@ public sealed class MainWindow : Window
             ["policies"] = () => new PoliciesPage(model, this),
             ["tunnels"] = () => new TunnelsPage(model, this),
             ["router"] = () => new RouterPage(model),
+            ["profiles"] = () => new ProfilesPage(model),
             ["activity"] = () => new ActivityPage(model),
             ["settings"] = () => new SettingsPage(model),
             ["helper"] = () => new HelperPage(model),
@@ -53,6 +54,7 @@ public sealed class MainWindow : Window
         nav.MenuItems.Add(Item("Overview", "overview", Ui.Glyph.Home));
         nav.MenuItems.Add(Item("Policies", "policies", Ui.Glyph.Shield));
         nav.MenuItems.Add(Item("Tunnels", "tunnels", Ui.Glyph.Vpn));
+        nav.MenuItems.Add(Item("Profiles", "profiles", "\uE77B"));
         nav.MenuItems.Add(Item("Routers", "router", Ui.Glyph.Network));
         nav.MenuItems.Add(Item("Activity", "activity", Ui.Glyph.History));
         nav.MenuItems.Add(Item("Settings", "settings", "\uE713"));
@@ -85,6 +87,10 @@ public sealed class MainWindow : Window
             // or older than the one this app carries.
             var needs = !model.Demo && (model.HelperMissing || model.UpdateNeeded);
             helperItem.InfoBadge = needs ? helperBadge : null;
+            // A pause shows in the title bar and the taskbar, on every page.
+            var paused = model.Status?.Paused?.Text(DateTimeOffset.Now);
+            titleBar.Subtitle = paused ?? (model.Demo ? "Sample data" : "");
+            Title = paused is null ? "Snake" : "Snake, " + paused.ToLowerInvariant();
         };
         model.Start();
         // SNAKE_PAGE opens a page directly (used for screenshots).

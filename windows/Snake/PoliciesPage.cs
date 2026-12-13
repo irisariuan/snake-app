@@ -10,7 +10,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
 {
     protected override string Key() => Json.Write(new
     {
-        Model.Problem, Model.Config.Policies, Model.Config.Folders, Model.Config.Global, Model.Config.Routers,
+        Model.Problem, Model.Config.Policies, Model.Config.Folders, Model.Config.Profiles, rp = Model.Status?.Profile?.Id, Model.Config.Global, Model.Config.Routers,
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Name }).ToList(), Model.Status?.Stopped, home = Model.Status?.Home?.Key,
     });
 
@@ -39,6 +39,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         string? folder = null;
         // The number column is as wide as the longest number, no wider.
         var numberWidth = Ui.TextWidth(list.Count.ToString());
+        var runningNow = c.Profiles.FirstOrDefault(x => x.Id == Model.Status?.Profile?.Id);
         for (var i = 0; i < list.Count; i++)
         {
             var p = list[i];
@@ -61,7 +62,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             down.IsEnabled = c.CanMove(id, 1);
             var glyph = p.Kind switch { PolicyKind.Block => Ui.Glyph.Blocked, PolicyKind.Direct => Ui.Glyph.Globe, PolicyKind.Via => Ui.Glyph.Network, _ => Ui.Glyph.Vpn };
             var number = new TextBlock { Text = (i + 1).ToString(), Width = numberWidth, TextAlignment = TextAlignment.Right, Foreground = Ui.Brush("TextFillColorSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center };
-            var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : $"Policy {p.Id}", Does(p) + " " + Covers(p)));
+            var idle = runningNow is not null && !runningNow.Policies.Contains(p.Id);
+            var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : $"Policy {p.Id}", Does(p) + " " + Covers(p) + (idle ? $" Not in {runningNow!.Name}, the profile running now." : "")));
             var left = new Grid { ColumnSpacing = 12 };
             left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             left.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -70,7 +72,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             left.Children.Add(lead);
             var card = Ui.Card(Ui.Row(left, Ui.Across(8, on, up, down, Ui.Button("Edit", Ui.Glyph.Edit, () => _ = Edit(id)), Editors.Remove(() => _ = Remove(id)))));
             if (!string.IsNullOrEmpty(folder)) card.Margin = new Thickness(24, 0, 0, 0);
-            if (!c.IsOn(p)) card.Opacity = 0.6;
+            if (!c.IsOn(p) || idle) card.Opacity = 0.6;
             page.Children.Add(card);
         }
         // Folders without policies still show, so they can be filled or removed.
@@ -277,6 +279,13 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             foreach (var line in lines) Put(Rule.Guess(line), line);
             quick.Text = "";
         });
+        // Profiles this policy is in; a new one joins the running profile
+        // (else the default) so it works right away.
+        var runningProfile = Model.Status?.Profile?.Id ?? c.DefaultProfile;
+        var profileBoxes = c.Profiles.Select(pr => (pr.Id, box: new CheckBox
+        {
+            Content = pr.Name, IsChecked = id is null ? pr.Id == runningProfile : pr.Policies.Contains(p.Id),
+        })).ToList();
         var rulesTab = Ui.Stack(12, name, folder,
             Ui.Stack(2, all, Ui.Note("Takes every destination of its programs, or of every program when it names none, except the local network. First in the list it works like an ordinary VPN; last it catches what no other policy took.")),
             Ui.Note("With apps and sites both listed, a connection must match one of each."),
@@ -287,6 +296,12 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             Ui.Heading("Sites"),
             Ui.Note("Names (example.com, *.example.org), networks (AS13335), address ranges (203.0.113.0/24) or a rule list."),
             sites.View, Ui.Row(quick, add));
+        if (profileBoxes.Count > 0)
+        {
+            rulesTab.Children.Add(Ui.Heading("Profiles"));
+            rulesTab.Children.Add(Ui.Note("The policy only works while one of its profiles runs (Profiles page)."));
+            foreach (var (_, box) in profileBoxes) rulesTab.Children.Add(box);
+        }
 
         // Away
         var kind = new RadioButtons { Header = "Away from saved routers, matching connections", MaxColumns = 1 };
@@ -419,9 +434,11 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             p.RouterPolicy = null;
             p.Tidy();
             var newFolder = p.Folder;
+            var inProfiles = profileBoxes.Where(b => b.box.IsChecked == true).Select(b => b.Id).ToList();
             return await Model.Save(cfg =>
             {
                 cfg.Put(p);
+                if (cfg.Profiles.Count > 0) cfg.SetProfilesOf(p.Id, inProfiles);
                 if (newFolder is not null && cfg.Folders.All(f => f.Name != newFolder)) cfg.Folders.Add(new Folder { Name = newFolder });
             });
         });

@@ -128,6 +128,21 @@ public sealed class AppModel
         }
     }
 
+    /// Pauses for some minutes (0: until resumed), or resumes (null).
+    public async Task<string?> SetPause(int? minutes)
+    {
+        try
+        {
+            Status = minutes is { } m ? await Helper.PauseAsync(m) : await Helper.ResumeAsync();
+            Changed?.Invoke();
+            return null;
+        }
+        catch (Exception e)
+        {
+            return e.Message;
+        }
+    }
+
     public async Task CheckHome()
     {
         try

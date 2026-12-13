@@ -250,6 +250,27 @@ public class ModelTests
     }
 
     [Fact]
+    public void ReadsAPause()
+    {
+        var timed = Json.Read<HelperStatus>("""{"version":"x","paused":{"until":"2026-12-13T06:05:00Z"}}""");
+        Assert.Equal(DateTimeOffset.Parse("2026-12-13T06:05:00Z"), timed.Paused?.Until);
+        Assert.StartsWith("Paused until ", timed.Paused!.Text(DateTimeOffset.Parse("2026-12-13T06:00:00Z")));
+        var open = Json.Read<HelperStatus>("""{"version":"x","paused":{}}""");
+        Assert.Equal("Paused until resumed", open.Paused!.Text(DateTimeOffset.Now));
+        Assert.Null(Json.Read<HelperStatus>("""{"version":"x"}""").Paused);
+    }
+
+    [Fact]
+    public async Task DemoPausesAndResumes()
+    {
+        var h = new DemoHelper();
+        Assert.NotNull((await h.PauseAsync(5)).Paused?.Until);
+        Assert.NotNull((await h.StatusAsync()).Paused?.Until);
+        Assert.Null((await h.PauseAsync(0)).Paused!.Until);
+        Assert.Null((await h.ResumeAsync()).Paused);
+    }
+
+    [Fact]
     public void SnakeyProtocolPickerEditsTransports()
     {
         var t = new Tunnel { Type = TunnelType.Snakey, Conf = DemoHelper.SnakeyConf };
@@ -269,5 +290,34 @@ public class ModelTests
         // A snake name in transports reads too; WireGuard has none.
         Assert.Equal(SnakeyProtocol.Viper, new Tunnel { Type = TunnelType.Snakey, Conf = "{\"transports\":[\"viper\"]}" }.PinnedSnakeyProtocol());
         Assert.Empty(new Tunnel { Conf = "[Interface]" }.SnakeyProtocols());
+    }
+
+    [Fact]
+    public void ProfilesFollowTheHelpersRule()
+    {
+        var c = new ClientConfig
+        {
+            Policies = [new Policy { Id = 1 }, new Policy { Id = 2 }],
+            Routers = [new RouterLink { Key = "home" }, new RouterLink { Key = "office" }],
+            Profiles = [new Profile { Id = 1, Name = "Away", Policies = [2] }, new Profile { Id = 2, Name = "Home", Routers = ["home"], Policies = [1, 2] }],
+            DefaultProfile = 1,
+        };
+        Assert.Equal(("Away", ProfileStatus.Default), (c.ProfileAt(null).profile?.Name, c.ProfileAt(null).why));
+        Assert.Equal("Away", c.ProfileAt("office").profile?.Name);
+        Assert.Equal(("Home", ProfileStatus.Router), (c.ProfileAt("home").profile?.Name, c.ProfileAt("home").why));
+        c.ProfilePick = 1;
+        Assert.Equal(("Away", ProfileStatus.Picked), (c.ProfileAt("home").profile?.Name, c.ProfileAt("home").why));
+        // A router links to one profile: linking it elsewhere moves it.
+        c.LinkRouter("home", 1);
+        Assert.Equal(["home"], c.Profiles[0].Routers);
+        Assert.Null(c.Profiles[1].Routers);
+        c.SetProfilesOf(1, [1]);
+        Assert.Equal([2, 1], c.Profiles[0].Policies);
+        Assert.Equal([2], c.Profiles[1].Policies);
+        c.RemoveProfile(1);
+        Assert.Null(c.ProfilePick);
+        Assert.Null(c.DefaultProfile);
+        Assert.Null(new ClientConfig().ProfileAt(null).profile);
+        Assert.Contains("\"profiles\":[{\"id\":2", Json.Write(c));
     }
 }

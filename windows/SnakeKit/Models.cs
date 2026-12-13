@@ -239,10 +239,49 @@ public sealed class ClientConfig
     [JsonPropertyName("other_dns")] public string? OtherDns { get; set; }
     [JsonPropertyName("global")] public Settings? Global { get; set; }
     [JsonPropertyName("folders")] public List<Folder> Folders { get; set => field = value ?? []; } = [];
+    /// Named sets of the policies above. None: every policy runs.
+    [JsonPropertyName("profiles")] public List<Profile> Profiles { get; set => field = value ?? []; } = [];
+    /// The profile (id) that runs away from the routers linked to a profile.
+    [JsonPropertyName("default_profile")] public int? DefaultProfile { get; set; }
+    /// The profile (id) picked by hand: it runs everywhere. Null: automatic.
+    [JsonPropertyName("profile_pick")] public int? ProfilePick { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     /// A copy that shares nothing with this one, for editing.
     public ClientConfig Copy() => Json.Read<ClientConfig>(Json.Write(this));
+}
+
+/// A named set of the shared policies, switched to by itself on the
+/// saved routers linked to it (a router links to one profile at most).
+public sealed class Profile
+{
+    [JsonPropertyName("id")] public int Id { get; set; }
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("routers")] public List<string>? Routers { get; set; }
+    [JsonPropertyName("policies")] public List<int> Policies { get; set => field = value ?? []; } = [];
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+}
+
+/// The profile running now and why: Picked (by hand), Router (linked to
+/// this network's router) or Default.
+public sealed class ProfileStatus
+{
+    public const string Picked = "picked", Router = "router", Default = "default";
+    [JsonPropertyName("id")] public int Id { get; set; }
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("why")] public string Why { get; set; } = "";
+}
+
+/// A pause of routing: everything goes out directly, kill switches too.
+/// Until is null for a pause that lasts until resumed.
+public sealed class PauseStatus
+{
+    [JsonPropertyName("until")] public DateTimeOffset? Until { get; set; }
+
+    /// "Paused until 14:05" or "Paused until resumed", in local time.
+    public string Text(DateTimeOffset now) => Until is { } u
+        ? "Paused until " + u.ToLocalTime().ToString(u.ToLocalTime().Date == now.ToLocalTime().Date ? "HH:mm" : "ddd HH:mm", System.Globalization.CultureInfo.CurrentCulture)
+        : "Paused until resumed";
 }
 
 public sealed class RouterPolicy
@@ -310,6 +349,10 @@ public sealed class HelperStatus
     /// Routing was stopped from the app: no adapter, no routes, no tunnels.
     [JsonPropertyName("stopped")] public bool? Stopped { get; set; }
     [JsonPropertyName("home")] public HomeStatus? Home { get; set; }
+    /// The profile running now; null: every policy runs.
+    [JsonPropertyName("profile")] public ProfileStatus? Profile { get; set; }
+    /// Routing is paused (null: not paused).
+    [JsonPropertyName("paused")] public PauseStatus? Paused { get; set; }
     [JsonPropertyName("stats")] public Totals Stats { get; set => field = value ?? new(); } = new();
     [JsonPropertyName("unsupported")] public List<string> Unsupported { get; set => field = value ?? []; } = [];
 

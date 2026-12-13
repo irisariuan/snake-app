@@ -17,6 +17,10 @@ public interface IHelperApi
     /// Starts and stops routing; the helper itself keeps running.
     Task<HelperStatus> StartAsync(CancellationToken ct = default);
     Task<HelperStatus> StopAsync(CancellationToken ct = default);
+    /// Pauses routing for some minutes (0: until resumed): everything goes
+    /// out directly, kill switches too, while tunnels stay connected.
+    Task<HelperStatus> PauseAsync(int minutes, CancellationToken ct = default);
+    Task<HelperStatus> ResumeAsync(CancellationToken ct = default);
     /// Makes this device's key and a tunnel profile from a snakey server's invite. Nothing is saved.
     Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default);
     /// The policies the router of this network lets the device copy.
@@ -124,6 +128,11 @@ public sealed class HelperClient : IHelperApi, IDisposable
     public Task<HelperStatus> StartAsync(CancellationToken ct = default) => Call<HelperStatus>(HttpMethod.Post, "/v1/start", null, 90, ct);
 
     public Task<HelperStatus> StopAsync(CancellationToken ct = default) => Call<HelperStatus>(HttpMethod.Post, "/v1/stop", null, 30, ct);
+
+    public Task<HelperStatus> PauseAsync(int minutes, CancellationToken ct = default) =>
+        Call<HelperStatus>(HttpMethod.Post, "/v1/pause", Json.Write(new Dictionary<string, int> { ["minutes"] = minutes }), 15, ct);
+
+    public Task<HelperStatus> ResumeAsync(CancellationToken ct = default) => Call<HelperStatus>(HttpMethod.Post, "/v1/resume", null, 15, ct);
 
     public Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default) =>
         Call<SnakeyImport>(HttpMethod.Post, "/v1/snakey/import", Json.Write(new Dictionary<string, string> { ["invite"] = invite, ["name"] = deviceName }), 15, ct);

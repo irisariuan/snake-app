@@ -10,6 +10,51 @@ public static class Editing
     public static int NextPolicyId(this ClientConfig c) => c.Policies.Count == 0 ? 1 : c.Policies.Max(p => p.Id) + 1;
 
     /// A new policy: the kill switch is on unless the person turns it off.
+    public static int NextProfileId(this ClientConfig c) => c.Profiles.Count == 0 ? 1 : c.Profiles.Max(p => p.Id) + 1;
+
+    /// The profile that runs at a place (null key: away from saved
+    /// routers), and why; the helper's rule: picked by hand, else the one
+    /// linked to that router, else the default. Null: every policy runs.
+    public static (Profile? profile, string why) ProfileAt(this ClientConfig c, string? routerKey)
+    {
+        if (c.Profiles.Count == 0) return (null, "");
+        if (c.Profiles.FirstOrDefault(p => p.Id == c.ProfilePick) is { } picked) return (picked, ProfileStatus.Picked);
+        if (routerKey is not null && c.Profiles.FirstOrDefault(p => p.Routers?.Contains(routerKey) == true) is { } linked) return (linked, ProfileStatus.Router);
+        if (c.Profiles.FirstOrDefault(p => p.Id == c.DefaultProfile) is { } def) return (def, ProfileStatus.Default);
+        return (null, "");
+    }
+
+    /// Links a router to one profile (or, with null, to none): a router
+    /// cannot be linked to two.
+    public static void LinkRouter(this ClientConfig c, string key, int? profileId)
+    {
+        foreach (var p in c.Profiles)
+        {
+            p.Routers?.Remove(key);
+            if (p.Id == profileId) (p.Routers ??= []).Add(key);
+            if (p.Routers is { Count: 0 }) p.Routers = null;
+        }
+    }
+
+    /// Puts a policy in the given profiles and takes it out of the others.
+    public static void SetProfilesOf(this ClientConfig c, int policyId, IEnumerable<int> profileIds)
+    {
+        var want = profileIds.ToHashSet();
+        foreach (var p in c.Profiles)
+        {
+            if (want.Contains(p.Id) && !p.Policies.Contains(policyId)) p.Policies.Add(policyId);
+            if (!want.Contains(p.Id)) p.Policies.Remove(policyId);
+        }
+    }
+
+    /// Removes a profile and what points at it.
+    public static void RemoveProfile(this ClientConfig c, int id)
+    {
+        c.Profiles.RemoveAll(p => p.Id == id);
+        if (c.DefaultProfile == id) c.DefaultProfile = null;
+        if (c.ProfilePick == id) c.ProfilePick = null;
+    }
+
     public static Policy NewPolicy(this ClientConfig c) => new() { Id = c.NextPolicyId(), Name = "", KillSwitch = true };
 
     public static Folder? FolderOf(this ClientConfig c, Policy p) =>
