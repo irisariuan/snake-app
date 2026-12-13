@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
         }
         //   ... --ei policy 1 --es tab away | --es screen settings | --es screen router | --es folder Work
         val open = intent?.takeIf { model.demo && savedInstanceState == null }?.let {
-            Open(it.getIntExtra("policy", 0), it.getStringExtra("tab") ?: "", it.getStringExtra("screen") ?: "", it.getStringExtra("folder") ?: "")
+            Open(it.getIntExtra("policy", 0), it.getStringExtra("tab") ?: "", it.getStringExtra("screen") ?: "", it.getStringExtra("folder") ?: "", it.getStringExtra("router") ?: "")
         }?.takeIf { it != Open() }
         setContent {
             SnakeTheme {

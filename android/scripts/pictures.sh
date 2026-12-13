@@ -40,8 +40,8 @@ shot router --es page router --ez on true
 # The editors, opened by the demo build's own start arguments.
 shot policy-rules --es page policies --ez on true --ei policy 1 --es tab rules
 shot policy-away --es page policies --ez on true --ei policy 3 --es tab away
-shot policy-at-routers --es page policies --ez on true --ei policy 1 --es tab at-routers
-shot policy-other-routers --es page policies --ez on true --ei policy 1 --es tab other-routers
+shot policy-routers --es page policies --ez on true --ei policy 1 --es tab routers
+shot policy-routers-other --es page policies --ez on true --ei policy 1 --es tab routers --es router other
 shot policy-leak --es page policies --ez on true --ei policy 1 --es tab leak-protection
 shot settings --es page policies --ez on true --es screen settings
 shot folder --es page policies --ez on true --es folder Office

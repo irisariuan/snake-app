@@ -81,7 +81,7 @@ import com.ariuan.snake.without
 import androidx.compose.material3.Tab as TabItem
 
 /** The editor's tabs, in order; pictures open one by its name. */
-val policyTabs = listOf("Rules", "Away", "At routers", "Other routers", "Leak protection")
+val policyTabs = listOf("Rules", "Away", "Routers", "Leak protection")
 
 @Composable
 fun PolicyEditor(
@@ -91,6 +91,8 @@ fun PolicyEditor(
     original: Policy?,
     snackbar: SnackbarHostState,
     startTab: Int = 0,
+    /** The Routers tab opens on the saved router with this key ("" or unknown: the first; "other": other routers). */
+    startRouter: String = "",
     onDone: () -> Unit,
 ) {
     var p by remember { mutableStateOf(original ?: config.newPolicy()) }
@@ -141,8 +143,7 @@ fun PolicyEditor(
                 when (tab) {
                     0 -> RulesTab(model, config, p) { p = it }
                     1 -> AwayTab(config, p) { p = it }
-                    2 -> AtRoutersTab(config, status, p) { p = it }
-                    3 -> OtherRoutersTab(config, p) { p = it }
+                    2 -> RoutersTab(config, status, p, startRouter) { p = it }
                     else -> LeakTab(config, p) { p = it }
                 }
                 if (tab == 0 && original != null) {
@@ -354,46 +355,66 @@ private fun AwayTab(config: Config, p: Policy, set: (Policy) -> Unit) {
     }
 }
 
-/** On the network of each saved router. */
+/** The picker's entry for saved routers that have no choice of their own. */
+private const val OTHER_ROUTERS = "other"
+
+/**
+ * On a saved router's network: one router at a time, picked at the top.
+ * "Other routers" is what holds at the saved routers without a choice
+ * of their own, and at routers saved later.
+ */
 @Composable
-private fun AtRoutersTab(config: Config, status: Status, p: Policy, set: (Policy) -> Unit) {
-    if (config.routers.isEmpty()) {
-        Note("No router is saved yet. On a network with a snake router, save it on the Router page; then this policy can choose what happens there.")
-        return
-    }
-    Note("What happens to this policy's connections while this device is on a saved router's network.", Modifier.padding(bottom = 4.dp))
-    config.routers.forEach { r ->
-        val here = status.home.state == "home" && status.home.key == r.key
-        SectionTitle(r.label + (if (r.group.isNotEmpty() && r.group != r.name) " (${r.group})" else "") + if (here) " · here now" else "")
-        val names = ((if (here) status.home.policies.map { it.name } else emptyList()) + r.offered).distinct()
-        val place = p.atRouters[r.key] ?: com.ariuan.snake.Place()
-        PlaceChooser(config, place, r, "As at other routers", names) { pl ->
-            set(p.copy(atRouters = if (pl.isSet) p.atRouters + (r.key to pl) else p.atRouters - r.key))
-        }
-        Note(
-            (if (place.isSet) "" else "Now: ${placeText(p.placeAt(r.key), config)}. ") +
-                if (names.isEmpty()) "This router's policies show here once this device has been on its network with Snake on." else "",
+private fun RoutersTab(config: Config, status: Status, p: Policy, start: String, set: (Policy) -> Unit) {
+    val home = status.home
+    // Opens on the router whose network this is, when it is a saved one.
+    var picked by remember {
+        mutableStateOf(
+            when {
+                start == OTHER_ROUTERS || config.savedRouter(start) != null -> start
+                home.state == "home" && config.savedRouter(home.key) != null -> home.key
+                else -> config.routers.firstOrNull()?.key ?: OTHER_ROUTERS
+            },
         )
     }
-}
+    Note("What happens to this policy's connections while this device is on a saved router's network.", Modifier.padding(bottom = 4.dp))
+    Choice(
+        config.routers.map { r ->
+            val chosen = p.atRouters[r.key]?.isSet == true
+            r.key to (r.label + if (chosen) " ✓" else "")
+        } + (OTHER_ROUTERS to "Other routers"),
+        picked,
+    ) { picked = it }
 
-/** At saved routers this policy says nothing for. */
-@Composable
-private fun OtherRoutersTab(config: Config, p: Policy, set: (Policy) -> Unit) {
+    val r = config.savedRouter(picked)
+    if (r == null) {
+        SectionTitle("At other routers")
+        val names = config.routers.flatMap { it.offered }.distinct()
+        PlaceChooser(config, p.otherRouters, null, "Not chosen", names) { set(p.copy(otherRouters = it)) }
+        Note(
+            "Holds at saved routers that have no choice of their own here, and at routers you save later. " +
+                if (p.otherRouters.isSet) {
+                    "A router that does not have the named policy handles these connections by itself."
+                } else if (p.effectiveAction == ACTION_TUNNEL) {
+                    "Not chosen: the router decides, as a policy with tunnels always did at home."
+                } else {
+                    "Not chosen: the same as away (${placeText(com.ariuan.snake.Place(p.effectiveAction, p.via), config)})."
+                },
+        )
+        if (config.routers.isEmpty()) {
+            Note("No router is saved yet. On a network with a snake router, save it on the Router page; then it shows in the picker above.")
+        }
+        return
+    }
+    val here = home.state == "home" && home.key == r.key
+    SectionTitle("At " + r.label + (if (r.group.isNotEmpty() && r.group != r.name) " (${r.group})" else "") + if (here) " · here now" else "")
+    val names = ((if (here) home.policies.map { it.name } else emptyList()) + r.offered).distinct()
+    val place = p.atRouters[r.key] ?: com.ariuan.snake.Place()
+    PlaceChooser(config, place, r, "As at other routers", names) { pl ->
+        set(p.copy(atRouters = if (pl.isSet) p.atRouters + (r.key to pl) else p.atRouters - r.key))
+    }
     Note(
-        "What happens at saved routers that have no choice of their own on the At routers tab, and at routers you save later.",
-        Modifier.padding(bottom = 4.dp),
-    )
-    val names = config.routers.flatMap { it.offered }.distinct()
-    PlaceChooser(config, p.otherRouters, null, "Not chosen", names) { set(p.copy(otherRouters = it)) }
-    Note(
-        if (p.otherRouters.isSet) {
-            "A router that does not have the named policy handles these connections by itself."
-        } else if (p.effectiveAction == ACTION_TUNNEL) {
-            "Not chosen: the router decides, as a policy with tunnels always did at home."
-        } else {
-            "Not chosen: the same as away (${placeText(com.ariuan.snake.Place(p.effectiveAction, p.via), config)})."
-        },
+        (if (place.isSet) "" else "Now: ${placeText(p.placeAt(r.key), config)}. ") +
+            if (names.isEmpty()) "This router's policies show here once this device has been on its network with Snake on." else "",
     )
 }
 

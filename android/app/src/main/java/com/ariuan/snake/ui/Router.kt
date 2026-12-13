@@ -149,7 +149,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
                     )
                 }
             }
-            Note("Choose one in a policy of this device (its At routers tab), or for every policy at once in the router's settings below.")
+            Note("Choose one in a policy of this device (its Routers tab), or for every policy at once in the router's settings below.")
         }
         SavedRouters(config, home, onRouter)
         if (home.missing.isNotEmpty()) {

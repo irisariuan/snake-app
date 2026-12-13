@@ -71,7 +71,7 @@ enum class Tab(val title: String, val icon: ImageVector) {
  * policy with tab (a name of policyTabs), "settings", a folder's name
  * or "router" (the first saved one).
  */
-data class Open(val policy: Int = 0, val tab: String = "", val screen: String = "", val folder: String = "")
+data class Open(val policy: Int = 0, val tab: String = "", val screen: String = "", val folder: String = "", val router: String = "")
 
 private sealed interface Editing {
     /** id null: a new policy. */
@@ -156,6 +156,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 original = e.id?.let { id -> config.policies.firstOrNull { it.id == id } },
                 snackbar = snackbar,
                 startTab = startPolicyTab,
+                startRouter = open?.router ?: "",
                 onDone = {
                     startPolicyTab = 0
                     editing = null
