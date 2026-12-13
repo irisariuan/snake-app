@@ -43,7 +43,7 @@ struct AllAppsPage: View {
                     } header: {
                         Text("DNS Lookups")
                     } footer: {
-                        Text("A lookup of a name a policy covers goes through that policy's tunnel. Apps on a Mac look names up through a system service, so a policy with app rules only does not see its apps' lookups: these go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly.")
+                        Text("A lookup follows the policy of the app that asked and the name it asked for (macOS tells which app a lookup is for, also when the system looks it up on the app's behalf). Lookups no policy takes, and those macOS makes for itself, go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly.")
                     }
                     Section {
                         dnsPicker("DNS over TLS", \.dotMode)
