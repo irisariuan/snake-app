@@ -57,7 +57,7 @@ public sealed class MainWindow : Window
         nav.MenuItems.Add(Item("Profiles", "profiles", "\uE77B"));
         nav.MenuItems.Add(Item("Routers", "router", Ui.Glyph.Network));
         nav.MenuItems.Add(Item("Activity", "activity", Ui.Glyph.History));
-        nav.MenuItems.Add(Item("Settings", "settings", "\uE713"));
+        nav.MenuItems.Add(Item("Default", "settings", "\uE713"));
         helperItem = Item("Helper", "helper", Ui.Glyph.Repair);
         nav.FooterMenuItems.Add(helperItem);
         // Closing the window keeps routing (the helper is a service of its

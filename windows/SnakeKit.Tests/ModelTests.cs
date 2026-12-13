@@ -250,6 +250,47 @@ public class ModelTests
     }
 
     [Fact]
+    public void TunnelNamesDifferWithinAType()
+    {
+        var c = new ClientConfig();
+        c.Tunnels.Add(new Tunnel { Id = "a", Name = "Tokyo", Type = TunnelType.WireGuard });
+        c.Tunnels.Add(new Tunnel { Id = "b", Name = "Tokyo", Type = TunnelType.OpenVPN });
+        Assert.Equal("Tokyo (WireGuard)", c.TunnelLabel("a"));
+        Assert.Equal("Tokyo (OpenVPN)", c.Tunnels[1].Label);
+        Assert.Equal("gone", c.TunnelLabel("gone"));
+        Assert.NotNull(c.NameTaken(" tokyo ", TunnelType.WireGuard));
+        Assert.Null(c.NameTaken("Tokyo", TunnelType.WireGuard, exceptId: "a"));
+        Assert.Null(c.NameTaken("Tokyo", TunnelType.Snakey));
+        Assert.Equal("Tokyo 2 (WireGuard)", c.AddTunnel("Tokyo.conf", "[Interface]\n").Label);
+        Assert.Equal("Tokyo 3", c.FreeName("Tokyo", TunnelType.WireGuard));
+        Assert.Equal("Tokyo", c.AddSnakey("Tokyo", "{}").Name);
+    }
+
+    [Fact]
+    public void SnakeyStatusNamesItsProtocol()
+    {
+        var t = Json.Read<TunnelStatus>("""{"id":"lab","name":"Lab","type":"snakey","running":true,"protocol":"Mamba","rx":0,"tx":0}""");
+        Assert.Equal("Connected over Mamba", t.ShortState);
+        Assert.Equal("Lab (Snakey)", t.Label);
+    }
+
+    [Fact]
+    public void ErrorWording()
+    {
+        Assert.Equal("The tunnel is used", Format.Sentence("the tunnel is used"));
+        Assert.Equal("\u201cA\u201d", Format.Quoted(["A"]));
+        Assert.Equal("\u201cA\u201d, \u201cB\u201d and \u201cC\u201d", Format.Quoted(["A", "B", "C"]));
+    }
+
+    [Fact]
+    public void ReadsAnAbandonedAttempt()
+    {
+        var r = Json.Read<FlowRecord>("""{"time":"2026-12-13T08:00:00Z","network":"tcp","dst":"[2001:db8::1]:443","via":"home","abandoned":true}""");
+        Assert.True(r.IsAbandoned);
+        Assert.False(Json.Read<FlowRecord>("""{"time":"2026-12-13T08:00:00Z","network":"tcp","dst":"1.1.1.1:443","via":"direct"}""").IsAbandoned);
+    }
+
+    [Fact]
     public void ReadsAPause()
     {
         var timed = Json.Read<HelperStatus>("""{"version":"x","paused":{"until":"2026-12-13T06:05:00Z"}}""");

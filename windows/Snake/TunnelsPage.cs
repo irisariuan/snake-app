@@ -15,6 +15,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     {
         if (what[0] == "tunnel") _ = Edit(what[1], showProfile: true);
         if (what[0] == "invite") _ = Invite();
+        if (what[0] == "remove") _ = Remove(what[1]);
         if (what[0] == "added") _ = Added(new SnakeyImport { Pin = "sha256:5f1c9a0e", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" });
     }
 
@@ -37,7 +38,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         foreach (var t in Model.Config.Tunnels)
         {
             var live = Model.Status?.Tunnels.FirstOrDefault(s => s.Id == t.Id);
-            var kind = t.IsOpenVPN ? "OpenVPN" : t.Type == TunnelType.Snakey ? "Snakey" + (t.PinnedSnakeyProtocol() is { } sp ? $" ({sp.Shown()} only)" : "") : "WireGuard";
+            var pinned = t.Type == TunnelType.Snakey && t.PinnedSnakeyProtocol() is { } sp ? $"{sp.Shown()} only. " : "";
             var state = Model.Status?.Stopped == true ? "Routing is stopped" : !t.Enabled ? "Off" : t.MissesSignIn ? "Needs a user name and password" : live?.ShortState ?? "Starting";
             var ok = t.Enabled && live is { Running: true } && string.IsNullOrEmpty(live.Error);
             var on = new ToggleSwitch { IsOn = t.Enabled, OnContent = "", OffContent = "", MinWidth = 0 };
@@ -51,7 +52,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             var used = Model.Config.PoliciesUsing(t.Id);
             page.Children.Add(Ui.Card(Ui.Row(
                 Ui.Lead(Ui.Icon(ok ? Ui.Glyph.Completed : t.Enabled ? Ui.Glyph.Warning : Ui.Glyph.Vpn, 20),
-                    Ui.Label(t.Name, $"{kind}. {state}. " + (used.Count == 0 ? "No policy uses it." : "Used by " + string.Join(", ", used) + "."))),
+                    Ui.Label(t.Label, $"{pinned}{state}. " + (used.Count == 0 ? "No policy uses it." : "Used by " + string.Join(", ", used) + "."))),
                 Ui.Across(8, on, Ui.Button("Edit", Ui.Glyph.Edit, () => _ = Edit(id)), Ui.Button("Remove", Ui.Glyph.Delete, () => _ = Remove(id))))));
         }
     }
@@ -98,7 +99,14 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         var user = new TextBox { Header = "User name", Text = t.Username ?? "" };
         var pass = new PasswordBox { Header = "Password", Password = t.Password ?? "" };
         var problem = Editors.Problem();
-        var form = Ui.Stack(12, problem, name);
+        // No two tunnels of one type may share a name.
+        string? Taken(string n) => Model.Config.NameTaken(n, t.Type, id) is { } other ? $"Another {TunnelType.Label(t.Type)} tunnel is called {other.Name.Trim()}." : null;
+        var taken = Ui.Note("");
+        taken.Foreground = Ui.Brush("SystemFillColorCriticalBrush");
+        void ShowTaken() { taken.Text = Taken(name.Text) ?? ""; taken.Visibility = taken.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed; }
+        name.TextChanged += (_, _) => ShowTaken();
+        ShowTaken();
+        var form = Ui.Stack(12, problem, name, taken);
         if (t.IsOpenVPN)
         {
             form.Children.Add(user);
@@ -160,7 +168,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             Content = Ui.Stack(8, Ui.Note("The " + kind + " holds this tunnel's keys. Change an address, a port or a setting here instead of importing the file again."), conf),
         });
         var dialog = Editors.Dialog(XamlRoot, "Edit tunnel", form);
-        Editors.OnSave(dialog, problem, () => Model.Save(c =>
+        Editors.OnSave(dialog, problem, () => Taken(name.Text) is { } why ? Task.FromResult<string?>(why) : Model.Save(c =>
         {
             var x = c.Tunnels.First(y => y.Id == id);
             if (name.Text.Trim().Length > 0) x.Name = name.Text.Trim();
@@ -239,16 +247,21 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     {
         var t = Model.Config.Tunnels.FirstOrDefault(x => x.Id == id);
         if (t is null) return;
+        // A tunnel a policy uses cannot go: the policy would be left without it.
         var used = Model.Config.PoliciesUsing(id);
-        var message = used.Count == 0 ? "No policy uses it."
-            : $"These policies use it and lose it: {string.Join(", ", used)}. A policy left without a tunnel follows its kill switch.";
-        if (!await Ui.Confirm(XamlRoot, $"Remove \"{t.Name}\"?", message, "Remove")) return;
+        if (used.Count > 0)
+        {
+            await Ui.Tell(XamlRoot, $"Could not remove \u201c{t.Label}\u201d",
+                $"This tunnel is still in use by {Format.Quoted(used)}. Take it out of {(used.Count == 1 ? "that policy" : "those policies")} first.");
+            return;
+        }
+        if (!await Ui.Confirm(XamlRoot, $"Remove \u201c{t.Label}\u201d?", "No policy uses it.", "Remove")) return;
         await Report(await Model.Save(c => c.RemoveTunnel(id)));
     }
 
     private async Task Report(string? problem)
     {
-        if (problem is not null) await Ui.Tell(XamlRoot, "Not saved", problem);
+        if (problem is not null) await Ui.Tell(XamlRoot, "Could not save", problem);
         Rebuild();
     }
 }

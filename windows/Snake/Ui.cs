@@ -20,7 +20,7 @@ public static class Ui
         public const string Search = "\uE721", Home = "\uE80F", Shield = "\uEA18", Vpn = "\uE705", Network = "\uE968", History = "\uE81C",
             Repair = "\uE90F", Add = "\uE710", Delete = "\uE74D", Edit = "\uE70F", Refresh = "\uE72C", OpenFile = "\uE8E5",
             Completed = "\uE930", Error = "\uE783", Warning = "\uE7BA", Blocked = "\uECE4", Globe = "\uE774", Link = "\uE71B",
-            Pause = "\uE769", Play = "\uE768";
+            Pause = "\uE769", Play = "\uE768", Skipped = "\uE711", Lock = "\uE72E";
     }
 
     public static FontIcon Icon(string glyph, double size = 16) => new() { Glyph = glyph, FontSize = size };
