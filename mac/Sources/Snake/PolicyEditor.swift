@@ -373,19 +373,14 @@ struct PolicyEditor: View {
         appSections
         let parsed = lines
         Section {
-            TextEditor(text: $rules)
-                .font(.body.monospaced())
-                .frame(minHeight: 140)
-                .autocorrectionDisabled()
-                .accessibilityLabel("Rules")
-            RulesPreview(lines: parsed)
+            RuleEditor(text: $rules, mode: .sites, label: "Rules", placeholder: "example.com")
             Text(PolicyRules.summary(parsed))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } header: {
             Text("Sites and Addresses")
         } footer: {
-            Text("One rule per line. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. With apps above, only these sites in those apps; with no rules here, everything those apps do.")
+            Text("One rule per line; words, sites and paths are suggested as you type (F5 shows them again), and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. With apps above, only these sites in those apps; with no rules here, everything those apps do.")
         }
     }
 
@@ -394,12 +389,7 @@ struct PolicyEditor: View {
     @ViewBuilder private var appSections: some View {
         let parsed = appLines
         Section {
-            TextEditor(text: $apps)
-                .font(.body.monospaced())
-                .frame(minHeight: 140)
-                .autocorrectionDisabled()
-                .accessibilityLabel("Apps")
-            RulesPreview(lines: parsed)
+            RuleEditor(text: $apps, mode: .apps, label: "Apps", placeholder: "app:/Applications/Safari.app")
             HStack {
                 Text(PolicyRules.summary(parsed))
                     .font(.caption)

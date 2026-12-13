@@ -781,4 +781,20 @@ final class OneShotServer: @unchecked Sendable {
         c.removeTunnel(id: "snakey")
         #expect(c.tunnels.isEmpty && c.routers[0].tunnel == nil && c.otherDNS == nil)
     }
+
+    /// The core's rule check (POST /v1/rules/check) reads as RuleCheck;
+    /// the local check marks the same kind of mistakes.
+    @Test func ruleCheck() throws {
+        let r = try JSONDecoder().decode(RuleCheck.self, from: fixture("rules-check"))
+        #expect(r.lines.count == 3 && r.errors == 1)
+        #expect(r.lines[1].parts.map(\.kind) == ["wildcard", "domain", "comment"])
+        #expect(r.lines[2].error?.contains("invalid domain") == true && r.lines[2].mark?.len == 12)
+        #expect(r.completion?.start == 4 && r.completion?.items.first?.text == "folder:")
+
+        let local = RuleCheck.local("app:folder:Tools\napp:pid:0\nexample.com\napp:na", mode: .apps, cursor: 45)
+        #expect(local.lines[0].error != nil && local.lines[1].error != nil)
+        #expect(local.lines[2].error?.contains("app:") == true)
+        #expect(local.lines[3].error == nil && local.lines[3].parts.first?.kind == "keyword")
+        #expect(local.completion?.items.first?.text == "name:" && local.completion?.start == 43)
+    }
 }

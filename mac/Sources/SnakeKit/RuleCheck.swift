@@ -1,0 +1,188 @@
+import Foundation
+
+/// The helper's answer for the rule editors (POST /v1/rules/check, the
+/// core's package rules): the parts of every line to colour, what is
+/// wrong with a line (the same checks as saving), and what can go at
+/// the cursor. Offsets are UTF-16 units, as NSString counts them.
+public struct RuleCheck: Codable, Equatable, Sendable {
+    public var lines: [RuleLine]
+    public var errors: Int
+    public var warnings: Int
+    public var completion: RuleCompletion?
+
+    public init(lines: [RuleLine] = [], errors: Int = 0, warnings: Int = 0, completion: RuleCompletion? = nil) {
+        self.lines = lines
+        self.errors = errors
+        self.warnings = warnings
+        self.completion = completion
+    }
+
+    /// Which lines belong in the text.
+    public enum Mode: String, Sendable {
+        case any = "", apps, sites
+    }
+}
+
+public struct RulePart: Codable, Equatable, Sendable {
+    public var start: Int
+    public var len: Int
+    /// comment, keyword, negate, operator, wildcard, regex, number, path, name, domain
+    public var kind: String
+
+    public init(start: Int, len: Int, kind: String) {
+        self.start = start
+        self.len = len
+        self.kind = kind
+    }
+}
+
+public struct RuleLine: Codable, Equatable, Sendable {
+    /// From 1.
+    public var line: Int
+    public var kind: String
+    @NullAsEmpty public var parts: [RulePart] = []
+    /// The line would be refused when the policy is saved.
+    public var error: String?
+    /// The line works, but likely not as meant.
+    public var warning: String?
+    /// The stretch of the line the error or warning is about.
+    public var mark: RulePart?
+
+    public init(line: Int, kind: String, parts: [RulePart] = [], error: String? = nil, warning: String? = nil, mark: RulePart? = nil) {
+        self.line = line
+        self.kind = kind
+        self.parts = parts
+        self.error = error
+        self.warning = warning
+        self.mark = mark
+    }
+
+    /// The problem to show: the error, else the warning.
+    public var problem: String? { error ?? warning }
+}
+
+public struct RuleItem: Codable, Equatable, Sendable {
+    public var text: String
+    public var detail: String?
+    /// keyword, recent, path, name
+    public var kind: String
+
+    public init(text: String, detail: String? = nil, kind: String) {
+        self.text = text
+        self.detail = detail
+        self.kind = kind
+    }
+}
+
+/// Items replace the text from start to end (offsets into the whole text).
+public struct RuleCompletion: Codable, Equatable, Sendable {
+    public var start: Int
+    public var end: Int
+    @NullAsEmpty public var items: [RuleItem] = []
+
+    public init(start: Int, end: Int, items: [RuleItem]) {
+        self.start = start
+        self.end = end
+        self.items = items
+    }
+}
+
+extension RuleCheck {
+    /// A plain check made here, for a helper that has no rule check (the
+    /// demo, an older helper): comments and rule words coloured, the
+    /// problems PolicyRules finds, the rule words as suggestions.
+    public static func local(_ text: String, mode: Mode, cursor: Int?) -> RuleCheck {
+        var out = RuleCheck()
+        let lines = PolicyRules.parse(text)
+        for l in lines {
+            let ns = l.text as NSString
+            let lead = ns.length - (l.text.drop { $0 == " " || $0 == "\t" } as Substring).utf16.count
+            var line = RuleLine(line: l.number, kind: "\(l.kind)")
+            var parts: [RulePart] = []
+            let t = ns.substring(from: lead)
+            let lower = t.lowercased()
+            switch l.kind {
+            case .comment:
+                parts.append(RulePart(start: lead, len: ns.length - lead, kind: "comment"))
+            case .app, .leftOut:
+                var at = lead
+                if l.kind == .leftOut {
+                    parts.append(RulePart(start: at, len: 1, kind: "negate"))
+                    at += 1
+                }
+                parts.append(RulePart(start: at, len: 4, kind: "keyword"))
+                at += 4
+                let rest = ns.substring(from: at).lowercased()
+                var skip = 0
+                for k in ["children:", "folder:", "exact:", "where:", "name:", "id:", "pid:"] where rest.dropFirst(skip).hasPrefix(k) {
+                    parts.append(RulePart(start: at + skip, len: k.utf16.count, kind: "keyword"))
+                    skip += k.utf16.count
+                }
+                let value = ns.length - at - skip
+                if value > 0 {
+                    let v = ns.substring(from: at + skip)
+                    parts.append(RulePart(start: at + skip, len: value, kind: v.hasPrefix("/") ? "path" : "name"))
+                }
+            case .asn, .address:
+                let k = lower.hasPrefix("asn:") ? 4 : lower.hasPrefix("cidr:") ? 5 : lower.hasPrefix("ip:") ? 3 : 0
+                if k > 0 { parts.append(RulePart(start: lead, len: k, kind: "keyword")) }
+                parts.append(RulePart(start: lead + k, len: ns.length - lead - k, kind: "number"))
+            case .site:
+                parts.append(RulePart(start: lead, len: ns.length - lead, kind: "domain"))
+            case .blank:
+                break
+            }
+            line.parts = parts
+            if mode == .apps, l.kind != .app, l.kind != .leftOut, l.kind != .blank, l.kind != .comment {
+                line.error = "start an app line with app: (or !app: to leave the app out); sites go in the Sites box"
+            } else {
+                line.error = l.problem ?? localProblem(l)
+            }
+            if line.error != nil {
+                line.mark = RulePart(start: lead, len: ns.length - lead, kind: "")
+                out.errors += 1
+            }
+            out.lines.append(line)
+        }
+        if let cursor {
+            let ns = text as NSString
+            let c = min(max(cursor, 0), ns.length)
+            let lineStart = ns.lineRange(for: NSRange(location: c, length: 0)).location
+            let typed = ns.substring(with: NSRange(location: lineStart, length: c - lineStart))
+                .trimmingCharacters(in: .whitespaces).lowercased()
+            if let r = typed.range(of: "app:"), !typed[r.upperBound...].contains(":") {
+                let rest = String(typed[r.upperBound...])
+                let items = ["folder:", "exact:", "where:", "name:", "id:", "pid:", "children:"]
+                    .filter { $0.hasPrefix(rest) && $0 != rest }.map { RuleItem(text: $0, kind: "keyword") }
+                out.completion = RuleCompletion(start: c - rest.utf16.count, end: c, items: items)
+            } else if !typed.contains(":") {
+                var words = ["app:", "!app:"]
+                if mode != .apps { words += ["asn:", "cidr:"] }
+                let items = words.filter { $0.hasPrefix(typed) && $0 != typed }.map { RuleItem(text: $0, kind: "keyword") }
+                out.completion = RuleCompletion(start: c - typed.utf16.count, end: c, items: items)
+            }
+        }
+        return out
+    }
+
+    /// A few of the core's checks, for lines PolicyRules lets through.
+    static func localProblem(_ l: PolicyRules.Line) -> String? {
+        let v = l.value.lowercased()
+        switch l.kind {
+        case .app, .leftOut:
+            if v.hasPrefix("pid:"), (Int(v.dropFirst(4).trimmingCharacters(in: .whitespaces)) ?? 0) <= 0 {
+                return "a process id is a number above 0"
+            }
+            for k in ["folder:", "exact:"] where v.hasPrefix(k) {
+                if !v.dropFirst(k.count).trimmingCharacters(in: .whitespaces).hasPrefix("/") {
+                    return "write a full path, such as \(k)/Users/me/Tools"
+                }
+            }
+        case .site:
+            if l.value.contains(" "), !l.value.contains(" #") { return "invalid domain \"\(l.value)\"" }
+        default:
+            break
+        }
+        return nil
+    }
+}

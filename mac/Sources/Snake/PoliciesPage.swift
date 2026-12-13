@@ -128,8 +128,15 @@ struct PoliciesPage: View {
             // pictures.
             let env = ProcessInfo.processInfo.environment
             if env["SNAKE_TEST_EDIT"] == "policy", editing == nil, !shownForTest,
-               let first = model.config.policies.first {
+               var first = model.config.policies.first {
                 shownForTest = true
+                // SNAKE_TEST_RULES=1: rules with a mistake, for a picture
+                // of the editor's colours and underlines.
+                if env["SNAKE_TEST_RULES"] == "1" {
+                    first.apps += ["folder:Tools", "children:/Applications/iTerm.app"]
+                    first.domains = ["**.video.example # streaming", "=example.org", "exa mple.com", "!ads.example.org"]
+                    first.cidrs = ["203.0.113.0/24"]
+                }
                 let tabs: [String: PolicyEditor.Tab] = ["away": .away, "routers": .routers, "leak": .leak]
                 editing = Draft(policy: first, isNew: false, tab: tabs[env["SNAKE_TEST_TAB"] ?? ""] ?? .rules)
             }
@@ -296,63 +303,6 @@ struct PolicyRow: View {
         if e.leak.map({ !$0.isEmpty }) == true { route.append("leak protection") }
         if !e.enabled && policy.enabled { route.append("folder is off") }
         return what.joined(separator: " and ") + ", " + route.joined(separator: ", ")
-    }
-}
-
-/// The rules as the router's web editor shows them: line numbers, a
-/// colour per kind of rule, and problems marked.
-struct RulesPreview: View {
-    let lines: [PolicyRules.Line]
-
-    var body: some View {
-        let shown = lines.filter { $0.kind != .blank }
-        if !shown.isEmpty {
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(shown, id: \.number) { line in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(verbatim: "\(line.number)")
-                            .foregroundStyle(.tertiary)
-                            .frame(width: 26, alignment: .trailing)
-                        Text(verbatim: label(line.kind))
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(color(line))
-                            .frame(width: 70, alignment: .leading)
-                        Text(verbatim: line.kind == .comment ? line.text.trimmingCharacters(in: .whitespaces) : line.value)
-                            .foregroundStyle(line.kind == .comment ? .secondary : .primary)
-                        if let problem = line.problem {
-                            Label(problem, systemImage: "exclamationmark.triangle")
-                                .font(.caption)
-                                .foregroundStyle(.red)
-                        }
-                    }
-                    .font(.callout.monospaced())
-                }
-            }
-            .textSelection(.enabled)
-        }
-    }
-
-    private func label(_ k: PolicyRules.Kind) -> String {
-        switch k {
-        case .app: return "app"
-        case .leftOut: return "left out"
-        case .site: return "site"
-        case .asn: return "network"
-        case .address: return "address"
-        case .comment: return "comment"
-        case .blank: return ""
-        }
-    }
-
-    private func color(_ l: PolicyRules.Line) -> Color {
-        if l.problem != nil { return .red }
-        switch l.kind {
-        case .app: return .purple
-        case .leftOut: return .orange
-        case .site: return .green
-        case .asn, .address: return .blue
-        default: return .secondary
-        }
     }
 }
 
