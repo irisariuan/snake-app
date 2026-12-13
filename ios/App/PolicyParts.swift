@@ -106,7 +106,7 @@ struct TunnelListEditor: View {
         if !unused.isEmpty {
             Menu("Add Tunnel") {
                 ForEach(unused) { t in
-                    Button(t.name) { tunnels.append(t.id) }
+                    Button(t.label) { tunnels.append(t.id) }
                 }
             }
         }

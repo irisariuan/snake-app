@@ -40,7 +40,7 @@ struct SettingsView: View {
             }
 
             Section {
-                NavigationLink("Global Settings") { GlobalSettingsView() }
+                NavigationLink("Default") { GlobalSettingsView() }
                     .disabled(model.status == nil)
             } footer: {
                 Text("What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole \(deviceName).")
@@ -150,7 +150,7 @@ struct GlobalSettingsView: View {
                     set: { var c = current; c.otherDNS = $0.isEmpty ? nil : $0; draft = c })) {
                     Text("Directly").tag("")
                     ForEach(current.tunnels, id: \.id) { t in
-                        Text("Through \(t.name)").tag(t.id)
+                        Text("Through \(t.label)").tag(t.id)
                     }
                 }
             } header: {
@@ -172,7 +172,7 @@ struct GlobalSettingsView: View {
             }
         }
         .disabled(model.status == nil)
-        .navigationTitle("Global Settings")
+        .navigationTitle("Default")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: draft) {
             // Saves 0.8 s after the last change; a refusal shows in the
@@ -180,7 +180,7 @@ struct GlobalSettingsView: View {
             guard let d = draft, d != model.config else { return }
             try? await Task.sleep(for: .milliseconds(800))
             guard !Task.isCancelled else { return }
-            if let complaint = await model.save(d) { model.alert = complaint }
+            if let complaint = await model.save(d) { model.couldNotSave(complaint) }
             if draft == d { draft = nil }
         }
     }
@@ -241,7 +241,7 @@ struct RouterDetail: View {
             Section {
                 Picker("Tunnel to This Router", selection: $tunnel) {
                     Text("None").tag("")
-                    ForEach(model.config.tunnels) { t in Text(t.name).tag(t.id) }
+                    ForEach(model.config.tunnels) { t in Text(t.label).tag(t.id) }
                 }
             } footer: {
                 Text("One of this \(deviceName)'s tunnels that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when you are away, and the router's own policies route it from there.")

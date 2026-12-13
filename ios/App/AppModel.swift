@@ -21,6 +21,14 @@ final class AppModel {
     var problem: String?
     /// An error to show in an alert.
     var alert: String?
+    /// The alert's title: "Could Not Save" for a refused configuration.
+    var alertTitle = "Snake"
+
+    /// Shows a refused configuration's reason.
+    func couldNotSave(_ reason: String) {
+        alertTitle = "Could Not Save"
+        alert = reason
+    }
 
     let helper: any HelperAPI
     let vpn: VPNController
@@ -97,7 +105,7 @@ final class AppModel {
     /// Saves and shows a complaint in an alert.
     func apply(_ new: ClientConfig) {
         Task {
-            if let complaint = await save(new) { alert = complaint }
+            if let complaint = await save(new) { couldNotSave(complaint) }
         }
     }
 
@@ -147,6 +155,12 @@ final class AppModel {
     }
 
     func tunnelName(_ id: String) -> String {
-        config.tunnels.first { $0.id == id }?.name ?? id
+        config.tunnels.first { $0.id == id }?.label ?? id
     }
+}
+
+extension String {
+    /// The core writes its reasons in lower case: as a sentence, with a
+    /// capital first letter.
+    var sentence: String { prefix(1).uppercased() + dropFirst() }
 }

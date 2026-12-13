@@ -52,8 +52,8 @@ struct PolicyEditor: View {
                 case .leak: leakTab
                 }
                 if let complaint {
-                    Section {
-                        Label(complaint, systemImage: "exclamationmark.triangle")
+                    Section("Could Not Save") {
+                        Label(complaint.sentence, systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.red)
                     }
                 }
@@ -348,13 +348,13 @@ struct SettingsEditor: View {
                     }
                 }
                 if let complaint {
-                    Section {
-                        Label(complaint, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                    Section("Could Not Save") {
+                        Label(complaint.sentence, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
                     }
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle(folder.map { "Folder \($0)" } ?? "Global Settings")
+            .navigationTitle(folder.map { "Folder \($0)" } ?? "Default")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

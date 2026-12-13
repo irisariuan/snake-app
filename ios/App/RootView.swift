@@ -28,13 +28,15 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .alert("Snake", isPresented: Binding(
+        .alert(model.alertTitle, isPresented: Binding(
             get: { model.alert != nil },
-            set: { if !$0 { model.alert = nil } }
+            set: { if !$0 { model.alert = nil; model.alertTitle = "Snake" } }
         )) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(model.alert ?? "")
+            // The core writes its reasons in lower case: start the
+            // sentence with a capital.
+            Text((model.alert ?? "").sentence)
         }
         .onChange(of: phase, initial: true) { _, new in
             // Nothing is read while the app is in the background.

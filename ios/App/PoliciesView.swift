@@ -257,8 +257,8 @@ struct TestSheet: View {
                     Section("Result") { Text(answer) }
                 }
                 if let complaint {
-                    Section {
-                        Label(complaint, systemImage: "exclamationmark.triangle")
+                    Section("Could Not Test") {
+                        Label(complaint.sentence, systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.red)
                     }
                 }
