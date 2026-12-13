@@ -1,0 +1,302 @@
+using Microsoft.UI;
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
+using SnakeKit;
+using Windows.System;
+using Windows.UI;
+
+namespace Snake;
+
+/// A rule box: one rule per line, coloured as the helper reads it, with
+/// wavy underlines and a list under the box for lines it would refuse
+/// (red) or likely misread (orange), and suggestions while typing
+/// (rule words, programs and sites seen lately, and this computer's
+/// folders and programs after a path). Spelling check and text
+/// prediction are off: rules are not prose.
+public sealed class RuleEditor
+{
+    private readonly IHelperApi helper;
+    private readonly string mode, box;
+    private readonly RichEditBox edit;
+    private readonly StackPanel problems = new() { Spacing = 2 };
+    private readonly ListView list = new() { SelectionMode = ListViewSelectionMode.Single, MaxHeight = 240, MinWidth = 320 };
+    private readonly Flyout popup;
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer timer;
+    private string checkedText = "";
+    private bool applying, typed, wantList;
+    private int version;
+    private RuleCompletion? completion;
+
+    /// The box and its problem list, to put in a form.
+    public FrameworkElement View { get; }
+
+    /// The newest check of the text (null until the first answer).
+    public RulesCheck? Last { get; private set; }
+
+    public RuleEditor(IHelperApi helper, string mode, string box, string text, string placeholder)
+    {
+        this.helper = helper;
+        this.mode = mode;
+        this.box = box;
+        edit = new RichEditBox
+        {
+            AcceptsReturn = true, IsSpellCheckEnabled = false, IsTextPredictionEnabled = false, TextWrapping = TextWrapping.NoWrap,
+            PlaceholderText = placeholder, MinHeight = 110, MaxHeight = 260, HorizontalAlignment = HorizontalAlignment.Stretch,
+            FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas"), FontSize = 13,
+            ClipboardCopyFormat = RichEditClipboardFormat.PlainText, DisabledFormattingAccelerators = DisabledFormattingAccelerators.All,
+        };
+        ScrollViewer.SetHorizontalScrollBarVisibility(edit, ScrollBarVisibility.Auto);
+        edit.Document.SetText(TextSetOptions.None, text);
+        popup = new Flyout
+        {
+            Content = list, Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft, ShowMode = FlyoutShowMode.Transient,
+            AreOpenCloseAnimationsEnabled = false, LightDismissOverlayMode = LightDismissOverlayMode.Off,
+        };
+        list.ItemClick += (_, e) => Accept(e.ClickedItem as ListViewItem);
+        list.IsItemClickEnabled = true;
+        timer = edit.DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(250);
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) => _ = Check();
+        edit.TextChanged += (_, _) =>
+        {
+            if (applying || Text() == checkedText) return;
+            typed = true;
+            timer.Stop();
+            timer.Start();
+        };
+        edit.PreviewKeyDown += KeyDown;
+        edit.ActualThemeChanged += (_, _) => { if (Last is not null) Paint(Last); };
+        edit.Loaded += (_, _) => _ = Check();
+        View = Ui.Stack(4, edit, problems);
+    }
+
+    /// The text with \n between lines (the box keeps \r).
+    public string Text()
+    {
+        edit.Document.GetText(TextGetOptions.None, out var t);
+        t = t.Replace("\r\n", "\n").Replace('\r', '\n');
+        return t.EndsWith('\n') ? t[..^1] : t;
+    }
+
+    /// Adds a line at the end (from "Add app…" and the like).
+    public void AddLine(string line)
+    {
+        var t = Text();
+        edit.Document.SetText(TextSetOptions.None, t.Length == 0 ? line : t.TrimEnd('\n') + "\n" + line);
+        typed = false;
+        _ = Check();
+    }
+
+    /// Checks the text now (before a save) and returns the first error as
+    /// "Line 3 (Apps): …", or null when every line is fine.
+    public async Task<string?> Problem()
+    {
+        var r = await Ask(Text(), null);
+        return RulesText.FirstError(r, box);
+    }
+
+    private async Task<RulesCheck> Ask(string text, int? cursor)
+    {
+        try
+        {
+            return await helper.CheckRulesAsync(text, mode, cursor);
+        }
+        catch (Exception)
+        {
+            // A helper from before the rules check, or none: the app's own small check.
+            return RulesText.Local(text, mode, cursor);
+        }
+    }
+
+    private async Task Check()
+    {
+        var text = Text();
+        var mine = ++version;
+        var cursor = typed || wantList ? edit.Document.Selection.StartPosition : (int?)null;
+        var r = await Ask(text, cursor);
+        if (mine != version || text != Text()) return; // typed on meanwhile: a newer check follows
+        checkedText = text;
+        Last = r;
+        Paint(r);
+        ShowProblems(r);
+        completion = r.Completion;
+        if (typed || wantList) ShowList(text, r.Completion);
+        typed = wantList = false;
+    }
+
+    private static readonly Dictionary<string, (Color light, Color dark)> Colours = new()
+    {
+        [RulePart.Keyword] = (Rgb(0xAF00DB), Rgb(0xC586C0)),
+        [RulePart.Negate] = (Rgb(0xCD3131), Rgb(0xF48771)),
+        [RulePart.Wildcard] = (Rgb(0x795E26), Rgb(0xDCDCAA)),
+        [RulePart.Regex] = (Rgb(0x811F3F), Rgb(0xD16969)),
+        [RulePart.Number] = (Rgb(0x098658), Rgb(0xB5CEA8)),
+        [RulePart.Path] = (Rgb(0xA31515), Rgb(0xCE9178)),
+        [RulePart.Name] = (Rgb(0x267F99), Rgb(0x4EC9B0)),
+        [RulePart.Domain] = (Rgb(0x001080), Rgb(0x9CDCFE)),
+        [RulePart.Comment] = (Rgb(0x008000), Rgb(0x6A9955)),
+    };
+
+    private static Color Rgb(int v) => Color.FromArgb(255, (byte)(v >> 16), (byte)(v >> 8), (byte)v);
+
+    /// Colours the parts and underlines marked stretches with a wavy line
+    /// in the problem's colour.
+    private void Paint(RulesCheck r)
+    {
+        var dark = edit.ActualTheme == ElementTheme.Dark;
+        var plain = dark ? Colors.White : Colors.Black;
+        var text = Text();
+        var starts = new List<int> { 0 };
+        for (var i = 0; i < text.Length; i++) if (text[i] == '\n') starts.Add(i + 1);
+        var doc = edit.Document;
+        applying = true;
+        doc.BatchDisplayUpdates();
+        try
+        {
+            var all = doc.GetRange(0, int.MaxValue);
+            all.CharacterFormat.ForegroundColor = plain;
+            all.CharacterFormat.Underline = UnderlineType.None;
+            foreach (var line in r.Lines)
+            {
+                if (line.Line < 1 || line.Line > starts.Count) continue;
+                var at = starts[line.Line - 1];
+                foreach (var p in line.Parts)
+                    if (p.Len > 0 && Colours.TryGetValue(p.Kind, out var c))
+                        doc.GetRange(at + p.Start, at + p.Start + p.Len).CharacterFormat.ForegroundColor = dark ? c.dark : c.light;
+                if (line.Mark is { Len: > 0 } m && (line.Error ?? line.Warning) is not null)
+                {
+                    var range = doc.GetRange(at + m.Start, at + m.Start + m.Len);
+                    range.CharacterFormat.Underline = UnderlineType.Wave;
+                    // A wavy line takes the text's colour: red for errors, orange for warnings.
+                    range.CharacterFormat.ForegroundColor = line.Error is not null ? (dark ? Rgb(0xFF99A4) : Rgb(0xC42B1C)) : (dark ? Rgb(0xFCE100) : Rgb(0x9D5D00));
+                }
+            }
+        }
+        finally
+        {
+            doc.ApplyDisplayUpdates();
+            applying = false;
+        }
+    }
+
+    private void ShowProblems(RulesCheck r)
+    {
+        problems.Children.Clear();
+        foreach (var line in r.Lines.Where(l => !string.IsNullOrEmpty(l.Error) || !string.IsNullOrEmpty(l.Warning)).Take(8))
+        {
+            var error = !string.IsNullOrEmpty(line.Error);
+            var row = Ui.Across(6,
+                new FontIcon { Glyph = error ? Ui.Glyph.Error : Ui.Glyph.Warning, FontSize = 12, Foreground = Ui.Brush(error ? "SystemFillColorCriticalBrush" : "SystemFillColorCautionBrush") },
+                Ui.Note($"Line {line.Line}: {Format.Sentence(error ? line.Error! : line.Warning!)}"));
+            problems.Children.Add(row);
+        }
+    }
+
+    /// The suggestions: the helper's, with this computer's folders and
+    /// programs first after a Windows path.
+    private void ShowList(string text, RuleCompletion? c)
+    {
+        list.Items.Clear();
+        if (c is null || c.Start < 0 || c.End > text.Length || c.Start > c.End) { popup.Hide(); return; }
+        var items = new List<RuleItem>(Paths(text[c.Start..c.End]));
+        items.AddRange(c.Items.Where(i => items.All(x => !x.Text.Equals(i.Text, StringComparison.OrdinalIgnoreCase))));
+        foreach (var it in items.Take(30))
+        {
+            var row = Ui.Stack(0, new TextBlock { Text = it.Text, FontFamily = edit.FontFamily }, Ui.Note(it.Detail ?? ""));
+            list.Items.Add(new ListViewItem { Content = row, Tag = it, Padding = new Thickness(10, 4, 10, 4) });
+        }
+        if (list.Items.Count == 0) { popup.Hide(); return; }
+        list.SelectedIndex = 0;
+        edit.Document.Selection.GetRect(PointOptions.ClientCoordinates, out var rect, out _);
+        popup.ShowAt(edit, new FlyoutShowOptions
+        {
+            Position = new Windows.Foundation.Point(rect.X, rect.Y + rect.Height + 4), ShowMode = FlyoutShowMode.Transient, Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft,
+        });
+    }
+
+    /// Folders and .exe files that go on from a typed Windows path.
+    private static IEnumerable<RuleItem> Paths(string typed)
+    {
+        if (!(typed.Length >= 3 && char.IsAsciiLetter(typed[0]) && typed[1] == ':' && typed[2] is '\\' or '/') && !typed.StartsWith(@"\\")) return [];
+        try
+        {
+            var cut = typed.LastIndexOfAny(['\\', '/']);
+            var dir = typed[..(cut + 1)];
+            var start = typed[(cut + 1)..];
+            if (!Directory.Exists(dir)) return [];
+            var found = new List<RuleItem>();
+            foreach (var d in Directory.EnumerateDirectories(dir, start + "*").Take(40))
+                found.Add(new RuleItem { Text = dir + Path.GetFileName(d) + "\\", Detail = "folder", Kind = RuleItem.Path });
+            foreach (var f in Directory.EnumerateFiles(dir, start + "*.exe").Take(40))
+                found.Add(new RuleItem { Text = dir + Path.GetFileName(f), Detail = "program", Kind = RuleItem.Path });
+            return found.OrderBy(i => i.Text, StringComparer.OrdinalIgnoreCase).Take(20);
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
+
+    private void Accept(ListViewItem? item)
+    {
+        if (item?.Tag is not RuleItem it || completion is null) return;
+        popup.Hide();
+        // The suggestions were made for the text as it was checked: typed on since, they may not fit.
+        if (Text() != checkedText || completion.End > checkedText.Length) return;
+        var range = edit.Document.GetRange(completion.Start, completion.End);
+        range.Text = it.Text;
+        edit.Document.Selection.SetRange(completion.Start + it.Text.Length, completion.Start + it.Text.Length);
+        edit.Focus(FocusState.Programmatic);
+        // A rule word or a folder usually goes on: offer what comes next.
+        if (it.Text.EndsWith(':') || it.Text.EndsWith('\\') || it.Text.EndsWith('.')) wantList = true;
+    }
+
+    private void KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        var ctrl = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+        if (ctrl && e.Key == VirtualKey.Space)
+        {
+            // Ctrl+Space: suggestions now.
+            wantList = true;
+            _ = Check();
+            e.Handled = true;
+            return;
+        }
+        if (!popup.IsOpen || list.Items.Count == 0) return;
+        switch (e.Key)
+        {
+            case VirtualKey.Down:
+                list.SelectedIndex = (list.SelectedIndex + 1) % list.Items.Count;
+                list.ScrollIntoView(list.SelectedItem);
+                e.Handled = true;
+                break;
+            case VirtualKey.Up:
+                list.SelectedIndex = (list.SelectedIndex - 1 + list.Items.Count) % list.Items.Count;
+                list.ScrollIntoView(list.SelectedItem);
+                e.Handled = true;
+                break;
+            case VirtualKey.Enter or VirtualKey.Tab:
+                Accept(list.SelectedItem as ListViewItem);
+                e.Handled = true;
+                break;
+            case VirtualKey.Escape:
+                popup.Hide();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    /// For screenshots: puts the cursor at the end and shows the list.
+    public void SuggestAtEnd()
+    {
+        var at = Text().Length;
+        edit.Focus(FocusState.Programmatic);
+        edit.Document.Selection.SetRange(at, at);
+        wantList = true;
+        _ = Check();
+    }
+}
