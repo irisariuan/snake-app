@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(VPNController.self) private var vpn
     @State private var resolvers = ""
     @State private var removing = false
+    @State private var showGlobal = false
 
     var body: some View {
         @Bindable var vpn = vpn
@@ -39,22 +40,11 @@ struct SettingsView: View {
             }
 
             Section {
-                Picker("DNS over TLS", selection: encrypted(\.dotMode)) { modes }
-                Picker("Known DNS over HTTPS", selection: encrypted(\.dohMode)) { modes }
-                Toggle(isOn: Binding(get: { model.config.canaryOn }, set: { on in
-                    var c = model.config
-                    c.canaryOn = on
-                    model.apply(c)
-                })) {
-                    Text("Tell Apps to Use Plain DNS")
-                    Text("Answers the names that make Firefox turn its DNS over HTTPS off and Apple devices turn iCloud Private Relay off.")
-                }
-            } header: {
-                Text("Encrypted DNS")
+                NavigationLink("Global Settings") { GlobalSettingsView() }
+                    .disabled(model.status == nil)
             } footer: {
-                Text("As on the router. Blocked, apps fall back to plain DNS, which Snake answers itself and can match to your policies.")
+                Text("What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole \(deviceName).")
             }
-            .disabled(model.status == nil)
 
             Section {
                 TextField("Resolvers", text: $resolvers, prompt: Text(FallbackResolvers.standard.joined(separator: ", ")))
@@ -88,6 +78,13 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .navigationDestination(isPresented: $showGlobal) { GlobalSettingsView() }
+        .task {
+            // SNAKE_OPEN=global opens the global settings (for pictures).
+            guard ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "global" else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            showGlobal = true
+        }
         .onAppear { resolvers = vpn.fallbackResolvers.joined(separator: ", ") }
         .confirmationDialog("Remove the VPN configuration?", isPresented: $removing, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { Task { await vpn.remove() } }
@@ -109,6 +106,65 @@ struct SettingsView: View {
             })
     }
 
+    private func saveResolvers() {
+        guard let list = FallbackResolvers.parse(resolvers) else {
+            model.alert = "Resolvers are addresses such as 1.1.1.1, separated by commas."
+            return
+        }
+        vpn.fallbackResolvers = list.isEmpty ? FallbackResolvers.standard : list
+        resolvers = vpn.fallbackResolvers.joined(separator: ", ")
+        Task { await vpn.settingsChanged() }
+    }
+}
+
+/// The settings above every policy: the tunnels, kill switch and leak
+/// protection policies inherit, and encrypted DNS for the whole device.
+struct GlobalSettingsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var editing = false
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Tunnels", value: tunnelsText)
+                LabeledContent("Kill Switch", value: model.config.global?.killSwitch == true ? "On" : "Off")
+                LabeledContent("Leak Protection", value: (model.config.global?.leak ?? Leak()).isEmpty ? "Standard" : "Changed")
+                Button("Change…") { editing = true }
+            } header: {
+                Text("For Policies")
+            } footer: {
+                Text("A policy's own setting wins over its folder's, and a folder's over these.")
+            }
+
+            Section {
+                Picker("DNS over TLS", selection: encrypted(\.dotMode)) { modes }
+                Picker("Known DNS over HTTPS", selection: encrypted(\.dohMode)) { modes }
+                Toggle(isOn: Binding(get: { model.config.canaryOn }, set: { on in
+                    var c = model.config
+                    c.canaryOn = on
+                    model.apply(c)
+                })) {
+                    Text("Tell Apps to Use Plain DNS")
+                    Text("Answers the names that make Firefox turn its DNS over HTTPS off and Apple devices turn iCloud Private Relay off.")
+                }
+            } header: {
+                Text("Encrypted DNS")
+            } footer: {
+                Text("As on the router. Blocked, apps fall back to plain DNS, which Snake answers itself and can match to your policies.")
+            }
+            .disabled(model.status == nil)
+
+        }
+        .navigationTitle("Global Settings")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $editing) { SettingsEditor(folder: nil) }
+    }
+
+    private var tunnelsText: String {
+        let t = model.config.global?.tunnels ?? []
+        return t.isEmpty ? "None" : t.map(model.tunnelName).joined(separator: ", then ")
+    }
+
     @ViewBuilder private var modes: some View {
         Text("As Each Policy Says").tag(EncryptedDNS.Mode.policy)
         Text("Blocked for All Apps").tag(EncryptedDNS.Mode.always)
@@ -121,16 +177,6 @@ struct SettingsView: View {
             c[keyPath: path] = new
             model.apply(c)
         })
-    }
-
-    private func saveResolvers() {
-        guard let list = FallbackResolvers.parse(resolvers) else {
-            model.alert = "Resolvers are addresses such as 1.1.1.1, separated by commas."
-            return
-        }
-        vpn.fallbackResolvers = list.isEmpty ? FallbackResolvers.standard : list
-        resolvers = vpn.fallbackResolvers.joined(separator: ", ")
-        Task { await vpn.settingsChanged() }
     }
 }
 

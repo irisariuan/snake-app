@@ -14,6 +14,7 @@ struct PoliciesView: View {
     struct Draft: Identifiable {
         var policy: Policy
         var isNew: Bool
+        var tab: PolicyEditor.Tab = .rules
         var id: Int { policy.id }
     }
 
@@ -73,15 +74,7 @@ struct PoliciesView: View {
                     } header: {
                         Text("Folders")
                     } footer: {
-                        Text("A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves.")
-                    }
-                    Section {
-                        Button { settings = SettingsTarget(folder: nil) } label: {
-                            Label("Global Settings", systemImage: "globe")
-                        }
-                        .tint(.primary)
-                    } footer: {
-                        Text("A policy's own setting wins over its folder's, and a folder's over the global settings.")
+                        Text("A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from Settings, Global Settings.")
                     }
                 }
             }
@@ -105,7 +98,7 @@ struct PoliciesView: View {
             }
         }
         .sheet(item: $editing) { draft in
-            PolicyEditor(policy: draft.policy, isNew: draft.isNew)
+            PolicyEditor(policy: draft.policy, isNew: draft.isNew, tab: draft.tab)
         }
         .sheet(item: $settings) { target in
             SettingsEditor(folder: target.folder)
@@ -118,10 +111,13 @@ struct PoliciesView: View {
             Button("Add") { addFolder() }
         }
         .task {
-            // SNAKE_OPEN=policy opens the first policy (for pictures).
-            guard ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "policy" else { return }
+            // SNAKE_OPEN=policy or routers opens the first policy (for pictures).
+            let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"]
+            guard open == "policy" || open == "routers" else { return }
             try? await Task.sleep(for: .seconds(1.5))
-            if let first = model.config.policies.first { editing = Draft(policy: first, isNew: false) }
+            if let first = model.config.policies.first {
+                editing = Draft(policy: first, isNew: false, tab: open == "routers" ? .routers : .rules)
+            }
         }
     }
 
