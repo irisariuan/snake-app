@@ -290,6 +290,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     lockdown = lockdown,
                     demo = model.demo,
                     onToggle = toggle,
+                    onPause = { model.pause(it) },
+                    onResume = { model.resume() },
                     onVpnSettings = {
                         // The system's VPN page, where always-on and
                         // "Block connections without VPN" are.

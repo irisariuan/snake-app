@@ -117,6 +117,13 @@ class SnakeVpnService : VpnService() {
             stopRouting()
             return START_NOT_STICKY
         }
+        // The notification's Pause and Resume buttons.
+        if (intent?.action == ACTION_PAUSE || intent?.action == ACTION_RESUME) {
+            val minutes = intent.getIntExtra(EXTRA_MINUTES, 0)
+            val resume = intent.action == ACTION_RESUME
+            thread(name = "snake-pause") { if (resume) Pause.resume(this) else Pause.pause(this, minutes) }
+            return START_STICKY
+        }
         // Started by the app's switch, or by the system for always-on
         // VPN (after a restart of the phone, or of the app).
         // Android refuses the notification when the person has not (or no
@@ -263,18 +270,7 @@ class SnakeVpnService : VpnService() {
                 setShowBadge(false)
             },
         )
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val stop = PendingIntent.getService(
-            this, 1, Intent(this, SnakeVpnService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE,
-        )
-        val n = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Snake is routing")
-            .setContentText("Tap to see what goes where")
-            .setContentIntent(open)
-            .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Turn off", stop).build())
-            .build()
+        val n = notification(null)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIFICATION, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
         } else {
@@ -282,9 +278,57 @@ class SnakeVpnService : VpnService() {
         }
     }
 
+    private fun notification(paused: Paused?): Notification {
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(
+            this, 1, Intent(this, SnakeVpnService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val b = Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentIntent(open)
+            .setOngoing(true)
+        if (paused != null) {
+            val resume = PendingIntent.getService(
+                this, 2, Intent(this, SnakeVpnService::class.java).setAction(ACTION_RESUME), PendingIntent.FLAG_IMMUTABLE,
+            )
+            b.setContentTitle(paused.text()).setContentText("$PAUSE_MEANS. Tunnels stay connected.")
+                .addAction(Notification.Action.Builder(null, "Resume", resume).build())
+        } else {
+            val pause = PendingIntent.getService(
+                this, 3, Intent(this, SnakeVpnService::class.java).setAction(ACTION_PAUSE).putExtra(EXTRA_MINUTES, NOTIFICATION_PAUSE_MINUTES),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+            b.setContentTitle("Snake is routing").setContentText("Tap to see what goes where")
+                .addAction(Notification.Action.Builder(null, "Pause 30 min", pause).build())
+        }
+        return b.addAction(Notification.Action.Builder(null, "Turn off", stop).build()).build()
+    }
+
+    private val ticker = Handler(android.os.Looper.getMainLooper())
+    private val recheck = Runnable { thread(name = "snake-pause") { showState(Pause.status(this)) } }
+
+    /** Shows the pause in the notification; a timed pause is looked at again when it should end. */
+    fun showState(status: Status?) {
+        synchronized(lock) { if (!started) return }
+        val paused = status?.paused
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(paused))
+        // The tile follows too, also when the pause ended by itself.
+        android.service.quicksettings.TileService.requestListeningState(
+            this, android.content.ComponentName(this, PauseTileService::class.java),
+        )
+        ticker.removeCallbacks(recheck)
+        val end = paused?.ends ?: return
+        val wait = end.toEpochMilli() - System.currentTimeMillis() + 1000
+        ticker.postDelayed(recheck, wait.coerceAtLeast(1000))
+    }
+
     companion object {
         const val ACTION_START = "com.ariuan.snake.START"
         const val ACTION_STOP = "com.ariuan.snake.STOP"
+        const val ACTION_PAUSE = "com.ariuan.snake.PAUSE"
+        const val ACTION_RESUME = "com.ariuan.snake.RESUME"
+        const val EXTRA_MINUTES = "minutes"
+        private const val NOTIFICATION_PAUSE_MINUTES = 30
         private const val CHANNEL = "routing"
         private const val NOTIFICATION = 1
 

@@ -27,6 +27,10 @@ private class DemoCore : CoreApi {
     @Volatile
     private var on = false
 
+    /** null: not paused; "": until resumed; else when it ends (RFC 3339). */
+    @Volatile
+    private var pausedUntil: String? = null
+
     @Volatile
     private var config: String = """
         {"version":1,"mode":"connected",
@@ -61,6 +65,15 @@ private class DemoCore : CoreApi {
 
     override fun call(method: String, path: String, body: String?): ApiResult = when {
         method == "GET" && path == "/v1/config" -> ApiResult(200, config)
+        method == "POST" && path == "/v1/pause" -> {
+            val minutes = JSONObject(body ?: "{}").optInt("minutes")
+            pausedUntil = if (minutes == 0) "" else java.time.OffsetDateTime.now().plusMinutes(minutes.toLong()).withNano(0).toString()
+            ApiResult(200, status())
+        }
+        method == "POST" && path == "/v1/resume" -> {
+            pausedUntil = null
+            ApiResult(200, status())
+        }
         method == "POST" && path == "/v1/snakey/import" -> {
             val q = JSONObject(body ?: "{}")
             if (!q.optString("invite").startsWith("snakey-invite:")) {
@@ -133,6 +146,7 @@ private class DemoCore : CoreApi {
         val running = pick?.let { it to PROFILE_PICKED } ?: atRouter?.let { it to PROFILE_BY_ROUTER }
             ?: parsed.profile(parsed.defaultProfile)?.let { it to PROFILE_DEFAULT }
         return JSONObject()
+            .also { o -> pausedUntil?.takeIf { on }?.let { u -> o.put("paused", if (u.isEmpty()) JSONObject() else JSONObject().put("until", u)) } }
             .also { o -> running?.let { (p, why) -> o.put("profile", JSONObject().put("id", p.id).put("name", p.name).put("why", why)) } }
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
             .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)

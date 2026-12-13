@@ -112,6 +112,19 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Pauses routing for this many minutes (0: until resumed): everything goes out directly. */
+    fun pause(minutes: Int) = pauseOrResume { Pause.pause(it, minutes) }
+
+    fun resume() = pauseOrResume { Pause.resume(it) }
+
+    private fun pauseOrResume(call: (android.content.Context) -> Result<Status>) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { call(getApplication<Application>()) }
+                .onSuccess { status.value = it }
+                .onFailure { message.value = it.message ?: it.toString() }
+        }
+    }
+
     /**
      * Makes this device's snakey key and a tunnel's settings from a
      * server's invite (POST /v1/snakey/import). Nothing is saved yet.

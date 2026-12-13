@@ -498,4 +498,17 @@ class ModelsTest {
         assertEquals(ProfileStatus(1, "Home", PROFILE_BY_ROUTER), s.profile)
         assertNull(Status.parse("{}").profile)
     }
+
+    @Test
+    fun pausedStatus() {
+        assertNull(Status.parse("{}").paused)
+        val forever = Status.parse("""{"paused":{}}""").paused!!
+        assertNull(forever.ends)
+        assertEquals("Paused until resumed", forever.text())
+        val timed = Status.parse("""{"paused":{"until":"2026-12-13T06:05:00.123456789Z"}}""").paused!!
+        assertEquals(java.time.Instant.parse("2026-12-13T06:05:00.123456789Z"), timed.ends)
+        assertEquals("Paused until 14:05", timed.text(java.time.ZoneId.of("Asia/Hong_Kong"), java.util.Locale.UK))
+        assertEquals(30, JSONObject(pauseBody(30)).getInt("minutes"))
+        assertEquals(listOf(5, 30, 60, 0), PAUSE_CHOICES.map { it.first })
+    }
 }

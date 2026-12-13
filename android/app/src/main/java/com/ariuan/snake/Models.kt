@@ -654,6 +654,8 @@ data class Status(
     val snakey: Boolean = false,
     /** The profile that runs and why; null: every policy runs. */
     val profile: ProfileStatus? = null,
+    /** Routing paused: everything goes out directly; null: not paused. */
+    val paused: Paused? = null,
     val stats: Stats = Stats(),
     val unsupported: List<String> = emptyList(),
 ) {
@@ -697,6 +699,7 @@ data class Status(
                 ),
                 openvpn = o.optBoolean("openvpn"),
                 snakey = o.optBoolean("snakey"),
+                paused = o.optJSONObject("paused")?.let { Paused(it.optString("until")) },
                 profile = o.optJSONObject("profile")?.let { ProfileStatus(it.optInt("id"), it.optString("name"), it.optString("why")) },
                 stats = Stats(s.optLong("Direct"), s.optLong("Tunnel"), s.optLong("Blocked"), s.optLong("Failed"), s.optLong("DNS")),
                 unsupported = o.strings("unsupported"),
@@ -1035,3 +1038,33 @@ fun Config.profileAt(key: String?): Profile? {
 /** The profiles a new policy joins: the running one, else the default; none when there are no profiles. */
 fun Config.profilesForNewPolicy(running: ProfileStatus?): Set<Int> =
     listOfNotNull(running?.id?.takeIf { profile(it) != null }, defaultProfile.takeIf { profile(it) != null }).take(1).toSet()
+
+/**
+ * A pause: every connection and lookup goes out directly, as if Snake
+ * were off (no policies, no kill switch), while the tunnels stay up.
+ * until is RFC 3339, "" for a pause that lasts until resumed.
+ */
+data class Paused(val until: String = "") {
+    /** When it ends; null until resumed (or unreadable). */
+    val ends: java.time.Instant?
+        get() = if (until.isEmpty()) null else try {
+            java.time.OffsetDateTime.parse(until).toInstant()
+        } catch (e: Exception) {
+            null
+        }
+
+    /** "Paused until 14:05" in this device's time, or "Paused until resumed". */
+    fun text(zone: java.time.ZoneId = java.time.ZoneId.systemDefault(), locale: java.util.Locale = java.util.Locale.getDefault()): String {
+        val end = ends ?: return "Paused until resumed"
+        val fmt = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).withLocale(locale)
+        return "Paused until " + end.atZone(zone).format(fmt)
+    }
+}
+
+/** The pause lengths offered, in minutes (0: until resumed). */
+val PAUSE_CHOICES = listOf(5 to "For 5 minutes", 30 to "For 30 minutes", 60 to "For 1 hour", 0 to "Until I resume")
+
+/** What a pause does, in one line. */
+const val PAUSE_MEANS = "Everything goes out directly, kill switches too"
+
+fun pauseBody(minutes: Int): String = JSONObject().put("minutes", minutes).toString()
