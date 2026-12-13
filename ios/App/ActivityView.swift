@@ -4,6 +4,8 @@ import SwiftUI
 struct ActivityView: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
+    @State private var detail: Row?
+    @AppStorage("activityShowsLookups") private var showsLookups = true
 
     struct Row: Identifiable {
         let id: String
@@ -14,8 +16,9 @@ struct ActivityView: View {
     private var rows: [Row] {
         let needle = search.lowercased()
         return model.records.enumerated().reversed().compactMap { i, r in
+            if r.isLookup && !showsLookups { return nil }
             if !needle.isEmpty {
-                let hay = [r.name ?? "", r.dst, r.verdict.policyName ?? "", r.via].joined(separator: " ").lowercased()
+                let hay = [r.isLookup ? "dns lookup" : "", r.name ?? "", r.dst, r.verdict.policyName ?? "", r.via].joined(separator: " ").lowercased()
                 if !hay.contains(needle) { return nil }
             }
             return Row(id: "\(r.time.timeIntervalSince1970)-\(r.dst)-\(i)", record: r)
@@ -32,6 +35,12 @@ struct ActivityView: View {
                     let r = row.record
                     VStack(alignment: .leading, spacing: 3) {
                         HStack {
+                            if r.isLookup {
+                                Text("DNS")
+                                    .font(.caption2.weight(.semibold))
+                                    .padding(.horizontal, 4)
+                                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 3))
+                            }
                             Text(r.name ?? r.dst)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
@@ -44,34 +53,60 @@ struct ActivityView: View {
                         Label(went(r), systemImage: symbol(r))
                             .font(.caption)
                             .foregroundStyle(failed(r) ? .red : .secondary)
-                        Text("\(r.network.uppercased()) \(r.dst)" + (r.verdict.policyName.map { ", policy \($0)" } ?? ", no policy"))
+                        if let answers = r.answers, !answers.isEmpty {
+                            Text("→ " + answers.joined(separator: ", "))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                        Text((r.isLookup ? "asked of " : "") + "\(r.network.uppercased()) \(r.dst)" + (r.verdict.policyName.map { ", policy \($0)" } ?? ", no policy"))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture { detail = row }
+                    .accessibilityAddTraits(.isButton)
+                }
+                .sheet(item: $detail) { row in
+                    RecordDetail(record: row.record, went: went(row.record))
                 }
                 .overlay {
-                    if rows.isEmpty {
+                    if rows.isEmpty && !search.isEmpty {
+                        ContentUnavailableView.search(text: search)
+                    } else if rows.isEmpty {
                         ContentUnavailableView(
-                            search.isEmpty ? "No Connections Yet" : "Nothing Found",
+                            "No Connections Yet",
                             systemImage: "list.bullet.rectangle",
-                            description: Text(search.isEmpty
-                                ? (model.routing ? "New connections from this \(deviceName) appear here."
-                                                 : "Switch Snake on to see where connections go.")
-                                : "No connection matches “\(search)”."))
+                            description: Text(model.routing ? "New connections from this \(deviceName) appear here."
+                                                            : "Switch Snake on to see where connections go."))
                     }
                 }
             }
         }
         .navigationTitle("Activity")
-        .searchable(text: $search, prompt: "Site, address or policy")
+        .searchable(text: $search, prompt: "Site, address, policy or DNS")
+        .toolbar {
+            ToolbarItem {
+                Toggle("Show DNS Lookups", systemImage: "text.magnifyingglass", isOn: $showsLookups)
+            }
+        }
     }
 
     private func failed(_ r: FlowRecord) -> Bool { r.error?.isEmpty == false }
 
     private func went(_ r: FlowRecord) -> String {
         if let error = r.error, !error.isEmpty { return "Failed: \(error)" }
+        if r.isLookup {
+            switch r.via {
+            case "direct": return "Asked Directly"
+            case "block": return "Answered \"No Such Name\""
+            default: return "Asked Through \(model.tunnelName(r.via))"
+            }
+        }
         switch r.via {
         case "direct": return "Directly"
         case "block": return "Blocked"
@@ -84,10 +119,70 @@ struct ActivityView: View {
 
     private func symbol(_ r: FlowRecord) -> String {
         if failed(r) { return "exclamationmark.triangle" }
+        if r.isLookup { return r.via == "block" ? "nosign" : "text.magnifyingglass" }
         switch r.via {
         case "direct": return "arrow.right"
         case "block": return "nosign"
         default: return "lock.shield"
         }
+    }
+}
+
+/// Everything the core noted about one connection.
+struct RecordDetail: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let record: FlowRecord
+    let went: String
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(record.isLookup ? "Lookup" : "Connection") {
+                    if let name = record.name, !name.isEmpty {
+                        LabeledContent(record.isLookup ? "Name" : "Site", value: name)
+                    }
+                    LabeledContent(record.isLookup ? "Server Asked" : "Address", value: record.dst)
+                    if let answers = record.answers, !answers.isEmpty {
+                        LabeledContent("Answer", value: answers.joined(separator: "\n"))
+                    }
+                    LabeledContent("Protocol", value: record.network.uppercased())
+                    LabeledContent("Time") {
+                        Text(record.time, format: .dateTime.year().month().day().hour().minute().second())
+                    }
+                }
+                Section("Decision") {
+                    LabeledContent("Went", value: went)
+                    LabeledContent("Policy", value: record.verdict.policyName ?? "None")
+                    if let rule = record.verdict.rule, !rule.isEmpty {
+                        LabeledContent("Rule", value: rule)
+                    }
+                    if !record.verdict.tunnels.isEmpty {
+                        LabeledContent("Policy's Tunnels",
+                                       value: record.verdict.tunnels.map(model.tunnelName).joined(separator: ", then "))
+                    }
+                    if let k = record.verdict.killSwitch {
+                        LabeledContent("Kill Switch", value: k ? "On" : "Off")
+                    }
+                }
+                if let error = record.error, !error.isEmpty {
+                    Section("Problem") {
+                        Text(error).foregroundStyle(.red)
+                    }
+                }
+                Section {
+                    Text("iOS does not tell which app made a connection, so none is shown.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .textSelection(.enabled)
+            .navigationTitle(record.isLookup ? "Lookup" : "Connection")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

@@ -95,7 +95,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p shots
-          for page in overview policies tunnels router activity helper; do
+          for page in overview policies allApps tunnels router activity helper; do
             SNAKE_DEMO=1 SNAKE_PAGE=$page build/Snake.app/Contents/MacOS/Snake &
             pid=$!
             sleep 6
@@ -118,6 +118,42 @@ jobs:
             kill $pid
             wait $pid 2>/dev/null || true
           done
+          # A policy's editor (tunnel order, rules, leak protection).
+          SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 7
+          if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself with the policy editor"; exit 1; fi
+          osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+          sleep 1
+          screencapture -x shots/policy-edit.png || true
+          kill $pid
+          wait $pid 2>/dev/null || true
+          # The policy editor's other tabs, and the global settings.
+          for tab in away routers leak global; do
+            if [ $tab = global ]; then
+              SNAKE_DEMO=1 SNAKE_PAGE=allApps SNAKE_TEST_EDIT=global build/Snake.app/Contents/MacOS/Snake &
+            else
+              SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy SNAKE_TEST_TAB=$tab build/Snake.app/Contents/MacOS/Snake &
+            fi
+            pid=$!
+            sleep 7
+            if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself with $tab"; exit 1; fi
+            osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+            sleep 1
+            screencapture -x shots/policy-$tab.png || true
+            kill $pid
+            wait $pid 2>/dev/null || true
+          done
+          # The encrypted DNS sheet (all apps).
+          SNAKE_DEMO=1 SNAKE_PAGE=allApps SNAKE_TEST_EDIT=dns build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 7
+          if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself with the encrypted DNS sheet"; exit 1; fi
+          osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+          sleep 1
+          screencapture -x shots/encrypted-dns.png || true
+          kill $pid
+          wait $pid 2>/dev/null || true
           # A saved router's sheet (group and tags).
           SNAKE_DEMO=1 SNAKE_PAGE=router SNAKE_TEST_EDIT=router build/Snake.app/Contents/MacOS/Snake &
           pid=$!
@@ -126,6 +162,16 @@ jobs:
           osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
           sleep 1
           screencapture -x shots/router-edit.png || true
+          kill $pid
+          wait $pid 2>/dev/null || true
+          # A connection's details next to the Activity list.
+          SNAKE_DEMO=1 SNAKE_PAGE=activity SNAKE_TEST_DETAIL=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 7
+          if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself with the details open"; exit 1; fi
+          osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+          sleep 1
+          screencapture -x shots/activity-detail.png || true
           kill $pid
           wait $pid 2>/dev/null || true
           # A tunnel's sheet with its profile open for editing.

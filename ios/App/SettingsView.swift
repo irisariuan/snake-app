@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(VPNController.self) private var vpn
     @State private var resolvers = ""
     @State private var removing = false
+    @State private var showGlobal = false
 
     var body: some View {
         @Bindable var vpn = vpn
@@ -20,7 +21,7 @@ struct SettingsView: View {
                     NavigationLink {
                         RouterView()
                     } label: {
-                        LabeledContent("Home Router", value: model.status?.home.map(RouterView.state) ?? "Unknown")
+                        LabeledContent("Routers", value: model.status?.home.map(RouterView.state) ?? "Unknown")
                     }
                 }
             } header: {
@@ -36,6 +37,13 @@ struct SettingsView: View {
                 Text("Staying On")
             } footer: {
                 Text("While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off.")
+            }
+
+            Section {
+                NavigationLink("Global Settings") { GlobalSettingsView() }
+                    .disabled(model.status == nil)
+            } footer: {
+                Text("What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole \(deviceName).")
             }
 
             Section {
@@ -70,6 +78,13 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .navigationDestination(isPresented: $showGlobal) { GlobalSettingsView() }
+        .task {
+            // SNAKE_OPEN=global opens the global settings (for pictures).
+            guard ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "global" else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            showGlobal = true
+        }
         .onAppear { resolvers = vpn.fallbackResolvers.joined(separator: ", ") }
         .confirmationDialog("Remove the VPN configuration?", isPresented: $removing, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { Task { await vpn.remove() } }
@@ -102,6 +117,173 @@ struct SettingsView: View {
     }
 }
 
+/// The settings above every policy, edited in place like the Settings
+/// app: a change is saved a moment after the last edit (so typing a DNS
+/// server does not send every letter). Tunnels, kill switch and leak
+/// protection are what folders and policies inherit; encrypted DNS
+/// covers the whole device.
+struct GlobalSettingsView: View {
+    @Environment(AppModel.self) private var model
+    /// The page's copy; nil until changed, and while it equals the saved one.
+    @State private var draft: ClientConfig?
+
+    var body: some View {
+        Form {
+            Section {
+                TunnelListEditor(tunnels: setting(\.tunnels, empty: []), inherited: [])
+                TriPicker(title: "Kill Switch", value: global(\.killSwitch), inherited: nil)
+            } header: {
+                Text("Tunnels")
+            } footer: {
+                Text("For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works.")
+            }
+            Section {
+                LeakEditor(leak: setting(\.leak, empty: Leak()), inherited: nil)
+            } header: {
+                Text("Leak Protection")
+            } footer: {
+                Text("For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these.")
+            }
+            Section {
+                Picker("Other Lookups Go", selection: Binding(
+                    get: { current.otherDNS ?? "" },
+                    set: { var c = current; c.otherDNS = $0.isEmpty ? nil : $0; draft = c })) {
+                    Text("Directly").tag("")
+                    ForEach(current.tunnels, id: \.id) { t in
+                        Text("Through \(t.name)").tag(t.id)
+                    }
+                }
+            } header: {
+                Text("DNS Lookups")
+            } footer: {
+                Text("A lookup of a name a policy covers goes through that policy's tunnel. Lookups of names no policy covers go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly.")
+            }
+            Section {
+                dnsPicker("DNS over TLS", \.dotMode)
+                dnsPicker("Known DNS over HTTPS", \.dohMode)
+                Toggle(isOn: config(\.canaryOn)) {
+                    Text("Ask Firefox and iCloud Private Relay to Use Plain DNS")
+                    Text("Answers \(EncryptedDNS.canaryNames.joined(separator: ", ")) with \"no such name\".")
+                }
+            } header: {
+                Text("Encrypted DNS")
+            } footer: {
+                Text("Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches.")
+            }
+        }
+        .disabled(model.status == nil)
+        .navigationTitle("Global Settings")
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: draft) {
+            // Saves 0.8 s after the last change; a refusal shows in the
+            // app's alert and the page goes back to the saved settings.
+            guard let d = draft, d != model.config else { return }
+            try? await Task.sleep(for: .milliseconds(800))
+            guard !Task.isCancelled else { return }
+            if let complaint = await model.save(d) { model.alert = complaint }
+            if draft == d { draft = nil }
+        }
+    }
+
+    private var current: ClientConfig { draft ?? model.config }
+
+    private func config<V>(_ path: WritableKeyPath<ClientConfig, V>) -> Binding<V> {
+        Binding(get: { current[keyPath: path] },
+                set: { var c = current; c[keyPath: path] = $0; draft = c })
+    }
+
+    private func global<V>(_ path: WritableKeyPath<PolicySettings, V>) -> Binding<V> {
+        Binding(get: { (current.global ?? PolicySettings())[keyPath: path] },
+                set: {
+                    var c = current
+                    var g = c.global ?? PolicySettings()
+                    g[keyPath: path] = $0
+                    c.global = g.isEmpty ? nil : g
+                    draft = c
+                })
+    }
+
+    /// An optional setting shown as a plain value: empty means unset.
+    private func setting<V: Equatable>(_ path: WritableKeyPath<PolicySettings, V?>, empty: V) -> Binding<V> {
+        let inner = global(path)
+        return Binding(get: { inner.wrappedValue ?? empty },
+                       set: { inner.wrappedValue = $0 == empty ? nil : $0 })
+    }
+
+    private func dnsPicker(_ title: String, _ path: WritableKeyPath<ClientConfig, EncryptedDNS.Mode>) -> some View {
+        Picker(title, selection: config(path)) {
+            Text("Set by Each Policy").tag(EncryptedDNS.Mode.policy)
+            Text("Block for All Apps").tag(EncryptedDNS.Mode.always)
+            Text("Allow for All Apps").tag(EncryptedDNS.Mode.never)
+        }
+    }
+}
+
+/// One saved router: its name, group and this device's tunnel to it.
+struct RouterDetail: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let key: String
+    @State private var name = ""
+    @State private var group = ""
+    @State private var tunnel = ""
+    @State private var loaded = false
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("Name", text: $name)
+                TextField("Group", text: $group, prompt: Text(oldRouterGroup))
+                LabeledContent("Key Fingerprint") {
+                    Text(RouterLink.fingerprint(of: key) ?? "").monospaced()
+                }
+            }
+            Section {
+                Picker("Tunnel to This Router", selection: $tunnel) {
+                    Text("None").tag("")
+                    ForEach(model.config.tunnels) { t in Text(t.name).tag(t.id) }
+                }
+            } footer: {
+                Text("One of this \(deviceName)'s tunnels that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when you are away, and the router's own policies route it from there.")
+            }
+            Section {
+                Button("Save") { save() }
+                Button("Forget This Router", role: .destructive) {
+                    var c = model.config
+                    c.moveOldRouter()
+                    c.forgetRouter(key: key)
+                    model.apply(c)
+                    dismiss()
+                }
+            }
+        }
+        .navigationTitle("Router")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            guard !loaded else { return }
+            loaded = true
+            var c = model.config
+            c.moveOldRouter()
+            guard let r = c.savedRouter(key: key) else { return }
+            name = r.name ?? ""
+            group = r.group ?? ""
+            tunnel = r.tunnel ?? ""
+        }
+    }
+
+    private func save() {
+        var c = model.config
+        c.moveOldRouter()
+        guard var r = c.savedRouter(key: key) else { return }
+        r.name = name
+        r.group = group
+        r.tunnel = tunnel.isEmpty ? nil : tunnel
+        c.saveRouter(r)
+        model.apply(c)
+        dismiss()
+    }
+}
+
 /// Connected mode: on the home network the router carries the traffic
 /// and this device only tells it which of its policies a connection
 /// follows. The router never gives its tunnel keys to the device.
@@ -122,7 +304,7 @@ struct RouterView: View {
                 Section { CoreMissing() }
             }
         }
-        .navigationTitle("Home Router")
+        .navigationTitle("Routers")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -170,13 +352,17 @@ struct RouterView: View {
         if !saved.isEmpty {
             Section {
                 ForEach(saved) { r in
-                    LabeledContent {
-                        Text(r.group ?? "")
+                    NavigationLink {
+                        RouterDetail(key: r.key)
                     } label: {
-                        VStack(alignment: .leading) {
-                            Text(r.name ?? "Router")
-                            Text(RouterLink.fingerprint(of: r.key) ?? "").font(.caption).monospaced()
-                                .foregroundStyle(.secondary)
+                        LabeledContent {
+                            Text(r.group ?? "")
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(PlaceText.title(r))
+                                Text(RouterLink.fingerprint(of: r.key) ?? "").font(.caption).monospaced()
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                     .swipeActions {
@@ -191,7 +377,7 @@ struct RouterView: View {
             } header: {
                 Text("My Routers")
             } footer: {
-                Text("A network with one of these routers is treated as home. Swipe a router to forget it.")
+                Text("A network with one of these routers is treated as home. Open a router to name it and to choose this \(deviceName)'s tunnel to it; swipe to forget it.")
             }
         }
         if home.state != HomeStatus.away, home.state != HomeStatus.off {

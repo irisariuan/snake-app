@@ -283,7 +283,32 @@ struct RouterEditor: View {
                 } header: {
                     Text("Group")
                 } footer: {
-                    Text("A router is in one group. In a policy you can choose a different router policy for each group, for example the router's Tokyo policy in Home and nothing in Work.")
+                    Text("A router is in one group, for sorting the list. Groups do not change where traffic goes.")
+                }
+                Section {
+                    Picker("Tunnel to This Router", selection: Binding(get: { router.tunnel ?? "" },
+                                                                      set: { router.tunnel = $0.isEmpty ? nil : $0 })) {
+                        Text("None").tag("")
+                        ForEach(model.config.tunnels) { t in Text(t.name).tag(t.id) }
+                    }
+                } header: {
+                    Text("Away from This Router")
+                } footer: {
+                    Text("A tunnel of this Mac that ends at this router, such as its snakey server. Policies set to \"Via \(RouterPage.title(router))\" send their traffic through it away from this router's network, so this router's own rules decide where it goes.")
+                }
+                Section {
+                    let mine = model.config.policies
+                    if mine.isEmpty {
+                        Text("Make a policy on the Policies page first.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(mine) { policy in
+                        LabeledContent(policy.name, value: PlaceText.describe(model.config.place(of: policy, at: router.key), in: model.config))
+                    }
+                } header: {
+                    Text("On This Router's Network")
+                } footer: {
+                    Text(offeredNote)
                 }
                 Section {
                     TextField("Tags", text: $tags, prompt: Text("living room, Wi-Fi 7"))
@@ -314,9 +339,30 @@ struct RouterEditor: View {
         .frame(minWidth: 460, minHeight: 480)
     }
 
+    /// The router is the one this Mac is on now: its offered policies are known live.
+    private var isHere: Bool {
+        model.status?.home?.key == router.key
+    }
+
+    private var liveOffered: [String] {
+        isHere ? (model.status?.home?.policies ?? []).map(\.name) : []
+    }
+
+    private var offeredNote: String {
+        let change = "Each policy says what it does here in its Routers tab."
+        if isHere {
+            return "This router offers \(liveOffered.isEmpty ? "no policies" : liveOffered.joined(separator: ", ")) to devices. " + change
+        }
+        if (router.offered ?? []).isEmpty {
+            return "The policies this router offers are known once this Mac is on its network. " + change
+        }
+        return "It offered \((router.offered ?? []).joined(separator: ", ")) when this Mac was last on its network. " + change
+    }
+
     private func save() {
         var r = router
         r.tags = Tags.split(tags)
+        if isHere { r.offered = liveOffered }
         var c = model.config
         c.saveRouter(r)
         saving = true

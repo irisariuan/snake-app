@@ -3,7 +3,7 @@ import Observation
 import SnakeKit
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview, policies, tunnels, router, activity, helper
+    case overview, policies, allApps, tunnels, router, activity, helper
 
     var id: Self { self }
 
@@ -11,6 +11,7 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "Overview"
         case .policies: return "Policies"
+        case .allApps: return "All Apps"
         case .tunnels: return "Tunnels"
         case .router: return "Routers"
         case .activity: return "Activity"
@@ -22,6 +23,7 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "gauge.with.dots.needle.50percent"
         case .policies: return "arrow.triangle.branch"
+        case .allApps: return "square.grid.2x2"
         case .tunnels: return "lock.shield"
         case .router: return "wifi.router"
         case .activity: return "list.bullet.rectangle"
@@ -49,6 +51,8 @@ final class AppModel {
 
     /// The helper inside the app, and its build (read once: the file does not change while the app runs).
     @ObservationIgnored let bundledHelper = Bundle.main.url(forResource: "snaked", withExtension: nil)
+    /// The command line tool inside the app.
+    @ObservationIgnored let bundledTool = Bundle.main.url(forResource: "snake", withExtension: nil)
     @ObservationIgnored private(set) lazy var bundledBuild: String? = bundledHelper.flatMap(HelperUpdate.build(of:))
 
     /// The helper that runs is not the one inside this app.
@@ -58,6 +62,11 @@ final class AppModel {
 
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var haveConfig = false
+    /// Routing was started for this run of the app (Quit stops it).
+    @ObservationIgnored private var routingStarted = false
+
+    /// The model of this run of the app, for the quit question.
+    @ObservationIgnored static weak var current: AppModel?
 
     init(helper: any HelperAPI, demo: Bool) {
         self.helper = helper
@@ -72,6 +81,7 @@ final class AppModel {
             ? DemoHelper()
             : HelperClient(socketPath: env["SNAKE_SOCKET"] ?? HelperClient.defaultSocket)
         let model = AppModel(helper: helper, demo: demo)
+        current = model
         if let page = env["SNAKE_PAGE"].flatMap(Page.init(rawValue:)) {
             model.page = page
         }
@@ -93,11 +103,18 @@ final class AppModel {
 
     func refresh() async {
         do {
+            // Opening the app starts routing again after a quit. An
+            // older helper does not know the call (it always routes),
+            // and the call is tried again while the helper is missing.
+            if !routingStarted {
+                if (try? await helper.startRouting()) != nil { routingStarted = true }
+            }
             let s = try await helper.status()
             if !haveConfig {
                 var loaded = try await helper.config()
                 // A helper of an older version still sends its one router.
                 loaded.moveOldRouter()
+                loaded.movePoliciesToRouters()
                 config = loaded
                 haveConfig = true
             }
@@ -120,8 +137,15 @@ final class AppModel {
             config = new
             return nil
         } catch {
-            return error.localizedDescription
+            return error.localizedDescription + olderHelperHint
         }
+    }
+
+    /// A refused setting is often one an older helper does not know yet.
+    private var olderHelperHint: String {
+        if helperUpdate { return " This app carries a newer helper: choose Update Helper on the Helper page." }
+        if !demo && bundledBuild == nil { return " If the helper is older than this app, rebuild it from the latest snake-core and update it." }
+        return ""
     }
 
     /// Saves and shows a complaint in an alert.
@@ -153,6 +177,19 @@ final class AppModel {
                 alert = error.localizedDescription
             }
         }
+    }
+
+    /// Quitting: routing stops until the app opens again. Gives up after
+    /// a few seconds so a stuck helper cannot hold the quit.
+    func stopRoutingAndWait() {
+        loop?.cancel()
+        let helper = helper
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            _ = try? await helper.stopRouting()
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 5)
     }
 
     /// True on the home network in connected mode.

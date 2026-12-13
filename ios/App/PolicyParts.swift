@@ -1,0 +1,263 @@
+import SnakeMobile
+import SwiftUI
+
+/// Words for routers and for what a policy does at a place.
+enum PlaceText {
+    static func title(_ r: RouterLink) -> String {
+        if let name = r.name, !name.isEmpty { return name }
+        return "Router " + (RouterLink.fingerprint(of: r.key) ?? "")
+    }
+
+    static func describe(_ pl: Place, in c: ClientConfig) -> String {
+        switch pl.kind {
+        case .tunnel: return "My tunnels"
+        case .via:
+            let name = c.savedRouter(key: pl.via ?? "").map(title) ?? "a router"
+            return "Via \(name)"
+        case .direct: return "Directly"
+        case .block: return "Blocked"
+        case .routerPolicy: return "Router's \"\(pl.routerPolicy ?? "")\""
+        case .routerDecides, nil: return "Router decides"
+        }
+    }
+}
+
+/// Unset, on or off: a setting a policy or folder may leave to the level above.
+enum Tri: Hashable {
+    case inherit, on, off
+
+    init(_ b: Bool?) { self = b.map { $0 ? .on : .off } ?? .inherit }
+
+    var value: Bool? {
+        switch self {
+        case .inherit: return nil
+        case .on: return true
+        case .off: return false
+        }
+    }
+}
+
+/// A picker for a setting that can be inherited, saying what it inherits.
+struct TriPicker: View {
+    let title: String
+    var detail: String? = nil
+    @Binding var value: Bool?
+    /// What an unset value comes to (nil: there is nothing above).
+    let inherited: Bool?
+
+    var body: some View {
+        Picker(selection: Binding(get: { Tri(value) }, set: { value = $0.value })) {
+            if let inherited {
+                Text("Inherit (\(inherited ? "On" : "Off"))").tag(Tri.inherit)
+            } else {
+                Text("Default (Off)").tag(Tri.inherit)
+            }
+            Text("On").tag(Tri.on)
+            Text("Off").tag(Tri.off)
+        } label: {
+            Text(title)
+            if let detail { Text(detail) }
+        }
+    }
+}
+
+/// An ordered list of tunnels: tried from the top.
+struct TunnelListEditor: View {
+    @Environment(AppModel.self) private var model
+    @Binding var tunnels: [String]
+    /// Shown while the list is empty and something above gives tunnels.
+    var inherited: [String] = []
+
+    var body: some View {
+        if model.config.tunnels.isEmpty {
+            Text("Import a tunnel on the Tunnels tab first.")
+                .foregroundStyle(.secondary)
+        }
+        if tunnels.isEmpty && !inherited.isEmpty {
+            LabeledContent("Inherited", value: inherited.map(model.tunnelName).joined(separator: ", then "))
+                .foregroundStyle(.secondary)
+        }
+        ForEach(Array(tunnels.enumerated()), id: \.element) { index, id in
+            HStack {
+                Text(verbatim: "\(index + 1).")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading) {
+                    Text(model.tunnelName(id))
+                    if index == 0 {
+                        Text("First Choice")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                Button("Move Up", systemImage: "chevron.up") { move(index, by: -1) }
+                    .disabled(index == 0)
+                Button("Move Down", systemImage: "chevron.down") { move(index, by: 1) }
+                    .disabled(index == tunnels.count - 1)
+                Button("Remove", systemImage: "minus.circle", role: .destructive) {
+                    tunnels.remove(at: index)
+                }
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+        }
+        let unused = model.config.tunnels.filter { !tunnels.contains($0.id) }
+        if !unused.isEmpty {
+            Menu("Add Tunnel") {
+                ForEach(unused) { t in
+                    Button(t.name) { tunnels.append(t.id) }
+                }
+            }
+        }
+    }
+
+    private func move(_ index: Int, by step: Int) {
+        let to = index + step
+        guard tunnels.indices.contains(to) else { return }
+        tunnels.swapAt(index, to)
+    }
+}
+
+/// Leak protection switches, each of which may be inherited.
+struct LeakEditor: View {
+    @Binding var leak: Leak
+    /// What the level above gives (nil: nothing is above).
+    let inherited: Leak?
+
+    var body: some View {
+        LabeledContent("DNS Server") {
+            TextField("DNS Server", text: Binding(get: { leak.dnsServer ?? "" }, set: { leak.dnsServer = $0.isEmpty ? nil : $0 }),
+                      prompt: Text(inherited?.dnsServer.map { "Inherit (\($0 == "announced" ? "the tunnel's own" : $0))" } ?? "The tunnel's own"))
+                .multilineTextAlignment(.trailing)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        }
+        TriPicker(title: "Block DNS over TLS", detail: "Port 853, also DNS over QUIC.", value: $leak.blockDoT,
+                  inherited: inherited.map { $0.blockDoT ?? false })
+        TriPicker(title: "Block Known DNS over HTTPS", detail: "Google, Cloudflare, Quad9 and other public resolvers, as on the router.",
+                  value: $leak.blockDoH, inherited: inherited.map { $0.blockDoH ?? false })
+        TriPicker(title: "Block QUIC", detail: "UDP 443. Browsers fall back to ordinary HTTPS.", value: $leak.blockQUIC,
+                  inherited: inherited.map { $0.blockQUIC ?? false })
+        Picker("IPv6", selection: Binding(get: { leak.ipv6 ?? "" }, set: { leak.ipv6 = $0.isEmpty ? nil : $0 })) {
+            Text(inherited.map { "Inherit (\($0.ipv6 == "block" ? "Block" : "Through the Tunnel"))" } ?? "Default (Through the Tunnel)").tag("")
+            Text("Through the Tunnel").tag("tunnel")
+            Text("Block").tag("block")
+        }
+    }
+}
+
+/// Picks what a policy does at one place.
+struct PlacePicker: View {
+    @Environment(AppModel.self) private var model
+    let title: String
+    @Binding var place: Place
+    /// The router whose network this is (nil: away).
+    let router: RouterLink?
+    /// The label of "not set" (nil: it must be set).
+    let unset: String?
+
+    var body: some View {
+        Picker(title, selection: Binding(get: { tag(place) }, set: { place = make($0) })) {
+            if let unset { Text(unset).tag("") }
+            Text("My Tunnels").tag("tunnel")
+            ForEach(model.config.routers) { r in
+                if r.key != router?.key {
+                    Text("Via \(PlaceText.title(r))").tag("via:" + r.key)
+                }
+            }
+            Text("Directly").tag("direct")
+            Text("Blocked").tag("block")
+            if router != nil {
+                Text("Router Decides").tag("router_decides")
+                Text("One of the Router's Policies").tag("router_policy")
+            }
+        }
+        if place.kind == .routerPolicy, let router {
+            Picker("Router's Policy", selection: Binding(get: { place.routerPolicy ?? "" },
+                                                         set: { place.routerPolicy = $0.isEmpty ? nil : $0 })) {
+                Text("Choose…").tag("")
+                ForEach(offered(router, keeping: place.routerPolicy), id: \.self) { Text($0).tag($0) }
+            }
+        }
+        if place.kind == .via, let key = place.via, model.config.savedRouter(key: key)?.tunnel == nil {
+            Label("This router has no tunnel of this \(deviceName) yet: choose one for it under Settings, Routers.",
+                  systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.orange)
+                .font(.caption)
+        }
+    }
+
+    private func tag(_ p: Place) -> String {
+        switch p.kind {
+        case .via: return "via:" + (p.via ?? "")
+        case nil: return ""
+        case let k?: return k.rawValue
+        }
+    }
+
+    private func make(_ tag: String) -> Place {
+        if tag.isEmpty { return Place() }
+        if tag.hasPrefix("via:") { return Place(action: .via, via: String(tag.dropFirst(4))) }
+        let kind = PlaceAction(rawValue: tag) ?? .tunnel
+        return Place(action: kind, routerPolicy: kind == .routerPolicy ? place.routerPolicy : nil)
+    }
+
+    /// The router's policies: live when this device is on its network, else as last seen.
+    private func offered(_ r: RouterLink, keeping chosen: String?) -> [String] {
+        var names: [String]
+        if r.key.isEmpty {
+            // Any router: the names every saved router offered, and the live ones.
+            names = (model.status?.home?.policies ?? []).map(\.name)
+            for saved in model.config.routers {
+                for n in saved.offered ?? [] where !names.contains(n) { names.append(n) }
+            }
+        } else {
+            names = model.status?.home?.key == r.key
+                ? (model.status?.home?.policies ?? []).map(\.name) : (r.offered ?? [])
+        }
+        if let chosen, !chosen.isEmpty, !names.contains(chosen) { names.append(chosen) }
+        return names
+    }
+}
+
+/// The rules of a policy as the core reads them, line by line.
+struct RulesPreview: View {
+    let lines: [PolicyRules.Line]
+
+    var body: some View {
+        let shown = lines.filter { $0.kind != .blank && $0.kind != .comment }
+        ForEach(shown, id: \.number) { line in
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(verbatim: label(line.kind))
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(line.problem == nil ? Color.secondary : Color.red)
+                    Text(verbatim: line.value)
+                        .font(.callout.monospaced())
+                }
+                if let problem = line.problem {
+                    Label(problem, systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                } else if line.kind == .app || line.kind == .leftOut {
+                    Text("App rules never match on \(deviceName).")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            }
+        }
+    }
+
+    private func label(_ k: PolicyRules.Kind) -> String {
+        switch k {
+        case .app: return "app"
+        case .leftOut: return "left out"
+        case .site: return "site"
+        case .asn: return "network"
+        case .address: return "address"
+        case .comment: return "comment"
+        case .blank: return ""
+        }
+    }
+}

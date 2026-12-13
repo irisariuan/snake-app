@@ -15,10 +15,12 @@ xcrun simctl install "$udid" "$app"
 id=com.ariuan.snake
 
 echo "== self test"
-SIMCTL_CHILD_SNAKE_SELFTEST=$want xcrun simctl launch "$udid" $id
+# SNAKE_SELFTEST_OVPN (an OpenVPN profile, base64) makes the app also
+# connect that tunnel with the core.
+SIMCTL_CHILD_SNAKE_SELFTEST=$want SIMCTL_CHILD_SNAKE_SELFTEST_OVPN=${SNAKE_SELFTEST_OVPN:-} xcrun simctl launch "$udid" $id
 data=$(xcrun simctl get_app_container "$udid" $id data)
 i=0
-while [ ! -f "$data/Documents/selftest.txt" ] && [ $i -lt 40 ]; do sleep 1; i=$((i + 1)); done
+while [ ! -f "$data/Documents/selftest.txt" ] && [ $i -lt 90 ]; do sleep 1; i=$((i + 1)); done
 xcrun simctl terminate "$udid" $id || true
 if [ ! -f "$data/Documents/selftest.txt" ]; then
 	echo "the app wrote no self test result"
@@ -40,6 +42,14 @@ done
 SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy xcrun simctl launch "$udid" $id
 sleep 5
 xcrun simctl io "$udid" screenshot "shots/policy-editor.png"
+xcrun simctl terminate "$udid" $id || true
+SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=routers xcrun simctl launch "$udid" $id
+sleep 5
+xcrun simctl io "$udid" screenshot "shots/policy-routers.png"
+xcrun simctl terminate "$udid" $id || true
+SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=global xcrun simctl launch "$udid" $id
+sleep 5
+xcrun simctl io "$udid" screenshot "shots/global-settings.png"
 xcrun simctl terminate "$udid" $id || true
 xcrun simctl ui "$udid" appearance dark || true
 SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=overview xcrun simctl launch "$udid" $id

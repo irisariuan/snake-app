@@ -7,11 +7,55 @@ struct PoliciesPage: View {
     @Environment(AppModel.self) private var model
     @State private var editing: Draft?
     @State private var testing = false
+    @State private var shownForTest = false
+    @State private var editingFolder: FolderDraft?
+    @State private var copying = false
+    @State private var newFolder = false
+    @State private var folderName = ""
+
+    /// The global settings (name nil) or a folder open in the settings editor.
+    struct FolderDraft: Identifiable {
+        var name: String?
+        var id: String { name ?? "\u{0}global" }
+    }
+
+    /// A run of policies in the list: one folder's, or ones in no folder.
+    struct Item: Identifiable {
+        var index: Int
+        var policy: Policy
+        var id: Int { policy.id }
+    }
+
+    struct Block: Identifiable {
+        var folder: String?
+        var items: [Item]
+        var id: String { (folder ?? "") + "#" + String(items.first?.index ?? -1) }
+    }
+
+    /// The list cut into folders, in order; the numbers count through the whole list.
+    private var blocks: [Block] {
+        var out: [Block] = []
+        for (i, p) in model.config.policies.enumerated() {
+            let f = p.folder?.isEmpty == false ? p.folder : nil
+            if let last = out.last, last.folder == f {
+                out[out.count - 1].items.append(Item(index: i, policy: p))
+            } else {
+                out.append(Block(folder: f, items: [Item(index: i, policy: p)]))
+            }
+        }
+        // Empty folders show too, at the end.
+        let shown = Set(out.compactMap(\.folder))
+        for f in model.config.folders where !shown.contains(f.name) {
+            out.append(Block(folder: f.name, items: []))
+        }
+        return out
+    }
 
     /// A policy open in the editor.
     struct Draft: Identifiable {
         var policy: Policy
         var isNew: Bool
+        var tab: PolicyEditor.Tab = .rules
         var id: Int { policy.id }
     }
 
@@ -29,30 +73,16 @@ struct PoliciesPage: View {
                 }
             } else {
                 List {
-                    Section {
-                        ForEach(model.config.policies) { policy in
-                            PolicyRow(policy: policy) { on in
-                                var c = model.config
-                                if let i = c.policies.firstIndex(where: { $0.id == policy.id }) {
-                                    c.policies[i].enabled = on
-                                    model.apply(c)
-                                }
+                    ForEach(blocks) { block in
+                        Section {
+                            ForEach(block.items) { item in
+                                row(item.policy, number: item.index + 1)
                             }
-                            .contentShape(Rectangle())
-                            .onTapGesture(count: 2) { editing = Draft(policy: policy, isNew: false) }
-                            .contextMenu {
-                                Button("Edit…") { editing = Draft(policy: policy, isNew: false) }
-                                Button("Delete", role: .destructive) {
-                                    var c = model.config
-                                    c.policies.removeAll { $0.id == policy.id }
-                                    model.apply(c)
-                                }
+                            .onMove { from, to in move(in: block, from: from, to: to) }
+                        } header: {
+                            if let folder = block.folder {
+                                FolderHeader(name: folder) { editingFolder = FolderDraft(name: folder) }
                             }
-                        }
-                        .onMove { from, to in
-                            var c = model.config
-                            c.policies.move(fromOffsets: from, toOffset: to)
-                            model.apply(c)
                         }
                     }
                 }
@@ -64,20 +94,159 @@ struct PoliciesPage: View {
                 Button("Test a Connection", systemImage: "questionmark.circle") { testing = true }
                     .disabled(model.status == nil)
             }
+            ToolbarItem {
+                Button("Copy Policies from a Router", systemImage: "doc.on.doc") { copying = true }
+                    .disabled(model.status?.home?.state != HomeStatus.home)
+                    .help("Copies the rules of the saved router of this network into your policies.")
+            }
+            ToolbarItem {
+                Button("New Folder", systemImage: "folder.badge.plus") { newFolder = true }
+                    .disabled(model.status == nil)
+            }
             ToolbarSpacer(.fixed)
             ToolbarItem(placement: .primaryAction) {
                 Button("Add Policy", systemImage: "plus") { add() }
                     .disabled(model.status == nil)
             }
         }
+        .sheet(item: $editingFolder) { draft in SettingsEditor(folder: draft.name) }
+        .sheet(isPresented: $copying) { CopySheet() }
+        .alert("New Folder", isPresented: $newFolder) {
+            TextField("Name", text: $folderName)
+            Button("Cancel", role: .cancel) { folderName = "" }
+            Button("Add") { addFolder() }
+        } message: {
+            Text("Folders keep their policies together in the list and can give them tunnels, a kill switch and leak protection.")
+        }
         .sheet(item: $editing) { draft in
-            PolicyEditor(policy: draft.policy, isNew: draft.isNew)
+            PolicyEditor(policy: draft.policy, isNew: draft.isNew, tab: draft.tab)
         }
         .sheet(isPresented: $testing) { TestSheet() }
+        .onChange(of: model.config.policies, initial: true) {
+            // SNAKE_TEST_EDIT=policy opens the first policy's editor, on the
+            // tab SNAKE_TEST_TAB names (away, routers, leak), for
+            // pictures.
+            let env = ProcessInfo.processInfo.environment
+            if env["SNAKE_TEST_EDIT"] == "policy", editing == nil, !shownForTest,
+               let first = model.config.policies.first {
+                shownForTest = true
+                let tabs: [String: PolicyEditor.Tab] = ["away": .away, "routers": .routers, "leak": .leak]
+                editing = Draft(policy: first, isNew: false, tab: tabs[env["SNAKE_TEST_TAB"] ?? ""] ?? .rules)
+            }
+        }
     }
 
     private func add() {
         editing = Draft(policy: model.config.newPolicy(), isNew: true)
+    }
+
+    private func row(_ policy: Policy, number: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            // As wide as the longest number in the list, so numbers line
+            // up without empty space in front of them.
+            Text(verbatim: String(repeating: "0", count: String(model.config.policies.count).count))
+                .monospacedDigit()
+                .hidden()
+                .overlay(alignment: .trailing) {
+                    Text(verbatim: "\(number)")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            PolicyRow(policy: policy) { on in
+                var c = model.config
+                if let i = c.policies.firstIndex(where: { $0.id == policy.id }) {
+                    c.policies[i].enabled = on
+                    model.apply(c)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { editing = Draft(policy: policy, isNew: false) }
+        .contextMenu {
+            Button("Edit…") { editing = Draft(policy: policy, isNew: false) }
+            Menu("Move to Folder") {
+                Button("None") { setFolder(nil, of: policy.id) }
+                ForEach(model.config.folderOrder, id: \.self) { f in
+                    Button(f) { setFolder(f, of: policy.id) }
+                }
+            }
+            Button("Delete", role: .destructive) {
+                var c = model.config
+                c.policies.removeAll { $0.id == policy.id }
+                model.apply(c)
+            }
+        }
+    }
+
+    /// Moves within one block; the numbers (the order that decides) follow.
+    private func move(in block: Block, from: IndexSet, to: Int) {
+        guard let last = block.items.last else { return }
+        let global = IndexSet(from.map { block.items[$0].index })
+        let target = to < block.items.count ? block.items[to].index : last.index + 1
+        var c = model.config
+        c.policies.move(fromOffsets: global, toOffset: target)
+        model.apply(c)
+    }
+
+    private func setFolder(_ folder: String?, of id: Int) {
+        var c = model.config
+        guard let i = c.policies.firstIndex(where: { $0.id == id }) else { return }
+        var p = c.policies.remove(at: i)
+        p.folder = folder
+        // Into a folder: at the end of its block, so the folder stays together.
+        if let folder, let end = c.policies.lastIndex(where: { $0.folder == folder }) {
+            c.policies.insert(p, at: end + 1)
+        } else {
+            c.policies.insert(p, at: min(i, c.policies.count))
+        }
+        if let folder, !c.folders.contains(where: { $0.name == folder }) {
+            c.folders.append(Folder(name: folder))
+        }
+        c.groupFolders()
+        model.apply(c)
+    }
+
+    private func addFolder() {
+        let name = folderName.trimmingCharacters(in: .whitespaces)
+        folderName = ""
+        guard !name.isEmpty, !model.config.folders.contains(where: { $0.name == name }) else { return }
+        var c = model.config
+        c.folders.append(Folder(name: name))
+        model.apply(c)
+    }
+}
+
+/// A folder's header in the policy list: its name, an on/off switch for
+/// all of its policies, and its settings.
+struct FolderHeader: View {
+    @Environment(AppModel.self) private var model
+    let name: String
+    let openSettings: () -> Void
+
+    var body: some View {
+        HStack {
+            Label(name, systemImage: "folder")
+            Spacer()
+            Toggle("On", isOn: Binding(
+                get: { !(model.config.folders.first { $0.name == name }?.off ?? false) },
+                set: { on in
+                    var c = model.config
+                    if let i = c.folders.firstIndex(where: { $0.name == name }) {
+                        c.folders[i].off = on ? nil : true
+                    } else {
+                        var f = Folder(name: name)
+                        f.off = on ? nil : true
+                        c.folders.append(f)
+                    }
+                    model.apply(c)
+                }))
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .labelsHidden()
+            Button("Folder Settings", systemImage: "slider.horizontal.3", action: openSettings)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+        }
     }
 }
 
@@ -99,272 +268,90 @@ struct PolicyRow: View {
     }
 
     private var summary: String {
+        let c = model.config
+        let e = c.effective(policy)
         var what: [String] = []
-        if !policy.apps.isEmpty { what.append(policy.apps.count == 1 ? "1 app" : "\(policy.apps.count) apps") }
+        if policy.allTraffic == true {
+            what.append(policy.apps.isEmpty ? "all traffic" : "all traffic of " + (policy.apps.count == 1 ? "1 app" : "\(policy.apps.count) apps"))
+        } else if !policy.apps.isEmpty {
+            what.append(policy.apps.count == 1 ? "1 app" : "\(policy.apps.count) apps")
+        }
         let places = policy.domains.count + policy.cidrs.count + policy.asns.count
         if places > 0 { what.append(places == 1 ? "1 site or address" : "\(places) sites or addresses") }
         if what.isEmpty { what.append("nothing chosen yet") }
-        let route: String
-        switch policy.kind {
+        var route: [String] = []
+        let away = c.place(of: policy, at: nil)
+        switch away.kind {
         case .tunnel:
-            let home = policy.routerPolicy.flatMap { $0.isEmpty ? nil : $0 }
-            let own = policy.tunnels.isEmpty
-                ? nil : "through " + policy.tunnels.map(model.tunnelName).joined(separator: ", then ")
-            let connected = model.config.mode == Mode.connected
-            let perGroup = (policy.groupPolicies ?? [:]).sorted { $0.key < $1.key }.map { group, name in
-                "in \(group) " + (name.isEmpty ? "as the router decides" : "by the router's \"\(name)\"")
-            }
-            let atRouters = (home.map { ["at my routers by the router's \"\($0)\""] } ?? []) + perGroup
-            var parts: [String?] = connected ? atRouters.map { Optional($0) } : []
-            parts.append(connected && policy.usesRouter ? own.map { "elsewhere " + $0 } : own)
-            let said = parts.compactMap { $0 }
-            route = (said.isEmpty ? "no tunnel chosen" : said.joined(separator: ", "))
-                + (policy.killSwitch == true ? ", kill switch on" : ", kill switch off")
-        case .direct: route = "directly"
-        case .block: route = "blocked"
+            route.append(e.tunnels.isEmpty ? "no tunnel chosen" : "through " + e.tunnels.map(model.tunnelName).joined(separator: ", then "))
+            route.append(e.killSwitch == true ? "kill switch on" : "kill switch off")
+        default:
+            route.append(PlaceText.lowerFirst(PlaceText.describe(away, in: c)))
         }
-        return what.joined(separator: " and ") + ", " + route
+        if c.mode == Mode.connected || away.kind == .via {
+            for r in c.routers where policy.atRouters?[r.key] != nil {
+                route.append("at \(RouterPage.title(r)): " + PlaceText.lowerFirst(PlaceText.describe(c.place(of: policy, at: r.key), in: c)))
+            }
+        }
+        if e.leak.map({ !$0.isEmpty }) == true { route.append("leak protection") }
+        if !e.enabled && policy.enabled { route.append("folder is off") }
+        return what.joined(separator: " and ") + ", " + route.joined(separator: ", ")
     }
 }
 
-struct PolicyEditor: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-
-    @State private var policy: Policy
-    @State private var apps: String
-    @State private var excluded: String
-    @State private var sites: String
-    @State private var addresses: String
-    @State private var networks: String
-    @State private var choosingApp = false
-    @State private var choosingProcess = false
-    @State private var saving = false
-    @State private var complaint: String?
-    private let isNew: Bool
-
-    init(policy: Policy, isNew: Bool) {
-        self.isNew = isNew
-        _policy = State(initialValue: policy)
-        _apps = State(initialValue: Lines.join(policy.apps))
-        _excluded = State(initialValue: Lines.join(policy.excludeApps))
-        _sites = State(initialValue: Lines.join(policy.domains))
-        _addresses = State(initialValue: Lines.join(policy.cidrs))
-        _networks = State(initialValue: policy.asns.map(String.init).joined(separator: ", "))
-    }
+/// The rules as the router's web editor shows them: line numbers, a
+/// colour per kind of rule, and problems marked.
+struct RulesPreview: View {
+    let lines: [PolicyRules.Line]
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField("Name", text: $policy.name)
-                    Toggle("On", isOn: $policy.enabled)
-                }
-                Section {
-                    Picker("Matching Traffic Goes", selection: $policy.kind) {
-                        Text("Through a Tunnel").tag(Action.tunnel)
-                        Text("Directly").tag(Action.direct)
-                        Text("Nowhere (Blocked)").tag(Action.block)
-                    }
-                    if policy.kind == .tunnel {
-                        if model.config.tunnels.isEmpty {
-                            Text("Import a tunnel on the Tunnels page first.")
-                                .foregroundStyle(.secondary)
-                        }
-                        ForEach(model.config.tunnels) { tunnel in
-                            Toggle(tunnel.name, isOn: uses(tunnel.id))
-                        }
-                        if model.config.mode == Mode.connected {
-                            Picker("At My Routers, Use the Router's", selection: routerPolicy) {
-                                Text("Nothing (Router Decides)").tag("")
-                                ForEach(routerChoices, id: \.self) { name in
-                                    Text(name).tag(name)
-                                }
-                            }
-                            // One choice per group of saved routers.
-                            ForEach(groups, id: \.self) { group in
-                                Picker("In Group “\(group)”", selection: groupPolicy(group)) {
-                                    Text("Same as Above").tag(PolicyEditor.sameAsAbove)
-                                    Text("Nothing (Router Decides)").tag("")
-                                    ForEach(routerChoices, id: \.self) { name in
-                                        Text(name).tag(name)
-                                    }
-                                }
-                            }
-                        }
-                        Toggle("Kill Switch", isOn: Binding(
-                            get: { policy.killSwitch ?? false },
-                            set: { policy.killSwitch = $0 }))
-                    }
-                } header: {
-                    Text("Route")
-                } footer: {
-                    if policy.kind == .tunnel {
-                        VStack(alignment: .leading, spacing: 4) {
-                            if model.config.mode == Mode.connected {
-                                Text("On the network of a saved router, that router carries this traffic with the router policy chosen here for its group, and the tunnels above are used everywhere else.")
-                            }
-                            if policy.tunnels.count > 1 {
-                                Text("Order: \(policy.tunnels.map(model.tunnelName).joined(separator: ", then ")). The next one is used when the one before it does not work.")
-                            }
-                            Text(policy.killSwitch == true
-                                ? "Kill switch on: when no tunnel works, this traffic is blocked. It never goes out without a tunnel, IPv6 and name lookups included."
-                                : "Kill switch off: when no tunnel works, this traffic goes out directly, without a tunnel.")
+        let shown = lines.filter { $0.kind != .blank }
+        if !shown.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(shown, id: \.number) { line in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(verbatim: "\(line.number)")
+                            .foregroundStyle(.tertiary)
+                            .frame(width: 26, alignment: .trailing)
+                        Text(verbatim: label(line.kind))
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(color(line))
+                            .frame(width: 70, alignment: .leading)
+                        Text(verbatim: line.kind == .comment ? line.text.trimmingCharacters(in: .whitespaces) : line.value)
+                            .foregroundStyle(line.kind == .comment ? .secondary : .primary)
+                        if let problem = line.problem {
+                            Label(problem, systemImage: "exclamationmark.triangle")
+                                .font(.caption)
+                                .foregroundStyle(.red)
                         }
                     }
-                }
-                Section {
-                    editor($apps)
-                    HStack {
-                        Button("Choose App…") { choosingApp = true }
-                        Button("Choose Running Process…") { choosingProcess = true }
-                    }
-                    Toggle(isOn: Binding(
-                        get: { AppRules.allHaveChildren(Lines.split(apps)) },
-                        set: { apps = Lines.join(AppRules.setChildren(Lines.split(apps), $0)) })) {
-                        Text("Include Programs These Apps Start")
-                        Text("For example the commands run in a terminal, or the tools an editor runs.")
-                    }
-                    .disabled(Lines.split(apps).isEmpty)
-                } header: {
-                    Text("Apps")
-                } footer: {
-                    Text("One per line: the path of an app, program or folder; or a program name in the format of rule lists: name:curl (the whole name), name:Google Chrome* (wildcards * ? [ ]), name:~chrome (contains), name:/^python3(\\.\\d+)?$/ (regular expression); or pid:4321 for one running process (its number is reused after it ends). With apps and nothing below, everything those apps do follows this policy. With apps and sites, only those sites in those apps. An app's own helpers are always included: those inside its bundle, and the services macOS runs for it (Safari's web connections are made by such a service). With children: in front of a line (the switch does that for every line), programs from elsewhere that the app starts are included too, such as the commands run in a terminal.")
-                }
-                Section {
-                    editor($excluded)
-                } header: {
-                    Text("Apps to Leave Out")
-                }
-                Section {
-                    editor($sites)
-                } header: {
-                    Text("Sites")
-                } footer: {
-                    Text("One rule per line, written as on the router: example.com covers the domain and all its subdomains, .example.com only the subdomains.")
-                }
-                Section {
-                    editor($addresses)
-                    TextField("Network Numbers (ASN)", text: $networks, prompt: Text("13335, 15169"))
-                } header: {
-                    Text("Addresses")
-                } footer: {
-                    Text("Address ranges, one per line, such as 203.0.113.0/24.")
-                }
-                if let complaint {
-                    Section {
-                        Label(complaint, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.red)
-                    }
+                    .font(.callout.monospaced())
                 }
             }
-            .formStyle(.grouped)
-            .navigationTitle(isNew ? "New Policy" : "Edit Policy")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }
-                        .disabled(saving || policy.name.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            }
-        }
-        .frame(minWidth: 540, minHeight: 620)
-        .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.applicationBundle, .unixExecutable]) { result in
-            if case .success(let url) = result {
-                apps = Lines.join(Lines.split(apps) + [url.path(percentEncoded: false).trimmingSuffix("/")])
-            }
-        }
-        .fileDialogDefaultDirectory(URL(fileURLWithPath: "/Applications"))
-        .sheet(isPresented: $choosingProcess) {
-            ProcessPicker { rule in
-                apps = Lines.join(Lines.split(apps) + [rule])
-            }
+            .textSelection(.enabled)
         }
     }
 
-    private func editor(_ text: Binding<String>) -> some View {
-        TextEditor(text: text)
-            .font(.body.monospaced())
-            .frame(minHeight: 54)
-            .autocorrectionDisabled()
-    }
-
-    private var routerPolicy: Binding<String> {
-        Binding(
-            get: { policy.routerPolicy ?? "" },
-            set: { policy.routerPolicy = $0.isEmpty ? nil : $0 })
-    }
-
-    /// The router's offered policies, and the saved choices when the
-    /// router is not in reach to list them.
-    private var routerChoices: [String] {
-        var names = (model.status?.home?.policies ?? []).map(\.name)
-        let saved = [policy.routerPolicy ?? ""] + (policy.groupPolicies ?? [:]).values.sorted()
-        for name in saved where !name.isEmpty && !names.contains(name) { names.append(name) }
-        return names
-    }
-
-    /// The groups of the saved routers, and groups this policy still names.
-    private var groups: [String] {
-        var all = model.config.routerGroups
-        for g in (policy.groupPolicies ?? [:]).keys.sorted() where !all.contains(g) { all.append(g) }
-        return all
-    }
-
-    /// The picker value for "use the choice above" (no entry for the group).
-    static let sameAsAbove = "\u{0}same"
-
-    private func groupPolicy(_ group: String) -> Binding<String> {
-        Binding(
-            get: { policy.groupPolicies?[group] ?? PolicyEditor.sameAsAbove },
-            set: { value in
-                var map = policy.groupPolicies ?? [:]
-                if value == PolicyEditor.sameAsAbove { map.removeValue(forKey: group) } else { map[group] = value }
-                policy.groupPolicies = map.isEmpty ? nil : map
-            })
-    }
-
-    /// A tunnel's switch: turning it on puts it last in the order.
-    private func uses(_ id: String) -> Binding<Bool> {
-        Binding(
-            get: { policy.tunnels.contains(id) },
-            set: { on in
-                policy.tunnels.removeAll { $0 == id }
-                if on { policy.tunnels.append(id) }
-            })
-    }
-
-    private func save() {
-        guard let asns = Lines.asns(networks) else {
-            complaint = "Network numbers must be numbers, such as 13335."
-            return
+    private func label(_ k: PolicyRules.Kind) -> String {
+        switch k {
+        case .app: return "app"
+        case .leftOut: return "left out"
+        case .site: return "site"
+        case .asn: return "network"
+        case .address: return "address"
+        case .comment: return "comment"
+        case .blank: return ""
         }
-        var p = policy
-        p.name = p.name.trimmingCharacters(in: .whitespaces)
-        p.apps = Lines.split(apps)
-        p.excludeApps = Lines.split(excluded)
-        p.domains = Lines.split(sites)
-        p.cidrs = Lines.split(addresses)
-        p.asns = asns
-        if p.kind != .tunnel {
-            p.tunnels = []
-            p.killSwitch = nil
-            p.routerPolicy = nil
-            p.groupPolicies = nil
-        }
-        var c = model.config
-        if let i = c.policies.firstIndex(where: { $0.id == p.id }) {
-            c.policies[i] = p
-        } else {
-            c.policies.append(p)
-        }
-        saving = true
-        Task {
-            complaint = await model.save(c)
-            saving = false
-            if complaint == nil { dismiss() }
+    }
+
+    private func color(_ l: PolicyRules.Line) -> Color {
+        if l.problem != nil { return .red }
+        switch l.kind {
+        case .app: return .purple
+        case .leftOut: return .orange
+        case .site: return .green
+        case .asn, .address: return .blue
+        default: return .secondary
         }
     }
 }

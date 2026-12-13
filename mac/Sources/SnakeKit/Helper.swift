@@ -15,6 +15,56 @@ public protocol HelperAPI: Sendable {
     /// Makes this device's key for a snakey server from its invite.
     /// Nothing is saved: the caller adds a tunnel with the result.
     func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport
+    /// Starts routing (the app opened). Nothing happens when it already routes.
+    func startRouting() async throws -> HelperStatus
+    /// Stops routing while the helper keeps running (the app quits):
+    /// no routes, no tunnels, until startRouting.
+    func stopRouting() async throws -> HelperStatus
+    /// The policies the saved router of this network lets the device copy.
+    func copies() async throws -> RouterCopies
+    /// Those of them by name (none: all) as policies of this device, not saved.
+    func copyPolicies(names: [String]) async throws -> [Policy]
+}
+
+extension HelperAPI {
+    /// Where routing cannot be stopped apart from the helper (the
+    /// iPhone's VPN is turned on and off as a whole), these answer the
+    /// status unchanged.
+    public func startRouting() async throws -> HelperStatus { try await status() }
+    public func stopRouting() async throws -> HelperStatus { try await status() }
+    public func copies() async throws -> RouterCopies {
+        throw HelperError.refused("copying a router's policies is not available here yet")
+    }
+    public func copyPolicies(names: [String]) async throws -> [Policy] {
+        throw HelperError.refused("copying a router's policies is not available here yet")
+    }
+}
+
+/// A router policy as a device may copy it: rules and options, tunnels by
+/// name, never devices or keys.
+public struct CopyPolicy: Codable, Equatable, Identifiable, Sendable {
+    public var name: String
+    public var enabled: Bool
+    @NullAsEmpty public var tunnels: [String] = []
+    public var killSwitch: Bool?
+    @NullAsEmpty public var domains: [String] = []
+    @NullAsEmpty public var asns: [Int] = []
+    @NullAsEmpty public var cidrs: [String] = []
+
+    enum CodingKeys: String, CodingKey {
+        case name, enabled, tunnels
+        case killSwitch = "kill_switch"
+        case domains, asns, cidrs
+    }
+
+    public var id: String { name }
+}
+
+/// What the router of this network lets the device copy.
+public struct RouterCopies: Codable, Equatable, Sendable {
+    public var router: String?
+    public var key: String
+    @NullAsEmpty public var policies: [CopyPolicy] = []
 }
 
 /// The helper's local API on its unix socket.
@@ -62,6 +112,24 @@ public struct HelperClient: HelperAPI {
     public func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport {
         let q = ["invite": invite, "name": deviceName]
         return try await call("POST", "/v1/snakey/import", body: JSONEncoder().encode(q))
+    }
+
+    public func startRouting() async throws -> HelperStatus {
+        try await call("POST", "/v1/start")
+    }
+
+    public func stopRouting() async throws -> HelperStatus {
+        try await call("POST", "/v1/stop", timeout: 5)
+    }
+
+    public func copies() async throws -> RouterCopies {
+        try await call("GET", "/v1/home/copies")
+    }
+
+    public func copyPolicies(names: [String]) async throws -> [Policy] {
+        struct Answer: Decodable, Sendable { var policies: [Policy] }
+        let a: Answer = try await call("POST", "/v1/home/copies", body: JSONEncoder().encode(["names": names]))
+        return a.policies
     }
 
     private func call<T: Decodable & Sendable>(_ method: String, _ target: String, body: Data? = nil,
