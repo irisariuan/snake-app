@@ -124,13 +124,13 @@ struct PoliciesPage: View {
         .sheet(isPresented: $testing) { TestSheet() }
         .onChange(of: model.config.policies, initial: true) {
             // SNAKE_TEST_EDIT=policy opens the first policy's editor, on the
-            // tab SNAKE_TEST_TAB names (away, routers, others, leak), for
+            // tab SNAKE_TEST_TAB names (away, routers, leak), for
             // pictures.
             let env = ProcessInfo.processInfo.environment
             if env["SNAKE_TEST_EDIT"] == "policy", editing == nil, !shownForTest,
                let first = model.config.policies.first {
                 shownForTest = true
-                let tabs: [String: PolicyEditor.Tab] = ["away": .away, "routers": .routers, "others": .others, "leak": .leak]
+                let tabs: [String: PolicyEditor.Tab] = ["away": .away, "routers": .routers, "leak": .leak]
                 editing = Draft(policy: first, isNew: false, tab: tabs[env["SNAKE_TEST_TAB"] ?? ""] ?? .rules)
             }
         }
