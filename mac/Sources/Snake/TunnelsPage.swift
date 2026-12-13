@@ -105,10 +105,16 @@ struct TunnelsPage: View {
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             presenting: deleting
         ) { tunnel in
-            Button("Delete", role: .destructive) {
-                var c = model.config
-                c.removeTunnel(id: tunnel.id)
-                model.apply(c)
+            // A tunnel a policy still uses stays: the policy would be
+            // left without its tunnel.
+            if model.config.policies(using: tunnel.id).isEmpty {
+                Button("Delete", role: .destructive) {
+                    var c = model.config
+                    c.removeTunnel(id: tunnel.id)
+                    model.apply(c)
+                }
+            } else {
+                Button("OK", role: .cancel) {}
             }
         } message: { tunnel in
             let users = model.config.policies(using: tunnel.id)

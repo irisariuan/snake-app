@@ -11,6 +11,8 @@ extension ClientConfig {
             routers[i].tunnel = nil
         }
         if otherDNS == id { otherDNS = nil }
+        global?.tunnels?.removeAll { $0 == id }
+        for i in folders.indices { folders[i].tunnels?.removeAll { $0 == id } }
     }
 
     /// The next free policy id.
