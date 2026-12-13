@@ -14,6 +14,9 @@ extension HelperStatus {
 }
 
 extension TunnelStatus {
+    /// "Name (Type)", as tunnels are shown everywhere.
+    public var label: String { "\(name) (\(Tunnel.kindName(type)))" }
+
     /// One word or short phrase for lists and menus.
     public var shortState: String {
         if let error, !error.isEmpty { return error }
@@ -45,7 +48,7 @@ public struct MenuSummary: Equatable, Sendable {
             tunnels = []
             return
         }
-        tunnels = status.tunnels.map { "\($0.name): \($0.shortState)" }
+        tunnels = status.tunnels.map { "\($0.label): \($0.shortState)" }
         if let p = status.paused {
             title = p.text
             symbol = "pause.circle"

@@ -430,6 +430,19 @@ final class OneShotServer: @unchecked Sendable {
         #expect(Snakey.invite(in: "[Interface]\nPrivateKey = x") == nil)
     }
 
+    @Test func tunnelNames() async throws {
+        let made = try await DemoHelper().importSnakey(invite: "snakey-invite:eyJ2IjoxfQ", deviceName: "Work Mac")
+        var c = ClientConfig()
+        let a = c.addSnakey(name: "Tokyo", made: made)
+        let b = c.addSnakey(name: " tokyo ", made: made)
+        let w = c.addTunnel(fileName: "Tokyo.conf", text: "[Interface]")
+        #expect(a.label == "Tokyo (Snakey)" && b.label == "tokyo 2 (Snakey)" && w.label == "Tokyo (WireGuard)")
+        #expect(c.tunnelNameTaken("TOKYO", type: TunnelType.snakey))
+        #expect(!c.tunnelNameTaken("Tokyo", type: TunnelType.snakey, except: a.id))
+        #expect(!c.tunnelNameTaken("Tokyo", type: TunnelType.openVPN))
+        #expect(!c.tunnelNameTaken("tokyo 2", type: TunnelType.snakey, except: b.id))
+    }
+
     @Test func tunnelFromInvite() async throws {
         let made = try await DemoHelper().importSnakey(invite: "snakey-invite:eyJ2IjoxfQ", deviceName: "Work Mac")
         var c = ClientConfig()

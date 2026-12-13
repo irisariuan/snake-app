@@ -101,7 +101,7 @@ struct TunnelsPage: View {
             SnakeyInviteSheet { added in invited = added }
         }
         .confirmationDialog(
-            "Delete the tunnel “\(deleting?.name ?? "")”?",
+            "Delete the tunnel “\(deleting?.label ?? "")”?",
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             presenting: deleting
         ) { tunnel in
@@ -138,8 +138,8 @@ struct TunnelRow: View {
             })
         ) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(tunnel.name)
-                Text("\(kind), \(state)")
+                Text(tunnel.label)
+                Text(state)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -147,7 +147,6 @@ struct TunnelRow: View {
         .toggleStyle(.switch)
     }
 
-    private var kind: String { tunnel.kindName }
 
     private var state: String {
         if tunnel.isOpenVPN && model.status?.openvpn == false {
@@ -192,6 +191,11 @@ struct TunnelEditor: View {
                 Section {
                     TextField("Name", text: $tunnel.name)
                     LabeledContent("Kind", value: tunnel.kindName)
+                } footer: {
+                    if nameTaken {
+                        Text("Another \(tunnel.kindName) tunnel is already called “\(tunnel.name.trimmingCharacters(in: .whitespaces))”. Choose another name.")
+                            .foregroundStyle(.red)
+                    }
                 }
                 if let device = tunnel.snakeyDevice {
                     let shownName = device.name.isEmpty ? "mac" : device.name
@@ -296,18 +300,22 @@ struct TunnelEditor: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(tunnel.name.isEmpty ? "Tunnel" : tunnel.name)
+            .navigationTitle(tunnel.name.isEmpty ? "Tunnel" : tunnel.label)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(saving || tunnel.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(saving || tunnel.name.trimmingCharacters(in: .whitespaces).isEmpty || nameTaken)
                 }
             }
         }
         .frame(minWidth: 460, minHeight: showsProfile ? 560 : (tunnel.isOpenVPN ? 420 : (tunnel.isSnakey ? 620 : 280)))
+    }
+
+    private var nameTaken: Bool {
+        model.config.tunnelNameTaken(tunnel.name, type: tunnel.type, except: tunnel.id)
     }
 
     private var profileNote: String {

@@ -37,7 +37,7 @@ struct AllAppsPage: View {
                             set: { var c = current; c.otherDNS = $0.isEmpty ? nil : $0; draft = c })) {
                             Text("Directly").tag("")
                             ForEach(current.tunnels, id: \.id) { t in
-                                Text("Through \(t.name)").tag(t.id)
+                                Text("Through \(t.label)").tag(t.id)
                             }
                         }
                     } header: {

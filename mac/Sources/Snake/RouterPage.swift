@@ -289,7 +289,7 @@ struct RouterEditor: View {
                     Picker("Tunnel to This Router", selection: Binding(get: { router.tunnel ?? "" },
                                                                       set: { router.tunnel = $0.isEmpty ? nil : $0 })) {
                         Text("None").tag("")
-                        ForEach(model.config.tunnels) { t in Text(t.name).tag(t.id) }
+                        ForEach(model.config.tunnels) { t in Text(t.label).tag(t.id) }
                     }
                 } header: {
                     Text("Away from This Router")

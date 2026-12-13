@@ -214,6 +214,6 @@ final class AppModel {
     var atHome: Bool { status?.home?.state == HomeStatus.home }
 
     func tunnelName(_ id: String) -> String {
-        config.tunnels.first { $0.id == id }?.name ?? id
+        config.tunnels.first { $0.id == id }?.label ?? id
     }
 }
