@@ -137,8 +137,15 @@ final class AppModel {
             config = new
             return nil
         } catch {
-            return error.localizedDescription
+            return error.localizedDescription + olderHelperHint
         }
+    }
+
+    /// A refused setting is often one an older helper does not know yet.
+    private var olderHelperHint: String {
+        if helperUpdate { return " This app carries a newer helper: choose Update Helper on the Helper page." }
+        if !demo && bundledBuild == nil { return " If the helper is older than this app, rebuild it from the latest snake-core and update it." }
+        return ""
     }
 
     /// Saves and shows a complaint in an alert.
