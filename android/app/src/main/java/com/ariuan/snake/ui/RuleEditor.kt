@@ -1,0 +1,331 @@
+package com.ariuan.snake.ui
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupProperties
+import com.ariuan.snake.AppModel
+import com.ariuan.snake.RuleCheck
+import com.ariuan.snake.RuleText
+import com.ariuan.snake.applySuggestion
+import com.ariuan.snake.forAndroid
+import com.ariuan.snake.mergeCompletions
+import com.ariuan.snake.packageCompletion
+import kotlinx.coroutines.delay
+
+/**
+ * A rule box: one rule per line, coloured by the core's rule checker,
+ * with a wavy underline under a line that needs fixing (red: saving
+ * would refuse it; another colour: likely a mistake), and suggestions
+ * at the cursor in a menu under the box. The keyboard's own corrections
+ * are off: rules are not words.
+ */
+@Composable
+fun RuleEditor(
+    model: AppModel,
+    text: String,
+    onChange: (String) -> Unit,
+    mode: String,
+    label: String,
+    placeholder: String,
+    onCheck: (RuleCheck?) -> Unit = {},
+    autoFocus: Boolean = false,
+) {
+    val reportCheck by rememberUpdatedState(onCheck)
+    var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    // Changed from outside (a picker added lines): take it, cursor at the end.
+    LaunchedEffect(text) {
+        if (text != value.text) value = TextFieldValue(text, TextRange(text.length))
+    }
+    val interaction = remember { MutableInteractionSource() }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(autoFocus) {
+        if (autoFocus) focus.requestFocus()
+    }
+    val focused by interaction.collectIsFocusedAsState()
+    var check by remember { mutableStateOf<RuleCheck?>(null) }
+    // The text the check was made for: colours of an older text would land on the wrong letters.
+    var checkedText by remember { mutableStateOf<String?>(null) }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    var dismissedAt by remember { mutableStateOf<TextFieldValue?>(null) }
+    val apps by produceState(initialValue = emptyList<com.ariuan.snake.InstalledApp>(), mode) {
+        if (mode == com.ariuan.snake.RULES_APPS) this.value = model.installedApps()
+    }
+
+    val cursor = if (focused && value.selection.collapsed) value.selection.start else null
+    LaunchedEffect(value.text, cursor) {
+        delay(150)
+        val t = value.text
+        val result = model.checkRules(t, mode, cursor)
+        check = result
+        checkedText = t
+        reportCheck(result)
+    }
+
+    val colors = ruleColors()
+    val current = check?.takeIf { checkedText == value.text }
+    val transformation = remember(current, colors) {
+        object : VisualTransformation {
+            override fun filter(text: AnnotatedString) = TransformedText(highlight(text, current, colors), OffsetMapping.Identity)
+        }
+    }
+
+    val completion = if (cursor == null || current == null || dismissedAt == value) {
+        null
+    } else {
+        mergeCompletions(current.completion?.forAndroid(), packageCompletion(value.text, cursor, apps))
+    }
+    val errors = current?.errors ?: 0
+
+    Column {
+        Box {
+            BasicTextField(
+                value = value,
+                onValueChange = {
+                    val changed = it.text != value.text
+                    value = it
+                    if (changed) onChange(it.text)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 112.dp)
+                    .focusRequester(focus),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurface,
+                ),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Uri,
+                ),
+                singleLine = false,
+                visualTransformation = transformation,
+                interactionSource = interaction,
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                onTextLayout = { layout = it },
+                decorationBox = { inner ->
+                    OutlinedTextFieldDefaults.DecorationBox(
+                        value = value.text,
+                        innerTextField = {
+                            Box(
+                                Modifier.drawWithContent {
+                                    drawContent()
+                                    val l = layout ?: return@drawWithContent
+                                    current?.let { drawMarks(it, value.text, l, colors) }
+                                },
+                            ) { inner() }
+                        },
+                        enabled = true,
+                        singleLine = false,
+                        visualTransformation = transformation,
+                        interactionSource = interaction,
+                        isError = errors > 0,
+                        label = { Text(label) },
+                        placeholder = { Text(placeholder, fontFamily = FontFamily.Monospace) },
+                        supportingText = { Text(RuleText.summary(RuleText.parse(value.text))) },
+                    )
+                },
+            )
+            DropdownMenu(
+                expanded = completion != null && completion.items.isNotEmpty(),
+                onDismissRequest = { dismissedAt = value },
+                // The keyboard stays: typing goes on while the menu shows.
+                properties = PopupProperties(focusable = false),
+            ) {
+                completion?.items?.take(8)?.forEach { item ->
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text(item.text, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (item.detail.isNotEmpty()) {
+                                    Text(
+                                        item.detail,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        },
+                        onClick = {
+                            val (t, at) = applySuggestion(value.text, completion, item)
+                            value = TextFieldValue(t, TextRange(at))
+                            onChange(t)
+                        },
+                    )
+                }
+            }
+        }
+        // What needs fixing, line by line (the first few).
+        current?.lines?.filter { it.error.isNotEmpty() || it.warning.isNotEmpty() }?.take(4)?.forEach { l ->
+            val err = l.error.isNotEmpty()
+            Text(
+                "Line ${l.line}: " + (if (err) l.error else l.warning),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (err) colors.error else colors.warning,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+            )
+        }
+    }
+}
+
+/** Colours per part kind (snake-core rules package). */
+internal data class RuleColors(
+    val comment: Color,
+    val keyword: Color,
+    val negate: Color,
+    val operator: Color,
+    val regex: Color,
+    val number: Color,
+    val path: Color,
+    val error: Color,
+    val warning: Color,
+)
+
+@Composable
+private fun ruleColors(): RuleColors {
+    val c = MaterialTheme.colorScheme
+    return RuleColors(
+        comment = c.onSurfaceVariant,
+        keyword = c.primary,
+        negate = c.error,
+        operator = c.tertiary,
+        regex = c.secondary,
+        number = c.tertiary,
+        path = c.secondary,
+        error = c.error,
+        warning = c.tertiary,
+    )
+}
+
+/** Line start offsets of a text. */
+private fun lineStarts(text: String): IntArray {
+    val starts = ArrayList<Int>()
+    starts += 0
+    text.forEachIndexed { i, ch -> if (ch == '\n') starts += i + 1 }
+    return starts.toIntArray()
+}
+
+private fun highlight(t: AnnotatedString, check: RuleCheck?, colors: RuleColors): AnnotatedString {
+    if (check == null) return t
+    val text = t.text
+    val starts = lineStarts(text)
+    return buildAnnotatedString {
+        append(text)
+        for (l in check.lines) {
+            val i = l.line - 1
+            if (i !in starts.indices) continue
+            val lineEnd = if (i + 1 < starts.size) starts[i + 1] - 1 else text.length
+            for (p in l.parts) {
+                val s = (starts[i] + p.start).coerceIn(starts[i], lineEnd)
+                val e = (s + p.len).coerceIn(s, lineEnd)
+                if (e <= s) continue
+                val style = when (p.kind) {
+                    "comment" -> SpanStyle(color = colors.comment, fontStyle = FontStyle.Italic)
+                    "keyword" -> SpanStyle(color = colors.keyword, fontWeight = FontWeight.SemiBold)
+                    "negate" -> SpanStyle(color = colors.negate, fontWeight = FontWeight.SemiBold)
+                    "operator", "wildcard" -> SpanStyle(color = colors.operator)
+                    "regex" -> SpanStyle(color = colors.regex)
+                    "number" -> SpanStyle(color = colors.number)
+                    "path", "name" -> SpanStyle(color = colors.path)
+                    else -> null // domain: plain text
+                } ?: continue
+                addStyle(style, s, e)
+            }
+        }
+    }
+}
+
+/** Wavy underlines under the marked part of each line with a problem, like the system's spelling marks. */
+private fun DrawScope.drawMarks(check: RuleCheck, text: String, layout: TextLayoutResult, colors: RuleColors) {
+    if (layout.layoutInput.text.text != text) return
+    val starts = lineStarts(text)
+    for (l in check.lines) {
+        if (l.error.isEmpty() && l.warning.isEmpty()) continue
+        val i = l.line - 1
+        if (i !in starts.indices) continue
+        val lineEnd = if (i + 1 < starts.size) starts[i + 1] - 1 else text.length
+        var s = starts[i]
+        var e = lineEnd
+        l.mark?.let { m ->
+            s = (starts[i] + m.start).coerceIn(starts[i], lineEnd)
+            e = (s + m.len).coerceIn(s, lineEnd)
+        }
+        if (e <= s) {
+            // Nothing to underline (an empty line): mark one letter's width.
+            if (s >= lineEnd) continue
+            e = s + 1
+        }
+        val color = if (l.error.isNotEmpty()) colors.error else colors.warning
+        val first = layout.getLineForOffset(s)
+        val last = layout.getLineForOffset(e - 1)
+        for (row in first..last) {
+            val x0 = if (row == first) layout.getHorizontalPosition(s, true) else layout.getLineLeft(row)
+            val x1 = if (row == last) layout.getHorizontalPosition(e, true) else layout.getLineRight(row)
+            wave(minOf(x0, x1), maxOf(x0, x1), layout.getLineBottom(row) - 1.dp.toPx(), color)
+        }
+    }
+}
+
+private fun DrawScope.wave(x0: Float, x1: Float, y: Float, color: Color) {
+    if (x1 - x0 < 1f) return
+    val half = 2.dp.toPx()
+    val amp = 1.2.dp.toPx()
+    val path = Path()
+    path.moveTo(x0, y)
+    var x = x0
+    var up = true
+    while (x < x1) {
+        val nx = minOf(x + half, x1)
+        path.lineTo(nx, if (up) y - amp else y + amp)
+        x = nx
+        up = !up
+    }
+    drawPath(path, color, style = Stroke(width = 1.dp.toPx()))
+}

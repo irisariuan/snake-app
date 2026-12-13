@@ -77,6 +77,11 @@ import com.ariuan.snake.Status
 import com.ariuan.snake.appRule
 import com.ariuan.snake.locationOf
 import com.ariuan.snake.packageOfRule
+import com.ariuan.snake.Problem
+import com.ariuan.snake.RULES_APPS
+import com.ariuan.snake.RULES_SITES
+import com.ariuan.snake.RuleCheck
+import com.ariuan.snake.RuleText
 import com.ariuan.snake.rules
 import com.ariuan.snake.typedRule
 import com.ariuan.snake.with
@@ -96,6 +101,8 @@ fun PolicyEditor(
     startTab: Int = 0,
     /** The Routers tab opens on the saved router with this key ("" or unknown: the first; "other": other routers). */
     startRouter: String = "",
+    /** Demo pictures: add rules with a mistake and a half-typed app, and put the cursor there. */
+    sampleRules: Boolean = false,
     onDone: () -> Unit,
 ) {
     var p by remember { mutableStateOf(original ?: config.newPolicy()) }
@@ -103,8 +110,33 @@ fun PolicyEditor(
     var inProfiles by remember { mutableStateOf(if (original != null) config.profilesUsing(original.id) else config.profilesForNewPolicy(status.profile)) }
     var tab by remember { mutableIntStateOf(startTab.coerceIn(0, policyTabs.size - 1)) }
     var saving by remember { mutableStateOf(false) }
+    // The rules as text (with comments and blank lines while editing),
+    // and the core's last check of each box.
+    val start = remember { p }
+    var appsText by remember { mutableStateOf(RuleText.appsText(start) + if (sampleRules) "\n# browsers\napp:id:chr" else "") }
+    var sitesText by remember {
+        mutableStateOf(RuleText.sitesText(start) + if (sampleRules) "\n**.video.example # streaming\n=example.org\nexa mple.com" else "")
+    }
+    var appsCheck by remember { mutableStateOf<RuleCheck?>(null) }
+    var sitesCheck by remember { mutableStateOf<RuleCheck?>(null) }
+    val rules = RuleBoxes(
+        apps = appsText,
+        sites = sitesText,
+        setApps = { appsText = it; p = RuleText.apply(it, sitesText, p) },
+        setSites = { sitesText = it; p = RuleText.apply(appsText, it, p) },
+        checkedApps = { appsCheck = it },
+        checkedSites = { sitesCheck = it },
+        focusApps = sampleRules,
+    )
 
-    val save: () -> Unit = {
+    val save: () -> Unit = save@{
+        // A line saving would refuse: say which, and keep editing.
+        val problem = rulesProblem("Apps", appsText, appsCheck) ?: rulesProblem("Sites", sitesText, sitesCheck)
+        if (problem != null) {
+            model.problem.value = Problem("Could not save", problem)
+            tab = 0
+            return@save
+        }
         val out = p.copy(name = p.name.trim())
         val policies = if (original == null) config.policies + out else config.policies.map { if (it.id == out.id) out else it }
         saving = true
@@ -146,7 +178,7 @@ fun PolicyEditor(
                     .padding(top = 12.dp, bottom = 32.dp),
             ) {
                 when (tab) {
-                    0 -> RulesTab(model, config, p, inProfiles, { inProfiles = it }) { p = it }
+                    0 -> RulesTab(model, config, p, rules, inProfiles, { inProfiles = it }) { p = it }
                     1 -> AwayTab(config, p) { p = it }
                     2 -> RoutersTab(config, status, p, startRouter) { p = it }
                     else -> LeakTab(config, p) { p = it }
@@ -186,12 +218,37 @@ fun SwitchRow(title: String, text: String, checked: Boolean, onChange: (Boolean)
     }
 }
 
-/** What the policy catches: one list of apps, excluded apps, sites, networks and address ranges. */
+/** The two rule boxes' text, held by the editor so they outlive a tab change. */
+internal class RuleBoxes(
+    val apps: String,
+    val sites: String,
+    val setApps: (String) -> Unit,
+    val setSites: (String) -> Unit,
+    val checkedApps: (RuleCheck?) -> Unit,
+    val checkedSites: (RuleCheck?) -> Unit,
+    /** Put the cursor in the apps box at once (demo pictures). */
+    val focusApps: Boolean = false,
+)
+
+/** Why the rules of a box cannot be saved ("Line 3 of Sites: …"), or null. */
+private fun rulesProblem(box: String, text: String, check: RuleCheck?): String? {
+    check?.lines?.firstOrNull { it.error.isNotEmpty() }?.let { return "Line ${it.line} of $box: ${it.error}." }
+    return RuleText.parse(text).firstOrNull { it.problem != null }?.let { "Line ${it.number} of $box needs ${it.problem}." }
+}
+
+/** What the policy catches: apps and sites, each a box of rules, one per line. */
 @Composable
-private fun RulesTab(model: AppModel, config: Config, p: Policy, inProfiles: Set<Int>, setProfiles: (Set<Int>) -> Unit, set: (Policy) -> Unit) {
+private fun RulesTab(
+    model: AppModel,
+    config: Config,
+    p: Policy,
+    rules: RuleBoxes,
+    inProfiles: Set<Int>,
+    setProfiles: (Set<Int>) -> Unit,
+    set: (Policy) -> Unit,
+) {
     // Which list the app picker fills: null when it is closed.
     var picking by remember { mutableStateOf<RuleKind?>(null) }
-    var typed by remember { mutableStateOf("") }
     var addingFolder by remember { mutableStateOf(false) }
 
     OutlinedTextField(
@@ -230,69 +287,91 @@ private fun RulesTab(model: AppModel, config: Config, p: Policy, inProfiles: Set
 
     // Apps first: the core checks them first.
     SectionTitle("Apps")
-    val all = p.rules
-    val appRules = all.filter { it.kind == RuleKind.App || it.kind == RuleKind.ExcludedApp }
-    RuleRows(model, appRules) { set(p.without(it)) }
+    RuleEditor(
+        model = model,
+        text = rules.apps,
+        onChange = rules.setApps,
+        mode = RULES_APPS,
+        label = "Apps",
+        placeholder = "app:id:com.android.chrome",
+        onCheck = rules.checkedApps,
+        autoFocus = rules.focusApps,
+    )
     FlowRow(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilledTonalButton(onClick = { picking = RuleKind.App }) { Text("Add app") }
         OutlinedButton(onClick = { picking = RuleKind.ExcludedApp }) { Text("Exclude apps") }
         OutlinedButton(onClick = { addingFolder = true }) { Text("Add folder") }
     }
     Note(
-        "Add folder takes every app installed in it (for example /system for the apps that came with the phone). " +
-            "Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id or parent program here.",
+        "One app per line. app: an app this policy covers, !app: an app it leaves out, # a comment. " +
+            "After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), " +
+            "exact:/path/base.apk (that file) or where:pattern (** is any number of folders). " +
+            "Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. " +
+            "No apps: the policy covers every app.",
     )
-
-    SectionTitle("Sites")
-    RuleRows(model, all - appRules.toSet()) { set(p.without(it)) }
-    val add: () -> Unit = {
-        typedRule(typed)?.let {
-            set(p.with(it))
-            typed = ""
+    // The apps named by package, with their icons, to see at a glance which they are.
+    val named = p.apps.mapNotNull { packageOfRule(it) } + p.excludeApps.mapNotNull { packageOfRule(it) }
+    if (named.isNotEmpty()) {
+        FlowRow(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            named.distinct().forEach { pkg ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                    AppIcon(model.icon(pkg), model.label(pkg))
+                    Text(
+                        model.label(pkg) + if (appRule(pkg) in p.excludeApps) " (left out)" else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            }
         }
     }
-    OutlinedTextField(
-        value = typed,
-        onValueChange = { typed = it },
-        label = { Text("Add a site, network or address range") },
-        placeholder = { Text("example.com") },
-        supportingText = { Text("A name covers its subdomains. AS13335 is a network by its AS number, 203.0.113.0/24 an address range.") },
-        trailingIcon = {
-            IconButton(onClick = add, enabled = typed.isNotBlank()) { Icon(Icons.Filled.Add, contentDescription = "Add rule") }
-        },
-        singleLine = true,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
+
+    SectionTitle("Sites and addresses")
+    RuleEditor(
+        model = model,
+        text = rules.sites,
+        onChange = rules.setSites,
+        mode = RULES_SITES,
+        label = "Rules",
+        placeholder = "example.com",
+        onCheck = rules.checkedSites,
     )
     Note(
-        "With apps and sites together, a connection must come from one of the apps and go to one of the sites. " +
-            "Only apps: everything those apps do. Excluded apps are never taken by this policy. " +
-            "App rules can be typed here too: folder:/path, exact:/path/base.apk or where:pattern (** is any number of folders), with ! in front to exclude.",
+        "One rule per line; words and sites seen lately are suggested as you type, and a wavy underline marks a line that needs fixing. " +
+            "example.com is a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, " +
+            "cidr:203.0.113.0/24 or a bare address a range, # a comment. " +
+            "With apps above, only these sites in those apps; with no rules here, everything those apps do.",
     )
+    val lists = p.rules.filter { it.kind == RuleKind.RuleList }
+    if (lists.isNotEmpty()) {
+        SectionTitle("Rule lists")
+        RuleRows(model, lists) { set(p.without(it)) }
+    }
 
     if (addingFolder) {
         FolderRuleDialog(onDismiss = { addingFolder = false }) { rule ->
-            set(p.with(rule))
+            rules.setApps(RuleText.addingApps(rules.apps, listOf(rule.value), leftOut = rule.kind == RuleKind.ExcludedApp))
             addingFolder = false
         }
     }
 
     picking?.let { kind ->
-        val current = if (kind == RuleKind.App) p.apps else p.excludeApps
+        val leftOut = kind == RuleKind.ExcludedApp
+        val current = if (leftOut) p.excludeApps else p.apps
         AppPicker(
             model = model,
-            title = if (kind == RuleKind.App) "Choose apps" else "Exclude apps",
+            title = if (leftOut) "Exclude apps" else "Choose apps",
             chosen = current.mapNotNull { packageOfRule(it) }.toSet(),
             onDismiss = { picking = null },
             onChosen = { packages ->
-                // Rules in other forms (written on another device) are kept.
-                val others = current.filter { packageOfRule(it) == null }
-                val now = others + packages.sorted().map { appRule(it) }
-                set(
-                    if (kind == RuleKind.App) p.copy(apps = now, excludeApps = p.excludeApps - now.toSet())
-                    else p.copy(excludeApps = now, apps = p.apps - now.toSet()),
-                )
+                // Rules in other forms (written by hand or on another device) are kept.
+                val before = current.filter { packageOfRule(it) != null }.toSet()
+                val now = packages.sorted().map { appRule(it) }
+                var text = RuleText.removingApps(rules.apps, before - now.toSet(), leftOut)
+                // An app moves between covered and left out.
+                text = RuleText.removingApps(text, now.toSet(), !leftOut)
+                text = RuleText.addingApps(text, now, leftOut)
+                rules.setApps(text)
                 picking = null
             },
         )

@@ -111,6 +111,17 @@ routing core is the same Go code as on the Mac, built as a library
   exist here. Rules by file location (`folder:`, `exact:`, `where:`)
   match the path of the app's base APK, which the service sends to the
   core next to the package name (needs a core that reads it).
+- Rules are typed in two boxes, Apps and Sites and addresses, one rule
+  per line in the Mac app's format (`app:id:<package>`, `!app:...`,
+  `example.com`, `asn:13335`, `cidr:203.0.113.0/24`, `# comment`). The
+  core's rule checker (`POST /v1/rules/check`, snake-core PR 25) colours
+  each line, marks a line that needs fixing with a wavy underline and
+  says why under the box, and suggests rule words, sites seen lately and
+  installed apps (by package name or label) in a menu under the box.
+  The keyboard's own corrections are off in these boxes. A line the core
+  refuses stops Save with "Could not save" and the line. Comments and
+  blank lines help while editing; the policy keeps only the rules. With
+  an older core the boxes show plain text without suggestions.
 - "Copy this router's policies" (Router page, on a saved router's
   network) needs a router whose snake version offers its policies to
   the app.

@@ -39,6 +39,7 @@ shot activity --es page activity --ez on true
 shot router --es page router --ez on true
 # The editors, opened by the demo build's own start arguments.
 shot policy-rules --es page policies --ez on true --ei policy 1 --es tab rules
+shot rule-editor --es page policies --ez on true --ei policy 1 --es tab rules --ez rules true
 shot policy-away --es page policies --ez on true --ei policy 3 --es tab away
 shot policy-routers --es page policies --ez on true --ei policy 1 --es tab routers
 shot policy-routers-other --es page policies --ez on true --ei policy 1 --es tab routers --es router other
