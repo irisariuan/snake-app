@@ -142,7 +142,7 @@ public static class Editors
             box.Items.Add(text);
             places.Add(place);
         }
-        Add(key is null ? "The usual: tunnel policies leave it to the router, others do the same as away" : "As \"Other known routers\" says", null);
+        Add(key is null ? "The usual: tunnel policies leave it to the router, others do the same as away" : "As \"Other routers\" says", null);
         Add("The router decides by its own rules", new Place { Action = Words.RouterDecides });
         if (key is not null)
         {

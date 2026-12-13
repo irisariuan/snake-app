@@ -104,7 +104,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         if (home.State == HomeStatus.Home && home.Policies.Count > 0)
         {
             page.Children.Add(Ui.Heading("Policies this router offers"));
-            page.Children.Add(Ui.Note("Choose one for a policy of this computer: Edit on the router above, or the policy's \"At routers\" tab."));
+            page.Children.Add(Ui.Note("Choose one for a policy of this computer: Edit on the router above, or the policy's \"Routers\" tab."));
             foreach (var p in home.Policies)
                 page.Children.Add(Ui.Card(Ui.Row(Ui.Label(p.Name, "Through " + string.Join(", then ", p.Tunnels)),
                     Ui.Note(p.Restricted == true ? "Only for chosen devices" : ""))));

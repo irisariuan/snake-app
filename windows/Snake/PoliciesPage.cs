@@ -274,28 +274,40 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         fallback.SelectionChanged += (_, _) => ShowParts();
         ShowParts();
 
-        // At routers
-        var atTab = Ui.Stack(12, Ui.Note("What this policy does while this computer is on a saved router's own network."));
+        // Routers: one tab, with the router chosen at the top. "Other
+        // routers" is what counts at saved routers without a choice of
+        // their own.
+        var which = new ComboBox { Header = "Router", HorizontalAlignment = HorizontalAlignment.Stretch };
+        var places = new Grid();
         var readPlaces = new List<(string key, Func<Place?> read)>();
         foreach (var r in c.Routers)
         {
             var (box, read) = Editors.PlacePicker(c, Model.Status, p, r.Key, p.AtRouters?.GetValueOrDefault(r.Key));
-            box.Header = "At " + r.Shown;
-            atTab.Children.Add(box);
+            box.Header = "On this router's own network, matching connections";
+            which.Items.Add(r.Shown);
+            places.Children.Add(box);
             readPlaces.Add((r.Key, read));
         }
-        if (c.Routers.Count == 0) atTab.Children.Add(Ui.Card(Ui.Text("No saved routers yet."), Ui.Note("Save your snake router on the Routers page while this computer is on its network.")));
-
-        // Other known routers
         var (other, readOther) = Editors.PlacePicker(c, Model.Status, p, null, p.OtherRouters);
         other.Header = "At saved routers without a choice of their own";
-        var otherTab = Ui.Stack(12, other, Ui.Note("This also counts for routers you save later."));
+        which.Items.Add("Other routers");
+        places.Children.Add(Ui.Stack(12, other, Ui.Note("This also counts for routers you save later.")));
+        void ShowRouter()
+        {
+            for (var i = 0; i < places.Children.Count; i++) places.Children[i].Visibility = i == which.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
+        }
+        which.SelectionChanged += (_, _) => ShowRouter();
+        var homeAt = c.Routers.FindIndex(r => r.Key == Model.Status?.Home?.Key);
+        which.SelectedIndex = homeAt >= 0 ? homeAt : 0;
+        ShowRouter();
+        var routersTab = Ui.Stack(12, which, places);
+        if (c.Routers.Count == 0) routersTab.Children.Add(Ui.Note("No saved routers yet. Save your snake router on the Routers page while this computer is on its network."));
 
         // Leak protection
         var (leak, readLeak) = Editors.LeakEditor(p.Leak, inherited.leak, top: false);
 
         var tabs = new SelectorBar();
-        (string, UIElement)[] panes = [("Rules", rulesTab), ("Away", awayTab), ("At routers", atTab), ("Other known routers", otherTab), ("Leak protection", leak)];
+        (string, UIElement)[] panes = [("Rules", rulesTab), ("Away", awayTab), ("Routers", routersTab), ("Leak protection", leak)];
         var body = new Grid();
         foreach (var (text, pane) in panes)
         {
