@@ -29,7 +29,7 @@ public sealed class SettingsPage : LivePage
     protected override string Key() => Json.Write(new
     {
         Model.Problem, Model.Config.Global, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary, Model.Config.OtherDns,
-        t = Model.Config.Tunnels.Select(t => new { t.Id, t.Name }).ToList(),
+        t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(),
     });
 
     /// Looks at the form; once it has stayed the same for 0.8 s and
@@ -49,7 +49,7 @@ public sealed class SettingsPage : LivePage
         var refused = await Model.Save(apply);
         HoldRedraw = false;
         if (refused is null) { saved = form; KeepAsShown(); saving = false; return; }
-        await Ui.Tell(XamlRoot, "Not saved", refused);
+        await Ui.Tell(XamlRoot, "Could not save", refused);
         // Back to the settings the helper has.
         Rebuild();
         saving = false;
@@ -60,7 +60,7 @@ public sealed class SettingsPage : LivePage
     protected override void Build(StackPanel page)
     {
         read = null;
-        page.Children.Add(Ui.Title("Settings"));
+        page.Children.Add(Ui.Title("Default"));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note("A policy's own setting wins, then its folder's, then the defaults here. Changes are saved as you make them."));
         // A new one each build: WinUI refuses an element still in the old page.
@@ -94,7 +94,7 @@ public sealed class SettingsPage : LivePage
         };
         var otherDns = new ComboBox { Header = "Other lookups go", HorizontalAlignment = HorizontalAlignment.Stretch };
         otherDns.Items.Add("Directly");
-        foreach (var t in c.Tunnels) otherDns.Items.Add("Through " + t.Name);
+        foreach (var t in c.Tunnels) otherDns.Items.Add("Through " + t.Label);
         otherDns.SelectedIndex = Math.Max(0, c.Tunnels.FindIndex(t => t.Id == c.OtherDns) + 1);
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Tunnels"), Ui.Note("For policies that choose none."), tunnels, kill)));
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Leak protection"), leak)));

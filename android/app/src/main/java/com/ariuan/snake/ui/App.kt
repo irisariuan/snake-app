@@ -90,6 +90,12 @@ private sealed interface Editing {
 
     /** A saved router, by its key. */
     data class OfRouter(val key: String) : Editing
+
+    /** The list of profiles. */
+    data object OfProfiles : Editing
+
+    /** id null: a new profile. */
+    data class OfProfile(val id: Int?) : Editing
 }
 
 @Composable
@@ -120,6 +126,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.screen == "settings" -> Editing.OfSettings
             open.screen == "router" -> config.routers.firstOrNull()?.let { Editing.OfRouter(it.key) }
             open.screen == "invite" -> Editing.OfTunnel(null, invite = true)
+            open.screen == "profiles" -> Editing.OfProfiles
+            open.screen == "profile" -> config.profiles.firstOrNull()?.let { Editing.OfProfile(it.id) }
             open.tunnel.isNotEmpty() -> Editing.OfTunnel(open.tunnel)
             else -> null
         }
@@ -166,6 +174,16 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     editing = null
                 },
             )
+            return
+        }
+
+        Editing.OfProfiles -> {
+            ProfilesPage(model, config, status, snackbar, onProfile = { editing = Editing.OfProfile(it) }, onDone = { editing = null })
+            return
+        }
+
+        is Editing.OfProfile -> {
+            ProfileEditor(model, config, e.id, snackbar, onDone = { editing = Editing.OfProfiles })
             return
         }
 
@@ -272,6 +290,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     lockdown = lockdown,
                     demo = model.demo,
                     onToggle = toggle,
+                    onPause = { model.pause(it) },
+                    onResume = { model.resume() },
                     onVpnSettings = {
                         // The system's VPN page, where always-on and
                         // "Block connections without VPN" are.
@@ -281,7 +301,9 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
 
                 Tab.Policies -> PoliciesScreen(
                     config = config,
+                    status = status,
                     model = model,
+                    onProfiles = { editing = Editing.OfProfiles },
                     onEdit = { editing = Editing.OfPolicy(it) },
                     onFolder = { editing = Editing.OfFolder(it, false) },
                 )

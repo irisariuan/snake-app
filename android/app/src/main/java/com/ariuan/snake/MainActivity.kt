@@ -22,6 +22,11 @@ class MainActivity : ComponentActivity() {
         if (model.demo && intent?.getBooleanExtra("on", false) == true && savedInstanceState == null) {
             SnakeVpnService.start(this)
         }
+        //   ... --ei pause 30 (0: until resumed): paused, for the pictures
+        val pause = intent?.getIntExtra("pause", -1) ?: -1
+        if (model.demo && pause >= 0 && savedInstanceState == null) {
+            kotlin.concurrent.thread { Pause.pause(this, pause) }
+        }
         //   ... --ei policy 1 --es tab away | --es screen settings | --es screen router | --es folder Work | --es tunnel <id> | --es screen invite
         val open = intent?.takeIf { model.demo && savedInstanceState == null }?.let {
             Open(it.getIntExtra("policy", 0), it.getStringExtra("tab") ?: "", it.getStringExtra("screen") ?: "", it.getStringExtra("folder") ?: "", it.getStringExtra("router") ?: "", it.getStringExtra("tunnel") ?: "")
