@@ -180,8 +180,12 @@ public class ModelTests
         c.Put(new Policy { Id = 5, Name = "e" });
         c.Put(new Policy { Id = 6, Name = "f", Folder = "Work" });
         Assert.Equal([1, 3, 4, 2, 6, 5], c.Policies.Select(p => p.Id));
-        Assert.True(c.Move(5, -1));
+        // Arrows stay inside a folder: 5 (none) cannot go up into Work.
+        Assert.False(c.Move(5, -1));
         Assert.False(c.Move(5, -9));
+        Assert.False(c.Move(6, 1));
+        Assert.True(c.Move(6, -1));
+        Assert.Equal([1, 3, 4, 6, 2, 5], c.Policies.Select(p => p.Id));
         Assert.Equal(["Work"], c.FolderNames());
         c.RenameFolder("Work", "Office");
         Assert.All(c.Policies.Where(p => p.Id != 5), p => Assert.Equal("Office", p.Folder));

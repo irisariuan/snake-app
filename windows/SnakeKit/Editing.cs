@@ -60,11 +60,23 @@ public static class Editing
     }
 
     /// Moves a policy one step up (-1) or down (1). False at an end.
+    /// Whether Move(id, by) stays inside the policy's folder.
+    public static bool CanMove(this ClientConfig c, int id, int by)
+    {
+        var i = c.Policies.FindIndex(x => x.Id == id);
+        var j = i + by;
+        if (i < 0 || j < 0 || j >= c.Policies.Count) return false;
+        return string.Equals(c.Policies[i].Folder ?? "", c.Policies[j].Folder ?? "", StringComparison.Ordinal);
+    }
+
     public static bool Move(this ClientConfig c, int id, int by)
     {
         var i = c.Policies.FindIndex(x => x.Id == id);
         var j = i + by;
         if (i < 0 || j < 0 || j >= c.Policies.Count) return false;
+        // Only inside its folder (or among policies in none): a folder's
+        // policies stay next to each other, as Put keeps them.
+        if (!c.CanMove(id, by)) return false;
         (c.Policies[i], c.Policies[j]) = (c.Policies[j], c.Policies[i]);
         return true;
     }

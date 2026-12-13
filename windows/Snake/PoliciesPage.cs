@@ -56,9 +56,9 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 await Report(await Model.Save(cfg => cfg.Policies.First(x => x.Id == id).Enabled = want));
             };
             var up = Editors.Up(() => _ = Move(id, -1));
-            up.IsEnabled = i > 0;
+            up.IsEnabled = c.CanMove(id, -1);
             var down = Editors.Down(() => _ = Move(id, 1));
-            down.IsEnabled = i < list.Count - 1;
+            down.IsEnabled = c.CanMove(id, 1);
             var glyph = p.Kind switch { PolicyKind.Block => Ui.Glyph.Blocked, PolicyKind.Direct => Ui.Glyph.Globe, PolicyKind.Via => Ui.Glyph.Network, _ => Ui.Glyph.Vpn };
             var number = new TextBlock { Text = (i + 1).ToString(), Width = numberWidth, TextAlignment = TextAlignment.Right, Foreground = Ui.Brush("TextFillColorSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center };
             var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : $"Policy {p.Id}", Does(p) + " " + Covers(p)));
