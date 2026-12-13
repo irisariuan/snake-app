@@ -10,11 +10,12 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
 {
     protected override string Key() => Json.Write(new { Model.Problem, Model.Config.Tunnels, s = Model.Status?.Tunnels, o = Model.Status?.OpenVPN, k = Model.Status?.Snakey, Model.Status?.Stopped });
 
-    /// tunnel:<id>, invite.
+    /// tunnel:<id>, invite, added.
     protected override void Open(string[] what)
     {
         if (what[0] == "tunnel") _ = Edit(what[1], showProfile: true);
         if (what[0] == "invite") _ = Invite();
+        if (what[0] == "added") _ = Added(new SnakeyImport { Pin = "sha256:5f1c9a0e", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" });
     }
 
     protected override void Build(StackPanel page)
@@ -36,7 +37,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         foreach (var t in Model.Config.Tunnels)
         {
             var live = Model.Status?.Tunnels.FirstOrDefault(s => s.Id == t.Id);
-            var kind = t.IsOpenVPN ? "OpenVPN" : t.Type == TunnelType.Snakey ? "Snakey" : "WireGuard";
+            var kind = t.IsOpenVPN ? "OpenVPN" : t.Type == TunnelType.Snakey ? "Snakey" + (t.PinnedSnakeyProtocol() is { } sp ? $" ({sp.Shown()} only)" : "") : "WireGuard";
             var state = Model.Status?.Stopped == true ? "Routing is stopped" : !t.Enabled ? "Off" : t.MissesSignIn ? "Needs a user name and password" : live?.ShortState ?? "Starting";
             var ok = t.Enabled && live is { Running: true } && string.IsNullOrEmpty(live.Error);
             var on = new ToggleSwitch { IsOn = t.Enabled, OnContent = "", OffContent = "", MinWidth = 0 };
@@ -105,6 +106,45 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             form.Children.Add(Ui.Note(t.AsksForSignIn ? "This profile asks for a user name and password." : "Only needed when the server asks for them."));
             form.Children.Add(Ui.Note("They are kept in the helper's settings file, which only the system and administrators can read."));
         }
+        // Snakey: which protocol, BBR, and what the server's owner needs.
+        ComboBox? protocol = null;
+        ToggleSwitch? bbr = null;
+        var offered = t.SnakeyProtocols();
+        if (t.Type == TunnelType.Snakey)
+        {
+            form.Children.Add(Ui.Heading("Connection"));
+            if (offered.Count > 0)
+            {
+                protocol = new ComboBox { Header = "Protocol", HorizontalAlignment = HorizontalAlignment.Stretch };
+                protocol.Items.Add("Automatic: " + string.Join(", then ", offered.Select(p => p.Shown())));
+                foreach (var p in offered) protocol.Items.Add($"{p.Shown()} ({p.Summary()})");
+                protocol.SelectedIndex = t.PinnedSnakeyProtocol() is { } pinned && offered.Contains(pinned) ? offered.IndexOf(pinned) + 1 : 0;
+                form.Children.Add(protocol);
+                if (t.SnakeyUsesBbr() is { } uses)
+                {
+                    bbr = new ToggleSwitch { Header = "BBR on Viper", IsOn = uses, OnContent = "On: paces what this computer sends (can help on a lossy uplink)", OffContent = "Off" };
+                    var b = bbr;
+                    void ShowBbr()
+                    {
+                        var chosen = protocol.SelectedIndex > 0 ? offered[protocol.SelectedIndex - 1] : (SnakeyProtocol?)null;
+                        b.Visibility = chosen is null or SnakeyProtocol.Viper ? Visibility.Visible : Visibility.Collapsed;
+                    }
+                    protocol.SelectionChanged += (_, _) => ShowBbr();
+                    ShowBbr();
+                    form.Children.Add(bbr);
+                }
+            }
+            if (t.SnakeyDevice() is { } dev)
+            {
+                form.Children.Add(Ui.Heading("This computer"));
+                if (dev.name.Length > 0) form.Children.Add(Ui.Note("Name: " + dev.name));
+                form.Children.Add(Ui.Copyable("Pin", dev.pin));
+                if (t.SnakeyMambaKey() is { } mk) form.Children.Add(Ui.Copyable("Mamba key", mk));
+                form.Children.Add(Ui.Note(t.SnakeyMambaKey() is null
+                    ? "The server's owner allows this computer with: snakey device add <name> <pin>"
+                    : "The server's owner allows this computer with: snakey device add <name> <pin> <Mamba key>"));
+            }
+        }
         // The profile holds keys: it is only shown when asked for.
         var conf = new TextBox
         {
@@ -127,6 +167,12 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             // The text box keeps lines apart with a carriage return alone.
             var text = conf.Text.ReplaceLineEndings("\n");
             if (text.Trim() != x.Conf.ReplaceLineEndings("\n").Trim()) x.Conf = text.EndsWith('\n') ? text : text + "\n";
+            if (protocol is not null)
+            {
+                var chosen = protocol.SelectedIndex > 0 ? offered[protocol.SelectedIndex - 1] : (SnakeyProtocol?)null;
+                if (x.PinnedSnakeyProtocol() != chosen) x.SetSnakeyProtocol(chosen);
+            }
+            if (bbr is not null && x.SnakeyUsesBbr() is { } was && was != bbr.IsOn) x.SetSnakeyBbr(bbr.IsOn);
             if (!x.IsOpenVPN) return;
             x.Username = user.Text.Length > 0 ? user.Text : null;
             x.Password = pass.Password.Length > 0 ? pass.Password : null;
@@ -148,7 +194,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             Ui.Note("The server's owner makes the invite on the server (snakey device add, or the router's snake page)."));
         var dialog = Editors.Dialog(XamlRoot, "Add a snakey tunnel", form);
         dialog.PrimaryButtonText = "Add";
-        string? pin = null;
+        SnakeyImport? added = null;
         Editors.OnSave(dialog, problem, async () =>
         {
             if (invite.Text.Trim().Length == 0) return "Paste the invite.";
@@ -163,13 +209,30 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                 return e.Message;
             }
             var said = await Model.Save(c => c.AddSnakey(called, made.Conf));
-            if (said is null) pin = made.Pin;
+            if (said is null) added = made;
             return said;
         });
         await dialog.ShowAsync();
         Rebuild();
-        if (!string.IsNullOrEmpty(pin))
-            await Ui.Tell(XamlRoot, "Tell the server about this computer", $"The tunnel is added. The server lets this computer in once its owner adds this pin there:\n\n{pin}");
+        if (added is not null) await Added(added);
+    }
+
+    /// After an invite: what the server's owner has to add, with copy buttons.
+    private async Task Added(SnakeyImport made)
+    {
+        var form = Ui.Stack(12, Ui.Text("The tunnel is added. The server lets this computer in once its owner adds it there."),
+            Ui.Copyable("Pin", made.Pin));
+        if (!string.IsNullOrEmpty(made.MambaKey))
+        {
+            form.Children.Add(Ui.Copyable("Mamba key", made.MambaKey));
+            form.Children.Add(Ui.Note("On the server: snakey device add <name> <pin> <Mamba key>. The Mamba key goes after the pin."));
+        }
+        else form.Children.Add(Ui.Note("On the server: snakey device add <name> <pin>"));
+        var dialog = Editors.Dialog(XamlRoot, "Tell the server about this computer", form);
+        dialog.PrimaryButtonText = "";
+        dialog.CloseButtonText = "Done";
+        dialog.DefaultButton = ContentDialogButton.Close;
+        await dialog.ShowAsync();
     }
 
     private async Task Remove(string id)

@@ -4,6 +4,22 @@ namespace SnakeKit;
 /// the app without the helper (SNAKE_DEMO=1).
 public sealed class DemoHelper : IHelperApi
 {
+    /// A snakey tunnel's settings as the helper makes them from an invite
+    /// (keys shortened).
+    public const string SnakeyConf = """
+        {
+          "name": "laptop",
+          "pin": "sha256:5f1c9a0e",
+          "cert": "-----BEGIN CERTIFICATE-----\n…",
+          "key": "-----BEGIN PRIVATE KEY-----\n…",
+          "server_pin": "sha256:0b7d2c41",
+          "quic": { "addr": "lab.example.org:443", "knock_key": "…" },
+          "ws": { "url": "wss://lab.example.org/s" },
+          "mamba": { "addr": "lab.example.org:7443", "server_key": "…", "key": "…", "pub": "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" }
+        }
+
+        """;
+
     private const string RouterKey = "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=";
     private const string OfficeKey = "q83vEjRWeJCrze8SNFZ2mJy63P7+ykNlDhUTvRh8xLo=";
     private ClientConfig cfg;
@@ -26,6 +42,7 @@ public sealed class DemoHelper : IHelperApi
                 new Tunnel { Id = "home", Name = "Home", Conf = "[Interface]\n" },
                 new Tunnel { Id = "tokyo", Name = "Tokyo", Conf = "[Interface]\n" },
                 new Tunnel { Id = "office", Name = "Office", Type = TunnelType.OpenVPN, Conf = "client\nauth-user-pass\n", Username = "alice", Password = "secret" },
+                new Tunnel { Id = "lab", Name = "Lab", Type = TunnelType.Snakey, Conf = SnakeyConf },
             ],
             Policies =
             [
@@ -84,7 +101,7 @@ public sealed class DemoHelper : IHelperApi
     public Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default)
     {
         if (!invite.Trim().StartsWith("snakey-invite:")) throw new HelperException("that is not a snakey invite (it starts with snakey-invite:)");
-        return Task.FromResult(new SnakeyImport { Conf = "{\"server\":\"vpn.example.org:443\"}", Pin = "sha256:5f1c…" });
+        return Task.FromResult(new SnakeyImport { Conf = SnakeyConf, Pin = "sha256:5f1c9a0e", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" });
     }
 
     public Task<RouterCopies> CopiesAsync(CancellationToken ct = default) => Task.FromResult(new RouterCopies

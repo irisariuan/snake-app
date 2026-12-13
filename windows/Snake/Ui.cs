@@ -85,6 +85,21 @@ public static class Ui
         return s;
     }
 
+    /// Puts text on the clipboard.
+    public static void Copy(string text)
+    {
+        var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
+        data.SetText(text);
+        Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
+    }
+
+    /// A value shown in full, selectable, with a Copy button beside it.
+    public static UIElement Copyable(string label, string value)
+    {
+        var text = new TextBlock { Text = value, IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap, FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas") };
+        return Stack(4, Note(label), Row(text, Button("Copy", null, () => Copy(value))));
+    }
+
     /// How wide a line of body text is, for columns sized to their content.
     public static double TextWidth(string text)
     {

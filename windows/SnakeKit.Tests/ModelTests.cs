@@ -244,4 +244,26 @@ public class ModelTests
         Assert.Equal(["93.184.215.14"], r.Answers);
         Assert.False(Json.Read<FlowRecord>("""{"time":"2026-12-13T08:00:00Z","network":"tcp","dst":"1.1.1.1:443","via":"direct"}""").IsLookup);
     }
+
+    [Fact]
+    public void SnakeyProtocolPickerEditsTransports()
+    {
+        var t = new Tunnel { Type = TunnelType.Snakey, Conf = DemoHelper.SnakeyConf };
+        Assert.Equal([SnakeyProtocol.Mamba, SnakeyProtocol.Viper, SnakeyProtocol.Boa], t.SnakeyProtocols());
+        Assert.Null(t.PinnedSnakeyProtocol());
+        Assert.True(t.SetSnakeyProtocol(SnakeyProtocol.Boa));
+        Assert.Contains("\"transports\": [\n    \"ws\"\n  ]", t.Conf);
+        Assert.Equal(SnakeyProtocol.Boa, t.PinnedSnakeyProtocol());
+        Assert.True(t.SetSnakeyProtocol(null));
+        Assert.DoesNotContain("transports", t.Conf);
+        Assert.Equal("q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=", t.SnakeyMambaKey());
+        Assert.False(t.SnakeyUsesBbr());
+        Assert.True(t.SetSnakeyBbr(true));
+        Assert.True(t.SnakeyUsesBbr());
+        Assert.Equal(("laptop", "sha256:5f1c9a0e"), t.SnakeyDevice());
+        Assert.Contains("BEGIN CERTIFICATE-----\\n", t.Conf);
+        // A snake name in transports reads too; WireGuard has none.
+        Assert.Equal(SnakeyProtocol.Viper, new Tunnel { Type = TunnelType.Snakey, Conf = "{\"transports\":[\"viper\"]}" }.PinnedSnakeyProtocol());
+        Assert.Empty(new Tunnel { Conf = "[Interface]" }.SnakeyProtocols());
+    }
 }

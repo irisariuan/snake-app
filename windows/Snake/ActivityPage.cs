@@ -177,19 +177,13 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         Line("Problem", r.Error);
         var actions = Ui.Across(8);
         if (r.App.Pid is > 0)
-            actions.Children.Add(Ui.Button("Copy rule for this process", null, () => CopyText($"pid:{r.App.Pid}")));
+            actions.Children.Add(Ui.Button("Copy rule for this process", null, () => Ui.Copy($"pid:{r.App.Pid}")));
         if (r.App.DisplayName.Length > 0)
-            actions.Children.Add(Ui.Button("Copy rule for this program name", null, () => CopyText("name:" + r.App.DisplayName)));
+            actions.Children.Add(Ui.Button("Copy rule for this program name", null, () => Ui.Copy("name:" + r.App.DisplayName)));
         var dir = System.IO.Path.GetDirectoryName(r.App.Path);
         if (!string.IsNullOrEmpty(dir))
-            actions.Children.Add(Ui.Button("Copy rule for this program's folder", null, () => CopyText("folder:" + dir)));
+            actions.Children.Add(Ui.Button("Copy rule for this program's folder", null, () => Ui.Copy("folder:" + dir)));
         return Ui.Stack(10, grid, actions, Ui.Note("Paste a copied rule into a policy's rule list (Policies, Edit, Rules)."));
     }
 
-    private static void CopyText(string text)
-    {
-        var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
-        data.SetText(text);
-        Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
-    }
 }

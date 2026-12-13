@@ -30,6 +30,9 @@ public sealed class SnakeyImport
     [System.Text.Json.Serialization.JsonPropertyName("conf")] public string Conf { get; set; } = "";
     /// What the server's owner must be told so the server lets this device in.
     [System.Text.Json.Serialization.JsonPropertyName("pin")] public string Pin { get; set; } = "";
+    /// This device's Mamba public key, when the server offers Mamba (null:
+    /// no Mamba, or an older helper). The owner adds it after the pin.
+    [System.Text.Json.Serialization.JsonPropertyName("mamba_key")] public string? MambaKey { get; set; }
 }
 
 public sealed class CopyPolicy
