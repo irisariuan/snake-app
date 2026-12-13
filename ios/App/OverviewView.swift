@@ -21,6 +21,23 @@ struct OverviewView: View {
                             .foregroundStyle(model.routing ? .green : .secondary)
                     }
                 }
+                if model.routing, let paused = model.status?.paused {
+                    LabeledContent {
+                        Button("Resume") { model.resume() }
+                            .buttonStyle(.borderedProminent)
+                    } label: {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(paused.text)
+                                Text("Everything goes out directly, kill switches too.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "pause.circle.fill").foregroundStyle(.orange)
+                        }
+                    }
+                }
                 if let problem = vpn.problem {
                     Label(problem, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.secondary)
@@ -66,6 +83,29 @@ struct OverviewView: View {
             }
         }
         .navigationTitle("Snake")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                if model.status?.paused != nil {
+                    Button("Resume", systemImage: "play.fill") { model.resume() }
+                } else {
+                    Menu("Pause", systemImage: "pause") {
+                        Section("Everything Goes Out Directly, Kill Switches Too") {
+                            Button("For 5 Minutes") { model.pause(minutes: 5) }
+                            Button("For 30 Minutes") { model.pause(minutes: 30) }
+                            Button("For 1 Hour") { model.pause(minutes: 60) }
+                            Button("Until I Resume") { model.pause(minutes: 0) }
+                        }
+                    }
+                    .disabled(!model.routing || model.status == nil)
+                }
+            }
+        }
+        .task {
+            // SNAKE_OPEN=paused pauses the sample data (for pictures).
+            guard ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "paused" else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            model.pause(minutes: 30)
+        }
     }
 
     private var stateLine: String {

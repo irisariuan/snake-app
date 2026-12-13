@@ -82,6 +82,12 @@ public struct TransportHelper: HelperAPI {
         return try await call("POST", "/v1/snakey/import", body: JSONEncoder().encode(q))
     }
 
+    public func pause(minutes: Int) async throws -> HelperStatus {
+        try await call("POST", "/v1/pause", body: JSONEncoder().encode(["minutes": minutes]))
+    }
+
+    public func resume() async throws -> HelperStatus { try await call("POST", "/v1/resume") }
+
     public func copies() async throws -> RouterCopies { try await call("GET", "/v1/home/copies") }
 
     public func copyPolicies(names: [String]) async throws -> [Policy] {

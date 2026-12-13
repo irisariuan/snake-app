@@ -111,6 +111,28 @@ final class AppModel {
         }
     }
 
+    /// Pauses routing (0 minutes: until resumed): everything goes out
+    /// directly, kill switches included; tunnels stay connected.
+    func pause(minutes: Int) {
+        Task {
+            do {
+                status = try await helper.pause(minutes: minutes)
+            } catch {
+                alert = error.localizedDescription
+            }
+        }
+    }
+
+    func resume() {
+        Task {
+            do {
+                status = try await helper.resume()
+            } catch {
+                alert = error.localizedDescription
+            }
+        }
+    }
+
     /// The VPN is on (in the demo: always).
     var routing: Bool { demo || vpn.isOn }
 
