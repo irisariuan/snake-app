@@ -270,21 +270,22 @@ struct PolicyEditor: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // A segmented control as wide as the sheet: every label
-                // shows in full and every segment can be clicked (the
-                // TabView cut labels short in a wide window; fixedSize
-                // made segments wider than the sheet on macOS 27).
-                Picker("Section", selection: $tab) {
-                    ForEach(Tab.allCases, id: \.self) { t in
-                        Text(t.rawValue).tag(t)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
                 Form {
+                    // The tabs are the form's first row. In a sheet the
+                    // title bar is not a toolbar: a principal toolbar item
+                    // was not drawn there on the macOS 26 runner, and a
+                    // picker above the form left a band of another colour.
+                    Section {
+                        Picker("Section", selection: $tab) {
+                            ForEach(Tab.allCases, id: \.self) { t in
+                                Text(t.rawValue).tag(t)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                    }
                     switch tab {
                     case .rules: rulesTab
                     case .away: awayTab

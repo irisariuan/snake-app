@@ -209,10 +209,18 @@ class SnakeVpnService : VpnService() {
     // Several packages can share one user id: the first in order names
     // them all. System parts without a package get the system's name
     // for the id ("android.uid.system:1000" style).
-    private fun nameOf(uid: Int): String =
-        packageManager.getPackagesForUid(uid)?.minOrNull()
-            ?: packageManager.getNameForUid(uid)
-            ?: "uid:$uid"
+    // With a package comes the path of its base APK
+    // (ApplicationInfo.sourceDir), which rules by file location match.
+    private fun nameOf(uid: Int): String {
+        val pkg = packageManager.getPackagesForUid(uid)?.minOrNull()
+            ?: return packageManager.getNameForUid(uid) ?: "uid:$uid"
+        val path = try {
+            packageManager.getApplicationInfo(pkg, 0).sourceDir
+        } catch (e: Exception) {
+            null
+        }
+        return appAnswer(pkg, path)
+    }
 
     /** Android took the VPN away: another VPN app was started, or the person disconnected it in Settings. */
     override fun onRevoke() {

@@ -21,11 +21,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
@@ -64,16 +66,32 @@ enum class Tab(val title: String, val icon: ImageVector) {
 }
 
 /** A full-screen editor over the tabs. */
+/**
+ * For pictures of the demo build: an editor to open at the start.
+ * policy with tab (a name of policyTabs), "settings", a folder's name
+ * or "router" (the first saved one).
+ */
+data class Open(val policy: Int = 0, val tab: String = "", val screen: String = "", val folder: String = "", val router: String = "")
+
 private sealed interface Editing {
     /** id null: a new policy. */
     data class OfPolicy(val id: Int?) : Editing
 
     /** id null: a new tunnel. */
     data class OfTunnel(val id: String?) : Editing
+
+    /** The global settings and the list of folders. */
+    data object OfSettings : Editing
+
+    /** name null: a new folder. */
+    data class OfFolder(val name: String?, val fromSettings: Boolean) : Editing
+
+    /** A saved router, by its key. */
+    data class OfRouter(val key: String) : Editing
 }
 
 @Composable
-fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview) {
+fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) {
     val status by model.status.collectAsStateWithLifecycle()
     val config by model.config.collectAsStateWithLifecycle()
     val records by model.records.collectAsStateWithLifecycle()
@@ -86,6 +104,22 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview) {
 
     var tab by rememberSaveable { mutableStateOf(startTab) }
     var editing by remember { mutableStateOf<Editing?>(null) }
+    val loaded by model.loaded.collectAsStateWithLifecycle()
+    var opened by remember { mutableStateOf(open == null) }
+    var startPolicyTab by remember { mutableStateOf(0) }
+    LaunchedEffect(loaded) {
+        if (opened || !loaded || open == null) return@LaunchedEffect
+        opened = true
+        val config = model.config.value
+        startPolicyTab = policyTabs.indexOfFirst { it.replace(' ', '-').equals(open.tab, ignoreCase = true) }.coerceAtLeast(0)
+        editing = when {
+            open.policy != 0 -> Editing.OfPolicy(open.policy)
+            open.folder.isNotEmpty() -> Editing.OfFolder(open.folder, false)
+            open.screen == "settings" -> Editing.OfSettings
+            open.screen == "router" -> config.routers.firstOrNull()?.let { Editing.OfRouter(it.key) }
+            else -> null
+        }
+    }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
 
@@ -121,8 +155,31 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview) {
                 status = status,
                 original = e.id?.let { id -> config.policies.firstOrNull { it.id == id } },
                 snackbar = snackbar,
-                onDone = { editing = null },
+                startTab = startPolicyTab,
+                startRouter = open?.router ?: "",
+                onDone = {
+                    startPolicyTab = 0
+                    editing = null
+                },
             )
+            return
+        }
+
+        Editing.OfSettings -> {
+            SettingsEditor(model, config, snackbar, onFolder = { editing = Editing.OfFolder(it, true) }, onDone = { editing = null })
+            return
+        }
+
+        is Editing.OfFolder -> {
+            val back = { editing = if (e.fromSettings) Editing.OfSettings else null }
+            BackHandler { back() }
+            FolderEditor(model, config, e.name, snackbar, onDone = back)
+            return
+        }
+
+        is Editing.OfRouter -> {
+            BackHandler { editing = null }
+            RouterEditor(model, config, status, e.key, snackbar, onDone = { editing = null })
             return
         }
 
@@ -149,6 +206,12 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview) {
             LargeFlexibleTopAppBar(
                 title = { Text(tab.title) },
                 subtitle = { Text(subtitle(tab, status, config, routing, model.demo)) },
+                // Settings for every policy have a page of their own.
+                actions = {
+                    IconButton(onClick = { editing = Editing.OfSettings }) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Settings for all apps")
+                    }
+                },
                 scrollBehavior = scroll,
             )
         },
@@ -210,6 +273,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview) {
                     config = config,
                     model = model,
                     onEdit = { editing = Editing.OfPolicy(it) },
+                    onFolder = { editing = Editing.OfFolder(it, false) },
                 )
 
                 Tab.Tunnels -> TunnelsScreen(
@@ -220,7 +284,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview) {
                 )
 
                 Tab.Activity -> ActivityScreen(records = records, routing = routing, model = model)
-                Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model)
+                Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model, onRouter = { editing = Editing.OfRouter(it) })
             }
         }
     }
@@ -230,7 +294,7 @@ private fun subtitle(tab: Tab, status: com.ariuan.snake.Status, config: com.ariu
     val sample = if (demo) " · sample data" else ""
     return when (tab) {
         Tab.Overview -> (if (routing) "Routing this device" else "Off") + sample
-        Tab.Policies -> "${config.policies.count { it.enabled }} of ${config.policies.size} on"
+        Tab.Policies -> "${config.policies.count { config.isOn(it) }} of ${config.policies.size} on"
         Tab.Tunnels -> "${status.tunnels.count { it.running }} of ${config.tunnels.size} connected"
         Tab.Activity -> "What went where"
         Tab.Router -> if (config.mode == com.ariuan.snake.MODE_CONNECTED) "Working with a snake router" else "Working alone"

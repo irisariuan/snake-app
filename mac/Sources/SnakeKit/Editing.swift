@@ -61,10 +61,52 @@ extension ClientConfig {
 public struct SnakeyImport: Codable, Equatable, Sendable {
     public var conf: String
     public var pin: String
+    /// This device's Mamba public key, when the server offers Mamba
+    /// (nil: no Mamba, or an older helper).
+    public var mambaKey: String?
 
-    public init(conf: String, pin: String) {
+    enum CodingKeys: String, CodingKey {
+        case conf, pin
+        case mambaKey = "mamba_key"
+    }
+
+    public init(conf: String, pin: String, mambaKey: String? = nil) {
         self.conf = conf
         self.pin = pin
+        self.mambaKey = mambaKey
+    }
+}
+
+/// The snake family of snakey protocols, by their config names.
+public enum SnakeyProtocol: String, CaseIterable, Sendable {
+    case mamba, quic, ws
+
+    /// The snake name people see.
+    public var name: String {
+        switch self {
+        case .mamba: "Mamba"
+        case .quic: "Viper"
+        case .ws: "Boa"
+        }
+    }
+
+    /// What it is, in a few words.
+    public var summary: String {
+        switch self {
+        case .mamba: "plain UDP, smallest overhead"
+        case .quic: "HTTP/3 over UDP"
+        case .ws: "WebSocket over TLS, works through a CDN"
+        }
+    }
+
+    /// Reads a config name or a snake name ("viper" is quic, "boa" is ws).
+    public init?(name: String) {
+        switch name.lowercased() {
+        case "mamba": self = .mamba
+        case "quic", "viper": self = .quic
+        case "ws", "boa": self = .ws
+        default: return nil
+        }
     }
 }
 
@@ -109,6 +151,49 @@ extension Tunnel {
         case TunnelType.snakey: "Snakey"
         default: "WireGuard"
         }
+    }
+
+    private var snakeyRoot: [String: Any]? {
+        guard isSnakey else { return nil }
+        return try? JSONSerialization.jsonObject(with: Data(conf.utf8)) as? [String: Any]
+    }
+
+    private mutating func setSnakeyRoot(_ root: [String: Any]) -> Bool {
+        guard let data = try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]),
+              let text = String(data: data, encoding: .utf8) else { return false }
+        conf = text + "\n"
+        return true
+    }
+
+    /// The protocols a snakey tunnel's settings can use, Mamba, Viper,
+    /// Boa order. Empty when the tunnel is not snakey.
+    public var snakeyProtocols: [SnakeyProtocol] {
+        guard let root = snakeyRoot else { return [] }
+        return SnakeyProtocol.allCases.filter { root[$0.rawValue] is [String: Any] }
+    }
+
+    /// The one protocol a snakey tunnel is pinned to; nil means it tries
+    /// every protocol it has, one after another.
+    public var snakeyProtocol: SnakeyProtocol? {
+        guard let list = snakeyRoot?["transports"] as? [String], list.count == 1 else { return nil }
+        return SnakeyProtocol(name: list[0])
+    }
+
+    /// Pins a snakey tunnel to one protocol, or (nil) lets it try them all
+    /// in the order Mamba, Viper, Boa. Everything else is kept.
+    @discardableResult
+    public mutating func setSnakeyProtocol(_ p: SnakeyProtocol?) -> Bool {
+        guard var root = snakeyRoot else { return false }
+        if let p { root["transports"] = [p.rawValue] } else { root.removeValue(forKey: "transports") }
+        return setSnakeyRoot(root)
+    }
+
+    /// This device's Mamba public key, which the server's owner adds to
+    /// the device. nil when the tunnel has no Mamba settings.
+    public var snakeyMambaKey: String? {
+        guard let m = snakeyRoot?["mamba"] as? [String: Any],
+              let pub = m["pub"] as? String, !pub.isEmpty else { return nil }
+        return pub
     }
 
     /// Whether a snakey tunnel paces what it sends on the fast path with

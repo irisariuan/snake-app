@@ -37,12 +37,19 @@ shot policies --es page policies --ez on true
 shot tunnels --es page tunnels --ez on true
 shot activity --es page activity --ez on true
 shot router --es page router --ez on true
-# An editor: tap the first policy (the list starts under the large title).
-adb shell am force-stop $PKG
-adb shell am start -W -n $PKG/com.ariuan.snake.MainActivity --es page policies --ez on true
-sleep 5
-adb shell input tap 400 900
-sleep 3
-adb exec-out screencap -p > "$OUT/policy-editor.png" || true
+# The editors, opened by the demo build's own start arguments.
+shot policy-rules --es page policies --ez on true --ei policy 1 --es tab rules
+shot policy-away --es page policies --ez on true --ei policy 3 --es tab away
+shot policy-routers --es page policies --ez on true --ei policy 1 --es tab routers
+shot policy-routers-other --es page policies --ez on true --ei policy 1 --es tab routers --es router other
+shot policy-routers-flat --es page policies --ez on true --ei policy 2 --es tab routers
+shot policy-leak --es page policies --ez on true --ei policy 1 --es tab leak-protection
+shot settings --es page policies --ez on true --es screen settings
+shot folder --es page policies --ez on true --es folder Office
+shot router-settings --es page router --ez on true --es screen router
+# Where Android keeps apps (what rules by file location match).
+for p in $PKG com.android.chrome com.android.settings com.android.vending; do
+	echo "apk path of $p: $(adb shell pm path $p 2>/dev/null | head -1 | tr -d '\r')"
+done
 ls -l "$OUT"
 exit $fail
