@@ -37,6 +37,12 @@ public sealed class DemoHelper : IHelperApi
             ],
             Global = new Settings { KillSwitch = true, Leak = new Leak { BlockQuic = true } },
             Folders = [new Folder { Name = "Work", Leak = new Leak { DnsServer = "10.20.0.53", BlockDoh = true } }],
+            Profiles =
+            [
+                new Profile { Id = 1, Name = "Everyday", Policies = [1, 2, 4, 3, 5] },
+                new Profile { Id = 2, Name = "At home", Routers = [RouterKey], Policies = [1, 3] },
+            ],
+            DefaultProfile = 1,
             Tunnels =
             [
                 new Tunnel { Id = "home", Name = "Home", Conf = "[Interface]\n" },
@@ -58,6 +64,13 @@ public sealed class DemoHelper : IHelperApi
                 new Policy { Id = 5, Name = "Everything else", Tunnels = ["home"], AllTraffic = true },
             ],
         };
+    }
+
+    private ProfileStatus? RunningProfile()
+    {
+        var home = Home();
+        var (p, why) = cfg.ProfileAt(home.State == HomeStatus.Home ? home.Key : null);
+        return p is null ? null : new ProfileStatus { Id = p.Id, Name = p.Name, Why = why };
     }
 
     private HomeStatus Home()
@@ -85,7 +98,7 @@ public sealed class DemoHelper : IHelperApi
 
     public Task<HelperStatus> StatusAsync(CancellationToken ct = default) => Task.FromResult(new HelperStatus
     {
-        Version = "demo", Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(),
+        Version = "demo", Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {
             Id = t.Id, Name = t.Name, Type = t.Type, Running = t.Enabled,

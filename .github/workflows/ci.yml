@@ -282,7 +282,7 @@ jobs:
           $crash = Join-Path $env:TEMP 'snake-crash.txt'
           $trace = Join-Path $env:TEMP 'snake-trace.txt'
           # A page, or a page with one of its dialogs open (SNAKE_OPEN).
-          $shots = 'overview', 'policies', 'tunnels', 'router', 'activity', 'settings', 'helper',
+          $shots = 'overview', 'policies', 'tunnels', 'profiles', 'profiles=profile:2=profile-edit', 'router', 'activity', 'settings', 'helper',
             'policies=policy:1:0=policy-rules', 'policies=policy:4:1=policy-away', 'policies=policy:1:2=policy-routers',
             'policies=policy:2:3=policy-leak', 'policies=folder:Work=folder',
             'router=router=router-sheet', 'router=copy=router-copy', 'tunnels=tunnel:office=tunnel-edit', 'tunnels=invite=tunnel-invite', 'tunnels=tunnel:lab=tunnel-snakey', 'tunnels=added=snakey-added',
