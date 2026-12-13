@@ -29,6 +29,9 @@ public protocol HelperAPI: Sendable {
     func copies() async throws -> RouterCopies
     /// Those of them by name (none: all) as policies of this device, not saved.
     func copyPolicies(names: [String]) async throws -> [Policy]
+    /// Checks rule text for the rule editor: colours, problems and, with
+    /// a cursor (UTF-16 offset), suggestions there.
+    func checkRules(_ text: String, mode: RuleCheck.Mode, cursor: Int?) async throws -> RuleCheck
 }
 
 extension HelperAPI {
@@ -48,6 +51,9 @@ extension HelperAPI {
     }
     public func copyPolicies(names: [String]) async throws -> [Policy] {
         throw HelperError.refused("copying a router's policies is not available here yet")
+    }
+    public func checkRules(_ text: String, mode: RuleCheck.Mode, cursor: Int?) async throws -> RuleCheck {
+        RuleCheck.local(text, mode: mode, cursor: cursor)
     }
 }
 
@@ -149,6 +155,17 @@ public struct HelperClient: HelperAPI {
         struct Answer: Decodable, Sendable { var policies: [Policy] }
         let a: Answer = try await call("POST", "/v1/home/copies", body: JSONEncoder().encode(["names": names]))
         return a.policies
+    }
+
+    public func checkRules(_ text: String, mode: RuleCheck.Mode, cursor: Int?) async throws -> RuleCheck {
+        struct Q: Encodable { var text: String; var mode: String; var cursor: Int? }
+        do {
+            return try await call("POST", "/v1/rules/check",
+                                  body: JSONEncoder().encode(Q(text: text, mode: mode.rawValue, cursor: cursor)), timeout: 5)
+        } catch HelperError.refused(let why) where why.contains("404") || why.lowercased().contains("not found") {
+            // A helper from before the rule check: check here.
+            return RuleCheck.local(text, mode: mode, cursor: cursor)
+        }
     }
 
     private func call<T: Decodable & Sendable>(_ method: String, _ target: String, body: Data? = nil,
