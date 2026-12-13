@@ -225,7 +225,7 @@ struct PolicyEditor: View {
 
     enum Tab: String, Hashable, CaseIterable {
         case rules = "Rules", away = "Away", routers = "At Routers"
-        case others = "Other Known Routers", leak = "Leak Protection"
+        case others = "Other Routers", leak = "Leak Protection"
     }
 
     @State private var policy: Policy
@@ -267,9 +267,10 @@ struct PolicyEditor: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // A segmented control sizes each label to its text, so no
-                // label is cut short and every segment can be clicked at
-                // any window width.
+                // A segmented control as wide as the sheet: every label
+                // shows in full and every segment can be clicked (the
+                // TabView cut labels short in a wide window; fixedSize
+                // made segments wider than the sheet on macOS 27).
                 Picker("Section", selection: $tab) {
                     ForEach(Tab.allCases, id: \.self) { t in
                         Text(t.rawValue).tag(t)
@@ -277,7 +278,8 @@ struct PolicyEditor: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .fixedSize()
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 20)
                 .padding(.vertical, 8)
                 Form {
                     switch tab {
@@ -306,7 +308,7 @@ struct PolicyEditor: View {
                 }
             }
         }
-        .frame(minWidth: 620, minHeight: 640)
+        .frame(minWidth: 660, minHeight: 640)
         .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.applicationBundle, .unixExecutable]) { result in
             if case .success(let url) = result {
                 apps = PolicyRules.adding(apps: [url.path(percentEncoded: false).trimmingSuffix("/")], to: apps)
@@ -465,7 +467,7 @@ struct PolicyEditor: View {
                 }
                 .fixedSize()
             } footer: {
-                Text("Routers not set up here follow the Other Known Routers tab.")
+                Text("Routers not set up here follow the Other Routers tab.")
             }
         }
     }
