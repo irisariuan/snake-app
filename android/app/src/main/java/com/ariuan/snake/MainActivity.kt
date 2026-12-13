@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import com.ariuan.snake.ui.Open
 import com.ariuan.snake.ui.SnakeApp
 import com.ariuan.snake.ui.SnakeTheme
 import com.ariuan.snake.ui.Tab
@@ -21,9 +22,13 @@ class MainActivity : ComponentActivity() {
         if (model.demo && intent?.getBooleanExtra("on", false) == true && savedInstanceState == null) {
             SnakeVpnService.start(this)
         }
+        //   ... --ei policy 1 --es tab away | --es screen settings | --es screen router | --es folder Work
+        val open = intent?.takeIf { model.demo && savedInstanceState == null }?.let {
+            Open(it.getIntExtra("policy", 0), it.getStringExtra("tab") ?: "", it.getStringExtra("screen") ?: "", it.getStringExtra("folder") ?: "", it.getStringExtra("router") ?: "")
+        }?.takeIf { it != Open() }
         setContent {
             SnakeTheme {
-                SnakeApp(model, startTab = page)
+                SnakeApp(model, startTab = page, open = open)
             }
         }
     }

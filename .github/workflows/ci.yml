@@ -21,7 +21,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: ./gradlew --no-daemon --stacktrace testDemoDebugUnitTest assembleDemoDebug
+          # Keeps what Gradle downloaded, so a build does not depend on
+          # the plugin repositories answering every time.
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle.kts
+            android/gradle/wrapper/gradle-wrapper.properties
+      - run: sh scripts/gradle.sh testDemoDebugUnitTest assembleDemoDebug
       - run: ls -l app/build/outputs/apk/demo/debug/
       - name: let the emulator use hardware virtualisation
         run: |

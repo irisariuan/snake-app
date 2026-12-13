@@ -10,6 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
 /** An installed app, for choosing apps in a policy. */
@@ -62,7 +64,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 try {
                     val r = core.call("PUT", "/v1/config", new.toJson().toString())
                     if (r.ok) {
-                        config.value = new
+                        // The core may complete what it was given (an
+                        // older form moved, a folder added), so its
+                        // copy is the one shown.
+                        val c = core.call("GET", "/v1/config")
+                        config.value = if (c.ok) Config.parse(c.body) else new
                         status.value = Status.parse(r.body)
                     } else {
                         message.value = apiError(r.body)
@@ -87,6 +93,47 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 } catch (e: Throwable) {
                     message.value = e.message ?: e.toString()
                 }
+            }
+        }
+    }
+
+    /**
+     * The names of the policies the router of this network lets this
+     * device copy. The router must be a saved one and run a snake
+     * version that offers them.
+     */
+    suspend fun routerCopies(): Result<List<String>> = withContext(Dispatchers.IO) {
+        try {
+            val r = core.call("GET", "/v1/home/copies")
+            if (r.ok) Result.success(JSONObject(r.body).objects("policies").map { it.optString("name") })
+            else Result.failure(Exception(apiError(r.body)))
+        } catch (e: Throwable) {
+            Result.failure(e)
+        }
+    }
+
+    /** Copies the router's policies with these names into this device's list (rules only; in a folder named after the router). */
+    fun copyFromRouter(names: List<String>, done: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val made = withContext(Dispatchers.IO) {
+                try {
+                    val r = core.call("POST", "/v1/home/copies", JSONObject().put("names", JSONArray(names)).toString())
+                    if (r.ok) {
+                        JSONObject(r.body).objects("policies").map(Policy::from)
+                    } else {
+                        message.value = apiError(r.body)
+                        null
+                    }
+                } catch (e: Throwable) {
+                    message.value = e.message ?: e.toString()
+                    null
+                }
+            }
+            if (made == null) {
+                done(false)
+            } else {
+                val now = config.value
+                save(now.copy(policies = now.policies + made), done)
             }
         }
     }

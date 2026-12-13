@@ -49,95 +49,428 @@ data class Tunnel(
     }
 }
 
+const val ACTION_VIA = "via"
+const val PLACE_ROUTER_POLICY = "router_policy"
+const val PLACE_ROUTER_DECIDES = "router_decides"
+const val FALLBACK_TUNNELS = "tunnels"
+const val FALLBACK_BLOCK = "block"
+const val LEAK_IPV6_TUNNEL = "tunnel"
+const val LEAK_IPV6_BLOCK = "block"
+const val DNS_ANNOUNCED = "announced"
+const val BLOCK_POLICY = "policy"
+const val BLOCK_ALWAYS = "always"
+const val BLOCK_NEVER = "never"
+
+// What the core writes and this app does not know yet is kept as it
+// came (key -> JSON text) and written back, so a newer core's settings
+// survive being saved by this app.
+private fun JSONObject.rest(known: Set<String>): Map<String, String> =
+    keys().asSequence().filter { it !in known }.associateWith { k -> JSONObject().put("v", get(k)).toString() }
+
+private fun JSONObject.putRest(rest: Map<String, String>) {
+    rest.forEach { (k, v) -> put(k, JSONObject(v).get("v")) }
+}
+
+/** A switch that may be left unset (null: the level above decides). */
+private fun JSONObject.optBool(key: String): Boolean? = if (has(key) && !isNull(key)) optBoolean(key) else null
+
+/**
+ * What a policy does at one place (the core's config.Place). At a saved
+ * router the action may also be PLACE_ROUTER_POLICY (that router's
+ * policy routerPolicy carries the connections) or PLACE_ROUTER_DECIDES;
+ * "" there means: as the policy says for other known routers.
+ */
+data class Place(val action: String = "", val via: String = "", val routerPolicy: String = "") {
+    val isSet: Boolean get() = action.isNotEmpty()
+
+    fun toJson(): JSONObject = JSONObject().apply {
+        if (action.isNotEmpty()) put("action", action)
+        if (action == ACTION_VIA && via.isNotEmpty()) put("via", via)
+        if (action == PLACE_ROUTER_POLICY && routerPolicy.isNotEmpty()) put("router_policy", routerPolicy)
+    }
+
+    companion object {
+        fun from(o: JSONObject?): Place {
+            if (o == null) return Place()
+            val action = o.optString("action")
+            return Place(
+                action,
+                if (action == ACTION_VIA) o.optString("via") else "",
+                if (action == PLACE_ROUTER_POLICY) o.optString("router_policy") else "",
+            )
+        }
+    }
+}
+
+/**
+ * Leak protection (the core's config.Leak). Every field may be unset:
+ * a policy's unset field takes its folder's, then the global one.
+ */
+data class Leak(
+    /** An address, DNS_ANNOUNCED (the tunnel's own resolver, said explicitly) or "" (unset). */
+    val dnsServer: String = "",
+    val blockDot: Boolean? = null,
+    val blockDoh: Boolean? = null,
+    val blockQuic: Boolean? = null,
+    /** LEAK_IPV6_TUNNEL, LEAK_IPV6_BLOCK or "" (unset). */
+    val ipv6: String = "",
+) {
+    val isEmpty: Boolean get() = this == Leak()
+
+    fun toJson(): JSONObject = JSONObject().apply {
+        if (dnsServer.isNotEmpty()) put("dns_server", dnsServer)
+        blockDot?.let { put("block_dot", it) }
+        blockDoh?.let { put("block_doh", it) }
+        blockQuic?.let { put("block_quic", it) }
+        if (ipv6.isNotEmpty()) put("ipv6", ipv6)
+    }
+
+    /** This on top of base: the set fields win (the core's Leak.Over). */
+    fun over(base: Leak) = Leak(
+        dnsServer.ifEmpty { base.dnsServer },
+        blockDot ?: base.blockDot,
+        blockDoh ?: base.blockDoh,
+        blockQuic ?: base.blockQuic,
+        ipv6.ifEmpty { base.ipv6 },
+    )
+
+    companion object {
+        fun from(o: JSONObject?) = if (o == null) Leak() else Leak(
+            o.optString("dns_server"), o.optBool("block_dot"), o.optBool("block_doh"), o.optBool("block_quic"), o.optString("ipv6"),
+        )
+    }
+}
+
+/** What the global settings and a folder give the policies under them (config.Settings). */
+data class Settings(
+    val tunnels: List<String> = emptyList(),
+    val killSwitch: Boolean? = null,
+    val leak: Leak = Leak(),
+) {
+    fun writeTo(o: JSONObject) {
+        if (tunnels.isNotEmpty()) o.put("tunnels", JSONArray(tunnels))
+        killSwitch?.let { o.put("kill_switch", it) }
+        if (!leak.isEmpty) o.put("leak", leak.toJson())
+    }
+
+    val isEmpty: Boolean get() = this == Settings()
+
+    companion object {
+        fun from(o: JSONObject?) = if (o == null) Settings() else Settings(o.strings("tunnels"), o.optBool("kill_switch"), Leak.from(o.optJSONObject("leak")))
+    }
+}
+
+/** A folder of the policy list: settings for its policies, and one switch to turn them all off. */
+data class Folder(val name: String, val off: Boolean = false, val settings: Settings = Settings()) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("name", name)
+        if (off) put("off", true)
+        settings.writeTo(this)
+    }
+
+    companion object {
+        fun from(o: JSONObject) = Folder(o.optString("name"), o.optBoolean("off"), Settings.from(o))
+    }
+}
+
 data class Policy(
     val id: Int,
     val name: String,
     val enabled: Boolean = true,
-    /** "" means tunnel. */
+    /** Away from saved routers: "" (tunnel), ACTION_VIA, ACTION_DIRECT or ACTION_BLOCK. */
     val action: String = "",
+    /** The saved router's key when action is ACTION_VIA. */
+    val via: String = "",
+    /** FALLBACK_TUNNELS ("" too) or FALLBACK_BLOCK: while the router's tunnel is not usable. */
+    val viaFallback: String = "",
+    /** On a saved router's network, by the router's key. */
+    val atRouters: Map<String, Place> = emptyMap(),
+    /** At saved routers not in atRouters (unset: the router decides for tunnel policies). */
+    val otherRouters: Place = Place(),
+    /** The device's own tunnels, in priority order (ids). Empty: the folder's, then the global list. */
     val tunnels: List<String> = emptyList(),
-    /** Name of the home router's policy used at home (connected mode). */
+    /** Older form of atRouters; the core moves it once a router is saved. Kept as it came. */
     val routerPolicy: String = "",
-    /**
-     * Group of saved routers -> the router's policy used at that
-     * group's routers, instead of routerPolicy. "" there: the router
-     * decides by itself.
-     */
     val groupPolicies: Map<String, String> = emptyMap(),
-    val killSwitch: Boolean = false,
+    /** null: as the folder, then the global settings say. */
+    val killSwitch: Boolean? = null,
     val apps: List<String> = emptyList(),
     val excludeApps: List<String> = emptyList(),
     val domains: List<String> = emptyList(),
     val asns: List<Int> = emptyList(),
     val cidrs: List<String> = emptyList(),
     val lists: List<String> = emptyList(),
+    val leak: Leak = Leak(),
+    /** Every destination of its apps (of every app when it names none), except the local network. */
+    val allTraffic: Boolean = false,
+    val folder: String = "",
+    val rest: Map<String, String> = emptyMap(),
 ) {
     val effectiveAction: String get() = action.ifEmpty { ACTION_TUNNEL }
 
-    /** The router's policy this policy uses at a router of the group. */
+    /** The router's policy this policy uses at a router of the group (older form). */
     fun routerPolicyFor(group: String): String = groupPolicies[group] ?: routerPolicy
 
     /** Every router policy this policy names anywhere. */
-    val routerPolicyNames: Set<String> get() = (groupPolicies.values + routerPolicy).filter { it.isNotEmpty() }.toSet()
+    val routerPolicyNames: Set<String>
+        get() = (groupPolicies.values + routerPolicy + otherRouters.routerPolicy + atRouters.values.map { it.routerPolicy })
+            .filter { it.isNotEmpty() }.toSet()
+
+    /** The router policy named for the router with this key, "" when none. */
+    fun routerPolicyAt(key: String, group: String): String {
+        val pl = atRouters[key]?.takeIf { it.isSet } ?: otherRouters
+        return when {
+            pl.action == PLACE_ROUTER_POLICY -> pl.routerPolicy
+            pl.isSet -> ""
+            else -> routerPolicyFor(group)
+        }
+    }
+
+    /**
+     * What the policy does on the network of the saved router with this
+     * key (the core's Config.PlaceOf): its choice for that router, else
+     * the one for other routers; unset, direct, block and via policies
+     * do as away and tunnel policies leave it to the router. Handing
+     * connections to the router whose network it is: the router decides.
+     */
+    fun placeAt(key: String): Place {
+        var pl = atRouters[key] ?: Place()
+        if (!pl.isSet) pl = otherRouters
+        if (!pl.isSet && action.isNotEmpty() && action != ACTION_TUNNEL) pl = Place(action, via)
+        if (!pl.isSet || (pl.action == ACTION_VIA && pl.via == key)) return Place(PLACE_ROUTER_DECIDES)
+        return pl
+    }
 
     fun toJson(): JSONObject = JSONObject().apply {
+        putRest(rest)
         put("id", id)
         put("name", name)
         put("enabled", enabled)
         if (action.isNotEmpty()) put("action", action)
+        if (action == ACTION_VIA && via.isNotEmpty()) put("via", via)
+        if (action == ACTION_VIA && viaFallback.isNotEmpty()) put("via_fallback", viaFallback)
+        val at = atRouters.filterValues { it.isSet }
+        if (at.isNotEmpty()) put("at_routers", JSONObject().also { m -> at.forEach { (k, pl) -> m.put(k, pl.toJson()) } })
+        if (otherRouters.isSet) put("other_routers", otherRouters.toJson())
         if (tunnels.isNotEmpty()) put("tunnels", JSONArray(tunnels))
         if (routerPolicy.isNotEmpty()) put("router_policy", routerPolicy)
         if (groupPolicies.isNotEmpty()) {
             put("router_policies", JSONObject().also { m -> groupPolicies.forEach { (g, n) -> m.put(g, n) } })
         }
-        if (killSwitch) put("kill_switch", true)
+        killSwitch?.let { put("kill_switch", it) }
         if (apps.isNotEmpty()) put("apps", JSONArray(apps))
         if (excludeApps.isNotEmpty()) put("exclude_apps", JSONArray(excludeApps))
         if (domains.isNotEmpty()) put("domains", JSONArray(domains))
         if (asns.isNotEmpty()) put("asns", JSONArray(asns))
         if (cidrs.isNotEmpty()) put("cidrs", JSONArray(cidrs))
         if (lists.isNotEmpty()) put("lists", JSONArray(lists))
+        if (!leak.isEmpty) put("leak", leak.toJson())
+        if (allTraffic) put("all_traffic", true)
+        if (folder.isNotEmpty()) put("folder", folder)
     }
 
     companion object {
+        private val known = setOf(
+            "id", "name", "enabled", "action", "via", "via_fallback", "at_routers", "other_routers", "tunnels", "router_policy",
+            "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder",
+        )
+
         fun from(o: JSONObject) = Policy(
             id = o.optInt("id"),
             name = o.optString("name"),
             enabled = o.optBoolean("enabled"),
             action = o.optString("action"),
+            via = o.optString("via"),
+            viaFallback = o.optString("via_fallback"),
+            atRouters = o.optJSONObject("at_routers")?.let { m -> m.keys().asSequence().associateWith { Place.from(m.optJSONObject(it)) } } ?: emptyMap(),
+            otherRouters = Place.from(o.optJSONObject("other_routers")),
             tunnels = o.strings("tunnels"),
             routerPolicy = o.optString("router_policy"),
             groupPolicies = o.optJSONObject("router_policies")?.let { m -> m.keys().asSequence().associateWith { m.optString(it) } } ?: emptyMap(),
-            killSwitch = o.optBoolean("kill_switch"),
+            killSwitch = o.optBool("kill_switch"),
             apps = o.strings("apps"),
             excludeApps = o.strings("exclude_apps"),
             domains = o.strings("domains"),
             asns = o.ints("asns"),
             cidrs = o.strings("cidrs"),
             lists = o.strings("lists"),
+            leak = Leak.from(o.optJSONObject("leak")),
+            allTraffic = o.optBoolean("all_traffic"),
+            folder = o.optString("folder"),
+            rest = o.rest(known),
         )
     }
 }
 
-/** A saved router of connected mode. Nothing secret: only its public key. */
+/** The kinds of rule a policy's one rule list holds. */
+enum class RuleKind(val label: String) {
+    App("App"),
+    ExcludedApp("Excluded app"),
+    Site("Site"),
+    Asn("Network (AS number)"),
+    Range("Address range"),
+    RuleList("Rule list"),
+}
+
+/** One row of a policy's rule list: an app rule, a name, an AS number, a range or a rule list's name. */
+data class Rule(val kind: RuleKind, val value: String)
+
+/** Everything a policy matches by, as one list: apps first, as the core checks them first. */
+val Policy.rules: List<Rule>
+    get() = apps.map { Rule(RuleKind.App, it) } +
+        excludeApps.map { Rule(RuleKind.ExcludedApp, it) } +
+        domains.map { Rule(RuleKind.Site, it) } +
+        asns.map { Rule(RuleKind.Asn, it.toString()) } +
+        cidrs.map { Rule(RuleKind.Range, it) } +
+        lists.map { Rule(RuleKind.RuleList, it) }
+
+/** The policy with one more rule; a rule it has already changes nothing. */
+fun Policy.with(r: Rule): Policy = when (r.kind) {
+    RuleKind.App -> copy(apps = (apps + r.value).distinct(), excludeApps = excludeApps - r.value)
+    RuleKind.ExcludedApp -> copy(excludeApps = (excludeApps + r.value).distinct(), apps = apps - r.value)
+    RuleKind.Site -> copy(domains = (domains + r.value).distinct())
+    RuleKind.Asn -> r.value.toIntOrNull()?.let { copy(asns = (asns + it).distinct()) } ?: this
+    RuleKind.Range -> copy(cidrs = (cidrs + r.value).distinct())
+    RuleKind.RuleList -> copy(lists = (lists + r.value).distinct())
+}
+
+fun Policy.without(r: Rule): Policy = when (r.kind) {
+    RuleKind.App -> copy(apps = apps - r.value)
+    RuleKind.ExcludedApp -> copy(excludeApps = excludeApps - r.value)
+    RuleKind.Site -> copy(domains = domains - r.value)
+    RuleKind.Asn -> copy(asns = asns.filter { it.toString() != r.value })
+    RuleKind.Range -> copy(cidrs = cidrs - r.value)
+    RuleKind.RuleList -> copy(lists = lists - r.value)
+}
+
+private val asnForm = Regex("^(?:[Aa][Ss])?\\s*(\\d{1,10})$")
+private val v4Form = Regex("^\\d{1,3}(\\.\\d{1,3}){3}(/\\d{1,2})?$")
+private val v6Form = Regex("^[0-9a-fA-F:.]*:[0-9a-fA-F:.]*:[0-9a-fA-F:.]*(/\\d{1,3})?$")
+
+/**
+ * The rule a typed line means: "AS13335" or "13335" an AS number,
+ * "203.0.113.0/24" or "2001:db8::/32" (or one address) a range, anything
+ * else a name in the router's rule format. null for an empty line.
+ */
+fun typedRule(text: String): Rule? {
+    val t = text.trim()
+    if (t.isEmpty()) return null
+    // Apps by where they are installed (the core's folder:, exact: and
+    // where: app rules), and any app rule written out with app: in
+    // front; "!" or "!app:" excludes those apps.
+    val not = t.startsWith("!")
+    val body = t.removePrefix("!").trim()
+    val named = body.startsWith("app:", ignoreCase = true)
+    val rule = if (named) body.substring(4).trim() else body
+    if (named || locationOf(rule) != null) {
+        return if (rule.isEmpty()) null else Rule(if (not) RuleKind.ExcludedApp else RuleKind.App, rule)
+    }
+    asnForm.matchEntire(t)?.let { m -> return m.groupValues[1].toIntOrNull()?.let { Rule(RuleKind.Asn, it.toString()) } }
+    if (v4Form.matches(t) || v6Form.matches(t)) return Rule(RuleKind.Range, t)
+    return Rule(RuleKind.Site, t)
+}
+
+/**
+ * For an app rule by file location, how it reads the path: "folder"
+ * (every app installed inside it), "exact" (that file) or "where" (a
+ * pattern over the whole path). null for the other app rules.
+ */
+fun locationOf(appRule: String): String? {
+    val r = appRule.trim().lowercase()
+    return listOf("folder", "exact", "where").firstOrNull { r.startsWith("$it:") }
+}
+
+/**
+ * What the service tells the core about a connection's app: the
+ * package name, then a tab and the path of its base APK when the
+ * system gives one. Rules by file location match that path.
+ */
+fun appAnswer(packageName: String, apkPath: String?): String =
+    if (apkPath.isNullOrEmpty() || !apkPath.startsWith("/")) packageName else "$packageName\t$apkPath"
+
+/** Config without a saved router: the router and every policy's choice for it go. */
+fun Config.forgetRouter(key: String): Config = copy(
+    routers = routers.filter { it.key != key },
+    policies = policies.map { p ->
+        val away = if (p.action == ACTION_VIA && p.via == key) p.copy(action = "", via = "", viaFallback = "") else p
+        away.copy(
+            atRouters = away.atRouters.filterKeys { it != key }.mapValues { (_, pl) -> if (pl.action == ACTION_VIA && pl.via == key) Place() else pl },
+            otherRouters = if (away.otherRouters.action == ACTION_VIA && away.otherRouters.via == key) Place() else away.otherRouters,
+        )
+    },
+)
+
+/** Config without a folder: its policies stay, outside any folder. */
+fun Config.removeFolder(name: String): Config = copy(
+    folders = folders.filter { it.name != name },
+    policies = policies.map { if (it.folder == name) it.copy(folder = "") else it },
+)
+
+/** Config with a folder renamed or changed; its policies follow the new name. */
+fun Config.replaceFolder(old: String, new: Folder): Config = copy(
+    folders = if (folders.any { it.name == old }) folders.map { if (it.name == old) new else it } else folders + new,
+    policies = policies.map { if (old.isNotEmpty() && it.folder == old) it.copy(folder = new.name) else it },
+)
+
+/**
+ * The policy list as the app shows it: policies outside folders and
+ * folders, each where its first policy stands in the order that decides.
+ * Folders without a policy come last.
+ */
+sealed interface ListEntry {
+    data class One(val policy: Policy, val number: Int) : ListEntry
+    data class InFolder(val folder: Folder, val policies: List<Pair<Policy, Int>>) : ListEntry
+}
+
+fun Config.listEntries(): List<ListEntry> {
+    val out = ArrayList<ListEntry>()
+    val seen = HashSet<String>()
+    policies.forEachIndexed { i, p ->
+        val f = folder(p.folder)
+        if (f == null) {
+            out += ListEntry.One(p, i + 1)
+        } else if (seen.add(f.name)) {
+            out += ListEntry.InFolder(f, policies.withIndex().filter { it.value.folder == f.name }.map { it.value to it.index + 1 })
+        }
+    }
+    folders.filter { it.name !in seen }.forEach { out += ListEntry.InFolder(it, emptyList()) }
+    return out
+}
+
+/** A saved router. Nothing secret: only its public key. */
 data class RouterLink(
     val key: String,
     val name: String = "",
     val port: Int = 0,
-    /** The router's one group (Home, Office, ...): policies can pick a router policy per group. */
+    /** The router's one group (Home, Office, ...): a label that changes no routing. */
     val group: String = "",
     val tags: List<String> = emptyList(),
+    /** This device's tunnel that ends at the router, for policies that go "via" it away from its network. */
+    val tunnel: String = "",
+    /** The names of the policies the router offered when the app last saw it. */
+    val offered: List<String> = emptyList(),
+    val rest: Map<String, String> = emptyMap(),
 ) {
+    val label: String get() = name.ifEmpty { "Router ${key.take(6)}" }
+
     fun toJson(): JSONObject = JSONObject().apply {
+        putRest(rest)
         put("key", key)
         if (name.isNotEmpty()) put("name", name)
         if (port != 0) put("port", port)
         if (group.isNotEmpty()) put("group", group)
         if (tags.isNotEmpty()) put("tags", JSONArray(tags))
+        if (tunnel.isNotEmpty()) put("tunnel", tunnel)
+        if (offered.isNotEmpty()) put("offered", JSONArray(offered))
     }
 
     companion object {
-        fun from(o: JSONObject) = RouterLink(o.optString("key"), o.optString("name"), o.optInt("port"), o.optString("group"), o.strings("tags"))
+        private val known = setOf("key", "name", "port", "group", "tags", "tunnel", "offered")
+
+        fun from(o: JSONObject) = RouterLink(
+            o.optString("key"), o.optString("name"), o.optInt("port"), o.optString("group"), o.strings("tags"),
+            o.optString("tunnel"), o.strings("offered"), o.rest(known),
+        )
     }
 }
 
@@ -151,12 +484,24 @@ data class Config(
     val policies: List<Policy> = emptyList(),
     /** Rule lists are kept as they came: this app does not edit them yet. */
     val ruleLists: String = "[]",
-    /** The saved routers of connected mode. */
+    /** The saved routers. */
     val routers: List<RouterLink> = emptyList(),
     /** Where a router that is not saved yet is looked for (0: the default port). */
     val routerPort: Int = 0,
+    /** Device-wide encrypted DNS: "" or BLOCK_POLICY (each policy decides), BLOCK_ALWAYS, BLOCK_NEVER. */
+    val blockDot: String = "",
+    val blockDoh: String = "",
+    /** Answer the canary names so browsers turn their own encrypted DNS off. null: on. */
+    val dohCanary: Boolean? = null,
+    /** Away from saved routers, name lookups no policy takes go through this tunnel (id); "": directly. */
+    val otherDns: String = "",
+    /** Fill in what folders and policies leave unset. */
+    val global: Settings = Settings(),
+    val folders: List<Folder> = emptyList(),
+    val rest: Map<String, String> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
+        putRest(rest)
         put("version", version)
         put("mode", mode)
         put("tunnels", JSONArray().also { a -> tunnels.forEach { a.put(it.toJson()) } })
@@ -164,14 +509,43 @@ data class Config(
         put("rule_lists", JSONArray(ruleLists))
         if (routers.isNotEmpty()) put("routers", JSONArray().also { a -> routers.forEach { a.put(it.toJson()) } })
         if (routerPort != 0) put("router_port", routerPort)
+        if (blockDot.isNotEmpty()) put("block_dot", blockDot)
+        if (blockDoh.isNotEmpty()) put("block_doh", blockDoh)
+        dohCanary?.let { put("doh_canary", it) }
+        if (otherDns.isNotEmpty()) put("other_dns", otherDns)
+        if (!global.isEmpty) put("global", JSONObject().also { global.writeTo(it) })
+        if (folders.isNotEmpty()) put("folders", JSONArray().also { a -> folders.forEach { a.put(it.toJson()) } })
     }
 
     fun tunnel(id: String): Tunnel? = tunnels.firstOrNull { it.id == id }
 
+    fun tunnelName(id: String): String = tunnel(id)?.name?.ifEmpty { id } ?: id
+
     fun savedRouter(key: String): RouterLink? = routers.firstOrNull { it.key == key }
+
+    fun folder(name: String): Folder? = folders.firstOrNull { it.name == name && name.isNotEmpty() }
 
     /** The groups of the saved routers, in the order they were saved. */
     val routerGroups: List<String> get() = routers.map { it.group }.filter { it.isNotEmpty() }.distinct()
+
+    /** What a policy inherits: its folder's settings on top of the global ones (the core's Config.Effective). */
+    fun inherited(p: Policy): Settings {
+        val f = folder(p.folder) ?: return global
+        return Settings(
+            tunnels = f.settings.tunnels.ifEmpty { global.tunnels },
+            killSwitch = f.settings.killSwitch ?: global.killSwitch,
+            leak = f.settings.leak.over(global.leak),
+        )
+    }
+
+    /** The tunnels a policy uses: its own, else the inherited list. */
+    fun tunnelsOf(p: Policy): List<String> = p.tunnels.ifEmpty { inherited(p).tunnels }
+
+    /** Whether a policy's kill switch is on after inheriting. */
+    fun killSwitchOf(p: Policy): Boolean = p.killSwitch ?: inherited(p).killSwitch ?: false
+
+    /** Whether a policy routes: on, and its folder not switched off. */
+    fun isOn(p: Policy): Boolean = p.enabled && folder(p.folder)?.off != true
 
     /** A policy with the kill switch on, as new policies start. */
     fun newPolicy(): Policy = Policy(
@@ -191,6 +565,11 @@ data class Config(
     }
 
     companion object {
+        private val known = setOf(
+            "version", "mode", "tunnels", "policies", "rule_lists", "routers", "router_port", "router", "block_dot", "block_doh",
+            "doh_canary", "global", "folders", "other_dns",
+        )
+
         fun parse(text: String): Config {
             val o = JSONObject(text)
             // "router" is the one saved router of older versions; the
@@ -208,6 +587,13 @@ data class Config(
                 ruleLists = (o.optJSONArray("rule_lists") ?: JSONArray()).toString(),
                 routers = routers,
                 routerPort = o.optInt("router_port").takeIf { it != 0 } ?: (old?.port ?: 0),
+                blockDot = o.optString("block_dot"),
+                blockDoh = o.optString("block_doh"),
+                dohCanary = o.optBool("doh_canary"),
+                otherDns = o.optString("other_dns"),
+                global = Settings.from(o.optJSONObject("global")),
+                folders = o.objects("folders").map(Folder::from),
+                rest = o.rest(known),
             )
         }
     }
@@ -311,7 +697,24 @@ data class Record(
     val policyName: String,
     val via: String,
     val error: String,
+    /** What matched: "app", "domain", "cidr", "leak:quic", ... ("" when nothing did). */
+    val rule: String = "",
+    /** The policy's tunnels, in order (ids). */
+    val tunnels: List<String> = emptyList(),
+    val killSwitch: Boolean = false,
+    /** A name lookup (DNS) Snake answered, not a connection: dst is the server asked. */
+    val lookup: Boolean = false,
+    /** The addresses in a lookup's answer. */
+    val answers: List<String> = emptyList(),
 ) {
+    /** For a lookup, how it was answered, as the Activity page says it. */
+    val asked: String
+        get() = when (via) {
+            "block" -> "Answered no such name"
+            "direct", "" -> "Asked directly"
+            else -> "Asked through $via"
+        }
+
     companion object {
         /** The newest first. The body is `null` when there are none. */
         fun parseList(text: String): List<Record> {
@@ -333,6 +736,11 @@ data class Record(
                     policyName = v.optString("policy_name"),
                     via = o.optString("via"),
                     error = o.optString("error"),
+                    rule = v.optString("rule"),
+                    tunnels = v.strings("tunnels"),
+                    killSwitch = v.optBoolean("kill_switch"),
+                    lookup = o.optBoolean("lookup"),
+                    answers = o.strings("answers"),
                 )
             }
             return out

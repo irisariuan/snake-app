@@ -1,0 +1,561 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+
+package com.ariuan.snake.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.ariuan.snake.ACTION_BLOCK
+import com.ariuan.snake.ACTION_DIRECT
+import com.ariuan.snake.ACTION_TUNNEL
+import com.ariuan.snake.ACTION_VIA
+import com.ariuan.snake.AppModel
+import com.ariuan.snake.BLOCK_ALWAYS
+import com.ariuan.snake.BLOCK_NEVER
+import com.ariuan.snake.Config
+import com.ariuan.snake.FALLBACK_BLOCK
+import com.ariuan.snake.FALLBACK_TUNNELS
+import com.ariuan.snake.InstalledApp
+import com.ariuan.snake.Policy
+import com.ariuan.snake.Rule
+import com.ariuan.snake.RuleKind
+import com.ariuan.snake.Status
+import com.ariuan.snake.appRule
+import com.ariuan.snake.locationOf
+import com.ariuan.snake.packageOfRule
+import com.ariuan.snake.rules
+import com.ariuan.snake.typedRule
+import com.ariuan.snake.with
+import com.ariuan.snake.without
+import androidx.compose.material3.Tab as TabItem
+
+/** The editor's tabs, in order; pictures open one by its name. */
+val policyTabs = listOf("Rules", "Away", "Routers", "Leak protection")
+
+@Composable
+fun PolicyEditor(
+    model: AppModel,
+    config: Config,
+    status: Status,
+    original: Policy?,
+    snackbar: SnackbarHostState,
+    startTab: Int = 0,
+    /** The Routers tab opens on the saved router with this key ("" or unknown: the first; "other": other routers). */
+    startRouter: String = "",
+    onDone: () -> Unit,
+) {
+    var p by remember { mutableStateOf(original ?: config.newPolicy()) }
+    var tab by remember { mutableIntStateOf(startTab.coerceIn(0, policyTabs.size - 1)) }
+    var saving by remember { mutableStateOf(false) }
+
+    val save: () -> Unit = {
+        val out = p.copy(name = p.name.trim())
+        val policies = if (original == null) config.policies + out else config.policies.map { if (it.id == out.id) out else it }
+        saving = true
+        model.save(config.copy(policies = policies)) { ok ->
+            saving = false
+            if (ok) onDone()
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            Column {
+                TopAppBar(
+                    title = { Text(if (original == null) "New policy" else p.name.ifBlank { "Policy" }) },
+                    navigationIcon = {
+                        IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    },
+                    actions = {
+                        TextButton(onClick = save, enabled = !saving && p.name.isNotBlank()) { Text("Save") }
+                    },
+                )
+                PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
+                    policyTabs.forEachIndexed { i, title ->
+                        TabItem(selected = tab == i, onClick = { tab = i }, text = { Text(title) })
+                    }
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        // Each tab scrolls by itself, from its top.
+        key(tab) {
+            Column(
+                modifier = Modifier
+                    .padding(padding)
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 12.dp, bottom = 32.dp),
+            ) {
+                when (tab) {
+                    0 -> RulesTab(model, config, p) { p = it }
+                    1 -> AwayTab(config, p) { p = it }
+                    2 -> RoutersTab(config, status, p, startRouter) { p = it }
+                    else -> LeakTab(config, p) { p = it }
+                }
+                if (tab == 0 && original != null) {
+                    Spacer(Modifier.height(16.dp))
+                    OutlinedButton(
+                        onClick = {
+                            saving = true
+                            model.save(config.copy(policies = config.policies.filter { it.id != original.id })) { ok ->
+                                saving = false
+                                if (ok) onDone()
+                            }
+                        },
+                        enabled = !saving,
+                    ) { Text("Delete policy", color = MaterialTheme.colorScheme.error) }
+                }
+            }
+        }
+    }
+}
+
+/** A switch with its explanation beside it. */
+@Composable
+fun SwitchRow(title: String, text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.padding(start = 12.dp))
+    }
+}
+
+/** What the policy catches: one list of apps, excluded apps, sites, networks and address ranges. */
+@Composable
+private fun RulesTab(model: AppModel, config: Config, p: Policy, set: (Policy) -> Unit) {
+    // Which list the app picker fills: null when it is closed.
+    var picking by remember { mutableStateOf<RuleKind?>(null) }
+    var typed by remember { mutableStateOf("") }
+    var addingFolder by remember { mutableStateOf(false) }
+
+    OutlinedTextField(
+        value = p.name,
+        onValueChange = { set(p.copy(name = it)) },
+        label = { Text("Name") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    if (config.folders.isNotEmpty() || p.folder.isNotEmpty()) {
+        SectionTitle("Folder")
+        val names = (config.folders.map { it.name } + p.folder).filter { it.isNotEmpty() }.distinct()
+        Choice(listOf("" to "None") + names.map { it to it }, p.folder) { set(p.copy(folder = it)) }
+    }
+
+    SwitchRow(
+        "Route all traffic",
+        if (p.apps.isEmpty()) {
+            "Takes every connection of every app, except to the local network. Policies above it in the list still go first."
+        } else {
+            "Takes every connection of the apps below, except to the local network."
+        },
+        p.allTraffic,
+    ) { set(p.copy(allTraffic = it)) }
+
+    // Apps first: the core checks them first.
+    SectionTitle("Apps")
+    val all = p.rules
+    val appRules = all.filter { it.kind == RuleKind.App || it.kind == RuleKind.ExcludedApp }
+    RuleRows(model, appRules) { set(p.without(it)) }
+    FlowRow(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilledTonalButton(onClick = { picking = RuleKind.App }) { Text("Add app") }
+        OutlinedButton(onClick = { picking = RuleKind.ExcludedApp }) { Text("Exclude apps") }
+        OutlinedButton(onClick = { addingFolder = true }) { Text("Add folder") }
+    }
+    Note(
+        "Add folder takes every app installed in it (for example /system for the apps that came with the phone). " +
+            "Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id or parent program here.",
+    )
+
+    SectionTitle("Sites")
+    RuleRows(model, all - appRules.toSet()) { set(p.without(it)) }
+    val add: () -> Unit = {
+        typedRule(typed)?.let {
+            set(p.with(it))
+            typed = ""
+        }
+    }
+    OutlinedTextField(
+        value = typed,
+        onValueChange = { typed = it },
+        label = { Text("Add a site, network or address range") },
+        placeholder = { Text("example.com") },
+        supportingText = { Text("A name covers its subdomains. AS13335 is a network by its AS number, 203.0.113.0/24 an address range.") },
+        trailingIcon = {
+            IconButton(onClick = add, enabled = typed.isNotBlank()) { Icon(Icons.Filled.Add, contentDescription = "Add rule") }
+        },
+        singleLine = true,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+    )
+    Note(
+        "With apps and sites together, a connection must come from one of the apps and go to one of the sites. " +
+            "Only apps: everything those apps do. Excluded apps are never taken by this policy. " +
+            "App rules can be typed here too: folder:/path, exact:/path/base.apk or where:pattern (** is any number of folders), with ! in front to exclude.",
+    )
+
+    if (addingFolder) {
+        FolderRuleDialog(onDismiss = { addingFolder = false }) { rule ->
+            set(p.with(rule))
+            addingFolder = false
+        }
+    }
+
+    picking?.let { kind ->
+        val current = if (kind == RuleKind.App) p.apps else p.excludeApps
+        AppPicker(
+            model = model,
+            title = if (kind == RuleKind.App) "Choose apps" else "Exclude apps",
+            chosen = current.mapNotNull { packageOfRule(it) }.toSet(),
+            onDismiss = { picking = null },
+            onChosen = { packages ->
+                // Rules in other forms (written on another device) are kept.
+                val others = current.filter { packageOfRule(it) == null }
+                val now = others + packages.sorted().map { appRule(it) }
+                set(
+                    if (kind == RuleKind.App) p.copy(apps = now, excludeApps = p.excludeApps - now.toSet())
+                    else p.copy(excludeApps = now, apps = p.apps - now.toSet()),
+                )
+                picking = null
+            },
+        )
+    }
+}
+
+/** Rule rows with a button to remove each. */
+@Composable
+private fun RuleRows(model: AppModel, rules: List<Rule>, onRemove: (Rule) -> Unit) {
+    if (rules.isEmpty()) return
+    Group {
+        rules.forEachIndexed { i, rule ->
+            val pkg = if (rule.kind == RuleKind.App || rule.kind == RuleKind.ExcludedApp) packageOfRule(rule.value) else null
+            val title = when {
+                pkg != null -> model.label(pkg)
+                rule.kind == RuleKind.Asn -> "AS${rule.value}"
+                else -> rule.value
+            }
+            GroupItem(
+                index = i,
+                count = rules.size,
+                title = title,
+                supporting = when {
+                    pkg != null -> "${rule.kind.label} · $pkg"
+                    locationOf(rule.value) == "folder" -> "${rule.kind.label}s installed in this folder"
+                    locationOf(rule.value) == "exact" -> "${rule.kind.label} with exactly this file"
+                    locationOf(rule.value) == "where" -> "${rule.kind.label}s whose install path fits this pattern"
+                    else -> rule.kind.label
+                },
+                leading = if (pkg != null) {
+                    { AppIcon(model.icon(pkg), title) }
+                } else {
+                    null
+                },
+                trailing = {
+                    IconButton(onClick = { onRemove(rule) }) { Icon(Icons.Filled.Close, contentDescription = "Remove") }
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Apps by the folder they are installed in. Android keeps apps that
+ * came with the phone under /system, /product, /system_ext and /vendor,
+ * and installed ones under /data/app.
+ */
+@Composable
+private fun FolderRuleDialog(onDismiss: () -> Unit, onAdd: (Rule) -> Unit) {
+    var path by remember { mutableStateOf("/system") }
+    var exclude by remember { mutableStateOf(false) }
+    val ok = path.trim().startsWith("/") && path.trim() != "/"
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add folder") },
+        text = {
+            Column {
+                Choice(
+                    listOf("/system" to "/system", "/product" to "/product", "/system_ext" to "/system_ext", "/vendor" to "/vendor", "/data/app" to "/data/app"),
+                    path.trim(),
+                ) { path = it }
+                OutlinedTextField(
+                    value = path,
+                    onValueChange = { path = it },
+                    label = { Text("Folder") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                )
+                Note("/system, /product, /system_ext and /vendor hold the apps that came with the phone; /data/app the ones installed later.")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = exclude, role = Role.Checkbox, onValueChange = { exclude = it }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = exclude, onCheckedChange = null)
+                    Text("Exclude these apps instead", modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onAdd(Rule(if (exclude) RuleKind.ExcludedApp else RuleKind.App, "folder:" + path.trim().trimEnd('/'))) }, enabled = ok) {
+                Text("Add")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** Away from every saved router: this device's tunnels, through a router, direct or blocked. */
+@Composable
+private fun AwayTab(config: Config, p: Policy, set: (Policy) -> Unit) {
+    Note("What happens to this policy's connections on networks that have none of your saved routers.", Modifier.padding(bottom = 4.dp))
+    Choice(
+        listOf(ACTION_TUNNEL to "My tunnels", ACTION_VIA to "Through a router", ACTION_DIRECT to "Direct", ACTION_BLOCK to "Block"),
+        p.effectiveAction,
+    ) { set(p.copy(action = if (it == ACTION_TUNNEL) "" else it)) }
+
+    val inherited = config.inherited(p)
+    val above = if (config.folder(p.folder) != null) "As the folder" else "As the global settings"
+    val usesTunnels = p.effectiveAction == ACTION_TUNNEL || (p.effectiveAction == ACTION_VIA && p.viaFallback != FALLBACK_BLOCK)
+
+    if (p.effectiveAction == ACTION_VIA) {
+        SectionTitle("Which router")
+        if (config.routers.isEmpty()) {
+            Note("No router is saved yet. Save one on the Router page while you are on its network.")
+        } else {
+            Choice(config.routers.map { it.key to it.label }, p.via) { set(p.copy(via = it)) }
+            val r = config.savedRouter(p.via)
+            Note(
+                when {
+                    r == null -> "Choose the router that routes these connections by its own policies."
+                    r.tunnel.isEmpty() -> "${r.label} has no tunnel of this device that reaches it yet (Router page, tap the router). Until then the choice below is used."
+                    else -> "These connections go to ${r.label} through the tunnel ${config.tunnelName(r.tunnel)}, and it routes them by its own policies."
+                },
+            )
+        }
+        SectionTitle("When that router cannot be reached")
+        Choice(
+            listOf(FALLBACK_TUNNELS to "Use my tunnels", FALLBACK_BLOCK to "Block"),
+            p.viaFallback.ifEmpty { FALLBACK_TUNNELS },
+        ) { set(p.copy(viaFallback = if (it == FALLBACK_TUNNELS) "" else it)) }
+    }
+
+    if (usesTunnels) {
+        SectionTitle("Tunnels, in the order they are tried")
+        TunnelOrder(config, p.tunnels) { set(p.copy(tunnels = it)) }
+        if (p.tunnels.isEmpty() && config.tunnels.isNotEmpty()) {
+            Note(
+                if (inherited.tunnels.isEmpty()) "No tunnel is chosen, here or in the settings above this policy."
+                else "None chosen here, so it uses ${inherited.tunnels.joinToString(", then ") { config.tunnelName(it) }} (${above.lowercase()} says).",
+            )
+        }
+        TriState(
+            "Kill switch",
+            "When none of the tunnels works, block these connections instead of letting them out directly.",
+            p.killSwitch, inherited.killSwitch ?: false, above,
+        ) { set(p.copy(killSwitch = it)) }
+    }
+}
+
+/** The picker's entry for saved routers that have no choice of their own. */
+private const val OTHER_ROUTERS = "other"
+
+/**
+ * On a saved router's network: one router at a time, picked at the top.
+ * "Other routers" is what holds at the saved routers without a choice
+ * of their own, and at routers saved later.
+ */
+@Composable
+private fun RoutersTab(config: Config, status: Status, p: Policy, start: String, set: (Policy) -> Unit) {
+    val home = status.home
+    // Opens on the router whose network this is, when it is a saved one.
+    var picked by remember {
+        mutableStateOf(
+            when {
+                start == OTHER_ROUTERS || config.savedRouter(start) != null -> start
+                home.state == "home" && config.savedRouter(home.key) != null -> home.key
+                else -> config.routers.firstOrNull()?.key ?: OTHER_ROUTERS
+            },
+        )
+    }
+    Note("What happens to this policy's connections while this device is on a saved router's network.", Modifier.padding(bottom = 4.dp))
+    Choice(
+        config.routers.map { r ->
+            val chosen = p.atRouters[r.key]?.isSet == true
+            r.key to (r.label + if (chosen) " (set up)" else "")
+        } + (OTHER_ROUTERS to "Other routers"),
+        picked,
+    ) { picked = it }
+
+    val r = config.savedRouter(picked)
+    if (r == null) {
+        SectionTitle("At other routers")
+        val names = config.routers.flatMap { it.offered }.distinct()
+        PlaceChooser(config, p.otherRouters, null, "Not chosen", names) { set(p.copy(otherRouters = it)) }
+        Note(
+            "Holds at saved routers that have no choice of their own here, and at routers you save later. " +
+                if (p.otherRouters.isSet) {
+                    "A router that does not have the named policy handles these connections by itself."
+                } else if (p.effectiveAction == ACTION_TUNNEL) {
+                    "Not chosen: the router decides, as a policy with tunnels always did at home."
+                } else {
+                    "Not chosen: the same as away (${placeText(com.ariuan.snake.Place(p.effectiveAction, p.via), config)})."
+                },
+        )
+        if (config.routers.isEmpty()) {
+            Note("No router is saved yet. On a network with a snake router, save it on the Router page; then it shows in the picker above.")
+        }
+        return
+    }
+    val here = home.state == "home" && home.key == r.key
+    SectionTitle("At " + r.label + (if (r.group.isNotEmpty() && r.group != r.name) " (${r.group})" else "") + if (here) " · here now" else "")
+    val names = ((if (here) home.policies.map { it.name } else emptyList()) + r.offered).distinct()
+    val place = p.atRouters[r.key] ?: com.ariuan.snake.Place()
+    if (!place.isSet) {
+        // Not set up: it does what "Other routers" says.
+        Note("Not set up for this router, so it does as for other routers: ${placeText(p.placeAt(r.key), config)}.")
+        FilledTonalButton(
+            onClick = { set(p.copy(atRouters = p.atRouters + (r.key to p.placeAt(r.key)))) },
+            modifier = Modifier.padding(top = 4.dp),
+        ) { Text("Set up for this router") }
+        return
+    }
+    PlaceChooser(config, place, r, null, names) { pl -> set(p.copy(atRouters = p.atRouters + (r.key to pl))) }
+    if (names.isEmpty()) Note("This router's policies show here once this device has been on its network with Snake on.")
+    TextButton(onClick = { set(p.copy(atRouters = p.atRouters - r.key)) }) { Text("Do as for other routers instead") }
+}
+
+/** Leak protection of this policy's traffic. */
+@Composable
+private fun LeakTab(config: Config, p: Policy, set: (Policy) -> Unit) {
+    val above = if (config.folder(p.folder) != null) "As the folder" else "As the global settings"
+    Note(
+        "Covers this policy's apps (every app when it names none) while the policy sends traffic through a tunnel.",
+        Modifier.padding(bottom = 4.dp),
+    )
+    LeakFields(p.leak, config.inherited(p).leak, above) { set(p.copy(leak = it)) }
+    val wide = buildList {
+        if (config.blockDot == BLOCK_ALWAYS) add("DNS over TLS is refused for every app")
+        if (config.blockDot == BLOCK_NEVER) add("DNS over TLS is never refused")
+        if (config.blockDoh == BLOCK_ALWAYS) add("DNS over HTTPS is refused for every app")
+        if (config.blockDoh == BLOCK_NEVER) add("DNS over HTTPS is never refused")
+    }
+    if (wide.isNotEmpty()) Note("The device-wide settings win here: " + wide.joinToString("; ") + ".")
+}
+
+/** Every installed app with a tick box; apps the person can open come first. */
+@Composable
+private fun AppPicker(model: AppModel, title: String, chosen: Set<String>, onDismiss: () -> Unit, onChosen: (Set<String>) -> Unit) {
+    val apps by produceState<List<InstalledApp>?>(initialValue = null) { value = model.installedApps() }
+    var picked by remember { mutableStateOf(chosen) }
+    var query by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val all = apps
+                if (all == null) {
+                    Text("Reading the installed apps…", modifier = Modifier.padding(top = 16.dp))
+                } else {
+                    val q = query.trim().lowercase()
+                    val shown = all.filter { q.isEmpty() || it.label.lowercase().contains(q) || it.packageName.contains(q) }
+                    LazyColumn(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 420.dp),
+                    ) {
+                        items(shown, key = { it.packageName }) { app ->
+                            val on = app.packageName in picked
+                            ListItem(
+                                headlineContent = { Text(app.label, maxLines = 1) },
+                                leadingContent = { AppIcon(model.icon(app.packageName), app.label) },
+                                supportingContent = { Text(app.packageName, maxLines = 1) },
+                                trailingContent = { Checkbox(checked = on, onCheckedChange = null) },
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                modifier = Modifier.toggleable(
+                                    value = on,
+                                    role = Role.Checkbox,
+                                    onValueChange = { now -> picked = if (now) picked + app.packageName else picked - app.packageName },
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { Button(onClick = { onChosen(picked) }) { Text("Done") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}

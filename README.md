@@ -87,11 +87,29 @@ routing core is the same Go code as on the Mac, built as a library
   pictures of every page on an emulator.
 - `full` is the real app. snake-core's CI builds it with the core inside
   (artifact `snake-android`).
+- A policy says what it does per place, in tabs: Rules (one list of apps,
+  excluded apps, sites, networks by AS number, address ranges, and
+  "Route all traffic"), Away (own tunnels in priority order, through a
+  saved router with a fallback, direct or block), Routers (one saved
+  router at a time from a picker, or "Other routers": that router's
+  policy, the router decides, or any of the away actions), and
+  Leak protection. Policies are numbered and tried
+  in that order; folders and the global settings fill in what a policy
+  leaves open (policy > folder > global).
 - Apps are matched by package name: a policy's app list holds `id:` rules.
+  Android tells a VPN app only the uid of a connection's owner, so the
+  core's rules by process name, process id and parent program do not
+  exist here. Rules by file location (`folder:`, `exact:`, `where:`)
+  match the path of the app's base APK, which the service sends to the
+  core next to the package name (needs a core that reads it).
+- "Copy this router's policies" (Router page, on a saved router's
+  network) needs a router whose snake version offers its policies to
+  the app.
 - Android itself owns the whole-device kill switch: Settings > Network >
   VPN > snake > "Always-on VPN" and "Block connections without VPN". The
   app can only open that page. A policy's own kill switch works inside
   the app, as on the Mac.
-- This version carries WireGuard tunnels only; OpenVPN is not built for
-  Android yet.
+- WireGuard and OpenVPN tunnels. OpenVPN is the OpenVPN 3 library inside
+  the core; `build-android.sh` builds what it needs (OpenSSL, LZ4) for
+  Android the first time, which takes a few minutes.
 
