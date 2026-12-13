@@ -40,7 +40,7 @@ public static class Snakey
     }
 
     private static void Put(Tunnel t, JsonObject root) =>
-        t.Conf = root.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n";
+        t.Conf = root.ToJsonString(new JsonSerializerOptions { WriteIndented = true, NewLine = "\n", Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n";
 
     /// The protocols the tunnel's settings can use, in Mamba, Viper, Boa order.
     public static List<SnakeyProtocol> SnakeyProtocols(this Tunnel t)
