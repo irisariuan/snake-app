@@ -7,19 +7,22 @@ struct PolicyEditor: View {
     @Environment(\.dismiss) private var dismiss
 
     enum Tab: String, Hashable, CaseIterable {
-        case rules = "Rules", away = "Away", routers = "Routers", others = "Others", leak = "Leaks"
+        case rules = "Rules", away = "Away", routers = "Routers", leak = "Leaks"
     }
 
     @State private var policy: Policy
     @State private var rules: String
     @State private var leak: Leak
-    @State private var tab: Tab = .rules
+    @State private var tab: Tab
+    /// The router shown on the Routers tab ("": all the others).
+    @State private var router = ""
     @State private var saving = false
     @State private var complaint: String?
     private let isNew: Bool
 
-    init(policy: Policy, isNew: Bool) {
+    init(policy: Policy, isNew: Bool, tab: Tab = .rules) {
         self.isNew = isNew
+        _tab = State(initialValue: tab)
         _policy = State(initialValue: policy)
         _rules = State(initialValue: PolicyRules.text(of: policy))
         _leak = State(initialValue: policy.leak ?? Leak())
@@ -50,7 +53,6 @@ struct PolicyEditor: View {
                 case .rules: rulesTab
                 case .away: awayTab
                 case .routers: routersTab
-                case .others: othersTab
                 case .leak: leakTab
                 }
                 if let complaint {
@@ -145,65 +147,76 @@ struct PolicyEditor: View {
         }
     }
 
-    // MARK: At routers: one section per saved router set up here
+    // MARK: Routers: one tab, the router chosen on top
+
+    /// The saved routers that have their own answer in this policy.
+    private var ownRouters: [RouterLink] {
+        model.config.routers.filter { policy.atRouters?[$0.key] != nil }
+    }
+
+    private var othersUnset: String {
+        policy.awayAction == .tunnel ? "Default (Router Decides)" : "Default (Same as Away)"
+    }
 
     @ViewBuilder private var routersTab: some View {
-        let set = model.config.routers.filter { policy.atRouters?[$0.key] != nil }
-        if model.config.routers.isEmpty {
-            Section {
-                Text("No saved routers. Save one under Settings, Routers while this device is on its network.")
-                    .foregroundStyle(.secondary)
-            }
-        }
-        ForEach(set) { r in
-            Section {
-                PlacePicker(title: "Matching Traffic Goes", place: atBinding(r.key), router: r, unset: nil)
-                Button("Remove", role: .destructive) {
-                    var map = policy.atRouters ?? [:]
-                    map.removeValue(forKey: r.key)
-                    policy.atRouters = map.isEmpty ? nil : map
+        let chosen = model.config.routers.first { $0.key == router }
+        Section {
+            Picker("Router", selection: $router) {
+                Text(model.config.routers.isEmpty ? "All My Routers" : "All Other Routers").tag("")
+                ForEach(model.config.routers) { r in
+                    Text(policy.atRouters?[r.key] == nil ? PlaceText.title(r) : PlaceText.title(r) + " (Own Setting)").tag(r.key)
                 }
-            } header: {
-                Text("On \(PlaceText.title(r))'s Network")
+            }
+        } footer: {
+            if model.config.routers.isEmpty {
+                Text("No saved routers yet. Save one under Settings, Routers while this \(deviceName) is on its network.")
+            } else {
+                Text("Choose a router to give it its own answer. Routers without one follow All Other Routers.")
             }
         }
-        let unset = model.config.routers.filter { policy.atRouters?[$0.key] == nil }
-        if !unset.isEmpty {
+        if let chosen {
             Section {
-                Menu("Set Up for a Router") {
-                    ForEach(unset) { r in
-                        Button(PlaceText.title(r)) {
-                            var map = policy.atRouters ?? [:]
-                            map[r.key] = Place(action: .routerDecides)
-                            policy.atRouters = map
+                PlacePicker(title: "Matching Traffic Goes", place: atBinding(chosen.key), router: chosen,
+                            unset: "Same as All Other Routers")
+            } header: {
+                Text("On \(PlaceText.title(chosen))'s Network")
+            } footer: {
+                Text("Router Decides: the traffic goes out as it is and the router's own rules route it. One of the Router's Policies: a policy this router offers to the app.")
+            }
+        } else {
+            Section {
+                PlacePicker(title: "Matching Traffic Goes",
+                            place: Binding(get: { policy.otherRouters ?? Place() },
+                                           set: { policy.otherRouters = $0.kind == nil ? nil : $0 }),
+                            router: RouterLink(key: "", name: "any router"),
+                            unset: othersUnset)
+            } header: {
+                Text(model.config.routers.isEmpty ? "At My Routers" : "At My Other Routers")
+            } footer: {
+                Text("On the network of a saved router that has no answer of its own here. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is.")
+            }
+            let own = ownRouters
+            if !own.isEmpty {
+                Section("Routers with Their Own Setting") {
+                    ForEach(own) { r in
+                        Button { router = r.key } label: {
+                            LabeledContent(PlaceText.title(r), value: PlaceText.describe(policy.atRouters?[r.key] ?? Place(), in: model.config))
                         }
+                        .tint(.primary)
                     }
                 }
-            } footer: {
-                Text("Routers not set up here follow the Others tab.")
             }
         }
     }
 
+    /// A router's own answer; "not set" takes it away again.
     private func atBinding(_ key: String) -> Binding<Place> {
-        Binding(get: { policy.atRouters?[key] ?? Place(action: .routerDecides) },
-                set: { var map = policy.atRouters ?? [:]; map[key] = $0; policy.atRouters = map })
-    }
-
-    // MARK: Other known routers: saved routers not set up in this policy
-
-    @ViewBuilder private var othersTab: some View {
-        Section {
-            PlacePicker(title: "Matching Traffic Goes",
-                        place: Binding(get: { policy.otherRouters ?? Place() },
-                                       set: { policy.otherRouters = $0.kind == nil ? nil : $0 }),
-                        router: RouterLink(key: "", name: "any router"),
-                        unset: policy.awayAction == .tunnel ? "Default (Router Decides)" : "Default (Same as Away)")
-        } header: {
-            Text("At My Other Routers")
-        } footer: {
-            Text("On the network of a saved router this policy has no section for under Routers. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is.")
-        }
+        Binding(get: { policy.atRouters?[key] ?? Place() },
+                set: { new in
+                    var map = policy.atRouters ?? [:]
+                    if new.kind == nil { map.removeValue(forKey: key) } else { map[key] = new }
+                    policy.atRouters = map.isEmpty ? nil : map
+                })
     }
 
     // MARK: Leak protection, as on the router
