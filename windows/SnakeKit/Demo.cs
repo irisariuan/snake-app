@@ -132,7 +132,7 @@ public sealed class DemoHelper : IHelperApi
             new() { Time = now.AddSeconds(-secondsAgo), Network = net, App = app, Dst = dst, Name = name, Verdict = v, Via = via, Error = error };
         FlowRecord Ask(int secondsAgo, AppInfo app, string name, Verdict v, string via, params string[] answers) =>
             new() { Time = now.AddSeconds(-secondsAgo), Network = "udp", App = app, Dst = "198.18.0.2:53", Name = name, Verdict = v, Via = via, Lookup = true, Answers = answers.Length > 0 ? [.. answers] : null };
-        return Task.FromResult<List<FlowRecord>>(
+        List<FlowRecord> all =
         [
             Ask(41, new AppInfo { Pid = 1680, Path = @"C:\Windows\System32\svchost.exe" }, "github.com", new Verdict { Action = "direct" }, "direct", "140.82.112.3"),
             Ask(13, new AppInfo { Pid = 977, Path = @"C:\Windows\System32\curl.exe" }, "example.org",
@@ -149,7 +149,9 @@ public sealed class DemoHelper : IHelperApi
             Rec(2, "tcp", new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, "[2606:4700::6810:84e5]:443", "example.com",
                 new Verdict { Action = "tunnel", Policy = 1, PolicyName = "Browsers", Tunnels = ["tokyo", "home"], KillSwitch = true, Rule = "app", Matched = true }, "block",
                 "no tunnel is usable and the kill switch is on (tokyo has no IPv6 address; home has no IPv6 address)"),
-        ]);
+        ];
+        // The helper sends them oldest first.
+        return Task.FromResult(all.OrderBy(r => r.Time).ToList());
     }
 
     public Task<Verdict> TestAsync(string appPath, string name, string address, CancellationToken ct = default)
