@@ -4,6 +4,7 @@ import SwiftUI
 struct ActivityPage: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
+    @AppStorage("activityShowsLookups") private var showsLookups = true
     @State private var selected: Row.ID?
     /// The connection shown in the inspector, kept as it was clicked (rows move as new ones come in).
     @State private var detail: FlowRecord?
@@ -17,6 +18,7 @@ struct ActivityPage: View {
     private var rows: [Row] {
         let needle = search.lowercased()
         return model.records.enumerated().reversed().compactMap { i, r in
+            if r.isLookup && !showsLookups { return nil }
             if !needle.isEmpty {
                 let hay = [r.isLookup ? "dns lookup" : "", r.app.pid.map(String.init) ?? "", r.app.displayName, r.app.path ?? "", r.app.startedBy ?? "", r.app.worksFor ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? ""]
                     .joined(separator: " ").lowercased()
@@ -72,6 +74,12 @@ struct ActivityPage: View {
         }
         .navigationTitle("Activity")
         .searchable(text: $search, prompt: "App, PID, site, policy or DNS")
+        .toolbar {
+            ToolbarItem {
+                Toggle("Show DNS Lookups", systemImage: "text.magnifyingglass", isOn: $showsLookups)
+                    .help(showsLookups ? "Hide DNS lookups" : "Show DNS lookups")
+            }
+        }
     }
 
     private func went(_ r: FlowRecord) -> String {
