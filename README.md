@@ -64,6 +64,15 @@ on a Windows that has neither.
 `wintun.dll` (downloaded from wintun.net, signature checked) in
 `build\Snake\helper`; the Helper page then installs it as a Windows
 service after one administrator prompt. `-Arch arm64` builds for Arm.
+`-Cli C:\path\snake.exe` adds the `snake` command for terminals in
+`build\Snake\cli`. A helper with OpenVPN inside comes from the core's
+`scripts\build-windows-helper.ps1`; a plain `go build ./cmd/snaked`
+gives one with WireGuard and snakey only.
+
+What the Windows app does not have: a tray icon (closing the window
+keeps routing, because the helper is a service of its own; "Quit…" in
+the app asks whether routing should stop), and dragging policies to
+reorder them (the arrow buttons move them).
 
 `dotnet build Snake -r win-x64 -p:Platform=x64 -p:CheckOnly=true` type
 checks the app's C# on Linux or a Mac (the XAML compiler only runs on

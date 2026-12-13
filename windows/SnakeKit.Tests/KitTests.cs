@@ -19,7 +19,7 @@ public class KitTests
         Assert.Equal(3UL, s.Stats.Direct);
         Assert.Equal(2UL, s.Stats.Dns);
         Assert.True(s.Trouble);
-        Assert.Equal("Isolated", s.ModeText);
+        Assert.Equal("Not looking for routers", s.ModeText);
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public class KitTests
         var s = Json.Read<HelperStatus>(Fixture("status-home.json"));
         Assert.Equal(SnakeKit.HomeStatus.Home, s.Home!.State);
         Assert.NotEmpty(s.Home.Policies);
-        Assert.Equal("Connected, at home", s.ModeText);
+        Assert.Equal("At a saved router", s.ModeText);
         Assert.False(s.Trouble);
     }
 
@@ -157,7 +157,7 @@ public class KitTests
         c.Policies[0].Tunnels = ["nowhere"];
         await Assert.ThrowsAsync<HelperException>(() => d.SetConfigAsync(c));
         c = await d.ConfigAsync();
-        c.Router = null;
+        c.ForgetRouter(c.Routers[0].Key);
         s = await d.SetConfigAsync(c);
         Assert.Equal(SnakeKit.HomeStatus.Found, s.Home!.State);
         Assert.NotEmpty(await d.RecordsAsync());

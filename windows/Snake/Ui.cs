@@ -17,7 +17,7 @@ public static class Ui
     /// Segoe Fluent Icons code points (Microsoft's icon font table).
     public static class Glyph
     {
-        public const string Home = "\uE80F", Shield = "\uEA18", Vpn = "\uE705", Network = "\uE968", History = "\uE81C",
+        public const string Search = "\uE721", Home = "\uE80F", Shield = "\uEA18", Vpn = "\uE705", Network = "\uE968", History = "\uE81C",
             Repair = "\uE90F", Add = "\uE710", Delete = "\uE74D", Edit = "\uE70F", Refresh = "\uE72C", OpenFile = "\uE8E5",
             Completed = "\uE930", Error = "\uE783", Warning = "\uE7BA", Blocked = "\uECE4", Globe = "\uE774", Link = "\uE71B";
     }
@@ -83,6 +83,29 @@ public static class Ui
         var s = new StackPanel { Spacing = spacing, Orientation = Orientation.Horizontal };
         foreach (var c in children) s.Children.Add(c);
         return s;
+    }
+
+    /// Puts text on the clipboard.
+    public static void Copy(string text)
+    {
+        var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
+        data.SetText(text);
+        Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
+    }
+
+    /// A value shown in full, selectable, with a Copy button beside it.
+    public static UIElement Copyable(string label, string value)
+    {
+        var text = new TextBlock { Text = value, IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap, FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas") };
+        return Stack(4, Note(label), Row(text, Button("Copy", null, () => Copy(value))));
+    }
+
+    /// How wide a line of body text is, for columns sized to their content.
+    public static double TextWidth(string text)
+    {
+        var t = new TextBlock { Text = text };
+        t.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        return Math.Ceiling(t.DesiredSize.Width);
     }
 
     /// An icon with text beside it; the text wraps in the room that is left.
