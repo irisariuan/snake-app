@@ -138,10 +138,14 @@ fun RuleEditor(
                     fontFamily = FontFamily.Monospace,
                     color = MaterialTheme.colorScheme.onSurface,
                 ),
+                // Rules are not words: the keyboard's own suggestions and
+                // corrections stay off. A visible-password layout is the
+                // one keyboards reliably show without word suggestions
+                // (a Uri layout still showed them on the emulator's Gboard).
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.None,
                     autoCorrectEnabled = false,
-                    keyboardType = KeyboardType.Uri,
+                    keyboardType = KeyboardType.PasswordVisible,
                 ),
                 singleLine = false,
                 visualTransformation = transformation,
