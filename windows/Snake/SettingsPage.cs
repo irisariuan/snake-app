@@ -39,6 +39,7 @@ public sealed class SettingsPage : LivePage
         if (read is null || saving) return;
         var (form, apply, problem) = read();
         status.Text = problem is null ? "" : "Not saved yet: " + problem;
+        status.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
         if (form != seen) { seen = form; seenAt = DateTime.UtcNow; return; }
         if (form is null || apply is null || form == saved || DateTime.UtcNow - seenAt < TimeSpan.FromMilliseconds(800)) return;
         saving = true;
@@ -54,7 +55,7 @@ public sealed class SettingsPage : LivePage
         saving = false;
     }
 
-    private readonly TextBlock status = new() { Foreground = Ui.Brush("SystemFillColorCriticalBrush"), TextWrapping = TextWrapping.Wrap };
+    private TextBlock status = new();
 
     protected override void Build(StackPanel page)
     {
@@ -62,7 +63,8 @@ public sealed class SettingsPage : LivePage
         page.Children.Add(Ui.Title("Settings"));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note("A policy's own setting wins, then its folder's, then the defaults here. Changes are saved as you make them."));
-        status.Text = "";
+        // A new one each build: WinUI refuses an element still in the old page.
+        status = new TextBlock { Foreground = Ui.Brush("SystemFillColorCriticalBrush"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
         page.Children.Add(status);
         var c = Model.Config;
         var g = c.Copy().Global ?? new Settings();
