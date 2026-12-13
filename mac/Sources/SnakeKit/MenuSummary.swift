@@ -46,6 +46,11 @@ public struct MenuSummary: Equatable, Sendable {
             return
         }
         tunnels = status.tunnels.map { "\($0.name): \($0.shortState)" }
+        if let p = status.paused {
+            title = p.text
+            symbol = "pause.circle"
+            return
+        }
         // At home the router carries the traffic, so a resting tunnel of
         // this Mac is no trouble there.
         let atHome = status.home?.state == HomeStatus.home

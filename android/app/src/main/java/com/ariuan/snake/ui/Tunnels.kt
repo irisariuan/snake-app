@@ -2,7 +2,11 @@
 
 package com.ariuan.snake.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
+import android.provider.Settings
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,6 +22,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,6 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -37,9 +44,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -49,11 +58,26 @@ import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.Status
+import com.ariuan.snake.SnakeyProtocol
 import com.ariuan.snake.TYPE_OPENVPN
+import com.ariuan.snake.TYPE_SNAKEY
 import com.ariuan.snake.TYPE_WIREGUARD
 import com.ariuan.snake.Tunnel
 import com.ariuan.snake.asksForSignIn
 import com.ariuan.snake.bytesText
+import com.ariuan.snake.kindName
+import com.ariuan.snake.snakeyDevice
+import com.ariuan.snake.snakeyInvite
+import com.ariuan.snake.snakeyMambaKey
+import com.ariuan.snake.snakeyOffload
+import com.ariuan.snake.snakeyProtocol
+import com.ariuan.snake.snakeyProtocols
+import com.ariuan.snake.snakeyUsesBbr
+import com.ariuan.snake.withSnakey
+import com.ariuan.snake.withSnakeyBbr
+import com.ariuan.snake.withSnakeyOffload
+import com.ariuan.snake.withSnakeyProtocol
+import kotlinx.coroutines.launch
 import com.ariuan.snake.tunnelTypeOf
 
 @Composable
@@ -65,15 +89,16 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
             .padding(bottom = 96.dp),
     ) {
         if (config.tunnels.isEmpty()) {
-            Note("Tunnels are this device's own WireGuard or OpenVPN connections, added from a .conf or .ovpn file. They are used when a policy names them. The home router never gives its tunnels to this device.")
+            Note("Tunnels are this device's own connections: WireGuard or OpenVPN from a .conf or .ovpn file, or snakey from a server's invite. They are used when a policy names them. The home router never gives its tunnels to this device.")
             return@Column
         }
         Group {
             config.tunnels.forEachIndexed { i, t ->
                 val st = status.tunnels.firstOrNull { it.id == t.id }
-                val kind = if (t.type == TYPE_WIREGUARD) "WireGuard" else "OpenVPN"
+                val kind = t.kindName
                 val state = when {
                     !t.enabled -> "Switched off"
+                    t.type == TYPE_SNAKEY && status.version.isNotEmpty() && !status.snakey -> "This version of the app cannot run snakey tunnels"
                     st == null || !status.running -> "Starts with Snake"
                     st.running && st.lastHandshake.isNotEmpty() -> "Connected · ↓ ${bytesText(st.rx)}  ↑ ${bytesText(st.tx)}"
                     st.running -> "Waiting for the server"
@@ -109,6 +134,9 @@ fun TunnelEditor(
     original: Tunnel?,
     snackbar: SnackbarHostState,
     onDone: () -> Unit,
+    /** Opens another tunnel's page: the one an invite just made. */
+    onOpen: (String) -> Unit = {},
+    startInvite: Boolean = false,
 ) {
     var name by remember { mutableStateOf(original?.name ?: "") }
     var conf by remember { mutableStateOf(original?.conf ?: "") }
@@ -116,7 +144,12 @@ fun TunnelEditor(
     var password by remember { mutableStateOf(original?.password ?: "") }
     var saving by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val type = tunnelTypeOf(conf)
+    val snakey = original?.type == TYPE_SNAKEY
+    val type = if (snakey) TYPE_SNAKEY else tunnelTypeOf(conf)
+    // A new tunnel comes from a file or from a snakey invite.
+    var fromInvite by remember { mutableStateOf(startInvite && original == null) }
+    // The profile holds the keys: hidden until asked for, on a saved tunnel.
+    var showProfile by remember { mutableStateOf(original == null) }
 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -156,7 +189,9 @@ fun TunnelEditor(
                     IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
                 actions = {
-                    TextButton(onClick = save, enabled = !saving && name.isNotBlank() && conf.isNotBlank()) { Text("Save") }
+                    if (!fromInvite) {
+                        TextButton(onClick = save, enabled = !saving && name.isNotBlank() && conf.isNotBlank()) { Text("Save") }
+                    }
                 },
             )
         },
@@ -170,6 +205,14 @@ fun TunnelEditor(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 32.dp),
         ) {
+            if (original == null) {
+                Choice(listOf(false to "From a file", true to "From a snakey invite"), fromInvite) { fromInvite = it }
+                Spacer(Modifier.height(8.dp))
+            }
+            if (fromInvite) {
+                SnakeyInviteForm(model, config, onAdded = onOpen)
+                return@Column
+            }
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
@@ -178,34 +221,93 @@ fun TunnelEditor(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            SectionTitle("Configuration")
-            FilledTonalButton(onClick = { pick.launch(arrayOf("*/*")) }) { Text("Choose a .conf or .ovpn file") }
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = conf,
-                onValueChange = { conf = it },
-                placeholder = { Text("…or paste the file's text here") },
-                textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                minLines = 8,
-                maxLines = 16,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (conf.isNotBlank()) {
-                Note(if (type == TYPE_WIREGUARD) "This is a WireGuard configuration." else "This is read as an OpenVPN profile.")
+            if (snakey) {
+                val now = original!!.copy(conf = conf)
+                if (!status.snakey && status.version.isNotEmpty()) {
+                    Warning("This version of the app cannot run snakey tunnels: the tunnel can be saved, but it will not connect.")
+                }
+                now.snakeyDevice?.let { (_, pin) ->
+                    SectionTitle("This device")
+                    CopyRow("Pin", pin)
+                    val mamba = now.snakeyMambaKey
+                    if (mamba.isNotEmpty()) CopyRow("Mamba key", mamba)
+                    val shown = now.snakeyDevice?.first?.ifEmpty { null } ?: deviceName(context)
+                    Note(
+                        if (mamba.isEmpty()) "The server lets in only devices its owner allowed. On the server, run \"snakey device add -name $shown\", paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself."
+                        else "The server lets in only devices its owner allowed. On the server, run \"snakey device add -name $shown\", paste this pin, then paste the Mamba key when it asks, and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.",
+                    )
+                }
+                val offered = now.snakeyProtocols
+                if (offered.isNotEmpty()) {
+                    SectionTitle("Connection")
+                    Choice(
+                        listOf<Pair<SnakeyProtocol?, String>>(null to "Automatic") + offered.map { it to it.title },
+                        now.snakeyProtocol,
+                    ) { conf = now.withSnakeyProtocol(it).conf }
+                    val chosen = now.snakeyProtocol
+                    chosen?.let { Note("${it.title}: ${it.summary}.") }
+                    val bbr = now.snakeyUsesBbr
+                    if (bbr != null && (chosen ?: SnakeyProtocol.VIPER) == SnakeyProtocol.VIPER) {
+                        ListItem(
+                            headlineContent = { Text("Pace uploads with BBR") },
+                            trailingContent = { Switch(checked = bbr, onCheckedChange = { conf = now.withSnakeyBbr(it).conf }) },
+                        )
+                    }
+                    val offload = now.snakeyOffload
+                    if (offload != null && (chosen ?: SnakeyProtocol.MAMBA) == SnakeyProtocol.MAMBA) {
+                        ListItem(
+                            headlineContent = { Text("Kernel UDP offload") },
+                            trailingContent = { Switch(checked = offload, onCheckedChange = { conf = now.withSnakeyOffload(it).conf }) },
+                        )
+                    }
+                    Note(
+                        "Automatic tries " + offered.joinToString(", then ") { it.title } + ", and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Boa gets through networks that block UDP. Only the protocols this server offers are listed." +
+                            (if (bbr != null) "\n\nPace uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what this phone sends over Viper." else "") +
+                            (if (offload != null) "\n\nKernel UDP offload: on by default. Mamba hands the system several packets at once, which is faster. Turn it off if Mamba is slow or stalls on this phone." else ""),
+                    )
+                }
+            }
+
+            if (original == null) {
+                SectionTitle("Configuration")
+                FilledTonalButton(onClick = { pick.launch(arrayOf("*/*")) }) { Text("Choose a .conf or .ovpn file") }
+                Spacer(Modifier.height(8.dp))
+            } else {
+                Spacer(Modifier.height(8.dp))
+                ListItem(
+                    headlineContent = { Text("Profile") },
+                    trailingContent = {
+                        Icon(
+                            if (showProfile) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                            contentDescription = if (showProfile) "Hide" else "Show",
+                        )
+                    },
+                    modifier = Modifier.clickable { showProfile = !showProfile },
+                )
+            }
+            if (showProfile) {
+                OutlinedTextField(
+                    value = conf,
+                    onValueChange = { conf = it },
+                    placeholder = { Text("…or paste the file's text here") },
+                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    minLines = 8,
+                    maxLines = 16,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Note(
+                    when {
+                        original != null -> "It holds this tunnel's keys, so open it only where nobody else can see the screen. A change takes effect when you save."
+                        conf.isBlank() -> ""
+                        type == TYPE_WIREGUARD -> "This is a WireGuard configuration."
+                        else -> "This is read as an OpenVPN profile."
+                    },
+                )
             }
 
             if (conf.isNotBlank() && type == TYPE_OPENVPN) {
                 if (!status.openvpn) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            "This build of the app has no OpenVPN yet: the tunnel can be saved, but it will not connect.",
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
+                    Warning("This build of the app has no OpenVPN yet: the tunnel can be saved, but it will not connect.")
                 }
                 if (asksForSignIn(conf) || username.isNotEmpty()) {
                     SectionTitle("Sign-in")
@@ -272,4 +374,104 @@ private fun fileName(context: Context, uri: Uri): String {
         // No name then.
     }
     return ""
+}
+
+@Composable
+private fun Warning(text: String) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(text, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.padding(16.dp))
+    }
+}
+
+/** A value shown in full, with a button that copies it. */
+@Composable
+private fun CopyRow(title: String, value: String) {
+    val context = LocalContext.current
+    ListItem(
+        overlineContent = { Text(title) },
+        headlineContent = { Text(value, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium) },
+        trailingContent = {
+            TextButton(onClick = { copy(context, title, value) }) { Text("Copy") }
+        },
+    )
+}
+
+/**
+ * Puts text on the clipboard. Android 13 and later confirm a copy
+ * themselves; before that the app says so (developer.android.com,
+ * "Copy and paste": avoid duplicate notifications).
+ */
+private fun copy(context: Context, label: String, text: String) {
+    // A pin and a public key are not secrets, so the preview may show them.
+    val clip = ClipData.newPlainText(label, text)
+    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+    if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
+        android.widget.Toast.makeText(context, "$label copied", android.widget.Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun pasteText(context: Context): String? =
+    context.getSystemService(ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
+
+/** The name people gave this phone in Settings, else its model. */
+private fun deviceName(context: Context): String =
+    Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
+
+/** Makes a snakey tunnel from a server's invite, saves it and opens its page (which shows the pin). */
+@Composable
+private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var invite by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("Snakey") }
+    var device by remember { mutableStateOf(deviceName(context)) }
+    var working by remember { mutableStateOf(false) }
+    var complaint by remember { mutableStateOf<String?>(null) }
+    val line = snakeyInvite(invite)
+
+    OutlinedTextField(
+        value = invite,
+        onValueChange = { invite = it; complaint = null },
+        label = { Text("Invite") },
+        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+        minLines = 3,
+        maxLines = 6,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Spacer(Modifier.height(8.dp))
+    FilledTonalButton(onClick = { pasteText(context)?.let { invite = it; complaint = null } }) { Text("Paste") }
+    Note("The line that starts with \"snakey-invite:\". The server's owner gets it from \"snakey device invite\" on the server.")
+    if (invite.isNotBlank() && line == null) Note("This text holds no snakey invite.")
+
+    SectionTitle("Names")
+    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Tunnel name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(value = device, onValueChange = { device = it }, label = { Text("This device's name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    Note("The app makes a new key for this device. The key stays on this phone; the server's owner gets only its pin, which the next page shows.")
+    complaint?.let { Warning(it) }
+    Spacer(Modifier.height(16.dp))
+    FilledTonalButton(
+        enabled = !working && line != null && name.isNotBlank() && device.isNotBlank(),
+        onClick = {
+            working = true
+            scope.launch {
+                model.importSnakey(line!!, device.trim()).fold(
+                    onSuccess = { made ->
+                        val (next, t) = config.withSnakey(name.trim(), made)
+                        model.save(next) { ok ->
+                            working = false
+                            if (ok) onAdded(t.id)
+                        }
+                    },
+                    onFailure = {
+                        working = false
+                        complaint = it.message ?: it.toString()
+                    },
+                )
+            }
+        },
+    ) { Text(if (working) "Adding…" else "Add tunnel") }
 }

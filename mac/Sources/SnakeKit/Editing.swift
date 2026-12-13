@@ -1,6 +1,18 @@
 import Foundation
 
 extension ClientConfig {
+    /// Removes a tunnel and the links to it that would make the helper
+    /// refuse the save: saved routers ending at it, the tunnel for other
+    /// lookups. Policies keep naming it (the app asks to take it out of
+    /// them first).
+    public mutating func removeTunnel(id: String) {
+        tunnels.removeAll { $0.id == id }
+        for i in routers.indices where routers[i].tunnel == id {
+            routers[i].tunnel = nil
+        }
+        if otherDNS == id { otherDNS = nil }
+    }
+
     /// The next free policy id.
     public var nextPolicyID: Int { (policies.map(\.id).max() ?? 0) + 1 }
 

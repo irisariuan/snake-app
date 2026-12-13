@@ -87,7 +87,14 @@ struct ActivityPage: View {
         if let error = r.error, !error.isEmpty { return "Failed: \(error)" }
         if r.isLookup {
             switch r.via {
-            case "direct": return "Asked Directly"
+            case "direct":
+                // At home the router resolves for a policy it carries;
+                // for a blocked app the connection is what gets refused.
+                switch r.verdict.action {
+                case "router": return "Asked Directly, the Router Routes It"
+                case "block": return "Asked Directly, Connections Blocked"
+                default: return "Asked Directly"
+                }
             case "block": return "Answered \"No Such Name\""
             default: return "Asked Through \(model.tunnelName(r.via))"
             }
