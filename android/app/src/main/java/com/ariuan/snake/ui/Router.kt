@@ -74,7 +74,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             ) { Text("Alone") }
             ToggleButton(
                 checked = connected,
-                onCheckedChange = { if (it) model.save(config.copy(mode = MODE_CONNECTED)) },
+                onCheckedChange = { if (it) model.save(config.copy(mode = MODE_CONNECTED)) { ok -> if (ok) model.checkHome() } },
                 shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
                 modifier = Modifier.weight(1f),
             ) { Text("With a snake router") }
@@ -119,7 +119,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
                 // Saved into the group "Home"; groups are what policies
                 // choose a router policy for.
                 Button(onClick = {
-                    model.save(config.copy(routers = config.routers + RouterLink(key = home.key, name = "Home", group = OLD_ROUTER_GROUP)))
+                    model.save(config.copy(routers = config.routers + RouterLink(key = home.key, name = "Home", group = OLD_ROUTER_GROUP))) { ok -> if (ok) model.checkHome() }
                 }) {
                     Text("Use this router as home")
                 }
@@ -264,7 +264,8 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
     val setRouter: (RouterLink) -> Unit = { new -> c = c.copy(routers = c.routers.map { if (it.key == key) new else it }) }
     val finish: (Config) -> Unit = { new ->
         // Shown at once; a refusal undoes it with a message (AppModel.save).
-        model.save(new)
+        // The home check runs once the core has the new router list.
+        model.save(new, edit = "router:$key") { ok -> if (ok) model.checkHome() }
         onDone()
     }
     val here = status.home.state == "home" && status.home.key == key

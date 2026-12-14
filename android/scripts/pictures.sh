@@ -35,6 +35,7 @@ shot overview-off --es page overview
 shot overview --es page overview --ez on true
 shot policies --es page policies --ez on true
 shot policies-closed --es page policies --ez on true --es closed Office
+shot policies-reorder --es page policies --ez on true --es screen reorder
 shot tunnels --es page tunnels --ez on true
 shot tunnels-restart --es page tunnels --ez on true --es restart tokyo
 shot activity --es page activity --ez on true
