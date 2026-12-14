@@ -54,28 +54,33 @@ struct PoliciesView: View {
                         }
                     } else {
                         // One flat list, so a move can take a policy past a
-                        // folder and a folder's row moves the whole folder
-                        // (SnakeKit ClientConfig.moveRow decides where a drop lands).
-                        let rows = model.config.policyRows(closed: closedSet)
+                        // folder and a folder's row moves the whole folder.
+                        // Where a drop lands follows the shared rules
+                        // (SnakeKit PolicyTree, the same on every platform).
+                        let shown = model.config.listRows(closed: closedSet)
+                        let rows = shown.map(\.row)
                         Section {
-                            ForEach(rows, id: \.self) { r in
-                                switch r {
-                                case .folder(let name):
-                                    FolderRow(name: name, detail: folderDetail(name),
-                                              isOpen: Binding(get: { !closedSet.contains(name) },
-                                                              set: { setClosed(name, !$0) })) {
-                                        settings = SettingsTarget(folder: name)
-                                    }
-                                    .padding(.leading, CGFloat(model.config.depth(of: r)) * 16)
-                                    .deleteDisabled(true)
-                                case .policy(let id):
-                                    if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
-                                        let policy = model.config.policies[i]
-                                        PolicyRow(number: i + 1, policy: policy) { editing = Draft(policy: policy, isNew: false) }
-                                            // Inside a folder: under its name, one step per level.
-                                            .padding(.leading, CGFloat(model.config.depth(of: r)) * 16)
+                            ForEach(Array(shown.enumerated()), id: \.element.row) { _, s in
+                                Group {
+                                    switch s.row {
+                                    case .folder(let name):
+                                        FolderRow(name: name, detail: folderDetail(name),
+                                                  isOpen: Binding(get: { !closedSet.contains(name) },
+                                                                  set: { setClosed(name, !$0) })) {
+                                            settings = SettingsTarget(folder: name)
+                                        }
+                                        .deleteDisabled(true)
+                                    case .policy(let id):
+                                        if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
+                                            let policy = model.config.policies[i]
+                                            PolicyRow(number: i + 1, policy: policy) { editing = Draft(policy: policy, isNew: false) }
+                                        }
                                     }
                                 }
+                                // Rows of one level line up: a policy's number
+                                // starts where a folder's arrow of that level does.
+                                .padding(.leading, CGFloat(s.depth) * 20)
+                                .contextMenu { moveMenu(s.row) }
                             }
                             .onDelete { offsets in
                                 var c = model.config
@@ -90,18 +95,11 @@ struct PoliciesView: View {
                             .onMove { from, to in
                                 guard let f = from.first else { return }
                                 var c = model.config
-                                c.moveRow(in: rows, from: f, to: to)
-                                if c != model.config {
-                                    let moved: String
-                                    switch rows[f] {
-                                    case .folder(let name): moved = "Moving the folder “\(name)”"
-                                    case .policy(let id): moved = "Moving “\(c.policies.first { $0.id == id }?.name ?? "")”"
-                                    }
-                                    model.apply(c, what: moved)
-                                }
+                                guard c.listMove(from: f, to: to, closed: closedSet) else { return }
+                                model.apply(c, what: movingText(rows[f]))
                             }
                         } footer: {
-                            Text("Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies: a policy moved in among a folder's policies joins that folder, anywhere else it leaves it; moving a folder's row moves the whole folder. A policy or folder moved right under an empty folder goes into it.")
+                            Text("Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies and folders; a folder moves with all in it. Dropped among a folder's rows, a row goes into that folder. To put one at the end of a folder, touch and hold it and choose Move To.")
                         }
                     }
                     Section {
@@ -183,6 +181,32 @@ struct PoliciesView: View {
 
     private func add() {
         editing = Draft(policy: model.config.newPolicy(), isNew: true)
+    }
+
+    /// "Move To" in a row's menu: to the end of a folder, or of the
+    /// list. The drag in Edit mode cannot pick that place when it is
+    /// also "after the folder" (iOS reports only the gap).
+    @ViewBuilder
+    private func moveMenu(_ row: PolicyListRow) -> some View {
+        Menu("Move To", systemImage: "folder") {
+            Button("No Folder") { moveToEnd(row, of: nil) }
+            ForEach(model.config.folders(for: row), id: \.self) { name in
+                Button(name) { moveToEnd(row, of: name) }
+            }
+        }
+    }
+
+    private func moveToEnd(_ row: PolicyListRow, of folder: String?) {
+        var c = model.config
+        guard c.move(row, toEndOf: folder) else { return }
+        model.apply(c, what: movingText(row))
+    }
+
+    private func movingText(_ row: PolicyListRow) -> String {
+        switch row {
+        case .folder(let name): return "Moving the folder “\(name)”"
+        case .policy(let id): return "Moving “\(model.config.policies.first { $0.id == id }?.name ?? "")”"
+        }
     }
 
     /// Folders shown closed (only their row), kept between launches.

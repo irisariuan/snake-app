@@ -433,7 +433,7 @@ struct SettingsEditor: View {
             // Moved into another folder: last in it (SnakeKit keeps the
             // list order and refuses a folder inside itself).
             if parent != oldParent {
-                c.setParent(of: newName, to: parent.isEmpty ? nil : parent)
+                c.move(.folder(newName), toEndOf: parent.isEmpty ? nil : parent)
             }
         } else {
             c.global = s.isEmpty ? nil : s
