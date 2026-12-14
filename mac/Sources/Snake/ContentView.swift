@@ -18,14 +18,14 @@ struct ContentView: View {
             .navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 260)
         } detail: {
             switch model.page ?? .overview {
-            case .overview: OverviewPage()
-            case .policies: PoliciesPage()
-            case .profiles: ProfilesPage()
-            case .allApps: AllAppsPage()
-            case .tunnels: TunnelsPage()
-            case .router: RouterPage()
+            case .overview: OverviewPage().pageMinimum()
+            case .policies: PoliciesPage().pageMinimum()
+            case .profiles: ProfilesPage().pageMinimum()
+            case .allApps: AllAppsPage().pageMinimum()
+            case .tunnels: TunnelsPage().pageMinimum()
+            case .router: RouterPage().pageMinimum()
             case .activity: ActivityPage()
-            case .helper: HelperPage()
+            case .helper: HelperPage().pageMinimum()
             }
         }
         .alert(
@@ -43,6 +43,23 @@ struct ContentView: View {
             Text(notice.text.prefix(1).uppercased() + notice.text.dropFirst())
         }
         .task { model.start() }
+    }
+}
+
+/// The smallest size of a page, in the split view's detail column.
+/// With the sidebar (200) and the toolbar, the window's smallest size
+/// comes to 760 by 480.
+enum PageMinimum {
+    static let width: CGFloat = 560
+    static let height: CGFloat = 324
+    /// The Activity list while the details (320 wide) are next to it.
+    static let besideDetails: CGFloat = 240
+}
+
+extension View {
+    /// Every page but Activity, which sizes its list itself.
+    func pageMinimum() -> some View {
+        frame(minWidth: PageMinimum.width, minHeight: PageMinimum.height)
     }
 }
 

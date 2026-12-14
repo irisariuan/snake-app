@@ -219,7 +219,9 @@ public actor DemoHelper: HelperAPI {
     }
 
     public func records() async throws -> [FlowRecord] {
-        let now = ISO8601DateFormatter().string(from: Date())
+        // The same moment on every poll: a record does not change once
+        // it is made, and the Activity list keeps its selection by it.
+        let now = ISO8601DateFormatter().string(from: started)
         let json = """
             [{"time":"\(now)","network":"udp","app":{"pid":301,"path":"/usr/sbin/mDNSResponder"},\
             "dst":"192.168.1.1:53","name":"github.com","verdict":{"action":"direct","matched":false},"via":"direct",\

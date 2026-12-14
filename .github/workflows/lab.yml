@@ -10,4 +10,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sw_vers && swift --version
-      - run: sh .github/lab/run.sh runs6.txt
+      - run: cd mac && swift build 2>&1 | tail -40 && swift test --filter ActivityRows 2>&1 | tail -30
+      - run: sh .github/lab/real.sh

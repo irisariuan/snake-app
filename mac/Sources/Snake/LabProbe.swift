@@ -110,6 +110,13 @@ enum LabProbe {
         after(3.2) { click(row: 1) }
         after(6.0) { structure() }
         after(6.2) { click(row: 3) }
-        after(9.0) { structure(); exit(0) }
+        after(8.2) {
+            guard let w = mainWindow(), let root = rootView(w) else { return }
+            var tables: [NSTableView] = []
+            collect(root, &tables)
+            log("ACTION deselect")
+            tables.max(by: { $0.frame.width < $1.frame.width })?.deselectAll(nil)
+        }
+        after(10.5) { structure(); exit(0) }
     }
 }

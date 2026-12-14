@@ -23,9 +23,12 @@ struct SnakeApp: App {
 
     var body: some Scene {
         Window("Snake", id: "main") {
+            // The split view is the window's whole content, as Apple
+            // describes for NavigationSplitView. The smallest window
+            // size comes from the pages (PageMinimum), not from a frame
+            // here: see ActivityPage for why.
             ContentView()
                 .environment(model)
-                .frame(minWidth: 760, minHeight: 480)
         }
         .defaultSize(width: 980, height: 640)
 

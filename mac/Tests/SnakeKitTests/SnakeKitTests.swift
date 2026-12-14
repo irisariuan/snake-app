@@ -1158,3 +1158,47 @@ final class OneShotServer: @unchecked Sendable {
         #expect(c.folders.map(\.name) == ["F", "E", "G"])
     }
 }
+
+@Suite struct ActivityRows {
+    private func record(_ second: Int, pid: Int = 7, dst: String = "1.2.3.4:443") throws -> FlowRecord {
+        let json = """
+            {"time":"2026-12-14T10:00:\(String(format: "%02d", second))Z","network":"tcp","app":{"pid":\(pid),"path":"/usr/bin/curl"},\
+            "dst":"\(dst)","name":"example.org","verdict":{"action":"direct","matched":false},"via":"direct"}
+            """
+        return try GoTime.decoder().decode(FlowRecord.self, from: Data(json.utf8))
+    }
+
+    @Test func aRowKeepsItsNameWhenTheHelperDropsOlderRecords() throws {
+        let all = try (0..<6).map { try record($0) }
+        let before = ActivityRow.rows(for: Array(all[0..<5]))
+        // One new record came in and the oldest left: every record moved one place.
+        let after = ActivityRow.rows(for: Array(all[1..<6]))
+        #expect(before.map(\.record) == all[0..<5].reversed())
+        for row in before where row.record != all[0] {
+            #expect(after.first { $0.id == row.id }?.record == row.record)
+        }
+        #expect(Set(after.map(\.id)).count == 5)
+    }
+
+    @Test func sameLookingRecordsGetDifferentNames() throws {
+        let twin = try record(3)
+        let rows = ActivityRow.rows(for: [twin, try record(4), twin, twin])
+        #expect(Set(rows.map(\.id)).count == 4)
+        // Newest first.
+        #expect(rows.map(\.record) == [twin, twin, try record(4), twin])
+    }
+
+    @Test func differentProgramsAtTheSameMomentDiffer() throws {
+        let rows = ActivityRow.rows(for: [try record(1, pid: 1), try record(1, pid: 2), try record(1, dst: "5.6.7.8:443")])
+        #expect(Set(rows.map(\.id)).count == 3)
+    }
+
+    @Test func theSampleRecordsStayTheSameBetweenPolls() async throws {
+        let demo = DemoHelper()
+        let first = try await demo.records()
+        try await Task.sleep(for: .milliseconds(1100))
+        let second = try await demo.records()
+        #expect(first == second)
+        #expect(ActivityRow.rows(for: first).map(\.id) == ActivityRow.rows(for: second).map(\.id))
+    }
+}
