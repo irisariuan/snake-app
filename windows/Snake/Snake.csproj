@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <Content Include="Assets\Snake.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Tray-*.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- A type check without Windows: `dotnet build -p:CheckOnly=true` on

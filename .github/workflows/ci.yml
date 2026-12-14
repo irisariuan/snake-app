@@ -344,7 +344,8 @@ jobs:
             'policies=collapse=policies-collapsed', 'policies=policy:1:0=policy-rules', 'policies=policy:2:0:try=policy-rules-check', 'policies=policy:4:1=policy-away', 'policies=policy:1:2=policy-routers',
             'policies=policy:2:3=policy-leak', 'policies=folder:Work=folder',
             'router=router=router-sheet', 'router=copy=router-copy', 'tunnels=tunnel:office=tunnel-edit', 'tunnels=invite=tunnel-invite', 'tunnels=tunnel:lab=tunnel-snakey', 'tunnels=added=snakey-added', 'tunnels=remove:home=tunnel-in-use',
-            'activity=row=activity-row', 'activity=row-dns=activity-dns', 'overview=quit=quit'
+            'activity=row=activity-row', 'activity=row-dns=activity-dns', 'overview=quit=quit', 'overview=close=closed', 'overview=tray=tray-menu',
+            'policies=folder-arrows=policies-folder-moved'
           foreach ($shot in $shots) {
             $page, $open, $name = $shot.Split('=')
             if (-not $name) { $name = $page }

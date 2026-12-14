@@ -274,6 +274,59 @@ public class ModelTests
     }
 
     [Fact]
+    public void FoldersMoveAsABlock()
+    {
+        var c = new ClientConfig
+        {
+            Policies =
+            [
+                new Policy { Id = 1, Name = "a" },
+                new Policy { Id = 2, Name = "b", Folder = "Work" },
+                new Policy { Id = 3, Name = "c", Folder = "Work" },
+                new Policy { Id = 4, Name = "d", Folder = "Home" },
+                new Policy { Id = 5, Name = "e" },
+            ],
+            Folders = [new Folder { Name = "Work" }, new Folder { Name = "Home" }],
+        };
+        string Shape() => string.Join(" ", c.Policies.Select(p => p.Id + (p.Folder is null ? "" : p.Folder[..1])));
+        Assert.True(c.MoveFolder("Work", -1));
+        Assert.Equal("2W 3W 1 4H 5", Shape());
+        Assert.False(c.CanMoveFolder("Work", -1));
+        Assert.True(c.MoveFolder("Work", 1));
+        Assert.True(c.MoveFolder("Work", 1));
+        // Past the whole Home folder in one step, policies in order.
+        Assert.Equal("1 4H 2W 3W 5", Shape());
+        Assert.Equal(["Home", "Work"], c.Folders.Select(f => f.Name));
+        Assert.True(c.MoveFolder("Work", 1));
+        Assert.Equal("1 4H 5 2W 3W", Shape());
+        Assert.False(c.MoveFolder("Work", 1));
+        Assert.False(c.CanMoveFolder("Empty", 1));
+    }
+
+    [Fact]
+    public void TrayStates()
+    {
+        var now = DateTimeOffset.Now;
+        Assert.Equal(TraySummary.State.NoHelper, new TraySummary(null, now).Now);
+        Assert.True(new TraySummary(new HelperStatus { Stopped = true }, now).Dimmed);
+        var ok = new TunnelStatus { Id = "t", Name = "tokyo", Type = "wireguard", Running = true, LastHandshake = now };
+        var s = new HelperStatus { Tunnels = [ok] };
+        var sum = new TraySummary(s, now);
+        Assert.Equal(TraySummary.State.Routing, sum.Now);
+        Assert.Equal("Snake: Routing\ntokyo (WireGuard): Connected", sum.Tip);
+        ok.Error = TunnelStatus.RestartingError;
+        Assert.Equal(TraySummary.State.Connecting, new TraySummary(s, now).Now);
+        ok.Error = "no answer";
+        Assert.Equal(TraySummary.State.Trouble, new TraySummary(s, now).Now);
+        s.Home = new HomeStatus { State = HomeStatus.Home, Name = "Home router" };
+        Assert.Equal(TraySummary.State.AtHome, new TraySummary(s, now).Now);
+        s.Paused = new PauseStatus();
+        Assert.Equal(TraySummary.State.Paused, new TraySummary(s, now).Now);
+        s.Tunnels = [.. Enumerable.Range(0, 9).Select(i => new TunnelStatus { Name = "tunnel number " + i, Type = "wireguard" })];
+        Assert.True(new TraySummary(s, now).Tip.Length <= 127);
+    }
+
+    [Fact]
     public void ArrowsCrossFolderEdges()
     {
         ClientConfig Make() => new()
