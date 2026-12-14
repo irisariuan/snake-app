@@ -250,8 +250,10 @@ struct PoliciesPage: View {
         guard let item = dragging, let first = rows.first, let last = rows.last else { return }
         let frame = { (r: PolicyListRow) in rowFrames[r] ?? .zero }
         // The row under the pointer; above the first or below the last row: that row.
-        let row = rows.first { frame($0).minY <= y && y < frame($0).maxY }
-            ?? (y < frame(first).minY ? first : last)
+        // (Between two rows, on the divider: the upper one, so the line
+        // does not jump.)
+        let row = rows.last { frame($0).minY <= y } ?? first
+        _ = last
         let f = frame(row)
         let fy = f.height > 0 ? Double((y - f.minY) / f.height) : 0.5
         let at = model.config.dropTarget(rows: rows, dragging: item, over: row, y: fy, closed: closedSet)

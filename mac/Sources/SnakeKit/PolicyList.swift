@@ -158,14 +158,15 @@ extension ClientConfig {
     /// The levels a row dropped in the gap in front of `rows[gap]` can
     /// take (rows from dropRows): from the level of the row below (it
     /// must stay where it is) to the level of the row above, one more
-    /// under an open folder's header.
+    /// under a folder's header (into a closed folder: as its last row).
     public func dropLevels(_ rows: [PolicyListRow], gap: Int, closed: Set<String> = []) -> ClosedRange<Int> {
         let above: PolicyListRow? = gap > 0 && gap <= rows.count ? rows[gap - 1] : nil
         let below: PolicyListRow? = gap >= 0 && gap < rows.count ? rows[gap] : nil
         var top = 0
         if let above {
             top = depth(of: above)
-            if case .folder(let a) = above, !closed.contains(a) { top += 1 }
+            // Under a folder's header, open or closed: into it too.
+            if case .folder = above { top += 1 }
         }
         let low = min(below.map { depth(of: $0) } ?? 0, top)
         return low...top
@@ -219,7 +220,7 @@ extension ClientConfig {
         var path: [String] = []
         if let above {
             var inner = parent(of: above)
-            if case .folder(let a) = above, !closed.contains(a) { inner = a }
+            if case .folder(let a) = above { inner = a }
             path = folderChain(inner).reversed().map(\.name)
         }
         let into: String? = level == 0 || level > path.count ? nil : path[level - 1]

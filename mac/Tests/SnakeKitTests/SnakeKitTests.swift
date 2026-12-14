@@ -893,7 +893,7 @@ final class OneShotServer: @unchecked Sendable {
     @Test func levelsAtGaps() {
         let c = sample()
         #expect(levels(c, .policy(1), before: .policy(4)) == 0...1)       // under F.3
-        #expect(levels(c, .policy(1), before: .policy(4), closed: ["F"]) == 0...0)
+        #expect(levels(c, .policy(1), before: .policy(4), closed: ["F"]) == 0...1)  // under closed F
         #expect(levels(c, .policy(1), before: .policy(2)) == 1...1)       // under F's header
         #expect(levels(c, .policy(1), before: nil) == 0...1)              // under empty E
         #expect(levels(c, .policy(4), before: .folder("G")) == 0...1)     // 4 dragged: under F.3
@@ -946,6 +946,10 @@ final class OneShotServer: @unchecked Sendable {
         c = sample()
         move(&c, .policy(1), before: .policy(4), level: 0, closed: ["F"])
         #expect(shape(c) == "F F.2 F.3 1 4 G G.5 E")
+        // Into the closed folder, as its last row.
+        var d = sample()
+        move(&d, .policy(1), before: .policy(4), level: 1, closed: ["F"])
+        #expect(shape(d) == "F F.2 F.3 F.1 4 G G.5 E")
         // Back up past the folder, in front of its header.
         move(&c, .policy(1), before: .folder("F"), level: 0)
         #expect(shape(c) == "1 F F.2 F.3 4 G G.5 E")
