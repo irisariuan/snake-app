@@ -581,16 +581,16 @@ struct SettingsEditor: View {
                     }
                 }
                 Section {
-                    TunnelListEditor(tunnels: $tunnels, inherited: folder == nil ? [] : (model.config.global?.tunnels ?? []))
+                    TunnelListEditor(tunnels: $tunnels, inherited: folder == nil ? [] : (fromAbove.tunnels))
                     TriPicker(title: "Kill Switch", value: $killSwitch,
-                              inherited: folder == nil ? nil : (model.config.global?.killSwitch ?? false))
+                              inherited: folder == nil ? nil : (fromAbove.killSwitch ?? false))
                 } header: {
                     Text("Tunnels")
                 } footer: {
                     Text("Used by policies that choose no tunnels of their own.")
                 }
                 Section {
-                    LeakEditor(leak: $leak, inherited: folder == nil ? nil : (model.config.global?.leak ?? Leak()))
+                    LeakEditor(leak: $leak, inherited: folder == nil ? nil : (fromAbove.leak ?? Leak()))
                 } header: {
                     Text("Leak Protection")
                 }
@@ -621,6 +621,14 @@ struct SettingsEditor: View {
         }
         .frame(minWidth: 520, minHeight: 560)
         .onAppear(perform: load)
+    }
+
+    /// What this folder inherits: from the folder it is in (and so on
+    /// out), then the global settings.
+    private var fromAbove: Policy {
+        var p = Policy(id: -1, name: "")
+        p.folder = model.config.folders.first { $0.name == folder }?.parent
+        return model.config.effective(p)
     }
 
     private func load() {
@@ -654,10 +662,17 @@ struct SettingsEditor: View {
             f.name = newName
             f.off = off ? true : nil
             f.settings = s
-            c.folders.removeAll { $0.name == folder }
-            c.folders.append(f)
+            if let i = c.folders.firstIndex(where: { $0.name == folder }) {
+                c.folders[i] = f
+            } else {
+                c.folders.append(f)
+            }
             for i in c.policies.indices where c.policies[i].folder == folder {
                 c.policies[i].folder = newName
+            }
+            // Folders inside it follow a new name.
+            for i in c.folders.indices where c.folders[i].parent == folder {
+                c.folders[i].parent = newName
             }
         } else {
             c.global = s.isEmpty ? nil : s
@@ -670,14 +685,20 @@ struct SettingsEditor: View {
         dismiss()
     }
 
-    /// Takes the folder away; its policies stay, outside any folder.
+    /// Takes the folder away; what was in it moves up a level.
     private func deleteFolder() {
         guard let folder else { return }
         var c = model.config
+        // What was in it moves up to the folder it was in.
+        let up = c.folders.first { $0.name == folder }?.parent
         c.folders.removeAll { $0.name == folder }
         for i in c.policies.indices where c.policies[i].folder == folder {
-            c.policies[i].folder = nil
+            c.policies[i].folder = up
         }
+        for i in c.folders.indices where c.folders[i].parent == folder {
+            c.folders[i].parent = up
+        }
+        c.groupFolders()
         model.apply(c, what: "Deleting the folder “\(folder)”")
         dismiss()
     }

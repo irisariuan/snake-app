@@ -512,11 +512,12 @@ extension ClientConfig {
         var q = p
         let g = global ?? PolicySettings()
         var base = g
-        if let name = p.folder, let f = folders.first(where: { $0.name == name }) {
+        // Outermost folder first, so inner folders win.
+        for f in folderChain(p.folder).reversed() {
             if f.off == true { q.enabled = false }
-            base.tunnels = (f.tunnels ?? []).isEmpty ? g.tunnels : f.tunnels
-            base.killSwitch = f.killSwitch ?? g.killSwitch
-            base.leak = (f.leak ?? Leak()).over(g.leak ?? Leak())
+            base.tunnels = (f.tunnels ?? []).isEmpty ? base.tunnels : f.tunnels
+            base.killSwitch = f.killSwitch ?? base.killSwitch
+            base.leak = (f.leak ?? Leak()).over(base.leak ?? Leak())
         }
         if q.tunnels.isEmpty { q.tunnels = base.tunnels ?? [] }
         q.killSwitch = p.killSwitch ?? base.killSwitch ?? false
@@ -535,20 +536,11 @@ extension ClientConfig {
         return names
     }
 
-    /// Keeps each folder's policies next to each other (the list order
-    /// decides, so a folder reads as one block): policies without a
-    /// folder keep their places; a folder's block starts where its first
-    /// policy is.
+    /// Keeps each folder's policies (and folders) next to each other, as
+    /// the list shows them (the list order decides, so a folder reads as
+    /// one block), and places empty folders (see policyRows).
     public mutating func groupFolders() {
-        var out: [Policy] = []
-        var done = Set<String>()
-        for p in policies {
-            guard let f = p.folder, !f.isEmpty else { out.append(p); continue }
-            if done.contains(f) { continue }
-            done.insert(f)
-            out.append(contentsOf: policies.filter { $0.folder == f })
-        }
-        policies = out
+        apply(sequence: treeSequence())
     }
 
     /// Moves a policy into a folder (nil: no folder), in front of the

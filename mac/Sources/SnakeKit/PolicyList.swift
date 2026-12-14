@@ -2,109 +2,244 @@ import Foundation
 
 /// One row of the policy list as shown: a folder's header or a policy.
 /// The list is flat, so one drag can move a policy past a folder or a
-/// whole folder past other rows.
+/// whole folder (with all in it) past other rows. Folders can be in
+/// folders.
 public enum PolicyListRow: Hashable, Sendable {
     case folder(String)
     case policy(Int)
 }
 
 extension ClientConfig {
-    /// The rows in list order: each folder's header comes before its
-    /// policies (left out while the folder is closed); empty folders come
-    /// last.
+    /// The folder named `name` and the folders it is in, innermost first.
+    /// A loop or a missing folder ends the chain.
+    public func folderChain(_ name: String?) -> [Folder] {
+        var chain: [Folder] = []
+        var seen = Set<String>()
+        var next = name
+        while let n = next, !n.isEmpty, !seen.contains(n), let f = folders.first(where: { $0.name == n }) {
+            seen.insert(n)
+            chain.append(f)
+            next = f.parent
+        }
+        return chain
+    }
+
+    /// The folder a row is in (nil: the top level).
+    public func parent(of row: PolicyListRow) -> String? {
+        switch row {
+        case .policy(let id):
+            let f = policies.first { $0.id == id }?.folder
+            return f?.isEmpty == false && folders.contains(where: { $0.name == f }) ? f : nil
+        case .folder(let name):
+            let p = folders.first { $0.name == name }?.parent
+            return p?.isEmpty == false && p != name && folders.contains(where: { $0.name == p }) ? p : nil
+        }
+    }
+
+    /// How deep a row sits (0: the top level), for indenting it.
+    public func depth(of row: PolicyListRow) -> Int {
+        guard let p = parent(of: row) else { return 0 }
+        return folderChain(p).count
+    }
+
+    /// True when `folder` is `ancestor` or inside it, at any depth.
+    public func folder(_ folder: String?, isIn ancestor: String) -> Bool {
+        folderChain(folder).contains { $0.name == ancestor }
+    }
+
+    /// The rows in list order: each folder's header comes before what is
+    /// in it (left out while the folder is closed).
     public func policyRows(closed: Set<String> = []) -> [PolicyListRow] {
         var rows: [PolicyListRow] = []
-        var seen = Set<String>()
-        for p in policies {
-            if let f = p.folder, !f.isEmpty {
-                if !seen.contains(f) {
-                    seen.insert(f)
-                    rows.append(.folder(f))
-                }
-                if !closed.contains(f) { rows.append(.policy(p.id)) }
-            } else {
-                rows.append(.policy(p.id))
+        var hiddenUnder: Int? = nil  // depth of a closed folder being skipped
+        for row in treeSequence() {
+            let d = depth(of: row)
+            if let h = hiddenUnder {
+                if d > h { continue }
+                hiddenUnder = nil
             }
-        }
-        for f in folders where !seen.contains(f.name) {
-            seen.insert(f.name)
-            rows.append(.folder(f.name))
+            rows.append(row)
+            if case .folder(let name) = row, closed.contains(name) { hiddenUnder = d }
         }
         return rows
     }
 
+    /// Every row, open or not, in list order. Folders and policies in one
+    /// folder sort by where they are: a policy by its place in the list,
+    /// a folder by its first policy (at any depth) or, empty, by `at`; a
+    /// folder goes before a policy at the same place.
+    func treeSequence() -> [PolicyListRow] {
+        let index = Dictionary(policies.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
+        // The first policy of each folder, at any depth.
+        var first: [String: Int] = [:]
+        for (i, p) in policies.enumerated() {
+            for f in folderChain(p.folder) where first[f.name] == nil { first[f.name] = i }
+        }
+        let order = Dictionary(folders.enumerated().map { ($1.name, $0) }, uniquingKeysWith: { a, _ in a })
+        func key(_ row: PolicyListRow) -> (Int, Int, Int) {
+            switch row {
+            case .policy(let id): return (index[id] ?? 0, 1, 0)
+            case .folder(let name):
+                let at = first[name] ?? folders.first { $0.name == name }?.at ?? policies.count
+                return (min(max(at, 0), policies.count), 0, order[name] ?? 0)
+            }
+        }
+        var children: [String: [PolicyListRow]] = [:]  // "" = the top level
+        for p in policies { children[parent(of: .policy(p.id)) ?? "", default: []].append(.policy(p.id)) }
+        var seen = Set<String>()
+        for f in folders where !seen.contains(f.name) {
+            seen.insert(f.name)
+            // A folder in a loop of folders shows at the top level.
+            let p = parent(of: .folder(f.name))
+            let looped = p.map { folder($0, isIn: f.name) } ?? false
+            children[looped ? "" : (p ?? ""), default: []].append(.folder(f.name))
+        }
+        var out: [PolicyListRow] = []
+        var visited = Set<String>()
+        func walk(_ parent: String) {
+            for row in (children[parent] ?? []).sorted(by: { key($0) < key($1) }) {
+                out.append(row)
+                if case .folder(let name) = row, !visited.contains(name) {
+                    visited.insert(name)
+                    walk(name)
+                }
+            }
+        }
+        walk("")
+        return out
+    }
+
+    /// Takes a full list order (as treeSequence gives, after a change):
+    /// the policies follow it, empty folders get their `at`, and the
+    /// folders are kept in the order their headers show.
+    mutating func apply(sequence rows: [PolicyListRow]) {
+        var byID: [Int: Policy] = [:]
+        for p in policies { byID[p.id] = p }
+        var newPolicies: [Policy] = []
+        var placed: [String: Int] = [:]
+        for row in rows {
+            switch row {
+            case .policy(let id): if let p = byID.removeValue(forKey: id) { newPolicies.append(p) }
+            case .folder(let name): placed[name] = newPolicies.count
+            }
+        }
+        newPolicies.append(contentsOf: policies.filter { byID[$0.id] != nil })
+        policies = newPolicies
+        var hasPolicies = Set<String>()
+        for p in policies { for f in folderChain(p.folder) { hasPolicies.insert(f.name) } }
+        let rank = Dictionary(rows.enumerated().compactMap { i, r -> (String, Int)? in
+            if case .folder(let n) = r { return (n, i) } else { return nil }
+        }, uniquingKeysWith: { a, _ in a })
+        for i in folders.indices {
+            // nil for none and for the end (the default).
+            let at = hasPolicies.contains(folders[i].name) ? nil : placed[folders[i].name]
+            folders[i].at = at == policies.count ? nil : at
+        }
+        folders = folders.enumerated().sorted {
+            (rank[$0.element.name] ?? Int.max, $0.offset) < (rank[$1.element.name] ?? Int.max, $1.offset)
+        }.map(\.element)
+    }
+
     /// Moves the row at `from` so it lands in the gap in front of the row
     /// at `to` (`to == rows.count`: at the end), as a list drag reports it.
+    /// `rows` are the rows shown (policyRows with the closed folders).
     ///
-    /// A policy dropped in front of a policy in a folder joins that
-    /// folder; dropped anywhere else (in front of a folder's header, a
-    /// policy in no folder, or at the end) it is in no folder. One
-    /// exception keeps a folder's last place reachable: a policy of a
-    /// folder dropped right after that folder's last policy stays in it.
-    ///
-    /// A folder's header moves the whole folder; folders do not nest, so
-    /// a folder dropped inside another one goes in front of it.
+    /// Where it lands: in the folder of the row below the gap (none at
+    /// the very end). Two exceptions: right under an empty folder's
+    /// header it goes into that folder; and an item dropped right after
+    /// the last row of its own folder stays in that folder, unless that is
+    /// the end of the list. A folder moves with all that is in it and
+    /// never into itself.
     public mutating func moveRow(in rows: [PolicyListRow], from: Int, to: Int) {
-        guard rows.indices.contains(from), (0...rows.count).contains(to), to != from, to != from + 1 else { return }
+        guard rows.indices.contains(from), (0...rows.count).contains(to), to != from else { return }
+        let item = rows[from]
         let below: PolicyListRow? = to < rows.count ? rows[to] : nil
-        let above: PolicyListRow? = to > 0 ? rows[to - 1] : nil
-        func folder(of id: Int) -> String? {
-            policies.first { $0.id == id }?.folder.flatMap { $0.isEmpty ? nil : $0 }
-        }
+        // The row above the gap, not counting the dragged row itself.
+        let aboveAt = to - 1 == from ? from - 1 : to - 1
+        let above: PolicyListRow? = aboveAt >= 0 ? rows[aboveAt] : nil
+        let full = treeSequence()
+        var hasPolicies = Set<String>()
+        for p in policies { for f in folderChain(p.folder) { hasPolicies.insert(f.name) } }
 
-        switch rows[from] {
+        // Which folder it goes into.
+        var into: String? = below.flatMap { parent(of: $0) }
+        let own = parent(of: item)
+        if case .folder(let a)? = above, !hasPolicies.contains(a), !folders.contains(where: { $0.parent == a }) {
+            into = a  // right under an empty folder's header
+        } else if below != nil, let own, let above {
+            // Right after the last row of its own folder: it stays in it.
+            let aboveInOwn: Bool
+            switch above {
+            case .policy: aboveInOwn = folder(parent(of: above), isIn: own)
+            case .folder(let a): aboveInOwn = folder(a, isIn: own)
+            }
+            if aboveInOwn, into.map({ !folder($0, isIn: own) }) ?? true { into = own }
+        }
+        if case .folder(let name) = item, folder(into, isIn: name) { return }
+
+        // The dragged rows: the item and, for a folder, all in it.
+        guard let start = full.firstIndex(of: item) else { return }
+        var end = start + 1
+        if case .folder(let name) = item {
+            while end < full.count, isInside(full[end], name) { end += 1 }
+        }
+        let chunk = Array(full[start..<end])
+        var rest = full
+        rest.removeSubrange(start..<end)
+        // Where in the full list: in front of the row below, else right
+        // after the row above and all in it (a closed folder), else the end.
+        var at = rest.count
+        if let below, let i = rest.firstIndex(of: below) {
+            at = i
+        } else if let above, let i = rest.firstIndex(of: above) {
+            at = i + 1
+            if case .folder(let a) = above, into != a {
+                while at < rest.count, isInside(rest[at], a) { at += 1 }
+            }
+        }
+        rest.insert(contentsOf: chunk, at: at)
+
+        switch item {
         case .policy(let id):
-            let own = folder(of: id)
-            if case .policy(let b)? = below, let f = folder(of: b) {
-                movePolicy(id, folder: f, before: b)
-            } else if case .policy(let a)? = above, let f = own, folder(of: a) == f {
-                // Last in its own folder.
-                movePolicy(id, folder: f, after: a)
-            } else if case .policy(let b)? = below {
-                movePolicy(id, folder: nil, before: b)
-            } else if case .folder(let g)? = below, let b = policies.first(where: { $0.folder == g && $0.id != id })?.id {
-                movePolicy(id, folder: nil, before: b)
-            } else if case .folder(let g)? = below, own == g {
-                // The folder's only policy, above its own header: it
-                // leaves the folder where it is.
-                movePolicy(id, folder: nil, before: policies.firstIndex { $0.id == id }.flatMap {
-                    $0 + 1 < policies.count ? policies[$0 + 1].id : nil
-                })
-            } else {
-                // At the end, or in front of an empty folder (they come last).
-                movePolicy(id, folder: nil)
-            }
+            if let i = policies.firstIndex(where: { $0.id == id }) { policies[i].folder = into }
         case .folder(let name):
-            var target: PolicyListRow? = below
-            if case .policy(let b)? = below, let g = folder(of: b) {
-                if g == name { return }
-                target = .folder(g)
-            }
-            moveFolder(name, before: target)
+            if let i = folders.firstIndex(where: { $0.name == name }) { folders[i].parent = into }
+        }
+        apply(sequence: rest)
+    }
+
+    /// True when a row is inside the folder `name`, at any depth.
+    private func isInside(_ row: PolicyListRow, _ name: String) -> Bool {
+        switch row {
+        case .policy: return folder(parent(of: row), isIn: name)
+        case .folder(let f): return f != name && folder(f, isIn: name)
         }
     }
 
-    /// Moves a folder's policies, together, in front of a row (nil: to
-    /// the end). Empty folders keep their place among the folders.
+    /// Moves a folder (with all in it) in front of a row (nil: to the end).
     public mutating func moveFolder(_ name: String, before row: PolicyListRow?) {
-        let block = policies.filter { $0.folder == name }
-        var rest = policies.filter { $0.folder != name }
+        let rows = treeSequence()
+        guard let from = rows.firstIndex(of: .folder(name)) else { return }
+        moveRow(in: rows, from: from, to: row.flatMap { rows.firstIndex(of: $0) } ?? rows.count)
+    }
+
+    /// Puts a folder in another one (nil: the top level), as its last item.
+    public mutating func setParent(of name: String, to parent: String?) {
+        guard let i = folders.firstIndex(where: { $0.name == name }), !folder(parent, isIn: name) else { return }
+        let rows = treeSequence()
+        folders[i].parent = parent
+        var rest = rows
+        guard let start = rest.firstIndex(of: .folder(name)) else { return }
+        var end = start + 1
+        while end < rest.count, isInside(rest[end], name) { end += 1 }
+        let chunk = Array(rest[start..<end])
+        rest.removeSubrange(start..<end)
         var at = rest.count
-        switch row {
-        case .policy(let b)?:
-            if let i = rest.firstIndex(where: { $0.id == b }) { at = i }
-        case .folder(let g)?:
-            if let i = rest.firstIndex(where: { $0.folder == g }) { at = i }
-            // Among the folders too (that order is what empty ones show in).
-            if let from = folders.firstIndex(where: { $0.name == name }) {
-                let f = folders.remove(at: from)
-                let to = folders.firstIndex { $0.name == g } ?? folders.count
-                folders.insert(f, at: to)
-            }
-        case nil:
-            break
+        if let parent, let p = rest.firstIndex(of: .folder(parent)) {
+            at = p + 1
+            while at < rest.count, isInside(rest[at], parent) { at += 1 }
         }
-        rest.insert(contentsOf: block, at: at)
-        policies = rest
+        rest.insert(contentsOf: chunk, at: at)
+        apply(sequence: rest)
     }
 }
