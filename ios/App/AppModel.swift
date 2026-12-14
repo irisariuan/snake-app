@@ -1,3 +1,4 @@
+import AppIntents
 import Foundation
 import Observation
 import SnakeMobile
@@ -78,6 +79,7 @@ final class AppModel {
             if !haveConfig {
                 config = try await helper.config()
                 haveConfig = true
+                SnakeShortcuts.updateAppShortcutParameters()
             }
             let r = try await helper.records()
             if status != s { status = s }
@@ -96,6 +98,8 @@ final class AppModel {
         do {
             status = try await helper.setConfig(new)
             config = new
+            // Profile names in spoken Shortcuts phrases.
+            SnakeShortcuts.updateAppShortcutParameters()
             return nil
         } catch {
             return error.localizedDescription
