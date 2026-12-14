@@ -143,6 +143,19 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
                 context.coordinator.recheck(cursor: (tv.string as NSString).length)
             }
         }
+        // SNAKE_TEST_TYPE=1: empties the Sites editor (placeholder shown),
+        // then types a rule into it, for a picture that the placeholder
+        // went away.
+        if mode == .sites, ProcessInfo.processInfo.environment["SNAKE_TEST_TYPE"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak tv] in
+                guard let tv else { return }
+                tv.window?.makeFirstResponder(tv)
+                tv.insertText("", replacementRange: NSRange(location: 0, length: (tv.string as NSString).length))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak tv] in
+                    tv?.insertText("example.com", replacementRange: NSRange(location: 0, length: 0))
+                }
+            }
+        }
         return scroll
     }
 
@@ -283,14 +296,55 @@ final class RuleTextView: NSTextView {
         if flag { pending = nil }
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        guard string.isEmpty, !placeholder.isEmpty else { return }
-        let attrs: [NSAttributedString.Key: Any] = [.font: Self.font, .foregroundColor: NSColor.placeholderTextColor]
-        let origin = NSPoint(x: textContainerInset.width + (textContainer?.lineFragmentPadding ?? 5),
-                             y: textContainerInset.height)
-        (placeholder as NSString).draw(at: origin, withAttributes: attrs)
+    /// The placeholder is a label on top of the text view, hidden while
+    /// there is text. (Drawing it in draw(_:) left it on screen after
+    /// typing: with TextKit 2 the text is drawn in layers of its own, so
+    /// typing does not redraw the view's own drawing.)
+    private lazy var hint: PlaceholderLabel = {
+        let l = PlaceholderLabel(labelWithString: "")
+        l.font = Self.font
+        l.textColor = .placeholderTextColor
+        l.lineBreakMode = .byTruncatingTail
+        addSubview(l)
+        return l
+    }()
+
+    var placeholder = "" {
+        didSet {
+            hint.stringValue = placeholder
+            updatePlaceholder()
+        }
     }
+
+    override var string: String {
+        didSet { updatePlaceholder() }
+    }
+
+    override func didChangeText() {
+        super.didChangeText()
+        updatePlaceholder()
+    }
+
+    override func layout() {
+        super.layout()
+        updatePlaceholder()
+    }
+
+    private func updatePlaceholder() {
+        hint.isHidden = placeholder.isEmpty || !string.isEmpty
+        guard !hint.isHidden else { return }
+        // Where the first character goes (the view is flipped). A label
+        // keeps 2 points on each side, taken off here to line them up.
+        let x = textContainerInset.width + (textContainer?.lineFragmentPadding ?? 5) - 2
+        hint.sizeToFit()
+        hint.frame = NSRect(x: x, y: textContainerInset.height,
+                            width: max(0, min(hint.frame.width, bounds.width - x)), height: hint.frame.height)
+    }
+}
+
+/// A label that clicks go through, to the text view under it.
+final class PlaceholderLabel: NSTextField {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 /// File and folder names for completing a path.
