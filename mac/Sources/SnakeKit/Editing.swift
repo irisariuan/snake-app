@@ -551,6 +551,26 @@ extension ClientConfig {
         policies = out
     }
 
+    /// Moves a policy into a folder (nil: no folder), in front of the
+    /// policy `before`, else behind the policy `after`, else at the end;
+    /// the list order is the order that decides. Folders stay together.
+    public mutating func movePolicy(_ id: Int, folder: String?, before: Int? = nil, after: Int? = nil) {
+        guard let from = policies.firstIndex(where: { $0.id == id }) else { return }
+        var p = policies.remove(at: from)
+        p.folder = folder?.isEmpty == false ? folder : nil
+        if let before, before != id, let i = policies.firstIndex(where: { $0.id == before }) {
+            policies.insert(p, at: i)
+        } else if let after, after != id, let i = policies.firstIndex(where: { $0.id == after }) {
+            policies.insert(p, at: i + 1)
+        } else {
+            policies.append(p)
+        }
+        if let f = p.folder, !folders.contains(where: { $0.name == f }) {
+            folders.append(Folder(name: f))
+        }
+        groupFolders()
+    }
+
     /// Adds policies copied from a router, after the others.
     public mutating func addCopies(_ copies: [Policy]) {
         if let name = copies.first?.folder, !folders.contains(where: { $0.name == name }) {

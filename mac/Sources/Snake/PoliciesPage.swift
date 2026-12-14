@@ -75,13 +75,27 @@ struct PoliciesPage: View {
                 List {
                     ForEach(blocks) { block in
                         Section {
-                            ForEach(block.items) { item in
+                            // A closed folder shows only its header.
+                            ForEach(isClosed(block.folder) ? [] : block.items) { item in
                                 row(item.policy, number: item.index + 1)
+                                    // Dragged into another block (past a
+                                    // folder): onInsert there.
+                                    .itemProvider { NSItemProvider(object: PolicyDrag.text(item.policy.id) as NSString) }
                             }
                             .onMove { from, to in move(in: block, from: from, to: to) }
+                            .onInsert(of: [.plainText]) { at, providers in insert(providers, into: block, at: at) }
                         } header: {
                             if let folder = block.folder {
-                                FolderHeader(name: folder) { editingFolder = FolderDraft(name: folder) }
+                                FolderHeader(name: folder, count: block.items.count,
+                                             isOpen: Binding(get: { !isClosed(folder) },
+                                                             set: { setClosed(folder, !$0) })) {
+                                    editingFolder = FolderDraft(name: folder)
+                                } drop: { id in
+                                    // Dropped on the header: last in the folder.
+                                    var c = model.config
+                                    c.movePolicy(id, folder: folder, after: block.items.last?.policy.id)
+                                    model.apply(c)
+                                }
                             }
                         }
                     }
@@ -123,6 +137,11 @@ struct PoliciesPage: View {
         }
         .sheet(isPresented: $testing) { TestSheet() }
         .onChange(of: model.config.policies, initial: true) {
+            // SNAKE_TEST_CLOSE=1 closes the first folder, for a picture.
+            if ProcessInfo.processInfo.environment["SNAKE_TEST_CLOSE"] == "1",
+               let f = model.config.folderOrder.first, !isClosed(f) {
+                setClosed(f, true)
+            }
             // SNAKE_TEST_EDIT=policy opens the first policy's editor, on the
             // tab SNAKE_TEST_TAB names (away, routers, leak), for
             // pictures.
@@ -195,6 +214,39 @@ struct PoliciesPage: View {
         model.apply(c)
     }
 
+    /// A policy dragged in from another block (another folder, or none):
+    /// it joins this block's folder at the place it was dropped.
+    private func insert(_ providers: [NSItemProvider], into block: Block, at: Int) {
+        let model = model
+        for provider in providers.prefix(1) {
+            _ = provider.loadObject(ofClass: NSString.self) { object, _ in
+                guard let text = object as? NSString, let id = PolicyDrag.id(text as String) else { return }
+                Task { @MainActor in
+                    let others = block.items.filter { $0.policy.id != id }
+                    let before = at < block.items.count ? block.items[at].policy.id : nil
+                    var c = model.config
+                    c.movePolicy(id, folder: block.folder,
+                                 before: before == id ? nil : before, after: others.last?.policy.id)
+                    model.apply(c)
+                }
+            }
+        }
+    }
+
+    /// Closed folders, kept between launches (their names, one per line).
+    @AppStorage("closedFolders") private var closedFolders = ""
+
+    private func isClosed(_ folder: String?) -> Bool {
+        guard let folder else { return false }
+        return closedFolders.split(separator: "\n").contains { $0 == folder }
+    }
+
+    private func setClosed(_ folder: String, _ closed: Bool) {
+        var names = closedFolders.split(separator: "\n").map(String.init).filter { $0 != folder }
+        if closed { names.append(folder) }
+        withAnimation { closedFolders = names.joined(separator: "\n") }
+    }
+
     private func setFolder(_ folder: String?, of id: Int) {
         var c = model.config
         guard let i = c.policies.firstIndex(where: { $0.id == id }) else { return }
@@ -223,16 +275,45 @@ struct PoliciesPage: View {
     }
 }
 
+/// A dragged policy as text: marked, so plain text dragged in from
+/// another app ("5") does not move a policy.
+enum PolicyDrag {
+    static let prefix = "snake-policy:"
+    static func text(_ id: Int) -> String { prefix + String(id) }
+    static func id(_ text: String) -> Int? {
+        text.hasPrefix(prefix) ? Int(text.dropFirst(prefix.count)) : nil
+    }
+}
+
 /// A folder's header in the policy list: its name, an on/off switch for
 /// all of its policies, and its settings.
 struct FolderHeader: View {
     @Environment(AppModel.self) private var model
     let name: String
+    var count = 0
+    @Binding var isOpen: Bool
     let openSettings: () -> Void
+    /// A policy (its id) dropped on the header.
+    var drop: (Int) -> Void = { _ in }
 
     var body: some View {
         HStack {
-            Label(name, systemImage: "folder")
+            // A disclosure triangle: points to the name when closed, down
+            // when open (HIG Disclosure controls).
+            Button {
+                isOpen.toggle()
+            } label: {
+                Image(systemName: "chevron.right")
+                    .rotationEffect(.degrees(isOpen ? 90 : 0))
+                    .frame(width: 12)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(isOpen ? "Close \(name)" : "Open \(name)")
+            Label(name, systemImage: isOpen ? "folder" : "folder.fill")
+            if !isOpen {
+                Text(count == 1 ? "1 policy" : "\(count) policies")
+                    .foregroundStyle(.secondary)
+            }
             Spacer()
             Toggle("On", isOn: Binding(
                 get: { !(model.config.folders.first { $0.name == name }?.off ?? false) },
@@ -253,6 +334,13 @@ struct FolderHeader: View {
             Button("Folder Settings", systemImage: "slider.horizontal.3", action: openSettings)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { isOpen.toggle() }
+        .dropDestination(for: String.self) { ids, _ in
+            guard let id = ids.first.flatMap(PolicyDrag.id) else { return false }
+            drop(id)
+            return true
         }
     }
 }

@@ -686,6 +686,25 @@ final class OneShotServer: @unchecked Sendable {
         #expect(c.folderOrder == ["Work", "Off"])
     }
 
+    @Test func movePolicyPastFolders() {
+        var c = ClientConfig()
+        var w1 = Policy(id: 1, name: "w1"); w1.folder = "Work"
+        var w2 = Policy(id: 2, name: "w2"); w2.folder = "Work"
+        let u = Policy(id: 3, name: "u")
+        var h = Policy(id: 4, name: "h"); h.folder = "Home"
+        c.folders = [Folder(name: "Work"), Folder(name: "Home")]
+        c.policies = [w1, w2, u, h]
+        // Out of a folder, past it, to the loose policy below.
+        c.movePolicy(1, folder: nil, after: 3)
+        #expect(c.policies.map(\.id) == [2, 3, 1, 4] && c.policies[2].folder == nil)
+        // Into another folder, in front of its first policy.
+        c.movePolicy(3, folder: "Home", before: 4)
+        #expect(c.policies.map(\.id) == [2, 1, 3, 4] && c.policies[2].folder == "Home")
+        // To the end of an empty, new folder.
+        c.movePolicy(2, folder: "Games")
+        #expect(c.policies.map(\.id) == [1, 3, 4, 2] && c.folders.contains { $0.name == "Games" })
+    }
+
     @Test func demoCopies() async throws {
         let d = DemoHelper()
         let got = try await d.copies()

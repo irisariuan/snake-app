@@ -266,6 +266,8 @@ final class RuleTextView: UITextView {
     }
 
     var placeholder = "" { didSet { setNeedsDisplay() } }
+    /// Text set from outside (not typed) also hides or shows the placeholder.
+    override var text: String! { didSet { setNeedsDisplay() } }
     var choose: (@MainActor (RuleItem) -> Void)?
     var suggestions: [RuleItem] = [] { didSet { if suggestions != oldValue { bar.show(suggestions) } } }
 

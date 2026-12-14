@@ -13,8 +13,9 @@ import SwiftUI
 ///   underline, one that likely does not do what was meant an orange one;
 ///   the reason shows as a tooltip and in the list below the editor.
 /// - Completion: typing a rule word, a path or a name offers how to go
-///   on, through the text system's own completion list
-///   (NSTextView.complete(_:), also on F5 and Option-Esc). Paths are
+///   on, in a list on Liquid Glass under the word, like Xcode's code
+///   completion (RuleSuggestions.swift; arrows, Return or Tab, Esc; Esc
+///   or F5 also asks for it). Paths are
 ///   completed from this Mac's files, names and sites also from what the
 ///   Mac saw lately.
 struct RuleEditor: View {
@@ -130,6 +131,10 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         tv.delegate = context.coordinator
         tv.string = text
         context.coordinator.view = tv
+        tv.ask = { [weak tv, coordinator = context.coordinator] in
+            guard let tv else { return }
+            coordinator.recheck(cursor: tv.selectedRange().location)
+        }
         context.coordinator.recheck(cursor: nil)
         // SNAKE_TEST_COMPLETE=1: types the start of an app rule into the
         // Apps editor and asks for suggestions, for a picture.
@@ -141,6 +146,19 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
                 tv.setSelectedRange(NSRange(location: end, length: 0))
                 tv.insertText("\napp:na", replacementRange: NSRange(location: end, length: 0))
                 context.coordinator.recheck(cursor: (tv.string as NSString).length)
+            }
+        }
+        // SNAKE_TEST_TYPE=1: empties the Sites editor (placeholder shown),
+        // then types a rule into it, for a picture that the placeholder
+        // went away.
+        if mode == .sites, ProcessInfo.processInfo.environment["SNAKE_TEST_TYPE"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak tv] in
+                guard let tv else { return }
+                tv.window?.makeFirstResponder(tv)
+                tv.insertText("", replacementRange: NSRange(location: 0, length: (tv.string as NSString).length))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak tv] in
+                    tv?.insertText("example.com", replacementRange: NSRange(location: 0, length: 0))
+                }
             }
         }
         return scroll
@@ -184,6 +202,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         /// Asks the helper again, a moment after the last key.
         func recheck(cursor: Int?) {
             task?.cancel()
+            if cursor == nil { view?.suggestions.hide() }
             let text = view?.string ?? parent.text
             let mode = parent.mode
             let helper = parent.helper
@@ -195,6 +214,8 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
                 self.apply(result, to: tv)
                 if let cursor, tv.selectedRange() == NSRange(location: cursor, length: 0) {
                     self.offer(result.completion, in: tv, cursor: cursor)
+                } else {
+                    tv.suggestions.hide()
                 }
             }
         }
@@ -245,9 +266,41 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
             if typed.hasPrefix("/") || typed.hasPrefix("~/") {
                 c.items = RuleFiles.complete(typed) + c.items
             }
-            guard !c.items.isEmpty else { return }
-            tv.pending = (NSRange(location: c.start, length: cursor - c.start), c.items.map(\.text))
-            tv.complete(nil)
+            let range = NSRange(location: c.start, length: cursor - c.start)
+            guard !c.items.isEmpty, let window = tv.window else { tv.suggestions.hide(); return }
+            tv.pending = range
+            tv.suggestions.choose = { [weak self, weak tv] item in
+                guard let self, let tv else { return }
+                self.pick(item, in: tv)
+            }
+            let word = tv.firstRect(forCharacterRange: NSRange(location: c.start, length: 0), actualRange: nil)
+            tv.suggestions.show(c.items, under: word, in: window)
+        }
+
+        /// Puts a suggestion in place of the word typed so far. After a
+        /// keyword ("app:") or a folder ("/Applications/") the next
+        /// suggestions follow at once, as in Xcode.
+        func pick(_ item: RuleItem, in tv: RuleTextView) {
+            guard let range = tv.pending else { return }
+            let end = max(NSMaxRange(range), tv.selectedRange().location)
+            guard end <= (tv.string as NSString).length else { return }
+            tv.suggestions.hide()
+            tv.pending = nil
+            tv.inserting = true
+            tv.insertText(item.text, replacementRange: NSRange(location: range.location, length: end - range.location))
+            tv.inserting = false
+            if item.text.hasSuffix(":") || item.text.hasSuffix("/") {
+                recheck(cursor: tv.selectedRange().location)
+            }
+        }
+
+        /// Moving the cursor out of the word closes the list.
+        func textViewDidChangeSelection(_ notification: Notification) {
+            guard let tv = view, tv.suggestions.isShown, let range = tv.pending else { return }
+            let at = tv.selectedRange()
+            if at.length > 0 || at.location < range.location || at.location > (tv.string as NSString).length {
+                tv.suggestions.hide()
+            }
         }
     }
 }
@@ -256,41 +309,95 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
 final class RuleTextView: NSTextView {
     static let font = NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
 
-    /// The range to complete and the words for it, from the last check.
-    var pending: (range: NSRange, words: [String])?
-    /// A completion is being put in the text (not typing).
-    private(set) var inserting = false
-    var placeholder = ""
+    /// The word the suggestions replace, from the last check.
+    var pending: NSRange?
+    /// A suggestion is being put in the text (not typing).
+    var inserting = false
+    /// The suggestion list (Liquid Glass, RuleSuggestions.swift).
+    let suggestions = RuleSuggestions()
+    /// Asks for suggestions at the cursor (Esc, or Edit > Complete).
+    var ask: (() -> Void)?
 
-    override var rangeForUserCompletion: NSRange {
-        if let p = pending, NSMaxRange(p.range) <= (string as NSString).length { return p.range }
-        return super.rangeForUserCompletion
+    override func complete(_ sender: Any?) {
+        if suggestions.isShown { suggestions.hide() } else { ask?() }
     }
 
-    override func completions(forPartialWordRange charRange: NSRange,
-                              indexOfSelectedItem index: UnsafeMutablePointer<Int>) -> [String]? {
-        if let p = pending, p.range == charRange {
-            index.pointee = 0
-            return p.words
+    /// While the list is open, the arrows, Return and Tab work in it and
+    /// Esc closes it, as in Xcode.
+    override func doCommand(by selector: Selector) {
+        if suggestions.isShown {
+            switch selector {
+            case #selector(moveUp(_:)): suggestions.move(-1); return
+            case #selector(moveDown(_:)): suggestions.move(1); return
+            case #selector(insertNewline(_:)), #selector(insertTab(_:)):
+                if let item = suggestions.selected { suggestions.choose?(item) }
+                return
+            case #selector(cancelOperation(_:)): suggestions.hide(); return
+            default: break
+            }
         }
-        return []
+        super.doCommand(by: selector)
     }
 
-    override func insertCompletion(_ word: String, forPartialWordRange charRange: NSRange, movement: Int, isFinal flag: Bool) {
-        inserting = true
-        super.insertCompletion(word, forPartialWordRange: charRange, movement: movement, isFinal: flag)
-        inserting = false
-        if flag { pending = nil }
+    override func resignFirstResponder() -> Bool {
+        suggestions.hide()
+        return super.resignFirstResponder()
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        guard string.isEmpty, !placeholder.isEmpty else { return }
-        let attrs: [NSAttributedString.Key: Any] = [.font: Self.font, .foregroundColor: NSColor.placeholderTextColor]
-        let origin = NSPoint(x: textContainerInset.width + (textContainer?.lineFragmentPadding ?? 5),
-                             y: textContainerInset.height)
-        (placeholder as NSString).draw(at: origin, withAttributes: attrs)
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil { suggestions.hide() }
+        super.viewWillMove(toWindow: newWindow)
     }
+
+    /// The placeholder is a label on top of the text view, hidden while
+    /// there is text. (Drawing it in draw(_:) left it on screen after
+    /// typing: with TextKit 2 the text is drawn in layers of its own, so
+    /// typing does not redraw the view's own drawing.)
+    private lazy var hint: PlaceholderLabel = {
+        let l = PlaceholderLabel(labelWithString: "")
+        l.font = Self.font
+        l.textColor = .placeholderTextColor
+        l.lineBreakMode = .byTruncatingTail
+        addSubview(l)
+        return l
+    }()
+
+    var placeholder = "" {
+        didSet {
+            hint.stringValue = placeholder
+            updatePlaceholder()
+        }
+    }
+
+    override var string: String {
+        didSet { updatePlaceholder() }
+    }
+
+    override func didChangeText() {
+        super.didChangeText()
+        updatePlaceholder()
+    }
+
+    override func layout() {
+        super.layout()
+        updatePlaceholder()
+    }
+
+    private func updatePlaceholder() {
+        hint.isHidden = placeholder.isEmpty || !string.isEmpty
+        guard !hint.isHidden else { return }
+        // Where the first character goes (the view is flipped). A label
+        // keeps 2 points on each side, taken off here to line them up.
+        let x = textContainerInset.width + (textContainer?.lineFragmentPadding ?? 5) - 2
+        hint.sizeToFit()
+        hint.frame = NSRect(x: x, y: textContainerInset.height,
+                            width: max(0, min(hint.frame.width, bounds.width - x)), height: hint.frame.height)
+    }
+}
+
+/// A label that clicks go through, to the text view under it.
+final class PlaceholderLabel: NSTextField {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 /// File and folder names for completing a path.
