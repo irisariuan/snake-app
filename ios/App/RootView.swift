@@ -28,15 +28,39 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .alert(model.alertTitle, isPresented: Binding(
-            get: { model.alert != nil },
-            set: { if !$0 { model.alert = nil; model.alertTitle = "Snake" } }
-        )) {
+        .alert(
+            model.notice?.title ?? "Snake",
+            isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.dismissNotice(model.notice?.id) } }),
+            presenting: model.notice
+        ) { notice in
+            // A refused save: open the editor again with what was typed.
+            if notice.draft != nil {
+                Button("Edit Again") { model.dismissNotice(notice.id, editAgain: true) }
+            }
             Button("OK", role: .cancel) {}
-        } message: {
+        } message: { notice in
             // The core writes its reasons in lower case: start the
             // sentence with a capital.
-            Text((model.alert ?? "").sentence)
+            Text(notice.text.sentence)
+        }
+        .sheet(item: $model.reopen) { r in
+            // "Edit Again" after a refused save: the editor with what was typed.
+            switch r.draft {
+            case .policy(let p, let isNew): PolicyEditor(policy: p, isNew: isNew)
+            case .folder(let name, let typed): SettingsEditor(folder: name, draft: typed)
+            case .tunnel(let t): TunnelEditor(tunnel: t)
+            case .profile(let p, let isNew, let isDefault): ProfileEditor(profile: p, isNew: isNew, isDefault: isDefault)
+            }
+        }
+        .task {
+            // SNAKE_OPEN=refused shows the alert of a refused save (for
+            // a picture; the sample core takes every change).
+            guard ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "refused" else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            if let p = model.config.policies.first {
+                model.say("Could Not Save", "Saving “\(p.name)” was undone. Unknown tunnel “old”.",
+                          draft: .policy(p, isNew: false))
+            }
         }
         .onChange(of: phase, initial: true) { _, new in
             // Nothing is read while the app is in the background.

@@ -47,6 +47,13 @@ struct RouterPage: View {
         .sheet(item: $editing) { r in
             RouterEditor(router: r)
         }
+        .onChange(of: model.reopen, initial: true) {
+            // "Edit Again" after a refused save.
+            if case .router(let r)? = model.reopen?.draft {
+                editing = r
+                model.reopen = nil
+            }
+        }
         .confirmationDialog(
             "Forget the router “\(forgetting.map(Self.title) ?? "")”?",
             isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }),
@@ -365,8 +372,8 @@ struct RouterEditor: View {
         if isHere { r.offered = liveOffered }
         var c = model.config
         c.saveRouter(r)
-        model.apply(c, what: "Saving the router")
-        model.checkHome()
+        // Looks at the network again once the helper has the router.
+        model.apply(c, what: "Saving the router", draft: .router(r), onSaved: { [model] in model.checkHome() })
         dismiss()
     }
 }

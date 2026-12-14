@@ -551,7 +551,7 @@ struct PolicyEditor: View {
         c.setProfiles(inProfiles, for: p.id)
         c.groupFolders()
         // Shown at once; a refusal is undone with an alert (AppModel.apply).
-        model.apply(c, what: "Saving “\(p.name)”")
+        model.apply(c, what: "Saving “\(p.name)”", draft: .policy(p, isNew: isNew))
         dismiss()
     }
 }
@@ -562,6 +562,8 @@ struct SettingsEditor: View {
     @Environment(\.dismiss) private var dismiss
     /// The folder's name, or nil for the global settings.
     let folder: String?
+    /// What was typed before a refused save ("Edit Again"); nil reads the configuration.
+    var draft: Folder? = nil
     @State private var name = ""
     @State private var off = false
     @State private var tunnels: [String] = []
@@ -623,7 +625,11 @@ struct SettingsEditor: View {
 
     private func load() {
         let s: PolicySettings
-        if let folder, let f = model.config.folders.first(where: { $0.name == folder }) {
+        if let draft {
+            name = draft.name
+            off = draft.off ?? false
+            s = draft.settings
+        } else if let folder, let f = model.config.folders.first(where: { $0.name == folder }) {
             name = f.name
             off = f.off ?? false
             s = f.settings
@@ -656,7 +662,11 @@ struct SettingsEditor: View {
         } else {
             c.global = s.isEmpty ? nil : s
         }
-        model.apply(c, what: folder.map { "Saving the folder “\($0)”" } ?? "Saving the global settings")
+        var typed = Folder(name: name)
+        typed.off = off ? true : nil
+        typed.settings = s
+        model.apply(c, what: folder.map { "Saving the folder “\($0)”" } ?? "Saving the global settings",
+                    draft: .settings(folder: folder, typed))
         dismiss()
     }
 

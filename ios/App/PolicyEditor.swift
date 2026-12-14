@@ -278,15 +278,16 @@ struct PolicyEditor: View {
         }
         c.setProfiles(inProfiles, for: p.id)
         c.groupFolders()
-        // Shown at once; a refusal puts the old one back and says why.
-        model.apply(c)
+        // Shown at once; a refusal is undone with an alert that offers
+        // to edit it again.
+        model.apply(c, what: "Saving “\(p.name)”", draft: .policy(p, isNew: isNew))
         dismiss()
     }
 
     private func remove() {
         var c = model.config
         c.policies.removeAll { $0.id == policy.id }
-        model.apply(c)
+        model.apply(c, what: "Deleting “\(policy.name)”")
         dismiss()
     }
 }
@@ -297,6 +298,8 @@ struct SettingsEditor: View {
     @Environment(\.dismiss) private var dismiss
     /// The folder's name, or nil for the global settings.
     let folder: String?
+    /// What was typed before a refused save ("Edit Again"); nil reads the configuration.
+    var draft: Folder? = nil
     @State private var name = ""
     @State private var off = false
     @State private var tunnels: [String] = []
@@ -359,7 +362,11 @@ struct SettingsEditor: View {
 
     private func load() {
         let s: PolicySettings
-        if let folder, let f = model.config.folders.first(where: { $0.name == folder }) {
+        if let draft {
+            name = draft.name
+            off = draft.off ?? false
+            s = draft.settings
+        } else if let folder, let f = model.config.folders.first(where: { $0.name == folder }) {
             name = f.name
             off = f.off ?? false
             s = f.settings
@@ -392,7 +399,14 @@ struct SettingsEditor: View {
         } else {
             c.global = s.isEmpty ? nil : s
         }
-        model.apply(c)
+        if let folder {
+            var typed = Folder(name: name)
+            typed.off = off ? true : nil
+            typed.settings = s
+            model.apply(c, what: "Saving the folder “\(folder)”", draft: .folder(folder, typed))
+        } else {
+            model.apply(c, what: "Saving the defaults")
+        }
         dismiss()
     }
 
@@ -404,7 +418,7 @@ struct SettingsEditor: View {
         for i in c.policies.indices where c.policies[i].folder == folder {
             c.policies[i].folder = nil
         }
-        model.apply(c)
+        model.apply(c, what: "Deleting the folder “\(folder)”")
         dismiss()
     }
 }

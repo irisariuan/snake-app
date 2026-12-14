@@ -10,7 +10,18 @@
 		5B0000000000000000000101 /* SnakeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5B0000000000000000000111 /* SnakeKit */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		5B0000000000000000000203 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5B0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5B0000000000000000000031;
+			remoteInfo = SnakeApp;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		5B0000000000000000000221 /* SnakeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SnakeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5B0000000000000000000021 /* Snake.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Snake.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -19,6 +30,12 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			name = Snake;
 			path = ../Sources/Snake;
+			sourceTree = "<group>";
+		};
+		5B0000000000000000000211 /* UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = UITests;
+			path = ../UITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -32,6 +49,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5B0000000000000000000242 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -39,6 +63,7 @@
 			isa = PBXGroup;
 			children = (
 				5B0000000000000000000011 /* Snake */,
+				5B0000000000000000000211 /* UITests */,
 				5B0000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -47,6 +72,7 @@
 			isa = PBXGroup;
 			children = (
 				5B0000000000000000000021 /* Snake.app */,
+				5B0000000000000000000221 /* SnakeUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -77,6 +103,27 @@
 			productReference = 5B0000000000000000000021 /* Snake.app */;
 			productType = "com.apple.product-type.application";
 		};
+		5B0000000000000000000231 /* SnakeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5B0000000000000000000272 /* Build configuration list for PBXNativeTarget "SnakeUITests" */;
+			buildPhases = (
+				5B0000000000000000000241 /* Sources */,
+				5B0000000000000000000242 /* Frameworks */,
+				5B0000000000000000000243 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5B0000000000000000000204 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5B0000000000000000000211 /* UITests */,
+			);
+			name = SnakeUITests;
+			productName = SnakeUITests;
+			productReference = 5B0000000000000000000221 /* SnakeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -89,6 +136,10 @@
 				TargetAttributes = {
 					5B0000000000000000000031 = {
 						CreatedOnToolsVersion = 26.0;
+					};
+					5B0000000000000000000231 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 5B0000000000000000000031;
 					};
 				};
 			};
@@ -110,12 +161,20 @@
 			projectRoot = "";
 			targets = (
 				5B0000000000000000000031 /* SnakeApp */,
+				5B0000000000000000000231 /* SnakeUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		5B0000000000000000000043 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5B0000000000000000000243 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -132,7 +191,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5B0000000000000000000241 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5B0000000000000000000204 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5B0000000000000000000031 /* SnakeApp */;
+			targetProxy = 5B0000000000000000000203 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		5B0000000000000000000081 /* Debug */ = {
@@ -222,6 +296,30 @@
 			};
 			name = Release;
 		};
+		5B0000000000000000000283 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = SnakeApp;
+			};
+			name = Debug;
+		};
+		5B0000000000000000000284 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = SnakeApp;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -239,6 +337,15 @@
 			buildConfigurations = (
 				5B0000000000000000000083 /* Debug */,
 				5B0000000000000000000084 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5B0000000000000000000272 /* Build configuration list for PBXNativeTarget "SnakeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5B0000000000000000000283 /* Debug */,
+				5B0000000000000000000284 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
