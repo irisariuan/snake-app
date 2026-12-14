@@ -13,6 +13,7 @@ struct SnakeApp: App {
             MenuGlyph.writeSheet(to: path)
             exit(0)
         }
+        LabProbe.startIfAsked()
         let m = AppModel.make()
         _model = State(initialValue: m)
         // Shortcuts actions (Intents.swift) use the same model; the
