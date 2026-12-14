@@ -929,9 +929,15 @@ final class OneShotServer: @unchecked Sendable {
         #expect(shape(c) == "F F.2 F.3 4 E 5 G G.1")
         let data = try! JSONEncoder().encode(c)
         #expect(shape(try! JSONDecoder().decode(ClientConfig.self, from: data)) == "F F.2 F.3 4 E 5 G G.1")
-        // Into an empty folder that is not last: right under its header.
+        // The person's 12:39 case: 5 sits right under the empty E (not
+        // last in the list); dropped where it is, it goes into E.
+        let rows = c.policyRows()
+        let i = rows.firstIndex(of: .policy(5))!
+        c.moveRow(in: rows, from: i, to: i)
+        #expect(shape(c) == "F F.2 F.3 4 E E.5 G G.1")
+        // And 4, right under E's header, joins it too.
         move(&c, .policy(4), before: .policy(5))
-        #expect(shape(c) == "F F.2 F.3 E E.4 5 G G.1")
+        #expect(shape(c) == "F F.2 F.3 E E.4 E.5 G G.1")
     }
 
     // A folder at the bottom of the list: the end takes a policy out.

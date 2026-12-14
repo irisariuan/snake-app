@@ -84,7 +84,14 @@ struct PoliciesPage: View {
                         c.moveRow(in: rows, from: f, to: to)
                         // SNAKE_TEST_MOVES=<file>: the UI test reads which moves arrived.
                         if let log = ProcessInfo.processInfo.environment["SNAKE_TEST_MOVES"] {
-                            let line = "move \(rows[f]) to \(to): \(c.policyRows())\n"
+                            let shown = c.policyRows().map { r -> String in
+                                let at = c.parent(of: r).map { "@" + $0 } ?? ""
+                                switch r {
+                                case .folder(let n): return "[\(n)]" + at
+                                case .policy(let id): return String(id) + at
+                                }
+                            }
+                            let line = "move \(rows[f]) to \(to): \(shown.joined(separator: " "))\n"
                             if let h = FileHandle(forWritingAtPath: log) ?? {
                                 FileManager.default.createFile(atPath: log, contents: nil)
                                 return FileHandle(forWritingAtPath: log)

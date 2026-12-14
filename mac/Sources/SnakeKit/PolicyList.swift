@@ -151,19 +151,23 @@ extension ClientConfig {
     /// the level of the row below (the top level at the end). A folder
     /// moves with all that is in it and never into itself.
     public mutating func moveRow(in rows: [PolicyListRow], from: Int, to: Int) {
-        guard rows.indices.contains(from), (0...rows.count).contains(to), to != from else { return }
+        guard rows.indices.contains(from), (0...rows.count).contains(to) else { return }
         let item = rows[from]
-        let below: PolicyListRow? = to < rows.count ? rows[to] : nil
-        // The row above the gap, not counting the dragged row itself.
-        let aboveAt = to - 1 == from ? from - 1 : to - 1
+        // Dropped where it is (the gap just above or below itself, which
+        // the list reports either way): it can only change its level, by
+        // going into the folder whose header is right above it.
+        let inPlace = to == from || to == from + 1
+        let belowAt = inPlace ? from + 1 : to
+        let below: PolicyListRow? = belowAt < rows.count ? rows[belowAt] : nil
+        let aboveAt = inPlace ? from - 1 : to - 1
         let above: PolicyListRow? = aboveAt >= 0 ? rows[aboveAt] : nil
         let full = treeSequence()
         var hasPolicies = Set<String>()
         for p in policies { for f in folderChain(p.folder) { hasPolicies.insert(f.name) } }
 
-        // Dropped right where it was: nothing to do (at the end of the
-        // list it can still leave its folder).
-        if to == from + 1, below != nil { return }
+        if inPlace, below != nil {
+            guard case .folder? = above else { return }
+        }
         // Which folder it goes into: the one of the row above the gap,
         // as deep as that row is (a folder's open header: into it). At
         // the end of the list, or under a closed folder, the level of
@@ -176,7 +180,9 @@ extension ClientConfig {
             into = below == nil ? nil : parent(of: above!)
         case .folder(let a)?:
             let empty = !hasPolicies.contains(a) && !folders.contains { $0.parent == a }
-            let open = below.map { isInside($0, a) } ?? false
+            // Open: what follows the header is in it (the dragged row
+            // itself, dropped in place, counts).
+            let open = (below.map { isInside($0, a) } ?? false) || (inPlace && isInside(item, a))
             if empty || open {
                 into = a
             } else {
@@ -185,6 +191,7 @@ extension ClientConfig {
             }
         }
         if case .folder(let name) = item, folder(into, isIn: name) { return }
+        if inPlace, into == parent(of: item) { return }
 
         // The dragged rows: the item and, for a folder, all in it.
         guard let start = full.firstIndex(of: item) else { return }
