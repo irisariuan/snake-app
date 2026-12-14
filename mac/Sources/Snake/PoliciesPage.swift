@@ -12,6 +12,12 @@ struct PoliciesPage: View {
     @State private var copying = false
     @State private var newFolder = false
     @State private var folderName = ""
+    /// The row being dragged, where it would land, and the row the drop
+    /// line is drawn on (at its top or bottom edge).
+    @State private var dragging: PolicyListRow?
+    @State private var dropAt: PolicyDrop?
+    @State private var dropLine: (row: PolicyListRow, top: Bool)?
+    @State private var rowHeights: [PolicyListRow: CGFloat] = [:]
 
     /// The global settings (name nil) or a folder open in the settings editor.
     struct FolderDraft: Identifiable {
@@ -43,80 +49,58 @@ struct PoliciesPage: View {
                 }
             } else {
                 // One flat list, so a drag can take a policy past a folder
-                // and a folder's header can move the whole folder
-                // (ClientConfig.moveRow decides where a drop lands).
+                // and a folder's header can move the whole folder. Our own
+                // drop line shows where it lands: its indent is the level,
+                // chosen by how far down the pointer is between two rows
+                // (ClientConfig.dropTarget).
                 let rows = model.config.policyRows(closed: closedSet)
                 List {
                     ForEach(rows, id: \.self) { r in
-                        switch r {
-                        case .folder(let folder):
-                            FolderHeader(name: folder,
-                                         count: model.config.policies.filter { model.config.folder($0.folder, isIn: folder) }.count,
-                                         isOpen: Binding(get: { !isClosed(folder) },
-                                                         set: { setClosed(folder, !$0) })) {
-                                editingFolder = FolderDraft(name: folder)
-                            }
-                            // Folders in folders: one step in per level.
-                            .padding(.leading, CGFloat(model.config.depth(of: r)) * 20)
-                            .contextMenu {
-                                Menu("Move to Folder") {
-                                    Button("None") { setParent(of: folder, to: nil) }
-                                    ForEach(model.config.folderOrder.filter { !model.config.folder($0, isIn: folder) }, id: \.self) { f in
-                                        Button(f) { setParent(of: folder, to: f) }
+                        Group {
+                            switch r {
+                            case .folder(let folder):
+                                FolderHeader(name: folder,
+                                             count: model.config.policies.filter { model.config.folder($0.folder, isIn: folder) }.count,
+                                             isOpen: Binding(get: { !isClosed(folder) },
+                                                             set: { setClosed(folder, !$0) })) {
+                                    editingFolder = FolderDraft(name: folder)
+                                }
+                                .contextMenu {
+                                    Menu("Move to Folder") {
+                                        Button("None") { setParent(of: folder, to: nil) }
+                                        ForEach(model.config.folderOrder.filter { !model.config.folder($0, isIn: folder) }, id: \.self) { f in
+                                            Button(f) { setParent(of: folder, to: f) }
+                                        }
                                     }
+                                    Button("Folder Settings…") { editingFolder = FolderDraft(name: folder) }
                                 }
-                                Button("Folder Settings…") { editingFolder = FolderDraft(name: folder) }
-                            }
-                            .accessibilityIdentifier("folder-row-" + folder)
-                        case .folderEnd(let folder):
-                            // The folder's lower edge: drop above this line
-                            // to put a policy in the folder, below it to
-                            // put it after the folder.
-                            HStack(spacing: 6) {
-                                Capsule().fill(.quaternary).frame(width: 28, height: 2)
-                                Text("End of \(folder)")
-                                    .font(.caption2)
-                                    .foregroundStyle(.tertiary)
-                            }
-                            .padding(.leading, CGFloat(model.config.depth(of: r)) * 20)
-                            .frame(height: 12)
-                            .moveDisabled(true)
-                            .accessibilityLabel("End of folder \(folder)")
-                        case .policy(let id):
-                            if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
-                                let policy = model.config.policies[i]
-                                row(policy, number: i + 1)
-                                    // Inside a folder: under its name, one step per level.
-                                    .padding(.leading, CGFloat(model.config.depth(of: r)) * 20)
-                                    .accessibilityIdentifier("policy-row-\(id)")
-                            }
-                        }
-                    }
-                    .onMove { from, to in
-                        guard let f = from.first else { return }
-                        var c = model.config
-                        c.moveRow(in: rows, from: f, to: to)
-                        // SNAKE_TEST_MOVES=<file>: the UI test reads which moves arrived.
-                        if let log = ProcessInfo.processInfo.environment["SNAKE_TEST_MOVES"] {
-                            let shown = c.policyRows().compactMap { r -> String? in
-                                let at = c.parent(of: r).map { "@" + $0 } ?? ""
-                                switch r {
-                                case .folder(let n): return "[\(n)]" + at
-                                case .policy(let id): return String(id) + at
-                                case .folderEnd(let n): return "[/\(n)]"
+                                .accessibilityIdentifier("folder-row-" + folder)
+                            case .policy(let id):
+                                if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
+                                    row(model.config.policies[i], number: i + 1)
+                                        .accessibilityIdentifier("policy-row-\(id)")
                                 }
                             }
-                            let line = "move \(rows[f]) to \(to): \(shown.joined(separator: " "))\n"
-                            if let h = FileHandle(forWritingAtPath: log) ?? {
-                                FileManager.default.createFile(atPath: log, contents: nil)
-                                return FileHandle(forWritingAtPath: log)
-                            }() {
-                                h.seekToEndOfFile()
-                                h.write(Data(line.utf8))
-                                try? h.close()
+                        }
+                        // Inside a folder: under its name, one step per level.
+                        .padding(.leading, CGFloat(model.config.depth(of: r)) * Self.indent)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowHeights[r] = $0 }
+                        .overlay(alignment: dropLine?.top == true ? .top : .bottom) {
+                            if let line = dropLine, line.row == r, let at = dropAt {
+                                DropLine()
+                                    .padding(.leading, CGFloat(at.depth) * Self.indent)
+                                    .allowsHitTesting(false)
                             }
                         }
-                        if c != model.config { model.apply(c) }
+                        .onDrag {
+                            dragging = r
+                            return NSItemProvider(object: String(describing: r) as NSString)
+                        }
+                        .onDrop(of: [.plainText], delegate: RowDrop(
+                            update: { y in hover(r, y: y, rows: rows) },
+                            exit: { if dropLine?.row == r { dropLine = nil; dropAt = nil } },
+                            perform: { finishDrop(rows: rows) },
+                            active: { dragging != nil }))
                     }
                 }
             }
@@ -237,6 +221,46 @@ struct PoliciesPage: View {
 
     /// Closed folders, kept between launches (their names, one per line).
     @AppStorage("closedFolders") private var closedFolders = ""
+
+    static let indent: CGFloat = 20
+
+    /// The pointer is over `row`, `y` points from its top.
+    private func hover(_ row: PolicyListRow, y: CGFloat, rows: [PolicyListRow]) {
+        guard let item = dragging else { return }
+        let h = max(rowHeights[row] ?? 24, 1)
+        let at = model.config.dropTarget(rows: rows, dragging: item, over: row, y: Double(y / h), closed: closedSet)
+        let line = (row: row, top: y < h / 2)
+        if at != dropAt { dropAt = at }
+        if dropLine?.row != line.row || dropLine?.top != line.top { dropLine = line }
+    }
+
+    private func finishDrop(rows: [PolicyListRow]) -> Bool {
+        defer { dragging = nil; dropAt = nil; dropLine = nil }
+        guard let item = dragging, let at = dropAt else { return false }
+        var c = model.config
+        c.drop(item, rows: rows, at: at, closed: closedSet)
+        // SNAKE_TEST_MOVES=<file>: a log of the drops, for trying it by hand.
+        if let log = ProcessInfo.processInfo.environment["SNAKE_TEST_MOVES"] {
+            let shown = c.policyRows().map { r -> String in
+                let inside = c.parent(of: r).map { "@" + $0 } ?? ""
+                switch r {
+                case .folder(let n): return "[\(n)]" + inside
+                case .policy(let id): return String(id) + inside
+                }
+            }
+            let line = "drop \(item) gap \(at.gap) level \(at.depth): \(shown.joined(separator: " "))\n"
+            if let h = FileHandle(forWritingAtPath: log) ?? {
+                FileManager.default.createFile(atPath: log, contents: nil)
+                return FileHandle(forWritingAtPath: log)
+            }() {
+                h.seekToEndOfFile()
+                h.write(Data(line.utf8))
+                try? h.close()
+            }
+        }
+        if c != model.config { model.apply(c) }
+        return true
+    }
 
     private var closedSet: Set<String> {
         Set(closedFolders.split(separator: "\n").map(String.init))
@@ -521,4 +545,38 @@ struct ProcessPicker: View {
         }
         .frame(minWidth: 520, minHeight: 440)
     }
+}
+
+/// The blue line that shows where a dragged row lands. The ring at its
+/// start sits at the level the row will take.
+private struct DropLine: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            Circle()
+                .strokeBorder(Color.accentColor, lineWidth: 2)
+                .frame(width: 8, height: 8)
+            Rectangle()
+                .fill(Color.accentColor)
+                .frame(height: 2)
+        }
+        .frame(height: 8)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Passes a drag over one row of the policy list to the page.
+private struct RowDrop: DropDelegate {
+    var update: (CGFloat) -> Void
+    var exit: () -> Void
+    var perform: () -> Bool
+    var active: () -> Bool
+
+    func validateDrop(info: DropInfo) -> Bool { active() }
+    func dropEntered(info: DropInfo) { update(info.location.y) }
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        update(info.location.y)
+        return DropProposal(operation: .move)
+    }
+    func dropExited(info: DropInfo) { exit() }
+    func performDrop(info: DropInfo) -> Bool { perform() }
 }

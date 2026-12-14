@@ -7,10 +7,15 @@ import Foundation
 public enum PolicyListRow: Hashable, Sendable {
     case folder(String)
     case policy(Int)
-    /// A thin line under an open folder's last row. It gives each folder
-    /// edge two drop places: above the line, into the folder; below it,
-    /// out of it. It cannot be dragged.
-    case folderEnd(String)
+}
+
+/// Where a dragged row would land: in the gap in front of
+/// `rows[gap]` (rows as `dropRows` gives them, without the dragged
+/// rows; `gap == rows.count`: at the end), `depth` levels in.
+public struct PolicyDrop: Hashable, Sendable {
+    public var gap: Int
+    public var depth: Int
+    public init(gap: Int, depth: Int) { self.gap = gap; self.depth = depth }
 }
 
 extension ClientConfig {
@@ -37,8 +42,6 @@ extension ClientConfig {
         case .folder(let name):
             let p = folders.first { $0.name == name }?.parent
             return p?.isEmpty == false && p != name && folders.contains(where: { $0.name == p }) ? p : nil
-        case .folderEnd(let name):
-            return name
         }
     }
 
@@ -58,7 +61,7 @@ extension ClientConfig {
     public func policyRows(closed: Set<String> = []) -> [PolicyListRow] {
         var rows: [PolicyListRow] = []
         var hiddenUnder: Int? = nil  // depth of a closed folder being skipped
-        for row in treeSequence(markers: true) {
+        for row in treeSequence() {
             let d = depth(of: row)
             if let h = hiddenUnder {
                 if d > h { continue }
@@ -74,7 +77,7 @@ extension ClientConfig {
     /// folder sort by where they are: a policy by its place in the list,
     /// a folder by its first policy (at any depth) or, empty, by `at`; a
     /// folder goes before a policy at the same place.
-    func treeSequence(markers: Bool = false) -> [PolicyListRow] {
+    func treeSequence() -> [PolicyListRow] {
         let index = Dictionary(policies.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
         // The first policy of each folder, at any depth.
         var first: [String: Int] = [:]
@@ -88,8 +91,6 @@ extension ClientConfig {
             case .folder(let name):
                 let at = first[name] ?? folders.first { $0.name == name }?.at ?? policies.count
                 return (min(max(at, 0), policies.count), 0, order[name] ?? 0)
-            case .folderEnd:
-                return (Int.max, 2, 0)
             }
         }
         var children: [String: [PolicyListRow]] = [:]  // "" = the top level
@@ -110,7 +111,6 @@ extension ClientConfig {
                 if case .folder(let name) = row, !visited.contains(name) {
                     visited.insert(name)
                     walk(name)
-                    if markers { out.append(.folderEnd(name)) }
                 }
             }
         }
@@ -130,7 +130,6 @@ extension ClientConfig {
             switch row {
             case .policy(let id): if let p = byID.removeValue(forKey: id) { newPolicies.append(p) }
             case .folder(let name): placed[name] = newPolicies.count
-            case .folderEnd: break
             }
         }
         newPolicies.append(contentsOf: policies.filter { byID[$0.id] != nil })
@@ -150,67 +149,92 @@ extension ClientConfig {
         }.map(\.element)
     }
 
-    /// Moves the row at `from` so it lands in the gap in front of the row
-    /// at `to` (`to == rows.count`: at the end), as a list drag reports it.
-    /// `rows` are the rows shown (policyRows with the closed folders).
-    ///
-    /// Where it lands: at the level of the row above the gap. Under a
-    /// policy: in that policy's folder. Under an open folder's header:
-    /// into the folder. Under a folder's end line or a closed folder:
-    /// beside that folder, out of it. So each folder edge has two drop
-    /// places, above and below its end line. A folder moves with all that
-    /// is in it and never into itself.
-    public mutating func moveRow(in rows: [PolicyListRow], from: Int, to: Int) {
-        guard rows.indices.contains(from), (0...rows.count).contains(to) else { return }
-        let item = rows[from]
-        if case .folderEnd = item { return }
-        // Dropped where it is (the gap just above or below itself, which
-        // the list reports either way): only its level can change.
-        let inPlace = to == from || to == from + 1
-        let belowAt = inPlace ? from + 1 : to
-        let below: PolicyListRow? = belowAt < rows.count ? rows[belowAt] : nil
-        let aboveAt = inPlace ? from - 1 : to - 1
-        let above: PolicyListRow? = aboveAt >= 0 ? rows[aboveAt] : nil
+    /// The rows shown while `item` is dragged: the shown rows without
+    /// it and, for a folder, without all in it.
+    public func dropRows(_ rows: [PolicyListRow], dragging item: PolicyListRow) -> [PolicyListRow] {
+        rows.filter { $0 != item && !isInside($0, item) }
+    }
 
-        let into: String?
-        switch above {
-        case nil:
-            into = nil
-        case .policy?:
-            into = parent(of: above!)
-        case .folderEnd(let a)?:
-            into = parent(of: .folder(a))
-        case .folder(let a)?:
-            // Open: what follows the header is in it (its end line, or the
-            // dragged row itself dropped in place).
-            let open = (below.map { isInside($0, a) } ?? false) || (inPlace && isInside(item, a))
-            into = open ? a : parent(of: .folder(a))
+    /// The levels a row dropped in the gap in front of `rows[gap]` can
+    /// take (rows from dropRows): from the level of the row below (it
+    /// must stay where it is) to the level of the row above, one more
+    /// under an open folder's header.
+    public func dropLevels(_ rows: [PolicyListRow], gap: Int, closed: Set<String> = []) -> ClosedRange<Int> {
+        let above: PolicyListRow? = gap > 0 && gap <= rows.count ? rows[gap - 1] : nil
+        let below: PolicyListRow? = gap >= 0 && gap < rows.count ? rows[gap] : nil
+        var top = 0
+        if let above {
+            top = depth(of: above)
+            if case .folder(let a) = above, !closed.contains(a) { top += 1 }
         }
-        if case .folder(let name) = item, folder(into, isIn: name) { return }
-        if inPlace, into == parent(of: item) { return }
+        let low = min(below.map { depth(of: $0) } ?? 0, top)
+        return low...top
+    }
 
-        // The dragged rows: the item and, for a folder, all in it.
-        let full = treeSequence(markers: true)
+    /// Where a drop lands with the pointer over `row` (a shown row), at
+    /// `y` (0 top to 1 bottom of that row). The upper half of a row is
+    /// the gap above it, the lower half the gap below. When that gap
+    /// allows more than one level, the space from the middle of the row
+    /// above to the middle of the row below is cut in bands: nearest the
+    /// row above is the deepest level (into its folder), lower down each
+    /// band is one level out.
+    public func dropTarget(rows: [PolicyListRow], dragging item: PolicyListRow, over row: PolicyListRow,
+                           y: Double, closed: Set<String> = []) -> PolicyDrop {
+        let d = dropRows(rows, dragging: item)
+        let y = min(max(y, 0), 0.999)
+        let gap: Int
+        var t: Double  // 0 nearest the row above, 1 nearest the row below
+        if let p = d.firstIndex(of: row) {
+            if y < 0.5 {
+                gap = p
+                t = p == 0 ? y * 2 : 0.5 + y
+            } else {
+                gap = p + 1
+                t = gap == d.count ? (y - 0.5) * 2 : y - 0.5
+            }
+        } else {
+            // Over the dragged rows: the gap they came from.
+            let start = rows.firstIndex(of: item) ?? 0
+            gap = rows[..<start].filter { d.contains($0) }.count
+            t = y
+        }
+        let levels = dropLevels(d, gap: gap, closed: closed)
+        let band = min(levels.count - 1, Int(t * Double(levels.count)))
+        return PolicyDrop(gap: gap, depth: levels.upperBound - band)
+    }
+
+    /// Moves `item` (a shown row; a folder with all in it) to `drop`
+    /// (from dropTarget, for the same rows). It goes into the folder that
+    /// is `drop.depth` levels in on the way to the row above the gap.
+    /// A folder never goes into itself.
+    public mutating func drop(_ item: PolicyListRow, rows: [PolicyListRow], at drop: PolicyDrop,
+                              closed: Set<String> = []) {
+        let d = dropRows(rows, dragging: item)
+        guard (0...d.count).contains(drop.gap), rows.contains(item) else { return }
+        let levels = dropLevels(d, gap: drop.gap, closed: closed)
+        let level = min(max(drop.depth, levels.lowerBound), levels.upperBound)
+        let above: PolicyListRow? = drop.gap > 0 ? d[drop.gap - 1] : nil
+        let below: PolicyListRow? = drop.gap < d.count ? d[drop.gap] : nil
+        // The folders from the top level down to the row above.
+        var path: [String] = []
+        if let above {
+            var inner = parent(of: above)
+            if case .folder(let a) = above, !closed.contains(a) { inner = a }
+            path = folderChain(inner).reversed().map(\.name)
+        }
+        let into: String? = level == 0 || level > path.count ? nil : path[level - 1]
+        if case .folder(let name) = item, folder(into, isIn: name) { return }
+
+        // The dragged rows, then where they go in the full list: in front
+        // of the row below, else at the end.
+        let full = treeSequence()
         guard let start = full.firstIndex(of: item) else { return }
         var end = start + 1
-        if case .folder(let name) = item {
-            while end < full.count, isInside(full[end], name) { end += 1 }
-        }
+        while end < full.count, isInside(full[end], item) { end += 1 }
         let chunk = Array(full[start..<end])
         var rest = full
         rest.removeSubrange(start..<end)
-        // Where in the full list: in front of the row below, else right
-        // after the row above (and all in it, if it is a closed folder),
-        // else the end.
-        var at = rest.count
-        if let below, let i = rest.firstIndex(of: below) {
-            at = i
-        } else if let above, let i = rest.firstIndex(of: above) {
-            at = i + 1
-            if case .folder(let a) = above, into != a {
-                while at < rest.count, isInside(rest[at], a) { at += 1 }
-            }
-        }
+        let at = below.flatMap { rest.firstIndex(of: $0) } ?? rest.count
         rest.insert(contentsOf: chunk, at: at)
 
         switch item {
@@ -218,10 +242,14 @@ extension ClientConfig {
             if let i = policies.firstIndex(where: { $0.id == id }) { policies[i].folder = into }
         case .folder(let name):
             if let i = folders.firstIndex(where: { $0.name == name }) { folders[i].parent = into }
-        case .folderEnd:
-            return
         }
-        apply(sequence: rest.filter { if case .folderEnd = $0 { return false } else { return true } })
+        apply(sequence: rest)
+    }
+
+    /// True when `row` is inside the folder `item` (false for a policy).
+    private func isInside(_ row: PolicyListRow, _ item: PolicyListRow) -> Bool {
+        if case .folder(let name) = item { return isInside(row, name) }
+        return false
     }
 
     /// True when a row is inside the folder `name`, at any depth.
@@ -229,15 +257,16 @@ extension ClientConfig {
         switch row {
         case .policy: return folder(parent(of: row), isIn: name)
         case .folder(let f): return f != name && folder(f, isIn: name)
-        case .folderEnd(let f): return folder(f, isIn: name)
         }
     }
 
-    /// Moves a folder (with all in it) in front of a row (nil: to the end).
+    /// Moves a folder (with all in it) in front of a row (nil: to the
+    /// end), at that row's level.
     public mutating func moveFolder(_ name: String, before row: PolicyListRow?) {
         let rows = treeSequence()
-        guard let from = rows.firstIndex(of: .folder(name)) else { return }
-        moveRow(in: rows, from: from, to: row.flatMap { rows.firstIndex(of: $0) } ?? rows.count)
+        let d = dropRows(rows, dragging: .folder(name))
+        let gap = row.flatMap { d.firstIndex(of: $0) } ?? d.count
+        drop(.folder(name), rows: rows, at: PolicyDrop(gap: gap, depth: row.map { depth(of: $0) } ?? 0))
     }
 
     /// Puts a folder in another one (nil: the top level), as its last item.
