@@ -147,7 +147,7 @@ struct ProfileEntity: AppEntity {
     let id: Int
     let name: String
 
-    var displayRepresentation: DisplayRepresentation { "\(name)" }
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
 }
 
 struct ProfileQuery: EntityQuery {
