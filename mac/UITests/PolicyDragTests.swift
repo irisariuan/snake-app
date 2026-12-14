@@ -8,6 +8,9 @@ final class PolicyDragTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
+        // Sample data only; the closed-folder setting comes from the
+        // arguments, not from the Mac's saved settings.
+        app.launchArguments = ["-closedFolders", ""]
         app.launchEnvironment = ["SNAKE_DEMO": "1", "SNAKE_PAGE": "policies", "SNAKE_TEST_MOVES": "/tmp/snake-moves.log"]
         app.launch()
     }
