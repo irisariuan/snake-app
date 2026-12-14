@@ -7,7 +7,8 @@ struct ActivityPage: View {
     /// narrow window, shown again when they close.
     @Binding var sidebar: NavigationSplitViewVisibility
     let windowWidth: CGFloat
-    /// True while the sidebar is hidden by this page (and not by the person).
+    /// True while the sidebar is hidden for the details (by this page or
+    /// by macOS) and should come back when they close.
     @State private var hidSidebar = false
     @State private var search = ""
     @AppStorage("activityShowsLookups") private var showsLookups = true
@@ -55,13 +56,21 @@ struct ActivityPage: View {
                     guard detail == nil, ProcessInfo.processInfo.environment["SNAKE_TEST_DETAIL"] == "1",
                           let first = rows.first else { return }
                     selected = first.id
+                    // SNAKE_TEST_CLOSE=<seconds> closes it again after that long.
+                    if let wait = ProcessInfo.processInfo.environment["SNAKE_TEST_CLOSE"].flatMap(Double.init) {
+                        Task {
+                            try? await Task.sleep(for: .seconds(wait))
+                            detail = nil
+                            selected = nil
+                        }
+                    }
                 }
                 .onChange(of: selected) {
                     if let id = selected, let row = rows.first(where: { $0.id == id }) { detail = row.record }
                 }
-                .onChange(of: detail != nil) { fitSidebar() }
-                .onChange(of: narrow) { fitSidebar() }
-                .onDisappear { if hidSidebar { hidSidebar = false; sidebar = .all } }
+                .onChange(of: detail != nil) { detailChanged() }
+                .onChange(of: narrow) { widthChanged() }
+                .onDisappear { showSidebarAgain() }
                 .inspector(isPresented: Binding(
                     get: { detail != nil },
                     set: { if !$0 { detail = nil; selected = nil } })) {
@@ -94,21 +103,39 @@ struct ActivityPage: View {
 
     /// Too narrow for the sidebar, the list and the details side by
     /// side: sidebar ideal 200 + a list of 360 + details ideal 320.
+    /// macOS may hide the sidebar itself a little above this (seen at
+    /// 900 on the CI runner); the bound visibility keeps that too.
     private var narrow: Bool { windowWidth > 0 && windowWidth < 880 }
 
-    /// Hides the sidebar when the details open in a narrow window and
-    /// brings it back when they close or the window gets wide enough.
-    /// Runs only when one of those changes, so a sidebar the person
-    /// shows or hides by hand stays as they left it.
-    private func fitSidebar() {
-        if detail != nil && narrow {
-            guard sidebar != .detailOnly else { return }
-            sidebar = .detailOnly
-            hidSidebar = true
-        } else if hidSidebar {
-            hidSidebar = false
-            sidebar = .all
+    /// The details opened or closed: remember to bring the sidebar back
+    /// if it was showing, and hide it in a narrow window.
+    private func detailChanged() {
+        if detail != nil {
+            hidSidebar = sidebar != .detailOnly
+            if narrow { sidebar = .detailOnly }
+        } else {
+            showSidebarAgain()
         }
+    }
+
+    /// The window crossed the narrow width with the details open.
+    /// Acts only on that change, so a sidebar the person shows or
+    /// hides by hand stays as they left it.
+    private func widthChanged() {
+        guard detail != nil else { return }
+        if narrow {
+            guard sidebar != .detailOnly else { return }
+            hidSidebar = true
+            sidebar = .detailOnly
+        } else {
+            showSidebarAgain()
+        }
+    }
+
+    private func showSidebarAgain() {
+        guard hidSidebar else { return }
+        hidSidebar = false
+        sidebar = .all
     }
 
     private func went(_ r: FlowRecord) -> String {

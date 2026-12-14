@@ -246,7 +246,7 @@ jobs:
             # window opens at SNAKE_TEST_WIDTH.
             rm -rf ~/Library/"Saved Application State"/com.ariuan.snake.savedState
             defaults read com.ariuan.snake 2>/dev/null | grep -o '"NSWindow Frame[^"]*"' | while read -r k; do defaults delete com.ariuan.snake "$(echo $k | tr -d '"')"; done || true
-            SNAKE_DEMO=1 SNAKE_PAGE=activity SNAKE_TEST_DETAIL=1 SNAKE_TEST_WIDTH=$w SNAKE_TEST_LOG=1 build/Snake.app/Contents/MacOS/Snake > /tmp/narrow-$w.log 2>&1 &
+            SNAKE_DEMO=1 SNAKE_PAGE=activity SNAKE_TEST_DETAIL=1 SNAKE_TEST_CLOSE=15 SNAKE_TEST_WIDTH=$w SNAKE_TEST_LOG=1 build/Snake.app/Contents/MacOS/Snake > /tmp/narrow-$w.log 2>&1 &
             pid=$!
             sleep 4
             if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself in a narrow window"; cat /tmp/narrow-$w.log; exit 1; fi
@@ -254,6 +254,9 @@ jobs:
             screencapture -x shots/activity-narrow-$w-1.png || true
             sleep 10
             screencapture -x shots/activity-narrow-$w-2.png || true
+            # Details closed: the sidebar is back.
+            sleep 4
+            screencapture -x shots/activity-narrow-$w-3.png || true
             kill $pid
             wait $pid 2>/dev/null || true
             echo "window $w:"; grep "sidebar:" /tmp/narrow-$w.log || echo "(sidebar never changed)"
