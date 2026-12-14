@@ -107,7 +107,9 @@ public sealed class MainWindow : Window
             {
                 for (var i = 0; i < 50 && model.Status is null; i++) await Task.Delay(100);
                 await Task.Delay(500);
-                if (open == "close") Close();
+                // As the title bar's close button does: WM_CLOSE to the window
+                // (Window.Close() from code closes without asking AppWindow.Closing).
+                if (open == "close") PostMessageW(WinRT.Interop.WindowNative.GetWindowHandle(this), 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero);
                 else tray?.OpenMenuForPicture();
                 return;
             }
@@ -117,6 +119,9 @@ public sealed class MainWindow : Window
             await Quit();
         };
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool PostMessageW(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
 
     private bool asking, quitting;
     private TrayIcon? tray;
