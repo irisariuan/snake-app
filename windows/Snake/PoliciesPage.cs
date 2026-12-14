@@ -26,6 +26,10 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             // For screenshots: the Work folder moved up one block with its arrows.
             // For screenshots: "Browsers" dragged into the Meetings folder, held under its policy.
             case "drag":
+                // Folders open (an earlier picture may have closed one).
+                Prefs.Set("folderOpen:Work", true);
+                Prefs.Set("folderOpen:Meetings", true);
+                Rebuild();
                 DispatcherQueue.TryEnqueue(async () =>
                 {
                     await Task.Delay(1000); // laid out first
