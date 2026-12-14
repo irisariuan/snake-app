@@ -182,7 +182,9 @@ extension ClientConfig {
             let empty = !hasPolicies.contains(a) && !folders.contains { $0.parent == a }
             // Open: what follows the header is in it (the dragged row
             // itself, dropped in place, counts).
-            let open = (below.map { isInside($0, a) } ?? false) || (inPlace && isInside(item, a))
+            // At the very end of the list nothing counts as open: the end
+            // is the top level (else a folder at the bottom traps its rows).
+            let open = below != nil && (isInside(below!, a) || (inPlace && isInside(item, a)))
             if empty || open {
                 into = a
             } else {
