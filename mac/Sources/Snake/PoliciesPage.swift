@@ -1,7 +1,6 @@
 import AppKit
 import SnakeKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct PoliciesPage: View {
     @Environment(AppModel.self) private var model
@@ -12,43 +11,12 @@ struct PoliciesPage: View {
     @State private var copying = false
     @State private var newFolder = false
     @State private var folderName = ""
-
     /// The global settings (name nil) or a folder open in the settings editor.
     struct FolderDraft: Identifiable {
         var name: String?
+        /// What was typed before a refused save.
+        var typed: Folder? = nil
         var id: String { name ?? "\u{0}global" }
-    }
-
-    /// A run of policies in the list: one folder's, or ones in no folder.
-    struct Item: Identifiable {
-        var index: Int
-        var policy: Policy
-        var id: Int { policy.id }
-    }
-
-    struct Block: Identifiable {
-        var folder: String?
-        var items: [Item]
-        var id: String { (folder ?? "") + "#" + String(items.first?.index ?? -1) }
-    }
-
-    /// The list cut into folders, in order; the numbers count through the whole list.
-    private var blocks: [Block] {
-        var out: [Block] = []
-        for (i, p) in model.config.policies.enumerated() {
-            let f = p.folder?.isEmpty == false ? p.folder : nil
-            if let last = out.last, last.folder == f {
-                out[out.count - 1].items.append(Item(index: i, policy: p))
-            } else {
-                out.append(Block(folder: f, items: [Item(index: i, policy: p)]))
-            }
-        }
-        // Empty folders show too, at the end.
-        let shown = Set(out.compactMap(\.folder))
-        for f in model.config.folders where !shown.contains(f.name) {
-            out.append(Block(folder: f.name, items: []))
-        }
-        return out
     }
 
     /// A policy open in the editor.
@@ -72,34 +40,15 @@ struct PoliciesPage: View {
                     Button("Add Policy") { add() }
                 }
             } else {
-                List {
-                    ForEach(blocks) { block in
-                        Section {
-                            // A closed folder shows only its header.
-                            ForEach(isClosed(block.folder) ? [] : block.items) { item in
-                                row(item.policy, number: item.index + 1)
-                                    // Dragged into another block (past a
-                                    // folder): onInsert there.
-                                    .itemProvider { NSItemProvider(object: PolicyDrag.text(item.policy.id) as NSString) }
-                            }
-                            .onMove { from, to in move(in: block, from: from, to: to) }
-                            .onInsert(of: [.plainText]) { at, providers in insert(providers, into: block, at: at) }
-                        } header: {
-                            if let folder = block.folder {
-                                FolderHeader(name: folder, count: block.items.count,
-                                             isOpen: Binding(get: { !isClosed(folder) },
-                                                             set: { setClosed(folder, !$0) })) {
-                                    editingFolder = FolderDraft(name: folder)
-                                } drop: { id in
-                                    // Dropped on the header: last in the folder.
-                                    var c = model.config
-                                    c.movePolicy(id, folder: folder, after: block.items.last?.policy.id)
-                                    model.apply(c)
-                                }
-                            }
-                        }
-                    }
-                }
+                // The Mac's outline view: rows in folders, with dragging
+                // (see PolicyOutline).
+                PolicyOutline(
+                    config: model.config,
+                    closed: Binding(get: { closedSet }, set: { closedFolders = $0.sorted().joined(separator: "\n") }),
+                    summary: { PolicySummary.text($0, model: model) },
+                    apply: { model.apply($0) },
+                    editPolicy: { editing = Draft(policy: $0, isNew: false) },
+                    editFolder: { editingFolder = FolderDraft(name: $0) })
             }
         }
         .navigationTitle("Policies")
@@ -123,7 +72,7 @@ struct PoliciesPage: View {
                     .disabled(model.status == nil)
             }
         }
-        .sheet(item: $editingFolder) { draft in SettingsEditor(folder: draft.name) }
+        .sheet(item: $editingFolder) { draft in SettingsEditor(folder: draft.name, draft: draft.typed) }
         .sheet(isPresented: $copying) { CopySheet() }
         .alert("New Folder", isPresented: $newFolder) {
             TextField("Name", text: $folderName)
@@ -136,6 +85,18 @@ struct PoliciesPage: View {
             PolicyEditor(policy: draft.policy, isNew: draft.isNew, tab: draft.tab)
         }
         .sheet(isPresented: $testing) { TestSheet() }
+        .onChange(of: model.reopen, initial: true) {
+            // "Edit Again" after a refused save: open the editor with what was typed.
+            switch model.reopen?.draft {
+            case .policy(let p, let isNew):
+                editing = Draft(policy: p, isNew: isNew)
+            case .settings(let folder, let typed):
+                editingFolder = FolderDraft(name: folder, typed: typed)
+            default:
+                return
+            }
+            model.reopen = nil
+        }
         .onChange(of: model.config.policies, initial: true) {
             // SNAKE_TEST_CLOSE=1 closes the first folder, for a picture.
             if ProcessInfo.processInfo.environment["SNAKE_TEST_CLOSE"] == "1",
@@ -166,75 +127,12 @@ struct PoliciesPage: View {
         editing = Draft(policy: model.config.newPolicy(), isNew: true)
     }
 
-    private func row(_ policy: Policy, number: Int) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            // As wide as the longest number in the list, so numbers line
-            // up without empty space in front of them.
-            Text(verbatim: String(repeating: "0", count: String(model.config.policies.count).count))
-                .monospacedDigit()
-                .hidden()
-                .overlay(alignment: .trailing) {
-                    Text(verbatim: "\(number)")
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
-            PolicyRow(policy: policy) { on in
-                var c = model.config
-                if let i = c.policies.firstIndex(where: { $0.id == policy.id }) {
-                    c.policies[i].enabled = on
-                    model.apply(c)
-                }
-            }
-        }
-        .contentShape(Rectangle())
-        .onTapGesture(count: 2) { editing = Draft(policy: policy, isNew: false) }
-        .contextMenu {
-            Button("Edit…") { editing = Draft(policy: policy, isNew: false) }
-            Menu("Move to Folder") {
-                Button("None") { setFolder(nil, of: policy.id) }
-                ForEach(model.config.folderOrder, id: \.self) { f in
-                    Button(f) { setFolder(f, of: policy.id) }
-                }
-            }
-            Button("Delete", role: .destructive) {
-                var c = model.config
-                c.policies.removeAll { $0.id == policy.id }
-                model.apply(c)
-            }
-        }
-    }
-
-    /// Moves within one block; the numbers (the order that decides) follow.
-    private func move(in block: Block, from: IndexSet, to: Int) {
-        guard let last = block.items.last else { return }
-        let global = IndexSet(from.map { block.items[$0].index })
-        let target = to < block.items.count ? block.items[to].index : last.index + 1
-        var c = model.config
-        c.policies.move(fromOffsets: global, toOffset: target)
-        model.apply(c)
-    }
-
-    /// A policy dragged in from another block (another folder, or none):
-    /// it joins this block's folder at the place it was dropped.
-    private func insert(_ providers: [NSItemProvider], into block: Block, at: Int) {
-        let model = model
-        for provider in providers.prefix(1) {
-            _ = provider.loadObject(ofClass: NSString.self) { object, _ in
-                guard let text = object as? NSString, let id = PolicyDrag.id(text as String) else { return }
-                Task { @MainActor in
-                    let others = block.items.filter { $0.policy.id != id }
-                    let before = at < block.items.count ? block.items[at].policy.id : nil
-                    var c = model.config
-                    c.movePolicy(id, folder: block.folder,
-                                 before: before == id ? nil : before, after: others.last?.policy.id)
-                    model.apply(c)
-                }
-            }
-        }
-    }
-
     /// Closed folders, kept between launches (their names, one per line).
     @AppStorage("closedFolders") private var closedFolders = ""
+
+    private var closedSet: Set<String> {
+        Set(closedFolders.split(separator: "\n").map(String.init))
+    }
 
     private func isClosed(_ folder: String?) -> Bool {
         guard let folder else { return false }
@@ -242,27 +140,9 @@ struct PoliciesPage: View {
     }
 
     private func setClosed(_ folder: String, _ closed: Bool) {
-        var names = closedFolders.split(separator: "\n").map(String.init).filter { $0 != folder }
-        if closed { names.append(folder) }
-        withAnimation { closedFolders = names.joined(separator: "\n") }
-    }
-
-    private func setFolder(_ folder: String?, of id: Int) {
-        var c = model.config
-        guard let i = c.policies.firstIndex(where: { $0.id == id }) else { return }
-        var p = c.policies.remove(at: i)
-        p.folder = folder
-        // Into a folder: at the end of its block, so the folder stays together.
-        if let folder, let end = c.policies.lastIndex(where: { $0.folder == folder }) {
-            c.policies.insert(p, at: end + 1)
-        } else {
-            c.policies.insert(p, at: min(i, c.policies.count))
-        }
-        if let folder, !c.folders.contains(where: { $0.name == folder }) {
-            c.folders.append(Folder(name: folder))
-        }
-        c.groupFolders()
-        model.apply(c)
+        var names = closedSet
+        if closed { names.insert(folder) } else { names.remove(folder) }
+        closedFolders = names.sorted().joined(separator: "\n")
     }
 
     private func addFolder() {
@@ -275,94 +155,11 @@ struct PoliciesPage: View {
     }
 }
 
-/// A dragged policy as text: marked, so plain text dragged in from
-/// another app ("5") does not move a policy.
-enum PolicyDrag {
-    static let prefix = "snake-policy:"
-    static func text(_ id: Int) -> String { prefix + String(id) }
-    static func id(_ text: String) -> Int? {
-        text.hasPrefix(prefix) ? Int(text.dropFirst(prefix.count)) : nil
-    }
-}
-
-/// A folder's header in the policy list: its name, an on/off switch for
-/// all of its policies, and its settings.
-struct FolderHeader: View {
-    @Environment(AppModel.self) private var model
-    let name: String
-    var count = 0
-    @Binding var isOpen: Bool
-    let openSettings: () -> Void
-    /// A policy (its id) dropped on the header.
-    var drop: (Int) -> Void = { _ in }
-
-    var body: some View {
-        HStack {
-            // A disclosure triangle: points to the name when closed, down
-            // when open (HIG Disclosure controls).
-            Button {
-                isOpen.toggle()
-            } label: {
-                Image(systemName: "chevron.right")
-                    .rotationEffect(.degrees(isOpen ? 90 : 0))
-                    .frame(width: 12)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(isOpen ? "Close \(name)" : "Open \(name)")
-            Label(name, systemImage: isOpen ? "folder" : "folder.fill")
-            if !isOpen {
-                Text(count == 1 ? "1 policy" : "\(count) policies")
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Toggle("On", isOn: Binding(
-                get: { !(model.config.folders.first { $0.name == name }?.off ?? false) },
-                set: { on in
-                    var c = model.config
-                    if let i = c.folders.firstIndex(where: { $0.name == name }) {
-                        c.folders[i].off = on ? nil : true
-                    } else {
-                        var f = Folder(name: name)
-                        f.off = on ? nil : true
-                        c.folders.append(f)
-                    }
-                    model.apply(c)
-                }))
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-                .labelsHidden()
-            Button("Folder Settings", systemImage: "slider.horizontal.3", action: openSettings)
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-        }
-        .contentShape(Rectangle())
-        .onTapGesture(count: 2) { isOpen.toggle() }
-        .dropDestination(for: String.self) { ids, _ in
-            guard let id = ids.first.flatMap(PolicyDrag.id) else { return false }
-            drop(id)
-            return true
-        }
-    }
-}
-
-struct PolicyRow: View {
-    @Environment(AppModel.self) private var model
-    let policy: Policy
-    let setEnabled: (Bool) -> Void
-
-    var body: some View {
-        Toggle(isOn: Binding(get: { policy.enabled }, set: setEnabled)) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(policy.name)
-                Text(summary)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .toggleStyle(.switch)
-    }
-
-    private var summary: String {
+/// The line under a policy's name in the list: what it covers and where
+/// it sends it.
+@MainActor
+enum PolicySummary {
+    static func text(_ policy: Policy, model: AppModel) -> String {
         let c = model.config
         let e = c.effective(policy)
         var what: [String] = []
