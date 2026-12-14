@@ -16,8 +16,8 @@ struct PoliciesPage: View {
     /// line is drawn on (at its top or bottom edge).
     @State private var dragging: PolicyListRow?
     @State private var dropAt: PolicyDrop?
-    @State private var dropLine: (row: PolicyListRow, top: Bool)?
-    @State private var rowHeights: [PolicyListRow: CGFloat] = [:]
+    @State private var dropLineY: CGFloat?
+    @State private var rowFrames: [PolicyListRow: CGRect] = [:]
 
     /// The global settings (name nil) or a folder open in the settings editor.
     struct FolderDraft: Identifiable {
@@ -54,54 +54,73 @@ struct PoliciesPage: View {
                 // chosen by how far down the pointer is between two rows
                 // (ClientConfig.dropTarget).
                 let rows = model.config.policyRows(closed: closedSet)
-                List {
-                    ForEach(rows, id: \.self) { r in
-                        Group {
-                            switch r {
-                            case .folder(let folder):
-                                FolderHeader(name: folder,
-                                             count: model.config.policies.filter { model.config.folder($0.folder, isIn: folder) }.count,
-                                             isOpen: Binding(get: { !isClosed(folder) },
-                                                             set: { setClosed(folder, !$0) })) {
-                                    editingFolder = FolderDraft(name: folder)
-                                }
-                                .contextMenu {
-                                    Menu("Move to Folder") {
-                                        Button("None") { setParent(of: folder, to: nil) }
-                                        ForEach(model.config.folderOrder.filter { !model.config.folder($0, isIn: folder) }, id: \.self) { f in
-                                            Button(f) { setParent(of: folder, to: f) }
-                                        }
+                // A plain stack, not a List: a List keeps drags to itself
+                // and draws its own drop line.
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(Array(rows.enumerated()), id: \.element) { n, r in
+                            if n > 0 { Divider().padding(.leading, 10) }
+                            Group {
+                                switch r {
+                                case .folder(let folder):
+                                    FolderHeader(name: folder,
+                                                 count: model.config.policies.filter { model.config.folder($0.folder, isIn: folder) }.count,
+                                                 isOpen: Binding(get: { !isClosed(folder) },
+                                                                 set: { setClosed(folder, !$0) })) {
+                                        editingFolder = FolderDraft(name: folder)
                                     }
-                                    Button("Folder Settings…") { editingFolder = FolderDraft(name: folder) }
-                                }
-                                .accessibilityIdentifier("folder-row-" + folder)
-                            case .policy(let id):
-                                if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
-                                    row(model.config.policies[i], number: i + 1)
-                                        .accessibilityIdentifier("policy-row-\(id)")
+                                    .contextMenu {
+                                        Menu("Move to Folder") {
+                                            Button("None") { setParent(of: folder, to: nil) }
+                                            ForEach(model.config.folderOrder.filter { !model.config.folder($0, isIn: folder) }, id: \.self) { f in
+                                                Button(f) { setParent(of: folder, to: f) }
+                                            }
+                                        }
+                                        Button("Folder Settings…") { editingFolder = FolderDraft(name: folder) }
+                                    }
+                                    .accessibilityIdentifier("folder-row-" + folder)
+                                case .policy(let id):
+                                    if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
+                                        row(model.config.policies[i], number: i + 1)
+                                            .accessibilityIdentifier("policy-row-\(id)")
+                                    }
                                 }
                             }
-                        }
-                        // Inside a folder: under its name, one step per level.
-                        .padding(.leading, CGFloat(model.config.depth(of: r)) * Self.indent)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowHeights[r] = $0 }
-                        .overlay(alignment: dropLine?.top == true ? .top : .bottom) {
-                            if let line = dropLine, line.row == r, let at = dropAt {
-                                DropLine()
-                                    .padding(.leading, CGFloat(at.depth) * Self.indent)
-                                    .allowsHitTesting(false)
+                            // Inside a folder: under its name, one step per level.
+                            .padding(.leading, CGFloat(model.config.depth(of: r)) * Self.indent)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { rowFrames[r] = $0 }
+                            .onDrag {
+                                dragging = r
+                                return NSItemProvider(object: String(describing: r) as NSString)
                             }
+                            // Opening or closing a folder slides its rows in or out.
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                         }
-                        .onDrag {
-                            dragging = r
-                            return NSItemProvider(object: String(describing: r) as NSString)
-                        }
-                        .onDrop(of: [.plainText], delegate: RowDrop(
-                            update: { y in hover(r, y: y, rows: rows) },
-                            exit: { if dropLine?.row == r { dropLine = nil; dropAt = nil } },
-                            perform: { finishDrop(rows: rows) },
-                            active: { dragging != nil }))
                     }
+                    .background(.background, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+                    .overlay(alignment: .topLeading) {
+                        if let y = dropLineY, let at = dropAt {
+                            DropLine()
+                                .padding(.leading, 6 + CGFloat(at.depth) * Self.indent)
+                                .padding(.trailing, 10)
+                                .offset(y: y - 4)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                    .padding(.bottom, 40)  // room to drop after the last row
+                    .coordinateSpace(name: Self.space)
+                    .onDrop(of: [.plainText], delegate: ListDrop(
+                        update: { p in hover(at: p.y, rows: rows) },
+                        exit: { dropAt = nil; dropLineY = nil },
+                        perform: { finishDrop(rows: rows) },
+                        active: { dragging != nil }))
+                    .animation(.snappy(duration: 0.25), value: rows)
+                    .padding()
                 }
             }
         }
@@ -224,18 +243,28 @@ struct PoliciesPage: View {
 
     static let indent: CGFloat = 20
 
-    /// The pointer is over `row`, `y` points from its top.
-    private func hover(_ row: PolicyListRow, y: CGFloat, rows: [PolicyListRow]) {
-        guard let item = dragging else { return }
-        let h = max(rowHeights[row] ?? 24, 1)
-        let at = model.config.dropTarget(rows: rows, dragging: item, over: row, y: Double(y / h), closed: closedSet)
-        let line = (row: row, top: y < h / 2)
+    static let space = "policyList"
+
+    /// The pointer is `y` points down the list while dragging.
+    private func hover(at y: CGFloat, rows: [PolicyListRow]) {
+        guard let item = dragging, let first = rows.first, let last = rows.last else { return }
+        let frame = { (r: PolicyListRow) in rowFrames[r] ?? .zero }
+        // The row under the pointer; above the first or below the last row: that row.
+        let row = rows.first { frame($0).minY <= y && y < frame($0).maxY }
+            ?? (y < frame(first).minY ? first : last)
+        let f = frame(row)
+        let fy = f.height > 0 ? Double((y - f.minY) / f.height) : 0.5
+        let at = model.config.dropTarget(rows: rows, dragging: item, over: row, y: fy, closed: closedSet)
+        // The line goes between the rows around the gap.
+        let d = model.config.dropRows(rows, dragging: item)
+        let lineY: CGFloat
+        if at.gap < d.count { lineY = frame(d[at.gap]).minY } else { lineY = frame(d.last ?? last).maxY }
         if at != dropAt { dropAt = at }
-        if dropLine?.row != line.row || dropLine?.top != line.top { dropLine = line }
+        if dropLineY != lineY { dropLineY = lineY }
     }
 
     private func finishDrop(rows: [PolicyListRow]) -> Bool {
-        defer { dragging = nil; dropAt = nil; dropLine = nil }
+        defer { dragging = nil; dropAt = nil; dropLineY = nil }
         guard let item = dragging, let at = dropAt else { return false }
         var c = model.config
         c.drop(item, rows: rows, at: at, closed: closedSet)
@@ -564,17 +593,17 @@ private struct DropLine: View {
     }
 }
 
-/// Passes a drag over one row of the policy list to the page.
-private struct RowDrop: DropDelegate {
-    var update: (CGFloat) -> Void
+/// Passes a drag over the policy list to the page.
+private struct ListDrop: DropDelegate {
+    var update: (CGPoint) -> Void
     var exit: () -> Void
     var perform: () -> Bool
     var active: () -> Bool
 
     func validateDrop(info: DropInfo) -> Bool { active() }
-    func dropEntered(info: DropInfo) { update(info.location.y) }
+    func dropEntered(info: DropInfo) { update(info.location) }
     func dropUpdated(info: DropInfo) -> DropProposal? {
-        update(info.location.y)
+        update(info.location)
         return DropProposal(operation: .move)
     }
     func dropExited(info: DropInfo) { exit() }
