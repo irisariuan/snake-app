@@ -365,14 +365,8 @@ struct RouterEditor: View {
         if isHere { r.offered = liveOffered }
         var c = model.config
         c.saveRouter(r)
-        saving = true
-        Task {
-            complaint = await model.save(c)
-            saving = false
-            if complaint == nil {
-                model.checkHome()
-                dismiss()
-            }
-        }
+        model.apply(c, what: "Saving the router")
+        model.checkHome()
+        dismiss()
     }
 }

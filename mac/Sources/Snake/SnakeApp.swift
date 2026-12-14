@@ -9,6 +9,10 @@ struct SnakeApp: App {
     @AppStorage(MenuBarSetting.key) private var showMenuBarExtra = true
 
     init() {
+        if let path = ProcessInfo.processInfo.environment["SNAKE_TEST_GLYPHS"] {
+            MenuGlyph.writeSheet(to: path)
+            exit(0)
+        }
         let m = AppModel.make()
         _model = State(initialValue: m)
         // Shortcuts actions (Intents.swift) use the same model; the
@@ -33,7 +37,7 @@ struct SnakeApp: App {
             Label {
                 Text("Snake: \(summary.title)")
             } icon: {
-                Image(nsImage: MenuGlyph.image(dimmed: summary.symbol != MenuSummary.routingSymbol))
+                Image(nsImage: MenuGlyph.image(for: summary.state))
             }
         }
 

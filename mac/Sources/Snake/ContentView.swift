@@ -103,6 +103,9 @@ struct OverviewPage: View {
                         }
                         ForEach(s.tunnels) { t in
                             TunnelStatusRow(status: t)
+                                .contextMenu {
+                                    Button("Restart") { model.restartTunnel(t.id) }
+                                }
                         }
                     }
                     if !s.unsupported.isEmpty {
@@ -157,6 +160,7 @@ struct TunnelStatusRow: View {
     }
 
     private var state: String {
+        if status.isRestarting { return "Restarting…" }
         if let error = status.error, !error.isEmpty { return error }
         guard status.running else { return "Off" }
         guard let seen = status.lastHandshake else { return "Waiting for the Server" }

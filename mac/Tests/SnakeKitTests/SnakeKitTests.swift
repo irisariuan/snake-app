@@ -65,6 +65,19 @@ func fixture(_ name: String) throws -> Data {
         let home = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-home"))
         #expect(MenuSummary(status: home).title == "Connected, at Home")
         #expect(MenuSummary(status: home).symbol == "checkmark.shield")
+        // The state the menu bar icon shows.
+        #expect(none.state == .noHelper && m.state == .trouble && MenuSummary(status: ok).state == .routing)
+        #expect(MenuSummary(status: stopped).state == .off && MenuSummary(status: home).state == .atHome)
+        var waiting = ok
+        waiting.tunnels[0].lastHandshake = nil
+        #expect(MenuSummary(status: waiting).state == .connecting)
+        var paused = ok
+        paused.paused = PauseStatus()
+        #expect(MenuSummary(status: paused).state == .paused && MenuSummary.State.paused.dimmed)
+        var restarting = ok
+        restarting.tunnels[0].error = "restarting"
+        #expect(MenuSummary(status: restarting).state == .connecting && restarting.tunnels[0].isRestarting)
+        #expect(MenuSummary(status: restarting).tunnels[0].hasSuffix(": Restarting"))
     }
 
     @Test func connectedConfig() throws {
@@ -703,6 +716,14 @@ final class OneShotServer: @unchecked Sendable {
         // To the end of an empty, new folder.
         c.movePolicy(2, folder: "Games")
         #expect(c.policies.map(\.id) == [1, 3, 4, 2] && c.folders.contains { $0.name == "Games" })
+    }
+
+    @Test func demoRestart() async throws {
+        let d = DemoHelper()
+        let s = try await d.restartTunnel(id: "home")
+        #expect(s.tunnels.first { $0.id == "home" }?.isRestarting == true)
+        #expect(s.tunnels.first { $0.id == "tokyo" }?.isRestarting == false)
+        await #expect(throws: HelperError.self) { try await d.restartTunnel(id: "nope") }
     }
 
     @Test func demoCopies() async throws {

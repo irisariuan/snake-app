@@ -159,6 +159,8 @@ jobs:
             kill $pid
             wait $pid 2>/dev/null || true
           done
+          # Every state of the menu bar icon.
+          SNAKE_TEST_GLYPHS=$PWD/shots/menu-states.png build/Snake.app/Contents/MacOS/Snake || echo "no menu icon sheet"
           # The policy list with its first folder closed.
           SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_CLOSE=1 build/Snake.app/Contents/MacOS/Snake &
           pid=$!
