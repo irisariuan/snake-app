@@ -186,7 +186,7 @@ fun TunnelEditor(
         )
         val tunnels = if (original == null) config.tunnels + t else config.tunnels.map { if (it.id == t.id) t else it }
         // Shown at once; a refusal undoes it with a message (AppModel.save).
-        model.save(config.copy(tunnels = tunnels))
+        model.save(config.copy(tunnels = tunnels), edit = "tunnel:${t.id}")
         onDone()
     }
 
@@ -365,7 +365,7 @@ fun TunnelEditor(
                         // A tunnel a policy uses stays until it is taken
                         // out of that policy (as on the Mac).
                         config.deleteProblem(original.id)?.let {
-                            model.problem.value = it
+                            model.report(it)
                             return@OutlinedButton
                         }
                         // Shown at once; a refusal undoes it with a message (AppModel.save).

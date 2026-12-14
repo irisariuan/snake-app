@@ -132,7 +132,7 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
         c = c.copy(profiles = c.profiles.map { o -> if (o.id == out.id) out else o.copy(routers = o.routers - out.routers.toSet()) })
         c = c.copy(defaultProfile = if (isDefault) out.id else if (c.defaultProfile == out.id) 0 else c.defaultProfile)
         // Shown at once; a refusal undoes it with a message (AppModel.save).
-        model.save(c)
+        model.save(c, edit = "profile:${out.id}")
         onDone()
     }
 

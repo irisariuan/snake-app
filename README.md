@@ -115,6 +115,15 @@ routing core is the same Go code as on the Mac, built as a library
   at once while the core drops the connection and makes it again
   (`POST /v1/tunnels/{id}/restart`, snake-core PR 27). A tunnel no policy
   uses is not running, so it has no restart button.
+- The notification shows what Snake is doing, as the Mac's menu bar icon
+  does: routing, at home, connecting (or restarting), a tunnel with a
+  problem, or paused, each with its own icon. The Pause tile's subtitle
+  says the same in a word or two.
+- A refused save offers "Edit again", which reopens the editor with what
+  was typed. A second refusal waits behind the first dialog.
+- Reorder shows folders as rows: the arrows step a policy through its
+  folder, out of it at either end and into the next folder; a folder's
+  arrows move the whole folder (the Mac's drag rules, as steps).
 - Apps are matched by package name: a policy's app list holds `id:` rules.
   Android tells a VPN app only the uid of a connection's owner, so the
   core's rules by process name, process id and parent program do not

@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.ariuan.snake.AppModel
+import com.ariuan.snake.Config
 import com.ariuan.snake.Snake
 import com.ariuan.snake.SnakeVpnService
 import kotlinx.coroutines.delay
@@ -149,13 +150,26 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             }
         }
     }
+    // A refused editor's typed configuration, shown again by "Edit again" until that editor closes.
+    var draft by remember { mutableStateOf<Config?>(null) }
+    LaunchedEffect(editing) { if (editing == null) draft = null }
     val problem by model.problem.collectAsStateWithLifecycle()
     problem?.let { p ->
+        val again = p.draft?.let { d -> p.edit?.let { editorFor(it, d) } }
         AlertDialog(
-            onDismissRequest = { model.problem.value = null },
+            onDismissRequest = { model.dismissProblem() },
             title = { Text(p.title) },
             text = { Text(p.text) },
-            confirmButton = { TextButton(onClick = { model.problem.value = null }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { model.dismissProblem() }) { Text("OK") } },
+            dismissButton = if (again != null) {
+                {
+                    TextButton(onClick = {
+                        model.dismissProblem()
+                        draft = p.draft
+                        editing = again
+                    }) { Text("Edit again") }
+                }
+            } else null,
         )
     }
     LaunchedEffect(message) {
@@ -170,14 +184,16 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
         if (routing || starting) SnakeVpnService.stop(context) else connect()
     }
 
+    // Editors show the refused draft after "Edit again", else the model's configuration.
+    val ec = draft ?: config
     when (val e = editing) {
         is Editing.OfPolicy -> {
             BackHandler { editing = null }
             PolicyEditor(
                 model = model,
-                config = config,
+                config = ec,
                 status = status,
-                original = e.id?.let { id -> config.policies.firstOrNull { it.id == id } },
+                original = e.id?.let { id -> ec.policies.firstOrNull { it.id == id } },
                 snackbar = snackbar,
                 startTab = startPolicyTab,
                 startRouter = open?.router ?: "",
@@ -192,30 +208,30 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
         }
 
         Editing.OfProfiles -> {
-            ProfilesPage(model, config, status, snackbar, onProfile = { editing = Editing.OfProfile(it) }, onDone = { editing = null })
+            ProfilesPage(model, ec, status, snackbar, onProfile = { editing = Editing.OfProfile(it) }, onDone = { editing = null })
             return
         }
 
         is Editing.OfProfile -> {
-            ProfileEditor(model, config, e.id, snackbar, onDone = { editing = Editing.OfProfiles })
+            ProfileEditor(model, ec, e.id, snackbar, onDone = { editing = Editing.OfProfiles })
             return
         }
 
         Editing.OfSettings -> {
-            SettingsEditor(model, config, snackbar, onFolder = { editing = Editing.OfFolder(it, true) }, onDone = { editing = null })
+            SettingsEditor(model, ec, snackbar, onFolder = { editing = Editing.OfFolder(it, true) }, onDone = { editing = null })
             return
         }
 
         is Editing.OfFolder -> {
             val back = { editing = if (e.fromSettings) Editing.OfSettings else null }
             BackHandler { back() }
-            FolderEditor(model, config, e.name, snackbar, onDone = back)
+            FolderEditor(model, ec, e.name, snackbar, onDone = back)
             return
         }
 
         is Editing.OfRouter -> {
             BackHandler { editing = null }
-            RouterEditor(model, config, status, e.key, snackbar, onDone = { editing = null })
+            RouterEditor(model, ec, status, e.key, snackbar, onDone = { editing = null })
             return
         }
 
@@ -225,10 +241,10 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             key(e.id) {
                 TunnelEditor(
                     model = model,
-                    config = config,
+                    config = ec,
                     status = status,
                     // The shown config can be a frame behind the model's right after a save.
-                    original = e.id?.let { config.tunnel(it) ?: model.config.value.tunnel(it) },
+                    original = e.id?.let { ec.tunnel(it) ?: model.config.value.tunnel(it) },
                     snackbar = snackbar,
                     onDone = { editing = null },
                     onOpen = { editing = Editing.OfTunnel(it) },
@@ -322,6 +338,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     onProfiles = { editing = Editing.OfProfiles },
                     onEdit = { editing = Editing.OfPolicy(it) },
                     onFolder = { editing = Editing.OfFolder(it, false) },
+                    startOrdering = open?.screen == "reorder",
                 )
 
                 Tab.Tunnels -> TunnelsScreen(
@@ -376,5 +393,19 @@ private fun rememberConnect(demo: Boolean): () -> Unit {
         val needsAsk = !demo && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         if (needsAsk) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) else start()
+    }
+}
+
+/** The editor a refused save came from ("policy:3", "tunnel:tokyo", "profile:2", "router:<key>", "folder:<name>"). */
+private fun editorFor(edit: String, draft: Config): Editing? {
+    val kind = edit.substringBefore(':')
+    val id = edit.substringAfter(':', "")
+    return when (kind) {
+        "policy" -> id.toIntOrNull()?.takeIf { n -> draft.policies.any { it.id == n } }?.let { Editing.OfPolicy(it) }
+        "tunnel" -> id.takeIf { draft.tunnel(it) != null }?.let { Editing.OfTunnel(it) }
+        "profile" -> id.toIntOrNull()?.let { Editing.OfProfile(it) }
+        "router" -> id.takeIf { draft.savedRouter(it) != null }?.let { Editing.OfRouter(it) }
+        "folder" -> id.takeIf { draft.folder(it) != null }?.let { Editing.OfFolder(it, false) }
+        else -> null
     }
 }

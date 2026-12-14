@@ -87,16 +87,19 @@ import com.ariuan.snake.Folder
 import com.ariuan.snake.ListEntry
 import com.ariuan.snake.listEntries
 import com.ariuan.snake.Policy
+import com.ariuan.snake.PolicyRow
+import com.ariuan.snake.policyRows
+import com.ariuan.snake.stepRow
 
 @Composable
-fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit) {
+fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit, startOrdering: Boolean = false) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
             .padding(bottom = 96.dp),
     ) {
-        var ordering by remember { mutableStateOf(false) }
+        var ordering by remember { mutableStateOf(startOrdering) }
         ProfileRow(config, status, onProfiles)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -114,16 +117,6 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
         }
         // Policies outside the running profile are left out.
         val running = status.profile?.let { config.profile(it.id) }
-        // Moves the policy at index i by one place and saves the order.
-        fun move(i: Int, by: Int) {
-            val j = i + by
-            if (j < 0 || j >= config.policies.size) return
-            val list = config.policies.toMutableList()
-            val moved = list.removeAt(i)
-            list.add(j, moved)
-            model.save(config.copy(policies = list))
-        }
-
         @Composable
         fun row(p: Policy, number: Int, index: Int, count: Int) {
             GroupItem(
@@ -136,13 +129,10 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                 },
                 trailing = {
                     if (ordering) {
-                        Row {
-                            IconButton(onClick = { move(number - 1, -1) }, enabled = number > 1) {
-                                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move up")
-                            }
-                            IconButton(onClick = { move(number - 1, 1) }, enabled = number < config.policies.size) {
-                                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move down")
-                            }
+                        val rows = config.policyRows()
+                        val at = rows.indexOf(PolicyRow.PolicyItem(p.id))
+                        StepButtons(p.name.ifEmpty { "Policy ${p.id}" }, at > 0, at < rows.size - 1 || p.folder.isNotEmpty()) { up ->
+                            model.save(config.stepRow(rows, at, up))
                         }
                     } else {
                         Switch(
@@ -167,9 +157,34 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
         }
 
         if (ordering) {
-            // The order that decides, plainly: folders do not change it.
-            Group {
-                config.policies.forEachIndexed { i, p -> row(p, i + 1, i, config.policies.size) }
+            // One flat list with the folders' headers as rows, as on the Mac:
+            // arrows step a policy through, out of and into folders, and a
+            // header's arrows move the whole folder. Closed folders open here.
+            val rows = config.policyRows()
+            val numbers = config.policies.withIndex().associate { it.value.id to it.index + 1 }
+            var k = 0
+            while (k < rows.size) {
+                when (val r = rows[k]) {
+                    is PolicyRow.FolderRow -> {
+                        val at = k
+                        Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(r.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).padding(start = 16.dp))
+                            StepButtons("folder ${r.name}", at > 0, rows.drop(at + 1).any { it is PolicyRow.FolderRow || (it as PolicyRow.PolicyItem).let { i -> config.policies.firstOrNull { p -> p.id == i.id }?.folder != r.name } }) { up ->
+                                model.save(config.stepRow(rows, at, up))
+                            }
+                        }
+                        k++
+                    }
+                    is PolicyRow.PolicyItem -> {
+                        var end = k
+                        while (end < rows.size && rows[end] is PolicyRow.PolicyItem) end++
+                        val run = rows.subList(k, end).mapNotNull { x -> config.policies.firstOrNull { it.id == (x as PolicyRow.PolicyItem).id } }
+                        Group(Modifier.padding(top = if (k > 0 && rows[k - 1] !is PolicyRow.FolderRow) 12.dp else 0.dp)) {
+                            run.forEachIndexed { n, p -> row(p, numbers[p.id] ?: 0, n, run.size) }
+                        }
+                        k = end
+                    }
+                }
             }
         } else {
             // Policies outside folders that follow each other share a group.
@@ -296,4 +311,17 @@ internal fun summary(p: Policy, config: Config): String {
     return "$what · $where" +
         (if (atRouter.isNotEmpty()) " · at routers: ${atRouter.joinToString(", ")}" else "") +
         if (tunnels && config.killSwitchOf(p)) " · kill switch" else ""
+}
+
+/** Up and down arrows of Reorder mode, named for TalkBack ("Move Work up"). */
+@Composable
+private fun StepButtons(what: String, canUp: Boolean, canDown: Boolean, step: (up: Boolean) -> Unit) {
+    Row {
+        IconButton(onClick = { step(true) }, enabled = canUp) {
+            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move $what up")
+        }
+        IconButton(onClick = { step(false) }, enabled = canDown) {
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move $what down")
+        }
+    }
 }

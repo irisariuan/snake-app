@@ -31,7 +31,21 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val message = MutableStateFlow<String?>(null)
 
     /** Shown in a dialog until it is closed: something could not be done. */
+    /** The dialog on screen; more wait in line (a second refusal does not replace the first). */
     val problem = MutableStateFlow<Problem?>(null)
+    private val waitingProblems = java.util.concurrent.ConcurrentLinkedQueue<Problem>()
+
+    /** Shows a problem, after the ones already shown or waiting. */
+    fun report(p: Problem) {
+        synchronized(waitingProblems) {
+            if (problem.value == null) problem.value = p else waitingProblems.add(p)
+        }
+    }
+
+    /** The shown problem was read: the next one in line comes up. */
+    fun dismissProblem() {
+        synchronized(waitingProblems) { problem.value = waitingProblems.poll() }
+    }
 
     val demo: Boolean get() = core.demo
 
@@ -78,7 +92,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                         runCatching { Status.parse(r.body) }.getOrNull()?.takeIf { it.version.isNotEmpty() }?.let { status.value = it }
                         null
                     } else if (r.status == 409) {
-                        "no policy uses this tunnel, so it is not running"
+                        // Not running: no policy uses it, it is switched off, or Snake is stopping.
+                        apiError(r.body).trim().ifEmpty { "this tunnel is not running" }
                     } else if (r.status == 404 && !r.body.trimStart().startsWith("{")) {
                         // A plain "404 page not found": the route does not exist in this core.
                         "this version of the app's core cannot restart a tunnel yet"
@@ -90,7 +105,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             restarting.value = restarting.value - id
-            if (why != null) problem.value = Problem("Could not restart \u201c$name\u201d", sentence(why))
+            if (why != null) report(Problem("Could not restart \u201c$name\u201d", sentence(why)))
         }
     }
 
@@ -105,9 +120,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      * rule: interactions give an instant, optimistic result); the core
      * then checks and applies it. When the core refuses, the change is
      * undone and a "Could not save" dialog says why. done gets the
-     * core's answer.
+     * core's answer. edit names the editor that made the change
+     * ("policy:3"): the dialog then offers "Edit again", which reopens
+     * it with what was typed.
      */
-    fun save(new: Config, done: (Boolean) -> Unit = {}) {
+    fun save(new: Config, edit: String? = null, done: (Boolean) -> Unit = {}) {
         val before = config.value
         config.value = new
         viewModelScope.launch {
@@ -131,7 +148,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     }
                     if (why != null) {
                         undo(new, before)
-                        problem.value = Problem("Could not save", sentence(why) + " The change was undone.")
+                        report(Problem("Could not save", sentence(why) + " The change was undone.", edit = edit, draft = new.takeIf { edit != null }))
                     }
                     why == null
                 }
@@ -201,7 +218,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 .onSuccess { status.value = it }
                 .onFailure {
                     status.value = status.value.copy(paused = before)
-                    problem.value = Problem(failed, sentence(it.message ?: it.toString()))
+                    report(Problem(failed, sentence(it.message ?: it.toString())))
                 }
         }
     }

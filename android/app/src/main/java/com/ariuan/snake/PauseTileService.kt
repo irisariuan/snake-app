@@ -20,11 +20,12 @@ class PauseTileService : TileService() {
         thread(name = "snake-tile") {
             val routing = Snake.routing.value
             val status = if (routing) Pause.status(this) else null
-            android.os.Handler(mainLooper).post { show(routing, status?.paused) }
+            android.os.Handler(mainLooper).post { show(routing, status) }
         }
     }
 
-    private fun show(routing: Boolean, paused: Paused?) {
+    private fun show(routing: Boolean, status: Status?) {
+        val paused = status?.paused
         val tile = qsTile ?: return
         tile.label = "Pause Snake"
         when {
@@ -38,7 +39,13 @@ class PauseTileService : TileService() {
             }
             else -> {
                 tile.state = Tile.STATE_INACTIVE
-                tile.subtitle = "Routing"
+                // The same state the notification shows, in a word or two.
+                tile.subtitle = when ((status ?: Status()).summary(routing = true).state) {
+                    SnakeState.AT_HOME -> "At home"
+                    SnakeState.CONNECTING -> "Connecting"
+                    SnakeState.TROUBLE -> "Tunnel problem"
+                    else -> "Routing"
+                }
             }
         }
         tile.stateDescription = tile.subtitle

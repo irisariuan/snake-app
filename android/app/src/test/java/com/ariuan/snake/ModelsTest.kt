@@ -659,4 +659,53 @@ class ModelsTest {
         assertEquals(true, core.isRestarting)
         assertEquals("Restarting\u2026", core.stateText(false))
     }
+
+    private fun order(c: Config) = c.policies.joinToString(" ") { if (it.folder.isEmpty()) "${it.id}" else "${it.folder}${it.id}" }
+
+    @Test
+    fun reorderStepsThroughFolders() {
+        val c = Config(
+            policies = listOf(Policy(1, "a"), Policy(2, "b", folder = "A"), Policy(3, "c", folder = "A"), Policy(4, "d"), Policy(5, "e", folder = "B")),
+            folders = listOf(Folder("A"), Folder("B"), Folder("C")),
+        )
+        val rows = c.policyRows()
+        assertEquals("F:A P2 P3 P4 F:B P5 F:C".let { "P1 $it" }, rows.joinToString(" ") { if (it is PolicyRow.FolderRow) "F:${it.name}" else "P${(it as PolicyRow.PolicyItem).id}" })
+        fun at(id: Int) = rows.indexOf(PolicyRow.PolicyItem(id))
+        // Down from 1 (no folder) into folder A as its first.
+        assertEquals("A1 A2 A3 4 B5", order(c.stepRow(rows, at(1), up = false)))
+        // Up from 2 (first in A): out of A, above it.
+        assertEquals("1 2 A3 4 B5", order(c.stepRow(rows, at(2), up = true)))
+        // Down from 3 (last in A): out of A, just below it.
+        assertEquals("1 A2 3 4 B5", order(c.stepRow(rows, at(3), up = false)))
+        // Up from 4: into A as its last.
+        assertEquals("1 A2 A3 A4 B5", order(c.stepRow(rows, at(4), up = true)))
+        // Inside a folder: swap.
+        assertEquals("1 A3 A2 4 B5", order(c.stepRow(rows, at(3), up = true)))
+        // Folder A down: past 4.
+        assertEquals("1 4 A2 A3 B5", order(c.stepRow(rows, rows.indexOf(PolicyRow.FolderRow("A")), up = false)))
+        // Folder B up: past 4. Then up again: past folder A.
+        val b1 = c.stepRow(rows, rows.indexOf(PolicyRow.FolderRow("B")), up = true)
+        assertEquals("1 A2 A3 B5 4", order(b1))
+        val r1 = b1.policyRows()
+        assertEquals("1 B5 A2 A3 4", order(b1.stepRow(r1, r1.indexOf(PolicyRow.FolderRow("B")), up = true)))
+        // Last of B (last policy at all) down: out of B, stays last.
+        assertEquals("1 A2 A3 4 5", order(c.stepRow(rows, at(5), up = false)))
+        // Only policy of B up: out of B in place.
+        assertEquals("1 A2 A3 4 5", order(c.stepRow(rows, at(5), up = true)))
+    }
+
+    @Test
+    fun stateSummary() {
+        val up = TunnelStatus("t", "Tokyo", "wireguard", running = true, error = "", lastHandshake = "2026-12-14T10:00:00Z", rx = 0, tx = 0)
+        val idle = up.copy(id = "o", running = false, lastHandshake = "")
+        assertEquals(SnakeState.OFF, Status(tunnels = listOf(up)).summary(routing = false).state)
+        assertEquals(SnakeState.ROUTING, Status(tunnels = listOf(up, idle)).summary(true).state)
+        assertEquals(SnakeState.CONNECTING, Status(tunnels = listOf(up.copy(error = "restarting"))).summary(true).state)
+        assertEquals(SnakeState.CONNECTING, Status(tunnels = listOf(up.copy(lastHandshake = ""))).summary(true).state)
+        val bad = Status(tunnels = listOf(up.copy(running = false, error = "no answer within 10s"))).summary(true)
+        assertEquals(SnakeState.TROUBLE, bad.state)
+        assertEquals("No answer within 10s", bad.text)
+        assertEquals(SnakeState.AT_HOME, Status(home = HomeStatus(state = "home"), tunnels = listOf(up.copy(error = "x"))).summary(true).state)
+        assertEquals(SnakeState.PAUSED, Status(paused = Paused(""), tunnels = listOf(up)).summary(true).state)
+    }
 }
