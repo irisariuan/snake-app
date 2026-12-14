@@ -387,6 +387,9 @@ public struct TunnelStatus: Codable, Equatable, Identifiable, Sendable {
         case lastHandshake = "last_handshake"
         case rx, tx
     }
+
+    /// Restarting: closed and opening again (POST /v1/tunnels/{id}/restart).
+    public var isRestarting: Bool { error == "restarting" }
 }
 
 public struct Totals: Codable, Equatable, Sendable {
