@@ -51,8 +51,6 @@ extension ClientConfig {
         func folder(of id: Int) -> String? {
             policies.first { $0.id == id }?.folder.flatMap { $0.isEmpty ? nil : $0 }
         }
-        /// The first policy of a folder, if it has any.
-        func first(of name: String) -> Int? { policies.first { $0.folder == name }?.id }
 
         switch rows[from] {
         case .policy(let id):
@@ -64,8 +62,14 @@ extension ClientConfig {
                 movePolicy(id, folder: f, after: a)
             } else if case .policy(let b)? = below {
                 movePolicy(id, folder: nil, before: b)
-            } else if case .folder(let g)? = below, let b = first(of: g) {
+            } else if case .folder(let g)? = below, let b = policies.first(where: { $0.folder == g && $0.id != id })?.id {
                 movePolicy(id, folder: nil, before: b)
+            } else if case .folder(let g)? = below, own == g {
+                // The folder's only policy, above its own header: it
+                // leaves the folder where it is.
+                movePolicy(id, folder: nil, before: policies.firstIndex { $0.id == id }.flatMap {
+                    $0 + 1 < policies.count ? policies[$0 + 1].id : nil
+                })
             } else {
                 // At the end, or in front of an empty folder (they come last).
                 movePolicy(id, folder: nil)
