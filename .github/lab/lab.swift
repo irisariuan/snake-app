@@ -41,6 +41,7 @@ let pages = ["Overview", "Policies", "Profiles", "All Apps", "Tunnels", "Router"
     var dns = true
     var tick = 0
     var detail: Int?
+    var settled = true
 }
 
 let lab = Lab()
@@ -78,6 +79,7 @@ struct Root: View {
     var presented: Binding<Bool> {
         Binding(get: { CHURN ? lab.detail != nil : lab.selected != nil }, set: { new in
             log("EVENT inspector binding set \(new)")
+            if !new && MINAT == "dyn4" { lab.settled = true }
             if !new { lab.selected = nil; lab.detail = nil }
         })
     }
@@ -95,6 +97,11 @@ struct Root: View {
             Details(id: lab.selected)
         } else {
             Details(id: lab.selected).inspectorColumnWidth(min: 260, ideal: 320, max: 480)
+                .onAppear { log("EVENT details appear") }
+                .onDisappear {
+                    log("EVENT details disappear")
+                    if MINAT == "dyn3" { lab.settled = true }
+                }
         }
     }
 
@@ -109,7 +116,13 @@ struct Root: View {
             }
         }
         .listStyle(.inset)
-        if MINAT == "dyn" {
+        if MINAT == "dyn3" || MINAT == "dyn4" {
+            l.frame(minWidth: lab.selected == nil && lab.settled ? 560 : 240, minHeight: 380)
+                .onChange(of: lab.selected) { _, new in
+                    if new != nil { lab.settled = false }
+                    log("EVENT settled \(lab.settled)")
+                }
+        } else if MINAT == "dyn" {
             l.frame(minWidth: lab.selected != nil ? 240 : 560, minHeight: 380)
         } else if MINAT == "dyn2" {
             l.frame(minWidth: 240, minHeight: 380)

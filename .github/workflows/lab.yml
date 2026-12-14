@@ -10,4 +10,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sw_vers && swift --version
-      - run: sh .github/lab/run.sh runs5.txt
+      - run: sh .github/lab/run.sh runs6.txt
