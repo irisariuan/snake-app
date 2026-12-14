@@ -221,7 +221,9 @@ struct PoliciesPage: View {
             }
         }
         .contentShape(Rectangle())
-        .onTapGesture(count: 2) { editing = Draft(policy: policy, isNew: false) }
+        // Side by side with the row's switch, so a click on it is not held
+        // back waiting for a possible second click.
+        .simultaneousGesture(TapGesture(count: 2).onEnded { editing = Draft(policy: policy, isNew: false) })
         .contextMenu {
             Button("Edit…") { editing = Draft(policy: policy, isNew: false) }
             Menu("Move to Folder") {
@@ -396,8 +398,8 @@ struct FolderHeader: View {
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
         }
-        .contentShape(Rectangle())
-        .onTapGesture(count: 2) { isOpen.toggle() }
+        // No double-click gesture here: it made a click on the arrow wait
+        // to see whether a second click follows.
     }
 }
 
