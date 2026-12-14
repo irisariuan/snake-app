@@ -504,7 +504,7 @@ final class PolicyOutlineView: NSOutlineView {
     /// triangle of the same level starts: rows of one level line up.
     override func frameOfCell(atColumn column: Int, row: Int) -> NSRect {
         var frame = super.frameOfCell(atColumn: column, row: row)
-        guard row >= 0, row < numberOfRows, let item = item(atRow: row), !isExpandable(item) else { return frame }
+        guard row >= 0, row < numberOfRows, let leaf = item(atRow: row), !isExpandable(leaf) else { return frame }
         if triangleLead == nil {
             for r in 0..<numberOfRows where item(atRow: r).map({ isExpandable($0) }) == true {
                 let triangle = frameOfOutlineCell(atRow: r)
