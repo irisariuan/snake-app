@@ -204,10 +204,12 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
             guard let storage = tv.textStorage else { return }
             let ns = tv.string as NSString
             var starts: [Int] = []
-            var at = 0
-            for line in tv.string.split(separator: "\n", omittingEmptySubsequences: false) {
-                starts.append(at)
-                at += line.utf16.count + 1
+            // Line starts in UTF-16 units, split on "\n" only, as the core
+            // does (a Swift Character holds "\r\n" as one, so split the
+            // UTF-16 units, not the Characters).
+            starts.append(0)
+            for (i, u) in tv.string.utf16.enumerated() where u == 0x0A {
+                starts.append(i + 1)
             }
             let all = NSRange(location: 0, length: ns.length)
             storage.beginEditing()
