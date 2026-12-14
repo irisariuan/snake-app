@@ -46,10 +46,20 @@ struct ContentView: View {
     }
 }
 
-/// The smallest size of a page, in the split view's detail column.
-/// With the sidebar (200) and the toolbar, the window's smallest size
-/// comes to 760 by 480.
+/// The smallest size of the window: 760 by 480.
+///
+/// On macOS 27 it is set inside the pages, in the split view's detail
+/// column: 560 wide next to the sidebar (200), 324 high under the
+/// toolbar. A smallest size around the split view makes macOS 27 move
+/// the whole window content sideways while an inspector opens (see
+/// ActivityPage). macOS 26 does not do that, and adds the sidebar's
+/// width to a page's smallest width a second time, so there the size
+/// stays where it was, around the split view (SnakeApp).
 enum PageMinimum {
+    static let insidePages: Bool = {
+        if #available(macOS 27, *) { true } else { false }
+    }()
+    static let window = CGSize(width: 760, height: 480)
     static let width: CGFloat = 560
     static let height: CGFloat = 324
     /// The Activity list while the details (320 wide) are next to it.
@@ -58,8 +68,21 @@ enum PageMinimum {
 
 extension View {
     /// Every page but Activity, which sizes its list itself.
-    func pageMinimum() -> some View {
-        frame(minWidth: PageMinimum.width, minHeight: PageMinimum.height)
+    @ViewBuilder func pageMinimum() -> some View {
+        if PageMinimum.insidePages {
+            frame(minWidth: PageMinimum.width, minHeight: PageMinimum.height)
+        } else {
+            self
+        }
+    }
+
+    /// Around the split view, where macOS 26 wants it.
+    @ViewBuilder func windowMinimum() -> some View {
+        if PageMinimum.insidePages {
+            self
+        } else {
+            frame(minWidth: PageMinimum.window.width, minHeight: PageMinimum.window.height)
+        }
     }
 }
 

@@ -9,11 +9,11 @@ import SwiftUI
 /// the content of the split view's detail column, so it takes its room
 /// from the list and leaves the sidebar alone.
 ///
-/// The page's smallest size is set on the list itself, inside the
-/// inspector. Around the inspector (or around the whole split view) a
-/// smallest size makes macOS 27 lay the window's content out wider
-/// than the window while the inspector slides in: everything moves
-/// left, the sidebar with it, and jumps back on the last frame.
+/// On macOS 27 the page's smallest size is set on the list itself,
+/// inside the inspector. Around the inspector (or around the whole
+/// split view) a smallest size makes macOS 27 lay the window's content
+/// out wider than the window while the inspector slides in: everything
+/// moves left, the sidebar with it, and jumps back on the last frame.
 struct ActivityPage: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
@@ -77,7 +77,7 @@ struct ActivityPage: View {
                             description: Text("New connections from this Mac appear here."))
                     }
                 }
-                .frame(minWidth: listMinimum, minHeight: PageMinimum.height)
+                .listMinimum(listMinimum)
                 // For the automatic pictures: SNAKE_TEST_DETAIL=1 opens the newest row.
                 .onChange(of: model.records.count, initial: true) {
                     guard selected == nil, ProcessInfo.processInfo.environment["SNAKE_TEST_DETAIL"] == "1",
@@ -172,6 +172,16 @@ struct ActivityPage: View {
         case "direct": return "arrow.right"
         case "block": return "nosign"
         default: return "lock.shield"
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder func listMinimum(_ width: CGFloat) -> some View {
+        if PageMinimum.insidePages {
+            frame(minWidth: width, minHeight: PageMinimum.height)
+        } else {
+            self
         }
     }
 }
