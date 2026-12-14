@@ -302,7 +302,7 @@ public class ModelTests
         Assert.True(c.Step(work, -1));
         Assert.Equal("Home", c.Folders.First(f => f.Name == "Work").Parent);
         Assert.Equal("1 4H 2W 3W 5", Shape());
-        Assert.Equal(2, c.Depth(ListRow.OfPolicy(2)));
+        Assert.Equal(2, new PolicyTree(c).Depth(ListRow.OfPolicy(2)));
         // Past Home's policy, then out at Home's top edge.
         Assert.True(c.Step(work, -1));
         Assert.Equal("1 2W 3W 4H 5", Shape());
@@ -335,7 +335,7 @@ public class ModelTests
         Assert.False(c.IsOn(deep));
         c.Folders[1].Off = null;
         // The list: Outer > Inner > deep, then the empty folder after one policy, then top.
-        Assert.Equal(["F:Outer", "F:Inner", "P:1", "F:Empty", "P:2"], c.TreeSequence().Select(r => r.IsFolder ? "F:" + r.Folder : "P:" + r.Policy));
+        Assert.Equal(["F:Outer", "F:Inner", "P:1", "F:Empty", "P:2"], new PolicyTree(c).Shown().Select(x => x.Row).Select(r => r.IsFolder ? "F:" + r.Folder : "P:" + r.Policy));
         // A folder never goes into itself or a folder inside it.
         Assert.False(c.PutFolder("Outer", "Inner"));
         Assert.DoesNotContain("Inner", c.ParentChoices("Outer"));

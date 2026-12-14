@@ -24,6 +24,18 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             // For screenshots: the Work folder collapsed.
             case "collapse": Prefs.Set("folderOpen:Work", false); Rebuild(); break;
             // For screenshots: the Work folder moved up one block with its arrows.
+            // For screenshots: "Browsers" dragged into the Meetings folder, held under its policy.
+            case "drag":
+                // Folders open (an earlier picture may have closed one).
+                Prefs.Set("folderOpen:Work", true);
+                Prefs.Set("folderOpen:Meetings", true);
+                Rebuild();
+                DispatcherQueue.TryEnqueue(async () =>
+                {
+                    await Task.Delay(1000); // laid out first
+                    FindList()?.ShowDragForPicture(ListRow.OfPolicy(1), ListRow.OfPolicy(4), 0.7);
+                });
+                break;
             case "folder-arrows": Prefs.Set("folderOpen:Work", true); _ = Step(ListRow.OfFolder("Work"), -1); break;
         }
     }
@@ -43,31 +55,28 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         // The number column is as wide as the longest number, no wider.
         var numberWidth = Ui.TextWidth(list.Count.ToString());
         var runningNow = c.Profiles.FirstOrDefault(x => x.Id == Model.Status?.Profile?.Id);
-        // The list as a tree: a folder's Expander holds what is in it,
-        // policies and folders, in list order.
-        var seq = c.TreeSequence();
-        void Fill(string? parent, UIElementCollection into)
-        {
-            foreach (var row in seq.Where(r => c.ParentOf(r) == parent))
+        // The list: rows indented by depth, folders that open and close,
+        // rows and folders that drag (PolicyListView) or step with arrows.
+        var tree = new PolicyTree(c);
+        page.Children.Add(new PolicyListView(c,
+            row => row.IsFolder
+                ? FolderHeader(row.Folder!, c.Policies.Count(p => c.IsIn(p.Folder, row.Folder!)), tree.Rows(row.Folder).Count(r => r.IsFolder))
+                : PolicyRow(c, c.Policies.First(p => p.Id == row.Policy), numberWidth, runningNow),
+            IsOpen,
+            (name, open) => Prefs.Set("folderOpen:" + name, open),
+            async (row, folder, index) => await Report(await Model.Save(cfg => cfg.Move(row, folder, index))),
+            on => HoldRedraw = on,
+            row =>
             {
-                if (row.IsFolder)
-                {
-                    var name = row.Folder!;
-                    var count = c.Policies.Count(p => c.IsIn(p.Folder, name));
-                    var (box, inside) = FolderBox(name, count, seq.Count(r => r.IsFolder && c.ParentOf(r) == name));
-                    if (seq.All(r => c.ParentOf(r) != name))
-                        inside.Children.Add(Ui.Note("Nothing in it yet. Move a policy in with its arrows, or choose this folder in a policy's editor."));
-                    else Fill(name, inside.Children);
-                    into.Add(box);
-                    continue;
-                }
-                into.Add(PolicyCard(c, c.Policies.First(p => p.Id == row.Policy), numberWidth, runningNow));
-            }
-        }
-        Fill(null, page.Children);
+                if (row.IsFolder) return c.FolderChain(row.Folder).Any(f => f.Off == true) ? 0.6 : 1;
+                var p = c.Policies.First(x => x.Id == row.Policy);
+                return !c.IsOn(p) || (runningNow is not null && !runningNow.Policies.Contains(p.Id)) ? 0.6 : 1;
+            }));
+        if (c.Folders.Count > 0 && list.Count > 0)
+            page.Children.Add(Ui.Note("Drag a policy or a folder to move it, or use its arrows. A drop line's indent shows how deep it lands."));
     }
 
-    private Border PolicyCard(ClientConfig c, Policy p, double numberWidth, Profile? runningNow)
+    private Grid PolicyRow(ClientConfig c, Policy p, double numberWidth, Profile? runningNow)
     {
         var id = p.Id;
         var on = new ToggleSwitch { IsOn = p.Enabled, OnContent = "", OffContent = "", MinWidth = 0 };
@@ -83,41 +92,35 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var down = Editors.Down(() => _ = Step(row, 1));
         down.IsEnabled = c.CanStep(row, 1, f => !IsOpen(f));
         var glyph = p.Kind switch { PolicyKind.Block => Ui.Glyph.Blocked, PolicyKind.Direct => Ui.Glyph.Globe, PolicyKind.Via => Ui.Glyph.Network, _ => Ui.Glyph.Vpn };
-        var number = new TextBlock { Text = (c.Policies.IndexOf(p) + 1).ToString(), Width = numberWidth, TextAlignment = TextAlignment.Right, Foreground = Ui.Brush("TextFillColorSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center };
+        // The number sits where a folder's arrow sits, so a level lines up.
+        var number = new TextBlock { Text = (c.Policies.IndexOf(p) + 1).ToString(), MinWidth = 28, Width = Math.Max(28, numberWidth), TextAlignment = TextAlignment.Center, Foreground = Ui.Brush("TextFillColorSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center };
         var idle = runningNow is not null && !runningNow.Policies.Contains(p.Id);
         var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : $"Policy {p.Id}", Does(p) + " " + Covers(p) + (idle ? $" Not in {runningNow!.Name}, the profile running now." : "")));
-        var left = new Grid { ColumnSpacing = 12 };
+        var left = new Grid { ColumnSpacing = 8 };
         left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         left.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         left.Children.Add(number);
         Grid.SetColumn(lead, 1);
         left.Children.Add(lead);
-        var card = Ui.Card(Ui.Row(left, Ui.Across(8, on, up, down, Ui.Button("Edit", Ui.Glyph.Edit, () => _ = Edit(id)), Editors.Remove(() => _ = Remove(id)))));
-        if (!c.IsOn(p) || idle) card.Opacity = 0.6;
-        return card;
+        return Ui.Row(left, Ui.Across(8, on, up, down, Ui.Button("Edit", Ui.Glyph.Edit, () => _ = Edit(id)), Editors.Remove(() => _ = Remove(id))));
     }
 
-    /// Whether the person left a folder open (the default) or collapsed.
+    private PolicyListView? FindList()
+    {
+        var stack = new Stack<DependencyObject>([this]);
+        while (stack.Count > 0)
+        {
+            var d = stack.Pop();
+            if (d is PolicyListView v) return v;
+            for (var i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(d); i++) stack.Push(Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(d, i));
+        }
+        return null;
+    }
+
+    /// Whether the person left a folder open (the default) or closed.
     private static bool IsOpen(string folder) => Prefs.Get("folderOpen:" + folder, true);
 
-    /// A folder as an Expander (learn.microsoft.com/windows/apps/develop/ui/controls/expander):
-    /// the header with the folder's name, what it sets and how many policies
-    /// it holds stays visible; its policies are the content. Open or
-    /// collapsed is remembered on this computer.
-    private (Expander box, StackPanel inside) FolderBox(string name, int count, int folders)
-    {
-        var inside = new StackPanel { Spacing = 8 };
-        var box = new Expander
-        {
-            Header = FolderHeader(name, count, folders), Content = inside, IsExpanded = IsOpen(name),
-            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-        };
-        box.Expanding += (_, _) => Prefs.Set("folderOpen:" + name, true);
-        box.Collapsed += (_, _) => Prefs.Set("folderOpen:" + name, false);
-        return (box, inside);
-    }
-
-    private UIElement FolderHeader(string name, int count, int folders)
+    private Grid FolderHeader(string name, int count, int folders)
     {
         var f = Model.Config.Folders.FirstOrDefault(x => x.Name == name);
         var says = new List<string>();
@@ -138,9 +141,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         down.IsEnabled = c.CanStep(me, 1, f => !IsOpen(f));
         ToolTipService.SetToolTip(up, "Move the folder up");
         ToolTipService.SetToolTip(down, "Move the folder down");
-        var row = Ui.Row(label, Ui.Across(8, up, down, Ui.Button("Folder settings", null, () => _ = EditFolder(name))));
-        row.Margin = new Thickness(0, 6, 0, 6);
-        return row;
+        return Ui.Row(label, Ui.Across(8, up, down, Ui.Button("Folder settings", null, () => _ = EditFolder(name))));
     }
 
     private string Does(Policy p)

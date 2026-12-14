@@ -103,47 +103,50 @@ public static class Editing
 
     /// Puts a policy in the list. The list order decides (first match
     /// wins), and what is in a folder stays together: a policy that
-    /// enters a folder goes after the last thing in that folder.
+    /// enters a folder goes after the last thing in that folder. A folder
+    /// name not yet saved becomes a new folder at the end of the list.
     public static void Put(this ClientConfig c, Policy p)
     {
+        var to = string.IsNullOrEmpty(p.Folder) ? null : p.Folder;
+        if (to is not null && c.Folders.All(f => f.Name != to)) c.Folders.Add(new Folder { Name = to });
         var at = c.Policies.FindIndex(x => x.Id == p.Id);
-        var moved = at < 0 || (c.Policies[at].Folder ?? "") != (p.Folder ?? "");
-        if (!moved) { c.Policies[at] = p; return; }
-        var seq = c.TreeSequence();
-        var row = ListRow.OfPolicy(p.Id);
-        var was = seq.IndexOf(row);
-        if (was >= 0) seq.RemoveAt(was);
+        var from = at >= 0 ? c.Policies[at].Folder : null;
+        if (at >= 0 && (from ?? "") == (to ?? "")) { c.Policies[at] = p; return; }
+        // In the list where it was (a new one at the end), then moved.
+        p.Folder = from;
         if (at >= 0) c.Policies[at] = p;
         else c.Policies.Add(p);
-        int to;
-        if (!string.IsNullOrEmpty(p.Folder) && seq.IndexOf(ListRow.OfFolder(p.Folder)) is var f and >= 0)
-        {
-            to = f + 1;
-            while (to < seq.Count && (seq[to].IsFolder ? c.IsIn(seq[to].Folder, p.Folder) && seq[to].Folder != p.Folder : c.IsIn(c.ParentOf(seq[to]), p.Folder))) to++;
-        }
-        else to = was >= 0 ? Math.Min(was, seq.Count) : seq.Count;
-        seq.Insert(to, row);
-        c.Apply(seq);
+        if (!c.MoveToEnd(ListRow.OfPolicy(p.Id), to)) p.Folder = to;
+        if (to is null && at < 0) c.GroupFolders();
     }
 
     /// Renames a folder everywhere, or with an empty new name removes it:
-    /// what was in it moves up to the folder it was in.
+    /// what was in it moves up to the folder it was in, keeping its place.
     public static void RenameFolder(this ClientConfig c, string from, string to)
     {
         to = to.Trim();
-        var up = c.Folders.FirstOrDefault(f => f.Name == from)?.Parent;
-        var into = to.Length == 0 ? (string.IsNullOrEmpty(up) ? null : up) : to;
-        var seq = to.Length == 0 ? c.TreeSequence() : null;
-        foreach (var p in c.Policies.Where(p => p.Folder == from)) p.Folder = into;
-        foreach (var f in c.Folders.Where(f => f.Parent == from)) f.Parent = into;
-        if (to.Length == 0)
+        if (to.Length > 0)
         {
-            c.Folders.RemoveAll(f => f.Name == from);
-            // What was in it keeps its place in the list.
-            seq!.Remove(ListRow.OfFolder(from));
-            c.Apply(seq);
+            foreach (var p in c.Policies.Where(p => p.Folder == from)) p.Folder = to;
+            foreach (var f in c.Folders.Where(f => f.Parent == from)) f.Parent = to;
+            foreach (var f in c.Folders.Where(f => f.Name == from)) f.Name = to;
+            return;
         }
-        else foreach (var f in c.Folders.Where(f => f.Name == from)) f.Name = to;
+        var t = new PolicyTree(c);
+        var row = ListRow.OfFolder(from);
+        if (t.Has(row))
+        {
+            // What it holds goes where its header was, in the folder it was in.
+            var up = t.ParentOf(row);
+            var at = t.Rows(up).IndexOf(row);
+            foreach (var inside in t.Rows(from).ToList()) t.Move(inside, up, at++);
+            t.Move(row, up, int.MaxValue);
+            t.Write(c);
+        }
+        var upName = c.Folders.FirstOrDefault(f => f.Name == from)?.Parent;
+        foreach (var p in c.Policies.Where(p => p.Folder == from)) p.Folder = string.IsNullOrEmpty(upName) ? null : upName;
+        foreach (var f in c.Folders.Where(f => f.Parent == from)) f.Parent = string.IsNullOrEmpty(upName) ? null : upName;
+        c.Folders.RemoveAll(f => f.Name == from);
     }
 
     /// Forgets a saved router: its entry and what policies say about it.
