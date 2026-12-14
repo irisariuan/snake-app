@@ -104,7 +104,8 @@ routing core is the same Go code as on the Mac, built as a library
   policy, the router decides, or any of the away actions), and
   Leak protection. Policies are numbered and tried
   in that order; folders and the global settings fill in what a policy
-  leaves open (policy > folder > global).
+  leaves open (policy > folder > global). Tap a folder's name to close
+  or open it; closed folders are remembered on the phone.
 - Apps are matched by package name: a policy's app list holds `id:` rules.
   Android tells a VPN app only the uid of a connection's owner, so the
   core's rules by process name, process id and parent program do not
