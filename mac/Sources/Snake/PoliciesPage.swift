@@ -50,18 +50,30 @@ struct PoliciesPage: View {
                     ForEach(rows, id: \.self) { r in
                         switch r {
                         case .folder(let folder):
-                            FolderHeader(name: folder, count: model.config.policies.filter { $0.folder == folder }.count,
+                            FolderHeader(name: folder,
+                                         count: model.config.policies.filter { model.config.folder($0.folder, isIn: folder) }.count,
                                          isOpen: Binding(get: { !isClosed(folder) },
                                                          set: { setClosed(folder, !$0) })) {
                                 editingFolder = FolderDraft(name: folder)
+                            }
+                            // Folders in folders: one step in per level.
+                            .padding(.leading, CGFloat(model.config.depth(of: r)) * 20)
+                            .contextMenu {
+                                Menu("Move to Folder") {
+                                    Button("None") { setParent(of: folder, to: nil) }
+                                    ForEach(model.config.folderOrder.filter { !model.config.folder($0, isIn: folder) }, id: \.self) { f in
+                                        Button(f) { setParent(of: folder, to: f) }
+                                    }
+                                }
+                                Button("Folder Settings…") { editingFolder = FolderDraft(name: folder) }
                             }
                             .accessibilityIdentifier("folder-row-" + folder)
                         case .policy(let id):
                             if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
                                 let policy = model.config.policies[i]
                                 row(policy, number: i + 1)
-                                    // Inside a folder: under its name.
-                                    .padding(.leading, policy.folder?.isEmpty == false ? 20 : 0)
+                                    // Inside a folder: under its name, one step per level.
+                                    .padding(.leading, CGFloat(model.config.depth(of: r)) * 20)
                                     .accessibilityIdentifier("policy-row-\(id)")
                             }
                         }
@@ -235,6 +247,12 @@ struct PoliciesPage: View {
         }
         c.groupFolders()
         model.apply(c)
+    }
+
+    private func setParent(of folder: String, to parent: String?) {
+        var c = model.config
+        c.setParent(of: folder, to: parent)
+        if c != model.config { model.apply(c) }
     }
 
     private func addFolder() {

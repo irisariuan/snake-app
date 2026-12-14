@@ -858,11 +858,18 @@ final class OneShotServer: @unchecked Sendable {
         c.moveRow(in: rows, from: f, to: t)
     }
 
+    /// Rows as text: a folder by its path ("G.F"), a policy by its
+    /// folder's path and id ("G.F.2").
     func shape(_ c: ClientConfig) -> String {
-        c.policyRows().map {
+        func path(_ folder: String?) -> String {
+            c.folderChain(folder).reversed().map(\.name).joined(separator: ".")
+        }
+        return c.policyRows().map {
             switch $0 {
-            case .folder(let f): return f
-            case .policy(let id): return (c.policies.first { $0.id == id }?.folder.map { "\($0)." } ?? "") + String(id)
+            case .folder(let f): return path(f)
+            case .policy(let id):
+                let p = path(c.policies.first { $0.id == id }?.folder)
+                return (p.isEmpty ? "" : p + ".") + String(id)
             }
         }.joined(separator: " ")
     }
@@ -897,19 +904,29 @@ final class OneShotServer: @unchecked Sendable {
         // From outside to the same gap: no folder.
         move(&c, .policy(5), before: .policy(4))
         #expect(shape(c) == "F F.1 F.3 F.2 5 4 G E")
-        // To the very end: no folder.
+        // To the very end, right under the empty folder E: into E.
         move(&c, .policy(1), before: nil)
-        #expect(shape(c) == "F F.3 F.2 5 4 1 G E")
+        #expect(shape(c) == "F F.3 F.2 5 4 G E E.1")
     }
 
-    // A folder's first policy, dragged just above its own header.
-    @Test func firstPolicyAboveOwnHeader() {
+    // The person's case: an empty folder takes policies and moves.
+    @Test func emptyFolder() {
         var c = sample()
-        move(&c, .policy(2), before: .folder("F"))
-        #expect(shape(c) == "1 2 F F.3 4 G G.5 E")
-        // The only policy of G, above G's header: stays in place, no folder.
-        move(&c, .policy(5), before: .folder("G"))
-        #expect(shape(c) == "1 2 F F.3 4 5 G E")
+        // Right under G's empty... first make G empty, then fill it again.
+        move(&c, .policy(5), before: .folder("E"))
+        #expect(shape(c) == "1 F F.2 F.3 4 G G.5 E")
+        move(&c, .policy(5), before: .policy(4))
+        #expect(shape(c) == "1 F F.2 F.3 5 4 G E")
+        // Into the empty folder G: dropped right under its header.
+        move(&c, .policy(1), before: .folder("E"))
+        #expect(shape(c) == "F F.2 F.3 5 4 G G.1 E")
+        // The empty folder E moves up, and keeps its place after a save.
+        move(&c, .folder("E"), before: .policy(5))
+        #expect(shape(c) == "F F.2 F.3 E 5 4 G G.1")
+        c.groupFolders()
+        #expect(shape(c) == "F F.2 F.3 E 5 4 G G.1")
+        let data = try! JSONEncoder().encode(c)
+        #expect(shape(try! JSONDecoder().decode(ClientConfig.self, from: data)) == "F F.2 F.3 E 5 4 G G.1")
     }
 
     // A folder at the bottom of the list: the end takes a policy out.
@@ -918,13 +935,21 @@ final class OneShotServer: @unchecked Sendable {
         c.folders = [Folder(name: "F"), Folder(name: "G")]
         #expect(shape(c) == "1 F F.2 F.3 4 G G.5")
         move(&c, .policy(5), before: nil)
-        #expect(shape(c) == "1 F F.2 F.3 4 5 G")
-        // Another folder's policy to the end: out of it too.
+        #expect(shape(c) == "1 F F.2 F.3 4 G 5")
         move(&c, .policy(3), before: nil)
-        #expect(shape(c) == "1 F F.2 4 5 3 G")
+        #expect(shape(c) == "1 F F.2 4 G 5 3")
     }
 
-    // Dropped right where it is: nothing changes.
+    // A folder's first policy, dragged just above its own header.
+    @Test func firstPolicyAboveOwnHeader() {
+        var c = sample()
+        move(&c, .policy(2), before: .folder("F"))
+        #expect(shape(c) == "1 2 F F.3 4 G G.5 E")
+        move(&c, .policy(5), before: .folder("G"))
+        #expect(shape(c) == "1 2 F F.3 4 5 G E")
+    }
+
+    // Dropped right where it is (also a folder's only policy): nothing changes.
     @Test func dropInPlace() {
         for id in [1, 2, 3, 4, 5] {
             var c = sample()
@@ -937,21 +962,41 @@ final class OneShotServer: @unchecked Sendable {
 
     @Test func folderAsUnit() {
         var c = sample()
-        // F below 4.
         move(&c, .folder("F"), before: .folder("G"))
         #expect(shape(c) == "1 4 F F.2 F.3 G G.5 E")
-        // F to the top.
         move(&c, .folder("F"), before: .policy(1))
         #expect(shape(c) == "F F.2 F.3 1 4 G G.5 E")
-        // Dropped inside G: in front of G.
-        move(&c, .folder("F"), before: .policy(5))
-        #expect(shape(c) == "1 4 F F.2 F.3 G G.5 E")
-        // G to the end: it already is the last folder with policies.
-        move(&c, .folder("G"), before: nil)
-        #expect(shape(c) == "1 4 F F.2 F.3 G G.5 E")
         // Inside itself: nothing.
         let before = c
         move(&c, .folder("F"), before: .policy(3))
         #expect(c == before)
+    }
+
+    @Test func nestedFolders() {
+        var c = sample()
+        // F into G, in front of 5.
+        move(&c, .folder("F"), before: .policy(5))
+        #expect(shape(c) == "1 4 G G.F G.F.2 G.F.3 G.5 E")
+        // Closed G moves with all in it.
+        move(&c, .folder("G"), before: .policy(1), closed: ["G"])
+        #expect(shape(c) == "G G.F G.F.2 G.F.3 G.5 1 4 E")
+        // G (holding F) into the empty E.
+        move(&c, .folder("G"), before: nil, closed: ["G"])
+        #expect(shape(c) == "1 4 E E.G E.G.F E.G.F.2 E.G.F.3 E.G.5")
+        // E cannot go into G, which is inside it.
+        let before = c
+        move(&c, .folder("E"), before: .policy(5))
+        #expect(c == before)
+        // Settings come from the innermost folder out; off covers all inside.
+        c.folders[c.folders.firstIndex { $0.name == "E" }!].killSwitch = true
+        c.folders[c.folders.firstIndex { $0.name == "G" }!].tunnels = ["g"]
+        var p2 = c.effective(c.policies.first { $0.id == 2 }!)
+        #expect(p2.tunnels == ["g"] && p2.killSwitch == true && p2.enabled)
+        c.folders[c.folders.firstIndex { $0.name == "E" }!].off = true
+        p2 = c.effective(c.policies.first { $0.id == 2 }!)
+        #expect(!p2.enabled)
+        // Out to the top level with the folder menu.
+        c.setParent(of: "F", to: nil)
+        #expect(shape(c) == "1 4 E E.G E.G.5 F F.2 F.3")
     }
 }
