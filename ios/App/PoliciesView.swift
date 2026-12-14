@@ -66,13 +66,14 @@ struct PoliciesView: View {
                                                               set: { setClosed(name, !$0) })) {
                                         settings = SettingsTarget(folder: name)
                                     }
+                                    .padding(.leading, CGFloat(model.config.depth(of: r)) * 16)
                                     .deleteDisabled(true)
                                 case .policy(let id):
                                     if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
                                         let policy = model.config.policies[i]
                                         PolicyRow(number: i + 1, policy: policy) { editing = Draft(policy: policy, isNew: false) }
-                                            // Inside a folder: under its name.
-                                            .padding(.leading, policy.folder?.isEmpty == false ? 16 : 0)
+                                            // Inside a folder: under its name, one step per level.
+                                            .padding(.leading, CGFloat(model.config.depth(of: r)) * 16)
                                     }
                                 }
                             }
@@ -100,7 +101,7 @@ struct PoliciesView: View {
                                 }
                             }
                         } footer: {
-                            Text("Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies: a policy moved in among a folder's policies joins that folder, anywhere else it leaves it; moving a folder's row moves the whole folder.")
+                            Text("Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies: a policy moved in among a folder's policies joins that folder, anywhere else it leaves it; moving a folder's row moves the whole folder. A policy or folder moved right under an empty folder goes into it.")
                         }
                     }
                     Section {
@@ -154,6 +155,19 @@ struct PoliciesView: View {
                 showProfiles = true
                 return
             }
+            if open == "nested" {
+                // A folder inside "Work" holding the third policy.
+                try? await Task.sleep(for: .seconds(1.5))
+                var c = model.config
+                var inner = Folder(name: "Hotspot")
+                inner.parent = "Work"
+                inner.off = true
+                c.folders.append(inner)
+                if c.policies.count > 2 { c.policies[2].folder = "Hotspot" }
+                c.groupFolders()
+                model.apply(c)
+                return
+            }
             guard open == "policy" || open == "routers" else { return }
             try? await Task.sleep(for: .seconds(1.5))
             if let first = model.config.policies.first {
@@ -193,7 +207,8 @@ struct PoliciesView: View {
     }
 
     private func folderDetail(_ name: String) -> String {
-        let n = model.config.policies.filter { $0.folder == name }.count
+        // Policies in it at any depth.
+        let n = model.config.policies.filter { model.config.folder($0.folder, isIn: name) }.count
         let off = model.config.folders.first { $0.name == name }?.off == true
         return (n == 1 ? "1 policy" : "\(n) policies") + (off ? ", off" : "")
     }

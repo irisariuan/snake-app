@@ -51,6 +51,10 @@ SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPE
 sleep 5
 xcrun simctl io "$udid" screenshot "shots/policy-routers.png"
 xcrun simctl terminate "$udid" $id || true
+SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=nested xcrun simctl launch "$udid" $id
+sleep 4
+xcrun simctl io "$udid" screenshot "shots/policies-nested.png"
+xcrun simctl terminate "$udid" $id || true
 SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=refused xcrun simctl launch "$udid" $id
 sleep 4
 xcrun simctl io "$udid" screenshot "shots/refused.png"

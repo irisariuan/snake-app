@@ -302,6 +302,8 @@ struct SettingsEditor: View {
     var draft: Folder? = nil
     @State private var name = ""
     @State private var off = false
+    /// The folder this one is in ("": the top level).
+    @State private var parent = ""
     @State private var tunnels: [String] = []
     @State private var killSwitch: Bool?
     @State private var leak = Leak()
@@ -314,31 +316,37 @@ struct SettingsEditor: View {
                     Section {
                         TextField("Name", text: $name)
                         Toggle("Policies in This Folder Are On", isOn: Binding(get: { !off }, set: { off = !$0 }))
+                        Picker("Inside", selection: $parent) {
+                            Text("No Folder").tag("")
+                            ForEach(possibleParents, id: \.self) { Text($0).tag($0) }
+                        }
+                    } footer: {
+                        Text("A folder inside another takes what it does not set from that folder. Switching a folder off switches off all in it.")
                     }
                 }
                 Section {
-                    TunnelListEditor(tunnels: $tunnels, inherited: folder == nil ? [] : (model.config.global?.tunnels ?? []))
+                    TunnelListEditor(tunnels: $tunnels, inherited: folder == nil ? [] : fromAbove.tunnels)
                     TriPicker(title: "Kill Switch", value: $killSwitch,
-                              inherited: folder == nil ? nil : (model.config.global?.killSwitch ?? false))
+                              inherited: folder == nil ? nil : (fromAbove.killSwitch ?? false))
                 } header: {
                     Text("Tunnels")
                 } footer: {
                     Text("Used by policies that choose no tunnels of their own.")
                 }
                 Section {
-                    LeakEditor(leak: $leak, inherited: folder == nil ? nil : (model.config.global?.leak ?? Leak()))
+                    LeakEditor(leak: $leak, inherited: folder == nil ? nil : (fromAbove.leak ?? Leak()))
                 } header: {
                     Text("Leak Protection")
                 }
                 Section {
-                    Text("A policy's own setting wins over its folder's, and a folder's over the global settings.")
+                    Text("A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the defaults.")
                         .foregroundStyle(.secondary)
                 }
                 if folder != nil {
                     Section {
                         Button("Delete Folder", role: .destructive) { deleteFolder() }
                     } footer: {
-                        Text("Its policies stay, outside any folder.")
+                        Text("What is in it stays, one level up.")
                     }
                 }
                 if let complaint {
@@ -360,15 +368,33 @@ struct SettingsEditor: View {
         .onAppear(perform: load)
     }
 
+    /// What this folder inherits, as picked under Inside: from that
+    /// folder (and so on out), then the defaults.
+    private var fromAbove: Policy {
+        var p = Policy(id: -1, name: "")
+        p.folder = parent.isEmpty ? nil : parent
+        return model.config.effective(p)
+    }
+
+    /// Folders this one can go in: not itself, nor one inside it.
+    private var possibleParents: [String] {
+        model.config.folders.map(\.name).filter { f in
+            guard let folder else { return true }
+            return !model.config.folder(f, isIn: folder)
+        }
+    }
+
     private func load() {
         let s: PolicySettings
         if let draft {
             name = draft.name
             off = draft.off ?? false
+            parent = draft.parent ?? ""
             s = draft.settings
         } else if let folder, let f = model.config.folders.first(where: { $0.name == folder }) {
             name = f.name
             off = f.off ?? false
+            parent = f.parent ?? ""
             s = f.settings
         } else {
             name = folder ?? ""
@@ -388,13 +414,26 @@ struct SettingsEditor: View {
         if let folder {
             let newName = name.trimmingCharacters(in: .whitespaces)
             var f = c.folders.first(where: { $0.name == folder }) ?? Folder(name: folder)
+            let oldParent = f.parent ?? ""
             f.name = newName
             f.off = off ? true : nil
             f.settings = s
-            c.folders.removeAll { $0.name == folder }
-            c.folders.append(f)
+            if let i = c.folders.firstIndex(where: { $0.name == folder }) {
+                c.folders[i] = f
+            } else {
+                c.folders.append(f)
+            }
             for i in c.policies.indices where c.policies[i].folder == folder {
                 c.policies[i].folder = newName
+            }
+            // Folders inside it follow a new name.
+            for i in c.folders.indices where c.folders[i].parent == folder {
+                c.folders[i].parent = newName
+            }
+            // Moved into another folder: last in it (SnakeKit keeps the
+            // list order and refuses a folder inside itself).
+            if parent != oldParent {
+                c.setParent(of: newName, to: parent.isEmpty ? nil : parent)
             }
         } else {
             c.global = s.isEmpty ? nil : s
@@ -402,6 +441,7 @@ struct SettingsEditor: View {
         if let folder {
             var typed = Folder(name: name)
             typed.off = off ? true : nil
+            typed.parent = parent.isEmpty ? nil : parent
             typed.settings = s
             model.apply(c, what: "Saving the folder “\(folder)”", draft: .folder(folder, typed))
         } else {
@@ -414,10 +454,16 @@ struct SettingsEditor: View {
     private func deleteFolder() {
         guard let folder else { return }
         var c = model.config
+        // What was in it moves up to the folder it was in.
+        let up = c.folders.first { $0.name == folder }?.parent
         c.folders.removeAll { $0.name == folder }
         for i in c.policies.indices where c.policies[i].folder == folder {
-            c.policies[i].folder = nil
+            c.policies[i].folder = up
         }
+        for i in c.folders.indices where c.folders[i].parent == folder {
+            c.folders[i].parent = up
+        }
+        c.groupFolders()
         model.apply(c, what: "Deleting the folder “\(folder)”")
         dismiss()
     }
