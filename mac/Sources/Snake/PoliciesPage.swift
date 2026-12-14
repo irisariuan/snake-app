@@ -17,7 +17,10 @@ struct PoliciesPage: View {
     @State private var dragging: PolicyListRow?
     @State private var dropAt: PolicyDrop?
     @State private var dropLineY: CGFloat?
-    @State private var rowFrames: [PolicyListRow: CGRect] = [:]
+    /// Where each row is. Kept out of SwiftUI's state: rows move every
+    /// frame while a folder opens, and redrawing the page for each of
+    /// those moves made opening a folder slow.
+    @State private var rowFrames = RowFrames()
 
     /// The global settings (name nil) or a folder open in the settings editor.
     struct FolderDraft: Identifiable {
@@ -92,7 +95,7 @@ struct PoliciesPage: View {
                             .padding(.vertical, 7)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
-                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { rowFrames[r] = $0 }
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { rowFrames.frames[r] = $0 }
                             .onDrag {
                                 dragging = r
                                 return NSItemProvider(object: String(describing: r) as NSString)
@@ -250,7 +253,7 @@ struct PoliciesPage: View {
     /// The pointer is `y` points down the list while dragging.
     private func hover(at y: CGFloat, rows: [PolicyListRow]) {
         guard let item = dragging, let first = rows.first, let last = rows.last else { return }
-        let frame = { (r: PolicyListRow) in rowFrames[r] ?? .zero }
+        let frame = { (r: PolicyListRow) in rowFrames.frames[r] ?? .zero }
         // The row under the pointer; above the first or below the last row: that row.
         // (Between two rows, on the divider: the upper one, so the line
         // does not jump.)
@@ -372,12 +375,18 @@ struct FolderHeader: View {
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(isOpen ? "Close \(name)" : "Open \(name)")
-            Label(name, systemImage: isOpen ? "folder" : "folder.fill")
-            if !isOpen {
-                Text(count == 1 ? "1 policy" : "\(count) policies")
-                    .foregroundStyle(.secondary)
+            // The rest of the header (not the arrow): a double-click opens
+            // or closes it. The arrow itself answers a single click at once.
+            HStack {
+                Label(name, systemImage: isOpen ? "folder" : "folder.fill")
+                if !isOpen {
+                    Text(count == 1 ? "1 policy" : "\(count) policies")
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
             }
-            Spacer()
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) { isOpen.toggle() }
             Toggle("On", isOn: Binding(
                 get: { !(model.config.folders.first { $0.name == name }?.off ?? false) },
                 set: { on in
@@ -398,8 +407,6 @@ struct FolderHeader: View {
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
         }
-        // No double-click gesture here: it made a click on the arrow wait
-        // to see whether a second click follows.
     }
 }
 
@@ -618,4 +625,9 @@ private struct ListDrop: DropDelegate {
     }
     func dropExited(info: DropInfo) { exit() }
     func performDrop(info: DropInfo) -> Bool { perform() }
+}
+
+/// Row frames of the policy list, read only while dragging.
+final class RowFrames {
+    var frames: [PolicyListRow: CGRect] = [:]
 }
