@@ -291,6 +291,39 @@ jobs:
           if kill -0 $pid 2>/dev/null; then kill $pid; echo "the app asked although the question is off"; exit 1; fi
           echo "quit at once with the question off"
           defaults delete com.ariuan.snake askBeforeQuitting
+      - name: drag rows of the policy list with the mouse (sample data)
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          swiftc -O scripts/drag-test.swift -o /tmp/drag-test
+          defaults delete com.ariuan.snake closedFolders 2>/dev/null || true
+          rm -f /tmp/rows.txt /tmp/moves.log
+          SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_FOLDERS=1 SNAKE_TEST_ROWS=/tmp/rows.txt SNAKE_TEST_MOVES=/tmp/moves.log build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 7
+          if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself"; exit 1; fi
+          osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+          sleep 1
+          screencapture -x shots/drag-0-start.png || true
+          cat /tmp/rows.txt || echo "no rows file"
+          # 1, Work[2, Clients[5]], 3, Later[], 4
+          /tmp/drag-test /tmp/rows.txt policy:1 folder:Later 0.75 shots/drag-1-into-empty.png; sleep 2
+          /tmp/drag-test /tmp/rows.txt policy:3 policy:5 0.6 shots/drag-2-into-inner.png; sleep 2
+          /tmp/drag-test /tmp/rows.txt folder:Later policy:2 0.2 shots/drag-3-folder.png; sleep 2
+          /tmp/drag-test /tmp/rows.txt policy:3 policy:4 0.3 shots/drag-4-out.png; sleep 2
+          screencapture -x shots/drag-5-end.png || true
+          kill $pid
+          wait $pid 2>/dev/null || true
+          echo "--- the drops the app took"
+          cat /tmp/moves.log || true
+          cat > /tmp/want.log <<'EOT'
+          Work[2 Clients[5]] 3 Later[1] 4
+          Work[2 Clients[5 3]] Later[1] 4
+          Work[Later[1] 2 Clients[5 3]] 4
+          Work[Later[1] 2 Clients[5]] 3 4
+          EOT
+          sed 's/^.*: //' /tmp/moves.log > /tmp/got.log
+          diff /tmp/want.log /tmp/got.log && echo "every drag landed where the rules say"
       - name: pictures as text (small copies, readable from the job log)
         continue-on-error: true
         run: |

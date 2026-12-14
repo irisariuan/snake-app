@@ -189,12 +189,18 @@ public struct PolicySettings: Codable, Equatable, Sendable {
 public struct Folder: Codable, Equatable, Identifiable, Sendable {
     public var name: String
     public var off: Bool?
+    /// The folder this one is in (nil: the top level). Settings come from
+    /// the innermost folder out; a folder that is off turns off all in it.
+    public var parent: String?
+    /// For a folder with no policies in it (at any depth): how many
+    /// policies come before it in the list, which places it.
+    public var at: Int?
     public var tunnels: [String]?
     public var killSwitch: Bool?
     public var leak: Leak?
 
     enum CodingKeys: String, CodingKey {
-        case name, off, tunnels
+        case name, off, parent, at, tunnels
         case killSwitch = "kill_switch"
         case leak
     }

@@ -146,6 +146,7 @@ class SnakeVpnService : VpnService() {
             try {
                 connect()
                 Snake.routing.value = Snake.core(this).running
+                ticker.post(poll)
             } catch (e: Throwable) {
                 Snake.log("start: ${e.message}")
                 Snake.startError.value = e.message ?: e.toString()
@@ -248,6 +249,9 @@ class SnakeVpnService : VpnService() {
 
     private fun stopRouting() {
         synchronized(lock) { started = false }
+        ticker.removeCallbacks(poll)
+        ticker.removeCallbacks(recheck)
+        shown = null
         try {
             Snake.core(this).stop()
         } catch (e: Throwable) {
@@ -270,7 +274,7 @@ class SnakeVpnService : VpnService() {
                 setShowBadge(false)
             },
         )
-        val n = notification(null)
+        val n = notification(Status().summary(routing = true).also { shown = it })
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIFICATION, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
         } else {
@@ -278,28 +282,29 @@ class SnakeVpnService : VpnService() {
         }
     }
 
-    private fun notification(paused: Paused?): Notification {
+    private fun notification(summary: StateSummary): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(
             this, 1, Intent(this, SnakeVpnService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE,
         )
         val b = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(stateIcon(summary.state))
+            .setContentTitle(summary.title)
+            .setContentText(summary.text)
             .setContentIntent(open)
             .setOngoing(true)
-        if (paused != null) {
+            .setOnlyAlertOnce(true)
+        if (summary.state == SnakeState.PAUSED) {
             val resume = PendingIntent.getService(
                 this, 2, Intent(this, SnakeVpnService::class.java).setAction(ACTION_RESUME), PendingIntent.FLAG_IMMUTABLE,
             )
-            b.setContentTitle(paused.text()).setContentText("$PAUSE_MEANS. Tunnels stay connected.")
-                .addAction(Notification.Action.Builder(null, "Resume", resume).build())
+            b.addAction(Notification.Action.Builder(null, "Resume", resume).build())
         } else {
             val pause = PendingIntent.getService(
                 this, 3, Intent(this, SnakeVpnService::class.java).setAction(ACTION_PAUSE).putExtra(EXTRA_MINUTES, NOTIFICATION_PAUSE_MINUTES),
                 PendingIntent.FLAG_IMMUTABLE,
             )
-            b.setContentTitle("Snake is routing").setContentText("Tap to see what goes where")
-                .addAction(Notification.Action.Builder(null, "Pause 30 min", pause).build())
+            b.addAction(Notification.Action.Builder(null, "Pause 30 min", pause).build())
         }
         return b.addAction(Notification.Action.Builder(null, "Turn off", stop).build()).build()
     }
@@ -307,17 +312,33 @@ class SnakeVpnService : VpnService() {
     private val ticker = Handler(android.os.Looper.getMainLooper())
     private val recheck = Runnable { thread(name = "snake-pause") { showState(Pause.status(this)) } }
 
-    /** Shows the pause in the notification; a timed pause is looked at again when it should end. */
+    /** The state is read again every few seconds while routing, so the notification follows the tunnels. */
+    private val poll = object : Runnable {
+        override fun run() {
+            thread(name = "snake-state") { Pause.status(this@SnakeVpnService)?.let { showState(it) } }
+            ticker.postDelayed(this, STATE_POLL_MS)
+        }
+    }
+    @Volatile private var shown: StateSummary? = null
+
+    /**
+     * Shows the state (routing, at home, connecting, trouble, paused) in
+     * the notification's icon and words, as the Mac's menu bar icon does.
+     * A timed pause is looked at again when it should end.
+     */
     fun showState(status: Status?) {
         synchronized(lock) { if (!started) return }
-        val paused = status?.paused
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(paused))
-        // The tile follows too, also when the pause ended by itself.
-        android.service.quicksettings.TileService.requestListeningState(
-            this, android.content.ComponentName(this, PauseTileService::class.java),
-        )
+        val summary = (status ?: Status()).summary(routing = true)
+        if (summary != shown) {
+            shown = summary
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(summary))
+            // The tile follows too, also when the pause ended by itself.
+            android.service.quicksettings.TileService.requestListeningState(
+                this, android.content.ComponentName(this, PauseTileService::class.java),
+            )
+        }
         ticker.removeCallbacks(recheck)
-        val end = paused?.ends ?: return
+        val end = status?.paused?.ends ?: return
         val wait = end.toEpochMilli() - System.currentTimeMillis() + 1000
         ticker.postDelayed(recheck, wait.coerceAtLeast(1000))
     }
@@ -331,6 +352,16 @@ class SnakeVpnService : VpnService() {
         private const val NOTIFICATION_PAUSE_MINUTES = 30
         private const val CHANNEL = "routing"
         private const val NOTIFICATION = 1
+        private const val STATE_POLL_MS = 5_000L
+
+        /** The notification's small icon per state (white on transparent vectors). */
+        fun stateIcon(state: SnakeState): Int = when (state) {
+            SnakeState.AT_HOME -> R.drawable.ic_state_home
+            SnakeState.CONNECTING -> R.drawable.ic_state_sync
+            SnakeState.TROUBLE -> R.drawable.ic_state_warning
+            SnakeState.PAUSED -> R.drawable.ic_pause
+            SnakeState.ROUTING, SnakeState.OFF -> R.drawable.ic_notification
+        }
 
         fun start(context: Context) {
             // Sample data: nothing is routed, so no VPN, no service and

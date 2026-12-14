@@ -98,6 +98,13 @@ struct TunnelsPage: View {
         .sheet(item: $editing) { tunnel in
             TunnelEditor(tunnel: tunnel)
         }
+        .onChange(of: model.reopen, initial: true) {
+            // "Edit Again" after a refused save.
+            if case .tunnel(let t)? = model.reopen?.draft {
+                editing = t
+                model.reopen = nil
+            }
+        }
         .sheet(isPresented: $inviting, onDismiss: {
             // The new tunnel's sheet opens next: it shows the pin the
             // server's owner needs.
@@ -366,7 +373,7 @@ struct TunnelEditor: View {
             return
         }
         c.tunnels[i] = t
-        model.apply(c, what: "Saving “\(t.name)”")
+        model.apply(c, what: "Saving “\(t.name)”", draft: .tunnel(t))
         dismiss()
     }
 }

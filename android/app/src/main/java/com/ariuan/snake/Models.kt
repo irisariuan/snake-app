@@ -440,6 +440,149 @@ fun Config.listEntries(): List<ListEntry> {
     return out
 }
 
+/** One row of the policy list in Reorder mode: a folder's header or a policy (same rules as the Mac's PolicyList). */
+sealed interface PolicyRow {
+    data class FolderRow(val name: String) : PolicyRow
+    data class PolicyItem(val id: Int) : PolicyRow
+}
+
+/** The folder a policy is in, if that folder exists. */
+private fun Config.folderOf(id: Int): String? =
+    policies.firstOrNull { it.id == id }?.folder?.takeIf { folder(it) != null }
+
+/** Rows in list order: each folder's header before its policies (left out while closed); empty folders last. */
+fun Config.policyRows(closed: Set<String> = emptySet()): List<PolicyRow> {
+    val rows = ArrayList<PolicyRow>()
+    val seen = HashSet<String>()
+    for (e in listEntries()) when (e) {
+        is ListEntry.One -> rows += PolicyRow.PolicyItem(e.policy.id)
+        is ListEntry.InFolder -> {
+            if (seen.add(e.folder.name)) rows += PolicyRow.FolderRow(e.folder.name)
+            if (e.folder.name !in closed) e.policies.forEach { rows += PolicyRow.PolicyItem(it.first.id) }
+        }
+    }
+    return rows
+}
+
+/** Keeps each folder's policies together, where its first one is. */
+fun Config.groupFolders(): Config {
+    val out = ArrayList<Policy>()
+    val done = HashSet<String>()
+    for (p in policies) {
+        val f = p.folder.takeIf { folder(it) != null }
+        if (f == null) out += p else if (done.add(f)) out += policies.filter { it.folder == f }
+    }
+    return copy(policies = out)
+}
+
+/** Moves a policy into a folder (null: none), in front of `before`, else behind `after`, else to the end. */
+fun Config.movePolicy(id: Int, folder: String?, before: Int? = null, after: Int? = null): Config {
+    val list = policies.toMutableList()
+    val from = list.indexOfFirst { it.id == id }
+    if (from < 0) return this
+    val p = list.removeAt(from).copy(folder = folder ?: "")
+    val b = before?.takeIf { it != id }?.let { x -> list.indexOfFirst { it.id == x } }?.takeIf { it >= 0 }
+    val a = after?.takeIf { it != id }?.let { x -> list.indexOfFirst { it.id == x } }?.takeIf { it >= 0 }
+    when {
+        b != null -> list.add(b, p)
+        a != null -> list.add(a + 1, p)
+        else -> list.add(p)
+    }
+    var c = copy(policies = list)
+    if (!folder.isNullOrEmpty() && c.folder(folder) == null) c = c.copy(folders = c.folders + Folder(folder))
+    return c.groupFolders()
+}
+
+/** Moves a folder's policies, together, in front of a row (null: to the end). */
+fun Config.moveFolder(name: String, before: PolicyRow?): Config {
+    val block = policies.filter { it.folder == name }
+    val rest = policies.filter { it.folder != name }.toMutableList()
+    var at = rest.size
+    var fs = folders
+    when (before) {
+        is PolicyRow.PolicyItem -> rest.indexOfFirst { it.id == before.id }.takeIf { it >= 0 }?.let { at = it }
+        is PolicyRow.FolderRow -> {
+            rest.indexOfFirst { it.folder == before.name }.takeIf { it >= 0 }?.let { at = it }
+            // Among the folders too: that order is what empty ones show in.
+            val f = fs.firstOrNull { it.name == name }
+            if (f != null) {
+                val l = fs.filter { it.name != name }.toMutableList()
+                val to = l.indexOfFirst { it.name == before.name }.takeIf { it >= 0 } ?: l.size
+                l.add(to, f)
+                fs = l
+            }
+        }
+        null -> {}
+    }
+    rest.addAll(at, block)
+    return copy(policies = rest, folders = fs)
+}
+
+/**
+ * Moves the row at `i` one step up or down (Reorder mode's arrows), with
+ * the Mac app's folder rules (SnakeKit PolicyList.moveRow) made into steps:
+ * a policy steps through its folder, out of it at either end, and into
+ * the next folder as its last (going up) or first (going down) policy. A
+ * folder's header moves the whole folder past the next policy or folder.
+ */
+fun Config.stepRow(rows: List<PolicyRow>, i: Int, up: Boolean): Config {
+    val r = rows.getOrNull(i) ?: return this
+    val prev = rows.getOrNull(i - 1)
+    fun firstIn(name: String, not: Int? = null) = policies.firstOrNull { it.folder == name && it.id != not }?.id
+    when (r) {
+        is PolicyRow.PolicyItem -> {
+            val own = folderOf(r.id)
+            if (up) {
+                return when (prev) {
+                    null -> this
+                    // First in its folder: out of it, just above it.
+                    is PolicyRow.FolderRow -> firstIn(prev.name, r.id)?.let { movePolicy(r.id, null, before = it) }
+                        ?: copy(policies = policies.map { if (it.id == r.id) it.copy(folder = "") else it }).groupFolders()
+                    is PolicyRow.PolicyItem -> {
+                        val f = folderOf(prev.id)
+                        when {
+                            f != null && f == own -> movePolicy(r.id, f, before = prev.id)
+                            f != null -> movePolicy(r.id, f, after = prev.id) // into the folder above, as its last
+                            else -> movePolicy(r.id, null, before = prev.id)
+                        }
+                    }
+                }
+            }
+            return when (val next = rows.getOrNull(i + 1)) {
+                null -> if (own != null) movePolicy(r.id, null) else this
+                is PolicyRow.PolicyItem -> {
+                    val f = folderOf(next.id)
+                    when {
+                        own != null && f == own -> movePolicy(r.id, own, after = next.id)
+                        own != null -> movePolicy(r.id, null, before = next.id) // last in its folder: out, just below it
+                        else -> movePolicy(r.id, null, after = next.id)
+                    }
+                }
+                is PolicyRow.FolderRow -> when {
+                    own != null -> firstIn(next.name)?.let { movePolicy(r.id, null, before = it) } ?: movePolicy(r.id, null)
+                    else -> firstIn(next.name)?.let { movePolicy(r.id, next.name, before = it) } ?: movePolicy(r.id, next.name)
+                }
+            }
+        }
+        is PolicyRow.FolderRow -> {
+            if (up) {
+                return when (prev) {
+                    null -> this
+                    is PolicyRow.FolderRow -> moveFolder(r.name, prev)
+                    is PolicyRow.PolicyItem -> moveFolder(r.name, folderOf(prev.id)?.let { PolicyRow.FolderRow(it) } ?: prev)
+                }
+            }
+            var j = i + 1
+            while (j < rows.size && (rows[j] as? PolicyRow.PolicyItem)?.let { folderOf(it.id) == r.name } == true) j++
+            return when (val next = rows.getOrNull(j)) {
+                null -> this
+                is PolicyRow.FolderRow -> moveFolder(next.name, r)
+                is PolicyRow.PolicyItem -> firstIn(r.name)?.let { movePolicy(next.id, null, before = it) } ?: this
+            }
+        }
+    }
+}
+
 /** A saved router. Nothing secret: only its public key. */
 data class RouterLink(
     val key: String,
@@ -837,7 +980,14 @@ data class Record(
 }
 
 /** Something that could not be done: a title and why. */
-data class Problem(val title: String, val text: String)
+data class Problem(
+    val title: String,
+    val text: String,
+    /** A refused editor's save: which editor ("policy:3", "tunnel:tokyo", ...) "Edit again" reopens. */
+    val edit: String? = null,
+    /** And the configuration as it was typed, for that editor to show again. */
+    val draft: Config? = null,
+)
 
 /** The text as a sentence: capital first letter, full stop at the end. */
 fun sentence(text: String): String {
@@ -1175,3 +1325,51 @@ val PAUSE_CHOICES = listOf(5 to "For 5 minutes", 30 to "For 30 minutes", 60 to "
 const val PAUSE_MEANS = "Everything goes out directly, kill switches too"
 
 fun pauseBody(minutes: Int): String = JSONObject().put("minutes", minutes).toString()
+
+/**
+ * What the notification and the Quick Settings tile show, as the Mac's
+ * menu bar icon does (SnakeKit MenuSummary.State). Android has no
+ * separate helper, so there is no "helper not running" state, and "off"
+ * means the VPN is not running.
+ */
+enum class SnakeState(val dimmed: Boolean) {
+    /** Policies apply and every tunnel in use is connected. */
+    ROUTING(false),
+    /** Connected mode at home: the router carries the traffic. */
+    AT_HOME(false),
+    /** A tunnel is restarting or has not heard from its server yet. */
+    CONNECTING(false),
+    /** A tunnel reports an error. */
+    TROUBLE(false),
+    /** Paused: everything goes out directly for a while. */
+    PAUSED(true),
+    OFF(true),
+}
+
+/** The state, and one line that says it (the notification's title). */
+data class StateSummary(val state: SnakeState, val title: String, val text: String)
+
+fun Status.summary(routing: Boolean): StateSummary {
+    if (!routing) return StateSummary(SnakeState.OFF, "Snake is off", "")
+    paused?.let { return StateSummary(SnakeState.PAUSED, it.text(), "$PAUSE_MEANS. Tunnels stay connected.") }
+    // At home the router carries the traffic, so a resting tunnel of this
+    // device is no trouble there. Tunnels no policy uses are not running:
+    // no trouble either (on the Mac every listed tunnel is in use).
+    val atHome = home.state == "home"
+    val broken = if (atHome) emptyList() else tunnels.filter { !it.isRestarting && it.error.isNotEmpty() }
+    val waiting = if (atHome) emptyList() else tunnels.filter { it.isRestarting || (it.running && it.lastHandshake.isEmpty()) }
+    return when {
+        broken.isNotEmpty() -> StateSummary(
+            SnakeState.TROUBLE,
+            if (broken.size == 1) "${broken[0].label} has a problem" else "${broken.size} tunnels have a problem",
+            broken[0].error.replaceFirstChar { it.uppercase() },
+        )
+        atHome -> StateSummary(SnakeState.AT_HOME, "Snake is routing, at home", "The router carries the traffic")
+        waiting.isNotEmpty() -> StateSummary(
+            SnakeState.CONNECTING,
+            if (waiting.any { it.isRestarting }) "Restarting ${waiting.first { it.isRestarting }.label}" else "Connecting ${waiting[0].label}",
+            "Tap to see what goes where",
+        )
+        else -> StateSummary(SnakeState.ROUTING, "Snake is routing", "Tap to see what goes where")
+    }
+}
