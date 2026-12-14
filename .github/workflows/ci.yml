@@ -300,7 +300,11 @@ jobs:
           TEST_RUNNER_SNAKE_SHOTS=$PWD/shots xcodebuild test -project Xcode/Snake.xcodeproj -scheme Snake \
             -destination 'platform=macOS' -only-testing:SnakeUITests \
             CODE_SIGN_IDENTITY=- 2>&1 | tee uitest.log | grep -E "ROW ORDER|error|Test Case|TEST (SUCCEEDED|FAILED)|\*\* " 
+      - name: moves the app received in the UI test
+        if: always()
+        run: cat /tmp/snake-moves.log || echo "no move reached the app"
       - name: pictures as text (small copies, readable from the job log)
+        if: always()
         continue-on-error: true
         run: |
           for f in shots/*.png; do

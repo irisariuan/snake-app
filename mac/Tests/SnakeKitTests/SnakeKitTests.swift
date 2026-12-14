@@ -902,6 +902,16 @@ final class OneShotServer: @unchecked Sendable {
         #expect(shape(c) == "F F.3 F.2 5 4 1 G E")
     }
 
+    // A folder's first policy, dragged just above its own header.
+    @Test func firstPolicyAboveOwnHeader() {
+        var c = sample()
+        move(&c, .policy(2), before: .folder("F"))
+        #expect(shape(c) == "1 2 F F.3 4 G G.5 E")
+        // The only policy of G, above G's header: stays in place, no folder.
+        move(&c, .policy(5), before: .folder("G"))
+        #expect(shape(c) == "1 2 F F.3 4 5 G E")
+    }
+
     @Test func folderAsUnit() {
         var c = sample()
         // F below 4.

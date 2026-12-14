@@ -8,7 +8,7 @@ final class PolicyDragTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchEnvironment = ["SNAKE_DEMO": "1", "SNAKE_PAGE": "policies"]
+        app.launchEnvironment = ["SNAKE_DEMO": "1", "SNAKE_PAGE": "policies", "SNAKE_TEST_MOVES": "/tmp/snake-moves.log"]
         app.launch()
     }
 
@@ -33,7 +33,9 @@ final class PolicyDragTests: XCTestCase {
     private func drag(_ id: String, above target: String) {
         let from = row(id).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
         let to = row(target).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.05))
-        from.press(forDuration: 0.6, thenDragTo: to)
+        // Slowly, and a pause over the gap: a table takes the drop only
+        // once the pointer has rested there.
+        from.press(forDuration: 0.8, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 1)
         sleep(2)
     }
 
