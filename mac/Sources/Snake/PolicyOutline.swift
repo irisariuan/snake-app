@@ -353,7 +353,7 @@ struct PolicyOutline: NSViewRepresentable {
             // sits where that depth's triangle would be.
             let cell = outline.frameOfCell(atColumn: 0, row: 0)
             let start = cell.minX - CGFloat(outline.level(forRow: 0)) * outline.indentationPerLevel
-            let x = start - 16 + CGFloat(plan.depth) * outline.indentationPerLevel
+            let x = start - 9 + CGFloat(plan.depth) * outline.indentationPerLevel
             let frame = NSRect(x: x, y: CGFloat(plan.lineY) - DropLineView.height / 2,
                                width: max(cell.maxX - x, 24), height: DropLineView.height)
             if line.superview !== outline { outline.addSubview(line, positioned: .above, relativeTo: nil) }
