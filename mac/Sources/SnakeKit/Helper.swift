@@ -32,6 +32,9 @@ public protocol HelperAPI: Sendable {
     /// Checks rule text for the rule editor: colours, problems and, with
     /// a cursor (UTF-16 offset), suggestions there.
     func checkRules(_ text: String, mode: RuleCheck.Mode, cursor: Int?) async throws -> RuleCheck
+    /// Closes one tunnel and opens it again with a new session. Answers
+    /// at once; the tunnel's error is "restarting" until it is back.
+    func restartTunnel(id: String) async throws -> HelperStatus
 }
 
 extension HelperAPI {
@@ -54,6 +57,9 @@ extension HelperAPI {
     }
     public func checkRules(_ text: String, mode: RuleCheck.Mode, cursor: Int?) async throws -> RuleCheck {
         RuleCheck.local(text, mode: mode, cursor: cursor)
+    }
+    public func restartTunnel(id: String) async throws -> HelperStatus {
+        throw HelperError.refused("restarting a tunnel is not available here yet")
     }
 }
 
@@ -145,6 +151,11 @@ public struct HelperClient: HelperAPI {
 
     public func resume() async throws -> HelperStatus {
         try await call("POST", "/v1/resume")
+    }
+
+    public func restartTunnel(id: String) async throws -> HelperStatus {
+        let path = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? id
+        return try await call("POST", "/v1/tunnels/\(path)/restart")
     }
 
     public func copies() async throws -> RouterCopies {

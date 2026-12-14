@@ -42,6 +42,10 @@ struct TunnelsPage: View {
                                 .onTapGesture(count: 2) { editing = tunnel }
                                 .contextMenu {
                                     Button("Edit…") { editing = tunnel }
+                                    // Only a tunnel that runs (a policy that is on uses it).
+                                    Button("Restart") { model.restartTunnel(tunnel.id) }
+                                        .disabled(model.status?.tunnels.contains { $0.id == tunnel.id } != true)
+                                    Divider()
                                     Button("Delete…", role: .destructive) { deleting = tunnel }
                                 }
                         }
@@ -87,14 +91,9 @@ struct TunnelsPage: View {
                 let added = c.addTunnel(fileName: url.lastPathComponent, text: text)
                 if added.missesSignIn && needsSignIn == nil { needsSignIn = added }
             }
-            Task {
-                if let complaint = await model.save(c) {
-                    model.alert = complaint
-                } else {
-                    // An OpenVPN profile that asks for a sign-in: ask for it right away.
-                    editing = needsSignIn
-                }
-            }
+            model.apply(c, what: "Adding the tunnel")
+            // An OpenVPN profile that asks for a sign-in: ask for it right away.
+            editing = needsSignIn
         }
         .sheet(item: $editing) { tunnel in
             TunnelEditor(tunnel: tunnel)
@@ -171,6 +170,7 @@ struct TunnelRow: View {
         if tunnel.missesSignIn { return "needs a user name and password" }
         if !tunnel.enabled { return "off" }
         guard let status else { return "not used by a policy that is on" }
+        if status.isRestarting { return "restarting…" }
         if let error = status.error, !error.isEmpty { return error }
         if !status.running { return "stopped" }
         guard let seen = status.lastHandshake else { return "waiting for the server" }
@@ -366,12 +366,8 @@ struct TunnelEditor: View {
             return
         }
         c.tunnels[i] = t
-        saving = true
-        Task {
-            complaint = await model.save(c)
-            saving = false
-            if complaint == nil { dismiss() }
-        }
+        model.apply(c, what: "Saving “\(t.name)”")
+        dismiss()
     }
 }
 

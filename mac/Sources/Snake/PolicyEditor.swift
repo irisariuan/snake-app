@@ -550,12 +550,9 @@ struct PolicyEditor: View {
         }
         c.setProfiles(inProfiles, for: p.id)
         c.groupFolders()
-        saving = true
-        Task {
-            complaint = await model.save(c)
-            saving = false
-            if complaint == nil { dismiss() }
-        }
+        // Shown at once; a refusal is undone with an alert (AppModel.apply).
+        model.apply(c, what: "Saving “\(p.name)”")
+        dismiss()
     }
 }
 
@@ -659,10 +656,8 @@ struct SettingsEditor: View {
         } else {
             c.global = s.isEmpty ? nil : s
         }
-        Task {
-            complaint = await model.save(c)
-            if complaint == nil { dismiss() }
-        }
+        model.apply(c, what: folder.map { "Saving the folder “\($0)”" } ?? "Saving the global settings")
+        dismiss()
     }
 
     /// Takes the folder away; its policies stay, outside any folder.
@@ -673,10 +668,8 @@ struct SettingsEditor: View {
         for i in c.policies.indices where c.policies[i].folder == folder {
             c.policies[i].folder = nil
         }
-        Task {
-            complaint = await model.save(c)
-            if complaint == nil { dismiss() }
-        }
+        model.apply(c, what: "Deleting the folder “\(folder)”")
+        dismiss()
     }
 }
 

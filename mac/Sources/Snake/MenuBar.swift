@@ -23,6 +23,13 @@ struct SnakeMenu: View {
         ForEach(summary.tunnels, id: \.self) { line in
             Text(line)
         }
+        if let running = model.status?.tunnels, !running.isEmpty, model.status?.stopped != true {
+            Menu("Restart Tunnel") {
+                ForEach(running) { t in
+                    Button(t.label) { model.restartTunnel(t.id) }
+                }
+            }
+        }
         Divider()
         if model.status?.stopped == true {
             // Stopped by the Turn Off Snake shortcut (Intents.swift).
