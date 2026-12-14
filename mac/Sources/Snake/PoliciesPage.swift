@@ -316,7 +316,7 @@ struct PoliciesPage: View {
     private func setClosed(_ folder: String, _ closed: Bool) {
         var names = closedFolders.split(separator: "\n").map(String.init).filter { $0 != folder }
         if closed { names.append(folder) }
-        withAnimation { closedFolders = names.joined(separator: "\n") }
+        withAnimation(.snappy(duration: 0.2)) { closedFolders = names.joined(separator: "\n") }
     }
 
     private func setFolder(_ folder: String?, of id: Int) {
@@ -361,20 +361,26 @@ struct FolderHeader: View {
     var count = 0
     @Binding var isOpen: Bool
     let openSettings: () -> Void
+    @State private var pressed = false
 
     var body: some View {
         HStack {
             // A disclosure triangle: points to the name when closed, down
-            // when open (HIG Disclosure controls).
-            Button {
-                isOpen.toggle()
-            } label: {
-                Image(systemName: "chevron.right")
-                    .rotationEffect(.degrees(isOpen ? 90 : 0))
-                    .frame(width: 12)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(isOpen ? "Close \(name)" : "Open \(name)")
+            // when open (HIG Disclosure controls). It acts on mouse down,
+            // so the row's drag never holds the click back.
+            Image(systemName: "chevron.right")
+                .rotationEffect(.degrees(isOpen ? 90 : 0))
+                .frame(width: 16, height: 16)
+                .contentShape(Rectangle())
+                .highPriorityGesture(DragGesture(minimumDistance: 0)
+                    .onChanged { _ in
+                        if !pressed { pressed = true; isOpen.toggle() }
+                    }
+                    .onEnded { _ in pressed = false })
+                .accessibilityElement()
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(isOpen ? "Close \(name)" : "Open \(name)")
+                .accessibilityAction { isOpen.toggle() }
             // The rest of the header (not the arrow): a double-click opens
             // or closes it. The arrow itself answers a single click at once.
             HStack {
