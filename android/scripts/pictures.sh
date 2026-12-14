@@ -34,6 +34,7 @@ shot() { # name, extra am arguments
 shot overview-off --es page overview
 shot overview --es page overview --ez on true
 shot policies --es page policies --ez on true
+shot policies-closed --es page policies --ez on true --es closed Office
 shot tunnels --es page tunnels --ez on true
 shot activity --es page activity --ez on true
 shot router --es page router --ez on true

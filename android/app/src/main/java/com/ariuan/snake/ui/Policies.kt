@@ -4,6 +4,21 @@ package com.ariuan.snake.ui
 
 import com.ariuan.snake.profile
 import com.ariuan.snake.Status
+import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.core.content.edit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -142,6 +157,15 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
             )
         }
 
+        // Closed folders, kept on the phone between launches (by name).
+        val context = LocalContext.current
+        val prefs = remember { context.getSharedPreferences(POLICIES_PREFS, Context.MODE_PRIVATE) }
+        var closed by remember { mutableStateOf(prefs.getStringSet(CLOSED_FOLDERS, null)?.toSet() ?: emptySet()) }
+        fun setOpen(name: String, open: Boolean) {
+            closed = if (open) closed - name else closed + name
+            prefs.edit { putStringSet(CLOSED_FOLDERS, closed) }
+        }
+
         if (ordering) {
             // The order that decides, plainly: folders do not change it.
             Group {
@@ -164,12 +188,18 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                     }
 
                     is ListEntry.InFolder -> {
-                        FolderHeader(e.folder, config, model, onFolder)
-                        if (e.policies.isEmpty()) {
-                            Note("No policy is in this folder. Choose the folder in a policy's Rules tab.")
-                        } else {
-                            Group {
-                                e.policies.forEachIndexed { k, (p, number) -> row(p, number, k, e.policies.size) }
+                        val name = e.folder.name
+                        val open = name !in closed
+                        FolderHeader(e.folder, e.policies.size, open, { setOpen(name, it) }, config, model, onFolder)
+                        // A closed folder shows only its header (Compose
+                        // AnimatedVisibility: expands and shrinks in place).
+                        AnimatedVisibility(visible = open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                            if (e.policies.isEmpty()) {
+                                Note("No policy is in this folder. Choose the folder in a policy's Rules tab.")
+                            } else {
+                                Group {
+                                    e.policies.forEachIndexed { k, (p, number) -> row(p, number, k, e.policies.size) }
+                                }
                             }
                         }
                         i++
@@ -182,13 +212,56 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
     }
 }
 
-/** A folder's name over its policies, with the switch that turns them all off. */
+/** Where the Policies page keeps which folders are closed. */
+const val POLICIES_PREFS = "policies"
+const val CLOSED_FOLDERS = "closed_folders"
+
+/**
+ * A folder's name over its policies, with the switch that turns them all
+ * off. Tapping the name (or the arrow) closes and opens the folder; the
+ * arrow points down when open and to the side when closed, and a closed
+ * folder says how many policies it holds. TalkBack hears "Expanded" or
+ * "Collapsed" and gets expand/collapse actions (Compose semantics
+ * stateDescription, expand, collapse).
+ */
 @Composable
-private fun FolderHeader(folder: Folder, config: Config, model: AppModel, onFolder: (String) -> Unit) {
+private fun FolderHeader(
+    folder: Folder,
+    count: Int,
+    open: Boolean,
+    setOpen: (Boolean) -> Unit,
+    config: Config,
+    model: AppModel,
+    onFolder: (String) -> Unit,
+) {
+    val turn by animateFloatAsState(if (open) 0f else -90f, label = "folder arrow")
     Row(modifier = Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            SectionTitle(folder.name)
-            if (folder.off) Note("Off: none of its policies routes.")
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .clickable(onClickLabel = if (open) "Collapse" else "Expand") { setOpen(!open) }
+                .semantics(mergeDescendants = true) {
+                    stateDescription = if (open) "Expanded" else "Collapsed"
+                    if (open) collapse { setOpen(false); true } else expand { setOpen(true); true }
+                },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .rotate(turn),
+            )
+            Column(Modifier.weight(1f)) {
+                SectionTitle(folder.name)
+                when {
+                    folder.off -> Note("Off: none of its policies routes.")
+                    !open -> Note(if (count == 1) "1 policy" else "$count policies")
+                }
+            }
         }
         TextButton(onClick = { onFolder(folder.name) }) { Text("Settings") }
         Switch(
