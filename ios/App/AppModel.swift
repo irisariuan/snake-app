@@ -102,7 +102,8 @@ final class AppModel {
     func save(_ new: ClientConfig) async -> String? {
         do {
             status = try await helper.setConfig(new)
-            config = new
+            // apply() already shows it (and maybe a newer one since).
+            if pending == 0 { config = new }
             // Profile names in spoken Shortcuts phrases.
             SnakeShortcuts.updateAppShortcutParameters()
             return nil
@@ -111,20 +112,30 @@ final class AppModel {
         }
     }
 
+    /// The save before the newest one: saves reach the core one after
+    /// another, in the order they were made (the extension answers
+    /// provider messages on a concurrent queue).
+    @ObservationIgnored private var saving: Task<Void, Never>?
+
     /// Shows the new configuration at once and sends it to the core; if
-    /// the core refuses it, puts the previous one back and says why.
+    /// the core refuses it, the app goes back to what the core has and
+    /// says why.
     func apply(_ new: ClientConfig) {
-        let old = config
         config = new
         pending += 1
-        Task {
-            let complaint = await save(new)
-            pending -= 1
-            if let complaint {
-                // Only undo this change, not a later one made meanwhile.
-                if config == new { config = old }
-                couldNotSave(complaint)
+        let previous = saving
+        saving = Task { [weak self] in
+            await previous?.value
+            guard let self else { return }
+            let complaint = await self.save(new)
+            self.pending -= 1
+            guard let complaint else { return }
+            // Put back what the core really has (later changes that
+            // depended on this one are undone too).
+            if let saved = try? await self.helper.config() {
+                self.config = saved
             }
+            self.couldNotSave(complaint)
         }
     }
 
