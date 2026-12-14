@@ -69,7 +69,6 @@ struct ActivityPage: View {
                     if let id = selected, let row = rows.first(where: { $0.id == id }) { detail = row.record }
                 }
                 .onChange(of: detail != nil) { detailChanged() }
-                .onChange(of: narrow) { widthChanged() }
                 .onDisappear { showSidebarAgain() }
                 .inspector(isPresented: Binding(
                     get: { detail != nil },
@@ -108,25 +107,14 @@ struct ActivityPage: View {
     private var narrow: Bool { windowWidth > 0 && windowWidth < 880 }
 
     /// The details opened or closed: remember to bring the sidebar back
-    /// if it was showing, and hide it in a narrow window.
+    /// if it was showing, and hide it in a narrow window. Decided only
+    /// when they open: hiding the sidebar lets macOS widen the window
+    /// past the limit (seen on the person's Mac: 864 -> 895 pt), so
+    /// following the width afterwards brought the sidebar straight back.
     private func detailChanged() {
         if detail != nil {
             hidSidebar = sidebar != .detailOnly
             if narrow { sidebar = .detailOnly }
-        } else {
-            showSidebarAgain()
-        }
-    }
-
-    /// The window crossed the narrow width with the details open.
-    /// Acts only on that change, so a sidebar the person shows or
-    /// hides by hand stays as they left it.
-    private func widthChanged() {
-        guard detail != nil else { return }
-        if narrow {
-            guard sidebar != .detailOnly else { return }
-            hidSidebar = true
-            sidebar = .detailOnly
         } else {
             showSidebarAgain()
         }
