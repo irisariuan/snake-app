@@ -19,8 +19,11 @@ final class PolicyDragTests: XCTestCase {
         app.terminate()
     }
 
+    /// The list row (OutlineRow) holding the element with this
+    /// identifier: the identifier sits on the row's texts and switch, and
+    /// a drag has to start on the row itself.
     private func row(_ id: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: id).firstMatch
+        app.outlineRows.containing(.any, identifier: id).firstMatch
     }
 
     /// The rows from top to bottom, by where they are on screen.
@@ -34,8 +37,10 @@ final class PolicyDragTests: XCTestCase {
 
     /// Drags `id` onto the top edge of `target` (the gap above it).
     private func drag(_ id: String, above target: String) {
-        let from = row(id).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
-        let to = row(target).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.05))
+        // The middle of the row is empty space (name on the left, switch
+        // on the right).
+        let from = row(id).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let to = row(target).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
         // Slowly, and a pause over the gap: a table takes the drop only
         // once the pointer has rested there.
         from.press(forDuration: 0.8, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 1)
