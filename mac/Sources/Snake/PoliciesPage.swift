@@ -259,8 +259,14 @@ struct PoliciesPage: View {
         let at = model.config.dropTarget(rows: rows, dragging: item, over: row, y: fy, closed: closedSet)
         // The line goes between the rows around the gap.
         let d = model.config.dropRows(rows, dragging: item)
+        // The dragged row still shows where it was, so its own gap is
+        // drawn at its top edge (just under the row above it).
+        let from = rows.firstIndex(of: item) ?? 0
+        let ownGap = rows[..<from].filter { d.contains($0) }.count
         let lineY: CGFloat
-        if at.gap < d.count { lineY = frame(d[at.gap]).minY } else { lineY = frame(d.last ?? last).maxY }
+        if at.gap == ownGap { lineY = frame(item).minY }
+        else if at.gap < d.count { lineY = frame(d[at.gap]).minY }
+        else { lineY = frame(d.last ?? last).maxY }
         if at != dropAt { dropAt = at }
         if dropLineY != lineY { dropLineY = lineY }
     }
