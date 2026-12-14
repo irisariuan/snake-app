@@ -14,6 +14,8 @@ let LISTMIN = Double(env["LAB_LISTMIN"] ?? "") ?? 0
 let WINMIN = Double(env["LAB_WINMIN"] ?? "") ?? 760
 let INSP = env["LAB_INSP"] ?? "flex"       // flex | fixed | none
 let CHURN = env["LAB_CHURN"] == "1"
+let ANIM = env["LAB_ANIM"] ?? "on"          // on | off1 | off2
+let NOMIN = env["LAB_NOMIN"] == "1"
 let t0 = ProcessInfo.processInfo.systemUptime
 
 func log(_ s: String) {
@@ -79,6 +81,12 @@ struct Root: View {
         })
     }
 
+    var quiet: Transaction {
+        var t = Transaction()
+        t.disablesAnimations = true
+        return t
+    }
+
     @ViewBuilder var details: some View {
         if INSP == "fixed" {
             Details(id: lab.selected).inspectorColumnWidth(320)
@@ -90,7 +98,7 @@ struct Root: View {
     }
 
     @ViewBuilder var list: some View {
-        let l = List(selection: $lab.selected) {
+        let l = List(selection: ANIM == "off2" ? $lab.selected.transaction(quiet) : $lab.selected) {
             ForEach(items.map { Item(id: $0.id + lab.tick * 1000) }) { i in
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Connection \(i.id % 1000)").fontWeight(.medium)
@@ -105,7 +113,10 @@ struct Root: View {
 
     @ViewBuilder var detailColumn: some View {
         Group {
-            if PLACE == "detail" {
+            if PLACE == "detail" && ANIM == "off1" {
+                list.inspector(isPresented: presented) { details }
+                    .transaction { $0.disablesAnimations = true; $0.animation = nil }
+            } else if PLACE == "detail" {
                 list.inspector(isPresented: presented) { details }
             } else if PLACE == "hstack" {
                 HStack(spacing: 0) {
@@ -197,7 +208,8 @@ func state() -> String {
     collect(root, &svs)
     var s = "win x\(Int(w.frame.minX)) w\(Int(w.frame.width))"
     for (i, sv) in svs.enumerated() {
-        s += " | sv\(i):"
+        let f = sv.convert(sv.bounds, to: nil)
+        s += " | sv\(i)[\(Int(f.minX))..\(Int(f.maxX))]:"
         for sub in sv.arrangedSubviews {
             let r = sub.convert(sub.bounds, to: nil)
             s += " \(Int(sub.frame.width))@\(Int(r.minX))" + (sv.isSubviewCollapsed(sub) ? "c" : "") + (sub.isHidden ? "h" : "") + (sub.alphaValue < 1 ? "a\(Int(sub.alphaValue * 100))" : "")
@@ -205,6 +217,12 @@ func state() -> String {
         if let c = sv.delegate as? NSSplitViewController {
             s += " items " + c.splitViewItems.map { "\($0.behavior.rawValue)\($0.isCollapsed ? "C" : "o")" }.joined(separator: ",")
         }
+    }
+    var tables: [NSTableView] = []
+    collect(root, &tables)
+    for t in tables {
+        let f = t.convert(t.visibleRect, to: nil)
+        s += " | tbl\(t.numberOfRows)[\(Int(f.minX))..\(Int(f.maxX))]"
     }
     return s + " | sel \(lab.selected.map(String.init) ?? "-") vis \(visName(lab.vis))"
 }
@@ -297,7 +315,7 @@ final class Driver: NSObject, NSApplicationDelegate {
     var body: some Scene {
         #if LABWINDOW
         Window("Lab", id: "main") {
-            Root(lab: lab).frame(minWidth: WINMIN, minHeight: 480)
+            if NOMIN { Root(lab: lab) } else { Root(lab: lab).frame(minWidth: WINMIN, minHeight: 480) }
         }
         .defaultSize(width: W, height: 640)
         #else
