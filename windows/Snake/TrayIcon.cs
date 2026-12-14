@@ -27,7 +27,13 @@ public sealed class TrayIcon : IDisposable
 
     private const uint CallbackMessage = 0x8000 + 1; // WM_APP + 1
     private const uint IconId = 1;
-    private readonly WndProc proc; // kept: the window calls it for as long as it lives
+    // The window class is registered once per process, with one procedure
+    // that hands each message to the icon owning that window. (Turning the
+    // icon off and on makes a new TrayIcon; a class registered again would
+    // fail and keep calling the old one.)
+    private static readonly WndProc proc = Dispatch; // kept: windows call it for the process's life
+    private static readonly Dictionary<IntPtr, TrayIcon> owners = [];
+    private static bool registered;
     private readonly IntPtr window;
     private readonly uint taskbarCreated;
     private IntPtr icon;
@@ -36,18 +42,21 @@ public sealed class TrayIcon : IDisposable
 
     public TrayIcon()
     {
-        proc = OnMessage;
         var instance = GetModuleHandleW(null);
-        var cls = new WNDCLASSEXW
+        if (!registered)
         {
-            cbSize = (uint)Marshal.SizeOf<WNDCLASSEXW>(),
-            lpfnWndProc = Marshal.GetFunctionPointerForDelegate(proc),
-            hInstance = instance,
-            lpszClassName = "SnakeTrayWindow",
-        };
-        RegisterClassExW(ref cls);
-        window = CreateWindowExW(0, "SnakeTrayWindow", "Snake", 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
+            var cls = new WNDCLASSEXW
+            {
+                cbSize = (uint)Marshal.SizeOf<WNDCLASSEXW>(),
+                lpfnWndProc = Marshal.GetFunctionPointerForDelegate(proc),
+                hInstance = instance,
+                lpszClassName = "SnakeTrayWindow",
+            };
+            registered = RegisterClassExW(ref cls) != 0;
+        }
         taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
+        window = CreateWindowExW(0, "SnakeTrayWindow", "Snake", 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
+        if (window != IntPtr.Zero) owners[window] = this;
     }
 
     /// Shows the icon file (an .ico) with its tooltip (at most 127 characters).
@@ -95,6 +104,9 @@ public sealed class TrayIcon : IDisposable
         szInfo = "",
         szInfoTitle = "",
     };
+
+    private static IntPtr Dispatch(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam) =>
+        owners.TryGetValue(hwnd, out var owner) ? owner.OnMessage(hwnd, msg, wParam, lParam) : DefWindowProcW(hwnd, msg, wParam, lParam);
 
     private IntPtr OnMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam)
     {
@@ -178,7 +190,11 @@ public sealed class TrayIcon : IDisposable
         }
         if (icon != IntPtr.Zero) DestroyIcon(icon);
         icon = IntPtr.Zero;
-        if (window != IntPtr.Zero) DestroyWindow(window);
+        if (window != IntPtr.Zero)
+        {
+            owners.Remove(window);
+            DestroyWindow(window);
+        }
     }
 
     // shellapi.h / winuser.h values.
