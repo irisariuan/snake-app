@@ -179,11 +179,9 @@ fun TunnelEditor(
             password = if (type == TYPE_OPENVPN) password else "",
         )
         val tunnels = if (original == null) config.tunnels + t else config.tunnels.map { if (it.id == t.id) t else it }
-        saving = true
-        model.save(config.copy(tunnels = tunnels)) { ok ->
-            saving = false
-            if (ok) onDone()
-        }
+        // Shown at once; a refusal undoes it with a message (AppModel.save).
+        model.save(config.copy(tunnels = tunnels))
+        onDone()
     }
 
     Scaffold(
@@ -353,11 +351,9 @@ fun TunnelEditor(
                             model.problem.value = it
                             return@OutlinedButton
                         }
-                        saving = true
-                        model.save(config.copy(tunnels = config.tunnels.filter { it.id != original.id })) { ok ->
-                            saving = false
-                            if (ok) onDone()
-                        }
+                        // Shown at once; a refusal undoes it with a message (AppModel.save).
+                        model.save(config.copy(tunnels = config.tunnels.filter { it.id != original.id }))
+                        onDone()
                     },
                     enabled = !saving,
                 ) { Text("Delete tunnel", color = MaterialTheme.colorScheme.error) }

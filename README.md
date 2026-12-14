@@ -106,6 +106,10 @@ routing core is the same Go code as on the Mac, built as a library
   in that order; folders and the global settings fill in what a policy
   leaves open (policy > folder > global). Tap a folder's name to close
   or open it; closed folders are remembered on the phone.
+- Every change shows at once (switches, reordering, pause and resume,
+  the profile choice, editors' Save and Delete): the app does not wait
+  for the core. When the core refuses a change, it is undone and a
+  dialog ("Could not save", "Could not pause") says why.
 - Apps are matched by package name: a policy's app list holds `id:` rules.
   Android tells a VPN app only the uid of a connection's owner, so the
   core's rules by process name, process id and parent program do not
