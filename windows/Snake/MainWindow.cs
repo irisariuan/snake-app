@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using SnakeKit;
 using Windows.Graphics;
 
 namespace Snake;
@@ -93,19 +94,136 @@ public sealed class MainWindow : Window
             Title = paused is null ? "Snake" : "Snake, " + paused.ToLowerInvariant();
         };
         model.Start();
+        SetUpTray();
         // SNAKE_PAGE opens a page directly (used for screenshots).
         // The navigation view refuses a selection before it is loaded.
         nav.Loaded += async (_, _) =>
         {
             Show(Environment.GetEnvironmentVariable("SNAKE_PAGE") ?? "overview");
-            if (Environment.GetEnvironmentVariable("SNAKE_OPEN") != "quit") return;
+            var open = Environment.GetEnvironmentVariable("SNAKE_OPEN");
+            // For screenshots: the window closed (Snake stays in the
+            // notification area), or the icon's menu open.
+            if (open is "close" or "tray")
+            {
+                for (var i = 0; i < 50 && model.Status is null; i++) await Task.Delay(100);
+                await Task.Delay(500);
+                if (open == "close") Close();
+                else tray?.OpenMenuForPicture();
+                return;
+            }
+            if (open != "quit") return;
             // For screenshots: the Quit question, once the helper's state is known.
             for (var i = 0; i < 50 && model.Status is null; i++) await Task.Delay(100);
             await Quit();
         };
     }
 
-    private bool asking;
+    private bool asking, quitting;
+    private TrayIcon? tray;
+    private string? trayShown;
+
+    /// Whether the person wants the notification area icon (on unless turned off).
+    public static bool TrayWanted
+    {
+        get => Prefs.Get("trayIcon", true);
+        set => Prefs.Set("trayIcon", value);
+    }
+
+    /// The notification area icon: a picture and tooltip for Snake's state,
+    /// a click opens the window, a right click gives the menu. While it is
+    /// shown, closing the window only hides it (AppWindow.Closing cancelled,
+    /// learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.windowing.appwindowclosingeventargs.cancel).
+    private void SetUpTray()
+    {
+        void Apply()
+        {
+            if (TrayWanted && tray is null)
+            {
+                tray = new TrayIcon { Menu = TrayMenu };
+                tray.Activated += Bring;
+                trayShown = null;
+                ShowState();
+            }
+            else if (!TrayWanted && tray is not null)
+            {
+                tray.Dispose();
+                tray = null;
+                // Nothing left to bring a hidden window back.
+                if (!AppWindow.IsVisible) Bring();
+            }
+        }
+        Apply();
+        Prefs.Changed += key => { if (key == "trayIcon") Apply(); };
+        model.Changed += ShowState;
+        AppWindow.Closing += (_, e) =>
+        {
+            if (quitting || tray is null) return;
+            e.Cancel = true;
+            AppWindow.Hide();
+        };
+        Closed += (_, _) => { tray?.Dispose(); tray = null; };
+    }
+
+    /// The icon and tooltip, changed only when they differ.
+    private void ShowState()
+    {
+        if (tray is null) return;
+        var sum = new TraySummary(model.Status, DateTimeOffset.Now);
+        var file = sum.Now switch
+        {
+            TraySummary.State.Trouble => "Tray-trouble.ico",
+            TraySummary.State.Connecting => "Tray-busy.ico",
+            TraySummary.State.AtHome => "Tray-home.ico",
+            _ when sum.Dimmed => "Tray-dim.ico",
+            _ => "Snake.ico",
+        };
+        var shown = file + "\n" + sum.Tip;
+        if (shown == trayShown) return;
+        trayShown = shown;
+        tray.Set(Path.Combine(AppContext.BaseDirectory, "Assets", file), sum.Tip);
+    }
+
+    /// Brings the window back to the front.
+    private void Bring()
+    {
+        AppWindow.Show();
+        Activate();
+    }
+
+    /// The icon's menu, as Snake is now.
+    private List<TrayIcon.Item> TrayMenu()
+    {
+        var s = model.Status;
+        var sum = new TraySummary(s, DateTimeOffset.Now);
+        var items = new List<TrayIcon.Item> { new(sum.Title, Enabled: false) };
+        items.AddRange(sum.Tunnels.Select(t => new TrayIcon.Item(t, Enabled: false)));
+        if (s is { Stopped: not true, Tunnels.Count: > 0 })
+            items.Add(new("Restart tunnel", Sub: s.Tunnels.Select(t =>
+                new TrayIcon.Item(t.Label, () => _ = FromTray("Could not restart \u201c" + t.Label + "\u201d", model.RestartTunnel(t.Id)), Enabled: t.Running && !t.IsRestarting)).ToList()));
+        items.Add(TrayIcon.Item.Line);
+        if (s?.Stopped == true) items.Add(new("Start routing", () => _ = FromTray("Routing could not start", model.SetRouting(true))));
+        else if (s?.Paused is not null) items.Add(new("Resume", () => _ = FromTray("Routing could not resume", model.SetPause(null))));
+        else items.Add(new("Pause", Enabled: s is not null, Sub:
+            [.. new[] { ("For 5 minutes", 5), ("For 30 minutes", 30), ("For 1 hour", 60), ("Until I resume", 0) }
+                .Select(m => new TrayIcon.Item(m.Item1, () => _ = FromTray("Routing could not pause", model.SetPause(m.Item2))))]));
+        if (model.Loaded && model.Config.Policies.Count > 0)
+            items.Add(new("Policies", Sub: model.Config.Policies.Select(p => new TrayIcon.Item(
+                p.Name.Length > 0 ? p.Name : $"Policy {p.Id}",
+                () => _ = FromTray("Could not save", model.Save(c => { if (c.Policies.FirstOrDefault(x => x.Id == p.Id) is { } q) q.Enabled = !q.Enabled; })),
+                Checked: p.Enabled)).ToList()));
+        items.Add(TrayIcon.Item.Line);
+        items.Add(new("Open Snake", Bring, Default: true));
+        items.Add(new("Quit Snake\u2026", () => { Bring(); _ = Quit(); }));
+        return items;
+    }
+
+    /// Runs a menu action; when the helper refuses, the window comes up and says why.
+    private async Task FromTray(string title, Task<string?> doing)
+    {
+        if (await doing is not { } problem) return;
+        Bring();
+        await Ui.Tell(Content.XamlRoot, title, problem);
+    }
 
     /// Quit: stop routing and close, or only close and keep routing.
     private async Task Quit()
@@ -114,6 +232,7 @@ public sealed class MainWindow : Window
         // Nothing is routing: there is nothing to ask.
         if (model.Status is null or { Stopped: true })
         {
+            quitting = true;
             Close();
             return;
         }
@@ -132,6 +251,7 @@ public sealed class MainWindow : Window
             await Ui.Tell(Content.XamlRoot, "Routing could not stop", problem);
             return;
         }
+        quitting = true;
         Close();
     }
 

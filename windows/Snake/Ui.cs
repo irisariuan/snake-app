@@ -166,12 +166,24 @@ public static class Ui
             XamlRoot = root, Title = title, Content = Text(message), PrimaryButtonText = yes, CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close,
         };
-        return await d.ShowAsync() == ContentDialogResult.Primary;
+        return await InTurn(d) == ContentDialogResult.Primary;
     }
 
     public static async Task Tell(XamlRoot root, string title, string message)
     {
         var d = new ContentDialog { XamlRoot = root, Title = title, Content = Text(message), CloseButtonText = "OK" };
-        await d.ShowAsync();
+        await InTurn(d);
+    }
+
+    private static readonly SemaphoreSlim turn = new(1, 1);
+
+    /// Shows a question or alert once the one before it is answered: a
+    /// window shows one ContentDialog at a time, so a second refusal
+    /// waits instead of pushing the first away.
+    private static async Task<ContentDialogResult> InTurn(ContentDialog d)
+    {
+        await turn.WaitAsync();
+        try { return await d.ShowAsync(); }
+        finally { turn.Release(); }
     }
 }

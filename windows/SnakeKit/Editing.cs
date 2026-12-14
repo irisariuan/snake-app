@@ -149,6 +149,49 @@ public static class Editing
         return true;
     }
 
+    /// The first and last list index of a block: the policies of a folder
+    /// (all next to each other), or a single policy in no folder.
+    private static (int first, int last) BlockAt(ClientConfig c, int i)
+    {
+        var f = c.Policies[i].Folder ?? "";
+        if (f.Length == 0) return (i, i);
+        int a = i, b = i;
+        while (a > 0 && c.Policies[a - 1].Folder == f) a--;
+        while (b < c.Policies.Count - 1 && c.Policies[b + 1].Folder == f) b++;
+        return (a, b);
+    }
+
+    /// Whether MoveFolder(name, by) can go anywhere.
+    public static bool CanMoveFolder(this ClientConfig c, string name, int by)
+    {
+        var a = c.Policies.FindIndex(p => p.Folder == name);
+        if (a < 0) return false;
+        var b = c.Policies.FindLastIndex(p => p.Folder == name);
+        return by < 0 ? a > 0 : b < c.Policies.Count - 1;
+    }
+
+    /// Moves a whole folder one block up (-1) or down (1): past the folder
+    /// next to it, or past one policy in no folder. Its policies keep
+    /// their order and stay together.
+    public static bool MoveFolder(this ClientConfig c, string name, int by)
+    {
+        if (!c.CanMoveFolder(name, by)) return false;
+        var a = c.Policies.FindIndex(p => p.Folder == name);
+        var b = c.Policies.FindLastIndex(p => p.Folder == name);
+        var mine = c.Policies.GetRange(a, b - a + 1);
+        var (na, nb) = BlockAt(c, by < 0 ? a - 1 : b + 1);
+        var other = c.Policies.GetRange(na, nb - na + 1);
+        var start = Math.Min(a, na);
+        c.Policies.RemoveRange(start, mine.Count + other.Count);
+        c.Policies.InsertRange(start, by < 0 ? mine.Concat(other) : other.Concat(mine));
+        // The saved folder list follows, so folders without policies keep their place too.
+        var fi = c.Folders.FindIndex(f => f.Name == name);
+        var ofolder = other[0].Folder;
+        var oi = ofolder is null ? -1 : c.Folders.FindIndex(f => f.Name == ofolder);
+        if (fi >= 0 && oi >= 0) (c.Folders[fi], c.Folders[oi]) = (c.Folders[oi], c.Folders[fi]);
+        return true;
+    }
+
     /// Renames a folder everywhere, or with an empty new name takes its policies out and removes it.
     public static void RenameFolder(this ClientConfig c, string from, string to)
     {

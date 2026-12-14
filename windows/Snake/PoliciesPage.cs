@@ -23,6 +23,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             case "folder": _ = EditFolder(what[1]); break;
             // For screenshots: the Work folder collapsed.
             case "collapse": Prefs.Set("folderOpen:Work", false); Rebuild(); break;
+            // For screenshots: the Work folder moved up one block with its arrows.
+            case "folder-arrows": Prefs.Set("folderOpen:Work", true); _ = MoveFolder("Work", -1); break;
         }
     }
 
@@ -127,7 +129,15 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (f?.Leak is { IsEmpty: false }) says.Add("has leak protection settings");
         says.Insert(0, count == 1 ? "1 policy" : $"{count} policies");
         var label = Ui.Lead(Ui.Icon("\uE8B7", 16), Ui.Label(name, string.Join(", ", says) + "."));
-        var row = Ui.Row(label, Ui.Button("Folder settings", null, () => _ = EditFolder(name)));
+        // The whole folder moves past the block next to it (a folder, or one policy).
+        var c = Model.Config;
+        var up = Editors.Up(() => _ = MoveFolder(name, -1));
+        up.IsEnabled = c.CanMoveFolder(name, -1);
+        var down = Editors.Down(() => _ = MoveFolder(name, 1));
+        down.IsEnabled = c.CanMoveFolder(name, 1);
+        ToolTipService.SetToolTip(up, "Move the folder up");
+        ToolTipService.SetToolTip(down, "Move the folder down");
+        var row = Ui.Row(label, Ui.Across(8, up, down, Ui.Button("Folder settings", null, () => _ = EditFolder(name))));
         row.Margin = new Thickness(0, 6, 0, 6);
         return row;
     }
@@ -169,6 +179,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     /// An arrow: within a block a swap; at a folder's edge the policy steps
     /// into the next block (or over a collapsed folder), see Editing.Move.
     private async Task Move(int id, int by) => await Report(await Model.Save(cfg => cfg.Move(id, by, f => !IsOpen(f))));
+
+    private async Task MoveFolder(string name, int by) => await Report(await Model.Save(cfg => cfg.MoveFolder(name, by)));
 
     private async Task Remove(int id)
     {

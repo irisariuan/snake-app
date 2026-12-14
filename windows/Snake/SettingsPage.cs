@@ -102,6 +102,11 @@ public sealed class SettingsPage : LivePage
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("DNS lookups"), otherDns,
             Ui.Note("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, away from saved routers; if that tunnel can't answer, they go out directly."),
             Ui.Note("On Windows most programs don't ask themselves: they hand names to the system's DNS Client service, which runs as svchost.exe, so their lookups count as the system's and follow this choice. Programs that ask a DNS server directly, such as a browser with its own DNS, follow their policy."))));
+        // This app's own choice, kept on this computer (not the helper's).
+        var tray = new ToggleSwitch { Header = "Show Snake in the notification area", IsOn = MainWindow.TrayWanted };
+        tray.Toggled += (_, _) => MainWindow.TrayWanted = tray.IsOn;
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("This app"), tray,
+            Ui.Note("With the icon shown, closing the window leaves Snake in the notification area; click the icon to open it again. Without it, closing the window closes Snake. Routing goes on either way: the helper does it. Quit\u2026 asks whether to stop routing too."))));
         read = () =>
         {
             var (l, problem) = readLeak();
