@@ -8,44 +8,33 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
 {
     protected override string Key() => Json.Write(new { Model.Problem, Model.Status, Model.UpdateNeeded, n = Model.Config.Policies.Count });
 
-    private bool switching;
 
     /// The button that starts or stops routing. No administrator is
     /// asked: the helper itself keeps running.
     private UIElement Switch(bool start)
     {
-        if (switching) return new ProgressRing { IsActive = true, Width = 24, Height = 24 };
         return Ui.Button(start ? "Start routing" : "Stop routing", null, () => _ = SetRouting(start), accent: start);
     }
 
     private async Task SetRouting(bool on)
     {
-        switching = true;
-        Rebuild();
+        // Shown at once (the model changes before the helper answers).
         var problem = await Model.SetRouting(on);
-        if (on) await Model.Refresh(withConfig: true);
-        switching = false;
-        Rebuild();
+        if (on && problem is null) await Model.Refresh(withConfig: true);
         if (problem is not null) await Ui.Tell(XamlRoot, on ? "Routing could not start" : "Routing could not stop", problem);
     }
 
-    private bool pausing;
 
     /// Pause for some minutes (0: until resumed), or resume (null).
     private async Task SetPause(int? minutes)
     {
-        pausing = true;
-        Rebuild();
         var problem = await Model.SetPause(minutes);
-        pausing = false;
-        Rebuild();
         if (problem is not null) await Ui.Tell(XamlRoot, minutes is null ? "Routing could not resume" : "Routing could not pause", problem);
     }
 
     /// "Pause" with a menu of how long. Kill switches pause too.
     private UIElement PauseMenu()
     {
-        if (pausing) return new ProgressRing { IsActive = true, Width = 24, Height = 24 };
         var menu = new MenuFlyout();
         menu.Items.Add(new MenuFlyoutItem { Text = "Everything goes out directly, kill switches too", IsEnabled = false });
         menu.Items.Add(new MenuFlyoutSeparator());
@@ -91,7 +80,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
             page.Children.Add(Ui.Card(Ui.Row(
                 Ui.Lead(Ui.Icon(Ui.Glyph.Pause, 28), Ui.Stack(2, Ui.Big(p.Text(DateTimeOffset.Now)),
                     Ui.Note("Everything goes out directly, as if Snake were off: no policies, no kill switches. Tunnels stay connected, so resuming is instant."))),
-                pausing ? new ProgressRing { IsActive = true, Width = 24, Height = 24 } : Ui.Button("Resume", Ui.Glyph.Play, () => _ = SetPause(null), accent: true))));
+                Ui.Button("Resume", Ui.Glyph.Play, () => _ = SetPause(null), accent: true))));
             return;
         }
         var state = s.Trouble ? "A tunnel is not working" : s.Home?.State == HomeStatus.Home ? "Your router is routing" : "Routing";

@@ -56,7 +56,7 @@ public sealed class AppModel
 
     public async Task Refresh(bool withConfig = false)
     {
-        if (busy) return;
+        if (busy || pending > 0) return;
         busy = true;
         try
         {
@@ -88,60 +88,118 @@ public sealed class AppModel
         Changed?.Invoke();
     }
 
-    /// Changes the configuration and saves it. Returns what the helper
-    /// said when it refused, null when it was saved.
+    /// Changes waiting for the helper's answer. While any wait, the
+    /// two-second refresh leaves the shown state alone, so it does not
+    /// flick back to what the helper had before.
+    private int pending;
+    private readonly SemaphoreSlim order = new(1, 1);
+
+    /// Runs one change with an instant result: show(ok) puts the expected
+    /// state on screen at once; send asks the helper and applies its
+    /// answer; on failure the helper's real state is read back (or the
+    /// state before restored) and the reason returned for the caller's
+    /// "Could not …" message. Calls go to the helper one at a time, in order.
+    private async Task<string?> Optimistic(Action show, Func<Task> send, Action undo, bool reloadConfig)
+    {
+        pending++;
+        show();
+        Changed?.Invoke();
+        await order.WaitAsync();
+        try
+        {
+            await send();
+            return null;
+        }
+        catch (Exception e)
+        {
+            undo();
+            try
+            {
+                Status = await Helper.StatusAsync();
+                if (reloadConfig) Config = await Helper.ConfigAsync();
+            }
+            catch (Exception) { }
+            return Why(e);
+        }
+        finally
+        {
+            order.Release();
+            pending--;
+            Changed?.Invoke();
+        }
+    }
+
+    private string Why(Exception e)
+    {
+        // An older helper refuses settings it does not know yet.
+        var why = Format.Sentence(e.Message);
+        return UpdateNeeded && e is HelperException { NotRunning: false }
+            ? why + "\n\nThe helper on this computer is not the one that came with this app. Update it on the Helper page, then save again."
+            : why;
+    }
+
+    private HelperStatus? StatusCopy() => Status is null ? null : Json.Read<HelperStatus>(Json.Write(Status));
+
+    /// Changes the configuration and saves it. The change shows at once;
+    /// if the helper refuses it, the helper's settings are shown again.
+    /// Returns what the helper said when it refused, null when saved.
     public async Task<string?> Save(Action<ClientConfig> change)
     {
         // Without the helper's settings in hand, a save would replace them with an empty set.
         if (!Loaded) return Problem ?? "The helper's settings are not loaded yet.";
+        var before = Config;
         var next = Config.Copy();
         change(next);
-        try
-        {
-            Status = await Helper.SetConfigAsync(next);
-            Config = await Helper.ConfigAsync();
-            Changed?.Invoke();
-            return null;
-        }
-        catch (Exception e)
-        {
-            // An older helper refuses settings it does not know yet.
-            var why = Format.Sentence(e.Message);
-            return UpdateNeeded && e is HelperException { NotRunning: false }
-                ? why + "\n\nThe helper on this computer is not the one that came with this app. Update it on the Helper page, then save again."
-                : why;
-        }
+        return await Optimistic(
+            () => Config = next,
+            async () =>
+            {
+                Status = await Helper.SetConfigAsync(next);
+                // Later changes already on screen stay; this one's answer only when it is the newest.
+                if (pending == 1) Config = await Helper.ConfigAsync();
+            },
+            () => Config = before,
+            reloadConfig: true);
     }
 
     /// Starts or stops routing; the helper keeps running either way.
-    /// Returns what the helper said when it could not, null when done.
+    /// Shown at once; returns what the helper said when it could not.
     public async Task<string?> SetRouting(bool on)
     {
-        try
-        {
-            Status = on ? await Helper.StartAsync() : await Helper.StopAsync();
-            Changed?.Invoke();
-            return null;
-        }
-        catch (Exception e)
-        {
-            return e.Message;
-        }
+        var before = Status;
+        return await Optimistic(
+            () =>
+            {
+                if (StatusCopy() is { } s)
+                {
+                    s.Stopped = on ? null : true;
+                    s.Paused = null;
+                    if (!on) s.Tunnels = [];
+                    Status = s;
+                }
+            },
+            async () => Status = on ? await Helper.StartAsync() : await Helper.StopAsync(),
+            () => Status = before,
+            reloadConfig: false);
     }
 
     /// Pauses for some minutes (0: until resumed), or resumes (null).
+    /// Shown at once; returns what the helper said when it could not.
     public async Task<string?> SetPause(int? minutes)
     {
-        try
-        {
-            Status = minutes is { } m ? await Helper.PauseAsync(m) : await Helper.ResumeAsync();
-            Changed?.Invoke();
-            return null;
-        }
-        catch (Exception e)
-        {
-            return e.Message;
-        }
+        var before = Status;
+        return await Optimistic(
+            () =>
+            {
+                if (StatusCopy() is { } s)
+                {
+                    s.Paused = minutes is { } m ? new PauseStatus { Until = m > 0 ? DateTimeOffset.Now.AddMinutes(m) : null } : null;
+                    Status = s;
+                }
+            },
+            async () => Status = minutes is { } m ? await Helper.PauseAsync(m) : await Helper.ResumeAsync(),
+            () => Status = before,
+            reloadConfig: false);
     }
 
     public async Task CheckHome()
