@@ -851,152 +851,310 @@ final class OneShotServer: @unchecked Sendable {
         return c
     }
 
-    func move(_ c: inout ClientConfig, _ from: PolicyListRow, before: PolicyListRow?, closed: Set<String> = []) {
-        let rows = c.policyRows(closed: closed)
-        let f = rows.firstIndex(of: from)!
-        let t = before.flatMap { rows.firstIndex(of: $0) } ?? rows.count
-        c.moveRow(in: rows, from: f, to: t)
+    /// 1, folder A (2, folder B (3, folder C (4))), 5: three folders deep.
+    func nested() -> ClientConfig {
+        var c = ClientConfig()
+        var p2 = Policy(id: 2, name: "2"); p2.folder = "A"
+        var p3 = Policy(id: 3, name: "3"); p3.folder = "B"
+        var p4 = Policy(id: 4, name: "4"); p4.folder = "C"
+        c.policies = [Policy(id: 1, name: "1"), p2, p3, p4, Policy(id: 5, name: "5")]
+        var b = Folder(name: "B"); b.parent = "A"
+        var cc = Folder(name: "C"); cc.parent = "B"
+        c.folders = [Folder(name: "A"), b, cc]
+        return c
     }
 
-    /// Rows as text: a folder by its path ("G.F"), a policy by its
-    /// folder's path and id ("G.F.2").
+    static let h = 40.0  // every row is this high in these tests
+
+    /// The rows on screen, each 40 high.
+    func boxes(_ c: ClientConfig, closed: Set<String> = []) -> [PolicyRowBox] {
+        PolicyTree(c).shown(closed: closed).enumerated().map { i, r in
+            PolicyRowBox(row: r.row, depth: r.depth, minY: Double(i) * Self.h, maxY: Double(i + 1) * Self.h)
+        }
+    }
+
+    /// The pointer's height: `part` (0 top to 1 bottom) of the row `over`.
+    func y(_ c: ClientConfig, _ over: PolicyListRow, _ part: Double, closed: Set<String> = []) -> Double {
+        let b = boxes(c, closed: closed).first { $0.row == over }!
+        return b.minY + part * Self.h
+    }
+
+    /// The plan for dragging `item` with the pointer on `part` of `over`.
+    func plan(_ c: ClientConfig, _ item: PolicyListRow, over: PolicyListRow, _ part: Double,
+              closed: Set<String> = []) -> PolicyDropPlan {
+        PolicyTree(c).plan(dragging: item, boxes: boxes(c, closed: closed), y: y(c, over, part, closed: closed))!
+    }
+
+    /// Drops `item` with the pointer on `part` of `over`; the new list as text.
+    func drop(_ c: ClientConfig, _ item: PolicyListRow, over: PolicyListRow, _ part: Double,
+              closed: Set<String> = []) -> String {
+        var c = c
+        let p = plan(c, item, over: over, part, closed: closed)
+        c.move(item, into: p.folder, at: p.index)
+        return shape(c)
+    }
+
+    /// Rows as text: a folder as "F[" … "]", a policy by its id.
     func shape(_ c: ClientConfig) -> String {
-        func path(_ folder: String?) -> String {
-            c.folderChain(folder).reversed().map(\.name).joined(separator: ".")
+        let t = PolicyTree(c)
+        func walk(_ folder: String?) -> String {
+            t.rows(in: folder).map {
+                switch $0 {
+                case .policy(let id): return String(id)
+                case .folder(let f): return f + "[" + walk(f) + "]"
+                }
+            }.joined(separator: " ")
         }
-        return c.policyRows().map {
-            switch $0 {
-            case .folder(let f): return path(f)
-            case .policy(let id):
-                let p = path(c.policies.first { $0.id == id }?.folder)
-                return (p.isEmpty ? "" : p + ".") + String(id)
-            }
-        }.joined(separator: " ")
+        return walk(nil)
     }
 
-    @Test func rows() {
+    @Test func treeFollowsTheConfig() {
         let c = sample()
-        #expect(shape(c) == "1 F F.2 F.3 4 G G.5 E")
-        #expect(c.policyRows(closed: ["F"]) == [.policy(1), .folder("F"), .policy(4), .folder("G"), .policy(5), .folder("E")])
+        #expect(shape(c) == "1 F[2 3] 4 G[5] E[]")
+        #expect(PolicyTree(c).shown(closed: ["F"]).map(\.row) == [.policy(1), .folder("F"), .policy(4), .folder("G"), .policy(5), .folder("E")])
+        #expect(PolicyTree(c).shown().map(\.depth) == [0, 0, 1, 1, 0, 0, 1, 0])
+        #expect(shape(nested()) == "1 A[2 B[3 C[4]]] 5")
+        #expect(PolicyTree(nested()).path(of: .policy(4)) == ["A", "B", "C"])
     }
 
-    // The person's case: 1, 2 (folder), 3 -> 1 below the folder.
-    @Test func policyPastFolder() {
+    @Test func emptyFoldersKeepTheirPlace() {
         var c = sample()
-        move(&c, .policy(1), before: .policy(4))
-        #expect(shape(c) == "F F.2 F.3 1 4 G G.5 E")
-        // Closed folder: same drop, in front of 4.
-        c = sample()
-        move(&c, .policy(1), before: .policy(4), closed: ["F"])
-        #expect(shape(c) == "F F.2 F.3 1 4 G G.5 E")
-        // Back up past the folder, in front of its header.
-        move(&c, .policy(1), before: .folder("F"))
-        #expect(shape(c) == "1 F F.2 F.3 4 G G.5 E")
+        // E between 1 and F, then first, then inside F after 3.
+        c.move(.folder("E"), into: nil, at: 1)
+        #expect(shape(c) == "1 E[] F[2 3] 4 G[5]")
+        #expect(c.folders.first { $0.name == "E" }?.at == 1)
+        c.move(.folder("E"), into: nil, at: 0)
+        #expect(shape(c) == "E[] 1 F[2 3] 4 G[5]")
+        c.move(.folder("E"), into: "F", at: 2)
+        #expect(shape(c) == "1 F[2 3 E[]] 4 G[5]")
+        #expect(c.folders.first { $0.name == "E" }?.parent == "F")
+        // The config alone gives the same list back (as a new launch reads it).
+        let again = try! JSONDecoder().decode(ClientConfig.self, from: JSONEncoder().encode(c))
+        #expect(shape(again) == "1 F[2 3 E[]] 4 G[5]")
+        // At the end `at` is unset.
+        c.move(.folder("E"), toEndOf: nil)
+        #expect(c.folders.first { $0.name == "E" }?.at == nil)
+        #expect(shape(c) == "1 F[2 3] 4 G[5] E[]")
     }
 
-    @Test func policyIntoAndOutOfFolder() {
+    @Test func oddConfigsStillShowEveryRow() {
         var c = sample()
-        move(&c, .policy(1), before: .policy(3))
-        #expect(shape(c) == "F F.2 F.1 F.3 4 G G.5 E")
-        // Last in its own folder: after 3, in front of 4.
-        move(&c, .policy(2), before: .policy(4))
-        #expect(shape(c) == "F F.1 F.3 F.2 4 G G.5 E")
-        // From outside to the same gap: no folder.
-        move(&c, .policy(5), before: .policy(4))
-        #expect(shape(c) == "F F.1 F.3 F.2 5 4 G E")
-        // To the very end, right under the empty folder E: into E.
-        move(&c, .policy(1), before: nil)
-        #expect(shape(c) == "F F.3 F.2 5 4 G E E.1")
-    }
-
-    // The person's case: an empty folder takes policies and moves.
-    @Test func emptyFolder() {
-        var c = sample()
-        // Right under G's empty... first make G empty, then fill it again.
-        move(&c, .policy(5), before: .folder("E"))
-        #expect(shape(c) == "1 F F.2 F.3 4 G G.5 E")
-        move(&c, .policy(5), before: .policy(4))
-        #expect(shape(c) == "1 F F.2 F.3 5 4 G E")
-        // Into the empty folder G: dropped right under its header.
-        move(&c, .policy(1), before: .folder("E"))
-        #expect(shape(c) == "F F.2 F.3 5 4 G G.1 E")
-        // The empty folder E moves up, and keeps its place after a save.
-        move(&c, .folder("E"), before: .policy(5))
-        #expect(shape(c) == "F F.2 F.3 E 5 4 G G.1")
+        c.policies[0].folder = "Gone"           // a folder that does not exist
+        c.folders[0].parent = "G"; c.folders[1].parent = "F"  // a loop
+        c.folders[2].parent = "Nowhere"
+        let t = PolicyTree(c)
+        #expect(Set(t.shown().map(\.row)).count == 8)
+        #expect(t.parent(of: .policy(1)) == .some(nil))
+        #expect(t.parent(of: .folder("E")) == .some(nil))
+        // Grouping keeps the unknown folder name on the policy.
         c.groupFolders()
-        #expect(shape(c) == "F F.2 F.3 E 5 4 G G.1")
-        let data = try! JSONEncoder().encode(c)
-        #expect(shape(try! JSONDecoder().decode(ClientConfig.self, from: data)) == "F F.2 F.3 E 5 4 G G.1")
+        #expect(c.policies.first { $0.id == 1 }?.folder == "Gone")
     }
 
-    // A folder at the bottom of the list: the end takes a policy out.
-    @Test func outOfFolderAtBottom() {
+    // "1 / 2 (Folder) / 3: 1 cannot be placed below 2"
+    @Test func aPolicyGoesPastAFolder() {
+        let c = sample()
+        // Between 3 (last of F) and 4: the lower part is after the folder.
+        #expect(drop(c, .policy(1), over: .policy(4), 0.25) == "F[2 3] 1 4 G[5] E[]")
+        // A folder moves as one block.
+        #expect(drop(c, .folder("F"), over: .policy(4), 0.75) == "1 4 F[2 3] G[5] E[]")
+        #expect(drop(c, .folder("G"), over: .policy(1), 0.1) == "G[5] 1 F[2 3] 4 E[]")
+    }
+
+    // "for each folder's margin, there should be two state: put it in, or put it out"
+    @Test func underAFoldersLastRowInOrOut() {
+        let c = sample()
+        let into = plan(c, .policy(1), over: .policy(3), 0.75)
+        #expect(into.folder == "F" && into.depth == 1 && into.index == 2)
+        let out = plan(c, .policy(1), over: .policy(4), 0.25)
+        #expect(out.folder == nil && out.depth == 0)
+        // Both lines sit where 3 and 4 meet; only the indent differs.
+        #expect(into.lineY == out.lineY && into.lineY == y(c, .policy(4), 0))
+        #expect(drop(c, .policy(1), over: .policy(3), 0.75) == "F[2 3 1] 4 G[5] E[]")
+        // Into a folder that is not the last one, from below too.
+        #expect(drop(c, .policy(4), over: .policy(3), 0.75) == "1 F[2 3 4] G[5] E[]")
+        #expect(drop(c, .policy(5), over: .policy(3), 0.75) == "1 F[2 3 5] 4 G[] E[]")
+    }
+
+    // "I cannot move an item out of a folder if the folder sits in margin"
+    @Test func outOfTheLastFolder() {
         var c = sample()
-        c.folders = [Folder(name: "F"), Folder(name: "G")]
-        #expect(shape(c) == "1 F F.2 F.3 4 G G.5")
-        move(&c, .policy(5), before: nil)
-        #expect(shape(c) == "1 F F.2 F.3 4 G 5")
-        move(&c, .policy(3), before: nil)
-        #expect(shape(c) == "1 F F.2 4 G 5 3")
+        c.folders.removeAll { $0.name == "E" }   // G(5) is now last
+        // 5 dragged a little lower than itself: out of G, after it.
+        let out = plan(c, .policy(5), over: .policy(5), 1.2)
+        #expect(out.folder == nil && out.depth == 0 && out.moves)
+        #expect(out.lineY == y(c, .policy(5), 1))  // under the row: it leaves the folder
+        #expect(drop(c, .policy(5), over: .policy(5), 1.2) == "1 F[2 3] 4 G[] 5")
+        // Far below the list is the top level too.
+        #expect(drop(c, .policy(5), over: .policy(5), 30) == "1 F[2 3] 4 G[] 5")
+        // Another row to the end: the upper part goes into G, the lower out.
+        #expect(drop(c, .policy(1), over: .policy(5), 0.6) == "F[2 3] 4 G[5 1]")
+        #expect(drop(c, .policy(1), over: .policy(5), 1.3) == "F[2 3] 4 G[5] 1")
     }
 
-    // A folder's first policy, dragged just above its own header.
-    @Test func firstPolicyAboveOwnHeader() {
+    // "if a folder is empty, it cannot be moved, and I cannot move new items into the folder"
+    @Test func emptyFolders() {
+        let c = sample()
+        // Under E's header: the upper part is into E, lower is after it.
+        let into = plan(c, .policy(1), over: .folder("E"), 0.6)
+        #expect(into.folder == "E" && into.depth == 1 && into.index == 0)
+        #expect(drop(c, .policy(1), over: .folder("E"), 0.6) == "F[2 3] 4 G[5] E[1]")
+        #expect(drop(c, .policy(1), over: .folder("E"), 1.3) == "F[2 3] 4 G[5] E[] 1")
+        // The empty folder itself moves, also into another folder.
+        #expect(drop(c, .folder("E"), over: .policy(1), 0.2) == "E[] 1 F[2 3] 4 G[5]")
+        #expect(drop(c, .folder("E"), over: .policy(2), 0.75) == "1 F[2 E[] 3] 4 G[5]")
+        // A folder into an empty folder.
+        #expect(drop(c, .folder("F"), over: .folder("E"), 0.6) == "1 4 G[5] E[F[2 3]]")
+    }
+
+    // The screenshot of 12:57: the policy right under an empty folder.
+    @Test func rightUnderAnEmptyFolder() {
         var c = sample()
-        move(&c, .policy(2), before: .folder("F"))
-        #expect(shape(c) == "1 2 F F.3 4 G G.5 E")
-        move(&c, .policy(5), before: .folder("G"))
-        #expect(shape(c) == "1 2 F F.3 4 5 G E")
+        c.move(.folder("E"), into: nil, at: 0)
+        #expect(shape(c) == "E[] 1 F[2 3] 4 G[5]")
+        // The pointer on the lower half of E's header: into E, and the
+        // line is right under the header (above the dragged row).
+        let into = plan(c, .policy(1), over: .folder("E"), 0.75)
+        #expect(into.folder == "E" && into.depth == 1 && into.moves)
+        #expect(into.lineY == y(c, .folder("E"), 1))
+        // Over the row itself: nothing changes, the line stays there.
+        for part in [0.0, 0.3, 0.6, 0.99] {
+            let stay = plan(c, .policy(1), over: .policy(1), part)
+            #expect(!stay.moves && stay.depth == 0 && stay.lineY == into.lineY)
+        }
+        #expect(drop(c, .policy(1), over: .folder("E"), 0.75) == "E[1] F[2 3] 4 G[5]")
     }
 
-    // Dropped right where it is (also a folder's only policy): nothing changes.
-    @Test func dropInPlace() {
-        for id in [1, 2, 3, 4, 5] {
-            var c = sample()
-            let rows = c.policyRows()
-            let i = rows.firstIndex(of: .policy(id))!
-            c.moveRow(in: rows, from: i, to: i + 1)
-            #expect(c == sample(), "policy \(id)")
+    @Test func closedFolders() {
+        let c = sample()
+        let closed: Set<String> = ["F"]
+        // Under a closed folder's header: into it (as its last row), or after it.
+        let p4 = plan(c, .policy(4), over: .folder("F"), 0.6, closed: closed)
+        #expect(p4.folder == "F" && p4.depth == 1 && p4.index == 2)
+        #expect(p4.lineY == y(c, .folder("F"), 1, closed: closed))
+        #expect(drop(c, .policy(4), over: .folder("F"), 0.6, closed: closed) == "1 F[2 3 4] G[5] E[]")
+        #expect(drop(c, .policy(5), over: .folder("F"), 0.6, closed: closed) == "1 F[2 3 5] 4 G[] E[]")
+        // 4 already sits right after F: over itself nothing changes.
+        #expect(!plan(c, .policy(4), over: .policy(4), 0.5, closed: closed).moves)
+        // 1 into the closed folder below it: the upper half of the row under F.
+        #expect(drop(c, .policy(1), over: .policy(4), 0.2, closed: closed) == "F[2 3] 1 4 G[5] E[]")
+        #expect(drop(c, .policy(1), over: .folder("F"), 0.75, closed: closed) == "F[2 3 1] 4 G[5] E[]")
+        // A closed folder moves with what is in it.
+        #expect(drop(c, .folder("F"), over: .folder("E"), 1.4, closed: closed) == "1 4 G[5] E[] F[2 3]")
+    }
+
+    @Test func overItselfNothingChanges() {
+        for c in [sample(), nested()] {
+            for b in boxes(c) {
+                for part in [0.0, 0.25, 0.5, 0.75, 0.99] {
+                    let p = plan(c, b.row, over: b.row, part)
+                    #expect(!p.moves, "\(b.row) at \(part)")
+                    #expect(p.lineY == b.minY)
+                }
+            }
         }
     }
 
-    @Test func folderAsUnit() {
-        var c = sample()
-        move(&c, .folder("F"), before: .folder("G"))
-        #expect(shape(c) == "1 4 F F.2 F.3 G G.5 E")
-        move(&c, .folder("F"), before: .policy(1))
-        #expect(shape(c) == "F F.2 F.3 1 4 G G.5 E")
-        // Inside itself: nothing.
-        let before = c
-        move(&c, .folder("F"), before: .policy(3))
-        #expect(c == before)
+    @Test func firstAndLastPlace() {
+        let c = sample()
+        #expect(drop(c, .policy(4), over: .policy(1), 0.1) == "4 1 F[2 3] G[5] E[]")
+        #expect(plan(c, .policy(4), over: .policy(1), -5).lineY == 0)
+        #expect(drop(c, .policy(1), over: .folder("E"), 9) == "F[2 3] 4 G[5] E[] 1")
+        // The first policy of a folder dragged above the header leaves it.
+        #expect(drop(c, .policy(2), over: .folder("F"), 0.2) == "1 2 F[3] 4 G[5] E[]")
+        // Right under an open folder's header there is one place: its first row.
+        let first = plan(c, .policy(4), over: .folder("F"), 0.8)
+        #expect(first.folder == "F" && first.index == 0 && first.depth == 1)
     }
 
     @Test func nestedFolders() {
+        let c = nested()
+        // Under 4 (three deep) and above 5 there are four depths; the
+        // pointer's height picks, deepest first.
+        var seen: [Int] = []
+        for step in 0..<40 {
+            let yy = y(c, .policy(4), 0.5) + Double(step)
+            let p = PolicyTree(c).plan(dragging: .policy(1), boxes: boxes(c), y: yy)!
+            if seen.last != p.depth { seen.append(p.depth) }
+            #expect(p.lineY == y(c, .policy(5), 0))
+        }
+        #expect(seen == [3, 2, 1, 0])
+        #expect(drop(c, .policy(1), over: .policy(4), 0.55) == "A[2 B[3 C[4 1]]] 5")
+        #expect(drop(c, .policy(1), over: .policy(4), 0.8) == "A[2 B[3 C[4] 1]] 5")
+        #expect(drop(c, .policy(1), over: .policy(5), 0.05) == "A[2 B[3 C[4]] 1] 5")
+        #expect(drop(c, .policy(1), over: .policy(5), 0.4) == "A[2 B[3 C[4]]] 1 5")
+        // 4 itself, dragged lower: out one folder for each step down.
+        #expect(drop(c, .policy(4), over: .policy(5), 0.05) == "1 A[2 B[3 C[] 4]] 5")
+        #expect(drop(c, .policy(4), over: .policy(5), 0.25) == "1 A[2 B[3 C[]] 4] 5")
+        #expect(drop(c, .policy(4), over: .policy(5), 0.45) == "1 A[2 B[3 C[]]] 4 5")
+        // A folder into a folder, and out again.
+        #expect(drop(c, .folder("C"), over: .policy(2), 0.75) == "1 A[2 C[4] B[3]] 5")
+        #expect(drop(c, .folder("B"), over: .policy(1), 0.2) == "B[3 C[4]] 1 A[2] 5")
+    }
+
+    @Test func aFolderNeverGoesIntoItself() {
+        let c = nested()
+        // Dragging A: every place is outside A.
+        for step in stride(from: -10.0, through: 300.0, by: 1.0) {
+            let p = PolicyTree(c).plan(dragging: .folder("A"), boxes: boxes(c), y: step)!
+            #expect(p.folder == nil && p.depth == 0)
+        }
+        var t = PolicyTree(c)
+        let intoChild = t.move(.folder("A"), into: "C", at: 0)
+        let intoItself = t.move(.folder("A"), into: "A", at: 0)
+        #expect(!intoChild && !intoItself)
+        #expect(t == PolicyTree(c))
+    }
+
+    /// Every row dragged to every height, open and closed: the plan is
+    /// always a valid place, the line never moves up while the pointer
+    /// moves down, no row is lost, and the config gives the same list back.
+    @Test func everyRowToEveryHeight() {
+        var mixed = nested()
+        mixed.folders.append(Folder(name: "E"))
+        var inner = Folder(name: "I"); inner.parent = "E"; mixed.folders.append(inner)
+        let cases: [(ClientConfig, Set<String>)] = [
+            (sample(), []), (sample(), ["F"]), (sample(), ["F", "G", "E"]),
+            (nested(), []), (nested(), ["B"]), (nested(), ["A"]), (mixed, []), (mixed, ["C", "E"]),
+        ]
+        for (c, closed) in cases {
+            let tree = PolicyTree(c)
+            let all = Set(tree.shown().map(\.row))
+            let bs = boxes(c, closed: closed)
+            for b in bs {
+                var lastLine = -Double.infinity
+                var y = -20.0
+                while y < bs.last!.maxY + 80 {
+                    defer { y += 1 }
+                    guard let p = tree.plan(dragging: b.row, boxes: bs, y: y) else {
+                        Issue.record("no plan for \(b.row) at \(y)"); continue
+                    }
+                    #expect(p.lineY >= lastLine, "the line went up: \(b.row) at \(y)")
+                    lastLine = p.lineY
+                    #expect(p.depth >= 0)
+                    var after = tree
+                    let moved = after.move(b.row, into: p.folder, at: p.index)
+                    #expect(moved == p.moves)
+                    #expect(Set(after.shown().map(\.row)) == all)
+                    #expect(after.depth(of: b.row) == p.depth, "\(b.row) at \(y): depth \(p.depth)")
+                    var saved = c
+                    after.write(to: &saved)
+                    #expect(PolicyTree(saved) == after, "\(b.row) at \(y) in \(shape(c))")
+                    #expect(saved.policies.count == c.policies.count && saved.folders.count == c.folders.count)
+                }
+            }
+        }
+    }
+
+    @Test func movingAPolicyKeepsFoldersTogether() {
         var c = sample()
-        // F into G, in front of 5.
-        move(&c, .folder("F"), before: .policy(5))
-        #expect(shape(c) == "1 4 G G.F G.F.2 G.F.3 G.5 E")
-        // Closed G moves with all in it.
-        move(&c, .folder("G"), before: .policy(1), closed: ["G"])
-        #expect(shape(c) == "G G.F G.F.2 G.F.3 G.5 1 4 E")
-        // G (holding F) into the empty E.
-        move(&c, .folder("G"), before: nil, closed: ["G"])
-        #expect(shape(c) == "1 4 E E.G E.G.F E.G.F.2 E.G.F.3 E.G.5")
-        // E cannot go into G, which is inside it.
-        let before = c
-        move(&c, .folder("E"), before: .policy(5))
-        #expect(c == before)
-        // Settings come from the innermost folder out; off covers all inside.
-        c.folders[c.folders.firstIndex { $0.name == "E" }!].killSwitch = true
-        c.folders[c.folders.firstIndex { $0.name == "G" }!].tunnels = ["g"]
-        var p2 = c.effective(c.policies.first { $0.id == 2 }!)
-        #expect(p2.tunnels == ["g"] && p2.killSwitch == true && p2.enabled)
-        c.folders[c.folders.firstIndex { $0.name == "E" }!].off = true
-        p2 = c.effective(c.policies.first { $0.id == 2 }!)
-        #expect(!p2.enabled)
-        // Out to the top level with the folder menu.
-        c.setParent(of: "F", to: nil)
-        #expect(shape(c) == "1 4 E E.G E.G.5 F F.2 F.3")
+        c.movePolicy(4, folder: "F")
+        #expect(shape(c) == "1 F[2 3 4] G[5] E[]")
+        c.movePolicy(1, folder: "G", before: 5)
+        #expect(shape(c) == "F[2 3 4] G[1 5] E[]")
+        c.move(.folder("G"), toEndOf: "E")
+        #expect(shape(c) == "F[2 3 4] E[G[1 5]]")
+        #expect(c.policies.map(\.id) == [2, 3, 4, 1, 5])
+        #expect(c.folders.map(\.name) == ["F", "E", "G"])
     }
 }

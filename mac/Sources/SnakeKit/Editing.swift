@@ -536,13 +536,6 @@ extension ClientConfig {
         return names
     }
 
-    /// Keeps each folder's policies (and folders) next to each other, as
-    /// the list shows them (the list order decides, so a folder reads as
-    /// one block), and places empty folders (see policyRows).
-    public mutating func groupFolders() {
-        apply(sequence: treeSequence())
-    }
-
     /// Moves a policy into a folder (nil: no folder), in front of the
     /// policy `before`, else behind the policy `after`, else at the end;
     /// the list order is the order that decides. Folders stay together.

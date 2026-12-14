@@ -133,14 +133,14 @@ fun PolicyEditor(
         // A line saving would refuse: say which, and keep editing.
         val problem = rulesProblem("Apps", appsText, appsCheck) ?: rulesProblem("Sites", sitesText, sitesCheck)
         if (problem != null) {
-            model.problem.value = Problem("Could not save", problem)
+            model.report(Problem("Could not save", problem))
             tab = 0
             return@save
         }
         val out = p.copy(name = p.name.trim())
         val policies = if (original == null) config.policies + out else config.policies.map { if (it.id == out.id) out else it }
         // Shown at once; a refusal undoes it with a message (AppModel.save).
-        model.save(config.copy(policies = policies).withPolicyIn(out.id, inProfiles))
+        model.save(config.copy(policies = policies).withPolicyIn(out.id, inProfiles), edit = "policy:${out.id}")
         onDone()
     }
 
