@@ -33,8 +33,9 @@ struct ContentView: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .onChange(of: sidebar) {
-            if ProcessInfo.processInfo.environment["SNAKE_TEST_LOG"] == "1" { print("sidebar: \(sidebar)"); fflush(stdout) }
+        // For the automatic pictures: SNAKE_TEST_LOG=1 prints the sidebar's state and the window's width.
+        .onChange(of: "\(Int(width)) \(sidebar)") {
+            if ProcessInfo.processInfo.environment["SNAKE_TEST_LOG"] == "1" { print("width \(Int(width)), sidebar: \(sidebar)"); fflush(stdout) }
         }
         .alert(
             "Could Not Save",

@@ -242,6 +242,10 @@ jobs:
           # sidebar, and it must stay hidden while new rows come in.
           # 900 is just above the width where the app hides it itself.
           for w in 760 900; do
+            # Forget the window size the earlier runs left, so the
+            # window opens at SNAKE_TEST_WIDTH.
+            rm -rf ~/Library/"Saved Application State"/com.ariuan.snake.savedState
+            defaults read com.ariuan.snake 2>/dev/null | grep -o '"NSWindow Frame[^"]*"' | while read -r k; do defaults delete com.ariuan.snake "$(echo $k | tr -d '"')"; done || true
             SNAKE_DEMO=1 SNAKE_PAGE=activity SNAKE_TEST_DETAIL=1 SNAKE_TEST_WIDTH=$w SNAKE_TEST_LOG=1 build/Snake.app/Contents/MacOS/Snake > /tmp/narrow-$w.log 2>&1 &
             pid=$!
             sleep 4
@@ -252,7 +256,7 @@ jobs:
             screencapture -x shots/activity-narrow-$w-2.png || true
             kill $pid
             wait $pid 2>/dev/null || true
-            echo "window $w:"; grep sidebar /tmp/narrow-$w.log || echo "(sidebar never changed)"
+            echo "window $w:"; grep "sidebar:" /tmp/narrow-$w.log || echo "(sidebar never changed)"
           done
           # A tunnel's sheet with its profile open for editing.
           SNAKE_DEMO=1 SNAKE_PAGE=tunnels SNAKE_TEST_EDIT=home SNAKE_TEST_PROFILE=1 build/Snake.app/Contents/MacOS/Snake &
