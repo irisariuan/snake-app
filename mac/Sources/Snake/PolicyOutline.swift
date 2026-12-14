@@ -351,7 +351,7 @@ struct PolicyOutline: NSViewRepresentable {
             guard let outline, outline.numberOfRows > 0 else { return }
             // Where a row's content starts at the top level; the ring
             // sits where that depth's triangle would be.
-            let cell = outline.frameOfCell(atColumn: 0, row: 0)
+            let cell = outline.plainFrameOfCell(row: 0)
             let start = cell.minX - CGFloat(outline.level(forRow: 0)) * outline.indentationPerLevel
             let x = start - 9 + CGFloat(plan.depth) * outline.indentationPerLevel
             let frame = NSRect(x: x, y: CGFloat(plan.lineY) - DropLineView.height / 2,
@@ -475,6 +475,34 @@ struct PolicyOutline: NSViewRepresentable {
 final class PolicyOutlineView: NSOutlineView {
     var menuForRow: ((Int) -> NSMenu?)?
     var dragLeft: (() -> Void)?
+
+    /// How far a folder's triangle starts to the left of its row's content.
+    private var triangleLead: CGFloat?
+
+    /// A row's place as the outline view lays it out (content after the
+    /// triangle's column).
+    func plainFrameOfCell(row: Int) -> NSRect { super.frameOfCell(atColumn: 0, row: row) }
+
+    /// A policy has no triangle, so its row starts where a folder's
+    /// triangle of the same level starts: rows of one level line up.
+    override func frameOfCell(atColumn column: Int, row: Int) -> NSRect {
+        var frame = super.frameOfCell(atColumn: column, row: row)
+        guard row >= 0, row < numberOfRows, let item = item(atRow: row), !isExpandable(item) else { return frame }
+        if triangleLead == nil {
+            for r in 0..<numberOfRows where item(atRow: r).map({ isExpandable($0) }) == true {
+                let triangle = frameOfOutlineCell(atRow: r)
+                if triangle.width > 0 {
+                    // The arrow is drawn a little inside its frame.
+                    triangleLead = max(super.frameOfCell(atColumn: 0, row: r).minX - triangle.minX - 5, 0)
+                }
+                break
+            }
+        }
+        let lead = triangleLead ?? 0
+        frame.origin.x -= lead
+        frame.size.width += lead
+        return frame
+    }
 
     override func menu(for event: NSEvent) -> NSMenu? {
         menuForRow?(row(at: convert(event.locationInWindow, from: nil)))
