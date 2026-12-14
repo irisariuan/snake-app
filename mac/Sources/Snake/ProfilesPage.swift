@@ -7,6 +7,8 @@ import SwiftUI
 struct ProfilesPage: View {
     @Environment(AppModel.self) private var model
     @State private var editing: Profile?
+    /// A new profile's refused draft ("Edit Again").
+    @State private var typedNew: Profile?
     @State private var adding = false
     @State private var shownForTest = false
 
@@ -81,8 +83,20 @@ struct ProfilesPage: View {
         }
         .sheet(item: $editing) { p in ProfileEditor(profile: p, isNew: false) }
         .sheet(isPresented: $adding) {
-            ProfileEditor(profile: Profile(id: 0, name: ""), isNew: true)
+            ProfileEditor(profile: typedNew ?? Profile(id: 0, name: ""), isNew: true)
         }
+        .onChange(of: model.reopen, initial: true) {
+            // "Edit Again" after a refused save.
+            guard case .profile(let p, let isNew)? = model.reopen?.draft else { return }
+            if isNew {
+                typedNew = p
+                adding = true
+            } else {
+                editing = p
+            }
+            model.reopen = nil
+        }
+        .onChange(of: adding) { if !adding { typedNew = nil } }
         .onChange(of: model.config.profiles.count, initial: true) {
             // SNAKE_TEST_EDIT=profile opens the first profile (for pictures),
             // once the configuration has been read.
@@ -270,7 +284,7 @@ struct ProfileEditor: View {
         } else if c.defaultProfile == p.id {
             c.defaultProfile = nil
         }
-        model.apply(c, what: "Saving the profile “\(p.name)”")
+        model.apply(c, what: "Saving the profile “\(p.name)”", draft: .profile(profile, isNew: isNew))
         dismiss()
     }
 

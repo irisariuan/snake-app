@@ -45,8 +45,20 @@ final class AppModel {
     var records: [FlowRecord] = []
     /// Why the helper cannot be reached.
     var problem: String?
-    /// An error to show in an alert.
-    var alert: String?
+    /// Alerts waiting to be shown, oldest first: a second refusal does
+    /// not replace the first.
+    private(set) var notices: [Notice] = []
+    /// The alert on screen now (the first notice).
+    var notice: Notice? { holding ? nil : notices.first }
+    /// An error to show in an alert (setting one queues it).
+    var alert: String? {
+        get { notice?.text }
+        set {
+            if let newValue { notices.append(Notice(text: newValue)) } else { dismissNotice(notice?.id) }
+        }
+    }
+    /// An editor to open again with a refused draft ("Edit Again").
+    var reopen: Reopen?
 
     let helper: any HelperAPI
     let demo: Bool
@@ -161,13 +173,20 @@ final class AppModel {
     /// helper refuses one, the app goes back to what the helper has and
     /// says why, in an alert. (The person's rule for every client: user
     /// actions show their result instantly.)
-    func apply(_ new: ClientConfig, what: String? = nil) {
+    ///
+    /// `draft` is what the person typed: a refusal offers "Edit Again",
+    /// which opens the editor with it, so nothing typed is lost.
+    /// `onSaved` runs once the helper took the change.
+    func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, onSaved: (() -> Void)? = nil) {
         config = new
         let previous = saving
         saving = Task { [weak self] in
             await previous?.value
             guard let self else { return }
-            guard let complaint = await self.save(new) else { return }
+            guard let complaint = await self.save(new) else {
+                onSaved?()
+                return
+            }
             // Put back what the helper really has (later changes that
             // depended on this one are undone too).
             if let saved = try? await self.helper.config() {
@@ -176,9 +195,32 @@ final class AppModel {
                 c.movePoliciesToRouters()
                 self.config = c
             }
-            self.alert = (what.map { "\($0) was undone. " } ?? "That change was undone. ") + complaint
+            self.notices.append(Notice(
+                text: (what.map { "\($0) was undone. " } ?? "That change was undone. ") + complaint,
+                draft: draft))
         }
     }
+
+    /// Takes the alert on screen away. The next one waits a moment:
+    /// SwiftUI does not show an alert again while the last one closes.
+    /// `id` names the alert, so the button and the closing alert do not
+    /// both take one away.
+    func dismissNotice(_ id: UUID?, editAgain: Bool = false) {
+        guard let first = notices.first, first.id == id, !holding else { return }
+        if editAgain, let draft = first.draft {
+            page = draft.page
+            reopen = Reopen(draft: draft)
+        }
+        notices.removeFirst()
+        holding = true
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(350))
+            self?.holding = false
+        }
+    }
+
+    /// True for a moment after an alert closed (see dismissNotice).
+    private var holding = false
 
     /// Actions on their way to the helper (pause, resume, turn on).
     @ObservationIgnored private var acting = 0
@@ -296,4 +338,38 @@ final class AppModel {
     func tunnelName(_ id: String) -> String {
         config.tunnels.first { $0.id == id }?.label ?? id
     }
+}
+
+/// An alert, and the draft a refused save came from.
+struct Notice: Identifiable {
+    let id = UUID()
+    let text: String
+    var draft: EditDraft?
+}
+
+/// What an editor held when its save was refused.
+enum EditDraft {
+    case policy(Policy, isNew: Bool)
+    /// A folder (name of the folder edited) or the global settings (nil).
+    case settings(folder: String?, Folder)
+    case tunnel(Tunnel)
+    case router(RouterLink)
+    case profile(Profile, isNew: Bool)
+
+    var page: Page {
+        switch self {
+        case .policy, .settings: return .policies
+        case .tunnel: return .tunnels
+        case .router: return .router
+        case .profile: return .profiles
+        }
+    }
+}
+
+/// A request to open an editor again; the page showing the editor takes it.
+struct Reopen: Identifiable, Equatable {
+    let id = UUID()
+    let draft: EditDraft
+
+    static func == (a: Reopen, b: Reopen) -> Bool { a.id == b.id }
 }

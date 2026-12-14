@@ -66,7 +66,7 @@ jobs:
 
   mac:
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: mac
@@ -291,6 +291,15 @@ jobs:
           if kill -0 $pid 2>/dev/null; then kill $pid; echo "the app asked although the question is off"; exit 1; fi
           echo "quit at once with the question off"
           defaults delete com.ariuan.snake askBeforeQuitting
+      - name: real mouse drags in the policy list (UI test)
+        run: |
+          # UI tests drive the mouse; let them without a password prompt.
+          sudo automationmodetool enable-automationmode-without-authentication || true
+          defaults delete com.ariuan.snake closedFolders 2>/dev/null || true
+          set -o pipefail
+          TEST_RUNNER_SNAKE_SHOTS=$PWD/shots xcodebuild test -project Xcode/Snake.xcodeproj -scheme Snake \
+            -destination 'platform=macOS' -only-testing:SnakeUITests \
+            CODE_SIGN_IDENTITY=- 2>&1 | tee uitest.log | grep -E "ROW ORDER|error|Test Case|TEST (SUCCEEDED|FAILED)|\*\* " 
       - name: pictures as text (small copies, readable from the job log)
         continue-on-error: true
         run: |
