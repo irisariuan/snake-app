@@ -60,7 +60,7 @@ private func click(row: Int) {
     guard let w = mainWindow(), let root = rootView(w) else { log("ACTION no window"); return }
     var tables: [NSTableView] = []
     collect(root, &tables)
-    guard let t = tables.max(by: { $0.numberOfRows < $1.numberOfRows }), t.numberOfRows > row else {
+    guard let t = tables.max(by: { $0.frame.width < $1.frame.width }), t.numberOfRows > row else {
         log("ACTION no table")
         return
     }
