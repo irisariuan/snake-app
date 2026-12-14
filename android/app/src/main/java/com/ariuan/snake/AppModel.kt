@@ -8,6 +8,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -40,7 +42,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     suspend fun refresh() = withContext(Dispatchers.IO) {
         try {
             val s = core.call("GET", "/v1/status")
-            if (s.ok) status.value = Status.parse(s.body)
+            if (s.ok && pausing.get() == 0) status.value = Status.parse(s.body)
             val r = core.call("GET", "/v1/records")
             if (r.ok) records.value = Record.parseList(r.body).sortedByDescending { it.time }
             if (!loaded.value) {
@@ -57,29 +59,98 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Saves a configuration; the core checks it and applies it at once. */
-    fun save(new: Config, done: (Boolean) -> Unit = {}) {
+    /** Tunnels being restarted: shown as "Restarting…" at once, until the core answers. */
+    val restarting = MutableStateFlow<Set<String>>(emptySet())
+
+    /**
+     * Restarts one tunnel: its connection is dropped and made again.
+     * The list says "Restarting…" at once; a refusal says why.
+     */
+    fun restartTunnel(id: String, name: String) {
+        if (id in restarting.value) return
+        // Shown at once; the core then reports "restarting" itself until the tunnel is back.
+        restarting.value = restarting.value + id
         viewModelScope.launch {
-            val ok = withContext(Dispatchers.IO) {
+            val why = withContext(Dispatchers.IO) {
                 try {
-                    val r = core.call("PUT", "/v1/config", new.toJson().toString())
+                    val r = core.call("POST", restartPath(id))
                     if (r.ok) {
-                        // The core may complete what it was given (an
-                        // older form moved, a folder added), so its
-                        // copy is the one shown.
-                        val c = core.call("GET", "/v1/config")
-                        config.value = if (c.ok) Config.parse(c.body) else new
-                        status.value = Status.parse(r.body)
+                        runCatching { Status.parse(r.body) }.getOrNull()?.takeIf { it.version.isNotEmpty() }?.let { status.value = it }
+                        null
+                    } else if (r.status == 409) {
+                        "no policy uses this tunnel, so it is not running"
+                    } else if (r.status == 404 && !r.body.trimStart().startsWith("{")) {
+                        // A plain "404 page not found": the route does not exist in this core.
+                        "this version of the app's core cannot restart a tunnel yet"
                     } else {
-                        problem.value = Problem("Could not save", sentence(apiError(r.body)))
+                        apiError(r.body)
                     }
-                    r.ok
                 } catch (e: Throwable) {
-                    problem.value = Problem("Could not save", sentence(e.message ?: e.toString()))
-                    false
+                    e.message ?: e.toString()
+                }
+            }
+            restarting.value = restarting.value - id
+            if (why != null) problem.value = Problem("Could not restart \u201c$name\u201d", sentence(why))
+        }
+    }
+
+    /** Pause or resume calls on their way: the regular refresh leaves the shown state alone meanwhile. */
+    private val pausing = java.util.concurrent.atomic.AtomicInteger()
+
+    /** One save at a time, in the order they were made. */
+    private val saving = Mutex()
+
+    /**
+     * Saves a configuration. The screens show it at once (the person's
+     * rule: interactions give an instant, optimistic result); the core
+     * then checks and applies it. When the core refuses, the change is
+     * undone and a "Could not save" dialog says why. done gets the
+     * core's answer.
+     */
+    fun save(new: Config, done: (Boolean) -> Unit = {}) {
+        val before = config.value
+        config.value = new
+        viewModelScope.launch {
+            val ok = saving.withLock {
+                withContext(Dispatchers.IO) {
+                    val why = try {
+                        val r = core.call("PUT", "/v1/config", new.toJson().toString())
+                        if (r.ok) {
+                            status.value = Status.parse(r.body)
+                            // The core may complete what it was given (an
+                            // older form moved, a folder added): its copy is
+                            // shown, unless a newer change is on screen.
+                            val c = core.call("GET", "/v1/config")
+                            if (c.ok && config.value == new) config.value = Config.parse(c.body)
+                            null
+                        } else {
+                            apiError(r.body)
+                        }
+                    } catch (e: Throwable) {
+                        e.message ?: e.toString()
+                    }
+                    if (why != null) {
+                        undo(new, before)
+                        problem.value = Problem("Could not save", sentence(why) + " The change was undone.")
+                    }
+                    why == null
                 }
             }
             done(ok)
+        }
+    }
+
+    /** After a refused save: what was shown before, or the core's copy when newer changes followed. */
+    private fun undo(refused: Config, before: Config) {
+        if (config.value == refused) {
+            config.value = before
+            return
+        }
+        try {
+            val c = core.call("GET", "/v1/config")
+            if (c.ok) config.value = Config.parse(c.body)
+        } catch (e: Throwable) {
+            // The next refresh shows the core's state.
         }
     }
 
@@ -113,15 +184,25 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Pauses routing for this many minutes (0: until resumed): everything goes out directly. */
-    fun pause(minutes: Int) = pauseOrResume { Pause.pause(it, minutes) }
+    fun pause(minutes: Int) = pauseOrResume(
+        shown = Paused(if (minutes == 0) "" else java.time.Instant.now().plusSeconds(minutes * 60L).toString()),
+        failed = "Could not pause",
+    ) { Pause.pause(it, minutes) }
 
-    fun resume() = pauseOrResume { Pause.resume(it) }
+    fun resume() = pauseOrResume(shown = null, failed = "Could not resume") { Pause.resume(it) }
 
-    private fun pauseOrResume(call: (android.content.Context) -> Result<Status>) {
+    /** Shows the paused state at once; the core's answer replaces it, or a refusal puts back what was shown. */
+    private fun pauseOrResume(shown: Paused?, failed: String, call: (android.content.Context) -> Result<Status>) {
+        val before = status.value.paused
+        status.value = status.value.copy(paused = shown)
+        pausing.incrementAndGet()
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { call(getApplication<Application>()) }
+            withContext(Dispatchers.IO) { call(getApplication<Application>()).also { pausing.decrementAndGet() } }
                 .onSuccess { status.value = it }
-                .onFailure { message.value = it.message ?: it.toString() }
+                .onFailure {
+                    status.value = status.value.copy(paused = before)
+                    problem.value = Problem(failed, sentence(it.message ?: it.toString()))
+                }
         }
     }
 

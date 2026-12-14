@@ -263,11 +263,9 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
     val r = c.savedRouter(key) ?: original
     val setRouter: (RouterLink) -> Unit = { new -> c = c.copy(routers = c.routers.map { if (it.key == key) new else it }) }
     val finish: (Config) -> Unit = { new ->
-        saving = true
-        model.save(new) { ok ->
-            saving = false
-            if (ok) onDone()
-        }
+        // Shown at once; a refusal undoes it with a message (AppModel.save).
+        model.save(new)
+        onDone()
     }
     val here = status.home.state == "home" && status.home.key == key
     val names = ((if (here) status.home.policies.map { it.name } else emptyList()) + r.offered).distinct()

@@ -139,11 +139,9 @@ fun PolicyEditor(
         }
         val out = p.copy(name = p.name.trim())
         val policies = if (original == null) config.policies + out else config.policies.map { if (it.id == out.id) out else it }
-        saving = true
-        model.save(config.copy(policies = policies).withPolicyIn(out.id, inProfiles)) { ok ->
-            saving = false
-            if (ok) onDone()
-        }
+        // Shown at once; a refusal undoes it with a message (AppModel.save).
+        model.save(config.copy(policies = policies).withPolicyIn(out.id, inProfiles))
+        onDone()
     }
 
     Scaffold(
@@ -187,11 +185,9 @@ fun PolicyEditor(
                     Spacer(Modifier.height(16.dp))
                     OutlinedButton(
                         onClick = {
-                            saving = true
-                            model.save(config.copy(policies = config.policies.filter { it.id != original.id })) { ok ->
-                                saving = false
-                                if (ok) onDone()
-                            }
+                            // Shown at once; a refusal undoes it with a message (AppModel.save).
+                            model.save(config.copy(policies = config.policies.filter { it.id != original.id }))
+                            onDone()
                         },
                         enabled = !saving,
                     ) { Text("Delete policy", color = MaterialTheme.colorScheme.error) }

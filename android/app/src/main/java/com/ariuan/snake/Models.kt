@@ -645,6 +645,21 @@ data class TunnelStatus(
     /** The snake a connected snakey tunnel uses: Mamba, Viper or Boa ("" otherwise). */
     val protocol: String = "",
 ) {
+    /** The core reports "restarting" as the error while a restart runs (POST /v1/tunnels/{id}/restart). */
+    val isRestarting: Boolean get() = error == "restarting"
+
+    /** A tunnel no policy uses is not running: the core answers 409 to a restart then. */
+    val canRestart: Boolean get() = running || error.isNotEmpty()
+
+    /** What the tunnel is doing, as a list row says it (Snake on). */
+    fun stateText(restarting: Boolean): String = when {
+        restarting || isRestarting -> "Restarting\u2026"
+        running && lastHandshake.isNotEmpty() -> "$connectedText \u00b7 \u2193 ${bytesText(rx)}  \u2191 ${bytesText(tx)}"
+        running -> "Waiting for the server"
+        error.isNotEmpty() -> error.replaceFirstChar { it.uppercase() }
+        else -> "Not used by a policy"
+    }
+
     /** "Connected", or "Connected over Mamba" for a snakey tunnel. */
     val connectedText: String
         get() = if (protocol.isEmpty()) "Connected" else "Connected over $protocol"
@@ -847,6 +862,9 @@ fun Config.deleteProblem(id: String): Problem? {
         "This tunnel is still in use by $names. Take it out of $which first.",
     )
 }
+
+/** The core's route that restarts one tunnel (drops its connection and connects again). */
+fun restartPath(id: String): String = "/v1/tunnels/" + java.net.URLEncoder.encode(id, "UTF-8").replace("+", "%20") + "/restart"
 
 /** The message of an error answer ({"error": "..."}), or the text itself. */
 fun apiError(body: String): String = try {

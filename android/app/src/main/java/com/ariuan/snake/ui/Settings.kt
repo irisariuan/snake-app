@@ -187,11 +187,9 @@ fun FolderEditor(model: AppModel, config: Config, name: String?, snackbar: Snack
     var saving by remember { mutableStateOf(false) }
     val taken = config.folders.any { it.name == f.name.trim() && it.name != original?.name }
     val finish: (Config) -> Unit = { new ->
-        saving = true
-        model.save(new) { ok ->
-            saving = false
-            if (ok) onDone()
-        }
+        // Shown at once; a refusal undoes it with a message (AppModel.save).
+        model.save(new)
+        onDone()
     }
     EditorPage(
         title = if (original == null) "New folder" else "Folder",

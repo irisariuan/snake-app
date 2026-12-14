@@ -131,11 +131,9 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
         // A router is linked to one profile at most: it leaves the others.
         c = c.copy(profiles = c.profiles.map { o -> if (o.id == out.id) out else o.copy(routers = o.routers - out.routers.toSet()) })
         c = c.copy(defaultProfile = if (isDefault) out.id else if (c.defaultProfile == out.id) 0 else c.defaultProfile)
-        saving = true
-        model.save(c) { ok ->
-            saving = false
-            if (ok) onDone()
-        }
+        // Shown at once; a refusal undoes it with a message (AppModel.save).
+        model.save(c)
+        onDone()
     }
 
     EditorPage(
@@ -194,11 +192,9 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
             OutlinedButton(
                 enabled = !saving,
                 onClick = {
-                    saving = true
-                    model.save(config.withoutProfile(original.id)) { ok ->
-                        saving = false
-                        if (ok) onDone()
-                    }
+                    // Shown at once; a refusal undoes it with a message (AppModel.save).
+                    model.save(config.withoutProfile(original.id))
+                    onDone()
                 },
             ) { Text("Delete profile", color = MaterialTheme.colorScheme.error) }
             Note("Its policies stay; only this set of them goes.")
