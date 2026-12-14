@@ -37,7 +37,12 @@ public sealed class DemoHelper : IHelperApi
                 new RouterLink { Key = OfficeKey, Name = "Office", Group = "Office", Offered = ["Guests"] },
             ],
             Global = new Settings { KillSwitch = true, Leak = new Leak { BlockQuic = true } },
-            Folders = [new Folder { Name = "Work", Leak = new Leak { DnsServer = "10.20.0.53", BlockDoh = true } }],
+            Folders =
+            [
+                new Folder { Name = "Work", Leak = new Leak { DnsServer = "10.20.0.53", BlockDoh = true } },
+                // A folder in a folder: its policies get its settings, then Work's.
+                new Folder { Name = "Meetings", Parent = "Work", KillSwitch = true },
+            ],
             Profiles =
             [
                 new Profile { Id = 1, Name = "Everyday", Policies = [1, 2, 4, 3, 5] },
@@ -60,7 +65,7 @@ public sealed class DemoHelper : IHelperApi
                     Apps = [@"children:C:\Program Files\Google\Chrome\Application", "name:msedge"],
                 },
                 new Policy { Id = 2, Name = "Work sites", Folder = "Work", Tunnels = ["office"], KillSwitch = false, Domains = ["example.org", "*.example.net"], Cidrs = ["10.20.0.0/16"], Asns = [64500] },
-                new Policy { Id = 4, Name = "Work tools", Folder = "Work", Action = Words.Via, Via = RouterKey, ViaFallback = Words.FallbackBlock, Apps = ["name:/^teams.*$/"] },
+                new Policy { Id = 4, Name = "Work tools", Folder = "Meetings", Action = Words.Via, Via = RouterKey, ViaFallback = Words.FallbackBlock, Apps = ["name:/^teams.*$/"] },
                 new Policy { Id = 3, Name = "No updates on hotspot", Enabled = false, Action = Words.Block, Apps = ["name:MoUsoCoreWorker"] },
                 new Policy { Id = 5, Name = "Everything else", Tunnels = ["home"], AllTraffic = true },
             ],

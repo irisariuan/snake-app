@@ -110,6 +110,12 @@ public sealed class Folder : Settings
 {
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("off")] public bool? Off { get; set; }
+    /// The folder this one is in (null: the top level). Settings come from
+    /// the innermost folder out; a folder that is off turns off all in it.
+    [JsonPropertyName("parent")] public string? Parent { get; set; }
+    /// For a folder with no policies in it (at any depth): how many
+    /// policies come before it in the list, which places it.
+    [JsonPropertyName("at")] public int? At { get; set; }
 }
 
 public sealed class Tunnel

@@ -60,29 +60,41 @@ public static class Editing
     public static Folder? FolderOf(this ClientConfig c, Policy p) =>
         string.IsNullOrEmpty(p.Folder) ? null : c.Folders.FirstOrDefault(f => f.Name == p.Folder);
 
-    /// The kill switch as the policy routes: its own, else its folder's, else the global one, else off.
-    public static bool KillSwitchOf(this ClientConfig c, Policy p) =>
-        p.KillSwitch ?? c.FolderOf(p)?.KillSwitch ?? c.Global?.KillSwitch ?? false;
-
-    /// The tunnels as the policy routes: its own list, else its folder's, else the global one.
-    public static List<string> TunnelsOf(this ClientConfig c, Policy p) =>
-        p.Tunnels.Count > 0 ? p.Tunnels : c.FolderOf(p)?.Tunnels is { Count: > 0 } f ? f : c.Global?.Tunnels ?? [];
-
-    /// Leak protection as the policy routes: policy over folder over global.
-    public static Leak LeakOf(this ClientConfig c, Policy p) =>
-        (p.Leak ?? new Leak()).Over((c.FolderOf(p)?.Leak ?? new Leak()).Over(c.Global?.Leak));
-
-    /// What a policy's settings would be without its own values: its folder over global.
-    public static (bool kill, Leak leak, List<string> tunnels) Inherited(this ClientConfig c, string? folder)
+    /// Settings from the folders a policy in folder is in, innermost
+    /// first winning, over the global ones.
+    private static (List<string> tunnels, bool? kill, Leak leak) FromFolders(ClientConfig c, string? folder)
     {
-        var f = string.IsNullOrEmpty(folder) ? null : c.Folders.FirstOrDefault(x => x.Name == folder);
-        return (f?.KillSwitch ?? c.Global?.KillSwitch ?? false,
-            (f?.Leak ?? new Leak()).Over(c.Global?.Leak),
-            f?.Tunnels is { Count: > 0 } t ? t : c.Global?.Tunnels ?? []);
+        var tunnels = c.Global?.Tunnels ?? [];
+        var kill = c.Global?.KillSwitch;
+        var leak = new Leak().Over(c.Global?.Leak);
+        // Outermost first, so inner folders win.
+        foreach (var f in Enumerable.Reverse(c.FolderChain(folder)))
+        {
+            if (f.Tunnels is { Count: > 0 } t) tunnels = t;
+            kill = f.KillSwitch ?? kill;
+            leak = (f.Leak ?? new Leak()).Over(leak);
+        }
+        return (tunnels, kill, leak);
     }
 
-    /// True when the policy is on and its folder is not turned off.
-    public static bool IsOn(this ClientConfig c, Policy p) => p.Enabled && c.FolderOf(p)?.Off != true;
+    /// The kill switch as the policy routes: its own, else its folders' (innermost first), else the global one, else off.
+    public static bool KillSwitchOf(this ClientConfig c, Policy p) => p.KillSwitch ?? FromFolders(c, p.Folder).kill ?? false;
+
+    /// The tunnels as the policy routes: its own list, else its folders', else the global one.
+    public static List<string> TunnelsOf(this ClientConfig c, Policy p) => p.Tunnels.Count > 0 ? p.Tunnels : FromFolders(c, p.Folder).tunnels;
+
+    /// Leak protection as the policy routes: policy over folders over global.
+    public static Leak LeakOf(this ClientConfig c, Policy p) => (p.Leak ?? new Leak()).Over(FromFolders(c, p.Folder).leak);
+
+    /// What something in folder gets from above: its folders (innermost first) over global.
+    public static (bool kill, Leak leak, List<string> tunnels) Inherited(this ClientConfig c, string? folder)
+    {
+        var (t, k, l) = FromFolders(c, folder);
+        return (k ?? false, l, t);
+    }
+
+    /// True when the policy is on and none of its folders is turned off.
+    public static bool IsOn(this ClientConfig c, Policy p) => p.Enabled && c.FolderChain(p.Folder).All(f => f.Off != true);
 
     /// Folder names in the order of the list: the folders as saved, then
     /// names only policies carry.
@@ -90,114 +102,47 @@ public static class Editing
         c.Folders.Select(f => f.Name).Concat(c.Policies.Select(p => p.Folder ?? "")).Where(n => n.Length > 0).Distinct().ToList();
 
     /// Puts a policy in the list. The list order decides (first match
-    /// wins), and a folder's policies stay next to each other: a policy
-    /// that enters a folder goes after that folder's last policy.
+    /// wins), and what is in a folder stays together: a policy that
+    /// enters a folder goes after the last thing in that folder.
     public static void Put(this ClientConfig c, Policy p)
     {
         var at = c.Policies.FindIndex(x => x.Id == p.Id);
         var moved = at < 0 || (c.Policies[at].Folder ?? "") != (p.Folder ?? "");
         if (!moved) { c.Policies[at] = p; return; }
-        if (at >= 0) c.Policies.RemoveAt(at);
-        var last = string.IsNullOrEmpty(p.Folder) ? -1 : c.Policies.FindLastIndex(x => x.Folder == p.Folder);
-        if (last >= 0) c.Policies.Insert(last + 1, p);
-        else if (at >= 0 && at <= c.Policies.Count) c.Policies.Insert(at, p);
+        var seq = c.TreeSequence();
+        var row = ListRow.OfPolicy(p.Id);
+        var was = seq.IndexOf(row);
+        if (was >= 0) seq.RemoveAt(was);
+        if (at >= 0) c.Policies[at] = p;
         else c.Policies.Add(p);
-    }
-
-    /// Whether Move(id, by) can go anywhere: false only at an end of the list.
-    public static bool CanMove(this ClientConfig c, int id, int by)
-    {
-        var i = c.Policies.FindIndex(x => x.Id == id);
-        var j = i + by;
-        return i >= 0 && j >= 0 && j < c.Policies.Count;
-    }
-
-    /// Moves a policy one step up (-1) or down (1); false at an end. Inside
-    /// a block (a folder's policies, or policies in none next to each other)
-    /// it swaps with its neighbour. At a block's edge it steps over the
-    /// edge into the next block and takes that block's folder (or none), so
-    /// a policy can be walked into, through and out of a folder. A folder
-    /// the person has collapsed (collapsed(name)) is passed in one step:
-    /// a policy in no folder jumps over it, one in another folder first
-    /// leaves its own. A folder's policies stay next to each other.
-    public static bool Move(this ClientConfig c, int id, int by, Func<string, bool>? collapsed = null)
-    {
-        if (!c.CanMove(id, by)) return false;
-        var i = c.Policies.FindIndex(x => x.Id == id);
-        var j = i + by;
-        var p = c.Policies[i];
-        var mine = p.Folder ?? "";
-        var next = c.Policies[j].Folder ?? "";
-        if (string.Equals(mine, next, StringComparison.Ordinal))
+        int to;
+        if (!string.IsNullOrEmpty(p.Folder) && seq.IndexOf(ListRow.OfFolder(p.Folder)) is var f and >= 0)
         {
-            (c.Policies[i], c.Policies[j]) = (c.Policies[j], c.Policies[i]);
-            return true;
+            to = f + 1;
+            while (to < seq.Count && (seq[to].IsFolder ? c.IsIn(seq[to].Folder, p.Folder) && seq[to].Folder != p.Folder : c.IsIn(c.ParentOf(seq[to]), p.Folder))) to++;
         }
-        if (next.Length > 0 && collapsed?.Invoke(next) == true)
-        {
-            if (mine.Length > 0)
-            {
-                p.Folder = null;
-                return true;
-            }
-            c.Policies.RemoveAt(i);
-            var at = by > 0 ? c.Policies.FindLastIndex(x => x.Folder == next) + 1 : c.Policies.FindIndex(x => x.Folder == next);
-            c.Policies.Insert(at, p);
-            return true;
-        }
-        p.Folder = next.Length > 0 ? next : null;
-        return true;
+        else to = was >= 0 ? Math.Min(was, seq.Count) : seq.Count;
+        seq.Insert(to, row);
+        c.Apply(seq);
     }
 
-    /// The first and last list index of a block: the policies of a folder
-    /// (all next to each other), or a single policy in no folder.
-    private static (int first, int last) BlockAt(ClientConfig c, int i)
-    {
-        var f = c.Policies[i].Folder ?? "";
-        if (f.Length == 0) return (i, i);
-        int a = i, b = i;
-        while (a > 0 && c.Policies[a - 1].Folder == f) a--;
-        while (b < c.Policies.Count - 1 && c.Policies[b + 1].Folder == f) b++;
-        return (a, b);
-    }
-
-    /// Whether MoveFolder(name, by) can go anywhere.
-    public static bool CanMoveFolder(this ClientConfig c, string name, int by)
-    {
-        var a = c.Policies.FindIndex(p => p.Folder == name);
-        if (a < 0) return false;
-        var b = c.Policies.FindLastIndex(p => p.Folder == name);
-        return by < 0 ? a > 0 : b < c.Policies.Count - 1;
-    }
-
-    /// Moves a whole folder one block up (-1) or down (1): past the folder
-    /// next to it, or past one policy in no folder. Its policies keep
-    /// their order and stay together.
-    public static bool MoveFolder(this ClientConfig c, string name, int by)
-    {
-        if (!c.CanMoveFolder(name, by)) return false;
-        var a = c.Policies.FindIndex(p => p.Folder == name);
-        var b = c.Policies.FindLastIndex(p => p.Folder == name);
-        var mine = c.Policies.GetRange(a, b - a + 1);
-        var (na, nb) = BlockAt(c, by < 0 ? a - 1 : b + 1);
-        var other = c.Policies.GetRange(na, nb - na + 1);
-        var start = Math.Min(a, na);
-        c.Policies.RemoveRange(start, mine.Count + other.Count);
-        c.Policies.InsertRange(start, by < 0 ? mine.Concat(other) : other.Concat(mine));
-        // The saved folder list follows, so folders without policies keep their place too.
-        var fi = c.Folders.FindIndex(f => f.Name == name);
-        var ofolder = other[0].Folder;
-        var oi = ofolder is null ? -1 : c.Folders.FindIndex(f => f.Name == ofolder);
-        if (fi >= 0 && oi >= 0) (c.Folders[fi], c.Folders[oi]) = (c.Folders[oi], c.Folders[fi]);
-        return true;
-    }
-
-    /// Renames a folder everywhere, or with an empty new name takes its policies out and removes it.
+    /// Renames a folder everywhere, or with an empty new name removes it:
+    /// what was in it moves up to the folder it was in.
     public static void RenameFolder(this ClientConfig c, string from, string to)
     {
         to = to.Trim();
-        foreach (var p in c.Policies.Where(p => p.Folder == from)) p.Folder = to.Length == 0 ? null : to;
-        if (to.Length == 0) c.Folders.RemoveAll(f => f.Name == from);
+        var up = c.Folders.FirstOrDefault(f => f.Name == from)?.Parent;
+        var into = to.Length == 0 ? (string.IsNullOrEmpty(up) ? null : up) : to;
+        var seq = to.Length == 0 ? c.TreeSequence() : null;
+        foreach (var p in c.Policies.Where(p => p.Folder == from)) p.Folder = into;
+        foreach (var f in c.Folders.Where(f => f.Parent == from)) f.Parent = into;
+        if (to.Length == 0)
+        {
+            c.Folders.RemoveAll(f => f.Name == from);
+            // What was in it keeps its place in the list.
+            seq!.Remove(ListRow.OfFolder(from));
+            c.Apply(seq);
+        }
         else foreach (var f in c.Folders.Where(f => f.Name == from)) f.Name = to;
     }
 
