@@ -131,7 +131,8 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                     if (ordering) {
                         val rows = config.policyRows()
                         val at = rows.indexOf(PolicyRow.PolicyItem(p.id))
-                        StepButtons(p.name.ifEmpty { "Policy ${p.id}" }, at > 0, at < rows.size - 1 || p.folder.isNotEmpty()) { up ->
+                        // An arrow is on only when its step changes something.
+                        StepButtons(p.name.ifEmpty { "Policy ${p.id}" }, config.stepRow(rows, at, true) != config, config.stepRow(rows, at, false) != config) { up ->
                             model.save(config.stepRow(rows, at, up))
                         }
                     } else {
@@ -169,7 +170,8 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                         val at = k
                         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(r.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).padding(start = 16.dp))
-                            StepButtons("folder ${r.name}", at > 0, rows.drop(at + 1).any { it is PolicyRow.FolderRow || (it as PolicyRow.PolicyItem).let { i -> config.policies.firstOrNull { p -> p.id == i.id }?.folder != r.name } }) { up ->
+                            // An empty folder sits below the policies: its arrows only move it among the other empty ones.
+                            StepButtons("folder ${r.name}", config.stepRow(rows, at, true) != config, config.stepRow(rows, at, false) != config) { up ->
                                 model.save(config.stepRow(rows, at, up))
                             }
                         }

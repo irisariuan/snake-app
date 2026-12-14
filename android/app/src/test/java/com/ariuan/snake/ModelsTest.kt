@@ -708,4 +708,27 @@ class ModelsTest {
         assertEquals(SnakeState.AT_HOME, Status(home = HomeStatus(state = "home"), tunnels = listOf(up.copy(error = "x"))).summary(true).state)
         assertEquals(SnakeState.PAUSED, Status(paused = Paused(""), tunnels = listOf(up)).summary(true).state)
     }
+
+    @Test
+    fun reorderEmptyFolders() {
+        val c = Config(
+            policies = listOf(Policy(1, "a"), Policy(2, "b", folder = "A")),
+            folders = listOf(Folder("A"), Folder("E"), Folder("F")),
+        )
+        val rows = c.policyRows()
+        // Policy 2, last in A at the bottom, leaves A going down.
+        assertEquals("1 2", order(c.stepRow(rows, rows.indexOf(PolicyRow.PolicyItem(2)), up = false)))
+        // Policy 1 goes into A (first), then a policy can move into an empty folder.
+        val out = c.stepRow(rows, rows.indexOf(PolicyRow.PolicyItem(2)), up = false)
+        val r2 = out.policyRows()
+        val into = out.stepRow(r2, r2.indexOf(PolicyRow.PolicyItem(2)), up = false)
+        assertEquals("1 A2", order(into))
+        // Empty folders reorder among themselves.
+        val moved = c.stepRow(rows, rows.indexOf(PolicyRow.FolderRow("F")), up = true)
+        assertEquals(listOf("A", "F", "E"), moved.folders.map { it.name })
+        // An empty folder cannot step above a policy: nothing changes, so its arrow is off.
+        val e = Config(policies = listOf(Policy(1, "a")), folders = listOf(Folder("E")))
+        val er = e.policyRows()
+        assertEquals(e, e.stepRow(er, er.indexOf(PolicyRow.FolderRow("E")), up = true))
+    }
 }
