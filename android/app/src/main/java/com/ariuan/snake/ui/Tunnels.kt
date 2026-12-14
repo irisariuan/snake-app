@@ -46,6 +46,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,6 +90,7 @@ import com.ariuan.snake.deleteProblem
 
 @Composable
 fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (String) -> Unit) {
+    val restarting by model.restarting.collectAsState()
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -103,23 +108,24 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
                     !t.enabled -> "Switched off"
                     t.type == TYPE_SNAKEY && status.version.isNotEmpty() && !status.snakey -> "This version of the app cannot run snakey tunnels"
                     st == null || !status.running -> "Starts with Snake"
-                    st.running && st.lastHandshake.isNotEmpty() -> "${st.connectedText} · ↓ ${bytesText(st.rx)}  ↑ ${bytesText(st.tx)}"
-                    st.running -> "Waiting for the server"
-                    st.error.isNotEmpty() -> st.error.replaceFirstChar { it.uppercase() }
-                    else -> "Not used by a policy"
+                    else -> st.stateText(t.id in restarting)
                 }
+                val canRestart = t.enabled && st != null && status.running && st.canRestart
                 GroupItem(
                     index = i,
                     count = config.tunnels.size,
                     title = t.label,
                     supporting = state,
                     trailing = {
-                        Switch(
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (canRestart) RestartButton(t.label, t.id in restarting || st!!.isRestarting) { model.restartTunnel(t.id, t.label) }
+                            Switch(
                             checked = t.enabled,
                             onCheckedChange = { on ->
                                 model.save(config.copy(tunnels = config.tunnels.map { if (it.id == t.id) it.copy(enabled = on) else it }))
                             },
                         )
+                        }
                     },
                     onClick = { onEdit(t.id) },
                 )
@@ -342,6 +348,17 @@ fun TunnelEditor(
 
             if (original != null) {
                 val users = config.tunnelUsers(original.id)
+                val restarting by model.restarting.collectAsState()
+                val st = status.tunnels.firstOrNull { it.id == original.id }
+                if (original.enabled && st != null && status.running && st.canRestart) {
+                    val busy = original.id in restarting || st.isRestarting
+                    Spacer(Modifier.height(24.dp))
+                    FilledTonalButton(
+                        onClick = { model.restartTunnel(original.id, original.label) },
+                        enabled = !busy,
+                    ) { Text(if (busy) "Restarting…" else "Restart tunnel") }
+                    Note("Drops this tunnel's connection and makes it again. Connections through it start over.")
+                }
                 Spacer(Modifier.height(24.dp))
                 OutlinedButton(
                     onClick = {
@@ -498,4 +515,12 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
             }
         },
     ) { Text(if (working) "Adding…" else "Add tunnel") }
+}
+
+/** Restarts a tunnel: its connection is dropped and made again. Turns while the restart runs. */
+@Composable
+internal fun RestartButton(label: String, busy: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = !busy) {
+        Icon(Icons.Filled.Refresh, contentDescription = "Restart $label")
+    }
 }

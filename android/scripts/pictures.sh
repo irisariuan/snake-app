@@ -36,6 +36,7 @@ shot overview --es page overview --ez on true
 shot policies --es page policies --ez on true
 shot policies-closed --es page policies --ez on true --es closed Office
 shot tunnels --es page tunnels --ez on true
+shot tunnels-restart --es page tunnels --ez on true --es restart tokyo
 shot activity --es page activity --ez on true
 shot router --es page router --ez on true
 # The editors, opened by the demo build's own start arguments.

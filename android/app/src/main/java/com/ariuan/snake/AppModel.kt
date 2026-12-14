@@ -59,6 +59,41 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Tunnels being restarted: shown as "Restarting…" at once, until the core answers. */
+    val restarting = MutableStateFlow<Set<String>>(emptySet())
+
+    /**
+     * Restarts one tunnel: its connection is dropped and made again.
+     * The list says "Restarting…" at once; a refusal says why.
+     */
+    fun restartTunnel(id: String, name: String) {
+        if (id in restarting.value) return
+        // Shown at once; the core then reports "restarting" itself until the tunnel is back.
+        restarting.value = restarting.value + id
+        viewModelScope.launch {
+            val why = withContext(Dispatchers.IO) {
+                try {
+                    val r = core.call("POST", restartPath(id))
+                    if (r.ok) {
+                        runCatching { Status.parse(r.body) }.getOrNull()?.takeIf { it.version.isNotEmpty() }?.let { status.value = it }
+                        null
+                    } else if (r.status == 409) {
+                        "no policy uses this tunnel, so it is not running"
+                    } else if (r.status == 404 && !r.body.trimStart().startsWith("{")) {
+                        // A plain "404 page not found": the route does not exist in this core.
+                        "this version of the app's core cannot restart a tunnel yet"
+                    } else {
+                        apiError(r.body)
+                    }
+                } catch (e: Throwable) {
+                    e.message ?: e.toString()
+                }
+            }
+            restarting.value = restarting.value - id
+            if (why != null) problem.value = Problem("Could not restart \u201c$name\u201d", sentence(why))
+        }
+    }
+
     /** Pause or resume calls on their way: the regular refresh leaves the shown state alone meanwhile. */
     private val pausing = java.util.concurrent.atomic.AtomicInteger()
 

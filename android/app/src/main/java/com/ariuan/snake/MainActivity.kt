@@ -27,6 +27,13 @@ class MainActivity : ComponentActivity() {
         if (model.demo && pause >= 0 && savedInstanceState == null) {
             kotlin.concurrent.thread { Pause.pause(this, pause) }
         }
+        //   ... --es restart tokyo: that tunnel shows "Restarting…", for the pictures
+        intent?.getStringExtra("restart")?.takeIf { model.demo && savedInstanceState == null }?.let { id ->
+            kotlin.concurrent.thread {
+                Snake.core(this).call("POST", "/demo/slow-restart")
+                model.restartTunnel(id, id)
+            }
+        }
         //   ... --es closed Office: that folder of the Policies page shows closed
         intent?.getStringExtra("closed")?.takeIf { model.demo && savedInstanceState == null }?.let { name ->
             getSharedPreferences(com.ariuan.snake.ui.POLICIES_PREFS, MODE_PRIVATE).edit()

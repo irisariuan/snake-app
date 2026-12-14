@@ -74,6 +74,8 @@ fun OverviewScreen(
     onVpnSettings: () -> Unit,
     onPause: (Int) -> Unit = {},
     onResume: () -> Unit = {},
+    restarting: Set<String> = emptySet(),
+    onRestart: (String, String) -> Unit = { _, _ -> },
 ) {
     Column(
         modifier = Modifier
@@ -176,14 +178,16 @@ fun OverviewScreen(
             SectionTitle("Tunnels", Modifier.fillMaxWidth())
             Group {
                 status.tunnels.forEachIndexed { i, t ->
-                    val state = when {
-                        !routing -> "Off"
-                        t.running && t.lastHandshake.isNotEmpty() -> "${t.connectedText} · ↓ ${bytesText(t.rx)}  ↑ ${bytesText(t.tx)}"
-                        t.running -> "Waiting for the server"
-                        t.error.isNotEmpty() -> t.error.replaceFirstChar { it.uppercase() }
-                        else -> "Not used by a policy"
-                    }
-                    GroupItem(index = i, count = status.tunnels.size, title = t.label, supporting = state)
+                    val state = if (!routing) "Off" else t.stateText(t.id in restarting)
+                    GroupItem(
+                        index = i,
+                        count = status.tunnels.size,
+                        title = t.label,
+                        supporting = state,
+                        trailing = if (routing && t.canRestart) {
+                            { RestartButton(t.label, t.id in restarting || t.isRestarting) { onRestart(t.id, t.label) } }
+                        } else null,
+                    )
                 }
             }
         }

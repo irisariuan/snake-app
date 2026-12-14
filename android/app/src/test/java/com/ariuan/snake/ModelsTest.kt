@@ -645,4 +645,18 @@ class ModelsTest {
         val merged = mergeCompletions(core, packageCompletion("app:fire", 8, apps))!!
         assertEquals(listOf("id:", "id:org.mozilla.firefox"), merged.items.map { it.text })
     }
+
+    @Test
+    fun tunnelRestart() {
+        assertEquals("/v1/tunnels/my%20vps/restart", restartPath("my vps"))
+        val idle = TunnelStatus("t", "T", "wireguard", running = false, error = "", lastHandshake = "", rx = 0, tx = 0)
+        assertEquals(false, idle.canRestart)
+        assertEquals("Not used by a policy", idle.stateText(false))
+        val up = idle.copy(running = true, lastHandshake = "2026-12-14T10:00:00Z")
+        assertEquals(true, up.canRestart)
+        assertEquals("Restarting\u2026", up.stateText(true))
+        val core = idle.copy(running = true, error = "restarting")
+        assertEquals(true, core.isRestarting)
+        assertEquals("Restarting\u2026", core.stateText(false))
+    }
 }

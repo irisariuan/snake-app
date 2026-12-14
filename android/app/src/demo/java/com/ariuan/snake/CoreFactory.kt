@@ -63,6 +63,9 @@ private class DemoCore : CoreApi {
         }.toString()
     }
 
+    /** Set by the demo's `--es restart <id>` start argument. */
+    var restartSlow = false
+
     override fun call(method: String, path: String, body: String?): ApiResult = when {
         method == "GET" && path == "/v1/config" -> ApiResult(200, config)
         method == "POST" && path == "/v1/pause" -> {
@@ -72,6 +75,15 @@ private class DemoCore : CoreApi {
         }
         method == "POST" && path == "/v1/resume" -> {
             pausedUntil = null
+            ApiResult(200, status())
+        }
+        method == "POST" && path == "/demo/slow-restart" -> {
+            restartSlow = true
+            ApiResult(200, "{}")
+        }
+        method == "POST" && path.startsWith("/v1/tunnels/") && path.endsWith("/restart") -> {
+            // Slow on purpose, so the pictures catch "Restarting…".
+            Thread.sleep(if (restartSlow) 60_000 else 1_500)
             ApiResult(200, status())
         }
         method == "POST" && path == "/v1/rules/check" -> ApiResult(200, DemoRules.check(body ?: "{}"))

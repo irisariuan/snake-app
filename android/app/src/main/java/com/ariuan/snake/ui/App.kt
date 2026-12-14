@@ -111,6 +111,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
     val startError by Snake.startError.collectAsStateWithLifecycle()
     val alwaysOn by Snake.alwaysOn.collectAsStateWithLifecycle()
     val lockdown by Snake.lockdown.collectAsStateWithLifecycle()
+    val restarting by model.restarting.collectAsStateWithLifecycle()
 
     var tab by rememberSaveable { mutableStateOf(startTab) }
     var editing by remember { mutableStateOf<Editing?>(null) }
@@ -305,6 +306,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     onToggle = toggle,
                     onPause = { model.pause(it) },
                     onResume = { model.resume() },
+                    restarting = restarting,
+                    onRestart = { id, name -> model.restartTunnel(id, name) },
                     onVpnSettings = {
                         // The system's VPN page, where always-on and
                         // "Block connections without VPN" are.
