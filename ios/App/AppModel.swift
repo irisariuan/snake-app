@@ -20,15 +20,45 @@ final class AppModel {
     var records: [FlowRecord] = []
     /// Why the core cannot be reached.
     var problem: String?
-    /// An error to show in an alert.
-    var alert: String?
-    /// The alert's title: "Could Not Save" for a refused configuration.
-    var alertTitle = "Snake"
+    /// Alerts waiting to be shown, oldest first: a second refusal does
+    /// not replace the first.
+    private(set) var notices: [Notice] = []
+    /// The alert on screen now (the first notice).
+    var notice: Notice? { holding ? nil : notices.first }
+    /// An error to show in an alert titled "Snake" (setting one queues it).
+    var alert: String? {
+        get { notice?.text }
+        set {
+            if let newValue { notices.append(Notice(title: "Snake", text: newValue)) } else { dismissNotice(notice?.id) }
+        }
+    }
+    /// An editor to open again with a refused draft ("Edit Again").
+    var reopen: Reopen?
+    /// True for a moment after an alert closed (see dismissNotice).
+    private var holding = false
 
-    /// Shows a refused configuration's reason.
-    func couldNotSave(_ reason: String) {
-        alertTitle = "Could Not Save"
-        alert = reason
+    /// Queues an alert.
+    func say(_ title: String, _ text: String, draft: EditDraft? = nil) {
+        notices.append(Notice(title: title, text: text, draft: draft))
+    }
+
+    /// Takes the alert on screen away. The next one waits a moment, so
+    /// SwiftUI shows it as a new alert. `id` names the alert, so the
+    /// button and the closing alert do not both take one away.
+    func dismissNotice(_ id: UUID?, editAgain: Bool = false) {
+        guard let first = notices.first, first.id == id, !holding else { return }
+        let again = editAgain ? first.draft : nil
+        notices.removeFirst()
+        holding = true
+        Task { [weak self] in
+            // The alert goes away first; a sheet cannot open while it does.
+            try? await Task.sleep(for: .milliseconds(350))
+            self?.holding = false
+            if let again {
+                self?.tab = again.tab
+                self?.reopen = Reopen(draft: again)
+            }
+        }
     }
 
     let helper: any HelperAPI
@@ -112,15 +142,17 @@ final class AppModel {
         }
     }
 
-    /// The save before the newest one: saves reach the core one after
-    /// another, in the order they were made (the extension answers
-    /// provider messages on a concurrent queue).
+    /// The save before the newest one: saves go to the core in order.
     @ObservationIgnored private var saving: Task<Void, Never>?
 
     /// Shows the new configuration at once and sends it to the core; if
     /// the core refuses it, the app goes back to what the core has and
-    /// says why.
-    func apply(_ new: ClientConfig) {
+    /// says why: "<what> was undone. <reason>".
+    ///
+    /// `draft` is what the person typed: the alert then offers "Edit
+    /// Again", which opens the editor with it, so nothing typed is lost.
+    /// `onSaved` runs once the core took the change.
+    func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, onSaved: (() -> Void)? = nil) {
         config = new
         pending += 1
         let previous = saving
@@ -129,13 +161,18 @@ final class AppModel {
             guard let self else { return }
             let complaint = await self.save(new)
             self.pending -= 1
-            guard let complaint else { return }
+            guard let complaint else {
+                onSaved?()
+                return
+            }
             // Put back what the core really has (later changes that
             // depended on this one are undone too).
             if let saved = try? await self.helper.config() {
                 self.config = saved
             }
-            self.couldNotSave(complaint)
+            self.say("Could Not Save",
+                     (what.map { "\($0) was undone. " } ?? "That change was undone. ") + complaint.sentence,
+                     draft: draft)
         }
     }
 
@@ -157,8 +194,7 @@ final class AppModel {
             } catch {
                 pending -= 1
                 status = old
-                alertTitle = title
-                alert = error.localizedDescription
+                say(title, error.localizedDescription)
             }
         }
     }
@@ -218,8 +254,7 @@ final class AppModel {
             if on { await vpn.turnOn() } else { await vpn.turnOff() }
             if let problem = vpn.problem {
                 wantsRouting = nil
-                alertTitle = on ? "Could Not Turn On Snake" : "Could Not Turn Off Snake"
-                alert = problem
+                say(on ? "Could Not Turn On Snake" : "Could Not Turn Off Snake", problem)
                 return
             }
             // The system reports the new state a moment later; the switch
@@ -237,6 +272,38 @@ final class AppModel {
     func tunnelName(_ id: String) -> String {
         config.tunnels.first { $0.id == id }?.label ?? id
     }
+}
+
+/// An alert, and the draft a refused save came from.
+struct Notice: Identifiable {
+    let id = UUID()
+    let title: String
+    let text: String
+    var draft: EditDraft?
+}
+
+/// What an editor held when its save was refused.
+enum EditDraft {
+    case policy(Policy, isNew: Bool)
+    /// A folder's settings, under the folder's name before the edit.
+    case folder(String, Folder)
+    case tunnel(Tunnel)
+    case profile(Profile, isNew: Bool, isDefault: Bool)
+
+    var tab: AppTab {
+        switch self {
+        case .policy, .folder, .profile: return .policies
+        case .tunnel: return .tunnels
+        }
+    }
+}
+
+/// A request to open an editor again; RootView shows it in a sheet.
+struct Reopen: Identifiable, Equatable {
+    let id = UUID()
+    let draft: EditDraft
+
+    static func == (a: Reopen, b: Reopen) -> Bool { a.id == b.id }
 }
 
 extension String {

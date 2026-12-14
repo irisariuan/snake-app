@@ -61,3 +61,79 @@ import Testing
     #expect(TunnelSettings.family(of: Data([0x45, 0])) == AF_INET)
     #expect(TunnelSettings.family(of: Data([0x60, 0])) == AF_INET6)
 }
+
+/// 1, Work [2, 3], 4.
+private func listConfig() -> ClientConfig {
+    var c = ClientConfig()
+    c.policies = (1...4).map { Policy(id: $0, name: "P\($0)") }
+    c.policies[1].folder = "Work"
+    c.policies[2].folder = "Work"
+    c.folders = [Folder(name: "Work")]
+    return c
+}
+
+private func order(_ c: ClientConfig) -> [Int] { c.policies.map(\.id) }
+
+@Test func listMovePastAFolder() {
+    var c = listConfig()
+    // Rows: 1, Work, 2, 3, 4. Policy 1 into the gap in front of 4: after Work.
+    let r1 = c.listMove(from: 0, to: 4, closed: [])
+    #expect(r1)
+    #expect(order(c) == [2, 3, 1, 4])
+    #expect(c.policies[2].folder == nil)
+}
+
+@Test func listMoveUnderAFolderHeaderGoesIn() {
+    var c = listConfig()
+    // Policy 4 right under Work's header: Work's first row.
+    let r2 = c.listMove(from: 4, to: 2, closed: [])
+    #expect(r2)
+    #expect(order(c) == [1, 4, 2, 3])
+    #expect(c.policies[1].folder == "Work")
+}
+
+@Test func listMoveBackInPlaceChangesNothing() {
+    var c = listConfig()
+    let r3 = c.listMove(from: 0, to: 1, closed: [])
+    #expect(!r3)
+    let r4 = c.listMove(from: 2, to: 2, closed: [])
+    #expect(!r4)
+    #expect(c == listConfig())
+}
+
+@Test func listMoveFolderAsOneBlock() {
+    var c = listConfig()
+    let r5 = c.listMove(from: 1, to: 5, closed: [])
+    #expect(r5)
+    #expect(order(c) == [1, 4, 2, 3])
+    #expect(c.policies.filter { $0.folder == "Work" }.map(\.id) == [2, 3])
+    // Into its own rows: refused.
+    var d = listConfig()
+    let r6 = d.listMove(from: 1, to: 3, closed: [])
+    #expect(!r6)
+    #expect(d == listConfig())
+}
+
+@Test func listMoveWithAClosedFolder() {
+    var c = listConfig()
+    // Rows: 1, Work (closed), 4. Policy 4 in front of Work.
+    #expect(c.listRows(closed: ["Work"]).count == 3)
+    let r7 = c.listMove(from: 2, to: 1, closed: ["Work"])
+    #expect(r7)
+    #expect(order(c) == [1, 4, 2, 3])
+    #expect(c.policies[1].folder == nil)
+}
+
+@Test func moveToTheEndOfAFolder() {
+    var c = listConfig()
+    let r8 = c.move(.policy(1), toEndOf: "Work")
+    #expect(r8)
+    #expect(order(c) == [2, 3, 1, 4])
+    #expect(c.policies[2].folder == "Work")
+    c.folders.append(Folder(name: "Inner"))
+    let r9 = c.move(.folder("Inner"), toEndOf: "Work")
+    #expect(r9)
+    #expect(c.folders.first { $0.name == "Inner" }?.parent == "Work")
+    #expect(c.folders(for: .folder("Work")).isEmpty)
+    #expect(c.folders(for: .policy(4)) == ["Work", "Inner"])
+}

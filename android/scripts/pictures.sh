@@ -50,6 +50,7 @@ shot policy-routers-flat --es page policies --ez on true --ei policy 2 --es tab 
 shot policy-leak --es page policies --ez on true --ei policy 1 --es tab leak-protection
 shot settings --es page policies --ez on true --es screen settings
 shot folder --es page policies --ez on true --es folder Office
+shot folder-nested --es page policies --ez on true --es folder Chat
 shot router-settings --es page router --ez on true --es screen router
 shot tunnel-snakey --es page tunnels --ez on true --es tunnel home-vps
 shot tunnel-invite --es page tunnels --ez on true --es screen invite

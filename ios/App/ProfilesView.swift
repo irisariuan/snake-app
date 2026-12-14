@@ -134,13 +134,16 @@ struct ProfileEditor: View {
     @State private var profile: Profile
     @State private var isDefault = false
     @State private var loaded = false
+    /// The default switch as typed before a refused save; nil reads the configuration.
+    private let typedDefault: Bool?
     @State private var complaint: String?
     @State private var deleting = false
     private let isNew: Bool
 
-    init(profile: Profile, isNew: Bool) {
+    init(profile: Profile, isNew: Bool, isDefault: Bool? = nil) {
         _profile = State(initialValue: profile)
         self.isNew = isNew
+        typedDefault = isDefault
     }
 
     var body: some View {
@@ -221,7 +224,7 @@ struct ProfileEditor: View {
         .onAppear {
             guard !loaded else { return }
             loaded = true
-            isDefault = profile.id != 0 && model.config.defaultProfile == profile.id
+            isDefault = typedDefault ?? (profile.id != 0 && model.config.defaultProfile == profile.id)
         }
     }
 
@@ -262,14 +265,16 @@ struct ProfileEditor: View {
         } else if c.defaultProfile == p.id {
             c.defaultProfile = nil
         }
-        model.apply(c)
+        var typed = profile
+        typed.name = p.name
+        model.apply(c, what: "Saving the profile “\(p.name)”", draft: .profile(typed, isNew: isNew, isDefault: isDefault))
         dismiss()
     }
 
     private func delete() {
         var c = model.config
         c.removeProfile(id: profile.id)
-        model.apply(c)
+        model.apply(c, what: "Deleting the profile “\(profile.name)”")
         dismiss()
     }
 }

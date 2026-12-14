@@ -121,6 +121,10 @@ routing core is the same Go code as on the Mac, built as a library
   says the same in a word or two.
 - A refused save offers "Edit again", which reopens the editor with what
   was typed. A second refusal waits behind the first dialog.
+- Folders can be in folders (a folder's "Inside" choice). Settings come
+  from the innermost folder outward, then the global ones; a folder that
+  is off turns off all inside it. Needs snake-core with folder `parent`
+  and `at` (PR 30).
 - Reorder shows folders as rows: the arrows step a policy through its
   folder, out of it at either end and into the next folder; a folder's
   arrows move the whole folder (the Mac's drag rules, as steps).
