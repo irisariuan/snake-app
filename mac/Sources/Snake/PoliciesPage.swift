@@ -68,6 +68,20 @@ struct PoliciesPage: View {
                                 Button("Folder Settings…") { editingFolder = FolderDraft(name: folder) }
                             }
                             .accessibilityIdentifier("folder-row-" + folder)
+                        case .folderEnd(let folder):
+                            // The folder's lower edge: drop above this line
+                            // to put a policy in the folder, below it to
+                            // put it after the folder.
+                            HStack(spacing: 6) {
+                                Capsule().fill(.quaternary).frame(width: 28, height: 2)
+                                Text("End of \(folder)")
+                                    .font(.caption2)
+                                    .foregroundStyle(.tertiary)
+                            }
+                            .padding(.leading, CGFloat(model.config.depth(of: r)) * 20)
+                            .frame(height: 12)
+                            .moveDisabled(true)
+                            .accessibilityLabel("End of folder \(folder)")
                         case .policy(let id):
                             if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
                                 let policy = model.config.policies[i]
@@ -84,11 +98,12 @@ struct PoliciesPage: View {
                         c.moveRow(in: rows, from: f, to: to)
                         // SNAKE_TEST_MOVES=<file>: the UI test reads which moves arrived.
                         if let log = ProcessInfo.processInfo.environment["SNAKE_TEST_MOVES"] {
-                            let shown = c.policyRows().map { r -> String in
+                            let shown = c.policyRows().compactMap { r -> String? in
                                 let at = c.parent(of: r).map { "@" + $0 } ?? ""
                                 switch r {
                                 case .folder(let n): return "[\(n)]" + at
                                 case .policy(let id): return String(id) + at
+                                case .folderEnd(let n): return "[/\(n)]"
                                 }
                             }
                             let line = "move \(rows[f]) to \(to): \(shown.joined(separator: " "))\n"
