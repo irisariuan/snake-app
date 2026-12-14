@@ -248,8 +248,9 @@ private fun FolderHeader(
                 Icons.Filled.KeyboardArrowDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                // Starts where a policy's number starts (ListItem's 16 dp), so rows of one level line up.
                 modifier = Modifier
-                    .padding(start = 8.dp)
+                    .padding(start = 16.dp)
                     .rotate(turn),
             )
             Column(Modifier.weight(1f)) {

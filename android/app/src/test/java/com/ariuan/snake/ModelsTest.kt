@@ -758,4 +758,37 @@ class ModelsTest {
         assertEquals(c, c.setParent("A", "A"))
         assertEquals(nested, nested.setParent("A", "E"))
     }
+
+    @Test
+    fun threeDeepAndEveryStep() {
+        val c = Config(
+            policies = listOf(Policy(1, "a", folder = "C"), Policy(2, "b", folder = "A"), Policy(3, "c")),
+            folders = listOf(Folder("A"), Folder("B", parent = "A"), Folder("C", parent = "B"), Folder("E")),
+        )
+        assertEquals("F:A F:B<A F:C<B P1<C P2<A P3 F:E", tree(c))
+        // Under C's last row, with a row of depth 1 below: depths 1 to 3.
+        val rows = c.policyRows()
+        val d = c.dropRows(rows, PolicyRow.PolicyItem(3))
+        assertEquals(1..3, c.dropLevels(d, d.indexOf(PolicyRow.PolicyItem(2))))
+        // Under the last row of the list, three deep: four depths.
+        val deep = Config(policies = listOf(Policy(3, "c"), Policy(1, "a", folder = "C")), folders = c.folders.filter { it.name != "E" })
+        val dd = deep.dropRows(deep.policyRows(), PolicyRow.PolicyItem(3))
+        assertEquals(0..3, deep.dropLevels(dd, dd.size))
+        // Every row stepped every way: no row lost, the list reads back the same from JSON, and it ends somewhere.
+        for (row in c.treeSequence()) for (up in listOf(true, false)) {
+            var x = c
+            repeat(20) {
+                val r = x.policyRows()
+                val next = x.stepRow(r, r.indexOf(row), up)
+                assertEquals(c.policies.map { it.id }.toSet(), next.policies.map { it.id }.toSet())
+                assertEquals(c.folders.map { it.name }.toSet(), next.folders.map { it.name }.toSet())
+                assertEquals(next.treeSequence(), Config.parse(next.toJson().toString()).treeSequence())
+                // A folder never goes into itself: no chain of parents loops.
+                next.folders.forEach { f -> assertTrue(next.folderChain(f.name).last().parent.isEmpty()) }
+                x = next
+            }
+            val r = x.policyRows()
+            assertEquals(x, x.stepRow(r, r.indexOf(row), up))
+        }
+    }
 }
