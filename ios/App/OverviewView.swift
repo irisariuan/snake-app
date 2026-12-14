@@ -64,6 +64,10 @@ struct OverviewView: View {
                         } label: {
                             Label(t.label, systemImage: symbol(t))
                         }
+                        .contextMenu {
+                            Button("Restart", systemImage: "arrow.clockwise") { model.restartTunnel(t.id) }
+                                .disabled(!model.canRestart(t.id))
+                        }
                     }
                 }
                 Section("Since Snake Was Switched On") {
@@ -115,6 +119,7 @@ struct OverviewView: View {
 
     private func symbol(_ t: TunnelStatus) -> String {
         guard model.routing else { return "lock.open" }
+        if t.isRestarting { return "arrow.clockwise" }
         if let e = t.error, !e.isEmpty { return "exclamationmark.triangle" }
         return t.running ? "lock.fill" : "lock.open"
     }

@@ -262,18 +262,14 @@ struct ProfileEditor: View {
         } else if c.defaultProfile == p.id {
             c.defaultProfile = nil
         }
-        Task {
-            complaint = await model.save(c)
-            if complaint == nil { dismiss() }
-        }
+        model.apply(c)
+        dismiss()
     }
 
     private func delete() {
         var c = model.config
         c.removeProfile(id: profile.id)
-        Task {
-            complaint = await model.save(c)
-            if complaint == nil { dismiss() }
-        }
+        model.apply(c)
+        dismiss()
     }
 }

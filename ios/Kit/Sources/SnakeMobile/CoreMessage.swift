@@ -88,6 +88,11 @@ public struct TransportHelper: HelperAPI {
 
     public func resume() async throws -> HelperStatus { try await call("POST", "/v1/resume") }
 
+    public func restartTunnel(id: String) async throws -> HelperStatus {
+        let escaped = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? id
+        return try await call("POST", "/v1/tunnels/\(escaped)/restart")
+    }
+
     public func copies() async throws -> RouterCopies { try await call("GET", "/v1/home/copies") }
 
     public func copyPolicies(names: [String]) async throws -> [Policy] {
