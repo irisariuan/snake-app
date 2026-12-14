@@ -136,13 +136,8 @@ struct TunnelsView: View {
     }
 
     private func finish(_ c: ClientConfig, _ last: Tunnel) {
-        Task {
-            if let complaint = await model.save(c) {
-                model.couldNotSave(complaint)
-            } else if last.missesSignIn {
-                editing = last
-            }
-        }
+        model.apply(c)
+        if last.missesSignIn { editing = last }
     }
 }
 
@@ -358,12 +353,9 @@ struct TunnelEditor: View {
         var c = model.config
         guard let i = c.tunnels.firstIndex(where: { $0.id == t.id }) else { return }
         c.tunnels[i] = t
-        saving = true
-        Task {
-            complaint = await model.save(c)
-            saving = false
-            if complaint == nil { dismiss() }
-        }
+        // Shown at once; a refusal puts the old one back and says why.
+        model.apply(c)
+        dismiss()
     }
 }
 

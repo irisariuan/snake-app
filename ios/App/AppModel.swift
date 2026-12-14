@@ -37,6 +37,11 @@ final class AppModel {
 
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var haveConfig = false
+    /// Actions sent to the core and not answered yet: the screen already
+    /// shows their result, so the regular reading does not overwrite it.
+    @ObservationIgnored private var pending = 0
+    /// The VPN switch as the person last set it, until the system agrees.
+    var wantsRouting: Bool?
 
     init(helper: any HelperAPI, vpn: VPNController, demo: Bool) {
         self.helper = helper
@@ -82,7 +87,7 @@ final class AppModel {
                 SnakeShortcuts.updateAppShortcutParameters()
             }
             let r = try await helper.records()
-            if status != s { status = s }
+            if pending == 0, status != s { status = s }
             if records != r { records = r }
             problem = nil
         } catch {
@@ -106,10 +111,44 @@ final class AppModel {
         }
     }
 
-    /// Saves and shows a complaint in an alert.
+    /// Shows the new configuration at once and sends it to the core; if
+    /// the core refuses it, puts the previous one back and says why.
     func apply(_ new: ClientConfig) {
+        let old = config
+        config = new
+        pending += 1
         Task {
-            if let complaint = await save(new) { couldNotSave(complaint) }
+            let complaint = await save(new)
+            pending -= 1
+            if let complaint {
+                // Only undo this change, not a later one made meanwhile.
+                if config == new { config = old }
+                couldNotSave(complaint)
+            }
+        }
+    }
+
+    /// Runs a core action after showing its expected result; on failure
+    /// the previous state comes back with the reason.
+    private func optimistic(_ expected: (inout HelperStatus) -> Void, title: String,
+                            _ call: @escaping () async throws -> HelperStatus) {
+        let old = status
+        if var s = status {
+            expected(&s)
+            status = s
+        }
+        pending += 1
+        Task {
+            do {
+                let s = try await call()
+                pending -= 1
+                status = s
+            } catch {
+                pending -= 1
+                status = old
+                alertTitle = title
+                alert = error.localizedDescription
+            }
         }
     }
 
@@ -126,32 +165,40 @@ final class AppModel {
     /// Pauses routing (0 minutes: until resumed): everything goes out
     /// directly, kill switches included; tunnels stay connected.
     func pause(minutes: Int) {
-        Task {
-            do {
-                status = try await helper.pause(minutes: minutes)
-            } catch {
-                alert = error.localizedDescription
-            }
+        let until = minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil
+        optimistic({ $0.paused = PauseStatus(until: until) }, title: "Could Not Pause") { [helper] in
+            try await helper.pause(minutes: minutes)
         }
     }
 
     func resume() {
-        Task {
-            do {
-                status = try await helper.resume()
-            } catch {
-                alert = error.localizedDescription
-            }
+        optimistic({ $0.paused = nil }, title: "Could Not Resume") { [helper] in
+            try await helper.resume()
         }
     }
 
-    /// The VPN is on (in the demo: always).
-    var routing: Bool { demo || vpn.isOn }
+    /// The VPN is on (in the demo: always). Right after the switch is
+    /// flipped, what the person asked for, until the system agrees or
+    /// refuses.
+    var routing: Bool { demo || (wantsRouting ?? vpn.isOn) }
 
     func setRouting(_ on: Bool) {
         guard !demo else { return }
+        wantsRouting = on
         Task {
             if on { await vpn.turnOn() } else { await vpn.turnOff() }
+            if let problem = vpn.problem {
+                wantsRouting = nil
+                alertTitle = on ? "Could Not Turn On Snake" : "Could Not Turn Off Snake"
+                alert = problem
+                return
+            }
+            // The system reports the new state a moment later; the switch
+            // keeps showing the wish until then (at most 15 seconds).
+            for _ in 0..<30 where vpn.isOn != on {
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            wantsRouting = nil
             // The core moves between the extension and the app.
             haveConfig = false
             await refresh()
