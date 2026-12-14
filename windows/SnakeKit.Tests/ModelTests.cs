@@ -171,9 +171,10 @@ public class ModelTests
         // An edit that keeps the folder keeps the place.
         c.Put(new Policy { Id = 2, Name = "b2" });
         Assert.Equal([1, 2, 3, 4], c.Policies.Select(p => p.Id));
-        // Entering a folder: after that folder's last policy.
+        // Entering a folder: after the last thing in that folder (the
+        // list is read as a tree, so Work's policies come together first).
         c.Put(new Policy { Id = 4, Name = "d", Folder = "Work" });
-        Assert.Equal([1, 2, 3, 4], c.Policies.Select(p => p.Id));
+        Assert.Equal([1, 3, 4, 2], c.Policies.Select(p => p.Id));
         c.Put(new Policy { Id = 2, Name = "b2", Folder = "Work" });
         Assert.Equal([1, 3, 4, 2], c.Policies.Select(p => p.Id));
         // A new policy goes last, or after its folder's last.
@@ -181,9 +182,8 @@ public class ModelTests
         c.Put(new Policy { Id = 6, Name = "f", Folder = "Work" });
         Assert.Equal([1, 3, 4, 2, 6, 5], c.Policies.Select(p => p.Id));
         // At an end of the list an arrow does nothing.
-        Assert.False(c.Move(5, 1));
-        Assert.False(c.Move(5, -9));
-        Assert.True(c.Move(6, -1));
+        Assert.False(c.Step(ListRow.OfPolicy(5), 1));
+        Assert.True(c.Step(ListRow.OfPolicy(6), -1));
         Assert.Equal([1, 3, 4, 6, 2, 5], c.Policies.Select(p => p.Id));
         Assert.Equal(["Work"], c.FolderNames());
         c.RenameFolder("Work", "Office");
@@ -289,18 +289,65 @@ public class ModelTests
             Folders = [new Folder { Name = "Work" }, new Folder { Name = "Home" }],
         };
         string Shape() => string.Join(" ", c.Policies.Select(p => p.Id + (p.Folder is null ? "" : p.Folder[..1])));
-        Assert.True(c.MoveFolder("Work", -1));
+        var work = ListRow.OfFolder("Work");
+        Assert.True(c.Step(work, -1));
         Assert.Equal("2W 3W 1 4H 5", Shape());
-        Assert.False(c.CanMoveFolder("Work", -1));
-        Assert.True(c.MoveFolder("Work", 1));
-        Assert.True(c.MoveFolder("Work", 1));
-        // Past the whole Home folder in one step, policies in order.
+        Assert.False(c.CanStep(work, -1));
+        Assert.True(c.Step(work, 1));
+        // A closed folder is passed in one step, with all in it.
+        Assert.True(c.Step(work, 1, f => f == "Home"));
         Assert.Equal("1 4H 2W 3W 5", Shape());
         Assert.Equal(["Home", "Work"], c.Folders.Select(f => f.Name));
-        Assert.True(c.MoveFolder("Work", 1));
-        Assert.Equal("1 4H 5 2W 3W", Shape());
-        Assert.False(c.MoveFolder("Work", 1));
-        Assert.False(c.CanMoveFolder("Empty", 1));
+        // An open one is entered: going up, Work goes in at Home's end.
+        Assert.True(c.Step(work, -1));
+        Assert.Equal("Home", c.Folders.First(f => f.Name == "Work").Parent);
+        Assert.Equal("1 4H 2W 3W 5", Shape());
+        Assert.Equal(2, c.Depth(ListRow.OfPolicy(2)));
+        // Past Home's policy, then out at Home's top edge.
+        Assert.True(c.Step(work, -1));
+        Assert.Equal("1 2W 3W 4H 5", Shape());
+        Assert.True(c.Step(work, -1));
+        Assert.Null(c.Folders.First(f => f.Name == "Work").Parent);
+        Assert.False(c.CanStep(ListRow.OfFolder("Empty"), 1));
+    }
+
+    [Fact]
+    public void NestedFolders()
+    {
+        var c = new ClientConfig
+        {
+            Global = new Settings { Tunnels = ["g"], KillSwitch = false, Leak = new Leak { BlockDot = true } },
+            Policies = [new Policy { Id = 1, Name = "deep", Folder = "Inner" }, new Policy { Id = 2, Name = "top" }],
+            Folders =
+            [
+                new Folder { Name = "Inner", Parent = "Outer", Leak = new Leak { BlockQuic = true } },
+                new Folder { Name = "Outer", Tunnels = ["o"], KillSwitch = true },
+                new Folder { Name = "Empty", At = 1 },
+            ],
+        };
+        var deep = c.Policies[0];
+        // Settings from the innermost folder out, then global.
+        Assert.Equal(["o"], c.TunnelsOf(deep));
+        Assert.True(c.KillSwitchOf(deep));
+        Assert.True(c.LeakOf(deep).BlockQuic);
+        Assert.True(c.LeakOf(deep).BlockDot);
+        c.Folders[1].Off = true;
+        Assert.False(c.IsOn(deep));
+        c.Folders[1].Off = null;
+        // The list: Outer > Inner > deep, then the empty folder after one policy, then top.
+        Assert.Equal(["F:Outer", "F:Inner", "P:1", "F:Empty", "P:2"], c.TreeSequence().Select(r => r.IsFolder ? "F:" + r.Folder : "P:" + r.Policy));
+        // A folder never goes into itself or a folder inside it.
+        Assert.False(c.PutFolder("Outer", "Inner"));
+        Assert.DoesNotContain("Inner", c.ParentChoices("Outer"));
+        // Moving a policy into an empty folder.
+        Assert.True(c.Step(ListRow.OfPolicy(2), -1));
+        Assert.Equal("Empty", c.Policies.First(p => p.Id == 2).Folder);
+        Assert.Null(c.Folders.First(f => f.Name == "Empty").At);
+        // Removing Outer: what was in it moves up a level.
+        c.RenameFolder("Outer", "");
+        Assert.Null(c.Folders.First(f => f.Name == "Inner").Parent);
+        c.RenameFolder("Inner", "Deep");
+        Assert.Equal("Deep", c.Policies.First(p => p.Id == 1).Folder);
     }
 
     [Fact]
@@ -343,23 +390,25 @@ public class ModelTests
         string Shape(ClientConfig c) => string.Join(" ", c.Policies.Select(p => p.Id + (p.Folder is null ? "" : "W")));
         // Walked down through the folder: in at the top, through, out at the bottom.
         var c = Make();
-        Assert.True(c.Move(1, 1));
+        Assert.True(c.Step(ListRow.OfPolicy(1), 1));
         Assert.Equal("1W 2W 3W 4", Shape(c));
-        Assert.True(c.Move(1, 1));
-        Assert.True(c.Move(1, 1));
+        Assert.True(c.Step(ListRow.OfPolicy(1), 1));
+        Assert.True(c.Step(ListRow.OfPolicy(1), 1));
         Assert.Equal("2W 3W 1W 4", Shape(c));
-        Assert.True(c.Move(1, 1));
+        Assert.True(c.Step(ListRow.OfPolicy(1), 1));
         Assert.Equal("2W 3W 1 4", Shape(c));
-        // Up out of the folder's top.
-        Assert.True(c.Move(2, -1) == false);
+        // Up out of the folder's top: just before the folder.
+        Assert.True(c.Step(ListRow.OfPolicy(2), -1));
+        Assert.Equal("2 3W 1 4", Shape(c));
+        Assert.False(c.Step(ListRow.OfPolicy(2), -1));
         c = Make();
-        Assert.True(c.Move(2, -1));
+        Assert.True(c.Step(ListRow.OfPolicy(2), -1));
         Assert.Equal("1 2 3W 4", Shape(c));
         // A collapsed folder is passed in one step.
         c = Make();
-        Assert.True(c.Move(4, -1, f => f == "Work"));
+        Assert.True(c.Step(ListRow.OfPolicy(4), -1, f => f == "Work"));
         Assert.Equal("1 4 2W 3W", Shape(c));
-        Assert.True(c.Move(4, 1, f => f == "Work"));
+        Assert.True(c.Step(ListRow.OfPolicy(4), 1, f => f == "Work"));
         Assert.Equal("1 2W 3W 4", Shape(c));
     }
 

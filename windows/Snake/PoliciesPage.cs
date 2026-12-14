@@ -24,7 +24,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             // For screenshots: the Work folder collapsed.
             case "collapse": Prefs.Set("folderOpen:Work", false); Rebuild(); break;
             // For screenshots: the Work folder moved up one block with its arrows.
-            case "folder-arrows": Prefs.Set("folderOpen:Work", true); _ = MoveFolder("Work", -1); break;
+            case "folder-arrows": Prefs.Set("folderOpen:Work", true); _ = Step(ListRow.OfFolder("Work"), -1); break;
         }
     }
 
@@ -35,68 +35,66 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             Ui.Button("New policy", Ui.Glyph.Add, () => _ = Edit(null), accent: true))));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note("A connection follows the first policy in this list that matches it; the numbers show the order. A connection no policy matches goes out directly. " +
-            "A setting a policy leaves alone comes from its folder, then from the Default page."));
+            "A setting a policy leaves alone comes from its folder, then the folders that one is in, then from the Default page."));
         var c = Model.Config;
         var list = c.Policies;
         if (list.Count == 0)
             page.Children.Add(Ui.Card(Ui.Text("No policies yet."), Ui.Note("A policy says, for example, \"Firefox and everything it starts go through the Tokyo tunnel\".")));
-        string? folder = null;
-        // Cards go on the page, or into their folder's Expander.
-        var into = page.Children;
         // The number column is as wide as the longest number, no wider.
         var numberWidth = Ui.TextWidth(list.Count.ToString());
         var runningNow = c.Profiles.FirstOrDefault(x => x.Id == Model.Status?.Profile?.Id);
-        for (var i = 0; i < list.Count; i++)
+        // The list as a tree: a folder's Expander holds what is in it,
+        // policies and folders, in list order.
+        var seq = c.TreeSequence();
+        void Fill(string? parent, UIElementCollection into)
         {
-            var p = list[i];
-            var id = p.Id;
-            if ((p.Folder ?? "") != (folder ?? ""))
+            foreach (var row in seq.Where(r => c.ParentOf(r) == parent))
             {
-                folder = p.Folder;
-                if (string.IsNullOrEmpty(folder))
+                if (row.IsFolder)
                 {
-                    page.Children.Add(Ui.Heading("Not in a folder"));
-                    into = page.Children;
+                    var name = row.Folder!;
+                    var count = c.Policies.Count(p => c.IsIn(p.Folder, name));
+                    var (box, inside) = FolderBox(name, count, seq.Count(r => r.IsFolder && c.ParentOf(r) == name));
+                    if (seq.All(r => c.ParentOf(r) != name))
+                        inside.Children.Add(Ui.Note("Nothing in it yet. Move a policy in with its arrows, or choose this folder in a policy's editor."));
+                    else Fill(name, inside.Children);
+                    into.Add(box);
+                    continue;
                 }
-                else
-                {
-                    var (box, inside) = FolderBox(folder, list.Count(x => x.Folder == folder));
-                    page.Children.Add(box);
-                    into = inside.Children;
-                }
+                into.Add(PolicyCard(c, c.Policies.First(p => p.Id == row.Policy), numberWidth, runningNow));
             }
-            var on = new ToggleSwitch { IsOn = p.Enabled, OnContent = "", OffContent = "", MinWidth = 0 };
-            on.Toggled += async (_, _) =>
-            {
-                var want = on.IsOn;
-                if (Model.Config.Policies.FirstOrDefault(x => x.Id == id)?.Enabled == want) return;
-                await Report(await Model.Save(cfg => cfg.Policies.First(x => x.Id == id).Enabled = want));
-            };
-            var up = Editors.Up(() => _ = Move(id, -1));
-            up.IsEnabled = c.CanMove(id, -1);
-            var down = Editors.Down(() => _ = Move(id, 1));
-            down.IsEnabled = c.CanMove(id, 1);
-            var glyph = p.Kind switch { PolicyKind.Block => Ui.Glyph.Blocked, PolicyKind.Direct => Ui.Glyph.Globe, PolicyKind.Via => Ui.Glyph.Network, _ => Ui.Glyph.Vpn };
-            var number = new TextBlock { Text = (i + 1).ToString(), Width = numberWidth, TextAlignment = TextAlignment.Right, Foreground = Ui.Brush("TextFillColorSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center };
-            var idle = runningNow is not null && !runningNow.Policies.Contains(p.Id);
-            var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : $"Policy {p.Id}", Does(p) + " " + Covers(p) + (idle ? $" Not in {runningNow!.Name}, the profile running now." : "")));
-            var left = new Grid { ColumnSpacing = 12 };
-            left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            left.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            left.Children.Add(number);
-            Grid.SetColumn(lead, 1);
-            left.Children.Add(lead);
-            var card = Ui.Card(Ui.Row(left, Ui.Across(8, on, up, down, Ui.Button("Edit", Ui.Glyph.Edit, () => _ = Edit(id)), Editors.Remove(() => _ = Remove(id)))));
-            if (!c.IsOn(p) || idle) card.Opacity = 0.6;
-            into.Add(card);
         }
-        // Folders without policies still show, so they can be filled or removed.
-        foreach (var f in c.Folders.Where(f => list.All(p => p.Folder != f.Name)))
+        Fill(null, page.Children);
+    }
+
+    private Border PolicyCard(ClientConfig c, Policy p, double numberWidth, Profile? runningNow)
+    {
+        var id = p.Id;
+        var on = new ToggleSwitch { IsOn = p.Enabled, OnContent = "", OffContent = "", MinWidth = 0 };
+        on.Toggled += async (_, _) =>
         {
-            var (box, inside) = FolderBox(f.Name, 0);
-            inside.Children.Add(Ui.Note("No policies yet. Move one in with its arrows, or choose this folder in a policy's editor."));
-            page.Children.Add(box);
-        }
+            var want = on.IsOn;
+            if (Model.Config.Policies.FirstOrDefault(x => x.Id == id)?.Enabled == want) return;
+            await Report(await Model.Save(cfg => cfg.Policies.First(x => x.Id == id).Enabled = want));
+        };
+        var row = ListRow.OfPolicy(id);
+        var up = Editors.Up(() => _ = Step(row, -1));
+        up.IsEnabled = c.CanStep(row, -1, f => !IsOpen(f));
+        var down = Editors.Down(() => _ = Step(row, 1));
+        down.IsEnabled = c.CanStep(row, 1, f => !IsOpen(f));
+        var glyph = p.Kind switch { PolicyKind.Block => Ui.Glyph.Blocked, PolicyKind.Direct => Ui.Glyph.Globe, PolicyKind.Via => Ui.Glyph.Network, _ => Ui.Glyph.Vpn };
+        var number = new TextBlock { Text = (c.Policies.IndexOf(p) + 1).ToString(), Width = numberWidth, TextAlignment = TextAlignment.Right, Foreground = Ui.Brush("TextFillColorSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center };
+        var idle = runningNow is not null && !runningNow.Policies.Contains(p.Id);
+        var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : $"Policy {p.Id}", Does(p) + " " + Covers(p) + (idle ? $" Not in {runningNow!.Name}, the profile running now." : "")));
+        var left = new Grid { ColumnSpacing = 12 };
+        left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        left.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        left.Children.Add(number);
+        Grid.SetColumn(lead, 1);
+        left.Children.Add(lead);
+        var card = Ui.Card(Ui.Row(left, Ui.Across(8, on, up, down, Ui.Button("Edit", Ui.Glyph.Edit, () => _ = Edit(id)), Editors.Remove(() => _ = Remove(id)))));
+        if (!c.IsOn(p) || idle) card.Opacity = 0.6;
+        return card;
     }
 
     /// Whether the person left a folder open (the default) or collapsed.
@@ -106,12 +104,12 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     /// the header with the folder's name, what it sets and how many policies
     /// it holds stays visible; its policies are the content. Open or
     /// collapsed is remembered on this computer.
-    private (Expander box, StackPanel inside) FolderBox(string name, int count)
+    private (Expander box, StackPanel inside) FolderBox(string name, int count, int folders)
     {
         var inside = new StackPanel { Spacing = 8 };
         var box = new Expander
         {
-            Header = FolderHeader(name, count), Content = inside, IsExpanded = IsOpen(name),
+            Header = FolderHeader(name, count, folders), Content = inside, IsExpanded = IsOpen(name),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
         box.Expanding += (_, _) => Prefs.Set("folderOpen:" + name, true);
@@ -119,7 +117,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         return (box, inside);
     }
 
-    private UIElement FolderHeader(string name, int count)
+    private UIElement FolderHeader(string name, int count, int folders)
     {
         var f = Model.Config.Folders.FirstOrDefault(x => x.Name == name);
         var says = new List<string>();
@@ -128,13 +126,16 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (f?.KillSwitch is { } k) says.Add("kill switch " + (k ? "on" : "off"));
         if (f?.Leak is { IsEmpty: false }) says.Add("has leak protection settings");
         says.Insert(0, count == 1 ? "1 policy" : $"{count} policies");
+        if (folders > 0) says.Insert(1, folders == 1 ? "1 folder" : $"{folders} folders");
         var label = Ui.Lead(Ui.Icon("\uE8B7", 16), Ui.Label(name, string.Join(", ", says) + "."));
-        // The whole folder moves past the block next to it (a folder, or one policy).
+        // The whole folder moves, with all in it: past the row next to it,
+        // into an open folder next to it, or out at its folder's edge.
         var c = Model.Config;
-        var up = Editors.Up(() => _ = MoveFolder(name, -1));
-        up.IsEnabled = c.CanMoveFolder(name, -1);
-        var down = Editors.Down(() => _ = MoveFolder(name, 1));
-        down.IsEnabled = c.CanMoveFolder(name, 1);
+        var me = ListRow.OfFolder(name);
+        var up = Editors.Up(() => _ = Step(me, -1));
+        up.IsEnabled = c.CanStep(me, -1, f => !IsOpen(f));
+        var down = Editors.Down(() => _ = Step(me, 1));
+        down.IsEnabled = c.CanStep(me, 1, f => !IsOpen(f));
         ToolTipService.SetToolTip(up, "Move the folder up");
         ToolTipService.SetToolTip(down, "Move the folder down");
         var row = Ui.Row(label, Ui.Across(8, up, down, Ui.Button("Folder settings", null, () => _ = EditFolder(name))));
@@ -178,9 +179,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
 
     /// An arrow: within a block a swap; at a folder's edge the policy steps
     /// into the next block (or over a collapsed folder), see Editing.Move.
-    private async Task Move(int id, int by) => await Report(await Model.Save(cfg => cfg.Move(id, by, f => !IsOpen(f))));
-
-    private async Task MoveFolder(string name, int by) => await Report(await Model.Save(cfg => cfg.MoveFolder(name, by)));
+    /// One arrow step of a policy or a folder; closed folders are passed in one step.
+    private async Task Step(ListRow row, int by) => await Report(await Model.Save(cfg => cfg.Step(row, by, f => !IsOpen(f))));
 
     private async Task Remove(int id)
     {
@@ -463,14 +463,23 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var f = existing is null ? new Folder() : c.Copy().Folders.FirstOrDefault(x => x.Name == existing) ?? new Folder { Name = existing };
         var name = new TextBox { Header = "Name", Text = f.Name, PlaceholderText = "Work, Games, Family…" };
         var off = new ToggleSwitch { Header = "Policies in this folder", IsOn = f.Off != true, OnContent = "Work as each one is set", OffContent = "All turned off" };
-        var globalNames = (c.Global?.Tunnels ?? []).Select(c.TunnelLabel).ToList();
+        // Folders can be in folders: settings come from the innermost out.
+        var inFolder = new ComboBox { Header = "Inside folder", HorizontalAlignment = HorizontalAlignment.Stretch };
+        inFolder.Items.Add("None (top of the list)");
+        var choices = c.ParentChoices(existing);
+        foreach (var n in choices) inFolder.Items.Add(n);
+        inFolder.SelectedIndex = string.IsNullOrEmpty(f.Parent) ? 0 : Math.Max(0, choices.IndexOf(f.Parent) + 1);
+        // What this folder gets from above: the folder it is in (and so on out), then the defaults.
+        var above = c.Inherited(string.IsNullOrEmpty(f.Parent) ? null : f.Parent);
+        var from = string.IsNullOrEmpty(f.Parent) ? "the defaults" : "the folders above";
+        var aboveNames = above.tunnels.Select(c.TunnelLabel).ToList();
         var (tunnels, readTunnels) = Editors.TunnelOrder(c, f.Tunnels ?? [],
-            globalNames.Count > 0 ? "None ticked: the defaults' tunnels are used (" + string.Join(", then ", globalNames) + ")." : "None ticked: each policy chooses its own tunnels.");
-        var (kill, readKill) = Editors.Tri("Kill switch: when no tunnel works", f.KillSwitch, $"As the defaults say (now: {(c.Global?.KillSwitch == true ? "refuse" : "go out directly")})",
+            aboveNames.Count > 0 ? $"None ticked: {from}' tunnels are used (" + string.Join(", then ", aboveNames) + ")." : "None ticked: each policy chooses its own tunnels.");
+        var (kill, readKill) = Editors.Tri("Kill switch: when no tunnel works", f.KillSwitch, $"As {from} say (now: {(above.kill ? "refuse" : "go out directly")})",
             "Refuse the connections", "Let them go out directly");
-        var (leak, readLeak) = Editors.LeakEditor(f.Leak, c.Global?.Leak, top: false);
+        var (leak, readLeak) = Editors.LeakEditor(f.Leak, above.leak, top: false);
         var problem = Editors.Problem();
-        var form = Ui.Stack(14, problem, name, off,
+        var form = Ui.Stack(14, problem, name, inFolder, off,
             Ui.Note("A folder only organises the list and gives its policies settings; the order of the list still decides which policy a connection follows."),
             Ui.Heading("Tunnels for policies that choose none"), tunnels, kill, Ui.Heading("Leak protection"), leak);
         var dialog = Editors.Dialog(XamlRoot, existing is null ? "New folder" : "Folder settings", form);
@@ -480,7 +489,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             dialog.SecondaryButtonClick += async (_, args) =>
             {
                 var wait = args.GetDeferral();
-                // Its policies stay, outside any folder.
+                // What was in it stays, one level up.
                 var said = await Model.Save(cfg => cfg.RenameFolder(existing, ""));
                 if (said is not null) { problem.Message = said; problem.IsOpen = true; args.Cancel = true; }
                 wait.Complete();
@@ -498,13 +507,27 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             f.KillSwitch = readKill();
             f.Leak = l;
             f.Tidy();
+            var parent = inFolder.SelectedIndex > 0 ? choices[inFolder.SelectedIndex - 1] : null;
+            if (parent == to) return "A folder cannot be inside itself.";
             return await Model.Save(cfg =>
             {
                 if (existing is not null && existing != to) cfg.RenameFolder(existing, to);
                 f.Name = to;
                 var at = cfg.Folders.FindIndex(x => x.Name == to);
-                if (at >= 0) cfg.Folders[at] = f;
-                else cfg.Folders.Add(f);
+                if (at >= 0)
+                {
+                    // Where it sits stays as saved until PutFolder moves it.
+                    f.Parent = cfg.Folders[at].Parent;
+                    f.At = cfg.Folders[at].At;
+                    cfg.Folders[at] = f;
+                }
+                else
+                {
+                    f.Parent = null;
+                    cfg.Folders.Add(f);
+                }
+                if (parent is not null && existing is not null && existing != to && parent == existing) parent = to;
+                cfg.PutFolder(to, parent);
             });
         });
         await dialog.ShowAsync();
