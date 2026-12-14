@@ -328,6 +328,9 @@ jobs:
           /tmp/drag-test /tmp/rows.txt folder:Later policy:2 0.2 shots/drag-3-folder.png; sleep 2
           /tmp/drag-test /tmp/rows.txt policy:3 policy:4 0.3 shots/drag-4-out.png; sleep 2
           screencapture -x shots/drag-5-end.png || true
+          # A plain click on a policy: the row shows as selected.
+          /tmp/drag-test /tmp/rows.txt policy:4 policy:4 0.5; sleep 1
+          screencapture -x shots/click-selected.png || true
           kill $pid
           wait $pid 2>/dev/null || true
           echo "--- the drops the app took"
