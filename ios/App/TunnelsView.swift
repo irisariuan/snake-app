@@ -106,7 +106,7 @@ struct TunnelsView: View {
                 Button("Delete", role: .destructive) {
                     var c = model.config
                     c.removeTunnel(id: tunnel.id)
-                    model.apply(c)
+                    model.apply(c, what: "Deleting “\(tunnel.label)”")
                 }
             } else {
                 Button("OK", role: .cancel) {}
@@ -154,7 +154,7 @@ struct TunnelsView: View {
     }
 
     private func finish(_ c: ClientConfig, _ last: Tunnel) {
-        model.apply(c)
+        model.apply(c, what: "Adding “\(last.label)”")
         if last.missesSignIn { editing = last }
     }
 }
@@ -184,7 +184,7 @@ struct TunnelRow: View {
                     var c = model.config
                     if let i = c.tunnels.firstIndex(where: { $0.id == tunnel.id }) {
                         c.tunnels[i].enabled = on
-                        model.apply(c)
+                        model.apply(c, what: (on ? "Switching on “" : "Switching off “") + tunnel.label + "”")
                     }
                 }))
             .labelsHidden()
@@ -379,8 +379,9 @@ struct TunnelEditor: View {
         var c = model.config
         guard let i = c.tunnels.firstIndex(where: { $0.id == t.id }) else { return }
         c.tunnels[i] = t
-        // Shown at once; a refusal puts the old one back and says why.
-        model.apply(c)
+        // Shown at once; a refusal is undone with an alert that offers
+        // to edit it again.
+        model.apply(c, what: "Saving “\(t.label)”", draft: .tunnel(t))
         dismiss()
     }
 }

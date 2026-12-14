@@ -17,8 +17,9 @@ struct OverviewView: View {
                                 .foregroundStyle(.secondary)
                         }
                     } icon: {
-                        Image(systemName: model.routing ? "checkmark.shield.fill" : "shield.slash")
-                            .foregroundStyle(model.routing ? .green : .secondary)
+                        Image(systemName: Self.stateSymbol(state))
+                            .foregroundStyle(Self.color(state))
+                            .contentTransition(.symbolEffect(.replace))
                     }
                 }
                 if model.routing, let paused = model.status?.paused {
@@ -112,9 +113,44 @@ struct OverviewView: View {
         }
     }
 
+    /// The same states as the Mac's menu bar icon (SnakeKit MenuSummary).
+    private var state: MenuSummary.State {
+        guard model.routing else { return .off }
+        guard let s = model.status else { return .noHelper }
+        return MenuSummary(status: s).state
+    }
+
     private var stateLine: String {
-        if model.demo { return "On (Sample Data)" }
-        return vpn.statusText
+        let words: String
+        switch state {
+        case .routing: words = "On"
+        case .atHome: words = "On, the Router Routes at Home"
+        case .connecting: words = "On, Connecting a Tunnel"
+        case .trouble: words = "On, a Tunnel Has a Problem"
+        case .paused: words = "Paused"
+        case .off, .noHelper: words = model.demo ? "Off" : vpn.statusText
+        }
+        return model.demo ? words + " (Sample Data)" : words
+    }
+
+    static func stateSymbol(_ state: MenuSummary.State) -> String {
+        switch state {
+        case .routing: return "checkmark.shield.fill"
+        case .atHome: return "house.fill"
+        case .connecting: return "arrow.triangle.2.circlepath"
+        case .trouble: return "exclamationmark.shield.fill"
+        case .paused: return "pause.circle.fill"
+        case .off, .noHelper: return "shield.slash"
+        }
+    }
+
+    /// Dimmed while nothing of this device is routed, as on the Mac.
+    static func color(_ state: MenuSummary.State) -> Color {
+        if state.dimmed { return .secondary }
+        switch state {
+        case .connecting, .trouble: return .orange
+        default: return .green
+        }
     }
 
     private func symbol(_ t: TunnelStatus) -> String {
