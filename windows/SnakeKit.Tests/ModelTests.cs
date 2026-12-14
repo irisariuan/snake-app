@@ -344,6 +344,15 @@ public class ModelTests
     }
 
     [Fact]
+    public void RestartingIsNotAFailure()
+    {
+        var t = Json.Read<TunnelStatus>("""{"id":"home","name":"Home","type":"wireguard","running":true,"error":"restarting","rx":0,"tx":0}""");
+        Assert.Equal("Restarting", t.ShortState);
+        Assert.True(t.Healthy);
+        Assert.False(new HelperStatus { Tunnels = [t] }.Trouble);
+    }
+
+    [Fact]
     public void ErrorWording()
     {
         Assert.Equal("The tunnel is used", Format.Sentence("the tunnel is used"));

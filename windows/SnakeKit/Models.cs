@@ -340,9 +340,15 @@ public sealed class TunnelStatus
     /// The snake a connected snakey tunnel uses: Mamba, Viper or Boa.
     [JsonPropertyName("protocol")] public string? Protocol { get; set; }
 
+    /// The helper's error while a restart reconnects: not a failure.
+    public const string RestartingError = "restarting";
+    [JsonIgnore] public bool IsRestarting => Error == RestartingError;
+    /// Running and not failing (restarting counts as connecting).
+    [JsonIgnore] public bool Healthy => Running && (string.IsNullOrEmpty(Error) || IsRestarting);
+
     [JsonIgnore]
     public string ShortState =>
-        !string.IsNullOrEmpty(Error) ? Error! : !Running ? "Off"
+        IsRestarting ? "Restarting" : !string.IsNullOrEmpty(Error) ? Error! : !Running ? "Off"
         : !string.IsNullOrEmpty(Protocol) ? "Connected over " + Protocol
         : LastHandshake is null ? "Waiting for the server" : "Connected";
 }
@@ -388,7 +394,7 @@ public sealed class HelperStatus
     /// True when a tunnel the policies use is not working (and the
     /// device is not at home, where the router carries the traffic).
     [JsonIgnore]
-    public bool Trouble => Home?.State != HomeStatus.Home && Tunnels.Any(t => !t.Running || !string.IsNullOrEmpty(t.Error));
+    public bool Trouble => Home?.State != HomeStatus.Home && Tunnels.Any(t => !t.Healthy);
 }
 
 /// The program behind a connection.
