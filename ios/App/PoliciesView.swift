@@ -53,44 +53,63 @@ struct PoliciesView: View {
                             Button("Add Policy") { add() }
                         }
                     } else {
+                        // One flat list, so a move can take a policy past a
+                        // folder and a folder's row moves the whole folder
+                        // (SnakeKit ClientConfig.moveRow decides where a drop lands).
+                        let rows = model.config.policyRows(closed: closedSet)
                         Section {
-                            ForEach(Array(model.config.policies.enumerated()), id: \.element.id) { index, policy in
-                                PolicyRow(number: index + 1, policy: policy) { editing = Draft(policy: policy, isNew: false) }
+                            ForEach(rows, id: \.self) { r in
+                                switch r {
+                                case .folder(let name):
+                                    FolderRow(name: name, detail: folderDetail(name),
+                                              isOpen: Binding(get: { !closedSet.contains(name) },
+                                                              set: { setClosed(name, !$0) })) {
+                                        settings = SettingsTarget(folder: name)
+                                    }
+                                    .deleteDisabled(true)
+                                case .policy(let id):
+                                    if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
+                                        let policy = model.config.policies[i]
+                                        PolicyRow(number: i + 1, policy: policy) { editing = Draft(policy: policy, isNew: false) }
+                                            // Inside a folder: under its name.
+                                            .padding(.leading, policy.folder?.isEmpty == false ? 16 : 0)
+                                    }
+                                }
                             }
                             .onDelete { offsets in
                                 var c = model.config
-                                c.policies.remove(atOffsets: offsets)
-                                model.apply(c)
+                                let ids = offsets.compactMap { i -> Int? in
+                                    if case .policy(let id) = rows[i] { return id }
+                                    return nil
+                                }
+                                let names = c.policies.filter { ids.contains($0.id) }.map(\.name)
+                                c.policies.removeAll { ids.contains($0.id) }
+                                model.apply(c, what: names.count == 1 ? "Deleting “\(names[0])”" : "Deleting \(names.count) policies")
                             }
                             .onMove { from, to in
+                                guard let f = from.first else { return }
                                 var c = model.config
-                                c.policies.move(fromOffsets: from, toOffset: to)
-                                c.groupFolders()
-                                model.apply(c)
+                                c.moveRow(in: rows, from: f, to: to)
+                                if c != model.config {
+                                    let moved: String
+                                    switch rows[f] {
+                                    case .folder(let name): moved = "Moving the folder “\(name)”"
+                                    case .policy(let id): moved = "Moving “\(c.policies.first { $0.id == id }?.name ?? "")”"
+                                    }
+                                    model.apply(c, what: moved)
+                                }
                             }
                         } footer: {
-                            Text("Checked from the top: the first policy that matches a connection decides it. A folder's policies stay next to each other.")
+                            Text("Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies: a policy moved in among a folder's policies joins that folder, anywhere else it leaves it; moving a folder's row moves the whole folder.")
                         }
                     }
                     Section {
-                        ForEach(model.config.folderOrder, id: \.self) { name in
-                            Button { settings = SettingsTarget(folder: name) } label: {
-                                LabeledContent {
-                                    Text(folderDetail(name))
-                                } label: {
-                                    Label(name, systemImage: "folder")
-                                }
-                            }
-                            .tint(.primary)
-                        }
                         Button("New Folder…", systemImage: "folder.badge.plus") {
                             folderName = ""
                             namingFolder = true
                         }
-                    } header: {
-                        Text("Folders")
                     } footer: {
-                        Text("A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from Settings, Global Settings.")
+                        Text("A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from Settings, Default. Tap a folder's name to change it.")
                     }
                 }
             }
@@ -152,18 +171,65 @@ struct PoliciesView: View {
         editing = Draft(policy: model.config.newPolicy(), isNew: true)
     }
 
+    /// Folders shown closed (only their row), kept between launches.
+    @AppStorage("closedFolders") private var closedFolders = ""
+
+    private var closedSet: Set<String> {
+        Set(closedFolders.split(separator: "\n").map(String.init))
+    }
+
+    private func setClosed(_ folder: String, _ closed: Bool) {
+        var names = closedFolders.split(separator: "\n").map(String.init).filter { $0 != folder }
+        if closed { names.append(folder) }
+        withAnimation { closedFolders = names.joined(separator: "\n") }
+    }
+
     private func addFolder() {
         let name = folderName.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty, !model.config.folders.contains(where: { $0.name == name }) else { return }
         var c = model.config
         c.folders.append(Folder(name: name))
-        model.apply(c)
+        model.apply(c, what: "Adding the folder “\(name)”")
     }
 
     private func folderDetail(_ name: String) -> String {
         let n = model.config.policies.filter { $0.folder == name }.count
         let off = model.config.folders.first { $0.name == name }?.off == true
         return (n == 1 ? "1 policy" : "\(n) policies") + (off ? ", off" : "")
+    }
+}
+
+/// A folder's row in the policy list: opens or closes the folder, and
+/// opens its settings.
+struct FolderRow: View {
+    let name: String
+    let detail: String
+    @Binding var isOpen: Bool
+    let edit: () -> Void
+
+    var body: some View {
+        HStack {
+            Button {
+                isOpen.toggle()
+            } label: {
+                Image(systemName: "chevron.right")
+                    .rotationEffect(.degrees(isOpen ? 90 : 0))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 20)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isOpen ? "Close \(name)" : "Open \(name)")
+            Button(action: edit) {
+                LabeledContent {
+                    Text(detail)
+                } label: {
+                    Label(name, systemImage: "folder")
+                        .fontWeight(.semibold)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 }
 
@@ -182,11 +248,6 @@ struct PolicyRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(policy.name.isEmpty ? "Unnamed" : policy.name)
                         .foregroundStyle(.primary)
-                    if let folder = policy.folder, !folder.isEmpty {
-                        Text("\(Image(systemName: "folder")) \(folder)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
                     Text(summary)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -199,7 +260,7 @@ struct PolicyRow: View {
                 var c = model.config
                 if let i = c.policies.firstIndex(where: { $0.id == policy.id }) {
                     c.policies[i].enabled = on
-                    model.apply(c)
+                    model.apply(c, what: (on ? "Switching on “" : "Switching off “") + policy.name + "”")
                 }
             }))
             .labelsHidden()

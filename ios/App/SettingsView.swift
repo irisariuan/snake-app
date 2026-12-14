@@ -180,7 +180,9 @@ struct GlobalSettingsView: View {
             guard let d = draft, d != model.config else { return }
             try? await Task.sleep(for: .milliseconds(800))
             guard !Task.isCancelled else { return }
-            if let complaint = await model.save(d) { model.couldNotSave(complaint) }
+            if let complaint = await model.save(d) {
+                model.say("Could Not Save", "Your change to the defaults was undone. " + complaint.sentence)
+            }
             if draft == d { draft = nil }
         }
     }
@@ -341,7 +343,8 @@ struct RouterView: View {
                     var c = model.config
                     c.moveOldRouter()
                     c.saveRouter(RouterLink(key: key, group: c.routerGroups.first ?? oldRouterGroup))
-                    model.apply(c)
+                    // Looks at the network again once the core has the router.
+                    model.apply(c, what: "Saving the router", onSaved: { [model] in model.checkHome() })
                 }
             }
         } header: {
