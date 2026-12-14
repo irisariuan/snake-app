@@ -21,6 +21,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             case "policy": _ = Edit(int.Parse(what[1]), what.Length > 2 ? int.Parse(what[2]) : 0, tryRules: what.Length > 3 && what[3] == "try"); break;
             case "folder": _ = EditFolder(what[1]); break;
+            // For screenshots: the Work folder collapsed.
+            case "collapse": Prefs.Set("folderOpen:Work", false); Rebuild(); break;
         }
     }
 
@@ -37,6 +39,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (list.Count == 0)
             page.Children.Add(Ui.Card(Ui.Text("No policies yet."), Ui.Note("A policy says, for example, \"Firefox and everything it starts go through the Tokyo tunnel\".")));
         string? folder = null;
+        // Cards go on the page, or into their folder's Expander.
+        var into = page.Children;
         // The number column is as wide as the longest number, no wider.
         var numberWidth = Ui.TextWidth(list.Count.ToString());
         var runningNow = c.Profiles.FirstOrDefault(x => x.Id == Model.Status?.Profile?.Id);
@@ -47,7 +51,17 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             if ((p.Folder ?? "") != (folder ?? ""))
             {
                 folder = p.Folder;
-                page.Children.Add(FolderHeader(folder));
+                if (string.IsNullOrEmpty(folder))
+                {
+                    page.Children.Add(Ui.Heading("Not in a folder"));
+                    into = page.Children;
+                }
+                else
+                {
+                    var (box, inside) = FolderBox(folder, list.Count(x => x.Folder == folder));
+                    page.Children.Add(box);
+                    into = inside.Children;
+                }
             }
             var on = new ToggleSwitch { IsOn = p.Enabled, OnContent = "", OffContent = "", MinWidth = 0 };
             on.Toggled += async (_, _) =>
@@ -71,25 +85,51 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             Grid.SetColumn(lead, 1);
             left.Children.Add(lead);
             var card = Ui.Card(Ui.Row(left, Ui.Across(8, on, up, down, Ui.Button("Edit", Ui.Glyph.Edit, () => _ = Edit(id)), Editors.Remove(() => _ = Remove(id)))));
-            if (!string.IsNullOrEmpty(folder)) card.Margin = new Thickness(24, 0, 0, 0);
             if (!c.IsOn(p) || idle) card.Opacity = 0.6;
-            page.Children.Add(card);
+            into.Add(card);
         }
         // Folders without policies still show, so they can be filled or removed.
-        foreach (var f in c.Folders.Where(f => list.All(p => p.Folder != f.Name))) page.Children.Add(FolderHeader(f.Name));
+        foreach (var f in c.Folders.Where(f => list.All(p => p.Folder != f.Name)))
+        {
+            var (box, inside) = FolderBox(f.Name, 0);
+            inside.Children.Add(Ui.Note("No policies yet. Move one in with its arrows, or choose this folder in a policy's editor."));
+            page.Children.Add(box);
+        }
     }
 
-    private UIElement FolderHeader(string? name)
+    /// Whether the person left a folder open (the default) or collapsed.
+    private static bool IsOpen(string folder) => Prefs.Get("folderOpen:" + folder, true);
+
+    /// A folder as an Expander (learn.microsoft.com/windows/apps/develop/ui/controls/expander):
+    /// the header with the folder's name, what it sets and how many policies
+    /// it holds stays visible; its policies are the content. Open or
+    /// collapsed is remembered on this computer.
+    private (Expander box, StackPanel inside) FolderBox(string name, int count)
     {
-        if (string.IsNullOrEmpty(name)) return Ui.Heading("Not in a folder");
+        var inside = new StackPanel { Spacing = 8 };
+        var box = new Expander
+        {
+            Header = FolderHeader(name, count), Content = inside, IsExpanded = IsOpen(name),
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
+        box.Expanding += (_, _) => Prefs.Set("folderOpen:" + name, true);
+        box.Collapsed += (_, _) => Prefs.Set("folderOpen:" + name, false);
+        return (box, inside);
+    }
+
+    private UIElement FolderHeader(string name, int count)
+    {
         var f = Model.Config.Folders.FirstOrDefault(x => x.Name == name);
         var says = new List<string>();
         if (f?.Off == true) says.Add("turned off");
         if (f?.Tunnels is { Count: > 0 }) says.Add("has its own tunnels");
         if (f?.KillSwitch is { } k) says.Add("kill switch " + (k ? "on" : "off"));
         if (f?.Leak is { IsEmpty: false }) says.Add("has leak protection settings");
-        var label = Ui.Lead(Ui.Icon("\uE8B7", 16), Ui.Label(name, says.Count == 0 ? null : "Folder: " + string.Join(", ", says) + "."));
-        return Ui.Row(label, Ui.Button("Folder settings", null, () => _ = EditFolder(name)));
+        says.Insert(0, count == 1 ? "1 policy" : $"{count} policies");
+        var label = Ui.Lead(Ui.Icon("\uE8B7", 16), Ui.Label(name, string.Join(", ", says) + "."));
+        var row = Ui.Row(label, Ui.Button("Folder settings", null, () => _ = EditFolder(name)));
+        row.Margin = new Thickness(0, 6, 0, 6);
+        return row;
     }
 
     private string Does(Policy p)
@@ -126,7 +166,9 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         return parts.Count == 0 ? "No rules yet: covers nothing." : "Covers " + string.Join(", ", parts) + ".";
     }
 
-    private async Task Move(int id, int by) => await Report(await Model.Save(cfg => cfg.Move(id, by)));
+    /// An arrow: within a block a swap; at a folder's edge the policy steps
+    /// into the next block (or over a collapsed folder), see Editing.Move.
+    private async Task Move(int id, int by) => await Report(await Model.Save(cfg => cfg.Move(id, by, f => !IsOpen(f))));
 
     private async Task Remove(int id)
     {

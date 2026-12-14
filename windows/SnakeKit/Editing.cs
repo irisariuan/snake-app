@@ -104,25 +104,48 @@ public static class Editing
         else c.Policies.Add(p);
     }
 
-    /// Moves a policy one step up (-1) or down (1). False at an end.
-    /// Whether Move(id, by) stays inside the policy's folder.
+    /// Whether Move(id, by) can go anywhere: false only at an end of the list.
     public static bool CanMove(this ClientConfig c, int id, int by)
     {
         var i = c.Policies.FindIndex(x => x.Id == id);
         var j = i + by;
-        if (i < 0 || j < 0 || j >= c.Policies.Count) return false;
-        return string.Equals(c.Policies[i].Folder ?? "", c.Policies[j].Folder ?? "", StringComparison.Ordinal);
+        return i >= 0 && j >= 0 && j < c.Policies.Count;
     }
 
-    public static bool Move(this ClientConfig c, int id, int by)
+    /// Moves a policy one step up (-1) or down (1); false at an end. Inside
+    /// a block (a folder's policies, or policies in none next to each other)
+    /// it swaps with its neighbour. At a block's edge it steps over the
+    /// edge into the next block and takes that block's folder (or none), so
+    /// a policy can be walked into, through and out of a folder. A folder
+    /// the person has collapsed (collapsed(name)) is passed in one step:
+    /// a policy in no folder jumps over it, one in another folder first
+    /// leaves its own. A folder's policies stay next to each other.
+    public static bool Move(this ClientConfig c, int id, int by, Func<string, bool>? collapsed = null)
     {
+        if (!c.CanMove(id, by)) return false;
         var i = c.Policies.FindIndex(x => x.Id == id);
         var j = i + by;
-        if (i < 0 || j < 0 || j >= c.Policies.Count) return false;
-        // Only inside its folder (or among policies in none): a folder's
-        // policies stay next to each other, as Put keeps them.
-        if (!c.CanMove(id, by)) return false;
-        (c.Policies[i], c.Policies[j]) = (c.Policies[j], c.Policies[i]);
+        var p = c.Policies[i];
+        var mine = p.Folder ?? "";
+        var next = c.Policies[j].Folder ?? "";
+        if (string.Equals(mine, next, StringComparison.Ordinal))
+        {
+            (c.Policies[i], c.Policies[j]) = (c.Policies[j], c.Policies[i]);
+            return true;
+        }
+        if (next.Length > 0 && collapsed?.Invoke(next) == true)
+        {
+            if (mine.Length > 0)
+            {
+                p.Folder = null;
+                return true;
+            }
+            c.Policies.RemoveAt(i);
+            var at = by > 0 ? c.Policies.FindLastIndex(x => x.Folder == next) + 1 : c.Policies.FindIndex(x => x.Folder == next);
+            c.Policies.Insert(at, p);
+            return true;
+        }
+        p.Folder = next.Length > 0 ? next : null;
         return true;
     }
 

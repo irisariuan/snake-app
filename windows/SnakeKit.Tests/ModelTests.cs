@@ -180,10 +180,9 @@ public class ModelTests
         c.Put(new Policy { Id = 5, Name = "e" });
         c.Put(new Policy { Id = 6, Name = "f", Folder = "Work" });
         Assert.Equal([1, 3, 4, 2, 6, 5], c.Policies.Select(p => p.Id));
-        // Arrows stay inside a folder: 5 (none) cannot go up into Work.
-        Assert.False(c.Move(5, -1));
+        // At an end of the list an arrow does nothing.
+        Assert.False(c.Move(5, 1));
         Assert.False(c.Move(5, -9));
-        Assert.False(c.Move(6, 1));
         Assert.True(c.Move(6, -1));
         Assert.Equal([1, 3, 4, 6, 2, 5], c.Policies.Select(p => p.Id));
         Assert.Equal(["Work"], c.FolderNames());
@@ -272,6 +271,43 @@ public class ModelTests
         var t = Json.Read<TunnelStatus>("""{"id":"lab","name":"Lab","type":"snakey","running":true,"protocol":"Mamba","rx":0,"tx":0}""");
         Assert.Equal("Connected over Mamba", t.ShortState);
         Assert.Equal("Lab (Snakey)", t.Label);
+    }
+
+    [Fact]
+    public void ArrowsCrossFolderEdges()
+    {
+        ClientConfig Make() => new()
+        {
+            Policies =
+            [
+                new Policy { Id = 1, Name = "a" },
+                new Policy { Id = 2, Name = "b", Folder = "Work" },
+                new Policy { Id = 3, Name = "c", Folder = "Work" },
+                new Policy { Id = 4, Name = "d" },
+            ],
+            Folders = [new Folder { Name = "Work" }],
+        };
+        string Shape(ClientConfig c) => string.Join(" ", c.Policies.Select(p => p.Id + (p.Folder is null ? "" : "W")));
+        // Walked down through the folder: in at the top, through, out at the bottom.
+        var c = Make();
+        Assert.True(c.Move(1, 1));
+        Assert.Equal("1W 2W 3W 4", Shape(c));
+        Assert.True(c.Move(1, 1));
+        Assert.True(c.Move(1, 1));
+        Assert.Equal("2W 3W 1W 4", Shape(c));
+        Assert.True(c.Move(1, 1));
+        Assert.Equal("2W 3W 1 4", Shape(c));
+        // Up out of the folder's top.
+        Assert.True(c.Move(2, -1) == false);
+        c = Make();
+        Assert.True(c.Move(2, -1));
+        Assert.Equal("1 2 3W 4", Shape(c));
+        // A collapsed folder is passed in one step.
+        c = Make();
+        Assert.True(c.Move(4, -1, f => f == "Work"));
+        Assert.Equal("1 4 2W 3W", Shape(c));
+        Assert.True(c.Move(4, 1, f => f == "Work"));
+        Assert.Equal("1 2W 3W 4", Shape(c));
     }
 
     [Fact]
