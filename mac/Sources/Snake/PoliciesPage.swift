@@ -16,6 +16,8 @@ struct PoliciesPage: View {
     /// The global settings (name nil) or a folder open in the settings editor.
     struct FolderDraft: Identifiable {
         var name: String?
+        /// What was typed before a refused save.
+        var typed: Folder? = nil
         var id: String { name ?? "\u{0}global" }
     }
 
@@ -123,7 +125,7 @@ struct PoliciesPage: View {
                     .disabled(model.status == nil)
             }
         }
-        .sheet(item: $editingFolder) { draft in SettingsEditor(folder: draft.name) }
+        .sheet(item: $editingFolder) { draft in SettingsEditor(folder: draft.name, draft: draft.typed) }
         .sheet(isPresented: $copying) { CopySheet() }
         .alert("New Folder", isPresented: $newFolder) {
             TextField("Name", text: $folderName)
@@ -136,6 +138,18 @@ struct PoliciesPage: View {
             PolicyEditor(policy: draft.policy, isNew: draft.isNew, tab: draft.tab)
         }
         .sheet(isPresented: $testing) { TestSheet() }
+        .onChange(of: model.reopen, initial: true) {
+            // "Edit Again" after a refused save: open the editor with what was typed.
+            switch model.reopen?.draft {
+            case .policy(let p, let isNew):
+                editing = Draft(policy: p, isNew: isNew)
+            case .settings(let folder, let typed):
+                editingFolder = FolderDraft(name: folder, typed: typed)
+            default:
+                return
+            }
+            model.reopen = nil
+        }
         .onChange(of: model.config.policies, initial: true) {
             // SNAKE_TEST_CLOSE=1 closes the first folder, for a picture.
             if ProcessInfo.processInfo.environment["SNAKE_TEST_CLOSE"] == "1",
