@@ -109,7 +109,11 @@ struct Root: View {
             }
         }
         .listStyle(.inset)
-        if MINAT == "list" {
+        if MINAT == "dyn" {
+            l.frame(minWidth: lab.selected != nil ? 240 : 560, minHeight: 380)
+        } else if MINAT == "dyn2" {
+            l.frame(minWidth: 240, minHeight: 380)
+        } else if MINAT == "list" {
             l.frame(minWidth: 400, minHeight: 480)
         } else if MINAT == "col" {
             l.frame(minHeight: 480)
