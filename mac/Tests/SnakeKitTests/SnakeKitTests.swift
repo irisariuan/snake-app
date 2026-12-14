@@ -880,12 +880,13 @@ final class OneShotServer: @unchecked Sendable {
         #expect(c.policyRows(closed: ["F"]) == [.policy(1), .folder("F"), .policy(4), .folder("G"), .policy(5), .folder("E")])
     }
 
-    // The person's case: 1, 2 (folder), 3 -> 1 below the folder.
+    // After an open folder's last row: into the folder (the person's
+    // 12:39 report); after a closed folder: past it.
     @Test func policyPastFolder() {
         var c = sample()
         move(&c, .policy(1), before: .policy(4))
-        #expect(shape(c) == "F F.2 F.3 1 4 G G.5 E")
-        // Closed folder: same drop, in front of 4.
+        #expect(shape(c) == "F F.2 F.3 F.1 4 G G.5 E")
+        // Closed folder: same drop, past the folder.
         c = sample()
         move(&c, .policy(1), before: .policy(4), closed: ["F"])
         #expect(shape(c) == "F F.2 F.3 1 4 G G.5 E")
@@ -901,32 +902,36 @@ final class OneShotServer: @unchecked Sendable {
         // Last in its own folder: after 3, in front of 4.
         move(&c, .policy(2), before: .policy(4))
         #expect(shape(c) == "F F.1 F.3 F.2 4 G G.5 E")
-        // From outside to the same gap: no folder.
+        // From outside to the same gap: into F too.
         move(&c, .policy(5), before: .policy(4))
-        #expect(shape(c) == "F F.1 F.3 F.2 5 4 G E")
+        #expect(shape(c) == "F F.1 F.3 F.2 F.5 4 G E")
         // To the very end, right under the empty folder E: into E.
         move(&c, .policy(1), before: nil)
-        #expect(shape(c) == "F F.3 F.2 5 4 G E E.1")
+        #expect(shape(c) == "F F.3 F.2 F.5 4 G E E.1")
     }
 
     // The person's case: an empty folder takes policies and moves.
     @Test func emptyFolder() {
         var c = sample()
-        // Right under G's empty... first make G empty, then fill it again.
+        // Dropped where it is: nothing.
         move(&c, .policy(5), before: .folder("E"))
         #expect(shape(c) == "1 F F.2 F.3 4 G G.5 E")
-        move(&c, .policy(5), before: .policy(4))
-        #expect(shape(c) == "1 F F.2 F.3 5 4 G E")
+        // 5 out of G (in front of G, after 4): G is empty.
+        move(&c, .policy(5), before: .folder("G"))
+        #expect(shape(c) == "1 F F.2 F.3 4 5 G E")
         // Into the empty folder G: dropped right under its header.
         move(&c, .policy(1), before: .folder("E"))
-        #expect(shape(c) == "F F.2 F.3 5 4 G G.1 E")
+        #expect(shape(c) == "F F.2 F.3 4 5 G G.1 E")
         // The empty folder E moves up, and keeps its place after a save.
         move(&c, .folder("E"), before: .policy(5))
-        #expect(shape(c) == "F F.2 F.3 E 5 4 G G.1")
+        #expect(shape(c) == "F F.2 F.3 4 E 5 G G.1")
         c.groupFolders()
-        #expect(shape(c) == "F F.2 F.3 E 5 4 G G.1")
+        #expect(shape(c) == "F F.2 F.3 4 E 5 G G.1")
         let data = try! JSONEncoder().encode(c)
-        #expect(shape(try! JSONDecoder().decode(ClientConfig.self, from: data)) == "F F.2 F.3 E 5 4 G G.1")
+        #expect(shape(try! JSONDecoder().decode(ClientConfig.self, from: data)) == "F F.2 F.3 4 E 5 G G.1")
+        // Into an empty folder that is not last: right under its header.
+        move(&c, .policy(4), before: .policy(5))
+        #expect(shape(c) == "F F.2 F.3 E E.4 5 G G.1")
     }
 
     // A folder at the bottom of the list: the end takes a policy out.

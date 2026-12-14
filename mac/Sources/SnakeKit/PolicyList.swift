@@ -144,12 +144,12 @@ extension ClientConfig {
     /// at `to` (`to == rows.count`: at the end), as a list drag reports it.
     /// `rows` are the rows shown (policyRows with the closed folders).
     ///
-    /// Where it lands: in the folder of the row below the gap (none at
-    /// the very end). Two exceptions: right under an empty folder's
-    /// header it goes into that folder; and an item dropped right after
-    /// the last row of its own folder stays in that folder, unless that is
-    /// the end of the list. A folder moves with all that is in it and
-    /// never into itself.
+    /// Where it lands: in the folder of the row above the gap, as deep
+    /// as that row (right under a folder's header, open or empty: into
+    /// it), so a drop after a folder's last row goes into that folder.
+    /// At the very end of the list, and after a closed folder, it takes
+    /// the level of the row below (the top level at the end). A folder
+    /// moves with all that is in it and never into itself.
     public mutating func moveRow(in rows: [PolicyListRow], from: Int, to: Int) {
         guard rows.indices.contains(from), (0...rows.count).contains(to), to != from else { return }
         let item = rows[from]
@@ -161,19 +161,28 @@ extension ClientConfig {
         var hasPolicies = Set<String>()
         for p in policies { for f in folderChain(p.folder) { hasPolicies.insert(f.name) } }
 
-        // Which folder it goes into.
-        var into: String? = below.flatMap { parent(of: $0) }
-        let own = parent(of: item)
-        if case .folder(let a)? = above, !hasPolicies.contains(a), !folders.contains(where: { $0.parent == a }) {
-            into = a  // right under an empty folder's header
-        } else if below != nil, let own, let above {
-            // Right after the last row of its own folder: it stays in it.
-            let aboveInOwn: Bool
-            switch above {
-            case .policy: aboveInOwn = folder(parent(of: above), isIn: own)
-            case .folder(let a): aboveInOwn = folder(a, isIn: own)
+        // Dropped right where it was: nothing to do (at the end of the
+        // list it can still leave its folder).
+        if to == from + 1, below != nil { return }
+        // Which folder it goes into: the one of the row above the gap,
+        // as deep as that row is (a folder's open header: into it). At
+        // the end of the list, or under a closed folder, the level of
+        // the row below.
+        let into: String?
+        switch above {
+        case nil:
+            into = nil
+        case .policy?:
+            into = below == nil ? nil : parent(of: above!)
+        case .folder(let a)?:
+            let empty = !hasPolicies.contains(a) && !folders.contains { $0.parent == a }
+            let open = below.map { isInside($0, a) } ?? false
+            if empty || open {
+                into = a
+            } else {
+                // A closed folder: after it, at the level of the row below.
+                into = below.flatMap { parent(of: $0) }
             }
-            if aboveInOwn, into.map({ !folder($0, isIn: own) }) ?? true { into = own }
         }
         if case .folder(let name) = item, folder(into, isIn: name) { return }
 
