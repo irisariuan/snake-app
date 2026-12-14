@@ -297,14 +297,8 @@ class ModelsTest {
     @Test
     fun foldersInTheList() {
         val c = Config.parse(placesJson)
-        val e = c.listEntries()
-        // Office stands where its first policy is and holds both of its policies with their numbers.
-        assertEquals(4, e.size)
-        val office = e[0] as ListEntry.InFolder
-        assertEquals(listOf("A" to 1, "C" to 3), office.policies.map { it.first.name to it.second })
-        assertEquals(2, (e[1] as ListEntry.One).number)
-        assertEquals(4, (e[2] as ListEntry.One).number)
-        assertTrue((e[3] as ListEntry.InFolder).policies.isEmpty())
+        // Office stands where its first policy is and holds both of its policies; the empty folder comes last.
+        assertEquals("F:Office P1 P3 P2 P4 F:Empty", rowsText(c, c.policyRows()))
 
         val renamed = c.replaceFolder("Office", c.folder("Office")!!.copy(name = "Work"))
         assertEquals(listOf("Work", "", "Work", ""), renamed.policies.map { it.folder })
@@ -663,38 +657,6 @@ class ModelsTest {
     private fun order(c: Config) = c.policies.joinToString(" ") { if (it.folder.isEmpty()) "${it.id}" else "${it.folder}${it.id}" }
 
     @Test
-    fun reorderStepsThroughFolders() {
-        val c = Config(
-            policies = listOf(Policy(1, "a"), Policy(2, "b", folder = "A"), Policy(3, "c", folder = "A"), Policy(4, "d"), Policy(5, "e", folder = "B")),
-            folders = listOf(Folder("A"), Folder("B"), Folder("C")),
-        )
-        val rows = c.policyRows()
-        assertEquals("F:A P2 P3 P4 F:B P5 F:C".let { "P1 $it" }, rows.joinToString(" ") { if (it is PolicyRow.FolderRow) "F:${it.name}" else "P${(it as PolicyRow.PolicyItem).id}" })
-        fun at(id: Int) = rows.indexOf(PolicyRow.PolicyItem(id))
-        // Down from 1 (no folder) into folder A as its first.
-        assertEquals("A1 A2 A3 4 B5", order(c.stepRow(rows, at(1), up = false)))
-        // Up from 2 (first in A): out of A, above it.
-        assertEquals("1 2 A3 4 B5", order(c.stepRow(rows, at(2), up = true)))
-        // Down from 3 (last in A): out of A, just below it.
-        assertEquals("1 A2 3 4 B5", order(c.stepRow(rows, at(3), up = false)))
-        // Up from 4: into A as its last.
-        assertEquals("1 A2 A3 A4 B5", order(c.stepRow(rows, at(4), up = true)))
-        // Inside a folder: swap.
-        assertEquals("1 A3 A2 4 B5", order(c.stepRow(rows, at(3), up = true)))
-        // Folder A down: past 4.
-        assertEquals("1 4 A2 A3 B5", order(c.stepRow(rows, rows.indexOf(PolicyRow.FolderRow("A")), up = false)))
-        // Folder B up: past 4. Then up again: past folder A.
-        val b1 = c.stepRow(rows, rows.indexOf(PolicyRow.FolderRow("B")), up = true)
-        assertEquals("1 A2 A3 B5 4", order(b1))
-        val r1 = b1.policyRows()
-        assertEquals("1 B5 A2 A3 4", order(b1.stepRow(r1, r1.indexOf(PolicyRow.FolderRow("B")), up = true)))
-        // Last of B (last policy at all) down: out of B, stays last.
-        assertEquals("1 A2 A3 4 5", order(c.stepRow(rows, at(5), up = false)))
-        // Only policy of B up: out of B in place.
-        assertEquals("1 A2 A3 4 5", order(c.stepRow(rows, at(5), up = true)))
-    }
-
-    @Test
     fun stateSummary() {
         val up = TunnelStatus("t", "Tokyo", "wireguard", running = true, error = "", lastHandshake = "2026-12-14T10:00:00Z", rx = 0, tx = 0)
         val idle = up.copy(id = "o", running = false, lastHandshake = "")
@@ -709,26 +671,124 @@ class ModelsTest {
         assertEquals(SnakeState.PAUSED, Status(paused = Paused(""), tunnels = listOf(up)).summary(true).state)
     }
 
-    @Test
-    fun reorderEmptyFolders() {
-        val c = Config(
-            policies = listOf(Policy(1, "a"), Policy(2, "b", folder = "A")),
-            folders = listOf(Folder("A"), Folder("E"), Folder("F")),
-        )
+    private fun rowsText(c: Config, rows: List<PolicyRow>) = rows.joinToString(" ") { r ->
+        when (r) {
+            is PolicyRow.FolderRow -> "F:${r.name}"
+            is PolicyRow.PolicyItem -> "P${r.id}"
+        }
+    }
+
+    private fun tree(c: Config) = c.treeSequence().joinToString(" ") { r ->
+        "  ".repeat(c.depthOf(r)).let { "" } + when (r) {
+            is PolicyRow.FolderRow -> "F:${r.name}" + (c.folder(r.name)!!.parent.takeIf { it.isNotEmpty() }?.let { "<$it" } ?: "")
+            is PolicyRow.PolicyItem -> "P${r.id}" + (c.policies.first { it.id == r.id }.folder.takeIf { it.isNotEmpty() }?.let { "<$it" } ?: "")
+        }
+    }
+
+    private fun step(c: Config, row: PolicyRow, up: Boolean): Config {
         val rows = c.policyRows()
-        // Policy 2, last in A at the bottom, leaves A going down.
-        assertEquals("1 2", order(c.stepRow(rows, rows.indexOf(PolicyRow.PolicyItem(2)), up = false)))
-        // Policy 1 goes into A (first), then a policy can move into an empty folder.
-        val out = c.stepRow(rows, rows.indexOf(PolicyRow.PolicyItem(2)), up = false)
-        val r2 = out.policyRows()
-        val into = out.stepRow(r2, r2.indexOf(PolicyRow.PolicyItem(2)), up = false)
-        assertEquals("1 A2", order(into))
-        // Empty folders reorder among themselves.
-        val moved = c.stepRow(rows, rows.indexOf(PolicyRow.FolderRow("F")), up = true)
-        assertEquals(listOf("A", "F", "E"), moved.folders.map { it.name })
-        // An empty folder cannot step above a policy: nothing changes, so its arrow is off.
-        val e = Config(policies = listOf(Policy(1, "a")), folders = listOf(Folder("E")))
-        val er = e.policyRows()
-        assertEquals(e, e.stepRow(er, er.indexOf(PolicyRow.FolderRow("E")), up = true))
+        return c.stepRow(rows, rows.indexOf(row), up)
+    }
+
+    @Test
+    fun nestedFoldersList() {
+        val c = Config(
+            policies = listOf(Policy(1, "a"), Policy(2, "b", folder = "Team"), Policy(3, "c", folder = "Office"), Policy(4, "d")),
+            folders = listOf(Folder("Office"), Folder("Team", parent = "Office"), Folder("Empty")),
+        )
+        assertEquals("P1 F:Office F:Team<Office P2<Team P3<Office P4 F:Empty", tree(c))
+        assertEquals(2, c.depthOf(PolicyRow.PolicyItem(2)))
+        assertEquals("Office \u203a Team", c.folderPath("Team"))
+        // Closing Office hides Team and all in it.
+        assertEquals("P1 F:Office P4 F:Empty", rowsText(c, c.policyRows(setOf("Office"))))
+        // Settings: innermost folder first, then outward, then global.
+        val s = c.copy(
+            global = Settings(tunnels = listOf("g"), killSwitch = false),
+            folders = listOf(Folder("Office", settings = Settings(tunnels = listOf("o"), killSwitch = true)), Folder("Team", parent = "Office", settings = Settings(tunnels = listOf("t"))), Folder("Empty")),
+        )
+        assertEquals(listOf("t"), s.inherited(s.policies[1]).tunnels)
+        assertEquals(true, s.inherited(s.policies[1]).killSwitch)
+        assertEquals(listOf("o"), s.inherited(s.policies[2]).tunnels)
+        // A folder that is off turns off all inside it.
+        val off = c.copy(folders = c.folders.map { if (it.name == "Office") it.copy(off = true) else it })
+        assertFalse(off.isOn(off.policies[1]))
+        assertTrue(off.isOn(off.policies[0]))
+        // Removing Office moves Team and policy 3 up to the top level.
+        val r = c.removeFolder("Office")
+        assertEquals("", r.folder("Team")!!.parent)
+        assertEquals("", r.policies[2].folder)
+        // Renaming Office takes Team along.
+        assertEquals("Work", c.replaceFolder("Office", Folder("Work")).folder("Team")!!.parent)
+        // JSON keeps parent and at.
+        val j = Config.parse(c.copy(folders = c.folders + Folder("Late", at = 2)).toJson().toString())
+        assertEquals("Office", j.folder("Team")!!.parent)
+        assertEquals(2, j.folder("Late")!!.at)
+    }
+
+    @Test
+    fun nestedFoldersMove() {
+        val c = Config(
+            policies = listOf(Policy(1, "a"), Policy(2, "b", folder = "A"), Policy(3, "c", folder = "A"), Policy(4, "d")),
+            folders = listOf(Folder("A"), Folder("E")),
+        )
+        assertEquals("P1 F:A P2<A P3<A P4 F:E", tree(c))
+        // Down from 1: into A, in front of 2.
+        assertEquals("F:A P1<A P2<A P3<A P4 F:E", tree(step(c, PolicyRow.PolicyItem(1), up = false)))
+        // Up from 2 (first in A): out of A, above its header.
+        assertEquals("P1 P2 F:A P3<A P4 F:E", tree(step(c, PolicyRow.PolicyItem(2), up = true)))
+        // Down from 4: right under the empty folder E's header, so into E.
+        val inE = step(c, PolicyRow.PolicyItem(4), up = false)
+        assertEquals("P1 F:A P2<A P3<A F:E P4<E", tree(inE))
+        // E (holding 4) up: first into A as its last item, then in front of 3; E's policy comes along.
+        val eUp = step(inE, PolicyRow.FolderRow("E"), up = true)
+        assertEquals("P1 F:A P2<A P3<A F:E<A P4<E", tree(eUp))
+        assertEquals("P1 F:A P2<A F:E<A P4<E P3<A", tree(step(eUp, PolicyRow.FolderRow("E"), up = true)))
+        // And back down: out of A again.
+        assertEquals("P1 F:A P2<A P3<A F:E P4<E", tree(step(eUp, PolicyRow.FolderRow("E"), up = false)))
+        // An empty folder can move: E up goes in front of 4 (it keeps its place with `at`).
+        val e1 = step(c, PolicyRow.FolderRow("E"), up = true)
+        assertEquals("P1 F:A P2<A P3<A F:E P4", tree(e1))
+        assertEquals(3, e1.folder("E")!!.at)
+        // The last policy at the very bottom leaves its folder going down.
+        val bottom = Config(policies = listOf(Policy(1, "a"), Policy(2, "b", folder = "A")), folders = listOf(Folder("A")))
+        assertEquals("P1 P2", tree(step(bottom, PolicyRow.PolicyItem(2), up = false)).replace("F:A ", "").replace(" F:A", ""))
+        // A folder never goes into itself; nesting a folder with setParent.
+        val nested = c.setParent("E", "A")
+        assertEquals("P1 F:A P2<A P3<A F:E<A P4", tree(nested))
+        assertEquals(c, c.setParent("A", "A"))
+        assertEquals(nested, nested.setParent("A", "E"))
+    }
+
+    @Test
+    fun threeDeepAndEveryStep() {
+        val c = Config(
+            policies = listOf(Policy(1, "a", folder = "C"), Policy(2, "b", folder = "A"), Policy(3, "c")),
+            folders = listOf(Folder("A"), Folder("B", parent = "A"), Folder("C", parent = "B"), Folder("E")),
+        )
+        assertEquals("F:A F:B<A F:C<B P1<C P2<A P3 F:E", tree(c))
+        // Under C's last row, with a row of depth 1 below: depths 1 to 3.
+        val rows = c.policyRows()
+        val d = c.dropRows(rows, PolicyRow.PolicyItem(3))
+        assertEquals(1..3, c.dropLevels(d, d.indexOf(PolicyRow.PolicyItem(2))))
+        // Under the last row of the list, three deep: four depths.
+        val deep = Config(policies = listOf(Policy(3, "c"), Policy(1, "a", folder = "C")), folders = c.folders.filter { it.name != "E" })
+        val dd = deep.dropRows(deep.policyRows(), PolicyRow.PolicyItem(3))
+        assertEquals(0..3, deep.dropLevels(dd, dd.size))
+        // Every row stepped every way: no row lost, the list reads back the same from JSON, and it ends somewhere.
+        for (row in c.treeSequence()) for (up in listOf(true, false)) {
+            var x = c
+            repeat(20) {
+                val r = x.policyRows()
+                val next = x.stepRow(r, r.indexOf(row), up)
+                assertEquals(c.policies.map { it.id }.toSet(), next.policies.map { it.id }.toSet())
+                assertEquals(c.folders.map { it.name }.toSet(), next.folders.map { it.name }.toSet())
+                assertEquals(next.treeSequence(), Config.parse(next.toJson().toString()).treeSequence())
+                // A folder never goes into itself: no chain of parents loops.
+                next.folders.forEach { f -> assertTrue(next.folderChain(f.name).last().parent.isEmpty()) }
+                x = next
+            }
+            val r = x.policyRows()
+            assertEquals(x, x.stepRow(r, r.indexOf(row), up))
+        }
     }
 }

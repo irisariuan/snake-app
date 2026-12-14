@@ -164,15 +164,29 @@ data class Settings(
 }
 
 /** A folder of the policy list: settings for its policies, and one switch to turn them all off. */
-data class Folder(val name: String, val off: Boolean = false, val settings: Settings = Settings()) {
+data class Folder(
+    val name: String,
+    val off: Boolean = false,
+    val settings: Settings = Settings(),
+    /** The folder this one is in ("": the top level). */
+    val parent: String = "",
+    /** For a folder with no policies at any depth: how many policies come before it in the list. */
+    val at: Int? = null,
+) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("name", name)
         if (off) put("off", true)
+        if (parent.isNotEmpty()) put("parent", parent)
+        at?.let { put("at", it) }
         settings.writeTo(this)
     }
 
     companion object {
-        fun from(o: JSONObject) = Folder(o.optString("name"), o.optBoolean("off"), Settings.from(o))
+        fun from(o: JSONObject) = Folder(
+            o.optString("name"), o.optBoolean("off"), Settings.from(o),
+            parent = if (o.isNull("parent")) "" else o.optString("parent"),
+            at = if (o.has("at") && !o.isNull("at")) o.optInt("at") else null,
+        )
     }
 }
 
@@ -404,16 +418,23 @@ fun Config.forgetRouter(key: String): Config = copy(
 )
 
 /** Config without a folder: its policies stay, outside any folder. */
-fun Config.removeFolder(name: String): Config = copy(
-    folders = folders.filter { it.name != name },
-    policies = policies.map { if (it.folder == name) it.copy(folder = "") else it },
-)
+fun Config.removeFolder(name: String): Config {
+    // What was in it moves up one level, into the folder it was in.
+    val up = folder(name)?.parent ?: ""
+    return copy(
+        folders = folders.filter { it.name != name }.map { if (it.parent == name) it.copy(parent = up) else it },
+        policies = policies.map { if (it.folder == name) it.copy(folder = up) else it },
+    )
+}
 
 /** Config with a folder renamed or changed; its policies follow the new name. */
 fun Config.replaceFolder(old: String, new: Folder): Config = copy(
     folders = if (folders.any { it.name == old }) folders.map { if (it.name == old) new else it } else folders + new,
     policies = policies.map { if (old.isNotEmpty() && it.folder == old) it.copy(folder = new.name) else it },
-)
+).let { c ->
+    // Folders inside it follow the new name too.
+    if (old.isEmpty() || old == new.name) c else c.copy(folders = c.folders.map { if (it.parent == old) it.copy(parent = new.name) else it })
+}
 
 /**
  * The policy list as the app shows it: policies outside folders and
@@ -438,149 +459,6 @@ fun Config.listEntries(): List<ListEntry> {
     }
     folders.filter { it.name !in seen }.forEach { out += ListEntry.InFolder(it, emptyList()) }
     return out
-}
-
-/** One row of the policy list in Reorder mode: a folder's header or a policy (same rules as the Mac's PolicyList). */
-sealed interface PolicyRow {
-    data class FolderRow(val name: String) : PolicyRow
-    data class PolicyItem(val id: Int) : PolicyRow
-}
-
-/** The folder a policy is in, if that folder exists. */
-private fun Config.folderOf(id: Int): String? =
-    policies.firstOrNull { it.id == id }?.folder?.takeIf { folder(it) != null }
-
-/** Rows in list order: each folder's header before its policies (left out while closed); empty folders last. */
-fun Config.policyRows(closed: Set<String> = emptySet()): List<PolicyRow> {
-    val rows = ArrayList<PolicyRow>()
-    val seen = HashSet<String>()
-    for (e in listEntries()) when (e) {
-        is ListEntry.One -> rows += PolicyRow.PolicyItem(e.policy.id)
-        is ListEntry.InFolder -> {
-            if (seen.add(e.folder.name)) rows += PolicyRow.FolderRow(e.folder.name)
-            if (e.folder.name !in closed) e.policies.forEach { rows += PolicyRow.PolicyItem(it.first.id) }
-        }
-    }
-    return rows
-}
-
-/** Keeps each folder's policies together, where its first one is. */
-fun Config.groupFolders(): Config {
-    val out = ArrayList<Policy>()
-    val done = HashSet<String>()
-    for (p in policies) {
-        val f = p.folder.takeIf { folder(it) != null }
-        if (f == null) out += p else if (done.add(f)) out += policies.filter { it.folder == f }
-    }
-    return copy(policies = out)
-}
-
-/** Moves a policy into a folder (null: none), in front of `before`, else behind `after`, else to the end. */
-fun Config.movePolicy(id: Int, folder: String?, before: Int? = null, after: Int? = null): Config {
-    val list = policies.toMutableList()
-    val from = list.indexOfFirst { it.id == id }
-    if (from < 0) return this
-    val p = list.removeAt(from).copy(folder = folder ?: "")
-    val b = before?.takeIf { it != id }?.let { x -> list.indexOfFirst { it.id == x } }?.takeIf { it >= 0 }
-    val a = after?.takeIf { it != id }?.let { x -> list.indexOfFirst { it.id == x } }?.takeIf { it >= 0 }
-    when {
-        b != null -> list.add(b, p)
-        a != null -> list.add(a + 1, p)
-        else -> list.add(p)
-    }
-    var c = copy(policies = list)
-    if (!folder.isNullOrEmpty() && c.folder(folder) == null) c = c.copy(folders = c.folders + Folder(folder))
-    return c.groupFolders()
-}
-
-/** Moves a folder's policies, together, in front of a row (null: to the end). */
-fun Config.moveFolder(name: String, before: PolicyRow?): Config {
-    val block = policies.filter { it.folder == name }
-    val rest = policies.filter { it.folder != name }.toMutableList()
-    var at = rest.size
-    var fs = folders
-    when (before) {
-        is PolicyRow.PolicyItem -> rest.indexOfFirst { it.id == before.id }.takeIf { it >= 0 }?.let { at = it }
-        is PolicyRow.FolderRow -> {
-            rest.indexOfFirst { it.folder == before.name }.takeIf { it >= 0 }?.let { at = it }
-            // Among the folders too: that order is what empty ones show in.
-            val f = fs.firstOrNull { it.name == name }
-            if (f != null) {
-                val l = fs.filter { it.name != name }.toMutableList()
-                val to = l.indexOfFirst { it.name == before.name }.takeIf { it >= 0 } ?: l.size
-                l.add(to, f)
-                fs = l
-            }
-        }
-        null -> {}
-    }
-    rest.addAll(at, block)
-    return copy(policies = rest, folders = fs)
-}
-
-/**
- * Moves the row at `i` one step up or down (Reorder mode's arrows), with
- * the Mac app's folder rules (SnakeKit PolicyList.moveRow) made into steps:
- * a policy steps through its folder, out of it at either end, and into
- * the next folder as its last (going up) or first (going down) policy. A
- * folder's header moves the whole folder past the next policy or folder.
- */
-fun Config.stepRow(rows: List<PolicyRow>, i: Int, up: Boolean): Config {
-    val r = rows.getOrNull(i) ?: return this
-    val prev = rows.getOrNull(i - 1)
-    fun firstIn(name: String, not: Int? = null) = policies.firstOrNull { it.folder == name && it.id != not }?.id
-    when (r) {
-        is PolicyRow.PolicyItem -> {
-            val own = folderOf(r.id)
-            if (up) {
-                return when (prev) {
-                    null -> this
-                    // First in its folder: out of it, just above it.
-                    is PolicyRow.FolderRow -> firstIn(prev.name, r.id)?.let { movePolicy(r.id, null, before = it) }
-                        ?: copy(policies = policies.map { if (it.id == r.id) it.copy(folder = "") else it }).groupFolders()
-                    is PolicyRow.PolicyItem -> {
-                        val f = folderOf(prev.id)
-                        when {
-                            f != null && f == own -> movePolicy(r.id, f, before = prev.id)
-                            f != null -> movePolicy(r.id, f, after = prev.id) // into the folder above, as its last
-                            else -> movePolicy(r.id, null, before = prev.id)
-                        }
-                    }
-                }
-            }
-            return when (val next = rows.getOrNull(i + 1)) {
-                null -> if (own != null) movePolicy(r.id, null) else this
-                is PolicyRow.PolicyItem -> {
-                    val f = folderOf(next.id)
-                    when {
-                        own != null && f == own -> movePolicy(r.id, own, after = next.id)
-                        own != null -> movePolicy(r.id, null, before = next.id) // last in its folder: out, just below it
-                        else -> movePolicy(r.id, null, after = next.id)
-                    }
-                }
-                is PolicyRow.FolderRow -> when {
-                    own != null -> firstIn(next.name)?.let { movePolicy(r.id, null, before = it) } ?: movePolicy(r.id, null)
-                    else -> firstIn(next.name)?.let { movePolicy(r.id, next.name, before = it) } ?: movePolicy(r.id, next.name)
-                }
-            }
-        }
-        is PolicyRow.FolderRow -> {
-            if (up) {
-                return when (prev) {
-                    null -> this
-                    is PolicyRow.FolderRow -> moveFolder(r.name, prev)
-                    is PolicyRow.PolicyItem -> moveFolder(r.name, folderOf(prev.id)?.let { PolicyRow.FolderRow(it) } ?: prev)
-                }
-            }
-            var j = i + 1
-            while (j < rows.size && (rows[j] as? PolicyRow.PolicyItem)?.let { folderOf(it.id) == r.name } == true) j++
-            return when (val next = rows.getOrNull(j)) {
-                null -> this
-                is PolicyRow.FolderRow -> moveFolder(next.name, r)
-                is PolicyRow.PolicyItem -> firstIn(r.name)?.let { movePolicy(next.id, null, before = it) } ?: this
-            }
-        }
-    }
 }
 
 /** A saved router. Nothing secret: only its public key. */
@@ -703,14 +581,30 @@ data class Config(
     val routerGroups: List<String> get() = routers.map { it.group }.filter { it.isNotEmpty() }.distinct()
 
     /** What a policy inherits: its folder's settings on top of the global ones (the core's Config.Effective). */
-    fun inherited(p: Policy): Settings {
-        val f = folder(p.folder) ?: return global
-        return Settings(
-            tunnels = f.settings.tunnels.ifEmpty { global.tunnels },
-            killSwitch = f.settings.killSwitch ?: global.killSwitch,
-            leak = f.settings.leak.over(global.leak),
+    fun inherited(p: Policy): Settings = folderChain(p.folder).asReversed().fold(global) { base, f ->
+        // Outermost first, so the innermost folder has the last word (the core's Config.Effective).
+        Settings(
+            tunnels = f.settings.tunnels.ifEmpty { base.tunnels },
+            killSwitch = f.settings.killSwitch ?: base.killSwitch,
+            leak = f.settings.leak.over(base.leak),
         )
     }
+
+    /** The folder named name and the folders it is in, innermost first. A loop or a missing folder ends it. */
+    fun folderChain(name: String): List<Folder> {
+        val chain = ArrayList<Folder>()
+        val seen = HashSet<String>()
+        var next = name
+        while (next.isNotEmpty() && seen.add(next)) {
+            val f = folder(next) ?: break
+            chain += f
+            next = f.parent
+        }
+        return chain
+    }
+
+    /** "Office › Team": a folder's name with the folders it is in. */
+    fun folderPath(name: String): String = folderChain(name).asReversed().joinToString(" \u203a ") { it.name }.ifEmpty { name }
 
     /** The tunnels a policy uses: its own, else the inherited list. */
     fun tunnelsOf(p: Policy): List<String> = p.tunnels.ifEmpty { inherited(p).tunnels }
@@ -719,7 +613,7 @@ data class Config(
     fun killSwitchOf(p: Policy): Boolean = p.killSwitch ?: inherited(p).killSwitch ?: false
 
     /** Whether a policy routes: on, and its folder not switched off. */
-    fun isOn(p: Policy): Boolean = p.enabled && folder(p.folder)?.off != true
+    fun isOn(p: Policy): Boolean = p.enabled && folderChain(p.folder).none { it.off }
 
     /** A policy with the kill switch on, as new policies start. */
     fun newPolicy(): Policy = Policy(

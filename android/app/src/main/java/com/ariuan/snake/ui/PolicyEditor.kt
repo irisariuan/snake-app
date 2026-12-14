@@ -258,7 +258,7 @@ private fun RulesTab(
     if (config.folders.isNotEmpty() || p.folder.isNotEmpty()) {
         SectionTitle("Folder")
         val names = (config.folders.map { it.name } + p.folder).filter { it.isNotEmpty() }.distinct()
-        Choice(listOf("" to "None") + names.map { it to it }, p.folder) { set(p.copy(folder = it)) }
+        Choice(listOf("" to "None") + names.map { it to config.folderPath(it) }, p.folder) { set(p.copy(folder = it)) }
     }
 
     if (config.profiles.isNotEmpty()) {
