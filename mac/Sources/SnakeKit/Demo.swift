@@ -45,6 +45,20 @@ public actor DemoHelper: HelperAPI {
         rest.tunnels = ["home"]
         c.policies = [browser, work, games, rest]
         c.folders = [Folder(name: "Work")]
+        // SNAKE_TEST_FOLDERS=1: a folder in a folder and an empty one, for
+        // trying drags: 1, Work[2, Clients[5]], 3, Later[], 4.
+        if ProcessInfo.processInfo.environment["SNAKE_TEST_FOLDERS"] == "1" {
+            var client = Policy(id: 5, name: "Client Sites")
+            client.tunnels = ["office"]
+            client.domains = ["client.example"]
+            client.folder = "Clients"
+            var inner = Folder(name: "Clients")
+            inner.parent = "Work"
+            var later = Folder(name: "Later")
+            later.at = 4
+            c.policies = [browser, work, client, games, rest]
+            c.folders = [Folder(name: "Work"), inner, later]
+        }
         c.mode = Mode.connected
         c.routers = [
             RouterLink(key: DemoHelper.routerKey, name: "Flat", group: "Home", tags: ["Wi-Fi 7", "living room"]),

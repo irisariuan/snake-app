@@ -30,13 +30,17 @@ struct ContentView: View {
         }
         .alert(
             "Could Not Save",
-            isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.alert = nil } })
-        ) {
-            Button("OK") {}
-        } message: {
+            isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.dismissNotice(model.notice?.id) } }),
+            presenting: model.notice
+        ) { notice in
+            if notice.draft != nil {
+                Button("Edit Again") { model.dismissNotice(notice.id, editAgain: true) }
+            }
+            Button("OK", role: .cancel) {}
+        } message: { notice in
             // The helper writes its reasons in lower case: start the
             // sentence with a capital.
-            Text((model.alert ?? "").prefix(1).uppercased() + (model.alert ?? "").dropFirst())
+            Text(notice.text.prefix(1).uppercased() + notice.text.dropFirst())
         }
         .task { model.start() }
     }
