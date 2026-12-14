@@ -13,6 +13,7 @@ let EDGE = env["LAB_EDGE"] == "1"
 let LISTMIN = Double(env["LAB_LISTMIN"] ?? "") ?? 0
 let WINMIN = Double(env["LAB_WINMIN"] ?? "") ?? 760
 let INSP = env["LAB_INSP"] ?? "flex"       // flex | fixed | none
+let CHURN = env["LAB_CHURN"] == "1"
 let t0 = ProcessInfo.processInfo.systemUptime
 
 func log(_ s: String) {
@@ -35,6 +36,8 @@ let pages = ["Overview", "Policies", "Profiles", "All Apps", "Tunnels", "Router"
     var hid = false
     var search = ""
     var dns = true
+    var tick = 0
+    var detail: Int?
 }
 
 let lab = Lab()
@@ -70,9 +73,9 @@ struct Root: View {
     @Bindable var lab: Lab
 
     var presented: Binding<Bool> {
-        Binding(get: { lab.selected != nil }, set: { new in
+        Binding(get: { CHURN ? lab.detail != nil : lab.selected != nil }, set: { new in
             log("EVENT inspector binding set \(new)")
-            if !new { lab.selected = nil }
+            if !new { lab.selected = nil; lab.detail = nil }
         })
     }
 
@@ -88,9 +91,9 @@ struct Root: View {
 
     @ViewBuilder var list: some View {
         let l = List(selection: $lab.selected) {
-            ForEach(items) { i in
+            ForEach(items.map { Item(id: $0.id + lab.tick * 1000) }) { i in
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Connection \(i.id)").fontWeight(.medium)
+                    Text("Connection \(i.id % 1000)").fontWeight(.medium)
                     Text("example.com:443 · Through Home · Work Policy").foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 3)
@@ -162,7 +165,7 @@ struct Root: View {
         placed
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { lab.width = $0 }
             .onChange(of: lab.vis) { log("EVENT vis -> \(visName(lab.vis))") }
-            .onChange(of: lab.selected) { log("EVENT selected -> \(lab.selected.map(String.init) ?? "nil")") }
+            .onChange(of: lab.selected) { log("EVENT selected -> \(lab.selected.map(String.init) ?? "nil")"); if let s = lab.selected { lab.detail = s } }
             .onChange(of: lab.selected != nil) {
                 guard VIS == "bind" else { return }
                 if lab.selected != nil {
@@ -276,10 +279,14 @@ final class Driver: NSObject, NSApplicationDelegate {
             RunLoop.main.add(t, forMode: .common)
             self.timer = t
         }
+        if CHURN {
+            let c = Timer(timeInterval: 1.0, repeats: true) { _ in lab.tick += 1; log("EVENT churn \(lab.tick)") }
+            RunLoop.main.add(c, forMode: .common)
+        }
         after(2.5) { click(row: 2) }
         after(4.3) { structure() }
         after(4.5) { click(row: 5) }
-        after(6.0) { log("ACTION clear selection"); lab.selected = nil }
+        after(6.0) { log("ACTION clear selection"); lab.selected = nil; lab.detail = nil }
         after(7.5) { structure(); exit(0) }
     }
 }
@@ -287,9 +294,16 @@ final class Driver: NSObject, NSApplicationDelegate {
 @main struct LabApp: App {
     @NSApplicationDelegateAdaptor(Driver.self) var driver
     var body: some Scene {
+        #if LABWINDOW
+        Window("Lab", id: "main") {
+            Root(lab: lab).frame(minWidth: WINMIN, minHeight: 480)
+        }
+        .defaultSize(width: W, height: 640)
+        #else
         WindowGroup {
             Root(lab: lab).frame(minWidth: WINMIN, minHeight: 480)
         }
         .defaultSize(width: W, height: 640)
+        #endif
     }
 }

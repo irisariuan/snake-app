@@ -51,11 +51,12 @@ struct ActivityPage: View {
                     selected = first.id
                 }
                 .onChange(of: selected) {
+                    LabProbe.note("selected -> \(selected ?? "nil")")
                     if let id = selected, let row = rows.first(where: { $0.id == id }) { detail = row.record }
                 }
                 .inspector(isPresented: Binding(
                     get: { detail != nil },
-                    set: { if !$0 { detail = nil; selected = nil } })) {
+                    set: { LabProbe.note("inspector binding set \($0)"); if !$0 { detail = nil; selected = nil } })) {
                     if let detail {
                         ActivityDetail(record: detail, went: went(detail), symbol: symbol(detail),
                                        tunnels: detail.verdict.tunnels.map(model.tunnelName))

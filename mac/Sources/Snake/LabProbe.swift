@@ -80,6 +80,8 @@ enum LabProbe {
     private static var last = ""
     private static var timer: Timer?
 
+    static func note(_ s: String) { log("EVENT " + s) }
+
     static func startIfAsked() {
         let env = ProcessInfo.processInfo.environment
         guard env["SNAKE_LAB"] == "1" else { return }
