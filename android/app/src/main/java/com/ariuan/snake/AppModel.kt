@@ -257,7 +257,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 done(false)
             } else {
                 val now = config.value
-                save(now.copy(policies = now.policies + made), done)
+                save(now.copy(policies = now.policies + made), done = done)
             }
         }
     }
