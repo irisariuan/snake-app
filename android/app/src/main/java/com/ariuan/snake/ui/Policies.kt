@@ -248,9 +248,11 @@ private fun FolderHeader(
                 Icons.Filled.KeyboardArrowDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                // Starts where a policy's number starts (ListItem's 16 dp), so rows of one level line up.
+                // The arrow's glyph starts where a policy's number starts, so rows of
+                // one level line up (the icon's path begins about 7 dp into its 24 dp box;
+                // checked on the CI emulator's pictures).
                 modifier = Modifier
-                    .padding(start = 16.dp)
+                    .padding(start = 13.dp)
                     .rotate(turn),
             )
             Column(Modifier.weight(1f)) {
