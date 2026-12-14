@@ -55,7 +55,7 @@ struct ActivityPage: View {
         Group {
             if model.status == nil {
                 HelperMissing()
-                    .pageMinimum()
+                    .pageMinimum(searchField: true)
             } else {
                 // A list, not a Table: a Table row keeps one height and
                 // clips taller content (a long failure, an app with its
@@ -85,7 +85,6 @@ struct ActivityPage: View {
                     selected = first.id
                 }
                 .onChange(of: selected) {
-                    LabProbe.note("selected -> \(selected ?? "nil")")
                     if let id = selected, let row = rows.first(where: { $0.id == id }) { shown = row.record }
                 }
                 .onChange(of: detailsOpen, initial: true) {
@@ -94,7 +93,6 @@ struct ActivityPage: View {
                 .inspector(isPresented: Binding(
                     get: { detailsOpen },
                     set: { open in
-                        LabProbe.note("inspector binding set \(open)")
                         // macOS reports here once the inspector has
                         // closed. With a row still selected, it was the
                         // person who closed it (by dragging its edge).

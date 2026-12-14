@@ -19,11 +19,11 @@ struct ContentView: View {
         } detail: {
             switch model.page ?? .overview {
             case .overview: OverviewPage().pageMinimum()
-            case .policies: PoliciesPage().pageMinimum()
+            case .policies: PoliciesPage().pageMinimum(searchField: true)
             case .profiles: ProfilesPage().pageMinimum()
             case .allApps: AllAppsPage().pageMinimum()
             case .tunnels: TunnelsPage().pageMinimum()
-            case .router: RouterPage().pageMinimum()
+            case .router: RouterPage().pageMinimum(searchField: true)
             case .activity: ActivityPage()
             case .helper: HelperPage().pageMinimum()
             }
@@ -49,12 +49,13 @@ struct ContentView: View {
 /// The smallest size of the window: 760 by 480.
 ///
 /// On macOS 27 it is set inside the pages, in the split view's detail
-/// column: 560 wide next to the sidebar (200), 324 high under the
-/// toolbar. A smallest size around the split view makes macOS 27 move
+/// column: 560 wide next to the sidebar (200), and 324 high under a
+/// toolbar with a search field (156 high), 376 under one without
+/// (104). A smallest size around the split view makes macOS 27 move
 /// the whole window content sideways while an inspector opens (see
-/// ActivityPage). macOS 26 does not do that, and adds the sidebar's
-/// width to a page's smallest width a second time, so there the size
-/// stays where it was, around the split view (SnakeApp).
+/// ActivityPage). macOS 26 does not do that, and it adds about 210
+/// points to a page's smallest width (measured on 26.7), so there the
+/// size stays where it was, around the split view (SnakeApp).
 enum PageMinimum {
     static let insidePages: Bool = {
         if #available(macOS 27, *) { true } else { false }
@@ -62,15 +63,17 @@ enum PageMinimum {
     static let window = CGSize(width: 760, height: 480)
     static let width: CGFloat = 560
     static let height: CGFloat = 324
+    static let heightWithoutSearch: CGFloat = 376
     /// The Activity list while the details (320 wide) are next to it.
     static let besideDetails: CGFloat = 240
 }
 
 extension View {
     /// Every page but Activity, which sizes its list itself.
-    @ViewBuilder func pageMinimum() -> some View {
+    @ViewBuilder func pageMinimum(searchField: Bool = false) -> some View {
         if PageMinimum.insidePages {
-            frame(minWidth: PageMinimum.width, minHeight: PageMinimum.height)
+            frame(minWidth: PageMinimum.width,
+                  minHeight: searchField ? PageMinimum.height : PageMinimum.heightWithoutSearch)
         } else {
             self
         }
