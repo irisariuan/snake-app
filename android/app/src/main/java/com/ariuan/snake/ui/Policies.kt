@@ -84,8 +84,9 @@ import com.ariuan.snake.Config
 import com.ariuan.snake.ACTION_VIA
 import com.ariuan.snake.FALLBACK_BLOCK
 import com.ariuan.snake.Folder
-import com.ariuan.snake.ListEntry
-import com.ariuan.snake.listEntries
+import com.ariuan.snake.depthOf
+import com.ariuan.snake.parentOf
+import com.ariuan.snake.folderIsIn
 import com.ariuan.snake.Policy
 import com.ariuan.snake.PolicyRow
 import com.ariuan.snake.policyRows
@@ -157,75 +158,53 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
             prefs.edit { putStringSet(CLOSED_FOLDERS, closed) }
         }
 
-        if (ordering) {
-            // One flat list with the folders' headers as rows, as on the Mac:
-            // arrows step a policy through, out of and into folders, and a
-            // header's arrows move the whole folder. Closed folders open here.
-            val rows = config.policyRows()
-            val numbers = config.policies.withIndex().associate { it.value.id to it.index + 1 }
-            var k = 0
-            while (k < rows.size) {
-                when (val r = rows[k]) {
-                    is PolicyRow.FolderRow -> {
-                        val at = k
-                        Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        // One list for both modes: folders' headers are rows, and what is in
+        // a folder is indented under it (folders can be in folders). In
+        // Reorder mode every folder is open and each row has arrows.
+        val rows = if (ordering) config.policyRows() else config.policyRows(closed)
+        val numbers = config.policies.withIndex().associate { it.value.id to it.index + 1 }
+        var k = 0
+        while (k < rows.size) {
+            val r = rows[k]
+            val indent = (config.depthOf(r) * 16).dp
+            when (r) {
+                is PolicyRow.FolderRow -> {
+                    val at = k
+                    val f = config.folder(r.name) ?: Folder(r.name)
+                    val open = ordering || r.name !in closed
+                    if (ordering) {
+                        Row(Modifier.padding(start = indent, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(r.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).padding(start = 16.dp))
-                            // An empty folder sits below the policies: its arrows only move it among the other empty ones.
                             StepButtons("folder ${r.name}", config.stepRow(rows, at, true) != config, config.stepRow(rows, at, false) != config) { up ->
                                 model.save(config.stepRow(rows, at, up))
                             }
                         }
-                        k++
-                    }
-                    is PolicyRow.PolicyItem -> {
-                        var end = k
-                        while (end < rows.size && rows[end] is PolicyRow.PolicyItem) end++
-                        val run = rows.subList(k, end).mapNotNull { x -> config.policies.firstOrNull { it.id == (x as PolicyRow.PolicyItem).id } }
-                        Group(Modifier.padding(top = if (k > 0 && rows[k - 1] !is PolicyRow.FolderRow) 12.dp else 0.dp)) {
-                            run.forEachIndexed { n, p -> row(p, numbers[p.id] ?: 0, n, run.size) }
+                    } else {
+                        val inside = config.policies.count { config.folderIsIn(it.folder, r.name) }
+                        FolderHeader(f, inside, open, { setOpen(r.name, it) }, config, model, onFolder, Modifier.padding(start = indent))
+                        val next = rows.getOrNull(k + 1)
+                        if (open && (next == null || config.depthOf(next) <= config.depthOf(r))) {
+                            Note("Nothing is in this folder yet. Choose it in a policy's Rules tab, or use Reorder.", Modifier.padding(start = indent + 16.dp))
                         }
-                        k = end
                     }
+                    k++
                 }
-            }
-        } else {
-            // Policies outside folders that follow each other share a group.
-            val entries = config.listEntries()
-            var i = 0
-            while (i < entries.size) {
-                when (val e = entries[i]) {
-                    is ListEntry.One -> {
-                        var end = i
-                        while (end < entries.size && entries[end] is ListEntry.One) end++
-                        val run = entries.subList(i, end).map { it as ListEntry.One }
-                        Group(Modifier.padding(top = if (i > 0) 12.dp else 0.dp)) {
-                            run.forEachIndexed { k, one -> row(one.policy, one.number, k, run.size) }
-                        }
-                        i = end
+                is PolicyRow.PolicyItem -> {
+                    // Policies next to each other in the same folder share a group.
+                    val parent = config.parentOf(r)
+                    var end = k
+                    while (end < rows.size && rows[end] is PolicyRow.PolicyItem && config.parentOf(rows[end]) == parent) end++
+                    val run = rows.subList(k, end).mapNotNull { x -> config.policies.firstOrNull { it.id == (x as PolicyRow.PolicyItem).id } }
+                    val gap = k > 0 && rows[k - 1] !is PolicyRow.FolderRow
+                    Group(Modifier.padding(start = indent, top = if (gap) 12.dp else 0.dp)) {
+                        run.forEachIndexed { n, p -> row(p, numbers[p.id] ?: 0, n, run.size) }
                     }
-
-                    is ListEntry.InFolder -> {
-                        val name = e.folder.name
-                        val open = name !in closed
-                        FolderHeader(e.folder, e.policies.size, open, { setOpen(name, it) }, config, model, onFolder)
-                        // A closed folder shows only its header (Compose
-                        // AnimatedVisibility: expands and shrinks in place).
-                        AnimatedVisibility(visible = open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                            if (e.policies.isEmpty()) {
-                                Note("No policy is in this folder. Choose the folder in a policy's Rules tab.")
-                            } else {
-                                Group {
-                                    e.policies.forEachIndexed { k, (p, number) -> row(p, number, k, e.policies.size) }
-                                }
-                            }
-                        }
-                        i++
-                    }
+                    k = end
                 }
             }
         }
 
-        Note("A setting a policy leaves open comes from its folder, then from the global settings (the gear at the top).")
+        Note("A setting a policy leaves open comes from its folder, then from the folders that folder is in, then from the global settings (the gear at the top).")
     }
 }
 
@@ -250,9 +229,10 @@ private fun FolderHeader(
     config: Config,
     model: AppModel,
     onFolder: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val turn by animateFloatAsState(if (open) 0f else -90f, label = "folder arrow")
-    Row(modifier = Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -275,7 +255,7 @@ private fun FolderHeader(
             Column(Modifier.weight(1f)) {
                 SectionTitle(folder.name)
                 when {
-                    folder.off -> Note("Off: none of its policies routes.")
+                    folder.off -> Note("Off: nothing in it routes.")
                     !open -> Note(if (count == 1) "1 policy" else "$count policies")
                 }
             }

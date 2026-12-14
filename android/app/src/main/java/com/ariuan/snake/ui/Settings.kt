@@ -46,6 +46,13 @@ import com.ariuan.snake.Config
 import com.ariuan.snake.Folder
 import com.ariuan.snake.Settings
 import com.ariuan.snake.removeFolder
+import com.ariuan.snake.PolicyRow
+import com.ariuan.snake.Policy
+import com.ariuan.snake.treeSequence
+import com.ariuan.snake.folderIsIn
+import com.ariuan.snake.depthOf
+import com.ariuan.snake.folderAndInside
+import com.ariuan.snake.setParent
 import com.ariuan.snake.replaceFolder
 
 /** A full-screen editor: a title, Back, Save, and a scrolling column. */
@@ -155,13 +162,15 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
 
         SectionTitle("Folders")
         if (config.folders.isNotEmpty()) {
+            // In list order, each folder indented under the one it is in.
+            val listed = config.treeSequence().mapNotNull { (it as? PolicyRow.FolderRow)?.let { r -> config.folder(r.name) } }
             Group {
-                config.folders.forEachIndexed { i, f ->
-                    val n = config.policies.count { it.folder == f.name }
+                listed.forEachIndexed { i, f ->
+                    val n = config.policies.count { config.folderIsIn(it.folder, f.name) }
                     GroupItem(
                         index = i,
-                        count = config.folders.size,
-                        title = f.name,
+                        count = listed.size,
+                        title = "\u2003".repeat(config.depthOf(PolicyRow.FolderRow(f.name))) + f.name,
                         supporting = (if (n == 1) "1 policy" else "$n policies") + (if (f.off) " · off" else "") + " · " + settingsText(f.settings, config),
                         onClick = {
                             flush()
@@ -175,7 +184,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
             flush()
             onFolder(null)
         }, modifier = Modifier.padding(top = 8.dp)) { Text("New folder") }
-        Note("A folder keeps policies together, gives them settings, and can turn them all off at once. It does not change the order policies are tried in.")
+        Note("A folder keeps policies together, gives them settings, and can turn them all off at once. Folders can be in folders: settings come from the innermost one first. A folder does not change the order policies are tried in.")
     }
 }
 
@@ -196,7 +205,13 @@ fun FolderEditor(model: AppModel, config: Config, name: String?, snackbar: Snack
         title = if (original == null) "New folder" else "Folder",
         snackbar = snackbar,
         canSave = !saving && f.name.isNotBlank() && !taken,
-        onSave = { finish(config.replaceFolder(original?.name ?: "", f.copy(name = f.name.trim()))) },
+        onSave = {
+            val n = f.name.trim()
+            var c = config.replaceFolder(original?.name ?: "", f.copy(name = n))
+            // A folder that changed place goes last in the folder it is now in.
+            if (original == null || original.parent != f.parent) c = c.setParent(n, f.parent.ifEmpty { null })
+            finish(c)
+        },
         onBack = onDone,
     ) {
         OutlinedTextField(
@@ -214,29 +229,40 @@ fun FolderEditor(model: AppModel, config: Config, name: String?, snackbar: Snack
                 .fillMaxWidth()
                 .padding(top = 12.dp),
         )
-        SwitchRow("On", "Off turns every policy of this folder off at once.", !f.off) { f = f.copy(off = !it) }
+        SwitchRow("On", "Off turns off every policy in this folder, and in the folders inside it, at once.", !f.off) { f = f.copy(off = !it) }
 
-        Note("What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from the global settings.")
+        // The folder it is in: any folder but itself and those inside it.
+        val inside = original?.let { config.folderAndInside(it.name) } ?: emptySet()
+        val parents = config.treeSequence().mapNotNull { (it as? PolicyRow.FolderRow)?.name }.filter { it !in inside && it != f.name.trim() }
+        if (parents.isNotEmpty() || f.parent.isNotEmpty()) {
+            SectionTitle("Inside")
+            Choice(listOf("" to "No folder") + parents.map { it to config.folderPath(it) }, f.parent) { f = f.copy(parent = it) }
+        }
+
+        Note(if (f.parent.isEmpty()) "What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from the global settings." else "What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from \u201c${f.parent}\u201d, then the folders it is in, then the global settings.")
         SectionTitle("Tunnels for its policies that choose none")
         TunnelOrder(config, f.settings.tunnels) { f = f.copy(settings = f.settings.copy(tunnels = it)) }
-        if (f.settings.tunnels.isEmpty() && config.global.tunnels.isNotEmpty()) {
-            Note("None chosen here, so the global ones are used: " + config.global.tunnels.joinToString(", then ") { config.tunnelName(it) } + ".")
+        // What is left open comes from the folder it is in (and outward), else the global settings.
+        val base = if (f.parent.isEmpty()) config.global else config.inherited(Policy(id = 0, name = "", folder = f.parent))
+        val baseName = if (f.parent.isEmpty()) "As the global settings" else "As \u201c${f.parent}\u201d"
+        if (f.settings.tunnels.isEmpty() && base.tunnels.isNotEmpty()) {
+            Note("None chosen here, so these are used: " + base.tunnels.joinToString(", then ") { config.tunnelName(it) } + ".")
         }
         TriState(
             "Kill switch",
             "When none of a policy's tunnels works, block its connections instead of letting them out directly.",
-            f.settings.killSwitch, config.global.killSwitch ?: false, "As the global settings",
+            f.settings.killSwitch, base.killSwitch ?: false, baseName,
         ) { f = f.copy(settings = f.settings.copy(killSwitch = it)) }
 
         SectionTitle("Leak protection")
-        LeakFields(f.settings.leak, config.global.leak, "As the global settings") { f = f.copy(settings = f.settings.copy(leak = it)) }
+        LeakFields(f.settings.leak, base.leak, baseName) { f = f.copy(settings = f.settings.copy(leak = it)) }
 
         if (original != null) {
             Spacer(Modifier.height(16.dp))
             OutlinedButton(onClick = { finish(config.removeFolder(original.name)) }, enabled = !saving) {
                 Text("Delete folder", color = MaterialTheme.colorScheme.error)
             }
-            Note("Its policies stay, outside any folder.")
+            Note(if (original.parent.isEmpty()) "What is in it stays, outside any folder." else "What is in it moves into \u201c${original.parent}\u201d.")
         }
     }
 }
