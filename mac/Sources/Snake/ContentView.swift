@@ -121,7 +121,11 @@ struct OverviewPage: View {
         .navigationTitle("Overview")
         .toolbar {
             ToolbarItem {
-                if model.status?.paused != nil {
+                if model.status?.stopped == true {
+                    // Stopped by the Turn Off Snake shortcut (Intents.swift).
+                    Button("Turn On", systemImage: "power") { model.turnOn() }
+                        .help("Start Routing")
+                } else if model.status?.paused != nil {
                     Button("Resume", systemImage: "play.circle") { model.resume() }
                         .help("Resume Routing")
                 } else {

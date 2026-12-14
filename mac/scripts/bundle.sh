@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds Snake.app from the Swift package (no Xcode project needed).
+# Builds Snake.app (with Xcode when it is installed, see below).
 #
 #   sh scripts/bundle.sh [output folder]
 #
@@ -21,12 +21,42 @@ if [ -n "${SNAKE_CLI:-}" ] && [ -f "$SNAKE_CLI" ]; then
 fi
 cd "$(dirname "$0")/.."
 out=${1:-build}
-swift build -c release
-bin=$(swift build -c release --show-bin-path)
 app="$out/Snake.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$bin/Snake" "$app/Contents/MacOS/Snake"
+# The app is built by Xcode (Xcode/Snake.xcodeproj: the same sources and
+# SnakeKit from this package), because in CI only the Xcode build made
+# the App Intents metadata (Contents/Resources/Metadata.appintents) that the
+# Shortcuts app, Spotlight and Siri read the app's actions from (Apple:
+# "App Shortcuts"; Intents.swift). Where xcodebuild cannot run (only the
+# Command Line Tools), swift build makes the same app without those
+# actions. SWIFT_BUILD=1 picks that way on purpose.
+xcode_ok=""
+if [ -z "${SWIFT_BUILD:-}" ] && xcodebuild -version >/dev/null 2>&1; then
+	dd="$out/xcode"
+	mkdir -p "$out"
+	if xcodebuild -project Xcode/Snake.xcodeproj -scheme Snake -configuration Release \
+		-destination "generic/platform=macOS" -derivedDataPath "$dd" -skipPackagePluginValidation \
+		CODE_SIGNING_ALLOWED=NO build > "$out/xcodebuild.log" 2>&1; then
+		built="$dd/Build/Products/Release/Snake.app"
+		cp "$built/Contents/MacOS/Snake" "$app/Contents/MacOS/Snake"
+		if [ -d "$built/Contents/Resources/Metadata.appintents" ]; then
+			cp -R "$built/Contents/Resources/Metadata.appintents" "$app/Contents/Resources/"
+		else
+			echo "warning: Xcode wrote no App Intents metadata; Shortcuts will not list Snake's actions" >&2
+		fi
+		xcode_ok=1
+		echo "built with Xcode"
+	else
+		grep -E "error|BUILD|ld:" "$out/xcodebuild.log" | head -60 >&2
+		echo "warning: the Xcode build failed (log: $out/xcodebuild.log); building with swift build, without Shortcuts actions" >&2
+	fi
+fi
+if [ -z "$xcode_ok" ]; then
+	swift build -c release
+	bin=$(swift build -c release --show-bin-path)
+	cp "$bin/Snake" "$app/Contents/MacOS/Snake"
+fi
 cp Support/Info.plist "$app/Contents/Info.plist"
 if [ -n "${SNAKED:-}" ]; then
 	# A helper built with plain "go build" has no OpenVPN. Build it with

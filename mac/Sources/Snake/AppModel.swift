@@ -121,6 +121,8 @@ final class AppModel {
                 loaded.movePoliciesToRouters()
                 config = loaded
                 haveConfig = true
+                // Profile names in spoken Shortcuts phrases.
+                SnakeShortcuts.updateAppShortcutParameters()
             }
             let r = try await helper.records()
             if status != s { status = s }
@@ -139,6 +141,7 @@ final class AppModel {
         do {
             status = try await helper.setConfig(new)
             config = new
+            SnakeShortcuts.updateAppShortcutParameters()
             return nil
         } catch {
             return error.localizedDescription + olderHelperHint
@@ -183,6 +186,20 @@ final class AppModel {
     func resume() {
         Task {
             do { status = try await helper.resume() } catch { alert = error.localizedDescription }
+        }
+    }
+
+    /// Turns routing on or off without quitting (Shortcuts actions).
+    /// Off works like quitting, so the helper routes nothing, but the app
+    /// stays open and does not start routing again by itself.
+    func setRouting(_ on: Bool) async throws {
+        routingStarted = true
+        status = on ? try await helper.startRouting() : try await helper.stopRouting()
+    }
+
+    func turnOn() {
+        Task {
+            do { try await setRouting(true) } catch { alert = error.localizedDescription }
         }
     }
 
