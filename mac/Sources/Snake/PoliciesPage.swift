@@ -80,7 +80,7 @@ struct PoliciesPage: View {
                                 row(item.policy, number: item.index + 1)
                                     // Dragged into another block (past a
                                     // folder): onInsert there.
-                                    .itemProvider { NSItemProvider(object: String(item.policy.id) as NSString) }
+                                    .itemProvider { NSItemProvider(object: PolicyDrag.text(item.policy.id) as NSString) }
                             }
                             .onMove { from, to in move(in: block, from: from, to: to) }
                             .onInsert(of: [.plainText]) { at, providers in insert(providers, into: block, at: at) }
@@ -220,7 +220,7 @@ struct PoliciesPage: View {
         let model = model
         for provider in providers.prefix(1) {
             _ = provider.loadObject(ofClass: NSString.self) { object, _ in
-                guard let text = object as? NSString, let id = Int(text as String) else { return }
+                guard let text = object as? NSString, let id = PolicyDrag.id(text as String) else { return }
                 Task { @MainActor in
                     let others = block.items.filter { $0.policy.id != id }
                     let before = at < block.items.count ? block.items[at].policy.id : nil
@@ -272,6 +272,16 @@ struct PoliciesPage: View {
         var c = model.config
         c.folders.append(Folder(name: name))
         model.apply(c)
+    }
+}
+
+/// A dragged policy as text: marked, so plain text dragged in from
+/// another app ("5") does not move a policy.
+enum PolicyDrag {
+    static let prefix = "snake-policy:"
+    static func text(_ id: Int) -> String { prefix + String(id) }
+    static func id(_ text: String) -> Int? {
+        text.hasPrefix(prefix) ? Int(text.dropFirst(prefix.count)) : nil
     }
 }
 
@@ -328,7 +338,7 @@ struct FolderHeader: View {
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { isOpen.toggle() }
         .dropDestination(for: String.self) { ids, _ in
-            guard let id = ids.first.flatMap({ Int($0) }) else { return false }
+            guard let id = ids.first.flatMap(PolicyDrag.id) else { return false }
             drop(id)
             return true
         }

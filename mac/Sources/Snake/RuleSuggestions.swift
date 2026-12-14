@@ -85,13 +85,18 @@ final class RuleSuggestions {
         p.setAccessibilityLabel("Suggestions")
         let glass = NSGlassEffectView()
         glass.cornerRadius = 12
-        glass.contentView = NSHostingView(rootView: SuggestionView(list: list) { [weak self] item in
+        glass.contentView = FirstClickHostingView(rootView: SuggestionView(list: list) { [weak self] item in
             self?.choose?(item)
         })
         p.contentView = glass
         panel = p
         return p
     }
+}
+
+/// The panel never becomes key, so the first click on a row must count.
+final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 /// Never takes the keyboard from the text view (keys stay in the editor).
