@@ -27,7 +27,8 @@ private func state() -> String {
     for (i, sv) in svs.enumerated() {
         s += " | sv\(i):"
         for sub in sv.arrangedSubviews {
-            s += " \(Int(sub.frame.width))" + (sv.isSubviewCollapsed(sub) ? "c" : "") + (sub.isHidden ? "h" : "")
+            let r = sub.convert(sub.bounds, to: nil)
+            s += " \(Int(sub.frame.width))@\(Int(r.minX))" + (sv.isSubviewCollapsed(sub) ? "c" : "") + (sub.isHidden ? "h" : "") + (sub.alphaValue < 1 ? "a\(Int(sub.alphaValue * 100))" : "")
         }
         if let c = sv.delegate as? NSSplitViewController {
             s += " items " + c.splitViewItems.map { "\($0.behavior.rawValue)\($0.isCollapsed ? "C" : "o")" }.joined(separator: ",")
