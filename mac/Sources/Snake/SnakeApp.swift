@@ -26,7 +26,8 @@ struct SnakeApp: App {
                 .environment(model)
                 .frame(minWidth: 760, minHeight: 480)
         }
-        .defaultSize(width: 980, height: 640)
+        // For the automatic pictures: SNAKE_TEST_WIDTH=<points> opens a narrower window.
+        .defaultSize(width: ProcessInfo.processInfo.environment["SNAKE_TEST_WIDTH"].flatMap(Double.init) ?? 980, height: 640)
 
         MenuBarExtra(isInserted: $showMenuBarExtra) {
             SnakeMenu()
