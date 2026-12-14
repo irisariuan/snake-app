@@ -122,6 +122,9 @@ public sealed class DemoHelper : IHelperApi
     public Task<RulesCheck> CheckRulesAsync(string text, string mode, int? cursor, CancellationToken ct = default) =>
         Task.FromResult(RulesText.Local(text, mode, cursor));
 
+    public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>
+        cfg.Tunnels.Any(t => t.Id == id) ? StatusAsync(ct) : throw new HelperException($"no tunnel \"{id}\"");
+
     public Task<HelperStatus> ResumeAsync(CancellationToken ct = default) { paused = null; return StatusAsync(ct); }
 
     public Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default)
