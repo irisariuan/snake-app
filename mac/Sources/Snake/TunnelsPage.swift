@@ -42,6 +42,10 @@ struct TunnelsPage: View {
                                 .onTapGesture(count: 2) { editing = tunnel }
                                 .contextMenu {
                                     Button("Edit…") { editing = tunnel }
+                                    // Only a tunnel that runs (a policy that is on uses it).
+                                    Button("Restart") { model.restartTunnel(tunnel.id) }
+                                        .disabled(model.status?.tunnels.contains { $0.id == tunnel.id } != true)
+                                    Divider()
                                     Button("Delete…", role: .destructive) { deleting = tunnel }
                                 }
                         }
@@ -166,6 +170,7 @@ struct TunnelRow: View {
         if tunnel.missesSignIn { return "needs a user name and password" }
         if !tunnel.enabled { return "off" }
         guard let status else { return "not used by a policy that is on" }
+        if status.isRestarting { return "restarting…" }
         if let error = status.error, !error.isEmpty { return error }
         if !status.running { return "stopped" }
         guard let seen = status.lastHandshake else { return "waiting for the server" }

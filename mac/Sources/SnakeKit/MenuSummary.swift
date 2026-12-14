@@ -19,6 +19,7 @@ extension TunnelStatus {
 
     /// One word or short phrase for lists and menus.
     public var shortState: String {
+        if isRestarting { return "Restarting" }
         if let error, !error.isEmpty { return error }
         if !running { return "Off" }
         if lastHandshake == nil { return "Waiting for the Server" }
@@ -83,9 +84,9 @@ public struct MenuSummary: Equatable, Sendable {
         // At home the router carries the traffic, so a resting tunnel of
         // this Mac is no trouble there.
         let atHome = status.home?.state == HomeStatus.home
-        let trouble = !atHome && status.tunnels.contains { !$0.running || ($0.error?.isEmpty == false) }
+        let trouble = !atHome && status.tunnels.contains { !$0.isRestarting && (!$0.running || ($0.error?.isEmpty == false)) }
         symbol = trouble ? "exclamationmark.shield" : MenuSummary.routingSymbol
-        let waiting = !atHome && status.tunnels.contains { $0.running && $0.lastHandshake == nil }
+        let waiting = !atHome && status.tunnels.contains { $0.isRestarting || ($0.running && $0.lastHandshake == nil) }
         state = trouble ? .trouble : atHome ? .atHome : waiting ? .connecting : .routing
     }
 }

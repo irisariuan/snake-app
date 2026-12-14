@@ -235,6 +235,24 @@ final class AppModel {
         status = on ? try await helper.startRouting() : try await helper.stopRouting()
     }
 
+    /// Closes a tunnel and opens it again. Shows "restarting" at once;
+    /// the refresh loop then shows how it went.
+    func restartTunnel(_ id: String) {
+        let before = status
+        if let i = status?.tunnels.firstIndex(where: { $0.id == id }) {
+            status?.tunnels[i].error = "restarting"
+            status?.tunnels[i].lastHandshake = nil
+        }
+        acting += 1
+        Task {
+            defer { acting -= 1 }
+            do { status = try await helper.restartTunnel(id: id) } catch {
+                status = before
+                alert = "Could not restart \(tunnelName(id)). " + error.localizedDescription
+            }
+        }
+    }
+
     func turnOn() {
         let before = status
         status?.stopped = nil
