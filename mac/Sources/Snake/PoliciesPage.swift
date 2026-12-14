@@ -70,6 +70,18 @@ struct PoliciesPage: View {
                         guard let f = from.first else { return }
                         var c = model.config
                         c.moveRow(in: rows, from: f, to: to)
+                        // SNAKE_TEST_MOVES=<file>: the UI test reads which moves arrived.
+                        if let log = ProcessInfo.processInfo.environment["SNAKE_TEST_MOVES"] {
+                            let line = "move \(rows[f]) to \(to): \(c.policyRows())\n"
+                            if let h = FileHandle(forWritingAtPath: log) ?? {
+                                FileManager.default.createFile(atPath: log, contents: nil)
+                                return FileHandle(forWritingAtPath: log)
+                            }() {
+                                h.seekToEndOfFile()
+                                h.write(Data(line.utf8))
+                                try? h.close()
+                            }
+                        }
                         if c != model.config { model.apply(c) }
                     }
                 }
