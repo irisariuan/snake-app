@@ -65,6 +65,15 @@ func fixture(_ name: String) throws -> Data {
         let home = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-home"))
         #expect(MenuSummary(status: home).title == "Connected, at Home")
         #expect(MenuSummary(status: home).symbol == "checkmark.shield")
+        // The state the menu bar icon shows.
+        #expect(none.state == .noHelper && m.state == .trouble && MenuSummary(status: ok).state == .routing)
+        #expect(MenuSummary(status: stopped).state == .off && MenuSummary(status: home).state == .atHome)
+        var waiting = ok
+        waiting.tunnels[0].lastHandshake = nil
+        #expect(MenuSummary(status: waiting).state == .connecting)
+        var paused = ok
+        paused.paused = PauseStatus()
+        #expect(MenuSummary(status: paused).state == .paused && MenuSummary.State.paused.dimmed)
     }
 
     @Test func connectedConfig() throws {

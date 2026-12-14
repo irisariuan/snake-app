@@ -32,12 +32,35 @@ public struct MenuSummary: Equatable, Sendable {
     /// The symbol while everything that should route does.
     public static let routingSymbol = "checkmark.shield"
 
+    /// The state the menu bar icon shows (MenuGlyph draws one per state).
+    public enum State: String, CaseIterable, Sendable {
+        /// Policies apply, every tunnel in use is connected.
+        case routing
+        /// Connected mode at home: the router carries the traffic.
+        case atHome
+        /// A tunnel is up but has not heard from its server yet.
+        case connecting
+        /// A tunnel is off or reports an error.
+        case trouble
+        /// Paused: everything goes out directly for a while.
+        case paused
+        /// Routing turned off (Snake quit, or Turn Off Snake).
+        case off
+        /// The helper does not answer.
+        case noHelper
+
+        /// Faint snake: nothing of this Mac is routed now.
+        public var dimmed: Bool { self == .paused || self == .off || self == .noHelper }
+    }
+
+    public var state: State
     public var symbol: String
     public var title: String
     public var tunnels: [String]
 
     public init(status: HelperStatus?) {
         guard let status else {
+            state = .noHelper
             symbol = "shield.slash"
             title = "Helper Not Running"
             tunnels = []
@@ -45,6 +68,7 @@ public struct MenuSummary: Equatable, Sendable {
         }
         title = status.modeText
         if status.stopped == true {
+            state = .off
             symbol = "shield.slash"
             tunnels = []
             return
@@ -52,6 +76,7 @@ public struct MenuSummary: Equatable, Sendable {
         tunnels = status.tunnels.map { "\($0.label): \($0.shortState)" }
         if let p = status.paused {
             title = p.text
+            state = .paused
             symbol = "pause.circle"
             return
         }
@@ -60,5 +85,7 @@ public struct MenuSummary: Equatable, Sendable {
         let atHome = status.home?.state == HomeStatus.home
         let trouble = !atHome && status.tunnels.contains { !$0.running || ($0.error?.isEmpty == false) }
         symbol = trouble ? "exclamationmark.shield" : MenuSummary.routingSymbol
+        let waiting = !atHome && status.tunnels.contains { $0.running && $0.lastHandshake == nil }
+        state = trouble ? .trouble : atHome ? .atHome : waiting ? .connecting : .routing
     }
 }
