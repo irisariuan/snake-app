@@ -21,6 +21,8 @@ public interface IHelperApi
     /// out directly, kill switches too, while tunnels stay connected.
     Task<HelperStatus> PauseAsync(int minutes, CancellationToken ct = default);
     Task<HelperStatus> ResumeAsync(CancellationToken ct = default);
+    /// Closes a tunnel's connection and opens it again.
+    Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default);
     /// Colours, problems and suggestions for rule text (mode "", "apps" or
     /// "sites"; cursor: UTF-16 offset for suggestions, null for none).
     Task<RulesCheck> CheckRulesAsync(string text, string mode, int? cursor, CancellationToken ct = default);
@@ -137,6 +139,9 @@ public sealed class HelperClient : IHelperApi, IDisposable
 
     public Task<RulesCheck> CheckRulesAsync(string text, string mode, int? cursor, CancellationToken ct = default) =>
         Call<RulesCheck>(HttpMethod.Post, "/v1/rules/check", Json.Write(new { text, mode, cursor }), 10, ct);
+
+    public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>
+        Call<HelperStatus>(HttpMethod.Post, "/v1/tunnels/restart", Json.Write(new { id }), 60, ct);
 
     public Task<HelperStatus> ResumeAsync(CancellationToken ct = default) => Call<HelperStatus>(HttpMethod.Post, "/v1/resume", null, 15, ct);
 

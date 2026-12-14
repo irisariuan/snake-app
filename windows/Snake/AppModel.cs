@@ -202,6 +202,34 @@ public sealed class AppModel
             reloadConfig: false);
     }
 
+    /// Tunnels being restarted: shown as "Restarting" until the helper answers.
+    public HashSet<string> Restarting { get; } = [];
+
+    /// Restarts a tunnel. Shown at once; returns what the helper said when it could not.
+    public async Task<string?> RestartTunnel(string id)
+    {
+        var before = Status;
+        return await Optimistic(
+            () =>
+            {
+                Restarting.Add(id);
+                if (StatusCopy() is { } s && s.Tunnels.FirstOrDefault(t => t.Id == id) is { } t)
+                {
+                    t.Error = null;
+                    t.LastHandshake = null;
+                    t.Protocol = null;
+                    Status = s;
+                }
+            },
+            async () =>
+            {
+                try { Status = await Helper.RestartTunnelAsync(id); }
+                finally { Restarting.Remove(id); }
+            },
+            () => Status = before,
+            reloadConfig: false);
+    }
+
     public async Task CheckHome()
     {
         try
