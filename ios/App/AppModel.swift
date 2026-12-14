@@ -177,6 +177,24 @@ final class AppModel {
         }
     }
 
+    /// Reconnects one tunnel; it shows "Restarting" at once.
+    func restartTunnel(_ id: String) {
+        optimistic({ s in
+            if let i = s.tunnels.firstIndex(where: { $0.id == id }) {
+                s.tunnels[i].error = "restarting"
+                s.tunnels[i].lastHandshake = nil
+            }
+        }, title: "Could Not Restart the Tunnel") { [helper] in
+            try await helper.restartTunnel(id: id)
+        }
+    }
+
+    /// Whether a tunnel can be restarted now: Snake is on and a policy
+    /// uses the tunnel, so it runs.
+    func canRestart(_ id: String) -> Bool {
+        routing && status?.tunnels.contains { $0.id == id && $0.running } == true
+    }
+
     /// The VPN is on (in the demo: always). Right after the switch is
     /// flipped, what the person asked for, until the system agrees or
     /// refuses.

@@ -36,6 +36,18 @@ struct TunnelsView: View {
                             .swipeActions {
                                 Button("Delete", role: .destructive) { deleting = tunnel }
                             }
+                            .swipeActions(edge: .leading) {
+                                if model.canRestart(tunnel.id) {
+                                    Button("Restart", systemImage: "arrow.clockwise") { model.restartTunnel(tunnel.id) }
+                                        .tint(.blue)
+                                }
+                            }
+                            .contextMenu {
+                                Button("Restart", systemImage: "arrow.clockwise") { model.restartTunnel(tunnel.id) }
+                                    .disabled(!model.canRestart(tunnel.id))
+                                Button("Edit", systemImage: "pencil") { editing = tunnel }
+                                Button("Delete", systemImage: "trash", role: .destructive) { deleting = tunnel }
+                            }
                         }
                     } footer: {
                         Text("A tunnel connects when a policy that is switched on uses it and Snake is on.")
@@ -75,6 +87,12 @@ struct TunnelsView: View {
             guard ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "snakey" else { return }
             try? await Task.sleep(for: .seconds(1.5))
             editing = model.config.tunnels.first { $0.isSnakey }
+        }
+        .task {
+            // SNAKE_OPEN=restart restarts the first tunnel (for a picture).
+            guard ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "restart" else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            if let t = model.config.tunnels.first { model.restartTunnel(t.id) }
         }
         .confirmationDialog(
             deletingTitle,
@@ -318,6 +336,14 @@ struct TunnelEditor: View {
                         .foregroundStyle(users.isEmpty ? .secondary : .primary)
                 } header: {
                     Text("Used by")
+                }
+                if model.canRestart(tunnel.id) {
+                    Section {
+                        Button("Restart Tunnel", systemImage: "arrow.clockwise") { model.restartTunnel(tunnel.id) }
+                            .disabled(model.status?.tunnels.first { $0.id == tunnel.id }?.isRestarting == true)
+                    } footer: {
+                        Text("Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking.")
+                    }
                 }
                 if let complaint {
                     Section("Could Not Save") {
