@@ -283,6 +283,23 @@ struct PolicyOutline: NSViewRepresentable {
                          willBeginAt screenPoint: NSPoint, forItems draggedItems: [Any]) {
             dragged = (draggedItems.first as? RowItem)?.row
             plan = nil
+            // The picture that follows the pointer: the row's own content
+            // on nothing (no box behind it), a little see-through (HIG
+            // Drag and drop: "a translucent representation of the content").
+            guard let first = draggedItems.first else { return }
+            let row = outlineView.row(forItem: first)
+            guard row >= 0, let view = outlineView.view(atColumn: 0, row: row, makeIfNecessary: false),
+                  let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+            view.cacheDisplay(in: view.bounds, to: rep)
+            let size = view.bounds.size
+            let image = NSImage(size: size, flipped: false) { rect in
+                rep.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 0.75, respectFlipped: true, hints: nil)
+            }
+            let frame = outlineView.convert(view.bounds, from: view)
+            session.enumerateDraggingItems(options: [], for: outlineView, classes: [NSPasteboardItem.self],
+                                           searchOptions: [:]) { item, _, _ in
+                item.setDraggingFrame(frame, contents: image)
+            }
         }
 
         func outlineView(_ outlineView: NSOutlineView, draggingSession session: NSDraggingSession,
