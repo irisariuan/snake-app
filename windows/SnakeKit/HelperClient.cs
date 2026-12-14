@@ -141,7 +141,7 @@ public sealed class HelperClient : IHelperApi, IDisposable
         Call<RulesCheck>(HttpMethod.Post, "/v1/rules/check", Json.Write(new { text, mode, cursor }), 10, ct);
 
     public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>
-        Call<HelperStatus>(HttpMethod.Post, "/v1/tunnels/restart", Json.Write(new { id }), 60, ct);
+        Call<HelperStatus>(HttpMethod.Post, $"/v1/tunnels/{Uri.EscapeDataString(id)}/restart", null, 15, ct);
 
     public Task<HelperStatus> ResumeAsync(CancellationToken ct = default) => Call<HelperStatus>(HttpMethod.Post, "/v1/resume", null, 15, ct);
 

@@ -39,9 +39,9 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         {
             var live = Model.Status?.Tunnels.FirstOrDefault(s => s.Id == t.Id);
             var pinned = t.Type == TunnelType.Snakey && t.PinnedSnakeyProtocol() is { } sp ? $"{sp.Shown()} only. " : "";
-            var restarting = Model.Restarting.Contains(t.Id);
+            var restarting = Model.Restarting.Contains(t.Id) || live?.IsRestarting == true;
             var state = Model.Status?.Stopped == true ? "Routing is stopped" : !t.Enabled ? "Off" : t.MissesSignIn ? "Needs a user name and password" : restarting ? "Restarting" : live?.ShortState ?? "Starting";
-            var ok = t.Enabled && live is { Running: true } && string.IsNullOrEmpty(live.Error);
+            var ok = t.Enabled && live is { Healthy: true };
             var on = new ToggleSwitch { IsOn = t.Enabled, OnContent = "", OffContent = "", MinWidth = 0 };
             var id = t.Id;
             on.Toggled += async (_, _) =>
@@ -54,7 +54,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             page.Children.Add(Ui.Card(Ui.Row(
                 Ui.Lead(Ui.Icon(ok ? Ui.Glyph.Completed : t.Enabled ? Ui.Glyph.Warning : Ui.Glyph.Vpn, 20),
                     Ui.Label(t.Label, $"{pinned}{state}. " + (used.Count == 0 ? "No policy uses it." : "Used by " + string.Join(", ", used) + "."))),
-                Ui.Across(8, on, Restart(id, t.Enabled && Model.Status is { Stopped: not true } && !restarting),
+                Ui.Across(8, on, Restart(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !restarting),
                     Ui.Button("Edit", Ui.Glyph.Edit, () => _ = Edit(id)), Ui.Button("Remove", Ui.Glyph.Delete, () => _ = Remove(id))))));
         }
     }
@@ -66,7 +66,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         var b = Ui.Button("", null, () => _ = DoRestart(id));
         b.Content = Ui.Icon(Ui.Glyph.Refresh, 14);
         b.IsEnabled = can;
-        ToolTipService.SetToolTip(b, "Restart this tunnel");
+        ToolTipService.SetToolTip(b, can ? "Restart this tunnel" : "Only a running tunnel can be restarted (one a policy uses)");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, "Restart tunnel");
         return b;
     }

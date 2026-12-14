@@ -215,7 +215,7 @@ public sealed class AppModel
                 Restarting.Add(id);
                 if (StatusCopy() is { } s && s.Tunnels.FirstOrDefault(t => t.Id == id) is { } t)
                 {
-                    t.Error = null;
+                    t.Error = TunnelStatus.RestartingError;
                     t.LastHandshake = null;
                     t.Protocol = null;
                     Status = s;

@@ -106,7 +106,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
                 Ui.Button("Open Tunnels", null, () => show("tunnels"))));
         foreach (var t in s.Tunnels)
         {
-            var ok = t.Running && string.IsNullOrEmpty(t.Error);
+            var ok = t.Healthy;
             var detail = t.LastHandshake is { } seen ? $"{t.ShortState}, heard from the server {Format.Ago(seen, DateTimeOffset.Now)}" : t.ShortState;
             page.Children.Add(Ui.Card(Ui.Row(
                 Ui.Lead(Ui.Icon(ok ? Ui.Glyph.Completed : t.Running ? Ui.Glyph.Warning : Ui.Glyph.Blocked, 20), Ui.Label(t.Label, detail)),
