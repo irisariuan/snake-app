@@ -31,6 +31,11 @@ plutil -p "$app/PlugIns/SnakeTunnel.appex/Info.plist" | grep -E "CFBundleIdentif
 test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.ariuan.snake
 test "$(plutil -extract CFBundleIdentifier raw "$app/PlugIns/SnakeTunnel.appex/Info.plist")" = com.ariuan.snake.tunnel
 test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$app/PlugIns/SnakeTunnel.appex/Info.plist")" = com.apple.networkextension.packet-tunnel
+# Shortcuts actions: Xcode writes their description into the app at
+# build time (Metadata.appintents); without it Shortcuts shows nothing.
+ls "$app/Metadata.appintents"
+grep -q TurnOnSnake "$app/Metadata.appintents/extract.actionsdata"
+echo "App Intents metadata: present"
 echo "entitlements of the Simulator build:"
 codesign -d --entitlements - "$app" 2>/dev/null | head -20 || true
 ls -la build/dd/Build/Products/Debug-iphoneos/ 2>/dev/null || true
