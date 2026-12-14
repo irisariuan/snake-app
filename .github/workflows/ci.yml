@@ -81,6 +81,12 @@ jobs:
           codesign --verify --deep --strict build/Snake.app
           plutil -lint build/Snake.app/Contents/Info.plist
           test "$(defaults read "$PWD/build/Snake.app/Contents/Info" CFBundleIdentifier)" = com.ariuan.snake
+      - name: the app carries its Shortcuts actions (App Intents metadata)
+        run: |
+          ls -la build/Snake.app/Contents/Resources/Metadata.appintents
+          grep -q TurnOnSnake build/Snake.app/Contents/Resources/Metadata.appintents/extract.actionsdata
+          grep -q SwitchProfile build/Snake.app/Contents/Resources/Metadata.appintents/extract.actionsdata
+          echo "App Intents metadata: present"
       - name: the app carries its icon
         run: |
           ls -la build/Snake.app/Contents/Resources

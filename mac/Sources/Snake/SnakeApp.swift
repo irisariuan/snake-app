@@ -1,11 +1,20 @@
+import AppIntents
 import SnakeKit
 import SwiftUI
 
 @main
 struct SnakeApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var model = AppModel.make()
+    @State private var model: AppModel
     @AppStorage(MenuBarSetting.key) private var showMenuBarExtra = true
+
+    init() {
+        let m = AppModel.make()
+        _model = State(initialValue: m)
+        // Shortcuts actions (Intents.swift) use the same model; the
+        // system may run one right after launch, so register it first.
+        AppDependencyManager.shared.add(dependency: m)
+    }
 
     var body: some Scene {
         Window("Snake", id: "main") {

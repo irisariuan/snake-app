@@ -24,7 +24,10 @@ struct SnakeMenu: View {
             Text(line)
         }
         Divider()
-        if model.status?.paused != nil {
+        if model.status?.stopped == true {
+            // Stopped by the Turn Off Snake shortcut (Intents.swift).
+            Button("Turn On") { model.turnOn() }
+        } else if model.status?.paused != nil {
             Button("Resume") { model.resume() }
         } else {
             Menu("Pause") {
