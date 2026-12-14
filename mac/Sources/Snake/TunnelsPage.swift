@@ -87,14 +87,9 @@ struct TunnelsPage: View {
                 let added = c.addTunnel(fileName: url.lastPathComponent, text: text)
                 if added.missesSignIn && needsSignIn == nil { needsSignIn = added }
             }
-            Task {
-                if let complaint = await model.save(c) {
-                    model.alert = complaint
-                } else {
-                    // An OpenVPN profile that asks for a sign-in: ask for it right away.
-                    editing = needsSignIn
-                }
-            }
+            model.apply(c, what: "Adding the tunnel")
+            // An OpenVPN profile that asks for a sign-in: ask for it right away.
+            editing = needsSignIn
         }
         .sheet(item: $editing) { tunnel in
             TunnelEditor(tunnel: tunnel)
@@ -366,12 +361,8 @@ struct TunnelEditor: View {
             return
         }
         c.tunnels[i] = t
-        saving = true
-        Task {
-            complaint = await model.save(c)
-            saving = false
-            if complaint == nil { dismiss() }
-        }
+        model.apply(c, what: "Saving “\(t.name)”")
+        dismiss()
     }
 }
 
