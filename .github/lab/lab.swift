@@ -15,7 +15,8 @@ let WINMIN = Double(env["LAB_WINMIN"] ?? "") ?? 760
 let INSP = env["LAB_INSP"] ?? "flex"       // flex | fixed | none
 let CHURN = env["LAB_CHURN"] == "1"
 let ANIM = env["LAB_ANIM"] ?? "on"          // on | off1 | off2
-let NOMIN = env["LAB_NOMIN"] == "1"
+let MINAT = env["LAB_MINAT"] ?? (env["LAB_NOMIN"] == "1" ? "none" : "root")  // root | rootlead | none | list | detail | col | appkit
+let RESIZE = env["LAB_RESIZE"] ?? "auto"   // auto | min
 let t0 = ProcessInfo.processInfo.systemUptime
 
 func log(_ s: String) {
@@ -108,10 +109,24 @@ struct Root: View {
             }
         }
         .listStyle(.inset)
-        if LISTMIN > 0 { l.frame(minWidth: LISTMIN) } else { l }
+        if MINAT == "list" {
+            l.frame(minWidth: 400, minHeight: 480)
+        } else if MINAT == "col" {
+            l.frame(minHeight: 480)
+        } else if LISTMIN > 0 { l.frame(minWidth: LISTMIN) } else { l }
     }
 
     @ViewBuilder var detailColumn: some View {
+        if MINAT == "detail" {
+            detailInner.frame(minWidth: 560, minHeight: 480)
+        } else if MINAT == "col" {
+            detailInner.navigationSplitViewColumnWidth(min: 560, ideal: 700)
+        } else {
+            detailInner
+        }
+    }
+
+    @ViewBuilder var detailInner: some View {
         Group {
             if PLACE == "detail" && ANIM == "off1" {
                 list.inspector(isPresented: presented) { details }
@@ -286,6 +301,7 @@ final class Driver: NSObject, NSApplicationDelegate {
         after(1.0) {
             if let w = mainWindow(), let vf = NSScreen.main?.visibleFrame {
                 let x = EDGE ? vf.maxX - W : vf.minX + 20
+                if MINAT == "appkit" { w.contentMinSize = NSSize(width: 760, height: 480) }
                 w.setFrame(NSRect(x: x, y: vf.maxY - 660, width: W, height: 640), display: true)
             }
         }
@@ -302,6 +318,7 @@ final class Driver: NSObject, NSApplicationDelegate {
             let c = Timer(timeInterval: 1.0, repeats: true) { _ in lab.tick += 1; log("EVENT churn \(lab.tick)") }
             RunLoop.main.add(c, forMode: .common)
         }
+        after(2.2) { NSApp.activate(ignoringOtherApps: true); mainWindow()?.makeKeyAndOrderFront(nil) }
         after(2.5) { click(row: 2) }
         after(4.3) { structure() }
         after(4.5) { click(row: 5) }
@@ -315,9 +332,16 @@ final class Driver: NSObject, NSApplicationDelegate {
     var body: some Scene {
         #if LABWINDOW
         Window("Lab", id: "main") {
-            if NOMIN { Root(lab: lab) } else { Root(lab: lab).frame(minWidth: WINMIN, minHeight: 480) }
+            if MINAT == "root" {
+                Root(lab: lab).frame(minWidth: WINMIN, minHeight: 480)
+            } else if MINAT == "rootlead" {
+                Root(lab: lab).frame(minWidth: WINMIN, minHeight: 480, alignment: .topLeading)
+            } else {
+                Root(lab: lab)
+            }
         }
         .defaultSize(width: W, height: 640)
+        .windowResizability(RESIZE == "min" ? .contentMinSize : .automatic)
         #else
         WindowGroup {
             Root(lab: lab).frame(minWidth: WINMIN, minHeight: 480)
