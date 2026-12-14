@@ -27,6 +27,11 @@ class MainActivity : ComponentActivity() {
         if (model.demo && pause >= 0 && savedInstanceState == null) {
             kotlin.concurrent.thread { Pause.pause(this, pause) }
         }
+        //   ... --es closed Office: that folder of the Policies page shows closed
+        intent?.getStringExtra("closed")?.takeIf { model.demo && savedInstanceState == null }?.let { name ->
+            getSharedPreferences(com.ariuan.snake.ui.POLICIES_PREFS, MODE_PRIVATE).edit()
+                .putStringSet(com.ariuan.snake.ui.CLOSED_FOLDERS, setOf(name)).apply()
+        }
         //   ... --ei policy 1 --es tab away | --es screen settings | --es screen router | --es folder Work | --es tunnel <id> | --es screen invite
         val open = intent?.takeIf { model.demo && savedInstanceState == null }?.let {
             Open(it.getIntExtra("policy", 0), it.getStringExtra("tab") ?: "", it.getStringExtra("screen") ?: "", it.getStringExtra("folder") ?: "", it.getStringExtra("router") ?: "", it.getStringExtra("tunnel") ?: "", it.getBooleanExtra("rules", false))
