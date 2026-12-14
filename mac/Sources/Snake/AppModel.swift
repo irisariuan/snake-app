@@ -125,7 +125,8 @@ final class AppModel {
                 SnakeShortcuts.updateAppShortcutParameters()
             }
             let r = try await helper.records()
-            if status != s { status = s }
+            // An action still on its way keeps showing its own result.
+            if acting == 0, status != s { status = s }
             if records != r { records = r }
             problem = nil
         } catch {
@@ -155,12 +156,35 @@ final class AppModel {
         return ""
     }
 
-    /// Saves and shows a complaint in an alert.
-    func apply(_ new: ClientConfig) {
-        Task {
-            if let complaint = await save(new) { alert = complaint }
+    /// Shows a change at once (optimistic) and saves it behind the
+    /// scenes. Saves go out one after another, in the order made. If the
+    /// helper refuses one, the app goes back to what the helper has and
+    /// says why, in an alert. (The person's rule for every client: user
+    /// actions show their result instantly.)
+    func apply(_ new: ClientConfig, what: String? = nil) {
+        config = new
+        let previous = saving
+        saving = Task { [weak self] in
+            await previous?.value
+            guard let self else { return }
+            guard let complaint = await self.save(new) else { return }
+            // Put back what the helper really has (later changes that
+            // depended on this one are undone too).
+            if let saved = try? await self.helper.config() {
+                var c = saved
+                c.moveOldRouter()
+                c.movePoliciesToRouters()
+                self.config = c
+            }
+            self.alert = (what.map { "\($0) was undone. " } ?? "That change was undone. ") + complaint
         }
     }
+
+    /// Actions on their way to the helper (pause, resume, turn on).
+    @ObservationIgnored private var acting = 0
+
+    /// The last save in flight (apply waits for it before the next one).
+    @ObservationIgnored private var saving: Task<Void, Never>?
 
     func setMode(_ mode: String) {
         var c = config
@@ -178,14 +202,28 @@ final class AppModel {
     /// Pauses routing (minutes 0: until resumed). Everything goes out
     /// directly, kill switches included; tunnels stay up.
     func pause(minutes: Int) {
+        let before = status
+        status?.paused = PauseStatus(until: minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil)
+        acting += 1
         Task {
-            do { status = try await helper.pause(minutes: minutes) } catch { alert = error.localizedDescription }
+            defer { acting -= 1 }
+            do { status = try await helper.pause(minutes: minutes) } catch {
+                status = before
+                alert = "Could not pause. " + error.localizedDescription
+            }
         }
     }
 
     func resume() {
+        let before = status
+        status?.paused = nil
+        acting += 1
         Task {
-            do { status = try await helper.resume() } catch { alert = error.localizedDescription }
+            defer { acting -= 1 }
+            do { status = try await helper.resume() } catch {
+                status = before
+                alert = "Could not resume. " + error.localizedDescription
+            }
         }
     }
 
@@ -197,9 +235,34 @@ final class AppModel {
         status = on ? try await helper.startRouting() : try await helper.stopRouting()
     }
 
-    func turnOn() {
+    /// Closes a tunnel and opens it again. Shows "restarting" at once;
+    /// the refresh loop then shows how it went.
+    func restartTunnel(_ id: String) {
+        let before = status
+        if let i = status?.tunnels.firstIndex(where: { $0.id == id }) {
+            status?.tunnels[i].error = "restarting"
+            status?.tunnels[i].lastHandshake = nil
+        }
+        acting += 1
         Task {
-            do { try await setRouting(true) } catch { alert = error.localizedDescription }
+            defer { acting -= 1 }
+            do { status = try await helper.restartTunnel(id: id) } catch {
+                status = before
+                alert = "Could not restart \(tunnelName(id)). " + error.localizedDescription
+            }
+        }
+    }
+
+    func turnOn() {
+        let before = status
+        status?.stopped = nil
+        acting += 1
+        Task {
+            defer { acting -= 1 }
+            do { try await setRouting(true) } catch {
+                status = before
+                alert = "Could not turn Snake on. " + error.localizedDescription
+            }
         }
     }
 

@@ -8,6 +8,8 @@ public actor DemoHelper: HelperAPI {
     private var stopped = false
     private var pausedUntil: Date?
     private var pausedForever = false
+    /// Tunnels being restarted, until when.
+    private var restarting: [String: Date] = [:]
 
     public init() {
         var c = ClientConfig()
@@ -136,6 +138,12 @@ public actor DemoHelper: HelperAPI {
         return try await status()
     }
 
+    public func restartTunnel(id: String) async throws -> HelperStatus {
+        guard cfg.tunnels.contains(where: { $0.id == id }) else { throw HelperError.refused("no tunnel \"\(id)\"") }
+        restarting[id] = Date().addingTimeInterval(2)
+        return try await status()
+    }
+
     public func resume() async throws -> HelperStatus {
         pausedForever = false
         pausedUntil = nil
@@ -157,8 +165,9 @@ public actor DemoHelper: HelperAPI {
 
     public func status() async throws -> HelperStatus {
         let tunnels = cfg.tunnels.map { t in
-            """
-            {"id":"\(t.id)","name":"\(t.name)","type":"\(t.type)","running":\(t.enabled),\
+            let error = (restarting[t.id].map { $0 > Date() } ?? false) ? #""error":"restarting","# : ""
+            return """
+            {"id":"\(t.id)","name":"\(t.name)","type":"\(t.type)","running":\(t.enabled),\(error)\
             "last_handshake":"\(ISO8601DateFormatter().string(from: Date().addingTimeInterval(-42)))",\
             "rx":48234567,"tx":3912345}
             """
