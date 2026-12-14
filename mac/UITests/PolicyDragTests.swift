@@ -39,14 +39,18 @@ final class PolicyDragTests: XCTestCase {
         sleep(2)
     }
 
+    /// A picture kept in the result bundle (CI exports it into shots/).
     private func picture(_ name: String) {
-        guard let dir = ProcessInfo.processInfo.environment["SNAKE_SHOTS"] else { return }
-        let data = XCUIScreen.main.screenshot().pngRepresentation
-        try? data.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     func testDragsPastFolders() {
         XCTAssertTrue(row("policy-row-1").waitForExistence(timeout: 20))
+        // What the list is made of, for the log (table, outline, cells).
+        print("UI TREE BEGIN\n" + app.windows.firstMatch.debugDescription + "\nUI TREE END")
         XCTAssertEqual(order(), ["policy-row-1", "folder-row-Work", "policy-row-2", "policy-row-3", "policy-row-4"])
         picture("drag-0-start")
 
