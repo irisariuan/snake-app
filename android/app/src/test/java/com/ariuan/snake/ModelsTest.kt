@@ -739,9 +739,12 @@ class ModelsTest {
         // Down from 4: right under the empty folder E's header, so into E.
         val inE = step(c, PolicyRow.PolicyItem(4), up = false)
         assertEquals("P1 F:A P2<A P3<A F:E P4<E", tree(inE))
-        // E (holding 4) up: into A, in front of 3; E's policy comes along.
+        // E (holding 4) up: first into A as its last item, then in front of 3; E's policy comes along.
         val eUp = step(inE, PolicyRow.FolderRow("E"), up = true)
-        assertEquals("P1 F:A P2<A F:E<A P4<E P3<A", tree(eUp))
+        assertEquals("P1 F:A P2<A P3<A F:E<A P4<E", tree(eUp))
+        assertEquals("P1 F:A P2<A F:E<A P4<E P3<A", tree(step(eUp, PolicyRow.FolderRow("E"), up = true)))
+        // And back down: out of A again.
+        assertEquals("P1 F:A P2<A P3<A F:E P4<E", tree(step(eUp, PolicyRow.FolderRow("E"), up = false)))
         // An empty folder can move: E up goes in front of 4 (it keeps its place with `at`).
         val e1 = step(c, PolicyRow.FolderRow("E"), up = true)
         assertEquals("P1 F:A P2<A P3<A F:E P4", tree(e1))

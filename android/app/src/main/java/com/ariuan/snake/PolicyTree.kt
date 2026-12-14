@@ -131,57 +131,57 @@ private fun Config.isInside(row: PolicyRow, name: String): Boolean = when (row) 
     is PolicyRow.FolderRow -> row.name != name && folderIsIn(row.name, name)
 }
 
-/**
- * Moves the row at `from` into the gap in front of the row at `to`
- * (`to == rows.size`: the end). `rows` are the rows shown.
- *
- * It lands in the folder of the row below the gap (none at the very
- * end), with two exceptions: right under an empty folder's header it
- * goes into that folder; and right after the last row of its own folder
- * it stays in that folder, unless that is the end of the list. A folder
- * moves with all that is in it and never into itself.
- */
-fun Config.moveRow(rows: List<PolicyRow>, from: Int, to: Int): Config {
-    if (from !in rows.indices || to !in 0..rows.size || to == from) return this
-    val item = rows[from]
-    val below = rows.getOrNull(to)
-    // The row above the gap, not counting the moved row itself.
-    val aboveAt = if (to - 1 == from) from - 1 else to - 1
-    val above = rows.getOrNull(aboveAt)
-    val full = treeSequence()
-    val has = foldersWithPolicies()
+/** The rows shown while `item` moves: the shown rows without it and, for a folder, without all in it. */
+fun Config.dropRows(rows: List<PolicyRow>, item: PolicyRow): List<PolicyRow> =
+    rows.filter { it != item && !(item is PolicyRow.FolderRow && isInside(it, item.name)) }
 
-    var into: String? = below?.let { parentOf(it) }
-    val own = parentOf(item)
-    if (above is PolicyRow.FolderRow && above.name !in has && folders.none { it.parent == above.name }) {
-        into = above.name // right under an empty folder's header
-    } else if (below != null && own != null && above != null) {
-        // Right after the last row of its own folder: it stays in it.
-        val aboveInOwn = when (above) {
-            is PolicyRow.PolicyItem -> folderIsIn(parentOf(above), own)
-            is PolicyRow.FolderRow -> folderIsIn(above.name, own)
-        }
-        if (aboveInOwn && (into == null || !folderIsIn(into, own))) into = own
+/**
+ * The levels a row put in the gap in front of `d[gap]` (d from dropRows)
+ * can take: from the level of the row below (that row stays where it is)
+ * to the level of the row above, one more under a folder's header.
+ */
+fun Config.dropLevels(d: List<PolicyRow>, gap: Int): IntRange {
+    val above = if (gap in 1..d.size) d[gap - 1] else null
+    val below = d.getOrNull(gap)
+    var top = 0
+    if (above != null) {
+        top = depthOf(above)
+        if (above is PolicyRow.FolderRow) top += 1 // under a folder's header: into it too
     }
+    val low = minOf(below?.let { depthOf(it) } ?: 0, top)
+    return low..top
+}
+
+/**
+ * Moves `item` (a folder with all in it) into the gap `gap` of dropRows,
+ * `level` levels in: into that folder on the way to the row above the
+ * gap. A folder never goes into itself. Same as the Mac's
+ * ClientConfig.drop (SnakeKit PolicyList.swift).
+ */
+fun Config.dropAt(item: PolicyRow, rows: List<PolicyRow>, gap: Int, level: Int): Config {
+    val d = dropRows(rows, item)
+    if (gap !in 0..d.size || item !in rows) return this
+    val levels = dropLevels(d, gap)
+    val lv = level.coerceIn(levels.first, levels.last)
+    val above = if (gap > 0) d[gap - 1] else null
+    val below = d.getOrNull(gap)
+    // The folders from the top level down to the row above.
+    val path = above?.let { a ->
+        val inner = if (a is PolicyRow.FolderRow) a.name else parentOf(a)
+        inner?.let { folderChain(it).asReversed().map { f -> f.name } } ?: emptyList()
+    } ?: emptyList()
+    val into = if (lv == 0 || lv > path.size) null else path[lv - 1]
     if (item is PolicyRow.FolderRow && folderIsIn(into, item.name)) return this
 
-    // The moved rows: the item and, for a folder, all in it.
+    // The moved rows, then where they go in the full list: in front of the row below, else at the end.
+    val full = treeSequence()
     val start = full.indexOf(item)
     if (start < 0) return this
     var end = start + 1
     if (item is PolicyRow.FolderRow) while (end < full.size && isInside(full[end], item.name)) end++
     val chunk = full.subList(start, end).toList()
     val rest = full.toMutableList().also { it.subList(start, end).clear() }
-    // In front of the row below, else right after the row above and all in it, else the end.
-    var at = rest.size
-    val bi = below?.let { rest.indexOf(it) } ?: -1
-    val ai = above?.let { rest.indexOf(it) } ?: -1
-    if (bi >= 0) {
-        at = bi
-    } else if (ai >= 0) {
-        at = ai + 1
-        if (above is PolicyRow.FolderRow && into != above.name) while (at < rest.size && isInside(rest[at], above.name)) at++
-    }
+    val at = below?.let { rest.indexOf(it) }?.takeIf { it >= 0 } ?: rest.size
     rest.addAll(at, chunk)
 
     val moved = when (item) {
@@ -192,24 +192,24 @@ fun Config.moveRow(rows: List<PolicyRow>, from: Int, to: Int): Config {
 }
 
 /**
- * One press of Reorder mode's up or down arrow: the nearest gap above
- * (or below) the row that changes the list, by the rules of moveRow.
- * Down starts after what a folder holds. Returns this when no gap does.
+ * One press of Reorder mode's up or down arrow. The places a row can go
+ * are every gap and, in a gap, every level it allows, top to bottom (in
+ * one gap the deepest level is nearest the row above). The arrow takes
+ * the next place, up or down, that changes the list; this when none does.
  */
 fun Config.stepRow(rows: List<PolicyRow>, i: Int, up: Boolean): Config {
-    val r = rows.getOrNull(i) ?: return this
-    if (up) {
-        for (to in i - 1 downTo 0) {
-            val c = moveRow(rows, i, to)
-            if (c != this) return c
-        }
-        return this
-    }
-    var end = i + 1
-    if (r is PolicyRow.FolderRow) while (end < rows.size && isInside(rows[end], r.name)) end++
-    // to = end: right under itself (or its folder), which can still change its folder.
-    for (to in end..rows.size) {
-        val c = moveRow(rows, i, to)
+    val item = rows.getOrNull(i) ?: return this
+    val d = dropRows(rows, item)
+    val places = ArrayList<Pair<Int, Int>>()
+    for (gap in 0..d.size) for (lv in dropLevels(d, gap).reversed()) places += gap to lv
+    // Where it is now: its own gap, at its own level.
+    val here = rows.subList(0, i).count { it in d } to depthOf(item)
+    var k = places.indexOf(here)
+    if (k < 0) k = places.indexOfFirst { it.first == here.first }.coerceAtLeast(0)
+    val range = if (up) (k - 1 downTo 0) else (k + 1 until places.size)
+    for (n in range) {
+        val (gap, lv) = places[n]
+        val c = dropAt(item, rows, gap, lv)
         if (c != this) return c
     }
     return this
