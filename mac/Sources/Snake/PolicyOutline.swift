@@ -46,7 +46,7 @@ struct PolicyOutline: NSViewRepresentable {
         outline.indentationPerLevel = 18
         outline.autoresizesOutlineColumn = false
         outline.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
-        outline.selectionHighlightStyle = .none
+        outline.selectionHighlightStyle = .regular
         outline.allowsMultipleSelection = false
         outline.backgroundColor = .clear
         outline.gridStyleMask = [.solidHorizontalGridLineMask]
