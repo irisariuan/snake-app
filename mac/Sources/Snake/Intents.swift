@@ -10,9 +10,10 @@ import SnakeKit
 // as the window and the menu bar, which the app registers with
 // AppDependencyManager at launch. SnakeShortcuts lists them as App
 // Shortcuts, so they show in Shortcuts and Spotlight as soon as the app
-// is installed. Shortcuts reads them from the metadata Xcode writes at
-// build time (Contents/Resources/Metadata.appintents), which is why
-// scripts/bundle.sh builds with Xcode (Xcode/Snake.xcodeproj).
+// is installed. Shortcuts reads them from metadata made at build time
+// (Contents/Resources/Metadata.appintents). In CI only the Xcode build
+// made it, swift build did not, which is why scripts/bundle.sh builds
+// with Xcode (Xcode/Snake.xcodeproj).
 //
 // Apple documentation:
 // https://developer.apple.com/documentation/appintents/creating-your-first-app-intent

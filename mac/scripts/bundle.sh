@@ -25,8 +25,8 @@ app="$out/Snake.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 # The app is built by Xcode (Xcode/Snake.xcodeproj: the same sources and
-# SnakeKit from this package), because only an Xcode build writes the
-# App Intents metadata (Contents/Resources/Metadata.appintents) that the
+# SnakeKit from this package), because in CI only the Xcode build made
+# the App Intents metadata (Contents/Resources/Metadata.appintents) that the
 # Shortcuts app, Spotlight and Siri read the app's actions from (Apple:
 # "App Shortcuts"; Intents.swift). Where xcodebuild cannot run (only the
 # Command Line Tools), swift build makes the same app without those
