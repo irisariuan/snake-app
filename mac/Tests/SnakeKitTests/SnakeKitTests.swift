@@ -912,6 +912,29 @@ final class OneShotServer: @unchecked Sendable {
         #expect(shape(c) == "1 2 F F.3 4 5 G E")
     }
 
+    // A folder at the bottom of the list: the end takes a policy out.
+    @Test func outOfFolderAtBottom() {
+        var c = sample()
+        c.folders = [Folder(name: "F"), Folder(name: "G")]
+        #expect(shape(c) == "1 F F.2 F.3 4 G G.5")
+        move(&c, .policy(5), before: nil)
+        #expect(shape(c) == "1 F F.2 F.3 4 5 G")
+        // Another folder's policy to the end: out of it too.
+        move(&c, .policy(3), before: nil)
+        #expect(shape(c) == "1 F F.2 4 5 3 G")
+    }
+
+    // Dropped right where it is: nothing changes.
+    @Test func dropInPlace() {
+        for id in [1, 2, 3, 4, 5] {
+            var c = sample()
+            let rows = c.policyRows()
+            let i = rows.firstIndex(of: .policy(id))!
+            c.moveRow(in: rows, from: i, to: i + 1)
+            #expect(c == sample(), "policy \(id)")
+        }
+    }
+
     @Test func folderAsUnit() {
         var c = sample()
         // F below 4.

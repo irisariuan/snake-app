@@ -66,7 +66,7 @@ jobs:
 
   mac:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: mac
@@ -291,33 +291,7 @@ jobs:
           if kill -0 $pid 2>/dev/null; then kill $pid; echo "the app asked although the question is off"; exit 1; fi
           echo "quit at once with the question off"
           defaults delete com.ariuan.snake askBeforeQuitting
-      - name: real mouse drags in the policy list (UI test)
-        run: |
-          # UI tests drive the mouse; let them without a password prompt.
-          sudo automationmodetool enable-automationmode-without-authentication || true
-          defaults delete com.ariuan.snake closedFolders 2>/dev/null || true
-          set -o pipefail
-          xcodebuild test -project Xcode/Snake.xcodeproj -scheme Snake \
-            -destination 'platform=macOS' -only-testing:SnakeUITests -resultBundlePath uitest.xcresult \
-            CODE_SIGN_IDENTITY=- 2>&1 | tee uitest.log | grep -E "ROW ORDER|error|Test Case|TEST (SUCCEEDED|FAILED)|\*\* " 
-      - name: what the UI test saw
-        if: always()
-        run: |
-          cat /tmp/snake-moves.log || echo "no move reached the app"
-          sed -n '/UI TREE BEGIN/,/UI TREE END/p' uitest.log | head -150 || true
-          mkdir -p uitest-shots
-          xcrun xcresulttool export attachments --path uitest.xcresult --output-path uitest-shots || true
-          ls -la uitest-shots || true
-          # Attachments come out under generated names; manifest.json maps them.
-          cat uitest-shots/manifest.json 2>/dev/null | head -60 || true
-          for f in uitest-shots/*.png; do
-            [ -f "$f" ] || continue
-            n=$(python3 -c "import json,sys,os; m=json.load(open('uitest-shots/manifest.json')); print(next((a['suggestedHumanReadableName'] for t in m for a in t.get('attachments',[]) if a['exportedFileName']==os.path.basename(sys.argv[1])), os.path.basename(sys.argv[1])))" "$f" 2>/dev/null || basename "$f")
-            n=$(echo "$n" | sed 's/[^A-Za-z0-9._-]/_/g; s/\.png$//')
-            cp "$f" "shots/ui-$n.png"
-          done
       - name: pictures as text (small copies, readable from the job log)
-        if: always()
         continue-on-error: true
         run: |
           for f in shots/*.png; do

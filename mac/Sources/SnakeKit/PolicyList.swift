@@ -38,16 +38,22 @@ extension ClientConfig {
     ///
     /// A policy dropped in front of a policy in a folder joins that
     /// folder; dropped anywhere else (in front of a folder's header, a
-    /// policy in no folder, or at the end) it is in no folder. One
+    /// policy in no folder, or at the very end) it is in no folder. One
     /// exception keeps a folder's last place reachable: a policy of a
-    /// folder dropped right after that folder's last policy stays in it.
+    /// folder dropped right after that folder's last policy stays in it,
+    /// unless that is the end of the list (else a folder at the bottom
+    /// could not be left).
     ///
     /// A folder's header moves the whole folder; folders do not nest, so
     /// a folder dropped inside another one goes in front of it.
     public mutating func moveRow(in rows: [PolicyListRow], from: Int, to: Int) {
-        guard rows.indices.contains(from), (0...rows.count).contains(to), to != from, to != from + 1 else { return }
+        guard rows.indices.contains(from), (0...rows.count).contains(to), to != from else { return }
         let below: PolicyListRow? = to < rows.count ? rows[to] : nil
-        let above: PolicyListRow? = to > 0 ? rows[to - 1] : nil
+        // The row above the gap, not counting the dragged row itself (a
+        // drop just under itself can still change its folder: the last
+        // policy of a folder at the bottom, dropped at the end).
+        let aboveAt = to - 1 == from ? from - 1 : to - 1
+        let above: PolicyListRow? = aboveAt >= 0 ? rows[aboveAt] : nil
         func folder(of id: Int) -> String? {
             policies.first { $0.id == id }?.folder.flatMap { $0.isEmpty ? nil : $0 }
         }
@@ -57,7 +63,7 @@ extension ClientConfig {
             let own = folder(of: id)
             if case .policy(let b)? = below, let f = folder(of: b) {
                 movePolicy(id, folder: f, before: b)
-            } else if case .policy(let a)? = above, let f = own, folder(of: a) == f {
+            } else if below != nil, case .policy(let a)? = above, let f = own, folder(of: a) == f {
                 // Last in its own folder.
                 movePolicy(id, folder: f, after: a)
             } else if case .policy(let b)? = below {
