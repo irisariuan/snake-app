@@ -37,6 +37,11 @@ final class AppModel {
 
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var haveConfig = false
+    /// Actions sent to the core and not answered yet: the screen already
+    /// shows their result, so the regular reading does not overwrite it.
+    @ObservationIgnored private var pending = 0
+    /// The VPN switch as the person last set it, until the system agrees.
+    var wantsRouting: Bool?
 
     init(helper: any HelperAPI, vpn: VPNController, demo: Bool) {
         self.helper = helper
@@ -82,7 +87,7 @@ final class AppModel {
                 SnakeShortcuts.updateAppShortcutParameters()
             }
             let r = try await helper.records()
-            if status != s { status = s }
+            if pending == 0, status != s { status = s }
             if records != r { records = r }
             problem = nil
         } catch {
@@ -97,7 +102,8 @@ final class AppModel {
     func save(_ new: ClientConfig) async -> String? {
         do {
             status = try await helper.setConfig(new)
-            config = new
+            // apply() already shows it (and maybe a newer one since).
+            if pending == 0 { config = new }
             // Profile names in spoken Shortcuts phrases.
             SnakeShortcuts.updateAppShortcutParameters()
             return nil
@@ -106,10 +112,54 @@ final class AppModel {
         }
     }
 
-    /// Saves and shows a complaint in an alert.
+    /// The save before the newest one: saves reach the core one after
+    /// another, in the order they were made (the extension answers
+    /// provider messages on a concurrent queue).
+    @ObservationIgnored private var saving: Task<Void, Never>?
+
+    /// Shows the new configuration at once and sends it to the core; if
+    /// the core refuses it, the app goes back to what the core has and
+    /// says why.
     func apply(_ new: ClientConfig) {
+        config = new
+        pending += 1
+        let previous = saving
+        saving = Task { [weak self] in
+            await previous?.value
+            guard let self else { return }
+            let complaint = await self.save(new)
+            self.pending -= 1
+            guard let complaint else { return }
+            // Put back what the core really has (later changes that
+            // depended on this one are undone too).
+            if let saved = try? await self.helper.config() {
+                self.config = saved
+            }
+            self.couldNotSave(complaint)
+        }
+    }
+
+    /// Runs a core action after showing its expected result; on failure
+    /// the previous state comes back with the reason.
+    private func optimistic(_ expected: (inout HelperStatus) -> Void, title: String,
+                            _ call: @escaping () async throws -> HelperStatus) {
+        let old = status
+        if var s = status {
+            expected(&s)
+            status = s
+        }
+        pending += 1
         Task {
-            if let complaint = await save(new) { couldNotSave(complaint) }
+            do {
+                let s = try await call()
+                pending -= 1
+                status = s
+            } catch {
+                pending -= 1
+                status = old
+                alertTitle = title
+                alert = error.localizedDescription
+            }
         }
     }
 
@@ -126,32 +176,58 @@ final class AppModel {
     /// Pauses routing (0 minutes: until resumed): everything goes out
     /// directly, kill switches included; tunnels stay connected.
     func pause(minutes: Int) {
-        Task {
-            do {
-                status = try await helper.pause(minutes: minutes)
-            } catch {
-                alert = error.localizedDescription
-            }
+        let until = minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil
+        optimistic({ $0.paused = PauseStatus(until: until) }, title: "Could Not Pause") { [helper] in
+            try await helper.pause(minutes: minutes)
         }
     }
 
     func resume() {
-        Task {
-            do {
-                status = try await helper.resume()
-            } catch {
-                alert = error.localizedDescription
-            }
+        optimistic({ $0.paused = nil }, title: "Could Not Resume") { [helper] in
+            try await helper.resume()
         }
     }
 
-    /// The VPN is on (in the demo: always).
-    var routing: Bool { demo || vpn.isOn }
+    /// Reconnects one tunnel; it shows "Restarting" at once.
+    func restartTunnel(_ id: String) {
+        optimistic({ s in
+            if let i = s.tunnels.firstIndex(where: { $0.id == id }) {
+                s.tunnels[i].error = "restarting"
+                s.tunnels[i].lastHandshake = nil
+            }
+        }, title: "Could Not Restart the Tunnel") { [helper] in
+            try await helper.restartTunnel(id: id)
+        }
+    }
+
+    /// Whether a tunnel can be restarted now: Snake is on and a policy
+    /// uses the tunnel, so it runs.
+    func canRestart(_ id: String) -> Bool {
+        routing && status?.tunnels.contains { $0.id == id && $0.running } == true
+    }
+
+    /// The VPN is on (in the demo: always). Right after the switch is
+    /// flipped, what the person asked for, until the system agrees or
+    /// refuses.
+    var routing: Bool { demo || (wantsRouting ?? vpn.isOn) }
 
     func setRouting(_ on: Bool) {
         guard !demo else { return }
+        wantsRouting = on
         Task {
             if on { await vpn.turnOn() } else { await vpn.turnOff() }
+            if let problem = vpn.problem {
+                wantsRouting = nil
+                alertTitle = on ? "Could Not Turn On Snake" : "Could Not Turn Off Snake"
+                alert = problem
+                return
+            }
+            // The system reports the new state a moment later; the switch
+            // keeps showing the wish until then (at most 15 seconds).
+            for _ in 0..<30 where vpn.isOn != on {
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            wantsRouting = nil
             // The core moves between the extension and the app.
             haveConfig = false
             await refresh()

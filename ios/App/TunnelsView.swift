@@ -36,6 +36,18 @@ struct TunnelsView: View {
                             .swipeActions {
                                 Button("Delete", role: .destructive) { deleting = tunnel }
                             }
+                            .swipeActions(edge: .leading) {
+                                if model.canRestart(tunnel.id) {
+                                    Button("Restart", systemImage: "arrow.clockwise") { model.restartTunnel(tunnel.id) }
+                                        .tint(.blue)
+                                }
+                            }
+                            .contextMenu {
+                                Button("Restart", systemImage: "arrow.clockwise") { model.restartTunnel(tunnel.id) }
+                                    .disabled(!model.canRestart(tunnel.id))
+                                Button("Edit", systemImage: "pencil") { editing = tunnel }
+                                Button("Delete", systemImage: "trash", role: .destructive) { deleting = tunnel }
+                            }
                         }
                     } footer: {
                         Text("A tunnel connects when a policy that is switched on uses it and Snake is on.")
@@ -75,6 +87,12 @@ struct TunnelsView: View {
             guard ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "snakey" else { return }
             try? await Task.sleep(for: .seconds(1.5))
             editing = model.config.tunnels.first { $0.isSnakey }
+        }
+        .task {
+            // SNAKE_OPEN=restart restarts the first tunnel (for a picture).
+            guard ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "restart" else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            if let t = model.config.tunnels.first { model.restartTunnel(t.id) }
         }
         .confirmationDialog(
             deletingTitle,
@@ -136,13 +154,8 @@ struct TunnelsView: View {
     }
 
     private func finish(_ c: ClientConfig, _ last: Tunnel) {
-        Task {
-            if let complaint = await model.save(c) {
-                model.couldNotSave(complaint)
-            } else if last.missesSignIn {
-                editing = last
-            }
-        }
+        model.apply(c)
+        if last.missesSignIn { editing = last }
     }
 }
 
@@ -324,6 +337,14 @@ struct TunnelEditor: View {
                 } header: {
                     Text("Used by")
                 }
+                if model.canRestart(tunnel.id) {
+                    Section {
+                        Button("Restart Tunnel", systemImage: "arrow.clockwise") { model.restartTunnel(tunnel.id) }
+                            .disabled(model.status?.tunnels.first { $0.id == tunnel.id }?.isRestarting == true)
+                    } footer: {
+                        Text("Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking.")
+                    }
+                }
                 if let complaint {
                     Section("Could Not Save") {
                         Label(complaint.sentence, systemImage: "exclamationmark.triangle")
@@ -358,12 +379,9 @@ struct TunnelEditor: View {
         var c = model.config
         guard let i = c.tunnels.firstIndex(where: { $0.id == t.id }) else { return }
         c.tunnels[i] = t
-        saving = true
-        Task {
-            complaint = await model.save(c)
-            saving = false
-            if complaint == nil { dismiss() }
-        }
+        // Shown at once; a refusal puts the old one back and says why.
+        model.apply(c)
+        dismiss()
     }
 }
 

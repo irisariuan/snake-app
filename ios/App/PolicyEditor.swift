@@ -278,12 +278,9 @@ struct PolicyEditor: View {
         }
         c.setProfiles(inProfiles, for: p.id)
         c.groupFolders()
-        saving = true
-        Task {
-            complaint = await model.save(c)
-            saving = false
-            if complaint == nil { dismiss() }
-        }
+        // Shown at once; a refusal puts the old one back and says why.
+        model.apply(c)
+        dismiss()
     }
 
     private func remove() {
@@ -395,10 +392,8 @@ struct SettingsEditor: View {
         } else {
             c.global = s.isEmpty ? nil : s
         }
-        Task {
-            complaint = await model.save(c)
-            if complaint == nil { dismiss() }
-        }
+        model.apply(c)
+        dismiss()
     }
 
     /// Takes the folder away; its policies stay, outside any folder.
@@ -409,10 +404,8 @@ struct SettingsEditor: View {
         for i in c.policies.indices where c.policies[i].folder == folder {
             c.policies[i].folder = nil
         }
-        Task {
-            complaint = await model.save(c)
-            if complaint == nil { dismiss() }
-        }
+        model.apply(c)
+        dismiss()
     }
 }
 

@@ -51,6 +51,10 @@ SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPE
 sleep 5
 xcrun simctl io "$udid" screenshot "shots/policy-routers.png"
 xcrun simctl terminate "$udid" $id || true
+SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=restart xcrun simctl launch "$udid" $id
+sleep 3
+xcrun simctl io "$udid" screenshot "shots/tunnel-restarting.png"
+xcrun simctl terminate "$udid" $id || true
 SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=paused xcrun simctl launch "$udid" $id
 sleep 6
 xcrun simctl io "$udid" screenshot "shots/paused.png"
