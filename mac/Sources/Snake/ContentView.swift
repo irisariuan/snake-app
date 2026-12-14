@@ -7,10 +7,14 @@ import SwiftUI
 // navigation and controls and the content stays plain.
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    /// Held here, not left to the split view: a page can hide the
+    /// sidebar and it stays hidden while the page redraws (Activity).
+    @State private var sidebar = NavigationSplitViewVisibility.automatic
+    @State private var width: CGFloat = 0
 
     var body: some View {
         @Bindable var model = model
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $sidebar) {
             List(Page.allCases, selection: $model.page) { page in
                 Label(page.title, systemImage: page.symbol)
                     .badge(page == .helper && model.helperUpdate ? Text("Update") : nil)
@@ -24,9 +28,13 @@ struct ContentView: View {
             case .allApps: AllAppsPage()
             case .tunnels: TunnelsPage()
             case .router: RouterPage()
-            case .activity: ActivityPage()
+            case .activity: ActivityPage(sidebar: $sidebar, windowWidth: width)
             case .helper: HelperPage()
             }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onChange(of: sidebar) {
+            if ProcessInfo.processInfo.environment["SNAKE_TEST_LOG"] == "1" { print("sidebar: \(sidebar)"); fflush(stdout) }
         }
         .alert(
             "Could Not Save",

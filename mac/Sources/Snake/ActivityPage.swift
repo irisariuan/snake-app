@@ -3,6 +3,12 @@ import SwiftUI
 
 struct ActivityPage: View {
     @Environment(AppModel.self) private var model
+    /// The window's sidebar: hidden while the details are open in a
+    /// narrow window, shown again when they close.
+    @Binding var sidebar: NavigationSplitViewVisibility
+    let windowWidth: CGFloat
+    /// True while the sidebar is hidden by this page (and not by the person).
+    @State private var hidSidebar = false
     @State private var search = ""
     @AppStorage("activityShowsLookups") private var showsLookups = true
     @State private var selected: Row.ID?
@@ -53,6 +59,9 @@ struct ActivityPage: View {
                 .onChange(of: selected) {
                     if let id = selected, let row = rows.first(where: { $0.id == id }) { detail = row.record }
                 }
+                .onChange(of: detail != nil) { fitSidebar() }
+                .onChange(of: narrow) { fitSidebar() }
+                .onDisappear { if hidSidebar { hidSidebar = false; sidebar = .all } }
                 .inspector(isPresented: Binding(
                     get: { detail != nil },
                     set: { if !$0 { detail = nil; selected = nil } })) {
@@ -80,6 +89,25 @@ struct ActivityPage: View {
                 Toggle("Show DNS Lookups", systemImage: "text.magnifyingglass", isOn: $showsLookups)
                     .help(showsLookups ? "Hide DNS lookups" : "Show DNS lookups")
             }
+        }
+    }
+
+    /// Too narrow for the sidebar, the list and the details side by
+    /// side: sidebar ideal 200 + a list of 360 + details ideal 320.
+    private var narrow: Bool { windowWidth > 0 && windowWidth < 880 }
+
+    /// Hides the sidebar when the details open in a narrow window and
+    /// brings it back when they close or the window gets wide enough.
+    /// Runs only when one of those changes, so a sidebar the person
+    /// shows or hides by hand stays as they left it.
+    private func fitSidebar() {
+        if detail != nil && narrow {
+            guard sidebar != .detailOnly else { return }
+            sidebar = .detailOnly
+            hidSidebar = true
+        } else if hidSidebar {
+            hidSidebar = false
+            sidebar = .all
         }
     }
 
