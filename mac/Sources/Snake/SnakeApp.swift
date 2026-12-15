@@ -22,9 +22,12 @@ struct SnakeApp: App {
 
     var body: some Scene {
         Window("Snake", id: "main") {
+            // On macOS 27 the split view is the window's whole content
+            // and the smallest window size comes from the pages, not
+            // from a frame here: see PageMinimum.
             ContentView()
                 .environment(model)
-                .frame(minWidth: 760, minHeight: 480)
+                .windowMinimum()
         }
         .defaultSize(width: 980, height: 640)
 

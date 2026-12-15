@@ -1,67 +1,73 @@
 import SnakeKit
 import SwiftUI
 
+/// The Activity page: the list of connections, and the details of the
+/// selected one in an inspector.
+///
+/// The layout is the one Apple describes for an inspector next to a
+/// sidebar ("Inspectors in SwiftUI", WWDC23): the inspector is set on
+/// the content of the split view's detail column, so it takes its room
+/// from the list and leaves the sidebar alone.
+///
+/// On macOS 27 the page's smallest size is set on the list itself,
+/// inside the inspector. Around the inspector (or around the whole
+/// split view) a smallest size makes macOS 27 lay the window's content
+/// out wider than the window while the inspector slides in: everything
+/// moves left, the sidebar with it, and jumps back on the last frame.
 struct ActivityPage: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
     @AppStorage("activityShowsLookups") private var showsLookups = true
-    @State private var selected: Row.ID?
-    /// The connection shown in the inspector, kept as it was clicked (rows move as new ones come in).
-    @State private var detail: FlowRecord?
-
-    struct Row: Identifiable {
-        let id: String
-        let record: FlowRecord
-    }
+    /// Off when the person closed the details; rows can still be selected.
+    @AppStorage("activityShowsDetails") private var showsDetails = true
+    @State private var selected: ActivityRow.ID?
+    /// The connection in the inspector, kept as it was when clicked:
+    /// its row can leave the list (a search, or the helper dropping
+    /// old records) while the details stay.
+    @State private var shown: FlowRecord?
+    /// False from the moment the details open until they have closed.
+    @State private var detailsAway = true
 
     /// Newest first.
-    private var rows: [Row] {
+    private var rows: [ActivityRow] {
         let needle = search.lowercased()
-        return model.records.enumerated().reversed().compactMap { i, r in
-            if r.isLookup && !showsLookups { return nil }
-            if !needle.isEmpty {
-                let hay = [r.isLookup ? "dns lookup" : "", r.app.pid.map(String.init) ?? "", r.app.displayName, r.app.path ?? "", r.app.startedBy ?? "", r.app.worksFor ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? ""]
-                    .joined(separator: " ").lowercased()
-                if !hay.contains(needle) { return nil }
-            }
-            return Row(id: "\(r.time.timeIntervalSince1970)-\(r.dst)-\(i)", record: r)
+        return ActivityRow.rows(for: model.records).filter { row in
+            let r = row.record
+            if r.isLookup && !showsLookups { return false }
+            if needle.isEmpty { return true }
+            let hay = [r.isLookup ? "dns lookup" : "", r.app.pid.map(String.init) ?? "", r.app.displayName, r.app.path ?? "", r.app.startedBy ?? "", r.app.worksFor ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? ""]
+                .joined(separator: " ").lowercased()
+            return hay.contains(needle)
         }
+    }
+
+    private var detailsOpen: Bool { showsDetails && selected != nil }
+
+    /// The list's smallest width. With the sidebar (200) that is the
+    /// window's smallest width, 760, both ways: 560 alone, or 240 next
+    /// to the details (320). It grows back only once the details have
+    /// closed; earlier, the window would have to grow to fit both.
+    private var listMinimum: CGFloat {
+        detailsOpen || !detailsAway ? PageMinimum.besideDetails : PageMinimum.width
     }
 
     var body: some View {
         Group {
             if model.status == nil {
                 HelperMissing()
+                    .pageMinimum(searchField: true)
             } else {
                 // A list, not a Table: a Table row keeps one height and
                 // clips taller content (a long failure, an app with its
                 // detail line), while a list row grows to fit.
                 List(selection: $selected) {
                     ForEach(rows) { row in
-                        ActivityRow(record: row.record, went: went(row.record), symbol: symbol(row.record))
+                        ActivityRowView(record: row.record, went: went(row.record), symbol: symbol(row.record))
                     }
                 }
                 // No stripes: macOS draws them on to the bottom of the
                 // window, below the last row and behind the empty message.
                 .listStyle(.inset)
-                // For the automatic pictures: SNAKE_TEST_DETAIL=1 opens the newest row.
-                .onChange(of: model.records.count, initial: true) {
-                    guard detail == nil, ProcessInfo.processInfo.environment["SNAKE_TEST_DETAIL"] == "1",
-                          let first = rows.first else { return }
-                    selected = first.id
-                }
-                .onChange(of: selected) {
-                    if let id = selected, let row = rows.first(where: { $0.id == id }) { detail = row.record }
-                }
-                .inspector(isPresented: Binding(
-                    get: { detail != nil },
-                    set: { if !$0 { detail = nil; selected = nil } })) {
-                    if let detail {
-                        ActivityDetail(record: detail, went: went(detail), symbol: symbol(detail),
-                                       tunnels: detail.verdict.tunnels.map(model.tunnelName))
-                            .inspectorColumnWidth(min: 260, ideal: 320, max: 480)
-                    }
-                }
                 .overlay {
                     if rows.isEmpty && !search.isEmpty {
                         ContentUnavailableView.search(text: search)
@@ -71,6 +77,37 @@ struct ActivityPage: View {
                             description: Text("New connections from this Mac appear here."))
                     }
                 }
+                .listMinimum(listMinimum)
+                // For the automatic pictures: SNAKE_TEST_DETAIL=1 opens the newest row.
+                .onChange(of: model.records.count, initial: true) {
+                    guard selected == nil, ProcessInfo.processInfo.environment["SNAKE_TEST_DETAIL"] == "1",
+                          let first = rows.first else { return }
+                    selected = first.id
+                }
+                .onChange(of: selected) {
+                    if let id = selected, let row = rows.first(where: { $0.id == id }) { shown = row.record }
+                }
+                .onChange(of: detailsOpen, initial: true) {
+                    if detailsOpen { detailsAway = false }
+                }
+                .inspector(isPresented: Binding(
+                    get: { detailsOpen },
+                    set: { open in
+                        // macOS reports here once the inspector has
+                        // closed. With a row still selected, it was the
+                        // person who closed it (by dragging its edge).
+                        guard !open else { return }
+                        if selected != nil { showsDetails = false }
+                        detailsAway = true
+                    })) {
+                    Group {
+                        if let shown {
+                            ActivityDetail(record: shown, went: went(shown), symbol: symbol(shown),
+                                           tunnels: shown.verdict.tunnels.map(model.tunnelName))
+                        }
+                    }
+                    .inspectorColumnWidth(min: 260, ideal: 320, max: 480)
+                }
             }
         }
         .navigationTitle("Activity")
@@ -79,6 +116,10 @@ struct ActivityPage: View {
             ToolbarItem {
                 Toggle("Show DNS Lookups", systemImage: "text.magnifyingglass", isOn: $showsLookups)
                     .help(showsLookups ? "Hide DNS lookups" : "Show DNS lookups")
+            }
+            ToolbarItem {
+                Toggle("Show Details", systemImage: "sidebar.trailing", isOn: $showsDetails)
+                    .help(showsDetails ? "Hide the details of the selected connection" : "Show the details of the selected connection")
             }
         }
     }
@@ -133,10 +174,20 @@ struct ActivityPage: View {
     }
 }
 
+private extension View {
+    @ViewBuilder func listMinimum(_ width: CGFloat) -> some View {
+        if PageMinimum.insidePages {
+            frame(minWidth: width, minHeight: PageMinimum.height)
+        } else {
+            self
+        }
+    }
+}
+
 /// One connection: the time and process ID on the left; the program,
 /// where it went and the policy on the right. Every line wraps at
 /// words, so the row is as tall as it needs at any window width.
-private struct ActivityRow: View {
+private struct ActivityRowView: View {
     let record: FlowRecord
     let went: String
     let symbol: String
