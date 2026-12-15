@@ -354,6 +354,10 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     public var defaultProfile: Int?
     /// The profile (id) picked by hand; nil switches by router.
     public var profilePick: Int?
+    /// true: a policy's on/off belongs to each profile (Profile.policies
+    /// is the set that is on in it). nil: an older app's configuration,
+    /// see adoptProfileSwitches().
+    public var profileSwitches: Bool?
 
     enum CodingKeys: String, CodingKey {
         case version, mode, tunnels, policies
@@ -368,6 +372,7 @@ public struct ClientConfig: Codable, Equatable, Sendable {
         case global, folders, profiles
         case defaultProfile = "default_profile"
         case profilePick = "profile_pick"
+        case profileSwitches = "profile_switches"
     }
 
     public init() {
@@ -447,7 +452,7 @@ public struct Profile: Codable, Equatable, Identifiable, Sendable {
     public var name: String
     /// Keys of saved routers whose network switches to this profile.
     @NullAsEmpty public var routers: [String] = []
-    /// Ids of the policies this profile uses.
+    /// Ids of the policies that are on in this profile.
     @NullAsEmpty public var policies: [Int] = []
 
     public init(id: Int, name: String) {

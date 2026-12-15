@@ -816,6 +816,40 @@ final class OneShotServer: @unchecked Sendable {
         #expect(st.reason.contains("router"))
     }
 
+    /// Each profile keeps its own on/off per policy (snake-core
+    /// config.On / validateProfiles).
+    @Test func profileSwitches() throws {
+        var c = ClientConfig()
+        c.policies = [Policy(id: 1, name: "A"), Policy(id: 2, name: "B", enabled: false)]
+        var p = c.addProfile(name: "Home")
+        p.policies = [1, 2]
+        c.profiles = [p]
+        // An older app's config: B was switched off, so it leaves Home.
+        c.adoptProfileSwitches()
+        #expect(c.profiles[0].policies == [1] && c.profileSwitches == true)
+        // Adopted once: a later call keeps what the profile has.
+        c.profiles[0].policies = [1, 2]
+        c.adoptProfileSwitches()
+        #expect(c.profiles[0].policies == [1, 2])
+        // A switch changes the profile, not the policy's own switch.
+        c.setOn(false, policy: 1, in: p.id)
+        #expect(!c.isOn(1, in: p.id) && c.policies[0].enabled)
+        c.setOn(true, policy: 1, in: p.id)
+        #expect(c.isOn(1, in: p.id) && c.isOn(2, in: p.id))
+        // No profile runs: the policy's own switch.
+        #expect(c.isOn(1, in: nil) && !c.isOn(2, in: nil))
+        c.setOn(true, policy: 2, in: nil)
+        #expect(c.policies[1].enabled)
+        // A folder that is off turns it off in every profile.
+        var f = Folder(name: "F")
+        f.off = true
+        c.folders = [f]
+        c.policies[1].folder = "F"
+        #expect(!c.folderOn(c.policies[1]) && c.policiesOn(in: p.id) == 1)
+        let text = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
+        #expect(text.contains(#""profile_switches":true"#))
+    }
+
     @Test func pause() async throws {
         let demo = DemoHelper()
         var s = try await demo.pause(minutes: 5)

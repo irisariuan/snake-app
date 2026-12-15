@@ -16,6 +16,9 @@ struct ContentView: View {
                     .badge(page == .helper && model.helperUpdate ? Text("Update") : nil)
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 260)
+            // The profile switcher, like an account switcher, under the
+            // list (see ProfileSwitcher).
+            .safeAreaBar(edge: .bottom) { ProfileSwitcher() }
         } detail: {
             switch model.page ?? .overview {
             case .overview: OverviewPage().pageMinimum()
@@ -132,7 +135,7 @@ struct OverviewPage: View {
                     }
                     Section("Routing") {
                         LabeledContent("Mode", value: s.modeText)
-                        LabeledContent("Policies", value: "\(model.config.policies.filter(\.enabled).count) on")
+                        LabeledContent("Policies", value: "\(model.config.policiesOn(in: model.shownProfile)) on")
                         LabeledContent("Interface", value: s.interface)
                         LabeledContent("Helper Version", value: s.version)
                     }

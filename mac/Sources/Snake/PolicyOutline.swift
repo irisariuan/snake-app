@@ -24,6 +24,9 @@ import SwiftUI
 ///   https://developer.apple.com/design/human-interface-guidelines/drag-and-drop
 struct PolicyOutline: NSViewRepresentable {
     var config: ClientConfig
+    /// The running profile, whose switches the rows show and change
+    /// (nil: each policy's own switch).
+    var shownProfile: Int?
     @Binding var closed: Set<String>
     /// The line under a policy's name.
     var summary: (Policy) -> String
@@ -179,12 +182,12 @@ struct PolicyOutline: NSViewRepresentable {
                 guard let cell = view as? PolicyCell, let i = config.policies.firstIndex(where: { $0.id == id }) else { return }
                 let policy = config.policies[i]
                 cell.show(number: i + 1, of: config.policies.count, name: policy.name,
-                          summary: parent.summary(policy), isOn: policy.enabled)
+                          summary: parent.summary(policy), isOn: config.isOn(id, in: parent.shownProfile))
                 cell.setAccessibilityIdentifier("policy-row-\(id)")
                 cell.toggled = { [weak self] on in
-                    guard let self, let i = self.config.policies.firstIndex(where: { $0.id == id }) else { return }
+                    guard let self else { return }
                     var c = self.config
-                    c.policies[i].enabled = on
+                    c.setOn(on, policy: id, in: self.parent.shownProfile)
                     self.parent.apply(c)
                 }
             case .folder(let name):

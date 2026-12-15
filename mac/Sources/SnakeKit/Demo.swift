@@ -77,6 +77,9 @@ public actor DemoHelper: HelperAPI {
         away.policies = ids
         c.profiles = [home, away]
         c.defaultProfile = away.id
+        // Each profile keeps its own switches ("No Updates on Hotspot",
+        // switched off, leaves Away).
+        c.adoptProfileSwitches()
         c.policies[0].leak = {
             var l = Leak()
             l.blockDoH = true
