@@ -131,6 +131,7 @@ final class AppModel {
                 // A helper of an older version still sends its one router.
                 loaded.moveOldRouter()
                 loaded.movePoliciesToRouters()
+                loaded.adoptProfileSwitches()
                 config = loaded
                 haveConfig = true
                 // Profile names in spoken Shortcuts phrases.
@@ -193,6 +194,7 @@ final class AppModel {
                 var c = saved
                 c.moveOldRouter()
                 c.movePoliciesToRouters()
+                c.adoptProfileSwitches()
                 self.config = c
             }
             self.notices.append(Notice(
@@ -234,11 +236,58 @@ final class AppModel {
         apply(c)
     }
 
+    /// The profile whose switches the policy lists show and change: the
+    /// one running now (nil: none runs, so each policy's own switch).
+    var shownProfile: Int? {
+        guard let id = status?.profile?.id ?? config.profileAt(router: homeRouterKey)?.id,
+              config.profiles.contains(where: { $0.id == id }) else { return nil }
+        return id
+    }
+
+    /// The saved router whose network this Mac is on (nil: away).
+    var homeRouterKey: String? {
+        status?.home?.state == HomeStatus.home ? status?.home?.key : nil
+    }
+
+    /// Whether a policy routes now: its switch in the running profile
+    /// (or its own) and every folder it is in on.
+    func isOn(_ p: Policy) -> Bool {
+        config.folderOn(p) && config.isOn(p.id, in: shownProfile)
+    }
+
+    /// Turns a policy on or off in the running profile (no profile: its
+    /// own switch).
     func setPolicy(_ id: Int, enabled: Bool) {
         var c = config
-        guard let i = c.policies.firstIndex(where: { $0.id == id }) else { return }
-        c.policies[i].enabled = enabled
+        c.setOn(enabled, policy: id, in: shownProfile)
         apply(c)
+    }
+
+    /// Switches profile at once (nil: automatically, by router). The
+    /// switches in the policy lists follow at once too; the helper's
+    /// next status says the same, or the switch is undone with a reason.
+    func pickProfile(_ id: Int?) {
+        var c = config
+        guard c.profilePick != id else { return }
+        c.profilePick = id
+        let before = status
+        if let p = c.profileAt(router: homeRouterKey) {
+            let why = id != nil ? "picked" : (p.routers.contains(homeRouterKey ?? "") ? "router" : "default")
+            status?.profile = ProfileStatus(id: p.id, name: p.name, why: why)
+        } else {
+            status?.profile = nil
+        }
+        acting += 1
+        let name = id.flatMap { i in c.profiles.first { $0.id == i }?.name }
+        apply(c, what: name.map { "Switching to “\($0)”" } ?? "Switching profiles automatically")
+        let saved = saving
+        Task { [weak self] in
+            await saved?.value
+            guard let self else { return }
+            self.acting -= 1
+            // Refused: show what the helper runs again.
+            if self.config.profilePick != id { self.status = before }
+        }
     }
 
     /// Pauses routing (minutes 0: until resumed). Everything goes out

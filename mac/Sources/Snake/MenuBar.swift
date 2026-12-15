@@ -54,7 +54,7 @@ struct SnakeMenu: View {
             }
             ForEach(model.config.policies) { policy in
                 Toggle(policy.name, isOn: Binding(
-                    get: { policy.enabled },
+                    get: { model.config.isOn(policy.id, in: model.shownProfile) },
                     set: { model.setPolicy(policy.id, enabled: $0) }))
             }
         }

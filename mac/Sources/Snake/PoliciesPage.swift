@@ -44,6 +44,7 @@ struct PoliciesPage: View {
                 // (see PolicyOutline).
                 PolicyOutline(
                     config: model.config,
+                    shownProfile: model.shownProfile,
                     closed: Binding(get: { closedSet }, set: { closedFolders = $0.sorted().joined(separator: "\n") }),
                     summary: { PolicySummary.text($0, model: model) },
                     apply: { model.apply($0) },
@@ -52,6 +53,9 @@ struct PoliciesPage: View {
             }
         }
         .navigationTitle("Policies")
+        // Whose switches the list shows: the running profile's.
+        .navigationSubtitle(model.shownProfile.flatMap { id in model.config.profiles.first { $0.id == id } }
+            .map { "Switches of “\($0.name)”" } ?? "")
         .toolbar {
             ToolbarItem {
                 Button("Test a Connection", systemImage: "questionmark.circle") { testing = true }
@@ -186,7 +190,7 @@ enum PolicySummary {
             }
         }
         if e.leak.map({ !$0.isEmpty }) == true { route.append("leak protection") }
-        if !e.enabled && policy.enabled { route.append("folder is off") }
+        if !c.folderOn(policy) && c.isOn(policy.id, in: model.shownProfile) { route.append("folder is off") }
         return what.joined(separator: " and ") + ", " + route.joined(separator: ", ")
     }
 }

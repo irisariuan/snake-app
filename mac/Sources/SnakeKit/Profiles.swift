@@ -17,6 +17,54 @@ extension ClientConfig {
         if profilePick == id { profilePick = nil }
     }
 
+    /// A policy's on/off belongs to each profile. An older app's
+    /// configuration ran a policy only when its own switch was on and
+    /// its profile used it: the policies switched off leave every
+    /// profile, so what runs stays the same (as the helper does,
+    /// config.validateProfiles).
+    public mutating func adoptProfileSwitches() {
+        guard profileSwitches != true else { return }
+        let off = Set(policies.filter { !$0.enabled }.map(\.id))
+        for i in profiles.indices {
+            profiles[i].policies.removeAll { off.contains($0) }
+        }
+        profileSwitches = true
+    }
+
+    /// Whether every folder the policy is in is on.
+    public func folderOn(_ p: Policy) -> Bool {
+        !folderChain(p.folder).contains { $0.off == true }
+    }
+
+    /// Whether a policy's own switch is on while this profile runs (nil:
+    /// no profile runs, so the policy's own switch). Folders aside.
+    public func isOn(_ policyID: Int, in profileID: Int?) -> Bool {
+        if let profileID, let prof = profiles.first(where: { $0.id == profileID }) {
+            return prof.policies.contains(policyID)
+        }
+        return policies.first { $0.id == policyID }?.enabled ?? false
+    }
+
+    /// Turns a policy on or off in a profile (nil: its own switch).
+    public mutating func setOn(_ on: Bool, policy policyID: Int, in profileID: Int?) {
+        if let profileID, let i = profiles.firstIndex(where: { $0.id == profileID }) {
+            let has = profiles[i].policies.contains(policyID)
+            if on && !has {
+                profiles[i].policies.append(policyID)
+            } else if !on && has {
+                profiles[i].policies.removeAll { $0 == policyID }
+            }
+        } else if let i = policies.firstIndex(where: { $0.id == policyID }) {
+            policies[i].enabled = on
+        }
+    }
+
+    /// How many policies route while this profile runs (folders that are
+    /// off counted out).
+    public func policiesOn(in profileID: Int?) -> Int {
+        policies.filter { folderOn($0) && isOn($0.id, in: profileID) }.count
+    }
+
     /// The profiles that use a policy, by id.
     public func profiles(using policyID: Int) -> Set<Int> {
         Set(profiles.filter { $0.policies.contains(policyID) }.map(\.id))
