@@ -533,6 +533,44 @@ public class ModelTests
         Assert.False(viper.SetSnakeyPassthrough(true));
     }
 
+    /// Each profile keeps its own on/off per policy (snake-core
+    /// config.On / validateProfiles).
+    [Fact]
+    public void ProfilesKeepTheirOwnSwitches()
+    {
+        var c = new ClientConfig
+        {
+            Policies = [new Policy { Id = 1, Name = "A" }, new Policy { Id = 2, Name = "B", Enabled = false }],
+            Profiles = [new Profile { Id = 1, Name = "Home", Policies = [1, 2] }],
+            DefaultProfile = 1,
+        };
+        // An older app's config: B was switched off, so it leaves Home.
+        c.AdoptProfileSwitches();
+        Assert.Equal([1], c.Profiles[0].Policies);
+        Assert.True(c.ProfileSwitches);
+        Assert.Contains("\"profile_switches\":true", Json.Write(c));
+        // Adopted once: a later call keeps what the profile has.
+        c.SetSwitch(2, true, 1);
+        c.AdoptProfileSwitches();
+        Assert.Equal([1, 2], c.Profiles[0].Policies);
+        // The switch is the profile's, not the policy's own.
+        Assert.True(c.SwitchOn(2, 1));
+        Assert.False(c.Policies[1].Enabled);
+        Assert.False(c.SwitchOn(2, null));
+        c.SetSwitch(1, false, 1);
+        Assert.False(c.IsOn(c.Policies[0], 1));
+        Assert.True(c.Policies[0].Enabled);
+        // A folder that is off turns it off in every profile.
+        c.Folders = [new Folder { Name = "F", Off = true }];
+        c.Policies[1].Folder = "F";
+        Assert.False(c.IsOn(c.Policies[1], 1));
+        // The running profile: the helper's word, else worked out here.
+        Assert.Equal(1, c.ShownProfile(new HelperStatus()));
+        Assert.Equal(1, c.ShownProfile(null));
+        c.DefaultProfile = null;
+        Assert.Null(c.ShownProfile(new HelperStatus()));
+    }
+
     [Fact]
     public void ProfilesFollowTheHelpersRule()
     {

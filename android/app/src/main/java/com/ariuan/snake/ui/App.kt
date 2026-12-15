@@ -59,6 +59,7 @@ import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.Snake
 import com.ariuan.snake.SnakeVpnService
+import com.ariuan.snake.shownProfile
 import kotlinx.coroutines.delay
 
 enum class Tab(val title: String, val icon: ImageVector) {
@@ -266,6 +267,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 subtitle = { Text(subtitle(tab, status, config, routing, model.demo)) },
                 // Settings for every policy have a page of their own.
                 actions = {
+                    ProfileSwitcher(model, config, status) { editing = Editing.OfProfiles }
                     IconButton(onClick = { editing = Editing.OfSettings }) {
                         Icon(Icons.Filled.Settings, contentDescription = "Default settings")
                     }
@@ -359,7 +361,7 @@ private fun subtitle(tab: Tab, status: com.ariuan.snake.Status, config: com.ariu
     val sample = if (demo) " · sample data" else ""
     return when (tab) {
         Tab.Overview -> (if (routing) "Routing this device" else "Off") + sample
-        Tab.Policies -> "${config.policies.count { config.isOn(it) }} of ${config.policies.size} on"
+        Tab.Policies -> config.shownProfile(status).let { shown -> "${config.policies.count { config.isOn(it, shown) }} of ${config.policies.size} on" }
         Tab.Tunnels -> "${status.tunnels.count { it.running }} of ${config.tunnels.size} connected"
         Tab.Activity -> "What went where"
         Tab.Router -> if (config.mode == com.ariuan.snake.MODE_CONNECTED) "Working with a snake router" else "Working alone"

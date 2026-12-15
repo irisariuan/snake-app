@@ -47,6 +47,47 @@ public static class Editing
         }
     }
 
+    /// A policy's on/off belongs to each profile. An older app's
+    /// configuration ran a policy only when its own switch was on and its
+    /// profile used it: the policies switched off leave every profile
+    /// once, so what runs stays the same (as the helper does,
+    /// config.validateProfiles).
+    public static void AdoptProfileSwitches(this ClientConfig c)
+    {
+        if (c.ProfileSwitches == true) return;
+        var off = c.Policies.Where(p => !p.Enabled).Select(p => p.Id).ToHashSet();
+        foreach (var p in c.Profiles) p.Policies.RemoveAll(off.Contains);
+        c.ProfileSwitches = true;
+    }
+
+    /// A policy's switch in a profile (null: its own switch), folders aside.
+    public static bool SwitchOn(this ClientConfig c, int policyId, int? profileId) =>
+        c.Profiles.FirstOrDefault(p => p.Id == profileId) is { } prof
+            ? prof.Policies.Contains(policyId)
+            : c.Policies.FirstOrDefault(p => p.Id == policyId)?.Enabled ?? false;
+
+    /// Turns a policy on or off in a profile (null: its own switch).
+    public static void SetSwitch(this ClientConfig c, int policyId, bool on, int? profileId)
+    {
+        if (c.Profiles.FirstOrDefault(p => p.Id == profileId) is { } prof)
+        {
+            if (on && !prof.Policies.Contains(policyId)) prof.Policies.Add(policyId);
+            if (!on) prof.Policies.Remove(policyId);
+        }
+        else if (c.Policies.FirstOrDefault(p => p.Id == policyId) is { } pol) pol.Enabled = on;
+    }
+
+    /// The saved router whose network this computer is on (null: away).
+    public static string? HomeRouterKey(this HelperStatus? s) => s?.Home is { State: HomeStatus.Home, Key: { Length: > 0 } k } ? k : null;
+
+    /// The profile whose switches the policy lists show and change: the
+    /// one running now (null: none runs, so each policy's own switch).
+    public static int? ShownProfile(this ClientConfig c, HelperStatus? s)
+    {
+        var id = s?.Profile?.Id ?? c.ProfileAt(s.HomeRouterKey()).profile?.Id;
+        return c.Profiles.Any(p => p.Id == id) ? id : null;
+    }
+
     /// Removes a profile and what points at it.
     public static void RemoveProfile(this ClientConfig c, int id)
     {
@@ -94,7 +135,14 @@ public static class Editing
     }
 
     /// True when the policy is on and none of its folders is turned off.
-    public static bool IsOn(this ClientConfig c, Policy p) => p.Enabled && c.FolderChain(p.Folder).All(f => f.Off != true);
+    public static bool IsOn(this ClientConfig c, Policy p) => c.IsOn(p, null);
+
+    /// Whether a policy routes while this profile runs (null: none runs,
+    /// so its own switch), and every folder it is in is on.
+    public static bool IsOn(this ClientConfig c, Policy p, int? profileId) => c.FolderOn(p) && c.SwitchOn(p.Id, profileId);
+
+    /// Whether every folder a policy is in is on.
+    public static bool FolderOn(this ClientConfig c, Policy p) => c.FolderChain(p.Folder).All(f => f.Off != true);
 
     /// Folder names in the order of the list: the folders as saved, then
     /// names only policies carry.

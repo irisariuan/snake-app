@@ -111,7 +111,12 @@ public sealed class HelperClient : IHelperApi, IDisposable
 
     public Task<HelperStatus> StatusAsync(CancellationToken ct = default) => Call<HelperStatus>(HttpMethod.Get, "/v1/status", null, 15, ct);
 
-    public Task<ClientConfig> ConfigAsync(CancellationToken ct = default) => Call<ClientConfig>(HttpMethod.Get, "/v1/config", null, 15, ct);
+    public async Task<ClientConfig> ConfigAsync(CancellationToken ct = default)
+    {
+        var c = await Call<ClientConfig>(HttpMethod.Get, "/v1/config", null, 15, ct);
+        c.AdoptProfileSwitches();
+        return c;
+    }
 
     /// Saving waits while the helper starts the tunnels again.
     public Task<HelperStatus> SetConfigAsync(ClientConfig config, CancellationToken ct = default) =>

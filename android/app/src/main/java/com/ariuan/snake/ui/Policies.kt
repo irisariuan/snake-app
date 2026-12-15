@@ -3,6 +3,8 @@
 package com.ariuan.snake.ui
 
 import com.ariuan.snake.profile
+import com.ariuan.snake.shownProfile
+import com.ariuan.snake.withSwitch
 import com.ariuan.snake.Status
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
@@ -116,15 +118,15 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                 TextButton(onClick = { ordering = !ordering }) { Text(if (ordering) "Done" else "Reorder") }
             }
         }
-        // Policies outside the running profile are left out.
-        val running = status.profile?.let { config.profile(it.id) }
+        // Each profile keeps its own switches: the rows show the running one's.
+        val shown = config.shownProfile(status)
         @Composable
         fun row(p: Policy, number: Int, index: Int, count: Int) {
             GroupItem(
                 index = index,
                 count = count,
                 title = p.name.ifEmpty { "Policy ${p.id}" },
-                supporting = summary(p, config) + (running?.let { if (p.id in it.policies) "" else " · Not in ${it.name}" } ?: ""),
+                supporting = summary(p, config) + (if (!config.folderOn(p) && config.switchOn(p.id, shown)) " · Folder off" else ""),
                 leading = {
                     Text("$number", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
@@ -137,11 +139,10 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                             model.save(config.stepRow(rows, at, up))
                         }
                     } else {
+                        // The running profile's switch (no profile: the policy's own).
                         Switch(
-                            checked = p.enabled,
-                            onCheckedChange = { on ->
-                                model.save(config.copy(policies = config.policies.map { if (it.id == p.id) it.copy(enabled = on) else it }))
-                            },
+                            checked = config.switchOn(p.id, shown),
+                            onCheckedChange = { on -> model.save(config.withSwitch(p.id, on, shown)) },
                         )
                     }
                 },

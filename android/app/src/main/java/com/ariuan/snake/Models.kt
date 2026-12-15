@@ -528,6 +528,8 @@ data class Config(
     val defaultProfile: Int = 0,
     /** The profile picked by hand (0: chosen automatically). */
     val profilePick: Int = 0,
+    /** true: a policy's on/off belongs to each profile (Profile.policies is the set on in it); see adoptProfileSwitches. */
+    val profileSwitches: Boolean = false,
     val rest: Map<String, String> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
@@ -548,6 +550,7 @@ data class Config(
         if (profiles.isNotEmpty()) put("profiles", JSONArray().also { a -> profiles.forEach { a.put(it.toJson()) } })
         if (defaultProfile != 0) put("default_profile", defaultProfile)
         if (profilePick != 0) put("profile_pick", profilePick)
+        if (profileSwitches) put("profile_switches", true)
     }
 
     fun tunnel(id: String): Tunnel? = tunnels.firstOrNull { it.id == id }
@@ -612,8 +615,17 @@ data class Config(
     /** Whether a policy's kill switch is on after inheriting. */
     fun killSwitchOf(p: Policy): Boolean = p.killSwitch ?: inherited(p).killSwitch ?: false
 
-    /** Whether a policy routes: on, and its folder not switched off. */
-    fun isOn(p: Policy): Boolean = p.enabled && folderChain(p.folder).none { it.off }
+    /** Whether every folder a policy is in is on. */
+    fun folderOn(p: Policy): Boolean = folderChain(p.folder).none { it.off }
+
+    /** Whether a policy routes while this profile runs (null: none runs, so its own switch), folders included. */
+    fun isOn(p: Policy, profileId: Int? = null): Boolean = folderOn(p) && switchOn(p.id, profileId)
+
+    /** A policy's switch in a profile (null: its own switch), folders aside. */
+    fun switchOn(policyId: Int, profileId: Int?): Boolean {
+        val prof = profileId?.let { id -> profiles.firstOrNull { it.id == id } }
+        return if (prof != null) policyId in prof.policies else policies.firstOrNull { it.id == policyId }?.enabled ?: false
+    }
 
     /** A policy with the kill switch on, as new policies start. */
     fun newPolicy(): Policy = Policy(
@@ -635,7 +647,7 @@ data class Config(
     companion object {
         private val known = setOf(
             "version", "mode", "tunnels", "policies", "rule_lists", "routers", "router_port", "router", "block_dot", "block_doh",
-            "doh_canary", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick",
+            "doh_canary", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick", "profile_switches",
         )
 
         fun parse(text: String): Config {
@@ -664,6 +676,7 @@ data class Config(
                 profiles = o.objects("profiles").map(Profile::from),
                 defaultProfile = o.optInt("default_profile"),
                 profilePick = o.optInt("profile_pick"),
+                profileSwitches = o.optBoolean("profile_switches"),
                 rest = o.rest(known),
             )
         }
@@ -1144,7 +1157,7 @@ data class Profile(
     val name: String,
     /** Keys of the saved routers that switch to this profile. */
     val routers: List<String> = emptyList(),
-    /** Ids of the policies in this profile. */
+    /** Ids of the policies that are on in this profile. */
     val policies: List<Int> = emptyList(),
     val rest: Map<String, String> = emptyMap(),
 ) {
@@ -1181,6 +1194,37 @@ fun Config.withoutProfile(id: Int): Config = copy(
 )
 
 fun Config.replaceProfile(p: Profile): Config = copy(profiles = profiles.map { if (it.id == p.id) p else it })
+
+/**
+ * A policy's on/off belongs to each profile. An older app's config ran a
+ * policy only when its own switch was on and its profile used it: the
+ * policies switched off leave every profile once, so what runs stays the
+ * same (as the core does, config.validateProfiles).
+ */
+fun Config.adoptProfileSwitches(): Config {
+    if (profileSwitches) return this
+    val off = policies.filter { !it.enabled }.map { it.id }.toSet()
+    return copy(profiles = profiles.map { p -> p.copy(policies = p.policies.filter { it !in off }) }, profileSwitches = true)
+}
+
+/** The saved router whose network this device is on (null: away). */
+fun Status.homeRouterKey(): String? = home.key.takeIf { home.state == "home" && it.isNotEmpty() }
+
+/** The profile whose switches the policy list shows and changes: the one running now (null: none runs). */
+fun Config.shownProfile(status: Status): Int? =
+    (status.profile?.id ?: profileAt(status.homeRouterKey())?.id)?.takeIf { profile(it) != null }
+
+/** Turns a policy on or off in a profile (null: its own switch). */
+fun Config.withSwitch(policyId: Int, on: Boolean, profileId: Int?): Config {
+    val prof = profileId?.let { profile(it) }
+    if (prof == null) return copy(policies = policies.map { if (it.id == policyId) it.copy(enabled = on) else it })
+    val has = policyId in prof.policies
+    return when {
+        on && !has -> replaceProfile(prof.copy(policies = prof.policies + policyId))
+        !on && has -> replaceProfile(prof.copy(policies = prof.policies - policyId))
+        else -> this
+    }
+}
 
 /** The profiles that hold a policy. */
 fun Config.profilesUsing(policyId: Int): Set<Int> = profiles.filter { policyId in it.policies }.map { it.id }.toSet()
