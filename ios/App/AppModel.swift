@@ -112,7 +112,9 @@ final class AppModel {
         do {
             let s = try await helper.status()
             if !haveConfig {
-                config = try await helper.config()
+                var loaded = try await helper.config()
+                loaded.adoptProfileSwitches()
+                config = loaded
                 haveConfig = true
                 SnakeShortcuts.updateAppShortcutParameters()
             }
@@ -167,7 +169,8 @@ final class AppModel {
             }
             // Put back what the core really has (later changes that
             // depended on this one are undone too).
-            if let saved = try? await self.helper.config() {
+            if var saved = try? await self.helper.config() {
+                saved.adoptProfileSwitches()
                 self.config = saved
             }
             self.say("Could Not Save",
@@ -196,6 +199,51 @@ final class AppModel {
                 status = old
                 say(title, error.localizedDescription)
             }
+        }
+    }
+
+    /// The profile whose switches the policy list shows and changes: the
+    /// one running now (nil: none runs, so each policy's own switch).
+    var shownProfile: Int? {
+        guard let id = status?.profile?.id ?? config.profileAt(router: homeRouterKey)?.id,
+              config.profiles.contains(where: { $0.id == id }) else { return nil }
+        return id
+    }
+
+    /// The saved router whose network this device is on (nil: away).
+    var homeRouterKey: String? {
+        status?.home?.state == HomeStatus.home ? status?.home?.key : nil
+    }
+
+    /// Turns a policy on or off in the running profile (no profile: its
+    /// own switch).
+    func setPolicy(_ policy: Policy, on: Bool) {
+        var c = config
+        c.setOn(on, policy: policy.id, in: shownProfile)
+        apply(c, what: (on ? "Switching on “" : "Switching off “") + policy.name + "”")
+    }
+
+    /// Switches profile at once (nil: automatically, by router); the
+    /// policy switches follow at once too. Refused: both come back, with
+    /// the reason.
+    func pickProfile(_ id: Int?) {
+        var c = config
+        guard c.profilePick != id else { return }
+        c.profilePick = id
+        let before = status
+        if let p = c.profileAt(router: homeRouterKey) {
+            let why = id != nil ? "picked" : (p.routers.contains(homeRouterKey ?? "") ? "router" : "default")
+            status?.profile = ProfileStatus(id: p.id, name: p.name, why: why)
+        } else {
+            status?.profile = nil
+        }
+        let name = id.flatMap { i in c.profiles.first { $0.id == i }?.name }
+        apply(c, what: name.map { "Switching to “\($0)”" } ?? "Switching profiles automatically")
+        let saved = saving
+        Task { [weak self] in
+            await saved?.value
+            guard let self else { return }
+            if self.config.profilePick != id { self.status = before }
         }
     }
 

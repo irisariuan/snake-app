@@ -86,7 +86,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
         var state = s.Trouble ? "A tunnel is not working" : s.Home?.State == HomeStatus.Home ? "Your router is routing" : "Routing";
         page.Children.Add(Ui.Card(
             Ui.Row(Ui.Lead(Ui.Icon(s.Trouble ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(state), Ui.Note(s.ModeText))), new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { PauseMenu(), Switch(false) } }),
-            Ui.Note($"{Model.Config.Policies.Count(p => Model.Config.IsOn(p))} policies on. Network adapter: {s.Interface}. Helper {s.Version}. Closing this window keeps routing.")));
+            Ui.Note($"{Model.Config.Policies.Count(p => Model.Config.IsOn(p, Model.Config.ShownProfile(s)))} policies on. Network adapter: {s.Interface}. Helper {s.Version}. Closing this window keeps routing.")));
 
         var totals = new Grid { ColumnSpacing = 12 };
         (string, ulong)[] cells = [("Direct", s.Stats.Direct), ("Through a tunnel", s.Stats.Tunnel), ("Blocked", s.Stats.Blocked), ("Failed", s.Stats.Failed), ("Name lookups", s.Stats.Dns)];

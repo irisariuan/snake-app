@@ -504,6 +504,35 @@ class ModelsTest {
         assertEquals(listOf("Home"), c.profiles.map { it.name })
     }
 
+    /** Each profile keeps its own on/off per policy (snake-core config.On / validateProfiles). */
+    @Test
+    fun profileSwitches() {
+        // Policy 3 is switched off on its own: an older app's config drops it from every profile once.
+        var c = Config.parse(profilesJson).let { it.copy(policies = it.policies.map { p -> if (p.id == 3) p.copy(enabled = false) else p.copy(enabled = true) }) }
+        c = c.adoptProfileSwitches()
+        assertTrue(c.profileSwitches)
+        assertEquals(listOf(2), c.profile(2)!!.policies)
+        assertTrue(c.toJson().getBoolean("profile_switches"))
+        // Adopted once: a later call keeps what the profile has.
+        c = c.withSwitch(3, true, 2).adoptProfileSwitches()
+        assertEquals(listOf(2, 3), c.profile(2)!!.policies)
+        assertTrue(c.switchOn(3, 2))
+        // The switch is the profile's, not the policy's own.
+        assertFalse(c.policies.first { it.id == 3 }.enabled)
+        assertFalse(c.switchOn(3, null))
+        c = c.withSwitch(2, false, 2)
+        assertFalse(c.switchOn(2, 2))
+        assertTrue(c.switchOn(2, 1))
+        // No profile runs: the policy's own switch.
+        c = c.withSwitch(3, true, null)
+        assertTrue(c.policies.first { it.id == 3 }.enabled)
+        // The running profile, from the core's status or worked out here.
+        assertEquals(1, c.shownProfile(Status.parse("""{"profile":{"id":1,"name":"Home","why":"router"}}""")))
+        assertEquals(2, c.shownProfile(Status.parse("{}")))
+        assertEquals(1, c.shownProfile(Status.parse("""{"home":{"state":"home","key":"home"}}""")))
+        assertNull(c.copy(defaultProfile = 0).shownProfile(Status.parse("{}")))
+    }
+
     @Test
     fun newPolicyJoinsRunningElseDefault() {
         val c = Config.parse(profilesJson)

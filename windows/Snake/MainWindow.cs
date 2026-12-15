@@ -65,6 +65,9 @@ public sealed class MainWindow : Window
         // own). Quit asks whether routing should stop too.
         var quit = new NavigationViewItem { Content = "Quit…", Tag = "quit", Icon = Ui.Icon("\uE7E8"), SelectsOnInvoked = false };
         nav.FooterMenuItems.Add(quit);
+        // The profile switcher, like an account switcher, at the bottom
+        // of the pane (see ProfileSwitcher).
+        nav.PaneFooter = new ProfileSwitcher(model, () => Show("profiles"));
         nav.ItemInvoked += async (sender, e) =>
         {
             if (e.InvokedItemContainer == quit) await Quit();
@@ -214,8 +217,8 @@ public sealed class MainWindow : Window
         if (model.Loaded && model.Config.Policies.Count > 0)
             items.Add(new("Policies", Sub: model.Config.Policies.Select(p => new TrayIcon.Item(
                 p.Name.Length > 0 ? p.Name : $"Policy {p.Id}",
-                () => _ = FromTray("Could not save", model.Save(c => { if (c.Policies.FirstOrDefault(x => x.Id == p.Id) is { } q) q.Enabled = !q.Enabled; })),
-                Checked: p.Enabled)).ToList()));
+                () => _ = FromTray("Could not save", model.SetPolicy(p.Id, !model.Config.SwitchOn(p.Id, model.Config.ShownProfile(model.Status)))),
+                Checked: model.Config.SwitchOn(p.Id, model.Config.ShownProfile(s)))).ToList()));
         items.Add(TrayIcon.Item.Line);
         items.Add(new("Open Snake", Bring, Default: true));
         items.Add(new("Quit Snake\u2026", () => { Bring(); _ = Quit(); }));

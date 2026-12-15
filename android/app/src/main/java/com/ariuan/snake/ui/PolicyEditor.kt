@@ -262,13 +262,14 @@ private fun RulesTab(
     }
 
     if (config.profiles.isNotEmpty()) {
-        SectionTitle("Profiles")
-        Note("The profiles this policy runs in. It is left out while another profile runs.")
+        SectionTitle("On in")
+        Note("Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now.")
         config.profiles.forEach { pr ->
             SwitchRow(pr.name.ifEmpty { "Profile ${pr.id}" }, if (pr.id == config.defaultProfile) "Default profile" else "", pr.id in inProfiles) {
                 setProfiles(if (it) inProfiles + pr.id else inProfiles - pr.id)
             }
         }
+        SwitchRow("When no profile runs", "", p.enabled) { set(p.copy(enabled = it)) }
     }
 
     SwitchRow(

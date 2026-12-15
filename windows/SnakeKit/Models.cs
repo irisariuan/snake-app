@@ -266,6 +266,10 @@ public sealed class ClientConfig
     [JsonPropertyName("default_profile")] public int? DefaultProfile { get; set; }
     /// The profile (id) picked by hand: it runs everywhere. Null: automatic.
     [JsonPropertyName("profile_pick")] public int? ProfilePick { get; set; }
+    /// True: a policy's on/off belongs to each profile (Profile.Policies
+    /// is the set that is on in it). Unset: an older app's configuration,
+    /// see Editing.AdoptProfileSwitches.
+    [JsonPropertyName("profile_switches")] public bool? ProfileSwitches { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     /// A copy that shares nothing with this one, for editing.

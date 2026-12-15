@@ -62,7 +62,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (!loaded.value) {
                 val c = core.call("GET", "/v1/config")
                 if (c.ok) {
-                    config.value = Config.parse(c.body)
+                    config.value = Config.parse(c.body).adoptProfileSwitches()
                     loaded.value = true
                 } else {
                     message.value = apiError(c.body)
@@ -138,7 +138,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                             // older form moved, a folder added): its copy is
                             // shown, unless a newer change is on screen.
                             val c = core.call("GET", "/v1/config")
-                            if (c.ok && config.value == new) config.value = Config.parse(c.body)
+                            if (c.ok && config.value == new) config.value = Config.parse(c.body).adoptProfileSwitches()
                             null
                         } else {
                             apiError(r.body)
@@ -157,6 +157,33 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Switches profile (0: automatically, by router). The profile and the
+     * policy switches change on screen at once; a refusal puts both back
+     * and says why.
+     */
+    fun pickProfile(id: Int) {
+        val c = config.value
+        if (c.profilePick == id) return
+        val new = c.copy(profilePick = id)
+        val before = status.value
+        val key = before.homeRouterKey()
+        val p = new.profileAt(key)
+        val why = when {
+            p == null -> ""
+            id != 0 -> PROFILE_PICKED
+            key != null && key in p.routers -> PROFILE_BY_ROUTER
+            else -> PROFILE_DEFAULT
+        }
+        status.value = before.copy(profile = p?.let { ProfileStatus(it.id, it.name, why) })
+        // The regular refresh leaves the shown profile alone until the core answers.
+        pausing.incrementAndGet()
+        save(new) { ok ->
+            pausing.decrementAndGet()
+            if (!ok) status.value = status.value.copy(profile = before.profile)
+        }
+    }
+
     /** After a refused save: what was shown before, or the core's copy when newer changes followed. */
     private fun undo(refused: Config, before: Config) {
         if (config.value == refused) {
@@ -165,7 +192,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
         try {
             val c = core.call("GET", "/v1/config")
-            if (c.ok) config.value = Config.parse(c.body)
+            if (c.ok) config.value = Config.parse(c.body).adoptProfileSwitches()
         } catch (e: Throwable) {
             // The next refresh shows the core's state.
         }

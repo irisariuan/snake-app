@@ -54,14 +54,15 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             page.Children.Add(Ui.Card(Ui.Text("No policies yet."), Ui.Note("A policy says, for example, \"Firefox and everything it starts go through the Tokyo tunnel\".")));
         // The number column is as wide as the longest number, no wider.
         var numberWidth = Ui.TextWidth(list.Count.ToString());
-        var runningNow = c.Profiles.FirstOrDefault(x => x.Id == Model.Status?.Profile?.Id);
+        // Each profile keeps its own switches: the rows show the running one's.
+        var shown = c.ShownProfile(Model.Status);
         // The list: rows indented by depth, folders that open and close,
         // rows and folders that drag (PolicyListView) or step with arrows.
         var tree = new PolicyTree(c);
         page.Children.Add(new PolicyListView(c,
             row => row.IsFolder
                 ? FolderHeader(row.Folder!, c.Policies.Count(p => c.IsIn(p.Folder, row.Folder!)), tree.Rows(row.Folder).Count(r => r.IsFolder))
-                : PolicyRow(c, c.Policies.First(p => p.Id == row.Policy), numberWidth, runningNow),
+                : PolicyRow(c, c.Policies.First(p => p.Id == row.Policy), numberWidth, shown),
             IsOpen,
             (name, open) => Prefs.Set("folderOpen:" + name, open),
             async (row, folder, index) => await Report(await Model.Save(cfg => cfg.Move(row, folder, index))),
@@ -70,21 +71,22 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             {
                 if (row.IsFolder) return c.FolderChain(row.Folder).Any(f => f.Off == true) ? 0.6 : 1;
                 var p = c.Policies.First(x => x.Id == row.Policy);
-                return !c.IsOn(p) || (runningNow is not null && !runningNow.Policies.Contains(p.Id)) ? 0.6 : 1;
+                return !c.IsOn(p, shown) ? 0.6 : 1;
             }));
         if (c.Folders.Count > 0 && list.Count > 0)
             page.Children.Add(Ui.Note("Drag a policy or a folder to move it, or use its arrows. A drop line's indent shows how deep it lands."));
     }
 
-    private Grid PolicyRow(ClientConfig c, Policy p, double numberWidth, Profile? runningNow)
+    private Grid PolicyRow(ClientConfig c, Policy p, double numberWidth, int? shown)
     {
         var id = p.Id;
-        var on = new ToggleSwitch { IsOn = p.Enabled, OnContent = "", OffContent = "", MinWidth = 0 };
+        // The running profile's switch (no profile: the policy's own).
+        var on = new ToggleSwitch { IsOn = c.SwitchOn(id, shown), OnContent = "", OffContent = "", MinWidth = 0 };
         on.Toggled += async (_, _) =>
         {
             var want = on.IsOn;
-            if (Model.Config.Policies.FirstOrDefault(x => x.Id == id)?.Enabled == want) return;
-            await Report(await Model.Save(cfg => cfg.Policies.First(x => x.Id == id).Enabled = want));
+            if (Model.Config.SwitchOn(id, shown) == want) return;
+            await Report(await Model.Save(cfg => cfg.SetSwitch(id, want, shown)));
         };
         var row = ListRow.OfPolicy(id);
         var up = Editors.Up(() => _ = Step(row, -1));
@@ -94,8 +96,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var glyph = p.Kind switch { PolicyKind.Block => Ui.Glyph.Blocked, PolicyKind.Direct => Ui.Glyph.Globe, PolicyKind.Via => Ui.Glyph.Network, _ => Ui.Glyph.Vpn };
         // The number sits where a folder's arrow sits, so a level lines up.
         var number = new TextBlock { Text = (c.Policies.IndexOf(p) + 1).ToString(), MinWidth = 28, Width = Math.Max(28, numberWidth), TextAlignment = TextAlignment.Center, Foreground = Ui.Brush("TextFillColorSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center };
-        var idle = runningNow is not null && !runningNow.Policies.Contains(p.Id);
-        var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : $"Policy {p.Id}", Does(p) + " " + Covers(p) + (idle ? $" Not in {runningNow!.Name}, the profile running now." : "")));
+        var folderOff = !c.FolderOn(p) && c.SwitchOn(id, shown);
+        var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : $"Policy {p.Id}", Does(p) + " " + Covers(p) + (folderOff ? " Its folder is off." : "")));
         var left = new Grid { ColumnSpacing = 8 };
         left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         left.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -272,6 +274,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             Content = pr.Name, IsChecked = id is null ? pr.Id == runningProfile : pr.Policies.Contains(p.Id),
         })).ToList();
+        // With profiles, the policy's own switch counts only while none runs.
+        var ownSwitch = new CheckBox { Content = "When no profile runs", IsChecked = p.Enabled };
         var rulesTab = Ui.Stack(12, name, folder,
             Ui.Stack(2, all, Ui.Note("Takes every destination of its programs, or of every program when it names none, except the local network. First in the list it works like an ordinary VPN; last it catches what no other policy took.")),
             Ui.Note("With apps and sites both listed, a connection must match one of each."),
@@ -295,9 +299,10 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         }
         if (profileBoxes.Count > 0)
         {
-            rulesTab.Children.Add(Ui.Heading("Profiles"));
-            rulesTab.Children.Add(Ui.Note("The policy only works while one of its profiles runs (Profiles page)."));
+            rulesTab.Children.Add(Ui.Heading("On in"));
+            rulesTab.Children.Add(Ui.Note("Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now."));
             foreach (var (_, box) in profileBoxes) rulesTab.Children.Add(box);
+            rulesTab.Children.Add(ownSwitch);
         }
 
         // Away
@@ -445,6 +450,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             p.Tidy();
             var newFolder = p.Folder;
             var inProfiles = profileBoxes.Where(b => b.box.IsChecked == true).Select(b => b.Id).ToList();
+            if (profileBoxes.Count > 0) p.Enabled = ownSwitch.IsChecked == true;
             return await Model.Save(cfg =>
             {
                 cfg.Put(p);

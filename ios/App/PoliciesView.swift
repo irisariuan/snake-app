@@ -32,18 +32,15 @@ struct PoliciesView: View {
             } else {
                 List {
                     Section {
+                        ProfileSwitcher()
                         NavigationLink {
                             ProfilesView()
                         } label: {
-                            LabeledContent {
-                                Text(profileText)
-                            } label: {
-                                Label("Profile", systemImage: "rectangle.stack")
-                            }
+                            Text(model.config.profiles.isEmpty ? "Add a Profile" : "Manage Profiles")
                         }
                     } footer: {
                         if !model.config.profiles.isEmpty {
-                            Text("Only the running profile's policies apply. The numbers below stay the order for all profiles.")
+                            Text("Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles.")
                         }
                     }
                     if model.config.policies.isEmpty {
@@ -174,10 +171,6 @@ struct PoliciesView: View {
         }
     }
 
-    private var profileText: String {
-        if let p = model.status?.profile { return p.name }
-        return model.config.profiles.isEmpty ? "Every Policy" : "None Applies"
-    }
 
     private func add() {
         editing = Draft(policy: model.config.newPolicy(), isNew: true)
@@ -295,13 +288,9 @@ struct PolicyRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            Toggle("On", isOn: Binding(get: { policy.enabled }, set: { on in
-                var c = model.config
-                if let i = c.policies.firstIndex(where: { $0.id == policy.id }) {
-                    c.policies[i].enabled = on
-                    model.apply(c, what: (on ? "Switching on “" : "Switching off “") + policy.name + "”")
-                }
-            }))
+            // The running profile's switch (no profile: the policy's own).
+            Toggle("On", isOn: Binding(get: { model.config.isOn(policy.id, in: model.shownProfile) },
+                                       set: { model.setPolicy(policy, on: $0) }))
             .labelsHidden()
         }
     }
@@ -323,7 +312,7 @@ struct PolicyRow: View {
             route = said.prefix(1).lowercased() + said.dropFirst()
         }
         if c.routerCarries(policy) { route += ", a router's policy at home" }
-        if !p.enabled && policy.enabled { route += ", folder off" }
+        if !c.folderOn(policy) && c.isOn(policy.id, in: model.shownProfile) { route += ", folder off" }
         return what + ": " + route
     }
 }

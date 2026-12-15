@@ -189,6 +189,7 @@ struct SwitchProfile: AppIntent {
         await model.prepare()
         do {
             var c = try await model.helper.config()
+            c.adoptProfileSwitches()
             if profile.id != 0, !c.profiles.contains(where: { $0.id == profile.id }) {
                 throw SnakeIntentError(reason: "The profile “\(profile.name)” no longer exists.")
             }

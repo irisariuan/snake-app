@@ -70,6 +70,9 @@ public sealed class DemoHelper : IHelperApi
                 new Policy { Id = 5, Name = "Everything else", Tunnels = ["home"], AllTraffic = true },
             ],
         };
+        // Each profile keeps its own switches ("No updates on hotspot",
+        // switched off, leaves both profiles).
+        cfg.AdoptProfileSwitches();
     }
 
     private ProfileStatus? RunningProfile()

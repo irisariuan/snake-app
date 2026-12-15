@@ -162,6 +162,49 @@ public sealed class AppModel
             reloadConfig: true);
     }
 
+    /// Turns a policy on or off in the running profile (no profile: its
+    /// own switch). Shown at once.
+    public Task<string?> SetPolicy(int id, bool on)
+    {
+        var shown = Config.ShownProfile(Status);
+        return Save(c => c.SetSwitch(id, on, shown));
+    }
+
+    /// Switches profile (null: automatically, by router). The profile and
+    /// the policy switches change on screen at once; a refusal puts both
+    /// back and returns the reason.
+    public async Task<string?> PickProfile(int? id)
+    {
+        if (!Loaded) return Problem ?? "The helper's settings are not loaded yet.";
+        if (Config.ProfilePick == id) return null;
+        var before = Config;
+        var beforeStatus = Status;
+        var next = Config.Copy();
+        next.ProfilePick = id;
+        return await Optimistic(
+            () =>
+            {
+                Config = next;
+                if (StatusCopy() is { } s)
+                {
+                    var (p, why) = next.ProfileAt(s.HomeRouterKey());
+                    s.Profile = p is null ? null : new ProfileStatus { Id = p.Id, Name = p.Name, Why = why };
+                    Status = s;
+                }
+            },
+            async () =>
+            {
+                Status = await Helper.SetConfigAsync(next);
+                if (pending == 1) Config = await Helper.ConfigAsync();
+            },
+            () =>
+            {
+                Config = before;
+                Status = beforeStatus;
+            },
+            reloadConfig: true);
+    }
+
     /// Starts or stops routing; the helper keeps running either way.
     /// Shown at once; returns what the helper said when it could not.
     public async Task<string?> SetRouting(bool on)

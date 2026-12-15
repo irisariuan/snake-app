@@ -105,7 +105,9 @@ struct PolicyEditor: View {
     @ViewBuilder private var rulesTab: some View {
         Section {
             TextField("Name", text: $policy.name)
-            Toggle("On", isOn: $policy.enabled)
+            if model.config.profiles.isEmpty {
+                Toggle("On", isOn: $policy.enabled)
+            }
             Picker("Folder", selection: Binding(get: { policy.folder ?? "" }, set: { policy.folder = $0.isEmpty ? nil : $0 })) {
                 Text("None").tag("")
                 ForEach(model.config.folderOrder, id: \.self) { Text($0).tag($0) }
@@ -118,10 +120,11 @@ struct PolicyEditor: View {
                         get: { inProfiles.contains(prof.id) },
                         set: { if $0 { inProfiles.insert(prof.id) } else { inProfiles.remove(prof.id) } }))
                 }
+                Toggle("When No Profile Runs", isOn: $policy.enabled)
             } header: {
-                Text("Profiles")
+                Text("On In")
             } footer: {
-                Text("The policy runs while one of these profiles runs. Share it by ticking several.")
+                Text("Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now.")
             }
         }
         Section {
