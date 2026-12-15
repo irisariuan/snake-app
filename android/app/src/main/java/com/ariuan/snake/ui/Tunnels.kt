@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.Status
+import com.ariuan.snake.PASSTHROUGH_NOTE
 import com.ariuan.snake.SnakeyProtocol
 import com.ariuan.snake.TYPE_OPENVPN
 import com.ariuan.snake.TYPE_SNAKEY
@@ -75,12 +76,14 @@ import com.ariuan.snake.snakeyDevice
 import com.ariuan.snake.snakeyInvite
 import com.ariuan.snake.snakeyMambaKey
 import com.ariuan.snake.snakeyOffload
+import com.ariuan.snake.snakeyPassthrough
 import com.ariuan.snake.snakeyProtocol
 import com.ariuan.snake.snakeyProtocols
 import com.ariuan.snake.snakeyUsesBbr
 import com.ariuan.snake.withSnakey
 import com.ariuan.snake.withSnakeyBbr
 import com.ariuan.snake.withSnakeyOffload
+import com.ariuan.snake.withSnakeyPassthrough
 import com.ariuan.snake.withSnakeyProtocol
 import kotlinx.coroutines.launch
 import com.ariuan.snake.tunnelTypeOf
@@ -275,10 +278,18 @@ fun TunnelEditor(
                             trailingContent = { Switch(checked = offload, onCheckedChange = { conf = now.withSnakeyOffload(it).conf }) },
                         )
                     }
+                    val passthrough = now.snakeyPassthrough
+                    if (passthrough != null && chosen.let { it == null || it == SnakeyProtocol.MAMBA || it == SnakeyProtocol.COBRA }) {
+                        ListItem(
+                            headlineContent = { Text("Passthrough") },
+                            trailingContent = { Switch(checked = passthrough, onCheckedChange = { conf = now.withSnakeyPassthrough(it).conf }) },
+                        )
+                    }
                     Note(
-                        "Automatic tries " + offered.joinToString(", then ") { it.title } + ", and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Boa gets through networks that block UDP. Only the protocols this server offers are listed." +
+                        "Automatic tries " + offered.joinToString(", then ") { it.title } + ", and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed." +
                             (if (bbr != null) "\n\nPace uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what this phone sends over Viper." else "") +
-                            (if (offload != null) "\n\nKernel UDP offload: on by default. Mamba hands the system several packets at once, which is faster. Turn it off if Mamba is slow or stalls on this phone." else ""),
+                            (if (offload != null) "\n\nKernel UDP offload: on by default. Mamba hands the system several packets at once, which is faster. Turn it off if Mamba is slow or stalls on this phone." else "") +
+                            (if (passthrough != null) "\n\n$PASSTHROUGH_NOTE" else ""),
                     )
                 }
             }

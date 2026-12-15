@@ -138,6 +138,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         // Snakey: which protocol, BBR, and what the server's owner needs.
         ComboBox? protocol = null;
         ToggleSwitch? bbr = null;
+        ToggleSwitch? passthrough = null;
         var offered = t.SnakeyProtocols();
         if (t.Type == TunnelType.Snakey)
         {
@@ -161,6 +162,21 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                     protocol.SelectionChanged += (_, _) => ShowBbr();
                     ShowBbr();
                     form.Children.Add(bbr);
+                }
+                if (t.SnakeyPassthrough() is { } pt)
+                {
+                    passthrough = new ToggleSwitch { Header = "Passthrough on Mamba and Cobra", IsOn = pt, OnContent = "On: encrypts only the headers of already encrypted traffic", OffContent = "Off" };
+                    var ptSwitch = passthrough;
+                    var ptNote = Ui.Note(Snakey.PassthroughNote);
+                    void ShowPassthrough()
+                    {
+                        var chosen = protocol.SelectedIndex > 0 ? offered[protocol.SelectedIndex - 1] : (SnakeyProtocol?)null;
+                        ptSwitch.Visibility = ptNote.Visibility = chosen is null or SnakeyProtocol.Mamba or SnakeyProtocol.Cobra ? Visibility.Visible : Visibility.Collapsed;
+                    }
+                    protocol.SelectionChanged += (_, _) => ShowPassthrough();
+                    ShowPassthrough();
+                    form.Children.Add(passthrough);
+                    form.Children.Add(ptNote);
                 }
             }
             if (t.SnakeyDevice() is { } dev)
@@ -202,6 +218,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                 if (x.PinnedSnakeyProtocol() != chosen) x.SetSnakeyProtocol(chosen);
             }
             if (bbr is not null && x.SnakeyUsesBbr() is { } was && was != bbr.IsOn) x.SetSnakeyBbr(bbr.IsOn);
+            if (passthrough is not null && x.SnakeyPassthrough() is { } ptWas && ptWas != passthrough.IsOn) x.SetSnakeyPassthrough(passthrough.IsOn);
             if (!x.IsOpenVPN) return;
             x.Username = user.Text.Length > 0 ? user.Text : null;
             x.Password = pass.Password.Length > 0 ? pass.Password : null;

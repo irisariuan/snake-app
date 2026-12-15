@@ -507,6 +507,24 @@ final class OneShotServer: @unchecked Sendable {
         #expect(made.mambaKey == "M")
     }
 
+    @Test func snakeyCobraAndPassthrough() {
+        var t = Tunnel(id: "s", name: "S", type: TunnelType.snakey,
+                       conf: #"{"pin":"p","mamba":{"addr":"a:7443","server_key":"s","key":"k","pub":"P"},"cobra":{"addr":"a:7443"},"quic":{"addr":"a:443"}}"#)
+        #expect(t.snakeyProtocols == [.mamba, .cobra, .quic])
+        #expect(SnakeyProtocol(name: "Cobra") == .cobra && SnakeyProtocol.cobra.name == "Cobra")
+        #expect(t.setSnakeyProtocol(.cobra) && t.conf.contains(#""cobra""#) && t.snakeyProtocol == .cobra)
+        #expect(t.snakeyPassthrough == false)
+        #expect(t.setSnakeyPassthrough(true) && t.snakeyPassthrough == true && t.conf.contains("passthrough"))
+        #expect(t.setSnakeyPassthrough(false) && t.snakeyPassthrough == false && !t.conf.contains("passthrough"))
+        // Cobra alone keeps the shared Mamba key.
+        let cobraOnly = Tunnel(id: "c", name: "C", type: TunnelType.snakey, conf: #"{"cobra":{"addr":"a:1","pub":"CP"}}"#)
+        #expect(cobraOnly.snakeyMambaKey == "CP" && cobraOnly.snakeyPassthrough == false)
+        // Viper alone: no passthrough to set.
+        var viper = Tunnel(id: "v", name: "V", type: TunnelType.snakey, conf: #"{"quic":{"addr":"a:1"}}"#)
+        let set = viper.setSnakeyPassthrough(true)
+        #expect(viper.snakeyPassthrough == nil && !set)
+    }
+
     @Test func demoRefusesWhatIsNoInvite() async {
         await #expect(throws: HelperError.self) {
             _ = try await DemoHelper().importSnakey(invite: "hello", deviceName: "Mac")

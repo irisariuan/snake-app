@@ -389,6 +389,28 @@ class ModelsTest {
     }
 
     @Test
+    fun snakeyCobraAndPassthrough() {
+        val withCobra = JSONObject(snakeyConf).put("cobra", JSONObject().put("addr", "vps.example.net:7443")).toString()
+        val t = Tunnel(id = "vps", name = "VPS", type = TYPE_SNAKEY, conf = withCobra)
+        assertEquals(listOf(SnakeyProtocol.MAMBA, SnakeyProtocol.COBRA, SnakeyProtocol.VIPER, SnakeyProtocol.BOA), t.snakeyProtocols)
+        assertEquals(SnakeyProtocol.COBRA, SnakeyProtocol.of("Cobra"))
+        assertEquals("cobra", JSONObject(t.withSnakeyProtocol(SnakeyProtocol.COBRA).conf).getJSONArray("transports").getString(0))
+        assertEquals(false, t.snakeyPassthrough)
+        val on = t.withSnakeyPassthrough(true)
+        assertEquals(true, on.snakeyPassthrough)
+        assertTrue(JSONObject(on.conf).getBoolean("passthrough"))
+        assertFalse(JSONObject(on.withSnakeyPassthrough(false).conf).has("passthrough"))
+        // Cobra alone carries the shared Mamba key.
+        val cobraOnly = Tunnel(id = "c", name = "C", type = TYPE_SNAKEY, conf = """{"pin":"p","cobra":{"addr":"a:1","server_key":"s","key":"k","pub":"CP"}}""")
+        assertEquals("CP", cobraOnly.snakeyMambaKey)
+        assertEquals(false, cobraOnly.snakeyPassthrough)
+        // Viper and Boa only: no passthrough to set.
+        val noUdp = Tunnel(id = "v", name = "V", type = TYPE_SNAKEY, conf = """{"pin":"p","quic":{"addr":"a:1"}}""")
+        assertNull(noUdp.snakeyPassthrough)
+        assertEquals(noUdp, noUdp.withSnakeyPassthrough(true))
+    }
+
+    @Test
     fun snakeyBbrOnlyWithViper() {
         val t = Tunnel(id = "vps", name = "VPS", type = TYPE_SNAKEY, conf = snakeyConf)
         assertEquals(false, t.snakeyUsesBbr)

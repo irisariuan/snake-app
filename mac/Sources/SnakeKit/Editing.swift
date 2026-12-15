@@ -111,12 +111,13 @@ public struct SnakeyImport: Codable, Equatable, Sendable {
 
 /// The snake family of snakey protocols, by their config names.
 public enum SnakeyProtocol: String, CaseIterable, Sendable {
-    case mamba, quic, ws
+    case mamba, cobra, quic, ws
 
     /// The snake name people see.
     public var name: String {
         switch self {
         case .mamba: "Mamba"
+        case .cobra: "Cobra"
         case .quic: "Viper"
         case .ws: "Boa"
         }
@@ -126,6 +127,7 @@ public enum SnakeyProtocol: String, CaseIterable, Sendable {
     public var summary: String {
         switch self {
         case .mamba: "plain UDP, smallest overhead"
+        case .cobra: "several TCP connections, for networks that block UDP"
         case .quic: "HTTP/3 over UDP"
         case .ws: "WebSocket over TLS, works through a CDN"
         }
@@ -135,6 +137,7 @@ public enum SnakeyProtocol: String, CaseIterable, Sendable {
     public init?(name: String) {
         switch name.lowercased() {
         case "mamba": self = .mamba
+        case "cobra": self = .cobra
         case "quic", "viper": self = .quic
         case "ws", "boa": self = .ws
         default: return nil
@@ -207,8 +210,8 @@ extension Tunnel {
         return true
     }
 
-    /// The protocols a snakey tunnel's settings can use, Mamba, Viper,
-    /// Boa order. Empty when the tunnel is not snakey.
+    /// The protocols a snakey tunnel's settings can use, Mamba, Cobra,
+    /// Viper, Boa order. Empty when the tunnel is not snakey.
     public var snakeyProtocols: [SnakeyProtocol] {
         guard let root = snakeyRoot else { return [] }
         return SnakeyProtocol.allCases.filter { root[$0.rawValue] is [String: Any] }
@@ -222,7 +225,7 @@ extension Tunnel {
     }
 
     /// Pins a snakey tunnel to one protocol, or (nil) lets it try them all
-    /// in the order Mamba, Viper, Boa. Everything else is kept.
+    /// in the order Mamba, Cobra, Viper, Boa. Everything else is kept.
     @discardableResult
     public mutating func setSnakeyProtocol(_ p: SnakeyProtocol?) -> Bool {
         guard var root = snakeyRoot else { return false }
@@ -231,11 +234,35 @@ extension Tunnel {
     }
 
     /// This device's Mamba public key, which the server's owner adds to
-    /// the device. nil when the tunnel has no Mamba settings.
+    /// the device. Cobra uses the same key, and keeps its own copy only
+    /// when the server offers no Mamba. nil without Mamba and Cobra.
     public var snakeyMambaKey: String? {
-        guard let m = snakeyRoot?["mamba"] as? [String: Any],
-              let pub = m["pub"] as? String, !pub.isEmpty else { return nil }
-        return pub
+        for name in ["mamba", "cobra"] {
+            if let m = snakeyRoot?[name] as? [String: Any], let pub = m["pub"] as? String, !pub.isEmpty { return pub }
+        }
+        return nil
+    }
+
+    /// Whether Mamba and Cobra encrypt only the headers of packets that
+    /// already carry TLS or QUIC ("passthrough"). nil when the tunnel has
+    /// neither Mamba nor Cobra.
+    public var snakeyPassthrough: Bool? {
+        guard let root = snakeyRoot, root["mamba"] is [String: Any] || root["cobra"] is [String: Any] else { return nil }
+        return (root["passthrough"] as? Bool) ?? false
+    }
+
+    /// Turns passthrough on or off. Everything else is kept. False when
+    /// the tunnel has neither Mamba nor Cobra.
+    @discardableResult
+    public mutating func setSnakeyPassthrough(_ on: Bool) -> Bool {
+        guard var root = snakeyRoot, root["mamba"] is [String: Any] || root["cobra"] is [String: Any] else { return false }
+        if on { root["passthrough"] = true } else { root.removeValue(forKey: "passthrough") }
+        return setSnakeyRoot(root)
+    }
+
+    /// What the passthrough switch does, as people read it.
+    public static func passthroughNote(_ device: String) -> String {
+        "Passthrough: off by default. Mamba and Cobra then encrypt only the headers of traffic that is already encrypted (HTTPS, HTTP/3), which saves CPU. The tunnel no longer hides or checks those payloads: someone on the path sees the inner encrypted records and could change them without the tunnel noticing. It changes only what this \(device) sends."
     }
 
     /// Whether a snakey tunnel paces what it sends on the fast path with

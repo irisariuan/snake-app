@@ -293,10 +293,15 @@ struct TunnelEditor: View {
                                     get: { bbr },
                                     set: { tunnel.setSnakeyBBR($0) }))
                             }
+                            if let pt = tunnel.snakeyPassthrough, [SnakeyProtocol?.none, .mamba, .cobra].contains(tunnel.snakeyProtocol) {
+                                Toggle("Passthrough", isOn: Binding(
+                                    get: { pt },
+                                    set: { tunnel.setSnakeyPassthrough($0) }))
+                            }
                         } header: {
                             Text("Connection")
                         } footer: {
-                            Text("Automatic tries \(offered.map(\.name).joined(separator: ", then ")) and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Boa gets through networks that block UDP. Only the protocols this server offers are listed. BBR: off by default; try it on a slow or lossy upload link. It changes only what this \(deviceName) sends over Viper.")
+                            Text("Automatic tries \(offered.map(\.name).joined(separator: ", then ")) and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed. BBR: off by default; try it on a slow or lossy upload link. It changes only what this \(deviceName) sends over Viper." + (tunnel.snakeyPassthrough == nil ? "" : " " + Tunnel.passthroughNote(deviceName)))
                         }
                     }
                 }
