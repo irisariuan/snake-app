@@ -961,13 +961,14 @@ fun bytesText(n: Long): String = when {
 
 // Snakey tunnels. The conf is the JSON of snake-core's snakey.Conf: the
 // device's key pair, the server pin and one object per protocol the
-// server offers ("mamba", "quic" = Viper, "ws" = Boa). "transports" with
+// server offers ("mamba", "cobra", "quic" = Viper, "ws" = Boa). "transports" with
 // one entry pins the tunnel to that protocol; no "transports" tries every
 // one, Mamba first.
 
 /** The snake family of snakey protocols, by their config names. */
 enum class SnakeyProtocol(val key: String, val title: String, val summary: String) {
     MAMBA("mamba", "Mamba", "plain UDP, smallest overhead"),
+    COBRA("cobra", "Cobra", "several TCP connections, for networks that block UDP"),
     VIPER("quic", "Viper", "HTTP/3 over UDP"),
     BOA("ws", "Boa", "WebSocket over TLS, works through a CDN");
 
@@ -975,6 +976,7 @@ enum class SnakeyProtocol(val key: String, val title: String, val summary: Strin
         /** A config name or a snake name ("viper" is quic, "boa" is ws). */
         fun of(name: String): SnakeyProtocol? = when (name.trim().lowercase()) {
             "mamba" -> MAMBA
+            "cobra" -> COBRA
             "quic", "viper" -> VIPER
             "ws", "boa" -> BOA
             else -> null
@@ -983,6 +985,9 @@ enum class SnakeyProtocol(val key: String, val title: String, val summary: Strin
 }
 
 const val SNAKEY_INVITE_PREFIX = "snakey-invite:"
+
+/** What the passthrough switch does, as people read it. */
+const val PASSTHROUGH_NOTE = "Passthrough: off by default. Mamba and Cobra then encrypt only the headers of traffic that is already encrypted (HTTPS, HTTP/3), which saves battery and CPU. The tunnel no longer hides or checks those payloads: someone on the path sees the inner encrypted records and could change them without the tunnel noticing. It changes only what this phone sends."
 
 /**
  * The invite in a pasted text: spaces and line breaks around and inside it
@@ -1045,11 +1050,35 @@ val Tunnel.snakeyDevice: Pair<String, String>?
         return if (pin.isEmpty()) null else r.optString("name") to pin
     }
 
-/** This device's Mamba public key, which the server's owner adds beside the pin; "" without Mamba. */
+/**
+ * This device's Mamba public key, which the server's owner adds beside the
+ * pin; "" without Mamba or Cobra (Cobra uses the same key).
+ */
 val Tunnel.snakeyMambaKey: String
-    get() = snakeyRoot?.optJSONObject("mamba")?.optString("pub").orEmpty()
+    get() {
+        val r = snakeyRoot ?: return ""
+        return r.optJSONObject("mamba")?.optString("pub")?.ifEmpty { null }
+            ?: r.optJSONObject("cobra")?.optString("pub").orEmpty()
+    }
 
-/** The protocols the tunnel's server offers, Mamba, Viper, Boa order. */
+/**
+ * Whether Mamba and Cobra encrypt only the headers of packets that already
+ * carry TLS or QUIC ("passthrough"); null without Mamba or Cobra.
+ */
+val Tunnel.snakeyPassthrough: Boolean?
+    get() {
+        val r = snakeyRoot ?: return null
+        return if (r.optJSONObject("mamba") == null && r.optJSONObject("cobra") == null) null else r.optBoolean("passthrough")
+    }
+
+fun Tunnel.withSnakeyPassthrough(on: Boolean): Tunnel {
+    val r = snakeyRoot ?: return this
+    if (r.optJSONObject("mamba") == null && r.optJSONObject("cobra") == null) return this
+    if (on) r.put("passthrough", true) else r.remove("passthrough")
+    return withSnakeyRoot(r)
+}
+
+/** The protocols the tunnel's server offers, Mamba, Cobra, Viper, Boa order. */
 val Tunnel.snakeyProtocols: List<SnakeyProtocol>
     get() {
         val r = snakeyRoot ?: return emptyList()

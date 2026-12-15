@@ -514,6 +514,26 @@ public class ModelTests
     }
 
     [Fact]
+    public void SnakeyCobraAndPassthrough()
+    {
+        var t = new Tunnel { Type = TunnelType.Snakey, Conf = "{\"mamba\":{\"addr\":\"a:1\",\"pub\":\"P\"},\"cobra\":{\"addr\":\"a:1\"},\"quic\":{\"addr\":\"a:2\"}}" };
+        Assert.Equal([SnakeyProtocol.Mamba, SnakeyProtocol.Cobra, SnakeyProtocol.Viper], t.SnakeyProtocols());
+        Assert.Equal(SnakeyProtocol.Cobra, Snakey.Parse("Cobra"));
+        Assert.True(t.SetSnakeyProtocol(SnakeyProtocol.Cobra));
+        Assert.Equal(SnakeyProtocol.Cobra, t.PinnedSnakeyProtocol());
+        Assert.False(t.SnakeyPassthrough());
+        Assert.True(t.SetSnakeyPassthrough(true));
+        Assert.True(t.SnakeyPassthrough());
+        Assert.True(t.SetSnakeyPassthrough(false));
+        Assert.DoesNotContain("passthrough", t.Conf);
+        // Cobra alone keeps the shared Mamba key; Viper alone has no passthrough.
+        Assert.Equal("CP", new Tunnel { Type = TunnelType.Snakey, Conf = "{\"cobra\":{\"addr\":\"a:1\",\"pub\":\"CP\"}}" }.SnakeyMambaKey());
+        var viper = new Tunnel { Type = TunnelType.Snakey, Conf = "{\"quic\":{\"addr\":\"a:1\"}}" };
+        Assert.Null(viper.SnakeyPassthrough());
+        Assert.False(viper.SetSnakeyPassthrough(true));
+    }
+
+    [Fact]
     public void ProfilesFollowTheHelpersRule()
     {
         var c = new ClientConfig

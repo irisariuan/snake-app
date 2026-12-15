@@ -4,21 +4,22 @@ using System.Text.Json.Nodes;
 namespace SnakeKit;
 
 /// The snake family of snakey protocols, by their config names: Mamba
-/// ("mamba"), Viper ("quic") and Boa ("ws").
-public enum SnakeyProtocol { Mamba, Viper, Boa }
+/// ("mamba"), Cobra ("cobra"), Viper ("quic") and Boa ("ws").
+public enum SnakeyProtocol { Mamba, Cobra, Viper, Boa }
 
 public static class Snakey
 {
     public const string InvitePrefix = "snakey-invite:";
 
     /// The name in the tunnel's settings ("transports" and the block key).
-    public static string ConfName(this SnakeyProtocol p) => p switch { SnakeyProtocol.Mamba => "mamba", SnakeyProtocol.Viper => "quic", _ => "ws" };
+    public static string ConfName(this SnakeyProtocol p) => p switch { SnakeyProtocol.Mamba => "mamba", SnakeyProtocol.Cobra => "cobra", SnakeyProtocol.Viper => "quic", _ => "ws" };
 
     public static string Shown(this SnakeyProtocol p) => p.ToString();
 
     public static string Summary(this SnakeyProtocol p) => p switch
     {
         SnakeyProtocol.Mamba => "plain UDP, smallest overhead",
+        SnakeyProtocol.Cobra => "several TCP connections, for networks that block UDP",
         SnakeyProtocol.Viper => "HTTP/3 over UDP",
         _ => "WebSocket over TLS, works through a CDN",
     };
@@ -27,6 +28,7 @@ public static class Snakey
     public static SnakeyProtocol? Parse(string name) => name.ToLowerInvariant() switch
     {
         "mamba" => SnakeyProtocol.Mamba,
+        "cobra" => SnakeyProtocol.Cobra,
         "quic" or "viper" => SnakeyProtocol.Viper,
         "ws" or "boa" => SnakeyProtocol.Boa,
         _ => null,
@@ -42,7 +44,7 @@ public static class Snakey
     private static void Put(Tunnel t, JsonObject root) =>
         t.Conf = root.ToJsonString(new JsonSerializerOptions { WriteIndented = true, NewLine = "\n", Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n";
 
-    /// The protocols the tunnel's settings can use, in Mamba, Viper, Boa order.
+    /// The protocols the tunnel's settings can use, in Mamba, Cobra, Viper, Boa order.
     public static List<SnakeyProtocol> SnakeyProtocols(this Tunnel t)
     {
         var root = Root(t);
@@ -66,9 +68,37 @@ public static class Snakey
     }
 
     /// This computer's Mamba public key, which the server's owner adds
-    /// after the pin. Null when the tunnel has no Mamba settings.
-    public static string? SnakeyMambaKey(this Tunnel t) =>
-        Root(t)?["mamba"]?["pub"] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : null;
+    /// after the pin. Cobra uses the same key and keeps its own copy only
+    /// without Mamba. Null when the tunnel has neither.
+    public static string? SnakeyMambaKey(this Tunnel t)
+    {
+        var root = Root(t);
+        foreach (var name in new[] { "mamba", "cobra" })
+            if (root?[name]?["pub"] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0) return s;
+        return null;
+    }
+
+    /// Whether Mamba and Cobra encrypt only the headers of packets that
+    /// already carry TLS or QUIC ("passthrough"); null without either.
+    public static bool? SnakeyPassthrough(this Tunnel t)
+    {
+        var root = Root(t);
+        if (root is null || (root["mamba"] is not JsonObject && root["cobra"] is not JsonObject)) return null;
+        return root["passthrough"] is JsonValue v && v.TryGetValue<bool>(out var on) && on;
+    }
+
+    public static bool SetSnakeyPassthrough(this Tunnel t, bool on)
+    {
+        var root = Root(t);
+        if (root is null || (root["mamba"] is not JsonObject && root["cobra"] is not JsonObject)) return false;
+        if (on) root["passthrough"] = true;
+        else root.Remove("passthrough");
+        Put(t, root);
+        return true;
+    }
+
+    /// What the passthrough switch does, as people read it.
+    public const string PassthroughNote = "Passthrough: off by default. Mamba and Cobra then encrypt only the headers of traffic that is already encrypted (HTTPS, HTTP/3), which saves CPU. The tunnel no longer hides or checks those payloads: someone on the path sees the inner encrypted records and could change them without the tunnel noticing. It changes only what this computer sends.";
 
     /// Whether the Viper path paces with BBR; null without Viper settings.
     public static bool? SnakeyUsesBbr(this Tunnel t) =>
