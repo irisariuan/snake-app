@@ -110,12 +110,14 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     }
 
     /// The tunnel's name, its sign-in (OpenVPN) and the profile text
-    /// itself. The dialog stays open with the helper's words when the
-    /// helper refuses the profile.
-    private async Task Edit(string id, bool showProfile = false)
+    /// itself. The dialog closes at once and the change shows; when the
+    /// helper refuses it, an alert says why and "Edit again" opens this
+    /// editor with what was typed (draft).
+    private async Task Edit(string id, bool showProfile = false, Tunnel? draft = null)
     {
-        var t = Model.Config.Tunnels.FirstOrDefault(x => x.Id == id);
-        if (t is null) return;
+        var saved = Model.Config.Tunnels.FirstOrDefault(x => x.Id == id);
+        if (saved is null) return;
+        var t = draft ?? saved;
         var name = new TextBox { Header = "Name", Text = t.Name };
         var user = new TextBox { Header = "User name", Text = t.Username ?? "" };
         var pass = new PasswordBox { Header = "Password", Password = t.Password ?? "" };
@@ -205,9 +207,11 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             Content = Ui.Stack(8, Ui.Note("The " + kind + " holds this tunnel's keys. Change an address, a port or a setting here instead of importing the file again."), conf),
         });
         var dialog = Editors.Dialog(XamlRoot, "Edit tunnel", form);
-        Editors.OnSave(dialog, problem, () => Taken(name.Text) is { } why ? Task.FromResult<string?>(why) : Model.Save(c =>
+        Tunnel? typed = null;
+        Editors.OnSaveBehind(dialog, problem, $"Saving \u201c{saved.Label}\u201d", () => Task.FromResult(Taken(name.Text) is { } why ? (Saved)why : Saved.Behind(Model.Save(c =>
         {
-            var x = c.Tunnels.First(y => y.Id == id);
+            var x = c.Tunnels.FirstOrDefault(y => y.Id == id);
+            if (x is null) return;
             if (name.Text.Trim().Length > 0) x.Name = name.Text.Trim();
             // The text box keeps lines apart with a carriage return alone.
             var text = conf.Text.ReplaceLineEndings("\n");
@@ -219,11 +223,14 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             }
             if (bbr is not null && x.SnakeyUsesBbr() is { } was && was != bbr.IsOn) x.SetSnakeyBbr(bbr.IsOn);
             if (passthrough is not null && x.SnakeyPassthrough() is { } ptWas && ptWas != passthrough.IsOn) x.SetSnakeyPassthrough(passthrough.IsOn);
-            if (!x.IsOpenVPN) return;
-            x.Username = user.Text.Length > 0 ? user.Text : null;
-            x.Password = pass.Password.Length > 0 ? pass.Password : null;
-        }));
-        await dialog.ShowAsync();
+            if (x.IsOpenVPN)
+            {
+                x.Username = user.Text.Length > 0 ? user.Text : null;
+                x.Password = pass.Password.Length > 0 ? pass.Password : null;
+            }
+            typed = Json.Read<Tunnel>(Json.Write(x));
+        }))), () => typed is { } d ? Edit(id, showProfile: d.Conf != saved.Conf, draft: d) : Task.CompletedTask);
+        await Ui.Show(dialog);
         Rebuild();
     }
 
@@ -258,7 +265,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             if (said is null) added = made;
             return said;
         });
-        await dialog.ShowAsync();
+        await Ui.Show(dialog);
         Rebuild();
         if (added is not null) await Added(added);
     }
@@ -278,7 +285,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         dialog.PrimaryButtonText = "";
         dialog.CloseButtonText = "Done";
         dialog.DefaultButton = ContentDialogButton.Close;
-        await dialog.ShowAsync();
+        await Ui.Show(dialog);
     }
 
     private async Task Remove(string id)

@@ -232,11 +232,17 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
 
     /// The editor, for a new policy (id null) or an existing one. It stays
     /// open with the helper's words when the helper refuses the policy.
-    private async Task Edit(int? id, int tab = 0, bool tryRules = false)
+    /// What a policy editor held when its save was refused ("Edit again").
+    private sealed record PolicyDraft(Policy Policy, bool IsNew, List<int> Profiles, int Tab);
+
+    private async Task Edit(int? id, int tab = 0, bool tryRules = false, PolicyDraft? draft = null)
     {
         var c = Model.Config;
-        var p = id is null ? c.NewPolicy() : c.Copy().Policies.FirstOrDefault(x => x.Id == id);
+        // Edit again: what was typed, not what the helper has.
+        var p = draft is not null ? Json.Read<Policy>(Json.Write(draft.Policy))
+            : id is null ? c.NewPolicy() : c.Copy().Policies.FirstOrDefault(x => x.Id == id);
         if (p is null) return;
+        if (draft is not null) tab = draft.Tab;
 
         // Rules
         var name = new TextBox { Header = "Name", Text = p.Name, PlaceholderText = "Work, Streaming, Games…" };
@@ -272,7 +278,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var runningProfile = Model.Status?.Profile?.Id ?? c.DefaultProfile;
         var profileBoxes = c.Profiles.Select(pr => (pr.Id, box: new CheckBox
         {
-            Content = pr.Name, IsChecked = id is null ? pr.Id == runningProfile : pr.Policies.Contains(p.Id),
+            Content = pr.Name, IsChecked = draft is not null ? draft.Profiles.Contains(pr.Id) : id is null ? pr.Id == runningProfile : pr.Policies.Contains(p.Id),
         })).ToList();
         // With profiles, the policy's own switch counts only while none runs.
         var ownSwitch = new CheckBox { Content = "When no profile runs", IsChecked = p.Enabled };
@@ -415,7 +421,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 apps.AddLine("app:fo");
                 apps.SuggestAtEnd();
             };
-        Editors.OnSave(dialog, problem, async () =>
+        PolicyDraft? typed = null;
+        Editors.OnSaveBehind(dialog, problem, $"Saving \u201c{(p.Name.Length > 0 ? p.Name : "the new policy")}\u201d", async () =>
         {
             if (name.Text.Trim().Length == 0) return "Give the policy a name (Rules).";
             if (await apps.Problem() is { } appsBad) return appsBad;
@@ -451,23 +458,26 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             var newFolder = p.Folder;
             var inProfiles = profileBoxes.Where(b => b.box.IsChecked == true).Select(b => b.Id).ToList();
             if (profileBoxes.Count > 0) p.Enabled = ownSwitch.IsChecked == true;
-            return await Model.Save(cfg =>
+            typed = new PolicyDraft(Json.Read<Policy>(Json.Write(p)), id is null, inProfiles, Math.Max(0, tabs.Items.IndexOf(tabs.SelectedItem)));
+            return Saved.Behind(Model.Save(cfg =>
             {
                 cfg.Put(p);
                 if (cfg.Profiles.Count > 0) cfg.SetProfilesOf(p.Id, inProfiles);
                 if (newFolder is not null && cfg.Folders.All(f => f.Name != newFolder)) cfg.Folders.Add(new Folder { Name = newFolder });
-            });
-        });
-        await dialog.ShowAsync();
+            }));
+        }, () => typed is { } d ? Edit(d.IsNew ? null : d.Policy.Id, draft: d) : Task.CompletedTask);
+        await Ui.Show(dialog);
         Rebuild();
     }
 
     /// A folder: its name, a switch for all of its policies, and the
     /// settings its policies get unless they set their own.
-    private async Task EditFolder(string? existing)
+    private async Task EditFolder(string? existing, Folder? draft = null)
     {
         var c = Model.Config;
-        var f = existing is null ? new Folder() : c.Copy().Folders.FirstOrDefault(x => x.Name == existing) ?? new Folder { Name = existing };
+        // Edit again: what was typed (its Name and Parent as typed), not what the helper has.
+        var f = draft is not null ? Json.Read<Folder>(Json.Write(draft))
+            : existing is null ? new Folder() : c.Copy().Folders.FirstOrDefault(x => x.Name == existing) ?? new Folder { Name = existing };
         var name = new TextBox { Header = "Name", Text = f.Name, PlaceholderText = "Work, Games, Family…" };
         var off = new ToggleSwitch { Header = "Policies in this folder", IsOn = f.Off != true, OnContent = "Work as each one is set", OffContent = "All turned off" };
         // Folders can be in folders: settings come from the innermost out.
@@ -502,7 +512,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 wait.Complete();
             };
         }
-        Editors.OnSave(dialog, problem, async () =>
+        Folder? typed = null;
+        Editors.OnSaveBehind(dialog, problem, existing is null ? "Saving the new folder" : $"Saving the folder \u201c{existing}\u201d", async () =>
         {
             var to = name.Text.Trim();
             if (to.Length == 0) return "Give the folder a name.";
@@ -516,7 +527,10 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             f.Tidy();
             var parent = inFolder.SelectedIndex > 0 ? choices[inFolder.SelectedIndex - 1] : null;
             if (parent == to) return "A folder cannot be inside itself.";
-            return await Model.Save(cfg =>
+            typed = Json.Read<Folder>(Json.Write(f));
+            typed.Name = to;
+            typed.Parent = parent;
+            return Saved.Behind(Model.Save(cfg =>
             {
                 if (existing is not null && existing != to) cfg.RenameFolder(existing, to);
                 f.Name = to;
@@ -535,9 +549,9 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 }
                 if (parent is not null && existing is not null && existing != to && parent == existing) parent = to;
                 cfg.PutFolder(to, parent);
-            });
-        });
-        await dialog.ShowAsync();
+            }));
+        }, () => typed is { } d ? EditFolder(existing is not null && Model.Config.FolderNames().Contains(existing) ? existing : null, d) : Task.CompletedTask);
+        await Ui.Show(dialog);
         Rebuild();
     }
 
