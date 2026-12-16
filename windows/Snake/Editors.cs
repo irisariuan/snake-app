@@ -213,7 +213,7 @@ public static class Editors
     /// was typed, so nothing is lost. The Mac app does the same.
     public static void OnSaveBehind(ContentDialog dialog, InfoBar problem, string what, Func<Task<Saved>> save, Func<Task>? editAgain)
     {
-        dialog.PrimaryButtonClick += async (_, args) =>
+        dialog.PrimaryButtonClick += async (sender, args) =>
         {
             var wait = args.GetDeferral();
             try
