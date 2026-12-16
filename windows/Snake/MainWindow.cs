@@ -130,6 +130,14 @@ public sealed class MainWindow : Window
     private TrayIcon? tray;
     private string? trayShown;
 
+    /// Whether Quit asks first (on unless turned off, as the Mac's "Ask Before
+    /// Quitting"). Off: Quit stops routing and closes without a question.
+    public static bool AsksBeforeQuitting
+    {
+        get => Prefs.Get("askBeforeQuitting", true);
+        set => Prefs.Set("askBeforeQuitting", value);
+    }
+
     /// Whether the person wants the notification area icon (on unless turned off).
     public static bool TrayWanted
     {
@@ -214,6 +222,16 @@ public sealed class MainWindow : Window
         else items.Add(new("Pause", Enabled: s is not null, Sub:
             [.. new[] { ("For 5 minutes", 5), ("For 30 minutes", 30), ("For 1 hour", 60), ("Until I resume", 0) }
                 .Select(m => new TrayIcon.Item(m.Item1, () => _ = FromTray("Routing could not pause", model.SetPause(m.Item2))))]));
+        // Alone or with the router, as in the Mac's menu bar ("This Mac Works").
+        if (model.Loaded)
+        {
+            var connected = model.Config.Mode == Mode.Connected;
+            items.Add(new("This computer works", Sub:
+            [
+                new("Alone (isolated)", () => _ = FromTray("Could not save", model.Save(c => c.Mode = Mode.Isolated)), Checked: !connected),
+                new("With my router (connected)", () => _ = FromTray("Could not save", model.Save(c => c.Mode = Mode.Connected)), Checked: connected),
+            ]));
+        }
         if (model.Loaded && model.Config.Policies.Count > 0)
             items.Add(new("Policies", Sub: model.Config.Policies.Select(p => new TrayIcon.Item(
                 p.Name.Length > 0 ? p.Name : $"Policy {p.Id}",
@@ -244,16 +262,23 @@ public sealed class MainWindow : Window
             Close();
             return;
         }
-        asking = true;
-        var d = new ContentDialog
+        var answer = ContentDialogResult.Primary;
+        if (AsksBeforeQuitting)
         {
-            XamlRoot = Content.XamlRoot, Title = "Quit Snake?",
-            Content = Ui.Text("Routing is done by the helper, which keeps working without this window. Stop routing too, and this computer's traffic goes out as if Snake were not installed, until you start it again."),
-            PrimaryButtonText = "Stop routing and quit", SecondaryButtonText = "Just close", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Secondary,
-        };
-        var answer = await d.ShowAsync();
-        asking = false;
-        if (answer == ContentDialogResult.None) return;
+            asking = true;
+            // "Don't ask again" counts only for "Stop routing and quit", as on the Mac.
+            var never = new CheckBox { Content = "Don't ask again" };
+            var d = new ContentDialog
+            {
+                XamlRoot = Content.XamlRoot, Title = "Quit Snake?",
+                Content = Ui.Stack(12, Ui.Text("Routing is done by the helper, which keeps working without this window. Stop routing too, and this computer's traffic goes out as if Snake were not installed, until you start it again."), never),
+                PrimaryButtonText = "Stop routing and quit", SecondaryButtonText = "Just close", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Secondary,
+            };
+            answer = await Ui.Show(d);
+            asking = false;
+            if (answer == ContentDialogResult.None) return;
+            if (answer == ContentDialogResult.Primary && never.IsChecked == true) AsksBeforeQuitting = false;
+        }
         if (answer == ContentDialogResult.Primary && await model.SetRouting(false) is { } problem)
         {
             await Ui.Tell(Content.XamlRoot, "Routing could not stop", problem);

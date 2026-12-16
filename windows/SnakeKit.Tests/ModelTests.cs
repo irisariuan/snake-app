@@ -11,6 +11,35 @@ public class ModelTests
         Json.Read<ClientConfig>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "config-places.json")));
 
     [Fact]
+    public void RecordsSayHowLongTheAnswerTook()
+    {
+        var r = Json.Read<List<FlowRecord>>("""[{"time":"2026-12-12T09:40:01Z","dst":"1.2.3.4:443","via":"direct","took_ms":182},{"time":"2026-12-12T09:40:02Z","dst":"1.2.3.4:443","via":"direct","took_ms":1460},{"time":"2026-12-12T09:40:03Z","dst":"1.2.3.4:443","via":"direct"}]""");
+        Assert.Equal("182 ms", r[0].TookText);
+        Assert.False(r[0].IsSlow);
+        Assert.Equal("1.5 s", r[1].TookText);
+        Assert.True(r[1].IsSlow);
+        Assert.Null(r[2].TookText);
+        Assert.False(r[2].IsSlow);
+    }
+
+    [Fact]
+    public void RowKeysStayWhenNewRecordsArrive()
+    {
+        var t = DateTimeOffset.Parse("2026-12-12T09:40:01Z");
+        FlowRecord Rec(int s, string dst) => new() { Time = t.AddSeconds(s), Network = "tcp", Dst = dst, App = new AppInfo { Pid = 7 } };
+        // Oldest first; two twins.
+        List<FlowRecord> before = [Rec(0, "a"), Rec(0, "a"), Rec(1, "b")];
+        // The helper dropped the oldest and added a twin and a new one.
+        List<FlowRecord> after = [before[1], before[2], Rec(1, "b"), Rec(2, "c")];
+        var k1 = FlowRecord.RowKeys(before);
+        var k2 = FlowRecord.RowKeys(after);
+        Assert.Equal(k1.Count, k1.Distinct().Count());
+        Assert.Equal(k2.Count, k2.Distinct().Count());
+        Assert.Equal(k1[2], k2[1]);
+        Assert.DoesNotContain(k2[2], k1);
+    }
+
+    [Fact]
     public void ReadsWhatTheCoreWrites()
     {
         var c = Places();
