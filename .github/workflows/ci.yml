@@ -120,8 +120,8 @@ jobs:
             kill $pid
             wait $pid 2>/dev/null || true
           done
-          # The two snakey sheets: the invite, and a tunnel with its device pin.
-          for sheet in invite my-server; do
+          # The snakey sheets: the invite, a tunnel with its device pin, and pairing (choose, then icons).
+          for sheet in invite my-server pair pair-icons; do
             SNAKE_DEMO=1 SNAKE_PAGE=tunnels SNAKE_TEST_EDIT=$sheet build/Snake.app/Contents/MacOS/Snake &
             pid=$!
             sleep 7
@@ -164,6 +164,7 @@ jobs:
           # Every state of the menu bar icon.
           SNAKE_TEST_GLYPHS=$PWD/shots/menu-states.png build/Snake.app/Contents/MacOS/Snake || echo "no menu icon sheet"
           SNAKE_TEST_PROTOCOLS=$PWD/shots/protocol-icons.png build/Snake.app/Contents/MacOS/Snake || echo "no protocol icon sheet"
+          SNAKE_TEST_PAIRING=$PWD/shots/pairing-icons.png build/Snake.app/Contents/MacOS/Snake || echo "no pairing icon sheet"
           # The policy list with its first folder closed.
           SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_CLOSE=1 build/Snake.app/Contents/MacOS/Snake &
           pid=$!
