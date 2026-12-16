@@ -135,6 +135,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// and without stopping routing (the helper restarts by itself).
     @MainActor private static var restarting = false
 
+    /// Given to the new copy of a restart.
+    static let restartedArgument = "-snakeRestarted"
+
     /// What the new copy says after a restart in which the helper did not restart.
     static let restartNoteKey = "restartNote"
 
@@ -168,11 +171,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             config.createsNewApplicationInstance = true
             // Not inherited by itself: "The default value of this property
             // is an empty dictionary" (OpenConfiguration.environment).
-            // Carries SNAKE_DEMO and the other test settings over, but not
-            // the one that asked for this restart.
-            var env = ProcessInfo.processInfo.environment
-            env["SNAKE_TEST_RESTART"] = nil
-            config.environment = env
+            // Carries SNAKE_DEMO and the other test settings over.
+            config.environment = ProcessInfo.processInfo.environment
+            // Tells the new copy it comes from a restart (the restart
+            // check then does not restart it again).
+            config.arguments = [restartedArgument]
             NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, error in
                 DispatchQueue.main.async {
                     if let error {
@@ -290,8 +293,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let env = ProcessInfo.processInfo.environment
         // For the automatic check of Restart: SNAKE_TEST_RESTART=1
-        // restarts after three seconds (the new copy does not get it).
-        if env["SNAKE_TEST_RESTART"] == "1" {
+        // restarts after three seconds (not the new copy, started with -snakeRestarted).
+        if env["SNAKE_TEST_RESTART"] == "1", !CommandLine.arguments.contains(AppDelegate.restartedArgument) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { AppDelegate.restart() }
         }
         // For the automatic check of the question before quitting:

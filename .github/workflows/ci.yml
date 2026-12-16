@@ -298,12 +298,19 @@ jobs:
           sleep 10
           if kill -0 $pid 2>/dev/null; then kill $pid; echo "the first copy is still running (asked, or the restart failed)"; exit 1; fi
           echo "the first copy quit without asking"
+          ps -axo pid,lstart,args | grep "[S]nake.app/Contents/MacOS/Snake" || true
           new=$(pgrep -f "build/Snake.app/Contents/MacOS/Snake" | grep -v "^$pid$" | head -1)
           if [ -z "$new" ]; then echo "no new copy started"; exit 1; fi
           echo "new copy: pid $new (was $pid), $(lsappinfo info -only ApplicationType $new)"
           # The new copy must not restart again (it does not get SNAKE_TEST_RESTART).
           sleep 6
-          if ! kill -0 $new 2>/dev/null; then echo "the new copy quit too"; exit 1; fi
+          if ! kill -0 $new 2>/dev/null; then
+            echo "the new copy quit too; Snake processes now:"
+            ps -axo pid,lstart,args | grep "[S]nake.app/Contents/MacOS/Snake" || true
+            log show --last 1m --predicate 'process == "Snake"' --style compact 2>/dev/null | tail -30 || true
+            ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -3
+            exit 1
+          fi
           echo "new copy still running"
           screencapture -x shots/restarted.png || true
           kill $new
