@@ -60,11 +60,11 @@ shot profile --es page policies --ez on true --es screen profile
 # Restart: a new process opens the app again, with routing back on.
 adb shell am force-stop $PKG
 adb logcat -b crash -c || true
-adb shell am start -W -n $PKG/com.ariuan.snake.MainActivity --es page overview --ez on true
-sleep 3
+# One fresh start: a second "am start" would only bring the running task
+# to the front, and the activity would never see the relaunch extra.
+adb shell am start -W -n $PKG/com.ariuan.snake.MainActivity --es page overview --ez on true --ez relaunch true
 before=$(adb shell pidof $PKG | tr -d '\r')
-adb shell am start -n $PKG/com.ariuan.snake.MainActivity --ez relaunch true
-sleep 10
+sleep 12
 after=$(adb shell pidof $PKG | tr -d '\r' || true)
 crash=$(adb logcat -b crash -d | grep -v '^-----' || true)
 if [ -z "$after" ] || [ "$after" = "$before" ] || [ -n "$crash" ]; then
