@@ -29,8 +29,9 @@ struct PairingTests {
                     case .close: points = []
                     }
                     for (x, y) in points {
-                        // Control points may reach a little outside (Fork's Q-2 21).
-                        #expect((-4...36).contains(x) && (-4...36).contains(y), "\(icon.name): \(step)")
+                        // Control points may reach outside while the curve stays
+                        // inside (Eye's Q16 -6 and Q16 38, Anchor's Q16 37).
+                        #expect((-8...40).contains(x) && (-8...40).contains(y), "\(icon.name): \(step)")
                     }
                 }
             }
