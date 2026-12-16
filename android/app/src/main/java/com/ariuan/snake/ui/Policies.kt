@@ -6,6 +6,7 @@ import com.ariuan.snake.profile
 import com.ariuan.snake.shownProfile
 import com.ariuan.snake.withSwitch
 import com.ariuan.snake.Status
+import com.ariuan.snake.policyWayLine
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -78,13 +79,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.ariuan.snake.ACTION_BLOCK
-import com.ariuan.snake.ACTION_DIRECT
-import com.ariuan.snake.ACTION_TUNNEL
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
-import com.ariuan.snake.ACTION_VIA
-import com.ariuan.snake.FALLBACK_BLOCK
 import com.ariuan.snake.Folder
 import com.ariuan.snake.depthOf
 import com.ariuan.snake.parentOf
