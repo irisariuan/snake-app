@@ -827,7 +827,21 @@ data class Record(
     val noAnswer: Boolean = false,
     /** The router's policy that carries the app's connections (action "router"), "" when not named. */
     val routerPolicy: String = "",
+    /** How long Snake took to answer the app, in milliseconds (0: not known). */
+    val tookMs: Long = 0,
 ) {
+    /** "120 ms" or "2.3 s"; null when not known. */
+    val tookText: String?
+        get() = when {
+            tookMs <= 0 -> null
+            tookMs < 1000 -> "$tookMs ms"
+            else -> String.format(java.util.Locale.ROOT, "%.1f s", tookMs / 1000.0)
+        }
+
+    /** Slow enough to stand out (one second or more), as on the Mac. */
+    val slow: Boolean
+        get() = tookMs >= 1000
+
     /**
      * The traffic is protected: it went through a tunnel or the router,
      * or (a lookup asked directly) the app's connections go through the
@@ -882,9 +896,32 @@ data class Record(
                     abandoned = o.optBoolean("abandoned"),
                     noAnswer = o.optBoolean("no_answer"),
                     routerPolicy = v.optString("router_policy"),
+                    tookMs = o.optLong("took_ms"),
                 )
             }
             return out
+        }
+
+        /**
+         * A key for each row of a newest-first list, named by what the
+         * record is, never by its place: the core keeps the newest
+         * records in a fixed-size list and drops the oldest, so places
+         * shift all the time. Twins (the same app asking the same thing
+         * in the same instant) are told apart by a count from the
+         * oldest, which new records do not change. The same rule as the
+         * Mac's ActivityRow.
+         */
+        fun rowKeys(newestFirst: List<Record>): List<String> {
+            val seen = HashMap<String, Int>()
+            val keys = arrayOfNulls<String>(newestFirst.size)
+            for (i in newestFirst.indices.reversed()) {
+                val r = newestFirst[i]
+                val key = listOf(r.time, r.network, r.app, r.dst, r.name, if (r.lookup) "l" else "c").joinToString("|")
+                val n = seen[key] ?: 0
+                seen[key] = n + 1
+                keys[i] = if (n == 0) key else "$key|$n"
+            }
+            return keys.map { it!! }
         }
     }
 }

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App shortcuts: touch and hold Snake's icon. The same actions as the
+     Mac's and iPhone's Shortcuts (turn on, turn off, pause, resume).
+     An intent cannot use string resources or the application id, so each
+     flavor names its own package (this is the demo build: com.ariuan.snake.demo).
+     developer.android.com/develop/ui/views/launch/shortcuts/creating-shortcuts -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="on"
+        android:icon="@drawable/shortcut_on"
+        android:shortcutShortLabel="@string/shortcut_on_short"
+        android:shortcutLongLabel="@string/shortcut_on_long">
+        <intent
+            android:action="com.ariuan.snake.action.TURN_ON"
+            android:targetPackage="com.ariuan.snake.demo"
+            android:targetClass="com.ariuan.snake.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="off"
+        android:icon="@drawable/shortcut_off"
+        android:shortcutShortLabel="@string/shortcut_off_short"
+        android:shortcutLongLabel="@string/shortcut_off_long">
+        <intent
+            android:action="com.ariuan.snake.action.TURN_OFF"
+            android:targetPackage="com.ariuan.snake.demo"
+            android:targetClass="com.ariuan.snake.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="pause"
+        android:icon="@drawable/shortcut_pause"
+        android:shortcutShortLabel="@string/shortcut_pause_short"
+        android:shortcutLongLabel="@string/shortcut_pause_long">
+        <intent
+            android:action="com.ariuan.snake.action.PAUSE"
+            android:targetPackage="com.ariuan.snake.demo"
+            android:targetClass="com.ariuan.snake.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="resume"
+        android:icon="@drawable/shortcut_resume"
+        android:shortcutShortLabel="@string/shortcut_resume_short"
+        android:shortcutLongLabel="@string/shortcut_resume_long">
+        <intent
+            android:action="com.ariuan.snake.action.RESUME"
+            android:targetPackage="com.ariuan.snake.demo"
+            android:targetClass="com.ariuan.snake.MainActivity" />
+    </shortcut>
+</shortcuts>

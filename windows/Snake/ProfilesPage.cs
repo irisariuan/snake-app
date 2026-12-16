@@ -86,13 +86,20 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
     }
 
     /// A profile: name, default, the routers that switch to it and its policies.
-    private async Task Edit(int? id)
+    /// What a profile editor held when its save was refused ("Edit again"):
+    /// Profile.Routers holds the ticked routers.
+    private sealed record ProfileDraft(Profile Profile, bool IsNew, bool IsDefault);
+
+    private async Task Edit(int? id, ProfileDraft? draft = null)
     {
         var c = Model.Config;
-        var p = id is null ? new Profile { Id = c.NextProfileId() } : c.Copy().Profiles.FirstOrDefault(x => x.Id == id);
+        // Edit again: what was typed, not what the helper has.
+        var p = draft is not null ? Json.Read<Profile>(Json.Write(draft.Profile))
+            : id is null ? new Profile { Id = c.NextProfileId() } : c.Copy().Profiles.FirstOrDefault(x => x.Id == id);
         if (p is null) return;
         var name = new TextBox { Header = "Name", Text = p.Name, PlaceholderText = "Home, Travel, Work…" };
-        var isDefault = new CheckBox { Content = "Default profile: runs where no other is linked or chosen", IsChecked = c.DefaultProfile == p.Id || (id is null && c.Profiles.Count == 0) };
+        var isDefault = new CheckBox { Content = "Default profile: runs where no other is linked or chosen",
+            IsChecked = draft?.IsDefault ?? (c.DefaultProfile == p.Id || (id is null && c.Profiles.Count == 0)) };
         var problem = Editors.Problem();
         var form = Ui.Stack(12, problem, name, isDefault);
 
@@ -120,7 +127,8 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
         }
 
         var dialog = Editors.Dialog(XamlRoot, id is null ? "New profile" : "Edit profile", form);
-        Editors.OnSave(dialog, problem, async () =>
+        ProfileDraft? typed = null;
+        Editors.OnSaveBehind(dialog, problem, id is null ? "Saving the new profile" : $"Saving the profile \u201c{p.Name}\u201d", async () =>
         {
             var n = name.Text.Trim();
             if (n.Length == 0) return "Give the profile a name.";
@@ -129,7 +137,10 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
             p.Policies = policyBoxes.Where(b => b.box.IsChecked == true).Select(b => b.id).ToList();
             var linked = routerBoxes.Where(b => b.box.IsChecked == true).Select(b => b.key).ToList();
             p.Routers = null;
-            return await Model.Save(cfg =>
+            var drafted = Json.Read<Profile>(Json.Write(p));
+            drafted.Routers = linked;
+            typed = new ProfileDraft(drafted, id is null, isDefault.IsChecked == true);
+            return Saved.Behind(Model.Save(cfg =>
             {
                 var at = cfg.Profiles.FindIndex(x => x.Id == p.Id);
                 if (at >= 0) cfg.Profiles[at] = p;
@@ -139,8 +150,8 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
                 foreach (var key in linked) cfg.LinkRouter(key, p.Id);
                 if (isDefault.IsChecked == true) cfg.DefaultProfile = p.Id;
                 else if (cfg.DefaultProfile == p.Id) cfg.DefaultProfile = null;
-            });
-        });
+            }));
+        }, () => typed is { } d ? Edit(d.IsNew ? null : d.Profile.Id, d) : Task.CompletedTask);
         if (id is not null)
         {
             dialog.SecondaryButtonText = "Delete";
@@ -152,7 +163,7 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
                 d.Complete();
             };
         }
-        await dialog.ShowAsync();
+        await Ui.Show(dialog);
         Rebuild();
     }
 

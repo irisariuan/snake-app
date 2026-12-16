@@ -203,5 +203,57 @@ public static class Editors
         };
     }
 
+    /// Runs save when the person presses the dialog's main button, for
+    /// editors whose change shows at once (the person's rule for every
+    /// client: user actions show their result instantly). A problem with
+    /// what was typed keeps the dialog open and shows it. Otherwise the
+    /// dialog closes at once while the helper saves behind it; when the
+    /// helper refuses, the change is undone (AppModel.Save) and an alert
+    /// says why with "Edit again", which opens the editor again with what
+    /// was typed, so nothing is lost. The Mac app does the same.
+    public static void OnSaveBehind(ContentDialog dialog, InfoBar problem, string what, Func<Task<Saved>> save, Func<Task>? editAgain)
+    {
+        dialog.PrimaryButtonClick += async (sender, args) =>
+        {
+            var wait = args.GetDeferral();
+            try
+            {
+                var said = await save();
+                if (said.Problem is not null)
+                {
+                    problem.Message = said.Problem;
+                    problem.IsOpen = true;
+                    args.Cancel = true;
+                }
+                else if (said.Sending is { } sending)
+                {
+                    _ = Follow(dialog.XamlRoot, what, sending, editAgain);
+                }
+            }
+            finally
+            {
+                wait.Complete();
+            }
+        };
+    }
+
+    /// Waits for the helper's answer to a closed editor's save.
+    private static async Task Follow(XamlRoot root, string what, Task<string?> sending, Func<Task>? editAgain)
+    {
+        if (await sending is not { } why) return;
+        if (await Ui.Refused(root, $"{what} was undone. {why}", editAgain is not null) && editAgain is not null) await editAgain();
+    }
+
     public static InfoBar Problem() => new() { Severity = InfoBarSeverity.Error, IsClosable = false, IsOpen = false, Title = "Could not save" };
+}
+
+/// What an editor's save gives back: a problem with what was typed (the
+/// editor stays open and shows it), or a change already on screen that the
+/// helper is still saving.
+public readonly record struct Saved(string? Problem, Task<string?>? Sending)
+{
+    public static implicit operator Saved(string? problem) => new(problem, null);
+
+    /// The change is on screen; the helper's answer comes later.
+    public static Saved Behind(Task<string?> sending) => new(null, sending);
 }

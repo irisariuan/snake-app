@@ -113,10 +113,12 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
 
     /// A router's sheet: its name and group, the tunnel that reaches it
     /// from elsewhere, and what each policy does on its network.
-    private async Task EditRouter(string key, bool isNew)
+    private async Task EditRouter(string key, bool isNew, RouterLink? draft = null)
     {
         var c = Model.Config;
-        var r = c.Copy().Routers.FirstOrDefault(x => x.Key == key) ?? new RouterLink { Key = key };
+        // Edit again: what was typed, not what the helper has.
+        var r = draft is not null ? Json.Read<RouterLink>(Json.Write(draft))
+            : c.Copy().Routers.FirstOrDefault(x => x.Key == key) ?? new RouterLink { Key = key };
         var home = Model.Status?.Home;
         var name = new TextBox { Header = "Name", Text = r.Name ?? "", PlaceholderText = "Home, Office, Parents…" };
         var group = new ComboBox { Header = "Group (a label only)", IsEditable = true, HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = "None" };
@@ -145,13 +147,15 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
             }
         }
         var dialog = Editors.Dialog(XamlRoot, isNew ? "Save this router" : "Edit router", form);
-        Editors.OnSave(dialog, problem, async () =>
+        RouterLink? typed = null;
+        Editors.OnSaveBehind(dialog, problem, isNew ? "Saving the router" : $"Saving \u201c{r.Shown}\u201d", async () =>
         {
             r.Name = name.Text.Trim().Length > 0 ? name.Text.Trim() : null;
             r.Group = group.Text.Trim().Length > 0 ? group.Text.Trim() : null;
             r.Tunnel = tunnel.SelectedIndex > 0 ? c.Tunnels[tunnel.SelectedIndex - 1].Id : null;
             if (home?.Key == key && home.Policies.Count > 0) r.Offered = home.Policies.Select(x => x.Name).ToList();
-            return await Model.Save(cfg =>
+            typed = Json.Read<RouterLink>(Json.Write(r));
+            var sending = Model.Save(cfg =>
             {
                 var at = cfg.Routers.FindIndex(x => x.Key == key);
                 if (at >= 0) cfg.Routers[at] = r;
@@ -166,10 +170,19 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
                     p.Tidy();
                 }
             });
-        });
-        await dialog.ShowAsync();
-        await Model.CheckHome();
+            // Looks at the network again once the helper has the router (as the Mac does).
+            return Saved.Behind(CheckAfter(sending));
+        }, () => typed is { } d ? EditRouter(key, isNew && Model.Config.Routers.All(x => x.Key != key), d) : Task.CompletedTask);
+        await Ui.Show(dialog);
         Rebuild();
+    }
+
+    /// The helper's answer to a save; once it took the change, the home check runs again.
+    private async Task<string?> CheckAfter(Task<string?> sending)
+    {
+        var said = await sending;
+        if (said is null) await Model.CheckHome();
+        return said;
     }
 
     private static ClientConfig WithRouter(ClientConfig c, RouterLink r, HomeStatus? home)
@@ -233,7 +246,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
                 }
             });
         });
-        await dialog.ShowAsync();
+        await Ui.Show(dialog);
         Rebuild();
     }
 

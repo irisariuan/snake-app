@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Snake</string>
+    <!-- App shortcuts (touch and hold the app icon). Short labels at most
+         10 characters, long ones at most 25 (developer.android.com). -->
+    <string name="shortcut_on_short">Turn on</string>
+    <string name="shortcut_on_long">Turn Snake on</string>
+    <string name="shortcut_off_short">Turn off</string>
+    <string name="shortcut_off_long">Turn Snake off</string>
+    <string name="shortcut_pause_short">Pause</string>
+    <string name="shortcut_pause_long">Pause for 30 minutes</string>
+    <string name="shortcut_resume_short">Resume</string>
+    <string name="shortcut_resume_long">Resume Snake</string>
 </resources>

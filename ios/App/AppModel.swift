@@ -337,11 +337,14 @@ enum EditDraft {
     case folder(String, Folder)
     case tunnel(Tunnel)
     case profile(Profile, isNew: Bool, isDefault: Bool)
+    /// A saved router's name, group and tunnel, as typed.
+    case router(RouterLink)
 
     var tab: AppTab {
         switch self {
         case .policy, .folder, .profile: return .policies
         case .tunnel: return .tunnels
+        case .router: return .settings
         }
     }
 }

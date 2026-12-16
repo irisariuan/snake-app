@@ -175,6 +175,24 @@ public static class Ui
         await InTurn(d);
     }
 
+    /// A refused save: why, with "Edit again" when the editor can open
+    /// again with what was typed. True when the person chose Edit again.
+    public static async Task<bool> Refused(XamlRoot root, string message, bool canEditAgain)
+    {
+        var d = new ContentDialog { XamlRoot = root, Title = "Could not save", Content = Text(message), CloseButtonText = "OK" };
+        if (canEditAgain)
+        {
+            d.PrimaryButtonText = "Edit again";
+            d.DefaultButton = ContentDialogButton.Primary;
+        }
+        return await InTurn(d) == ContentDialogResult.Primary;
+    }
+
+    /// Shows an editor in turn with alerts: a refusal that arrives while
+    /// another editor is open waits for it to close (a window shows one
+    /// ContentDialog at a time).
+    public static Task<ContentDialogResult> Show(ContentDialog d) => InTurn(d);
+
     private static readonly SemaphoreSlim turn = new(1, 1);
 
     /// Shows a question or alert once the one before it is answered: a

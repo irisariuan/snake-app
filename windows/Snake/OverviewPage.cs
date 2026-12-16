@@ -47,6 +47,13 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
         return new DropDownButton { Content = Ui.Lead(Ui.Icon(Ui.Glyph.Pause), Ui.Text("Pause")), Flyout = menu };
     }
 
+    /// Restarts a tunnel; "Restarting" shows at once.
+    private async Task Restart(string id)
+    {
+        var label = Model.Config.TunnelLabel(id);
+        if (await Model.RestartTunnel(id) is { } problem) await Ui.Tell(XamlRoot, $"Could not restart \u201c{label}\u201d", problem);
+    }
+
     /// For screenshots (SNAKE_OPEN): paused = a pause of 30 minutes.
     protected override void Open(string[] what)
     {
@@ -108,9 +115,24 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
         {
             var ok = t.Healthy;
             var detail = t.LastHandshake is { } seen ? $"{t.ShortState}, heard from the server {Format.Ago(seen, DateTimeOffset.Now)}" : t.ShortState;
-            page.Children.Add(Ui.Card(Ui.Row(
-                Ui.Lead(Ui.Icon(ok ? Ui.Glyph.Completed : t.Running ? Ui.Glyph.Warning : Ui.Glyph.Blocked, 20), Ui.Label(t.Label, detail)),
-                Ui.Note($"{Format.Bytes(t.Rx)} in, {Format.Bytes(t.Tx)} out"))));
+            // Restart, as on the Tunnels page and in the Mac's Overview:
+            // a button, and the same on the card's right-click menu.
+            var id = t.Id;
+            var can = t.Running && !t.IsRestarting && !Model.Restarting.Contains(id);
+            var restart = Ui.Button("", null, () => _ = Restart(id));
+            restart.Content = Ui.Icon(Ui.Glyph.Refresh, 14);
+            restart.IsEnabled = can;
+            ToolTipService.SetToolTip(restart, can ? "Restart this tunnel" : "Only a running tunnel can be restarted");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(restart, "Restart tunnel");
+            var card = Ui.Card(Ui.Row(
+                Ui.Lead(Ui.Icon(ok ? Ui.Glyph.Completed : t.Running ? Ui.Glyph.Warning : Ui.Glyph.Blocked, 20), Ui.Label(t.Label, t.IsRestarting || Model.Restarting.Contains(id) ? "Restarting" : detail)),
+                Ui.Across(12, Ui.Note($"{Format.Bytes(t.Rx)} in, {Format.Bytes(t.Tx)} out"), restart)));
+            var menu = new MenuFlyout();
+            var item = new MenuFlyoutItem { Text = "Restart", Icon = Ui.Icon(Ui.Glyph.Refresh), IsEnabled = can };
+            item.Click += (_, _) => _ = Restart(id);
+            menu.Items.Add(item);
+            card.ContextFlyout = menu;
+            page.Children.Add(card);
         }
         if (s.Unsupported.Count > 0)
             page.Children.Add(Ui.Info(InfoBarSeverity.Warning, "Some rules are not applied on this device", string.Join(", ", s.Unsupported)));

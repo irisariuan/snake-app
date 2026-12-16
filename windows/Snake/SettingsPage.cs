@@ -105,8 +105,12 @@ public sealed class SettingsPage : LivePage
         // This app's own choice, kept on this computer (not the helper's).
         var tray = new ToggleSwitch { Header = "Show Snake in the notification area", IsOn = MainWindow.TrayWanted };
         tray.Toggled += (_, _) => MainWindow.TrayWanted = tray.IsOn;
+        var askQuit = new ToggleSwitch { Header = "Ask before quitting", IsOn = MainWindow.AsksBeforeQuitting };
+        askQuit.Toggled += (_, _) => MainWindow.AsksBeforeQuitting = askQuit.IsOn;
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("This app"), tray,
-            Ui.Note("With the icon shown, closing the window leaves Snake in the notification area; click the icon to open it again. Without it, closing the window closes Snake. Routing goes on either way: the helper does it. Quit\u2026 asks whether to stop routing too."))));
+            Ui.Note("With the icon shown, closing the window leaves Snake in the notification area; click the icon to open it again. Without it, closing the window closes Snake. Routing goes on either way: the helper does it."),
+            askQuit,
+            Ui.Note("On: Quit\u2026 asks whether to stop routing too. Off: Quit stops routing and closes Snake without asking."))));
         read = () =>
         {
             var (l, problem) = readLeak();

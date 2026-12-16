@@ -7,7 +7,11 @@ namespace Snake;
 /// The newest connections and what was decided for each.
 public sealed class ActivityPage(AppModel model) : LivePage(model)
 {
-    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.Abandoned, r.App.Pid }).ToList() });
+    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.Abandoned, r.NoAnswer, r.TookMs, r.App.Pid }).ToList() });
+
+    /// The rows the person opened, by what their record is (FlowRecord.RowKeys),
+    /// so an open row stays open when the page is built again for new records.
+    private readonly HashSet<string> open = [];
 
     // Controls are made anew on each build (WinUI refuses an element that
     // still sits in the old page); the search text carries over.
@@ -75,8 +79,13 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         page.Children.Add(Ui.Note("Newest first. Windows tries a refused connection three times, so a blocked one can show three times."));
         var openWhat = Environment.GetEnvironmentVariable("SNAKE_OPEN");
         var opened = false;
-        foreach (var r in Enumerable.Reverse(records).Take(200))
+        var keys = FlowRecord.RowKeys(records);
+        // Rows no longer in the list cannot be open.
+        open.IntersectWith(keys);
+        for (var at = records.Count - 1; at >= 0 && at >= records.Count - 200; at--)
         {
+            var r = records[at];
+            var key = keys[at];
             var how = (r.HasNoAnswer && !r.IsAbandoned && !r.IsLookup ? "No answer \u00b7 " : "") + Went(r);
             var glyph = r.IsLookup ? (r.Via == "block" ? Ui.Glyph.Blocked : r.Verdict.Action == "router" ? Ui.Glyph.Lock : Ui.Glyph.Search)
                 : r.Via switch { "block" => Ui.Glyph.Blocked, "direct" => Ui.Glyph.Globe, var v when v.StartsWith("router:") => Ui.Glyph.Network, _ => Ui.Glyph.Vpn };
@@ -100,7 +109,16 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
             }
             else where = Ui.Note(string.IsNullOrEmpty(r.Name) ? r.Dst : $"{r.Name}  ({r.Dst})");
             var why = r.Verdict.Matched ? $"{how}, by policy \"{r.Verdict.PolicyName}\"" : r.IsLookup ? how : $"{how}, no policy matched";
-            var lines = Ui.Stack(2, Ui.Text(who), where, Ui.Note(why));
+            UIElement whyLine = Ui.Note(why);
+            if (r.TookText is { } took)
+            {
+                // How long the answer took; one second or more in the caution colour.
+                var time = Ui.Note("\u00b7  " + took);
+                if (r.IsSlow) time.Foreground = Ui.Brush("SystemFillColorCautionBrush");
+                ToolTipService.SetToolTip(time, r.IsLookup ? "How long the lookup took to answer" : "How long the connection took to open");
+                whyLine = Ui.Across(6, (TextBlock)whyLine, time);
+            }
+            var lines = Ui.Stack(2, Ui.Text(who), where, whyLine);
             if (!string.IsNullOrEmpty(r.Error)) lines.Children.Add(Ui.Note(r.Error));
             var header = Ui.Row(Ui.Lead(Ui.Icon(glyph, 18), lines), Ui.Note($"{r.Time.ToLocalTime():T}  {r.Network.ToUpperInvariant()}"));
             // The details are only built when the row is opened.
@@ -110,7 +128,13 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
                 Padding = new Thickness(16, 8, 16, 12),
             };
             var record = r;
-            row.Expanding += (_, _) => row.Content ??= Details(record, how);
+            row.Expanding += (_, _) => { row.Content ??= Details(record, how); open.Add(key); };
+            row.Collapsed += (_, _) => open.Remove(key);
+            if (open.Contains(key))
+            {
+                row.Content = Details(record, how);
+                row.IsExpanded = true;
+            }
             page.Children.Add(row);
             var hay = string.Join("\n", r.IsLookup ? "dns lookup" : "", r.App.Pid?.ToString() ?? "", r.App.DisplayName, r.App.Path ?? "", r.App.StartedBy ?? "",
                 r.Name ?? "", r.Dst, r.Verdict.PolicyName ?? "", how, string.Join(" ", r.Answers ?? [])).ToLowerInvariant();
@@ -165,6 +189,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
             Line("Name", r.Name);
         }
         Line("Went", how);
+        Line("Answered in", r.TookText);
         Line("Policy", v.Matched ? $"{v.PolicyName} (number {c.Policies.FindIndex(p => p.Id == v.Policy) + 1} in the list)" : r.IsLookup ? "None matched" : "None matched: direct");
         Line("Matched rule", v.Rule switch
         {
