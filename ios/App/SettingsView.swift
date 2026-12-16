@@ -69,6 +69,13 @@ struct SettingsView: View {
                 Text("About")
             }
 
+            Section {
+                Button(model.restarting ? "Restarting\u{2026}" : "Restart Snake") { model.restart() }
+                    .disabled(model.restarting)
+            } footer: {
+                Text("iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly.")
+            }
+
             if vpn.installed {
                 Section {
                     Button("Remove the VPN Configuration", role: .destructive) { removing = true }

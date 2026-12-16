@@ -151,6 +151,36 @@ public final class VPNController {
         }
     }
 
+    /// Restart: stops the routing extension's tunnel and starts it
+    /// again, so the core inside starts afresh. iOS has no way for an app
+    /// to quit and reopen itself ("There is no API provided for
+    /// gracefully terminating an iOS application", Apple QA1561), and
+    /// the routing runs in the extension, not in the app, so this is the
+    /// restart that changes something. Both calls only begin the change
+    /// ("This method returns immediately", NEVPNConnection
+    /// stopVPNTunnel/startVPNTunnel): it waits for .disconnected
+    /// between them, at most ten seconds. Keep on is taken off for the
+    /// stop, as in turnOff, so the system does not start the old session
+    /// again itself; turnOn puts it back.
+    public func restart() async {
+        problem = nil
+        guard let m = manager, isOn else { return }
+        do {
+            if m.isOnDemandEnabled {
+                m.isOnDemandEnabled = false
+                try await m.saveToPreferences()
+            }
+            m.connection.stopVPNTunnel()
+        } catch {
+            problem = Self.explain(error)
+            return
+        }
+        for _ in 0..<40 where m.connection.status != .disconnected && m.connection.status != .invalid {
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        await turnOn()
+    }
+
     /// Applies changed settings (keep on, fallback resolvers) to an
     /// installed configuration.
     public func settingsChanged() async {

@@ -67,6 +67,7 @@ struct SnakeMenu: View {
             openWindow(id: "main")
             NSApp.activate()
         }
+        Button("Restart Snake") { AppDelegate.restart() }
         Button("Quit Snake") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
@@ -130,6 +131,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// item off): that was the person's own choice, so no question.
     private var quitsWithWindow = false
 
+    /// Set once the new copy of the app has been launched by Restart:
+    /// this copy then quits without the question and without stopping
+    /// routing, so the helper routes on while the app starts again.
+    @MainActor private static var restarting = false
+
+    /// Restart: launches a new copy of this app, then quits this one.
+    /// "When the value of this property is true, the system always
+    /// launches a new version of the app, even if an existing copy is
+    /// already running" (NSWorkspace.OpenConfiguration
+    /// .createsNewApplicationInstance). The helper keeps routing, so no
+    /// connection goes out unrouted in between. If the launch fails,
+    /// this copy stays open and says why.
+    @MainActor static func restart() {
+        guard !restarting else { return }
+        restarting = true
+        let config = NSWorkspace.OpenConfiguration()
+        config.createsNewApplicationInstance = true
+        // Not inherited by itself: "The default value of this property
+        // is an empty dictionary" (OpenConfiguration.environment).
+        // Carries SNAKE_DEMO and the other test settings over, but not
+        // the one that asked for this restart.
+        var env = ProcessInfo.processInfo.environment
+        env["SNAKE_TEST_RESTART"] = nil
+        config.environment = env
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, error in
+            DispatchQueue.main.async {
+                if let error {
+                    restarting = false
+                    AppModel.current?.alert = "Could not restart Snake. " + error.localizedDescription
+                    return
+                }
+                NSApp.terminate(nil)
+            }
+        }
+    }
+
     /// With the menu bar item shown, closing the window leaves the app
     /// running there. Without it the app quits with its window, as an
     /// app with a single window does.
@@ -145,7 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// asks nor stops routing: the Mac keeps its routing (and its kill
     /// switches) when it starts again.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if AppDelegate.systemIsQuitting { return .terminateNow }
+        if AppDelegate.systemIsQuitting || AppDelegate.restarting { return .terminateNow }
         let answer: QuitAnswer = quitsWithWindow || !QuitSetting.asks ? .quit : askToQuit()
         switch answer {
         case .quit:
@@ -227,6 +264,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { DockPresence.show() }
         }
         let env = ProcessInfo.processInfo.environment
+        // For the automatic check of Restart: SNAKE_TEST_RESTART=1
+        // restarts after three seconds (the new copy does not get it).
+        if env["SNAKE_TEST_RESTART"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { AppDelegate.restart() }
+        }
         // For the automatic check of the question before quitting:
         // SNAKE_TEST_QUIT=1 asks to quit after three seconds.
         if env["SNAKE_TEST_QUIT"] == "1" {

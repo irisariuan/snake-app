@@ -22,6 +22,12 @@ class MainActivity : ComponentActivity() {
         if (model.demo && intent?.getBooleanExtra("on", false) == true && savedInstanceState == null) {
             SnakeVpnService.start(this)
         }
+        // After Restart: routing on again if it was on.
+        if (savedInstanceState == null) Restart.resumeIfAsked(this)
+        //   ... --ez relaunch true: restarts after two seconds (the new process does not get it)
+        if (model.demo && intent?.getBooleanExtra("relaunch", false) == true && savedInstanceState == null) {
+            window.decorView.postDelayed({ Restart.now(this) }, 2000)
+        }
         //   ... --ei pause 30 (0: until resumed): paused, for the pictures
         val pause = intent?.getIntExtra("pause", -1) ?: -1
         if (model.demo && pause >= 0 && savedInstanceState == null) {

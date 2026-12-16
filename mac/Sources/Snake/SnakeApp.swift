@@ -30,6 +30,12 @@ struct SnakeApp: App {
                 .windowMinimum()
         }
         .defaultSize(width: 980, height: 640)
+        .commands {
+            // In the app menu, just above Quit Snake.
+            CommandGroup(before: .appTermination) {
+                Button("Restart Snake") { AppDelegate.restart() }
+            }
+        }
 
         MenuBarExtra(isInserted: $showMenuBarExtra) {
             SnakeMenu()

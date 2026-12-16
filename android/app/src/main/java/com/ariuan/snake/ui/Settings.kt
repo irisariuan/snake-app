@@ -38,7 +38,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import android.app.Activity
+import androidx.compose.ui.platform.LocalContext
 import com.ariuan.snake.AppModel
+import com.ariuan.snake.Restart
 import com.ariuan.snake.BLOCK_ALWAYS
 import com.ariuan.snake.BLOCK_NEVER
 import com.ariuan.snake.BLOCK_POLICY
@@ -185,6 +188,15 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
             onFolder(null)
         }, modifier = Modifier.padding(top = 8.dp)) { Text("New folder") }
         Note("A folder keeps policies together, gives them settings, and can turn them all off at once. Folders can be in folders: settings come from the innermost one first. A folder does not change the order policies are tried in.")
+
+        SectionTitle("App")
+        val activity = LocalContext.current as? Activity
+        OutlinedButton(onClick = {
+            val a = activity ?: return@OutlinedButton
+            // A change not saved yet is saved first; a refused one stops the restart, so its message shows.
+            if (c != model.config.value) model.save(c) { ok -> if (ok) Restart.now(a) } else Restart.now(a)
+        }, enabled = activity != null) { Text("Restart Snake") }
+        Note("Closes Snake and opens it again. Routing stops for a moment and comes back on by itself; in that moment apps connect directly, unless Android's \u201cBlock connections without VPN\u201d is on.")
     }
 }
 

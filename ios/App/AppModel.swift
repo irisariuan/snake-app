@@ -317,6 +317,40 @@ final class AppModel {
         }
     }
 
+    /// Restart is under way: the Settings button shows it at once.
+    var restarting = false
+
+    /// Restart: the closest iOS allows to quitting and opening again
+    /// (see VPNController.restart). The app forgets what it read, the
+    /// routing extension's tunnel stops and starts again when it was on,
+    /// and the app reads everything afresh. On a refusal it says why;
+    /// the VPN is then as the system reports it.
+    func restart() {
+        guard !restarting else { return }
+        restarting = true
+        let wasOn = routing
+        if !demo, wasOn { wantsRouting = true }
+        stop()
+        status = nil
+        records = []
+        haveConfig = false
+        Task {
+            if !demo, wasOn {
+                await vpn.restart()
+                if let problem = vpn.problem {
+                    say("Could Not Restart Snake", problem)
+                } else {
+                    for _ in 0..<30 where !vpn.isOn {
+                        try? await Task.sleep(for: .milliseconds(500))
+                    }
+                }
+                wantsRouting = nil
+            }
+            restarting = false
+            start()
+        }
+    }
+
     func tunnelName(_ id: String) -> String {
         config.tunnels.first { $0.id == id }?.label ?? id
     }
