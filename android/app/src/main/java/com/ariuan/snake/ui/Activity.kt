@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -63,7 +64,9 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
     shown?.let { r -> RecordDetails(r, model, config) { shown = null } }
 
     val q = query.trim().lowercase()
-    val rows = records.filter { r ->
+    // Keys from the whole list, so a search or the DNS switch does not change them.
+    val keyed = remember(records) { records.zip(Record.rowKeys(records)) }
+    val rows = keyed.filter { (r, _) ->
         (lookups || !r.lookup) && (q.isEmpty() || matches(r, q, model, config))
     }
     Column(Modifier.fillMaxSize()) {
@@ -110,7 +113,8 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
-                items(rows) { r -> RecordRow(r, model, config) { shown = r } }
+                // Stable keys keep the rows (and the scroll place) as new records come in.
+                items(rows, key = { it.second }) { (r, _) -> RecordRow(r, model, config) { shown = r } }
             }
         }
     }
@@ -150,7 +154,9 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         color = color,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
+                    Took(r)
                 }
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -165,16 +171,20 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
         overlineContent = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
             Column {
-                Text(
-                    listOfNotNull(
-                        r.dst.takeIf { r.name.isNotEmpty() },
-                        r.network.uppercase(),
-                        r.policyName.takeIf { it.isNotEmpty() }?.let { "policy $it" },
-                        clock(r.time),
-                    ).joinToString(" · "),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        listOfNotNull(
+                            r.dst.takeIf { r.name.isNotEmpty() },
+                            r.network.uppercase(),
+                            r.policyName.takeIf { it.isNotEmpty() }?.let { "policy $it" },
+                            clock(r.time),
+                        ).joinToString(" · "),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Took(r)
+                }
                 if (r.abandoned) {
                     Text("Not used: the app connected another way", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else if (r.error.isNotEmpty()) {
@@ -216,6 +226,7 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: (
             add("Address" to "${r.dst} · ${r.network.uppercase()}")
         }
         add("Time" to (clock(r.time) ?: r.time))
+        r.tookText?.let { add("Answered in" to it) }
         if (!r.lookup) {
             add(
                 "Decision" to when (r.action) {
@@ -254,6 +265,21 @@ private fun via(r: Record, config: Config): Pair<String, Color> = when {
     r.via.startsWith("router") -> "Router" to MaterialTheme.colorScheme.tertiary
     else -> config.viaName(r.via) to MaterialTheme.colorScheme.primary
 }
+
+/** " · 182 ms" after a row's line: how long the answer took, orange from one second (as on the Mac). */
+@Composable
+private fun Took(r: Record) {
+    val took = r.tookText ?: return
+    Text(
+        " · $took",
+        maxLines = 1,
+        color = if (r.slow) SLOW else Color.Unspecified,
+        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+    )
+}
+
+/** Orange for a slow answer: Material has no orange role, so the colour is fixed (readable on light and dark). */
+private val SLOW = Color(0xFFE8710A)
 
 /** The lock of protected traffic (through a tunnel or the router), as on the Tunnels tab. */
 @Composable

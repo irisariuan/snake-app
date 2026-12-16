@@ -4,24 +4,20 @@ import SwiftUI
 struct ActivityView: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
-    @State private var detail: Row?
+    @State private var detail: ActivityRow?
     @AppStorage("activityShowsLookups") private var showsLookups = true
 
-    struct Row: Identifiable {
-        let id: String
-        let record: FlowRecord
-    }
-
-    /// Newest first.
-    private var rows: [Row] {
+    /// Newest first. Rows are named by what the record is, not by its
+    /// place in the core's list (which shifts with every new record), so
+    /// the list keeps its rows as new ones come in (as on the Mac).
+    private var rows: [ActivityRow] {
         let needle = search.lowercased()
-        return model.records.enumerated().reversed().compactMap { i, r in
-            if r.isLookup && !showsLookups { return nil }
-            if !needle.isEmpty {
-                let hay = [r.isLookup ? "dns lookup" : "", r.name ?? "", r.dst, r.verdict.policyName ?? "", r.via].joined(separator: " ").lowercased()
-                if !hay.contains(needle) { return nil }
-            }
-            return Row(id: "\(r.time.timeIntervalSince1970)-\(r.dst)-\(i)", record: r)
+        return ActivityRow.rows(for: model.records).filter { row in
+            let r = row.record
+            if r.isLookup && !showsLookups { return false }
+            if needle.isEmpty { return true }
+            let hay = [r.isLookup ? "dns lookup" : "", r.name ?? "", r.dst, r.verdict.policyName ?? "", r.via].joined(separator: " ").lowercased()
+            return hay.contains(needle)
         }
     }
 
@@ -50,9 +46,18 @@ struct ActivityView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                         }
-                        Label(went(r), systemImage: symbol(r))
-                            .font(.caption)
-                            .foregroundStyle(failed(r) ? .red : .secondary)
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Label(went(r), systemImage: symbol(r))
+                                .foregroundStyle(failed(r) ? .red : .secondary)
+                            // How long the answer took: orange from one second.
+                            if let took = r.tookText {
+                                Text("·").foregroundStyle(.tertiary)
+                                Text(took)
+                                    .monospacedDigit()
+                                    .foregroundStyle((r.tookMs ?? 0) >= 1000 ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                            }
+                        }
+                        .font(.caption)
                         if let answers = r.answers, !answers.isEmpty {
                             Text("→ " + answers.joined(separator: ", "))
                                 .font(.caption)
@@ -177,6 +182,7 @@ struct RecordDetail: View {
                 }
                 Section("Decision") {
                     LabeledContent("Went", value: went)
+                    if let took = record.tookText { LabeledContent("Answered In", value: took) }
                     LabeledContent("Policy", value: record.verdict.policyName ?? "None")
                     if let rule = record.verdict.rule, !rule.isEmpty {
                         LabeledContent("Rule", value: rule)

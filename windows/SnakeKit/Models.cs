@@ -482,6 +482,36 @@ public sealed class FlowRecord
     /// has come back for a while: the far side is silent.
     [JsonPropertyName("no_answer")] public bool? NoAnswer { get; set; }
     [JsonIgnore] public bool HasNoAnswer => NoAnswer == true;
+    /// How long the helper took to answer the program, in milliseconds:
+    /// for a connection the outside connection's setup, for a lookup the
+    /// whole question and answer.
+    [JsonPropertyName("took_ms")] public long? TookMs { get; set; }
+    /// "120 ms" or "2.3 s"; null when not known.
+    [JsonIgnore] public string? TookText => TookMs is not { } ms ? null
+        : ms < 1000 ? $"{ms} ms" : (ms / 1000.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s";
+    /// One second or more: shown in orange, as on the Mac.
+    [JsonIgnore] public bool IsSlow => TookMs >= 1000;
+
+    /// Keys for rows of records in the helper's order (oldest first),
+    /// named by what each record is, never by its place: the helper keeps
+    /// the newest records in a fixed-size list and drops the oldest, so
+    /// places shift all the time. Twins (the same program asking the same
+    /// thing in the same instant) are told apart by a count from the
+    /// oldest, which new records do not change. The Mac's ActivityRow rule.
+    public static List<string> RowKeys(IReadOnlyList<FlowRecord> oldestFirst)
+    {
+        var seen = new Dictionary<string, int>();
+        var keys = new List<string>(oldestFirst.Count);
+        foreach (var r in oldestFirst)
+        {
+            var key = string.Join("|", r.Time.UtcTicks.ToString(System.Globalization.CultureInfo.InvariantCulture), r.Network,
+                r.App.Pid?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "", r.Dst, r.Name ?? "", r.IsLookup ? "l" : "c");
+            seen.TryGetValue(key, out var n);
+            seen[key] = n + 1;
+            keys.Add(n == 0 ? key : $"{key}|{n}");
+        }
+        return keys;
+    }
 }
 
 public static class Json

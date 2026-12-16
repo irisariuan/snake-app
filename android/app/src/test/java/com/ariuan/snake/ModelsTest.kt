@@ -65,6 +65,33 @@ class ModelsTest {
     }
 
     @Test
+    fun readsHowLongTheAnswerTook() {
+        val r = Record.parseList("""[{"time":"t","network":"tcp","app":{},"dst":"1.2.3.4:443","verdict":{},"via":"direct","took_ms":182},
+            {"time":"t","network":"tcp","app":{},"dst":"1.2.3.4:443","verdict":{},"via":"direct","took_ms":1460},
+            {"time":"t","network":"tcp","app":{},"dst":"1.2.3.4:443","verdict":{},"via":"direct"}]""")
+        assertEquals("182 ms", r[0].tookText)
+        assertFalse(r[0].slow)
+        assertEquals("1.5 s", r[1].tookText)
+        assertTrue(r[1].slow)
+        assertEquals(null, r[2].tookText)
+    }
+
+    @Test
+    fun rowKeysStayWhenNewRecordsArrive() {
+        fun rec(time: String, dst: String) = Record(time = time, network = "tcp", app = "a", dst = dst, name = "", action = "direct", policyName = "", via = "direct", error = "")
+        // Newest first; two twins at 09:00:01.
+        val before = listOf(rec("09:00:02", "b"), rec("09:00:01", "a"), rec("09:00:01", "a"))
+        val after = listOf(rec("09:00:03", "c"), rec("09:00:01", "a")) + before
+        val k1 = Record.rowKeys(before)
+        val k2 = Record.rowKeys(after)
+        assertEquals(k1.toSet().size, k1.size)
+        assertEquals(k2.toSet().size, k2.size)
+        // Every old row keeps its key; the new twin gets a new one.
+        assertEquals(k1, k2.takeLast(3))
+        assertFalse(k1.contains(k2[1]))
+    }
+
+    @Test
     fun readsAnAndroidAppFromARecord() {
         val r = Record.parseList("""[{"time":"2026-12-12T09:40:01Z","network":"tcp","app":{"id":"com.android.chrome"},"dst":"1.2.3.4:443","verdict":{"action":"direct","matched":false},"via":"direct"}]""")
         assertEquals("com.android.chrome", r[0].app)

@@ -179,9 +179,14 @@ public sealed class DemoHelper : IHelperApi
         return StatusAsync(ct);
     }
 
+    /// When the sample helper "started": records keep their times between
+    /// reads, as the real helper's do (a time of "now" at every read would
+    /// make every record new every two seconds).
+    private readonly DateTimeOffset started = DateTimeOffset.Now;
+
     public Task<List<FlowRecord>> RecordsAsync(CancellationToken ct = default)
     {
-        var now = DateTimeOffset.Now;
+        var now = started;
         FlowRecord Rec(int secondsAgo, string net, AppInfo app, string dst, string? name, Verdict v, string via, string? error = null) =>
             new() { Time = now.AddSeconds(-secondsAgo), Network = net, App = app, Dst = dst, Name = name, Verdict = v, Via = via, Error = error };
         FlowRecord Ask(int secondsAgo, AppInfo app, string name, Verdict v, string via, params string[] answers) =>
@@ -209,6 +214,13 @@ public sealed class DemoHelper : IHelperApi
                 new Verdict { Action = "tunnel", Policy = 1, PolicyName = "Browsers", Tunnels = ["tokyo", "home"], KillSwitch = true, Rule = "app", Matched = true }, "block",
                 "no tunnel is usable and the kill switch is on (tokyo has no IPv6 address; home has no IPv6 address)"),
         ];
+        // How long answers took: a quick lookup and a slow tunnel connection.
+        foreach (var r in all)
+        {
+            if (r.IsLookup && r.Name == "example.org") r.TookMs = 46;
+            if (!r.IsLookup && r.Name == "example.org") r.TookMs = 1460;
+            if (!r.IsLookup && r.Name == "github.com" && r.Abandoned != true) r.TookMs = 182;
+        }
         // The helper sends them oldest first.
         return Task.FromResult(all.OrderBy(r => r.Time).ToList());
     }
