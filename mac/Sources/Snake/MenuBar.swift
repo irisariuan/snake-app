@@ -21,7 +21,12 @@ struct SnakeMenu: View {
         let summary = MenuSummary(status: model.status)
         Text(summary.title)
         ForEach(summary.tunnels, id: \.self) { line in
-            Text(line)
+            // "Home: Connected over Mamba" gets the protocol's icon.
+            if let snake = SnakeyProtocol.allCases.first(where: { line.hasSuffix("over \($0.name)") }) {
+                Label { Text(line) } icon: { snake.icon() }
+            } else {
+                Text(line)
+            }
         }
         if let running = model.status?.tunnels, !running.isEmpty, model.status?.stopped != true {
             Menu("Restart Tunnel") {

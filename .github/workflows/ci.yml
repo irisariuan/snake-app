@@ -17,6 +17,8 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@v4
+      - name: protocol icons in every app match assets/protocols
+        run: python3 ../assets/generate-protocol-icons.py --check
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -161,6 +163,7 @@ jobs:
           done
           # Every state of the menu bar icon.
           SNAKE_TEST_GLYPHS=$PWD/shots/menu-states.png build/Snake.app/Contents/MacOS/Snake || echo "no menu icon sheet"
+          SNAKE_TEST_PROTOCOLS=$PWD/shots/protocol-icons.png build/Snake.app/Contents/MacOS/Snake || echo "no protocol icon sheet"
           # The policy list with its first folder closed.
           SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_CLOSE=1 build/Snake.app/Contents/MacOS/Snake &
           pid=$!
@@ -402,7 +405,7 @@ jobs:
           $shots = 'overview', 'policies', 'tunnels', 'profiles', 'profiles=profile:2=profile-edit', 'overview=paused=overview-paused', 'router', 'activity', 'settings', 'helper',
             'policies=collapse=policies-collapsed', 'policies=policy:1:0=policy-rules', 'policies=policy:2:0:try=policy-rules-check', 'policies=policy:4:1=policy-away', 'policies=policy:1:2=policy-routers',
             'policies=policy:2:3=policy-leak', 'policies=folder:Work=folder', 'policies=folder:Meetings=folder-nested', 'policies=drag=policies-drag',
-            'router=router=router-sheet', 'router=copy=router-copy', 'tunnels=tunnel:office=tunnel-edit', 'tunnels=invite=tunnel-invite', 'tunnels=tunnel:lab=tunnel-snakey', 'tunnels=added=snakey-added', 'tunnels=remove:home=tunnel-in-use',
+            'router=router=router-sheet', 'router=copy=router-copy', 'tunnels=tunnel:office=tunnel-edit', 'tunnels=invite=tunnel-invite', 'tunnels=tunnel:lab=tunnel-snakey', 'tunnels=tunnel:lab:protocols=tunnel-protocols', 'tunnels=added=snakey-added', 'tunnels=remove:home=tunnel-in-use',
             'activity=row=activity-row', 'activity=row-dns=activity-dns', 'overview=quit=quit', 'overview=close=closed', 'overview=tray=tray-menu',
             'policies=folder-arrows=policies-folder-moved'
           foreach ($shot in $shots) {

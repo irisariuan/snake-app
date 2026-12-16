@@ -158,14 +158,24 @@ struct TunnelRow: View {
         ) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(tunnel.label)
-                Text(state)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 4) {
+                    // The protocol the line names ("connected over Mamba").
+                    if let snake = connectedOver { snake.icon(size: 12) }
+                    Text(state)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
         }
         .toggleStyle(.switch)
     }
 
+
+    /// The snakey protocol a connected tunnel uses, as the state line says it.
+    private var connectedOver: SnakeyProtocol? {
+        guard let name = status?.protocol, state.hasPrefix("connected over") else { return nil }
+        return SnakeyProtocol(name: name)
+    }
 
     private var state: String {
         if tunnel.isOpenVPN && model.status?.openvpn == false {
@@ -261,7 +271,7 @@ struct TunnelEditor: View {
                                 set: { tunnel.setSnakeyProtocol($0) })) {
                                 Text("Automatic").tag(SnakeyProtocol?.none)
                                 ForEach(offered, id: \.self) { p in
-                                    Text("\(p.name) (\(p.summary))").tag(SnakeyProtocol?.some(p))
+                                    ProtocolLabel(snake: p, text: "\(p.name) (\(p.summary))").tag(SnakeyProtocol?.some(p))
                                 }
                             }
                             if let bbr = tunnel.snakeyUsesBBR, tunnel.snakeyProtocol ?? .quic == .quic {

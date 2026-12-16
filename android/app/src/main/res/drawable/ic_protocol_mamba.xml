@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by assets/generate-protocol-icons.py from assets/protocols/mamba.svg. Do not edit. -->
+<!-- Black here; Icon() tints it with the colour of the text beside it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M29 2 Q31 2 30 4 L27 12 Q26 15 22 15 L14 15 L19 19 Q20 20 18 21 L2 30 L11 20 L6 16 Q5 15 6 14 L17 5 Q19 3 22 3 Z M20 10 Q25 10 26 6 Q21 6 20 10Z" />
+</vector>

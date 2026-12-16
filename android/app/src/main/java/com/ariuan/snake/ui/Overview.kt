@@ -184,6 +184,7 @@ fun OverviewScreen(
                         count = status.tunnels.size,
                         title = t.label,
                         supporting = state,
+                        supportingIcon = protocolIconSlot(protocolNamedIn(state), 16.dp),
                         trailing = if (routing && t.canRestart) {
                             { RestartButton(t.label, t.id in restarting || t.isRestarting) { onRestart(t.id, t.label) } }
                         } else null,

@@ -186,8 +186,10 @@ public actor DemoHelper: HelperAPI {
     public func status() async throws -> HelperStatus {
         let tunnels = cfg.tunnels.map { t in
             let error = (restarting[t.id].map { $0 > Date() } ?? false) ? #""error":"restarting","# : ""
+            // A snakey tunnel says which protocol carries it.
+            let over = t.type == TunnelType.snakey && error.isEmpty ? #""protocol":"Mamba","# : ""
             return """
-            {"id":"\(t.id)","name":"\(t.name)","type":"\(t.type)","running":\(t.enabled),\(error)\
+            {"id":"\(t.id)","name":"\(t.name)","type":"\(t.type)","running":\(t.enabled),\(error)\(over)\
             "last_handshake":"\(ISO8601DateFormatter().string(from: Date().addingTimeInterval(-42)))",\
             "rx":48234567,"tx":3912345}
             """

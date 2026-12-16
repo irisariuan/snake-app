@@ -13,7 +13,8 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     /// tunnel:<id>, invite, added.
     protected override void Open(string[] what)
     {
-        if (what[0] == "tunnel") _ = Edit(what[1], showProfile: true);
+        // tunnel:<id>:protocols opens the protocol list instead of the profile.
+        if (what[0] == "tunnel") _ = Edit(what[1], showProfile: what.Length < 3, openProtocols: what.Length > 2 && what[2] == "protocols");
         if (what[0] == "invite") _ = Invite();
         if (what[0] == "remove") _ = Remove(what[1]);
         if (what[0] == "added") _ = Added(new SnakeyImport { Pin = "sha256:5f1c9a0e", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" });
@@ -41,6 +42,8 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             var pinned = t.Type == TunnelType.Snakey && t.PinnedSnakeyProtocol() is { } sp ? $"{sp.Shown()} only. " : "";
             var restarting = Model.Restarting.Contains(t.Id) || live?.IsRestarting == true;
             var state = Model.Status?.Stopped == true ? "Routing is stopped" : !t.Enabled ? "Off" : t.MissesSignIn ? "Needs a user name and password" : restarting ? "Restarting" : live?.ShortState ?? "Starting";
+            // The icon of the protocol the line names: the one in use ("Connected over Mamba"), else the pinned one.
+            var shownProtocol = state.StartsWith("Connected over ") && live?.Protocol is { } over ? Snakey.Parse(over) : pinned != "" ? t.PinnedSnakeyProtocol() : null;
             var ok = t.Enabled && live is { Healthy: true };
             var on = new ToggleSwitch { IsOn = t.Enabled, OnContent = "", OffContent = "", MinWidth = 0 };
             var id = t.Id;
@@ -53,7 +56,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             var used = Model.Config.PoliciesUsing(t.Id);
             page.Children.Add(Ui.Card(Ui.Row(
                 Ui.Lead(Ui.Icon(ok ? Ui.Glyph.Completed : t.Enabled ? Ui.Glyph.Warning : Ui.Glyph.Vpn, 20),
-                    Ui.Label(t.Label, $"{pinned}{state}. " + (used.Count == 0 ? "No policy uses it." : "Used by " + string.Join(", ", used) + "."))),
+                    Ui.Label(t.Label, $"{pinned}{state}. " + (used.Count == 0 ? "No policy uses it." : "Used by " + string.Join(", ", used) + "."), shownProtocol)),
                 Ui.Across(8, on, Restart(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !restarting),
                     Ui.Button("Edit", Ui.Glyph.Edit, () => _ = Edit(id)), Ui.Button("Remove", Ui.Glyph.Delete, () => _ = Remove(id))))));
         }
@@ -112,7 +115,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     /// The tunnel's name, its sign-in (OpenVPN) and the profile text
     /// itself. The dialog stays open with the helper's words when the
     /// helper refuses the profile.
-    private async Task Edit(string id, bool showProfile = false)
+    private async Task Edit(string id, bool showProfile = false, bool openProtocols = false)
     {
         var t = Model.Config.Tunnels.FirstOrDefault(x => x.Id == id);
         if (t is null) return;
@@ -147,9 +150,16 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             {
                 protocol = new ComboBox { Header = "Protocol", HorizontalAlignment = HorizontalAlignment.Stretch };
                 protocol.Items.Add("Automatic: " + string.Join(", then ", offered.Select(p => p.Shown())));
-                foreach (var p in offered) protocol.Items.Add($"{p.Shown()} ({p.Summary()})");
+                foreach (var p in offered) protocol.Items.Add(Ui.WithProtocol(p, new TextBlock { Text = $"{p.Shown()} ({p.Summary()})" }));
                 protocol.SelectedIndex = t.PinnedSnakeyProtocol() is { } pinned && offered.Contains(pinned) ? offered.IndexOf(pinned) + 1 : 0;
                 form.Children.Add(protocol);
+                if (openProtocols)
+                {
+                    // For a CI picture: the second item chosen and the list open.
+                    var box = protocol;
+                    box.SelectedIndex = Math.Min(1, box.Items.Count - 1);
+                    box.Loaded += (_, _) => box.IsDropDownOpen = true;
+                }
                 if (t.SnakeyUsesBbr() is { } uses)
                 {
                     bbr = new ToggleSwitch { Header = "BBR on Viper", IsOn = uses, OnContent = "On: paces what this computer sends (can help on a lossy uplink)", OffContent = "Off" };
