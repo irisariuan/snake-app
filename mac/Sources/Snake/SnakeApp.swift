@@ -17,6 +17,10 @@ struct SnakeApp: App {
             ProtocolSheet.write(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["SNAKE_TEST_PAIRING"] {
+            PairingSheetPicture.write(to: path)
+            exit(0)
+        }
         let m = AppModel.make()
         _model = State(initialValue: m)
         // Shortcuts actions (Intents.swift) use the same model; the

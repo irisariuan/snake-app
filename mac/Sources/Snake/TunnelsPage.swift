@@ -9,6 +9,10 @@ struct TunnelsPage: View {
     @State private var deleting: Tunnel?
     @State private var editing: Tunnel?
     @State private var inviting = false
+    @State private var pairing = false
+    @State private var wantsInvite = false
+    /// SNAKE_TEST_EDIT=pair-icons: the pairing sheet connects at once.
+    @State private var pairAtOnce: String?
     @State private var testSheetShown = false
     /// The tunnel an invite just made; its sheet opens when the invite's sheet is gone.
     @State private var invited: Tunnel?
@@ -28,10 +32,10 @@ struct TunnelsPage: View {
                 ContentUnavailableView {
                     Label("No Tunnels", systemImage: "lock.shield")
                 } description: {
-                    Text("Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or paste the invite of a snakey server. The keys stay on this Mac.")
+                    Text("Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a snakey server by matching icons. The keys stay on this Mac.")
                 } actions: {
                     Button("Import File…") { importing = true }
-                    Button("Paste Snakey Invite…") { inviting = true }
+                    Button("Pair with Snakey Server…") { pairing = true }
                 }
             } else {
                 List {
@@ -57,12 +61,17 @@ struct TunnelsPage: View {
         }
         .navigationTitle("Tunnels")
         // SNAKE_TEST_EDIT=<tunnel id> opens that tunnel's sheet (for pictures);
-        // SNAKE_TEST_EDIT=invite opens the invite sheet.
+        // SNAKE_TEST_EDIT=invite opens the invite sheet; pair the pairing
+        // sheet, pair-icons the pairing sheet showing its icons.
         .onChange(of: model.config.tunnels, initial: true) {
             guard !testSheetShown, let want = ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] else { return }
             if want == "invite" {
                 testSheetShown = true
                 inviting = true
+            } else if want == "pair" || want == "pair-icons" {
+                testSheetShown = true
+                pairAtOnce = want == "pair-icons" ? "192.168.50.1:7445" : nil
+                pairing = true
             } else if let tunnel = model.config.tunnels.first(where: { $0.id == want }) {
                 testSheetShown = true
                 editing = tunnel
@@ -72,6 +81,7 @@ struct TunnelsPage: View {
             ToolbarItem(placement: .primaryAction) {
                 Menu("Add Tunnel", systemImage: "plus") {
                     Button("Import WireGuard or OpenVPN File…", systemImage: "square.and.arrow.down") { importing = true }
+                    Button("Pair with Snakey Server…", systemImage: "square.grid.3x3") { pairing = true }
                     Button("Paste Snakey Invite…", systemImage: "doc.on.clipboard") { inviting = true }
                 }
                 .disabled(model.status == nil)
@@ -112,6 +122,15 @@ struct TunnelsPage: View {
             invited = nil
         }) {
             SnakeyInviteSheet { added in invited = added }
+        }
+        .sheet(isPresented: $pairing, onDismiss: {
+            // "Other Ways…" closed it to open the invite sheet.
+            if wantsInvite {
+                wantsInvite = false
+                inviting = true
+            }
+        }) {
+            SnakeyPairSheet(connectAtOnce: pairAtOnce, added: { _ in }, otherWay: { wantsInvite = true })
         }
         .confirmationDialog(
             deletingTitle,

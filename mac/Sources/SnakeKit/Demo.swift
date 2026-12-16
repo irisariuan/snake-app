@@ -183,6 +183,32 @@ public actor DemoHelper: HelperAPI {
         return SnakeyImport(conf: #"{"name":"\#(deviceName)","pin":"\#(pin)"}"#, pin: pin)
     }
 
+    public func pairNearby() async throws -> [PairServer] {
+        try await Task.sleep(for: .milliseconds(600))
+        return [PairServer(name: "home-router", addr: "192.168.50.1:7445"),
+                PairServer(name: "lab", addr: "192.168.50.20:7445")]
+    }
+
+    public func pairJoin(where: String, deviceName: String) async throws -> PairJoin {
+        try await Task.sleep(for: .milliseconds(500))
+        guard Snakey.pairTarget(in: `where`) != nil else {
+            throw HelperError.refused("enter the server's address, or scan its QR code")
+        }
+        if `where`.contains("unreachable") {
+            throw HelperError.refused("could not reach \(`where`)")
+        }
+        // Always the same icons, so pictures match from run to run.
+        let picks = [0, 9, 21, 28, 37, 48, 62]
+        return PairJoin(id: "demo", icons: picks.map { .init(n: $0, name: PairingIcon.all[$0].name) })
+    }
+
+    public func pairAnswer(id: String, match: Bool) async throws -> PairResult {
+        try await Task.sleep(for: .milliseconds(800))
+        guard match else { return PairResult(error: "the icons differed, so nothing was paired") }
+        let pin = "sha256:4b7e19c0d25a8f3361e0b9d7c4a2f58103e6d9b7a5c4e2f1908d3b6a7c5e9f02"
+        return PairResult(conf: #"{"name":"Mac","pin":"\#(pin)"}"#, pin: pin, listed: "Mac")
+    }
+
     public func status() async throws -> HelperStatus {
         let tunnels = cfg.tunnels.map { t in
             let error = (restarting[t.id].map { $0 > Date() } ?? false) ? #""error":"restarting","# : ""

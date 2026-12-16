@@ -15,6 +15,14 @@ public protocol HelperAPI: Sendable {
     /// Makes this device's key for a snakey server from its invite.
     /// Nothing is saved: the caller adds a tunnel with the result.
     func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport
+    /// Snakey servers on this network that wait for a device to pair.
+    func pairNearby() async throws -> [PairServer]
+    /// Connects to a waiting server (address or "snakey-pair:" line) and
+    /// answers the 7 icons to compare.
+    func pairJoin(where: String, deviceName: String) async throws -> PairJoin
+    /// The person's answer to the icons. On a match on both sides the
+    /// result holds the tunnel to add; nothing is saved.
+    func pairAnswer(id: String, match: Bool) async throws -> PairResult
     /// Starts routing (the app opened). Nothing happens when it already routes.
     func startRouting() async throws -> HelperStatus
     /// Stops routing while the helper keeps running (the app quits):
@@ -66,6 +74,15 @@ extension HelperAPI {
     }
     public func restartHelper() async throws {
         throw HelperError.refused("restarting the helper is not available here")
+    }
+    public func pairNearby() async throws -> [PairServer] {
+        throw HelperError.refused("pairing by icons is not available here yet")
+    }
+    public func pairJoin(where: String, deviceName: String) async throws -> PairJoin {
+        throw HelperError.refused("pairing by icons is not available here yet")
+    }
+    public func pairAnswer(id: String, match: Bool) async throws -> PairResult {
+        throw HelperError.refused("pairing by icons is not available here yet")
     }
 }
 
@@ -141,6 +158,27 @@ public struct HelperClient: HelperAPI {
     public func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport {
         let q = ["invite": invite, "name": deviceName]
         return try await call("POST", "/v1/snakey/import", body: JSONEncoder().encode(q))
+    }
+
+    public func pairNearby() async throws -> [PairServer] {
+        do {
+            return try await call("GET", "/v1/snakey/pair/nearby")
+        } catch HelperError.refused(let why) where why.contains("404") {
+            throw HelperError.refused("This helper is older and cannot pair by icons; update it on the Helper page.")
+        }
+    }
+
+    public func pairJoin(where: String, deviceName: String) async throws -> PairJoin {
+        let q = ["where": `where`, "name": deviceName]
+        // Finding and greeting the server can take a few seconds.
+        return try await call("POST", "/v1/snakey/pair/join", body: JSONEncoder().encode(q), timeout: 30)
+    }
+
+    public func pairAnswer(id: String, match: Bool) async throws -> PairResult {
+        let path = id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id
+        // The server's owner may take a while to tap their answer.
+        return try await call("POST", "/v1/snakey/pair/join/\(path)/answer",
+                              body: JSONEncoder().encode(["match": match]), timeout: 600)
     }
 
     public func startRouting() async throws -> HelperStatus {
