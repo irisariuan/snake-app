@@ -131,38 +131,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// item off): that was the person's own choice, so no question.
     private var quitsWithWindow = false
 
-    /// Set once the new copy of the app has been launched by Restart:
-    /// this copy then quits without the question and without stopping
-    /// routing, so the helper routes on while the app starts again.
+    /// Set while Restart runs: this copy then quits without the question
+    /// and without stopping routing (the helper restarts by itself).
     @MainActor private static var restarting = false
 
-    /// Restart: launches a new copy of this app, then quits this one.
-    /// "When the value of this property is true, the system always
-    /// launches a new version of the app, even if an existing copy is
-    /// already running" (NSWorkspace.OpenConfiguration
-    /// .createsNewApplicationInstance). The helper keeps routing, so no
-    /// connection goes out unrouted in between. If the launch fails,
-    /// this copy stays open and says why.
+    /// What the new copy says after a restart in which the helper did not restart.
+    static let restartNoteKey = "restartNote"
+
+    /// Restart: the helper first, then the app.
+    ///
+    /// The helper is asked to end (POST /v1/restart); launchd starts it
+    /// again, as its job is KeepAlive. Routing and tunnels are down for
+    /// that moment. A helper that is not running or too old to know the
+    /// call does not stop the app's restart: the new copy says why.
+    ///
+    /// The app launches a new copy of itself, then quits. "When the
+    /// value of this property is true, the system always launches a new
+    /// version of the app, even if an existing copy is already running"
+    /// (NSWorkspace.OpenConfiguration.createsNewApplicationInstance).
+    /// If the launch fails, this copy stays open and says why.
     @MainActor static func restart() {
         guard !restarting else { return }
         restarting = true
-        let config = NSWorkspace.OpenConfiguration()
-        config.createsNewApplicationInstance = true
-        // Not inherited by itself: "The default value of this property
-        // is an empty dictionary" (OpenConfiguration.environment).
-        // Carries SNAKE_DEMO and the other test settings over, but not
-        // the one that asked for this restart.
-        var env = ProcessInfo.processInfo.environment
-        env["SNAKE_TEST_RESTART"] = nil
-        config.environment = env
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, error in
-            DispatchQueue.main.async {
-                if let error {
-                    restarting = false
-                    AppModel.current?.alert = "Could not restart Snake. " + error.localizedDescription
-                    return
+        Task { @MainActor in
+            if let model = AppModel.current, !model.demo {
+                do {
+                    try await model.helper.restartHelper()
+                } catch HelperError.notRunning {
+                    // Nothing to restart; the new copy shows the Helper page's state.
+                } catch {
+                    UserDefaults.standard.set("Snake restarted, but its helper did not. " + error.localizedDescription,
+                                              forKey: restartNoteKey)
                 }
-                NSApp.terminate(nil)
+            }
+            let config = NSWorkspace.OpenConfiguration()
+            config.createsNewApplicationInstance = true
+            // Not inherited by itself: "The default value of this property
+            // is an empty dictionary" (OpenConfiguration.environment).
+            // Carries SNAKE_DEMO and the other test settings over, but not
+            // the one that asked for this restart.
+            var env = ProcessInfo.processInfo.environment
+            env["SNAKE_TEST_RESTART"] = nil
+            config.environment = env
+            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, error in
+                DispatchQueue.main.async {
+                    if let error {
+                        restarting = false
+                        UserDefaults.standard.removeObject(forKey: restartNoteKey)
+                        AppModel.current?.alert = "Could not restart Snake. " + error.localizedDescription
+                        return
+                    }
+                    NSApp.terminate(nil)
+                }
             }
         }
     }
@@ -262,6 +282,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         center.addObserver(forName: NSWindow.didBecomeMainNotification, object: nil, queue: .main) { note in
             guard let window = note.object as? NSWindow, window.styleMask.contains(.titled) else { return }
             MainActor.assumeIsolated { DockPresence.show() }
+        }
+        // After a restart in which the helper did not restart: say why.
+        if let note = UserDefaults.standard.string(forKey: AppDelegate.restartNoteKey) {
+            UserDefaults.standard.removeObject(forKey: AppDelegate.restartNoteKey)
+            AppModel.current?.alert = note
         }
         let env = ProcessInfo.processInfo.environment
         // For the automatic check of Restart: SNAKE_TEST_RESTART=1

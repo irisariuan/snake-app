@@ -106,6 +106,7 @@ public sealed class MainWindow : Window
         nav.Loaded += async (_, _) =>
         {
             Show(Environment.GetEnvironmentVariable("SNAKE_PAGE") ?? "overview");
+            _ = TellRestartNote();
             var open = Environment.GetEnvironmentVariable("SNAKE_OPEN");
             // For screenshots: the window closed (Snake stays in the
             // notification area), or the icon's menu open.
@@ -273,8 +274,14 @@ public sealed class MainWindow : Window
     private const string RestartedArg = "--restarted";
     private bool restarting;
 
-    /// Restart: closes this copy of the app and starts it again. The
-    /// helper is a service of its own and keeps routing meanwhile.
+    /// Restart: the helper first, then the app.
+    ///
+    /// The helper is asked to end (POST /v1/restart); Windows starts the
+    /// service again by its recovery action (snaked install sets a restart
+    /// after 5 s, also for a non-zero exit code). Routing is down until
+    /// then. A helper that is not running or too old to know the call
+    /// does not stop the app's restart: the new copy says why.
+    ///
     /// AppInstance.Restart "enables any app, including packaged or
     /// unpackaged Win32 apps, to terminate and restart themselves on
     /// command" (learn.microsoft.com/windows/apps/windows-app-sdk/applifecycle/applifecycle-restart).
@@ -290,9 +297,19 @@ public sealed class MainWindow : Window
         AppWindow.Hide();
         tray?.Dispose();
         tray = null;
+        var args = RestartedArg;
+        if (!model.Demo)
+        {
+            try { await model.Helper.RestartHelperAsync(); }
+            catch (HelperException e) when (e.NotRunning) { }
+            catch (Exception e)
+            {
+                args += " " + NotePrefix + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("Snake restarted, but its helper did not. " + e.Message));
+            }
+        }
         var failure = await Task.Run(() =>
         {
-            try { return Microsoft.Windows.AppLifecycle.AppInstance.Restart(RestartedArg).ToString(); }
+            try { return Microsoft.Windows.AppLifecycle.AppInstance.Restart(args).ToString(); }
             catch (Exception e) { return e.Message; }
         });
         // Still here: the restart failed. Back as before, and say why.
@@ -305,6 +322,20 @@ public sealed class MainWindow : Window
             "InvalidUser" => "The signed-in user could not be used to start Snake again.",
             _ => "Windows did not start Snake again (" + failure + ").",
         });
+    }
+
+    /// Given to the restarted copy when its helper did not restart: why, in base64.
+    private const string NotePrefix = "--note=";
+
+    /// The restarted copy: says why the helper did not restart, if it did not.
+    private async Task TellRestartNote()
+    {
+        var arg = Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith(NotePrefix));
+        if (arg is null) return;
+        string note;
+        try { note = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(arg[NotePrefix.Length..])); }
+        catch (FormatException) { return; }
+        await Ui.Tell(Content.XamlRoot, "Helper not restarted", note);
     }
 
     /// Shows the notification area icon.

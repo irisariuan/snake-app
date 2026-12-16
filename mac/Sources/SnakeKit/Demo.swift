@@ -155,6 +155,9 @@ public actor DemoHelper: HelperAPI {
         return try await status()
     }
 
+    /// Sample data: nothing to restart.
+    public func restartHelper() async throws {}
+
     public func restartTunnel(id: String) async throws -> HelperStatus {
         guard cfg.tunnels.contains(where: { $0.id == id }) else { throw HelperError.refused("no tunnel \"\(id)\"") }
         restarting[id] = Date().addingTimeInterval(2)

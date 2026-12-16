@@ -23,6 +23,9 @@ public interface IHelperApi
     Task<HelperStatus> ResumeAsync(CancellationToken ct = default);
     /// Closes a tunnel's connection and opens it again.
     Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default);
+    /// Ends the helper so Windows starts it again (the service's recovery
+    /// action): the app's Restart. Routing is down until it is back.
+    Task RestartHelperAsync(CancellationToken ct = default);
     /// Colours, problems and suggestions for rule text (mode "", "apps" or
     /// "sites"; cursor: UTF-16 offset for suggestions, null for none).
     Task<RulesCheck> CheckRulesAsync(string text, string mode, int? cursor, CancellationToken ct = default);
@@ -147,6 +150,16 @@ public sealed class HelperClient : IHelperApi, IDisposable
 
     public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>
         Call<HelperStatus>(HttpMethod.Post, $"/v1/tunnels/{Uri.EscapeDataString(id)}/restart", null, 15, ct);
+
+    public async Task RestartHelperAsync(CancellationToken ct = default)
+    {
+        try { await Send(HttpMethod.Post, "/v1/restart", null, 10, ct); }
+        catch (HelperException e) when (!e.NotRunning && (e.Message.Contains("404") || e.Message.Contains("POST /v1/start")))
+        {
+            // A helper from before this call (404 while routing, 503 "start it first" while stopped).
+            throw new HelperException("This helper is older and cannot restart itself; update it on the Helper page.");
+        }
+    }
 
     public Task<HelperStatus> ResumeAsync(CancellationToken ct = default) => Call<HelperStatus>(HttpMethod.Post, "/v1/resume", null, 15, ct);
 
