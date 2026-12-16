@@ -135,6 +135,29 @@ func fixture(_ name: String) throws -> Data {
         #expect(!r[1].hasNoAnswer)
     }
 
+    @Test func ways() throws {
+        let rec = #"[{"time":"2026-12-16T08:00:00Z","network":"tcp","app":{},"dst":"203.0.113.9:443","verdict":{"action":"router","matched":true},"via":"router:Snakey Tunnel","straight":true,"way":"Connected straight to the server of “Snakey Tunnel”"},{"time":"2026-12-16T08:00:00Z","network":"udp","app":{},"dst":"192.168.1.1:53","verdict":{"action":"direct","matched":false},"via":"direct","lookup":true},{"time":"2026-12-16T08:00:00Z","network":"tcp","app":{},"dst":"203.0.113.9:443","verdict":{"action":"tunnel","matched":true},"via":"wg","way":"Connected to tunnel “WG”","error":"no answer"}]"#
+        let r = try GoTime.decoder().decode([FlowRecord].self, from: Data(rec.utf8))
+        #expect(r[0].straight == true)
+        #expect(PolicyWayText.went(r[0]) == "Connected straight to the server of “Snakey Tunnel”")
+        #expect(PolicyWayText.went(r[1]) == nil)
+        #expect(PolicyWayText.went(r[2]) == nil)
+
+        let st = #"{"version":"t","mode":"connected","interface":"utun7","tunnels":[],"policies":[{"id":1,"state":"router","router":"Home","router_policy":"Snakey Tunnel","text":"Connected through router “Home” to “Snakey Tunnel”"},{"id":2,"state":"off","text":"Off"}],"stats":{"Direct":0,"Tunnel":0,"Blocked":0,"Failed":0,"DNS":0}}"#
+        var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(st.utf8))
+        #expect(status.way(of: 1)?.routerPolicy == "Snakey Tunnel")
+        var c = ClientConfig()
+        c.policies = [Policy(id: 1, name: "A"), Policy(id: 2, name: "B"), Policy(id: 3, name: "C", enabled: false)]
+        #expect(PolicyWayText.line(c.policies[0], config: c, status: status, profile: nil) == "Connected through router “Home” to “Snakey Tunnel”")
+        // Just switched on here: the helper has not said yet.
+        #expect(PolicyWayText.line(c.policies[1], config: c, status: status, profile: nil) == "Connecting")
+        // Switched off here: off at once.
+        #expect(PolicyWayText.line(c.policies[2], config: c, status: status, profile: nil) == "Off")
+        status.paused = PauseStatus()
+        #expect(PolicyWayText.line(c.policies[0], config: c, status: status, profile: nil) == "Paused")
+        #expect(PolicyWayText.line(c.policies[0], config: c, status: nil, profile: nil) == nil)
+    }
+
     @Test func abandonedAttempt() throws {
         let json = #"[{"time":"2026-12-13T13:00:00Z","network":"tcp","app":{},"dst":"203.0.113.9:443","verdict":{"action":"tunnel","matched":true},"via":"tokyo","abandoned":true,"took_ms":1234}]"#
         let r = try GoTime.decoder().decode([FlowRecord].self, from: Data(json.utf8))

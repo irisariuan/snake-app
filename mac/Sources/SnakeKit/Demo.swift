@@ -198,11 +198,41 @@ public actor DemoHelper: HelperAPI {
         } else if let until = pausedUntil, until > Date() {
             paused = #","paused":{"until":"\#(ISO8601DateFormatter().string(from: until))"}"#
         }
+        let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","mode":"\(cfg.mode)"\(profile)\(paused),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         return try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
+    }
+
+    /// Sample live ways in the helper's phrases (snake-core daemon/way.go):
+    /// at the sample router when connected, else away; the Browsers' router
+    /// policy goes straight to its server.
+    private func demoWays(running: Int?) -> [PolicyWay] {
+        let at = cfg.mode == Mode.connected ? cfg.savedRouter(key: DemoHelper.routerKey) : nil
+        let routerName = at?.name ?? "Router"
+        let tunnelName = { (id: String) in self.cfg.tunnels.first { $0.id == id }?.name ?? id }
+        return cfg.policies.map { own in
+            let p = cfg.effective(own)
+            guard cfg.folderOn(own), cfg.isOn(own.id, in: running) else { return PolicyWay(id: own.id, state: "off", text: "Off") }
+            let pl = cfg.place(of: p, at: at?.key)
+            switch pl.kind {
+            case .block: return PolicyWay(id: p.id, state: "block", text: "Blocked")
+            case .direct: return PolicyWay(id: p.id, state: "direct", text: "Not tunnelled")
+            case .routerDecides: return PolicyWay(id: p.id, state: "router", text: "Connected through router “\(routerName)”")
+            case .routerPolicy:
+                let rp = pl.routerPolicy ?? ""
+                if p.id == 1 { return PolicyWay(id: p.id, state: "server", text: "Connected straight to the server of “\(rp)”") }
+                return PolicyWay(id: p.id, state: "router", text: "Connected through router “\(routerName)” to “\(rp)”")
+            case .via:
+                let name = cfg.savedRouter(key: pl.via ?? "")?.name ?? "Router"
+                return PolicyWay(id: p.id, state: "router", text: "Connected through router “\(name)”")
+            default:
+                guard let first = p.tunnels.first else { return PolicyWay(id: p.id, state: "block", text: "Blocked: no tunnel is chosen") }
+                return PolicyWay(id: p.id, state: "tunnel", text: "Connected to tunnel “\(tunnelName(first))”")
+            }
+        }
     }
 
     public func config() async throws -> ClientConfig { cfg }
@@ -232,13 +262,17 @@ public actor DemoHelper: HelperAPI {
             {"time":"\(now)","network":"tcp","app":{"pid":412,"path":"/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",\
             "owners":["/Applications/Safari.app/Contents/MacOS/Safari"]},\
             "dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,\
-            "policy_name":"Browsers","tunnels":["tokyo","home"],"kill_switch":true,"rule":"app","matched":true},"via":"tokyo","took_ms":182},
+            "policy_name":"Browsers","tunnels":["tokyo","home"],"kill_switch":true,"rule":"app","matched":true},"via":"router:Tokyo Apps","straight":true,"way":"Connected straight to the server of “Tokyo Apps”","took_ms":182},
             {"time":"\(now)","network":"tcp","app":{"pid":977,"path":"/usr/bin/curl","parents":["/bin/zsh","/Applications/iTerm.app/Contents/MacOS/iTerm2"],"parent_pids":[951,602]},\
             "dst":"93.184.215.14:443","name":"example.org","verdict":{"action":"tunnel","policy":2,\
-            "policy_name":"Work Sites","tunnels":["home"],"rule":"example.org","matched":true},"via":"home","took_ms":1460},
+            "policy_name":"Work Sites","tunnels":["home"],"rule":"example.org","matched":true},"via":"home","way":"Connected to tunnel “Home”","took_ms":1460},
+            {"time":"\(now)","network":"tcp","app":{"pid":1450,"path":"/Applications/Antigravity.app/Contents/MacOS/Antigravity"},\
+            "dst":"142.250.196.106:443","name":"www.googleapis.com","verdict":{"action":"router","policy":4,\
+            "policy_name":"Everything Else","router_policy":"Tokyo Apps","place":"Flat","rule":"all","matched":true},"via":"router:Tokyo Apps",\
+            "way":"Connected through router “Flat” to “Tokyo Apps”","took_ms":62},
             {"time":"\(now)","network":"tcp","app":{"pid":88,"path":"/usr/libexec/softwareupdated"},\
             "dst":"17.253.144.10:443","name":"swscan.apple.com","verdict":{"action":"block","policy":3,\
-            "policy_name":"No Updates on Hotspot","rule":"app","matched":true},"via":"block"},
+            "policy_name":"No Updates on Hotspot","rule":"app","matched":true},"via":"block","way":"Blocked"},
             {"time":"\(now)","network":"tcp","app":{"pid":1203,"path":"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"},\
             "dst":"[2606:4700::6810:84e5]:443","name":"a-very-long-host-name-for-the-activity-page.example.net","verdict":{"action":"tunnel","policy":1,\
             "policy_name":"Browsers","tunnels":["tokyo","home"],"kill_switch":true,"rule":"app","matched":true},"via":"tokyo",\

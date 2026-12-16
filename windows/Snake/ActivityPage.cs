@@ -7,7 +7,7 @@ namespace Snake;
 /// The newest connections and what was decided for each.
 public sealed class ActivityPage(AppModel model) : LivePage(model)
 {
-    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.Abandoned, r.App.Pid }).ToList() });
+    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.Abandoned, r.App.Pid, r.Way }).ToList() });
 
     // Controls are made anew on each build (WinUI refuses an element that
     // still sits in the old page); the search text carries over.
@@ -29,7 +29,10 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         noResults.Visibility = shown == 0 && needle.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private string Went(FlowRecord r) => r.IsAbandoned ? "Not used: the app connected another way" : r.IsLookup
+    // The helper's phrase first, the same as the Policies page's.
+    private string Went(FlowRecord r) => PolicyWays.Went(r) ?? WentOld(r);
+
+    private string WentOld(FlowRecord r) => r.IsAbandoned ? "Not used: the app connected another way" : r.IsLookup
         ? r.Via switch
         {
             "block" => "Answered \"No such name\"",

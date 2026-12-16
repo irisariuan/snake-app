@@ -124,6 +124,8 @@ struct ActivityView: View {
         // Opened, asked, and nothing came back: said first, with the way
         // it went, because a row that only names its way reads as "worked".
         let silent = r.hasNoAnswer ? "No Answer · " : ""
+        // The helper's phrase, the same as the policy list's.
+        if let way = PolicyWayText.went(r) { return r.via == "block" ? way : silent + way }
         switch r.via {
         case "direct": return silent + "Directly"
         case "block": return "Blocked"

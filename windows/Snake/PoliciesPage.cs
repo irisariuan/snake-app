@@ -12,6 +12,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     {
         Model.Problem, Model.Config.Policies, Model.Config.Folders, Model.Config.Profiles, rp = Model.Status?.Profile?.Id, Model.Config.Global, Model.Config.Routers,
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(), Model.Status?.Stopped, home = Model.Status?.Home?.Key,
+        ways = Model.Status?.Policies?.Select(w => w.Text).ToList(), paused = Model.Status?.Paused is not null,
     });
 
     /// policy:<id>:<tab number>, folder:<name>.
@@ -96,8 +97,10 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var glyph = p.Kind switch { PolicyKind.Block => Ui.Glyph.Blocked, PolicyKind.Direct => Ui.Glyph.Globe, PolicyKind.Via => Ui.Glyph.Network, _ => Ui.Glyph.Vpn };
         // The number sits where a folder's arrow sits, so a level lines up.
         var number = new TextBlock { Text = (c.Policies.IndexOf(p) + 1).ToString(), MinWidth = 28, Width = Math.Max(28, numberWidth), TextAlignment = TextAlignment.Center, Foreground = Ui.Brush("TextFillColorSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center };
-        var folderOff = !c.FolderOn(p) && c.SwitchOn(id, shown);
-        var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : $"Policy {p.Id}", Does(p) + " " + Covers(p) + (folderOff ? " Its folder is off." : "")));
+        // What it covers, then how its connections go right now (the
+        // helper's phrases, the same on every app).
+        var way = PolicyWays.Line(p, c, Model.Status, shown);
+        var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : $"Policy {p.Id}", Covers(p) + (way is null ? "" : " " + way + ".")));
         var left = new Grid { ColumnSpacing = 8 };
         left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         left.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -144,27 +147,6 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         ToolTipService.SetToolTip(up, "Move the folder up");
         ToolTipService.SetToolTip(down, "Move the folder down");
         return Ui.Row(label, Ui.Across(8, up, down, Ui.Button("Folder settings", null, () => _ = EditFolder(name))));
-    }
-
-    private string Does(Policy p)
-    {
-        var c = Model.Config;
-        string away;
-        switch (p.Kind)
-        {
-            case PolicyKind.Block: away = "Blocks."; break;
-            case PolicyKind.Direct: away = "Goes out directly."; break;
-            case PolicyKind.Via:
-                away = $"Via the router {c.RouterName(p.Via)}" + (p.ViaFallback == Words.FallbackBlock ? ", else blocked." : ", else own tunnels.");
-                break;
-            default:
-                var names = c.TunnelsOf(p).Select(c.TunnelLabel).ToList();
-                away = (names.Count == 0 ? "No tunnel chosen." : "Through " + string.Join(", then ", names) + ".") + (c.KillSwitchOf(p) ? " Kill switch on." : " Kill switch off.");
-                break;
-        }
-        var special = p.AtRouters?.Count(e => !e.Value.IsEmpty) ?? 0;
-        if (special > 0) away += special == 1 ? " Its own choice at 1 router." : $" Its own choice at {special} routers.";
-        return away;
     }
 
     private static string Covers(Policy p)

@@ -732,6 +732,29 @@ data class HomeStatus(
     val error: String = "",
 )
 
+/**
+ * How one policy's connections go right now (snake-core daemon.PolicyWay).
+ * The core words text in the one set of phrases every app shows:
+ * "Connected to tunnel “Home WG”", "Connected through router “Home” to
+ * “Snakey Tunnel”", "Connected straight to the server of “Snakey Tunnel”",
+ * "Connecting to tunnel “Home WG”", "Not tunnelled", "Blocked", "Paused", "Off".
+ */
+data class PolicyWay(val id: Int, val state: String, val text: String)
+
+/**
+ * The live way shown under a policy, or null when the core does not say.
+ * A switch just turned off shows "Off" at once; one just turned on shows
+ * "Connecting" until the core's next word (instant results).
+ */
+fun policyWayLine(p: Policy, config: Config, status: Status, shown: Int?): String? {
+    if (!config.folderOn(p)) return "Off: its folder is off"
+    if (!config.switchOn(p.id, shown)) return "Off"
+    if (!status.running) return null
+    if (status.paused != null) return "Paused"
+    val way = status.way(p.id) ?: return null
+    return if (way.state == "off") "Connecting" else way.text
+}
+
 data class Stats(val direct: Long = 0, val tunnel: Long = 0, val blocked: Long = 0, val failed: Long = 0, val dns: Long = 0)
 
 data class Status(
@@ -750,7 +773,12 @@ data class Status(
     val paused: Paused? = null,
     val stats: Stats = Stats(),
     val unsupported: List<String> = emptyList(),
+    /** How each policy's connections go right now, in the core's words (empty: an older core). */
+    val policies: List<PolicyWay> = emptyList(),
 ) {
+    /** The live way of a policy, when the core says. */
+    fun way(id: Int): PolicyWay? = policies.firstOrNull { it.id == id }
+
     companion object {
         fun parse(text: String): Status {
             val o = JSONObject(text)
@@ -796,6 +824,7 @@ data class Status(
                 profile = o.optJSONObject("profile")?.let { ProfileStatus(it.optInt("id"), it.optString("name"), it.optString("why")) },
                 stats = Stats(s.optLong("Direct"), s.optLong("Tunnel"), s.optLong("Blocked"), s.optLong("Failed"), s.optLong("DNS")),
                 unsupported = o.strings("unsupported"),
+                policies = o.objects("policies").map { PolicyWay(it.optInt("id"), it.optString("state"), it.optString("text")) },
             )
         }
     }
@@ -827,7 +856,15 @@ data class Record(
     val noAnswer: Boolean = false,
     /** The router's policy that carries the app's connections (action "router"), "" when not named. */
     val routerPolicy: String = "",
+    /** The way it went, in the phrases of PolicyWay.text ("" for a lookup or an older core). */
+    val way: String = "",
+    /** It went on this device's own session with the router policy's server, not through the router. */
+    val straight: Boolean = false,
 ) {
+    /** The line saying how it went (the core's phrase), or "" for a lookup, a failure or an older core. */
+    val went: String
+        get() = if (lookup || error.isNotEmpty() || abandoned) "" else way
+
     /**
      * The traffic is protected: it went through a tunnel or the router,
      * or (a lookup asked directly) the app's connections go through the
@@ -882,6 +919,8 @@ data class Record(
                     abandoned = o.optBoolean("abandoned"),
                     noAnswer = o.optBoolean("no_answer"),
                     routerPolicy = v.optString("router_policy"),
+                    way = o.optString("way"),
+                    straight = o.optBoolean("straight"),
                 )
             }
             return out

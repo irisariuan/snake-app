@@ -441,8 +441,43 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var paused: PauseStatus?
     /// The profile running now (nil: every policy runs, or an older helper).
     public var profile: ProfileStatus?
+    /// How each policy's connections go right now (nil: an older helper).
+    public var policies: [PolicyWay]?
     public var stats: Totals
     @NullAsEmpty public var unsupported: [String] = []
+}
+
+/// How one policy's connections go right now (snake-core daemon.PolicyWay).
+/// The helper words `text` in the one set of phrases every app shows, so
+/// the Mac, iPhone, Android and Windows apps say the same:
+/// "Connected to tunnel “Home WG”", "Connected through router “Home” to
+/// “Snakey Tunnel”", "Connected straight to the server of “Snakey
+/// Tunnel”", "Connecting to tunnel “Home WG”", "Not tunnelled",
+/// "Blocked", "Paused", "Off" (the last three with ": why" when it helps).
+public struct PolicyWay: Codable, Equatable, Sendable {
+    public var id: Int
+    /// tunnel, router, server, connecting, direct, block, paused or off.
+    public var state: String
+    public var tunnel: String?
+    public var router: String?
+    public var routerPolicy: String?
+    public var text: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, state, tunnel, router, text
+        case routerPolicy = "router_policy"
+    }
+
+    public init(id: Int, state: String, text: String) {
+        self.id = id
+        self.state = state
+        self.text = text
+    }
+}
+
+public extension HelperStatus {
+    /// The live way of a policy, when the helper says.
+    func way(of id: Int) -> PolicyWay? { policies?.first { $0.id == id } }
 }
 
 /// A named set of policies (snake-core config.Profile). The policy list is
@@ -599,9 +634,15 @@ public struct FlowRecord: Codable, Equatable, Sendable {
     /// has come back for a while: the far side is silent (a server that
     /// hangs, or a router that pretends to accept what it blocks).
     public var noAnswer: Bool?
+    /// The way it went, in the phrases of PolicyWay.text (nil: a lookup,
+    /// or an older helper).
+    public var way: String?
+    /// It went on this device's own session with the server of the
+    /// router policy's tunnel, not through the router.
+    public var straight: Bool?
 
     enum CodingKeys: String, CodingKey {
-        case time, network, app, dst, name, verdict, via, error, lookup, answers, abandoned
+        case time, network, app, dst, name, verdict, via, error, lookup, answers, abandoned, way, straight
         case tookMs = "took_ms"
         case noAnswer = "no_answer"
     }

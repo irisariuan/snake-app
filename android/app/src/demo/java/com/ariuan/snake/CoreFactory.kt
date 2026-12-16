@@ -123,6 +123,26 @@ private class DemoCore : CoreApi {
         else -> ApiResult(404, """{"error":"not in the demo"}""")
     }
 
+    /** Sample live ways in the core's phrases (snake-core daemon/way.go). */
+    private fun demoWays(c: Config, running: Int?, atHome: Boolean): JSONArray {
+        val out = JSONArray()
+        for (p in c.policies) {
+            val (state, text) = when {
+                !c.folderOn(p) || !c.switchOn(p.id, running) -> "off" to "Off"
+                p.effectiveAction == ACTION_BLOCK -> "block" to "Blocked"
+                p.effectiveAction == ACTION_DIRECT -> "direct" to "Not tunnelled"
+                p.effectiveAction == ACTION_VIA -> "router" to "Connected through router \u201c${c.savedRouter(p.via)?.name ?: "Router"}\u201d"
+                atHome && p.routerPolicyNames.isNotEmpty() ->
+                    if (p.id == 1) "server" to "Connected straight to the server of \u201c${p.routerPolicyNames.first()}\u201d"
+                    else "router" to "Connected through router \u201cFlat\u201d to \u201c${p.routerPolicyNames.first()}\u201d"
+                else -> c.tunnelsOf(p).firstOrNull()?.let { "tunnel" to "Connected to tunnel \u201c${c.tunnel(it)?.name ?: it}\u201d" }
+                    ?: ("block" to "Blocked: no tunnel is chosen")
+            }
+            out.put(JSONObject().put("id", p.id).put("state", state).put("text", text))
+        }
+        return out
+    }
+
     private fun status(): String {
         val cfg = JSONObject(config)
         val tunnels = JSONArray()
@@ -164,6 +184,7 @@ private class DemoCore : CoreApi {
             .also { o -> running?.let { (p, why) -> o.put("profile", JSONObject().put("id", p.id).put("name", p.name).put("why", why)) } }
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
             .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)
+            .put("policies", demoWays(parsed, running?.first?.id, connected && on))
             .put(
                 "stats",
                 if (on) JSONObject().put("Direct", 1284).put("Tunnel", 412).put("Blocked", 37).put("Failed", 3).put("DNS", 2210)
@@ -176,10 +197,10 @@ private class DemoCore : CoreApi {
         [{"time":"2026-12-12T09:40:08Z","network":"udp","app":{"id":"com.android.chrome"},"dst":"198.18.0.2:53","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"rule":"app","matched":true},"via":"tokyo","lookup":true,"answers":["140.82.112.3"]},
          {"time":"2026-12-12T09:40:07Z","network":"udp","app":{"id":"com.android.chrome"},"dst":"192.168.50.1:53","name":"github.com","verdict":{"action":"router","policy":1,"policy_name":"Browsers","router_policy":"Tokyo apps","place":"Flat","rule":"app","matched":true},"via":"direct","lookup":true,"answers":["140.82.112.3"]},
          {"time":"2026-12-12T09:40:06Z","network":"udp","app":{"id":"org.mozilla.firefox"},"dst":"198.18.0.2:53","name":"use-application-dns.net","verdict":{"action":"block","rule":"canary","matched":true,"policy_name":"Encrypted DNS (all apps)"},"via":"block","lookup":true},
-         {"time":"2026-12-12T09:40:07Z","network":"tcp","app":{"id":"com.android.chrome"},"dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"kill_switch":true,"rule":"app","matched":true},"via":"router: Tokyo apps"},
-         {"time":"2026-12-12T09:40:05Z","network":"tcp","app":{"id":"com.android.vending"},"dst":"142.250.196.110:443","name":"play.googleapis.com","verdict":{"action":"direct","matched":false},"via":"direct"},
-         {"time":"2026-12-12T09:40:04Z","network":"tcp","app":{"id":"com.example.news"},"dst":"203.0.113.9:443","name":"ads.example.org","verdict":{"action":"block","policy":4,"policy_name":"Trackers","rule":"ads.example.org","matched":true},"via":"block"},
-         {"time":"2026-12-12T09:40:02Z","network":"tcp","app":{"id":"com.example.mail"},"dst":"10.20.3.4:993","name":"mail.corp.example.com","verdict":{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"rule":"corp.example.com","matched":true},"via":"office"},
+         {"time":"2026-12-12T09:40:07Z","network":"tcp","app":{"id":"com.android.chrome"},"dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"kill_switch":true,"rule":"app","matched":true},"via":"router: Tokyo apps","straight":true,"way":"Connected straight to the server of \u201cTokyo apps\u201d"},
+         {"time":"2026-12-12T09:40:05Z","network":"tcp","app":{"id":"com.android.vending"},"dst":"142.250.196.110:443","name":"play.googleapis.com","verdict":{"action":"direct","matched":false},"via":"direct","way":"Not tunnelled"},
+         {"time":"2026-12-12T09:40:04Z","network":"tcp","app":{"id":"com.example.news"},"dst":"203.0.113.9:443","name":"ads.example.org","verdict":{"action":"block","policy":4,"policy_name":"Trackers","rule":"ads.example.org","matched":true},"via":"block","way":"Blocked"},
+         {"time":"2026-12-12T09:40:02Z","network":"tcp","app":{"id":"com.example.mail"},"dst":"10.20.3.4:993","name":"mail.corp.example.com","verdict":{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"rule":"corp.example.com","matched":true},"via":"office","way":"Connected to tunnel \u201cOffice\u201d"},
          {"time":"2026-12-12T09:40:01Z","network":"udp","app":{},"dst":"198.51.100.20:443","verdict":{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"matched":true},"via":"block","error":"office is not connected and the kill switch is on"}]
     """.trimIndent()
 
