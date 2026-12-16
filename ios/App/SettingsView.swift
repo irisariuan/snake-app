@@ -226,6 +226,8 @@ struct RouterDetail: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let key: String
+    /// What was typed before a refused save ("Edit Again"); nil reads the configuration.
+    var draft: RouterLink? = nil
     @State private var name = ""
     @State private var group = ""
     @State private var tunnel = ""
@@ -261,12 +263,18 @@ struct RouterDetail: View {
         }
         .navigationTitle("Router")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // Opened again in a sheet ("Edit Again"): a way out without saving.
+            if draft != nil {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+        }
         .onAppear {
             guard !loaded else { return }
             loaded = true
             var c = model.config
             c.moveOldRouter()
-            guard let r = c.savedRouter(key: key) else { return }
+            guard let r = draft ?? c.savedRouter(key: key) else { return }
             name = r.name ?? ""
             group = r.group ?? ""
             tunnel = r.tunnel ?? ""
@@ -276,12 +284,14 @@ struct RouterDetail: View {
     private func save() {
         var c = model.config
         c.moveOldRouter()
-        guard var r = c.savedRouter(key: key) else { return }
+        guard var r = c.savedRouter(key: key) ?? draft else { return }
         r.name = name
         r.group = group
         r.tunnel = tunnel.isEmpty ? nil : tunnel
         c.saveRouter(r)
-        model.apply(c)
+        // A refusal offers "Edit Again" with what was typed; the core then
+        // looks at the network again with the router it has.
+        model.apply(c, what: "Saving the router", draft: .router(r), onSaved: { [model] in model.checkHome() })
         dismiss()
     }
 }
