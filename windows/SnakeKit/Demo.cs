@@ -115,7 +115,34 @@ public sealed class DemoHelper : IHelperApi
             LastHandshake = t.Enabled ? DateTimeOffset.Now.AddSeconds(-42) : null, Rx = 48234567, Tx = 3912345,
         }).ToList(),
         Stats = stopped ? new Totals() : new Totals { Direct = 1284, Tunnel = 342, Blocked = 17, Failed = 2, Dns = 911 },
+        Policies = stopped ? null : DemoWays(),
     });
+
+    /// Sample live ways in the helper's phrases (snake-core daemon/way.go).
+    private List<PolicyWay> DemoWays()
+    {
+        var home = Home();
+        var at = home.State == HomeStatus.Home ? home.Key : null;
+        var running = RunningProfile()?.Id;
+        PolicyWay W(Policy p, string state, string text) => new() { Id = p.Id, State = state, Text = text };
+        return cfg.Policies.Select(p =>
+        {
+            if (!cfg.FolderOn(p) || !cfg.SwitchOn(p.Id, running)) return W(p, "off", "Off");
+            var rp = at is null ? null : p.AtRouters?.GetValueOrDefault(at)?.RouterPolicy;
+            if (!string.IsNullOrEmpty(rp))
+                return p.Id == 1 ? W(p, "server", $"Connected straight to the server of \u201c{rp}\u201d")
+                    : W(p, "router", $"Connected through router \u201c{home.Name}\u201d to \u201c{rp}\u201d");
+            return p.Kind switch
+            {
+                PolicyKind.Block => W(p, "block", "Blocked"),
+                PolicyKind.Direct => W(p, "direct", "Not tunnelled"),
+                PolicyKind.Via => W(p, "router", $"Connected through router \u201c{cfg.RouterName(p.Via)}\u201d"),
+                _ => cfg.TunnelsOf(p).FirstOrDefault() is { } t
+                    ? W(p, "tunnel", $"Connected to tunnel \u201c{cfg.Tunnels.FirstOrDefault(x => x.Id == t)?.Name ?? t}\u201d")
+                    : W(p, "block", "Blocked: no tunnel is chosen"),
+            };
+        }).ToList();
+    }
 
     public Task<HelperStatus> StartAsync(CancellationToken ct = default) { stopped = false; return StatusAsync(ct); }
 
@@ -182,8 +209,8 @@ public sealed class DemoHelper : IHelperApi
     public Task<List<FlowRecord>> RecordsAsync(CancellationToken ct = default)
     {
         var now = DateTimeOffset.Now;
-        FlowRecord Rec(int secondsAgo, string net, AppInfo app, string dst, string? name, Verdict v, string via, string? error = null) =>
-            new() { Time = now.AddSeconds(-secondsAgo), Network = net, App = app, Dst = dst, Name = name, Verdict = v, Via = via, Error = error };
+        FlowRecord Rec(int secondsAgo, string net, AppInfo app, string dst, string? name, Verdict v, string via, string? error = null, string? way = null, bool? straight = null) =>
+            new() { Time = now.AddSeconds(-secondsAgo), Network = net, App = app, Dst = dst, Name = name, Verdict = v, Via = via, Error = error, Way = way, Straight = straight };
         FlowRecord Ask(int secondsAgo, AppInfo app, string name, Verdict v, string via, params string[] answers) =>
             new() { Time = now.AddSeconds(-secondsAgo), Network = "udp", App = app, Dst = "198.18.0.2:53", Name = name, Verdict = v, Via = via, Lookup = true, Answers = answers.Length > 0 ? [.. answers] : null };
         List<FlowRecord> all =
@@ -196,15 +223,17 @@ public sealed class DemoHelper : IHelperApi
             Ask(1, new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, "use-application-dns.net",
                 new Verdict { Action = "block", Rule = "leak:doh", Matched = false }, "block"),
             Rec(30, "tcp", new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, "140.82.112.3:443", "github.com",
-                new Verdict { Action = "router", Policy = 1, PolicyName = "Browsers", RouterPolicy = "Tokyo Apps", Place = "Home", Rule = "app", Matched = true }, "router:Tokyo Apps"),
+                new Verdict { Action = "router", Policy = 1, PolicyName = "Browsers", RouterPolicy = "Tokyo Apps", Place = "Home", Rule = "app", Matched = true }, "router:Tokyo Apps",
+                way: "Connected straight to the server of \u201cTokyo Apps\u201d", straight: true),
             new() { Time = now.AddSeconds(-29), Network = "tcp", App = new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" },
                 Dst = "[2606:50c0:8000::153]:443", Name = "github.com", Via = "router:Tokyo Apps", Abandoned = true,
                 Verdict = new Verdict { Action = "router", Policy = 1, PolicyName = "Browsers", RouterPolicy = "Tokyo Apps", Place = "Home", Rule = "app", Matched = true } },
             Rec(12, "tcp", new AppInfo { Pid = 977, Path = @"C:\Windows\System32\curl.exe", ParentPids = [6120, 4388], Parents = [@"C:\Program Files\PowerShell\7\pwsh.exe", @"C:\Program Files\WindowsApps\Microsoft.WindowsTerminal\WindowsTerminal.exe"] },
                 "93.184.215.14:443", "example.org",
-                new Verdict { Action = "tunnel", Policy = 2, PolicyName = "Work sites", Tunnels = ["home"], Rule = "example.org", Matched = true }, "home"),
+                new Verdict { Action = "tunnel", Policy = 2, PolicyName = "Work sites", Tunnels = ["home"], Rule = "example.org", Matched = true }, "home",
+                way: "Connected to tunnel \u201cHome\u201d"),
             Rec(5, "tcp", new AppInfo { Pid = 5021, Path = @"C:\Windows\System32\MoUsoCoreWorker.exe" }, "20.190.160.20:443", "login.live.com",
-                new Verdict { Action = "block", Policy = 3, PolicyName = "No updates on hotspot", Rule = "app", Matched = true }, "block"),
+                new Verdict { Action = "block", Policy = 3, PolicyName = "No updates on hotspot", Rule = "app", Matched = true }, "block", way: "Blocked"),
             Rec(2, "tcp", new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" }, "[2606:4700::6810:84e5]:443", "example.com",
                 new Verdict { Action = "tunnel", Policy = 1, PolicyName = "Browsers", Tunnels = ["tokyo", "home"], KillSwitch = true, Rule = "app", Matched = true }, "block",
                 "no tunnel is usable and the kill switch is on (tokyo has no IPv6 address; home has no IPv6 address)"),

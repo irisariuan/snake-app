@@ -295,25 +295,14 @@ struct PolicyRow: View {
         }
     }
 
+    /// What the policy covers, then how its connections go right now
+    /// (PolicyWayText: the helper's phrases, the same on every app).
     private var summary: String {
-        let c = model.config
-        let p = c.effective(policy)
         var what = policy.allTraffic == true ? "All traffic" : PolicyRules.summary(PolicyRules.parse(PolicyRules.text(of: policy)))
         if what.isEmpty { what = "Nothing chosen yet" }
         if !policy.apps.isEmpty { what += " (app rules never match on \(deviceName))" }
-        var route: String
-        let away = c.place(of: policy, at: nil)
-        switch away.kind {
-        case .tunnel, nil:
-            route = p.tunnels.isEmpty ? "no tunnel chosen" : "through " + p.tunnels.map(model.tunnelName).joined(separator: ", then ")
-            route += p.killSwitch == true ? ", kill switch on" : ", kill switch off"
-        default:
-            let said = PlaceText.describe(away, in: c)
-            route = said.prefix(1).lowercased() + said.dropFirst()
-        }
-        if c.routerCarries(policy) { route += ", a router's policy at home" }
-        if !c.folderOn(policy) && c.isOn(policy.id, in: model.shownProfile) { route += ", folder off" }
-        return what + ": " + route
+        guard let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return what }
+        return what + " · " + way
     }
 }
 

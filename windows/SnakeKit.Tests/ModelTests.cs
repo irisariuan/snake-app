@@ -463,6 +463,36 @@ public class ModelTests
     }
 
     [Fact]
+    public void ReadsPolicyWays()
+    {
+        var s = Json.Read<HelperStatus>("""{"version":"t","mode":"connected","interface":"Snake","tunnels":[],"stats":{},"policies":[{"id":1,"state":"router","router":"Home","router_policy":"Snakey Tunnel","text":"Connected through router \u201cHome\u201d to \u201cSnakey Tunnel\u201d"},{"id":2,"state":"off","text":"Off"}]}""");
+        Assert.Equal("Snakey Tunnel", s.Policies![0].RouterPolicy);
+        var c = new ClientConfig { Policies = [new Policy { Id = 1, Name = "A" }, new Policy { Id = 2, Name = "B" }, new Policy { Id = 3, Name = "C", Enabled = false }] };
+        Assert.Equal("Connected through router \u201cHome\u201d to \u201cSnakey Tunnel\u201d", PolicyWays.Line(c.Policies[0], c, s, null));
+        // Just switched on here: the helper has not said yet.
+        Assert.Equal("Connecting", PolicyWays.Line(c.Policies[1], c, s, null));
+        // Switched off here: off at once.
+        Assert.Equal("Off", PolicyWays.Line(c.Policies[2], c, s, null));
+        s.Paused = new PauseStatus();
+        Assert.Equal("Paused", PolicyWays.Line(c.Policies[0], c, s, null));
+        Assert.Null(PolicyWays.Line(c.Policies[0], c, null, null));
+        var r = Json.Read<FlowRecord>("""{"time":"2026-12-16T08:00:00Z","network":"tcp","dst":"1.1.1.1:443","via":"router:X","straight":true,"way":"Connected straight to the server of \u201cX\u201d"}""");
+        Assert.True(r.Straight);
+        Assert.Equal("Connected straight to the server of \u201cX\u201d", PolicyWays.Went(r));
+        Assert.Null(PolicyWays.Went(Json.Read<FlowRecord>("""{"time":"2026-12-16T08:00:00Z","network":"udp","dst":"1.1.1.1:53","via":"wg","lookup":true,"way":"x"}""")));
+    }
+
+    [Fact]
+    public async Task DemoHasWays()
+    {
+        var d = new DemoHelper();
+        var s = await d.StatusAsync();
+        Assert.NotNull(s.Policies);
+        Assert.Contains(s.Policies!, w => w.Text.StartsWith("Connected"));
+        Assert.Contains(await d.RecordsAsync(), r => r.Straight == true);
+    }
+
+    [Fact]
     public void ReadsNoAnswer()
     {
         Assert.True(Json.Read<FlowRecord>("""{"time":"2026-12-16T08:00:00Z","network":"tcp","dst":"1.1.1.1:443","via":"router:Home","no_answer":true}""").HasNoAnswer);

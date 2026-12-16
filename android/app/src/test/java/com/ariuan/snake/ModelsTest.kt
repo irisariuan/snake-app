@@ -16,6 +16,22 @@ class ModelsTest {
         javaClass.classLoader!!.getResourceAsStream(name)!!.bufferedReader().readText()
 
     @Test
+    fun policyWays() {
+        val st = Status.parse("""{"running":true,"policies":[{"id":1,"state":"router","text":"Connected through router \u201cHome\u201d to \u201cSnakey Tunnel\u201d"},{"id":2,"state":"off","text":"Off"}]}""")
+        val c = Config(policies = listOf(Policy(id = 1, name = "A"), Policy(id = 2, name = "B"), Policy(id = 3, name = "C", enabled = false)))
+        assertEquals("Connected through router \u201cHome\u201d to \u201cSnakey Tunnel\u201d", policyWayLine(c.policies[0], c, st, null))
+        // Just switched on here: the core has not said yet.
+        assertEquals("Connecting", policyWayLine(c.policies[1], c, st, null))
+        assertEquals("Off", policyWayLine(c.policies[2], c, st, null))
+        assertEquals("Paused", policyWayLine(c.policies[0], c, st.copy(paused = Paused("")), null))
+        assertNull(policyWayLine(c.policies[0], c, Status(), null))
+        val r = Record.parseList("""[{"time":"t","network":"tcp","app":{},"dst":"1.2.3.4:443","verdict":{"action":"router"},"via":"router:X","straight":true,"way":"Connected straight to the server of \u201cX\u201d"},{"time":"t","network":"udp","app":{},"dst":"1.1.1.1:53","verdict":{},"via":"wg","lookup":true,"way":"x"}]""")
+        assertTrue(r[0].straight)
+        assertEquals("Connected straight to the server of \u201cX\u201d", r[0].went)
+        assertEquals("", r[1].went)
+    }
+
+    @Test
     fun readsStatus() {
         val s = Status.parse(fixture("status.json"))
         assertTrue(s.tunnels.isNotEmpty())

@@ -182,6 +182,8 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
                 } else if (r.noAnswer) {
                     Text("No answer: it connected, but nothing came back", color = MaterialTheme.colorScheme.error)
                 }
+                // How it went, in the phrases of the Policies tab.
+                if (r.went.isNotEmpty()) Text(r.went, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         },
         trailingContent = {
@@ -227,7 +229,7 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: (
         }
         add("Policy" to r.policyName.ifEmpty { "None matched" })
         if (r.rule.isNotEmpty()) add("Matched by" to r.rule)
-        if (!r.lookup) add("Went" to if (r.abandoned) "Not used: the app connected another way" else config.viaName(r.via).ifEmpty { "nowhere" })
+        if (!r.lookup) add("Went" to if (r.abandoned) "Not used: the app connected another way" else r.went.ifEmpty { config.viaName(r.via).ifEmpty { "nowhere" } })
         if (r.error.isNotEmpty() && !r.abandoned) add("Problem" to r.error.replaceFirstChar { it.uppercase() })
         if (r.noAnswer && r.error.isEmpty() && !r.abandoned) add("Problem" to "No answer: it connected, but nothing came back")
     }
@@ -251,6 +253,7 @@ private fun via(r: Record, config: Config): Pair<String, Color> = when {
     r.abandoned -> "Not used" to MaterialTheme.colorScheme.onSurfaceVariant
     r.via == "block" -> "Blocked" to MaterialTheme.colorScheme.error
     r.via == "direct" -> "Direct" to MaterialTheme.colorScheme.onSurfaceVariant
+    r.straight -> "Server" to MaterialTheme.colorScheme.tertiary
     r.via.startsWith("router") -> "Router" to MaterialTheme.colorScheme.tertiary
     else -> config.viaName(r.via) to MaterialTheme.colorScheme.primary
 }
