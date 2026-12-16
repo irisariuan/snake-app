@@ -77,10 +77,11 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         var opened = false;
         foreach (var r in Enumerable.Reverse(records).Take(200))
         {
-            var how = Went(r);
+            var how = (r.HasNoAnswer && !r.IsAbandoned && !r.IsLookup ? "No answer \u00b7 " : "") + Went(r);
             var glyph = r.IsLookup ? (r.Via == "block" ? Ui.Glyph.Blocked : r.Verdict.Action == "router" ? Ui.Glyph.Lock : Ui.Glyph.Search)
                 : r.Via switch { "block" => Ui.Glyph.Blocked, "direct" => Ui.Glyph.Globe, var v when v.StartsWith("router:") => Ui.Glyph.Network, _ => Ui.Glyph.Vpn };
             if (!string.IsNullOrEmpty(r.Error)) glyph = Ui.Glyph.Warning;
+            if (r.HasNoAnswer) glyph = Ui.Glyph.Warning;
             if (r.IsAbandoned) glyph = Ui.Glyph.Skipped;
             var who = r.App.DisplayName.Length > 0 ? r.App.DisplayName : "Unknown program";
             if (r.App.Pid is > 0) who += $"  ·  PID {r.App.Pid}";

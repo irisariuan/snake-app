@@ -478,6 +478,10 @@ public sealed class FlowRecord
     /// first. Not a failure.
     [JsonPropertyName("abandoned")] public bool? Abandoned { get; set; }
     [JsonIgnore] public bool IsAbandoned => Abandoned == true;
+    /// The connection opened and the program sent something, but nothing
+    /// has come back for a while: the far side is silent.
+    [JsonPropertyName("no_answer")] public bool? NoAnswer { get; set; }
+    [JsonIgnore] public bool HasNoAnswer => NoAnswer == true;
 }
 
 public static class Json
