@@ -595,14 +595,20 @@ public struct FlowRecord: Codable, Equatable, Sendable {
     public var abandoned: Bool?
     /// How long the helper took to answer the app, in milliseconds.
     public var tookMs: Int?
+    /// The connection opened and the app sent something, but nothing
+    /// has come back for a while: the far side is silent (a server that
+    /// hangs, or a router that pretends to accept what it blocks).
+    public var noAnswer: Bool?
 
     enum CodingKeys: String, CodingKey {
         case time, network, app, dst, name, verdict, via, error, lookup, answers, abandoned
         case tookMs = "took_ms"
+        case noAnswer = "no_answer"
     }
 
     public var isLookup: Bool { lookup ?? false }
     public var isAbandoned: Bool { abandoned ?? false }
+    public var hasNoAnswer: Bool { noAnswer ?? false }
 
     /// "120 ms" or "2.3 s"; nil when not known.
     public var tookText: String? {

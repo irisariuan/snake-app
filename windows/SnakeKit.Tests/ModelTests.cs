@@ -463,6 +463,13 @@ public class ModelTests
     }
 
     [Fact]
+    public void ReadsNoAnswer()
+    {
+        Assert.True(Json.Read<FlowRecord>("""{"time":"2026-12-16T08:00:00Z","network":"tcp","dst":"1.1.1.1:443","via":"router:Home","no_answer":true}""").HasNoAnswer);
+        Assert.False(Json.Read<FlowRecord>("""{"time":"2026-12-16T08:00:00Z","network":"tcp","dst":"1.1.1.1:443","via":"direct"}""").HasNoAnswer);
+    }
+
+    [Fact]
     public void ReadsAnAbandonedAttempt()
     {
         var r = Json.Read<FlowRecord>("""{"time":"2026-12-13T08:00:00Z","network":"tcp","dst":"[2001:db8::1]:443","via":"home","abandoned":true}""");

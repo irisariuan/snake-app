@@ -582,6 +582,8 @@ class ModelsTest {
         val r = Record.parseList("""[{"time":"t","network":"tcp","dst":"1.2.3.4:443","via":"tokyo","abandoned":true,"error":"the app no longer wanted this attempt","verdict":{}},{"time":"t","network":"udp","dst":"198.18.0.2:53","name":"a.b","via":"tokyo","lookup":true,"verdict":{}}]""")
         assertTrue(r[0].abandoned)
         assertFalse(r[1].abandoned)
+        assertFalse(r[0].noAnswer)
+        assertTrue(Record.parseList("""[{"time":"t","network":"tcp","dst":"1.2.3.4:443","via":"router:Home","no_answer":true,"verdict":{}}]""")[0].noAnswer)
         assertEquals("Asked through Tokyo (WireGuard)", r[1].asked(c))
     }
 

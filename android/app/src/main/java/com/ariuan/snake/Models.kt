@@ -823,6 +823,8 @@ data class Record(
     val answers: List<String> = emptyList(),
     /** The app gave up on this attempt (it connected another way): not a failure. */
     val abandoned: Boolean = false,
+    /** The connection opened and the app sent something, but nothing has come back for a while. */
+    val noAnswer: Boolean = false,
     /** The router's policy that carries the app's connections (action "router"), "" when not named. */
     val routerPolicy: String = "",
 ) {
@@ -878,6 +880,7 @@ data class Record(
                     lookup = o.optBoolean("lookup"),
                     answers = o.strings("answers"),
                     abandoned = o.optBoolean("abandoned"),
+                    noAnswer = o.optBoolean("no_answer"),
                     routerPolicy = v.optString("router_policy"),
                 )
             }

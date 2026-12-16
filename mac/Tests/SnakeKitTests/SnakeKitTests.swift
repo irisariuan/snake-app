@@ -128,6 +128,13 @@ func fixture(_ name: String) throws -> Data {
         #expect(r[1].verdict.matched == false && r[1].error == "timeout")
     }
 
+    @Test func noAnswer() throws {
+        let json = #"[{"time":"2026-12-16T08:00:00Z","network":"tcp","app":{},"dst":"203.0.113.9:443","verdict":{"action":"router","matched":true},"via":"router:Home","no_answer":true},{"time":"2026-12-16T08:00:00Z","network":"tcp","app":{},"dst":"203.0.113.9:443","verdict":{"action":"direct","matched":false},"via":"direct"}]"#
+        let r = try HelperAPI.decoder.decode([FlowRecord].self, from: Data(json.utf8))
+        #expect(r[0].hasNoAnswer)
+        #expect(!r[1].hasNoAnswer)
+    }
+
     @Test func abandonedAttempt() throws {
         let json = #"[{"time":"2026-12-13T13:00:00Z","network":"tcp","app":{},"dst":"203.0.113.9:443","verdict":{"action":"tunnel","matched":true},"via":"tokyo","abandoned":true,"took_ms":1234}]"#
         let r = try GoTime.decoder().decode([FlowRecord].self, from: Data(json.utf8))

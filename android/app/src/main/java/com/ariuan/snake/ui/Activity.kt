@@ -179,6 +179,8 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
                     Text("Not used: the app connected another way", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else if (r.error.isNotEmpty()) {
                     Text(r.error.replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.error)
+                } else if (r.noAnswer) {
+                    Text("No answer: it connected, but nothing came back", color = MaterialTheme.colorScheme.error)
                 }
             }
         },
@@ -227,6 +229,7 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: (
         if (r.rule.isNotEmpty()) add("Matched by" to r.rule)
         if (!r.lookup) add("Went" to if (r.abandoned) "Not used: the app connected another way" else config.viaName(r.via).ifEmpty { "nowhere" })
         if (r.error.isNotEmpty() && !r.abandoned) add("Problem" to r.error.replaceFirstChar { it.uppercase() })
+        if (r.noAnswer && r.error.isEmpty() && !r.abandoned) add("Problem" to "No answer: it connected, but nothing came back")
     }
     AlertDialog(
         onDismissRequest = onClose,

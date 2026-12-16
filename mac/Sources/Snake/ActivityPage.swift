@@ -147,19 +147,23 @@ struct ActivityPage: View {
             default: return "Asked Through \(model.tunnelName(r.via))"
             }
         }
+        // Opened, asked, and nothing came back: said first, with the way
+        // it went, because a row that only names its way reads as "worked".
+        let silent = r.hasNoAnswer ? "No Answer · " : ""
         switch r.via {
-        case "direct": return "Directly"
+        case "direct": return silent + "Directly"
         case "block": return "Blocked"
         default:
             // At home: handed to a policy of the router ("router:<name>").
-            if r.via.hasPrefix("router:") { return "By the Router's \(r.via.dropFirst(7))" }
-            return "Through \(model.tunnelName(r.via))"
+            if r.via.hasPrefix("router:") { return silent + "By the Router's \(r.via.dropFirst(7))" }
+            return silent + "Through \(model.tunnelName(r.via))"
         }
     }
 
     private func symbol(_ r: FlowRecord) -> String {
         if let error = r.error, !error.isEmpty { return "exclamationmark.triangle" }
         if r.isAbandoned { return "arrow.uturn.backward" }
+        if r.hasNoAnswer { return "hourglass" }
         if r.isLookup {
             if r.via == "block" { return "nosign" }
             // Protected by the router: the same lock as a tunnel.
