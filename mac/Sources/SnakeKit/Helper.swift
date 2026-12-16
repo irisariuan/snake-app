@@ -35,6 +35,9 @@ public protocol HelperAPI: Sendable {
     /// Closes one tunnel and opens it again with a new session. Answers
     /// at once; the tunnel's error is "restarting" until it is back.
     func restartTunnel(id: String) async throws -> HelperStatus
+    /// Ends the helper so the system starts it again (the app's Restart).
+    /// Answers before it ends; routing and tunnels are down until it is back.
+    func restartHelper() async throws
 }
 
 extension HelperAPI {
@@ -60,6 +63,9 @@ extension HelperAPI {
     }
     public func restartTunnel(id: String) async throws -> HelperStatus {
         throw HelperError.refused("restarting a tunnel is not available here yet")
+    }
+    public func restartHelper() async throws {
+        throw HelperError.refused("restarting the helper is not available here")
     }
 }
 
@@ -151,6 +157,16 @@ public struct HelperClient: HelperAPI {
 
     public func resume() async throws -> HelperStatus {
         try await call("POST", "/v1/resume")
+    }
+
+    public func restartHelper() async throws {
+        struct Answer: Decodable, Sendable { var restarting: Bool }
+        do {
+            let _: Answer = try await call("POST", "/v1/restart", timeout: 5)
+        } catch HelperError.refused(let why) where why.contains("404") || why.contains("503") || why.lowercased().contains("not found") || why.contains("POST /v1/start") {
+            // A helper from before this call (404 while routing, 503 while stopped).
+            throw HelperError.refused("This helper is older and cannot restart itself; update it on the Helper page.")
+        }
     }
 
     public func restartTunnel(id: String) async throws -> HelperStatus {

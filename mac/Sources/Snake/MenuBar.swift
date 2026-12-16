@@ -67,6 +67,7 @@ struct SnakeMenu: View {
             openWindow(id: "main")
             NSApp.activate()
         }
+        Button("Restart Snake") { AppDelegate.restart() }
         Button("Quit Snake") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
@@ -130,6 +131,65 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// item off): that was the person's own choice, so no question.
     private var quitsWithWindow = false
 
+    /// Set while Restart runs: this copy then quits without the question
+    /// and without stopping routing (the helper restarts by itself).
+    @MainActor private static var restarting = false
+
+    /// Given to the new copy of a restart.
+    static let restartedArgument = "-snakeRestarted"
+
+    /// What the new copy says after a restart in which the helper did not restart.
+    static let restartNoteKey = "restartNote"
+
+    /// Restart: the helper first, then the app.
+    ///
+    /// The helper is asked to end (POST /v1/restart); launchd starts it
+    /// again, as its job is KeepAlive. Routing and tunnels are down for
+    /// that moment. A helper that is not running or too old to know the
+    /// call does not stop the app's restart: the new copy says why.
+    ///
+    /// The app launches a new copy of itself, then quits. "When the
+    /// value of this property is true, the system always launches a new
+    /// version of the app, even if an existing copy is already running"
+    /// (NSWorkspace.OpenConfiguration.createsNewApplicationInstance).
+    /// If the launch fails, this copy stays open and says why.
+    @MainActor static func restart() {
+        guard !restarting else { return }
+        restarting = true
+        Task { @MainActor in
+            if let model = AppModel.current, !model.demo {
+                do {
+                    try await model.helper.restartHelper()
+                } catch HelperError.notRunning {
+                    // Nothing to restart; the new copy shows the Helper page's state.
+                } catch {
+                    UserDefaults.standard.set("Snake restarted, but its helper did not. " + error.localizedDescription,
+                                              forKey: restartNoteKey)
+                }
+            }
+            let config = NSWorkspace.OpenConfiguration()
+            config.createsNewApplicationInstance = true
+            // Not inherited by itself: "The default value of this property
+            // is an empty dictionary" (OpenConfiguration.environment).
+            // Carries SNAKE_DEMO and the other test settings over.
+            config.environment = ProcessInfo.processInfo.environment
+            // Tells the new copy it comes from a restart (the restart
+            // check then does not restart it again).
+            config.arguments = [restartedArgument]
+            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, error in
+                DispatchQueue.main.async {
+                    if let error {
+                        restarting = false
+                        UserDefaults.standard.removeObject(forKey: restartNoteKey)
+                        AppModel.current?.alert = "Could not restart Snake. " + error.localizedDescription
+                        return
+                    }
+                    NSApp.terminate(nil)
+                }
+            }
+        }
+    }
+
     /// With the menu bar item shown, closing the window leaves the app
     /// running there. Without it the app quits with its window, as an
     /// app with a single window does.
@@ -145,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// asks nor stops routing: the Mac keeps its routing (and its kill
     /// switches) when it starts again.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if AppDelegate.systemIsQuitting { return .terminateNow }
+        if AppDelegate.systemIsQuitting || AppDelegate.restarting { return .terminateNow }
         let answer: QuitAnswer = quitsWithWindow || !QuitSetting.asks ? .quit : askToQuit()
         switch answer {
         case .quit:
@@ -226,7 +286,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let window = note.object as? NSWindow, window.styleMask.contains(.titled) else { return }
             MainActor.assumeIsolated { DockPresence.show() }
         }
+        // After a restart in which the helper did not restart: say why.
+        if let note = UserDefaults.standard.string(forKey: AppDelegate.restartNoteKey) {
+            UserDefaults.standard.removeObject(forKey: AppDelegate.restartNoteKey)
+            AppModel.current?.alert = note
+        }
         let env = ProcessInfo.processInfo.environment
+        // For the automatic check of Restart: SNAKE_TEST_RESTART=1
+        // restarts after three seconds (not the new copy, started with -snakeRestarted).
+        if env["SNAKE_TEST_RESTART"] == "1", !CommandLine.arguments.contains(AppDelegate.restartedArgument) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { AppDelegate.restart() }
+        }
         // For the automatic check of the question before quitting:
         // SNAKE_TEST_QUIT=1 asks to quit after three seconds.
         if env["SNAKE_TEST_QUIT"] == "1" {

@@ -160,6 +160,9 @@ public sealed class DemoHelper : IHelperApi
     public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>
         cfg.Tunnels.Any(t => t.Id == id) ? StatusAsync(ct) : throw new HelperException($"no tunnel \"{id}\"");
 
+    /// Sample data: nothing to restart.
+    public Task RestartHelperAsync(CancellationToken ct = default) => Task.CompletedTask;
+
     public Task<HelperStatus> ResumeAsync(CancellationToken ct = default) { paused = null; return StatusAsync(ct); }
 
     public Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default)

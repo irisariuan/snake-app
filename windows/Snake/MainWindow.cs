@@ -63,6 +63,8 @@ public sealed class MainWindow : Window
         nav.FooterMenuItems.Add(helperItem);
         // Closing the window keeps routing (the helper is a service of its
         // own). Quit asks whether routing should stop too.
+        var restart = new NavigationViewItem { Content = "Restart", Tag = "restart", Icon = Ui.Icon("\uE72C"), SelectsOnInvoked = false };
+        nav.FooterMenuItems.Add(restart);
         var quit = new NavigationViewItem { Content = "Quit…", Tag = "quit", Icon = Ui.Icon("\uE7E8"), SelectsOnInvoked = false };
         nav.FooterMenuItems.Add(quit);
         // The profile switcher, like an account switcher, at the bottom
@@ -71,6 +73,7 @@ public sealed class MainWindow : Window
         nav.ItemInvoked += async (sender, e) =>
         {
             if (e.InvokedItemContainer == quit) await Quit();
+            if (e.InvokedItemContainer == restart) await Restart();
         };
         nav.SelectionChanged += (_, e) =>
         {
@@ -103,6 +106,7 @@ public sealed class MainWindow : Window
         nav.Loaded += async (_, _) =>
         {
             Show(Environment.GetEnvironmentVariable("SNAKE_PAGE") ?? "overview");
+            _ = TellRestartNote();
             var open = Environment.GetEnvironmentVariable("SNAKE_OPEN");
             // For screenshots: the window closed (Snake stays in the
             // notification area), or the icon's menu open.
@@ -114,6 +118,14 @@ public sealed class MainWindow : Window
                 // (Window.Close() from code closes without asking AppWindow.Closing).
                 if (open == "close") PostMessageW(WinRT.Interop.WindowNative.GetWindowHandle(this), 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero);
                 else tray?.OpenMenuForPicture();
+                return;
+            }
+            // For the automatic check of Restart: the restarted copy is
+            // started with --restarted, so it does not restart again.
+            if (open == "restart" && !Environment.GetCommandLineArgs().Contains(RestartedArg))
+            {
+                await Task.Delay(2000);
+                await Restart();
                 return;
             }
             if (open != "quit") return;
@@ -145,13 +157,7 @@ public sealed class MainWindow : Window
     {
         void Apply()
         {
-            if (TrayWanted && tray is null)
-            {
-                tray = new TrayIcon { Menu = TrayMenu };
-                tray.Activated += Bring;
-                trayShown = null;
-                ShowState();
-            }
+            if (TrayWanted && tray is null) AddTray();
             else if (!TrayWanted && tray is not null)
             {
                 tray.Dispose();
@@ -221,6 +227,7 @@ public sealed class MainWindow : Window
                 Checked: model.Config.SwitchOn(p.Id, model.Config.ShownProfile(s)))).ToList()));
         items.Add(TrayIcon.Item.Line);
         items.Add(new("Open Snake", Bring, Default: true));
+        items.Add(new("Restart Snake", () => _ = Restart()));
         items.Add(new("Quit Snake\u2026", () => { Bring(); _ = Quit(); }));
         return items;
     }
@@ -261,6 +268,83 @@ public sealed class MainWindow : Window
         }
         quitting = true;
         Close();
+    }
+
+    /// Given to the restarted copy of the app.
+    private const string RestartedArg = "--restarted";
+    private bool restarting;
+
+    /// Restart: the helper first, then the app.
+    ///
+    /// The helper is asked to end (POST /v1/restart); Windows starts the
+    /// service again by its recovery action (snaked install sets a restart
+    /// after 5 s, also for a non-zero exit code). Routing is down until
+    /// then. A helper that is not running or too old to know the call
+    /// does not stop the app's restart: the new copy says why.
+    ///
+    /// AppInstance.Restart "enables any app, including packaged or
+    /// unpackaged Win32 apps, to terminate and restart themselves on
+    /// command" (learn.microsoft.com/windows/apps/windows-app-sdk/applifecycle/applifecycle-restart).
+    /// It only comes back on failure: its restart agent ends this
+    /// process otherwise (WindowsAppSDK dev/AppLifecycle/AppInstance.cpp),
+    /// so it waits on a worker thread, not on the window's.
+    private async Task Restart()
+    {
+        if (restarting) return;
+        restarting = true;
+        // At once: the window and the icon go; the new copy brings its own.
+        // A process ended from outside leaves its icon behind otherwise.
+        AppWindow.Hide();
+        tray?.Dispose();
+        tray = null;
+        var args = RestartedArg;
+        if (!model.Demo)
+        {
+            try { await model.Helper.RestartHelperAsync(); }
+            catch (HelperException e) when (e.NotRunning) { }
+            catch (Exception e)
+            {
+                args += " " + NotePrefix + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("Snake restarted, but its helper did not. " + e.Message));
+            }
+        }
+        var failure = await Task.Run(() =>
+        {
+            try { return Microsoft.Windows.AppLifecycle.AppInstance.Restart(args).ToString(); }
+            catch (Exception e) { return e.Message; }
+        });
+        // Still here: the restart failed. Back as before, and say why.
+        restarting = false;
+        if (TrayWanted && tray is null) AddTray();
+        Bring();
+        await Ui.Tell(Content.XamlRoot, "Snake could not restart", failure switch
+        {
+            "RestartPending" => "Another restart is already under way.",
+            "InvalidUser" => "The signed-in user could not be used to start Snake again.",
+            _ => "Windows did not start Snake again (" + failure + ").",
+        });
+    }
+
+    /// Given to the restarted copy when its helper did not restart: why, in base64.
+    private const string NotePrefix = "--note=";
+
+    /// The restarted copy: says why the helper did not restart, if it did not.
+    private async Task TellRestartNote()
+    {
+        var arg = Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith(NotePrefix));
+        if (arg is null) return;
+        string note;
+        try { note = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(arg[NotePrefix.Length..])); }
+        catch (FormatException) { return; }
+        await Ui.Tell(Content.XamlRoot, "Helper not restarted", note);
+    }
+
+    /// Shows the notification area icon.
+    private void AddTray()
+    {
+        tray = new TrayIcon { Menu = TrayMenu };
+        tray.Activated += Bring;
+        trayShown = null;
+        ShowState();
     }
 
     private static NavigationViewItem Item(string text, string tag, string glyph) =>

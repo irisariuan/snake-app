@@ -291,6 +291,29 @@ jobs:
           if kill -0 $pid 2>/dev/null; then kill $pid; echo "the app asked although the question is off"; exit 1; fi
           echo "quit at once with the question off"
           defaults delete com.ariuan.snake askBeforeQuitting
+      - name: restart quits without asking and opens a new copy
+        run: |
+          SNAKE_DEMO=1 SNAKE_TEST_RESTART=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 10
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "the first copy is still running (asked, or the restart failed)"; exit 1; fi
+          echo "the first copy quit without asking"
+          ps -axo pid,lstart,args | grep "[S]nake.app/Contents/MacOS/Snake" || true
+          new=$(pgrep -f "build/Snake.app/Contents/MacOS/Snake" | grep -v "^$pid$" | head -1)
+          if [ -z "$new" ]; then echo "no new copy started"; exit 1; fi
+          echo "new copy: pid $new (was $pid), $(lsappinfo info -only ApplicationType $new)"
+          # The new copy must not restart again (it does not get SNAKE_TEST_RESTART).
+          sleep 6
+          if ! kill -0 $new 2>/dev/null; then
+            echo "the new copy quit too; Snake processes now:"
+            ps -axo pid,lstart,args | grep "[S]nake.app/Contents/MacOS/Snake" || true
+            log show --last 1m --predicate 'process == "Snake"' --style compact 2>/dev/null | tail -30 || true
+            ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -3
+            exit 1
+          fi
+          echo "new copy still running"
+          screencapture -x shots/restarted.png || true
+          kill $new
       - name: drag rows of the policy list with the mouse (sample data)
         continue-on-error: true
         run: |
@@ -410,6 +433,24 @@ jobs:
           }
           if (Test-Path $trace) { 'errors raised while the pages were shown:'; Get-Content $trace -TotalCount 120 }
           if (Test-Path $crash) { Get-Content $crash; throw 'the app wrote a crash report' }
+      - name: restart ends this copy and starts a new one
+        run: |
+          # AppInstance.Restart runs RestartAgent.exe from the Windows App SDK's folder.
+          Get-ChildItem build/Snake -Filter 'RestartAgent*' | ForEach-Object { "found $($_.Name)" }
+          $env:SNAKE_DEMO = '1'
+          $env:SNAKE_OPEN = 'restart'
+          $p = Start-Process build/Snake/Snake.exe -PassThru
+          Start-Sleep 14
+          $p.Refresh()
+          $new = Get-CimInstance Win32_Process -Filter "Name = 'Snake.exe'" | Where-Object { $_.ProcessId -ne $p.Id }
+          $new | ForEach-Object { "running: pid $($_.ProcessId) $($_.CommandLine)" }
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; $new | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; throw 'the first copy is still running: the restart failed' }
+          if (-not ($new | Where-Object { $_.CommandLine -like '*--restarted*' })) { throw 'no restarted copy is running' }
+          "the first copy ended (exit code $($p.ExitCode)); the restarted copy runs"
+          Start-Sleep 4
+          $still = Get-CimInstance Win32_Process -Filter "Name = 'Snake.exe'"
+          if (-not $still) { throw 'the restarted copy stopped' }
+          $still | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
       - name: pictures as text (small copies, readable from the job log)
         continue-on-error: true
         run: |

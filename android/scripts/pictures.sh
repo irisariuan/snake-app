@@ -57,6 +57,24 @@ shot tunnel-invite --es page tunnels --ez on true --es screen invite
 shot overview-paused --es page overview --ez on true --ei pause 30
 shot profiles --es page policies --ez on true --es screen profiles
 shot profile --es page policies --ez on true --es screen profile
+# Restart: a new process opens the app again, with routing back on.
+adb shell am force-stop $PKG
+adb logcat -b crash -c || true
+# One fresh start: a second "am start" would only bring the running task
+# to the front, and the activity would never see the relaunch extra.
+adb shell am start -W -n $PKG/com.ariuan.snake.MainActivity --es page overview --ez on true --ez relaunch true
+before=$(adb shell pidof $PKG | tr -d '\r')
+sleep 12
+after=$(adb shell pidof $PKG | tr -d '\r' || true)
+crash=$(adb logcat -b crash -d | grep -v '^-----' || true)
+if [ -z "$after" ] || [ "$after" = "$before" ] || [ -n "$crash" ]; then
+	echo "FAIL restart: process before '$before', after '$after'"
+	echo "$crash" | head -40
+	fail=1
+else
+	adb exec-out screencap -p > "$OUT/restarted.png"
+	echo "ok   restart (process $before, then $after)"
+fi
 # Where Android keeps apps (what rules by file location match).
 for p in $PKG com.android.chrome com.android.settings com.android.vending; do
 	echo "apk path of $p: $(adb shell pm path $p 2>/dev/null | head -1 | tr -d '\r')"
