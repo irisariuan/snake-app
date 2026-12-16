@@ -6,6 +6,7 @@ import com.ariuan.snake.profile
 import com.ariuan.snake.shownProfile
 import com.ariuan.snake.withSwitch
 import com.ariuan.snake.Status
+import com.ariuan.snake.policyWayLine
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -78,13 +79,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.ariuan.snake.ACTION_BLOCK
-import com.ariuan.snake.ACTION_DIRECT
-import com.ariuan.snake.ACTION_TUNNEL
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
-import com.ariuan.snake.ACTION_VIA
-import com.ariuan.snake.FALLBACK_BLOCK
 import com.ariuan.snake.Folder
 import com.ariuan.snake.depthOf
 import com.ariuan.snake.parentOf
@@ -126,7 +122,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                 index = index,
                 count = count,
                 title = p.name.ifEmpty { "Policy ${p.id}" },
-                supporting = summary(p, config) + (if (!config.folderOn(p) && config.switchOn(p.id, shown)) " · Folder off" else ""),
+                supporting = summary(p, config, status, shown),
                 leading = {
                     Text("$number", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
@@ -275,7 +271,8 @@ private fun FolderHeader(
     }
 }
 
-internal fun summary(p: Policy, config: Config): String {
+/** What a policy covers, then how its connections go right now (the core's phrases, the same on every app). */
+internal fun summary(p: Policy, config: Config, status: Status, shown: Int?): String {
     val what = buildList {
         if (p.allTraffic) add("all traffic")
         if (p.apps.isNotEmpty()) add(if (p.apps.size == 1) "1 app" else "${p.apps.size} apps")
@@ -284,19 +281,8 @@ internal fun summary(p: Policy, config: Config): String {
         if (p.cidrs.isNotEmpty()) add(if (p.cidrs.size == 1) "1 address range" else "${p.cidrs.size} address ranges")
         if (p.lists.isNotEmpty()) add(if (p.lists.size == 1) "1 list" else "${p.lists.size} lists")
     }.joinToString(", ").ifEmpty { "Nothing chosen yet" }.replaceFirstChar { it.uppercase() }
-    val names = config.tunnelsOf(p).map { config.tunnelName(it) }
-    val own = if (names.isEmpty()) "no tunnel chosen" else "through " + names.joinToString(", then ")
-    val where = when (p.effectiveAction) {
-        ACTION_BLOCK -> "blocked"
-        ACTION_DIRECT -> "direct"
-        ACTION_VIA -> "through the router " + (config.savedRouter(p.via)?.label ?: "(not chosen)")
-        else -> own
-    }
-    val tunnels = p.effectiveAction == ACTION_TUNNEL || (p.effectiveAction == ACTION_VIA && p.viaFallback != FALLBACK_BLOCK)
-    val atRouter = p.routerPolicyNames
-    return "$what · $where" +
-        (if (atRouter.isNotEmpty()) " · at routers: ${atRouter.joinToString(", ")}" else "") +
-        if (tunnels && config.killSwitchOf(p)) " · kill switch" else ""
+    val way = policyWayLine(p, config, status, shown) ?: return what
+    return "$what · $way"
 }
 
 /** Up and down arrows of Reorder mode, named for TalkBack ("Move Work up"). */

@@ -159,13 +159,12 @@ struct PoliciesPage: View {
     }
 }
 
-/// The line under a policy's name in the list: what it covers and where
-/// it sends it.
+/// The line under a policy's name in the list: what it covers, then how
+/// its connections go right now (PolicyWayText, the phrases every app
+/// shares).
 @MainActor
 enum PolicySummary {
     static func text(_ policy: Policy, model: AppModel) -> String {
-        let c = model.config
-        let e = c.effective(policy)
         var what: [String] = []
         if policy.allTraffic == true {
             what.append(policy.apps.isEmpty ? "all traffic" : "all traffic of " + (policy.apps.count == 1 ? "1 app" : "\(policy.apps.count) apps"))
@@ -175,23 +174,10 @@ enum PolicySummary {
         let places = policy.domains.count + policy.cidrs.count + policy.asns.count
         if places > 0 { what.append(places == 1 ? "1 site or address" : "\(places) sites or addresses") }
         if what.isEmpty { what.append("nothing chosen yet") }
-        var route: [String] = []
-        let away = c.place(of: policy, at: nil)
-        switch away.kind {
-        case .tunnel:
-            route.append(e.tunnels.isEmpty ? "no tunnel chosen" : "through " + e.tunnels.map(model.tunnelName).joined(separator: ", then "))
-            route.append(e.killSwitch == true ? "kill switch on" : "kill switch off")
-        default:
-            route.append(PlaceText.lowerFirst(PlaceText.describe(away, in: c)))
-        }
-        if c.mode == Mode.connected || away.kind == .via {
-            for r in c.routers where policy.atRouters?[r.key] != nil {
-                route.append("at \(RouterPage.title(r)): " + PlaceText.lowerFirst(PlaceText.describe(c.place(of: policy, at: r.key), in: c)))
-            }
-        }
-        if e.leak.map({ !$0.isEmpty }) == true { route.append("leak protection") }
-        if !c.folderOn(policy) && c.isOn(policy.id, in: model.shownProfile) { route.append("folder is off") }
-        return what.joined(separator: " and ") + ", " + route.joined(separator: ", ")
+        var line = what.joined(separator: " and ")
+        line = line.prefix(1).uppercased() + line.dropFirst()
+        guard let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return line }
+        return line + " · " + way
     }
 }
 

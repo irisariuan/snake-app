@@ -390,6 +390,8 @@ public sealed class HelperStatus
     /// Routing is paused (null: not paused).
     [JsonPropertyName("paused")] public PauseStatus? Paused { get; set; }
     [JsonPropertyName("stats")] public Totals Stats { get; set => field = value ?? new(); } = new();
+    /// How each policy's connections go right now (null: an older helper).
+    [JsonPropertyName("policies")] public List<PolicyWay>? Policies { get; set; }
     [JsonPropertyName("unsupported")] public List<string> Unsupported { get; set => field = value ?? []; } = [];
 
     [JsonIgnore]
@@ -482,6 +484,51 @@ public sealed class FlowRecord
     /// has come back for a while: the far side is silent.
     [JsonPropertyName("no_answer")] public bool? NoAnswer { get; set; }
     [JsonIgnore] public bool HasNoAnswer => NoAnswer == true;
+    /// The way it went, in the phrases of PolicyWay.Text (null: a lookup,
+    /// or an older helper).
+    [JsonPropertyName("way")] public string? Way { get; set; }
+    /// It went on this device's own session with the router policy's
+    /// server, not through the router.
+    [JsonPropertyName("straight")] public bool? Straight { get; set; }
+}
+
+/// How one policy's connections go right now (snake-core daemon.PolicyWay).
+/// The helper words Text in the one set of phrases every app shows:
+/// "Connected to tunnel “Home WG”", "Connected through router “Home” to
+/// “Snakey Tunnel”", "Connected straight to the server of “Snakey Tunnel”",
+/// "Connecting to tunnel “Home WG”", "Not tunnelled", "Blocked", "Paused", "Off".
+public sealed class PolicyWay
+{
+    [JsonPropertyName("id")] public int Id { get; set; }
+    /// tunnel, router, server, connecting, direct, block, paused or off.
+    [JsonPropertyName("state")] public string State { get; set; } = "";
+    [JsonPropertyName("tunnel")] public string? Tunnel { get; set; }
+    [JsonPropertyName("router")] public string? Router { get; set; }
+    [JsonPropertyName("router_policy")] public string? RouterPolicy { get; set; }
+    [JsonPropertyName("text")] public string Text { get; set; } = "";
+}
+
+/// The live way lines of the Policies and Activity pages.
+public static class PolicyWays
+{
+    /// How a policy's connections go right now, or null when the helper
+    /// does not say. A switch just turned off shows "Off" at once; one
+    /// just turned on shows "Connecting" until the helper's next word.
+    public static string? Line(Policy p, ClientConfig c, HelperStatus? s, int? profile)
+    {
+        if (!c.FolderOn(p)) return "Off: its folder is off";
+        if (!c.SwitchOn(p.Id, profile)) return "Off";
+        if (s is null || s.Stopped == true) return null;
+        if (s.Paused is not null) return "Paused";
+        var way = s.Policies?.FirstOrDefault(w => w.Id == p.Id);
+        if (way is null) return null;
+        return way.State == "off" ? "Connecting" : way.Text;
+    }
+
+    /// The helper's phrase for the way a connection went; null for a
+    /// lookup, a failure, an abandoned try or an older helper.
+    public static string? Went(FlowRecord r) =>
+        r.IsLookup || r.IsAbandoned || !string.IsNullOrEmpty(r.Error) || string.IsNullOrEmpty(r.Way) ? null : r.Way;
 }
 
 public static class Json
