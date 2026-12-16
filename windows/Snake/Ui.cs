@@ -124,12 +124,43 @@ public static class Ui
     }
 
     /// A label with one or two lines.
-    public static StackPanel Label(string title, string? detail = null)
+    public static StackPanel Label(string title, string? detail = null, SnakeKit.SnakeyProtocol? protocol = null)
     {
         var s = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         s.Children.Add(Text(title));
-        if (!string.IsNullOrEmpty(detail)) s.Children.Add(Note(detail));
+        if (!string.IsNullOrEmpty(detail))
+            s.Children.Add(protocol is { } p ? WithProtocol(p, Note(detail), 12, Brush("TextFillColorSecondaryBrush")) : Note(detail));
         return s;
+    }
+
+    /// A snakey protocol's icon (assets/protocols): a PathIcon with the
+    /// icon's path data (32 x 32), scaled by a Viewbox. A PathIcon paints
+    /// in its Foreground, by default the theme's text colour, so the icon
+    /// follows light and dark mode. Pass the brush of the text beside it
+    /// when that text is not the default colour.
+    public static Viewbox ProtocolIcon(SnakeKit.SnakeyProtocol p, double size = 16, Brush? foreground = null)
+    {
+        var icon = (PathIcon)Microsoft.UI.Xaml.Markup.XamlReader.Load(
+            $"<PathIcon xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Width=\"32\" Height=\"32\" Data=\"{SnakeKit.ProtocolIconData.IconPath(p)}\"/>");
+        if (foreground is not null) icon.Foreground = foreground;
+        return new Viewbox { Width = size, Height = size, Child = icon, VerticalAlignment = VerticalAlignment.Center };
+    }
+
+    /// The protocol's icon in front of a text that names it; the text
+    /// still wraps.
+    public static Grid WithProtocol(SnakeKit.SnakeyProtocol p, FrameworkElement text, double size = 16, Brush? foreground = null)
+    {
+        var g = new Grid { ColumnSpacing = 6 };
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var icon = ProtocolIcon(p, size, foreground);
+        icon.VerticalAlignment = VerticalAlignment.Top;
+        icon.Margin = new Thickness(0, 2, 0, 0);
+        g.Children.Add(icon);
+        text.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(text, 1);
+        g.Children.Add(text);
+        return g;
     }
 
     public static Button Button(string text, string? glyph, Action click, bool accent = false)

@@ -119,6 +119,7 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
                     count = config.tunnels.size,
                     title = t.label,
                     supporting = state,
+                    supportingIcon = protocolIconSlot(protocolNamedIn(state), 16.dp),
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (canRestart) RestartButton(t.label, t.id in restarting || st!!.isRestarting) { model.restartTunnel(t.id, t.label) }
@@ -261,6 +262,7 @@ fun TunnelEditor(
                     Choice(
                         listOf<Pair<SnakeyProtocol?, String>>(null to "Automatic") + offered.map { it to it.title },
                         now.snakeyProtocol,
+                        icon = { protocolIconSlot(it) },
                     ) { conf = now.withSnakeyProtocol(it).conf }
                     val chosen = now.snakeyProtocol
                     chosen?.let { Note("${it.title}: ${it.summary}.") }

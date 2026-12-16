@@ -170,9 +170,12 @@ struct TunnelRow: View {
             Button(action: edit) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tunnel.label).foregroundStyle(.primary)
-                    Text(detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 4) {
+                        if let snake = named { snake.icon(size: 12) }
+                        Text(detail)
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -189,6 +192,14 @@ struct TunnelRow: View {
                 }))
             .labelsHidden()
         }
+    }
+
+    /// The snakey protocol the detail line names ("Mamba, off" or
+    /// "Connected over Mamba"), whose icon goes in front of it.
+    private var named: SnakeyProtocol? {
+        guard tunnel.isSnakey else { return nil }
+        let text = detail
+        return SnakeyProtocol.allCases.first { text.hasPrefix($0.name) || text.contains("over \($0.name)") }
     }
 
     private var detail: String {
@@ -285,7 +296,7 @@ struct TunnelEditor: View {
                                 set: { tunnel.setSnakeyProtocol($0) })) {
                                 Text("Automatic").tag(SnakeyProtocol?.none)
                                 ForEach(offered, id: \.self) { p in
-                                    Text("\(p.name) (\(p.summary))").tag(SnakeyProtocol?.some(p))
+                                    ProtocolLabel(snake: p, text: "\(p.name) (\(p.summary))").tag(SnakeyProtocol?.some(p))
                                 }
                             }
                             if let bbr = tunnel.snakeyUsesBBR, tunnel.snakeyProtocol ?? .quic == .quic {

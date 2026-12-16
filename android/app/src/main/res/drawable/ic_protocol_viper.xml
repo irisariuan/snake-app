@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by assets/generate-protocol-icons.py from assets/protocols/viper.svg. Do not edit. -->
+<!-- Black here; Icon() tints it with the colour of the text beside it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M1 3 L12 5 L16 9 L20 5 L31 3 L27 13 L16 19 L5 13Z M7 8 Q8 13 13 13 Q12 8 7 8Z M25 8 Q24 13 19 13 Q20 8 25 8Z M5 16 L16 22 L27 16 L25 21 L16 26 L7 21Z M9 25 L16 29 L23 25 Q16 37 9 25Z" />
+</vector>

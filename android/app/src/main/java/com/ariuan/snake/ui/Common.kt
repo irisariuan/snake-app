@@ -89,10 +89,20 @@ fun GroupItem(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    supportingIcon: (@Composable () -> Unit)? = null,
 ) {
     val shapes = ListItemDefaults.segmentedShapes(index = index, count = count)
     val sup: (@Composable () -> Unit)? = if (supporting != null) {
-        { Text(supporting) }
+        {
+            if (supportingIcon != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    supportingIcon()
+                    Text(supporting)
+                }
+            } else {
+                Text(supporting)
+            }
+        }
     } else {
         null
     }
@@ -152,10 +162,16 @@ fun Note(text: String, modifier: Modifier = Modifier) {
 
 /** Chips of which one is chosen. */
 @Composable
-fun <T> Choice(options: List<Pair<T, String>>, chosen: T, modifier: Modifier = Modifier, onChoose: (T) -> Unit) {
+fun <T> Choice(
+    options: List<Pair<T, String>>,
+    chosen: T,
+    modifier: Modifier = Modifier,
+    icon: ((T) -> (@Composable () -> Unit)?)? = null,
+    onChoose: (T) -> Unit,
+) {
     FlowRow(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (value, label) ->
-            FilterChip(selected = value == chosen, onClick = { onChoose(value) }, label = { Text(label) })
+            FilterChip(selected = value == chosen, onClick = { onChoose(value) }, label = { Text(label) }, leadingIcon = icon?.invoke(value))
         }
     }
 }

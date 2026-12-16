@@ -61,7 +61,14 @@ struct OverviewView: View {
                     }
                     ForEach(s.tunnels) { t in
                         LabeledContent {
-                            Text(model.routing ? t.shortState : "Off")
+                            let state = model.routing ? t.shortState : "Off"
+                            HStack(spacing: 4) {
+                                // "Connected over Mamba": the protocol's icon in front.
+                                if state.hasPrefix("Connected over"), let snake = t.protocol.flatMap({ SnakeyProtocol(name: $0) }) {
+                                    snake.icon(size: 14)
+                                }
+                                Text(state)
+                            }
                         } label: {
                             Label(t.label, systemImage: symbol(t))
                         }
