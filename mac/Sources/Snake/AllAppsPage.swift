@@ -17,7 +17,7 @@ struct AllAppsPage: View {
         get { held }
         nonmutating set {
             held = newValue
-            model.defaultsDraft = newValue
+            model.holdDefaults(newValue)
         }
     }
     /// The newest copy handed to a save that has not answered yet.
@@ -100,14 +100,15 @@ struct AllAppsPage: View {
             held = nil
             // Handed to a save already: that save's task tells a refusal.
             guard d != sending else {
-                model.defaultsDraft = nil
+                model.holdDefaults(nil)
                 return
             }
             let model = self.model
+            let written = model.defaultsWrites
             Task {
                 let complaint = await Self.save(d, model)
-                // Unless the page is back with an edit of its own.
-                if model.defaultsDraft == d { model.defaultsDraft = nil }
+                // Unless the page is back and was edited meanwhile.
+                if model.defaultsWrites == written { model.holdDefaults(nil) }
                 if let text = DefaultPage.after(sent: d, complaint: complaint, draft: nil, sending: nil).alert {
                     Self.tell(text, model)
                 }

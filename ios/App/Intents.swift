@@ -117,12 +117,13 @@ struct PauseSnake: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         await model.prepare()
         try model.requireOn()
+        let paused: PauseStatus?
         do {
-            model.status = try await model.helper.pause(minutes: length.rawValue)
+            paused = try await model.answer { try await model.helper.pause(minutes: length.rawValue) }.paused
         } catch {
             throw SnakeIntentError(reason: error.localizedDescription.sentence)
         }
-        let text = model.status?.paused?.text ?? "Paused"
+        let text = paused?.text ?? "Paused"
         return .result(dialog: "\(text).")
     }
 }
@@ -139,7 +140,7 @@ struct ResumeSnake: AppIntent {
         await model.prepare()
         try model.requireOn()
         do {
-            model.status = try await model.helper.resume()
+            _ = try await model.answer { try await model.helper.resume() }
         } catch {
             throw SnakeIntentError(reason: error.localizedDescription.sentence)
         }
@@ -230,8 +231,7 @@ struct GetSnakeStatus: AppIntent {
         await model.prepare()
         var parts: [String] = []
         if model.routing {
-            let s = try? await model.helper.status()
-            model.status = s ?? model.status
+            let s = await model.readStatus()
             if let p = s?.paused { parts.append("Snake is on, \(p.text.lowercased())") } else { parts.append("Snake is on") }
             if let profile = s?.profile { parts.append("profile “\(profile.name)” runs") }
             let up = s?.tunnels.filter(\.running).count ?? 0

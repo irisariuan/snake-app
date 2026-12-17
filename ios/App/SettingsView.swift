@@ -1,5 +1,6 @@
 import SnakeMobile
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
@@ -204,7 +205,12 @@ struct GlobalSettingsView: View {
             // was lost with it. Not waiting for the background phase
             // leaves the save the most time.
             guard phase != .active, let d = draft, d != sending else { return }
-            Task { await send(d) }
+            // The save may wait behind a slower one: ask for the time.
+            let time = BackgroundTime(for: "Save Default settings")
+            Task {
+                await send(d)
+                time.end()
+            }
         }
         .onDisappear {
             // Left before the 0.8 s were over: saved now, where the
@@ -508,5 +514,33 @@ struct RouterView: View {
             let why = home.error.map { " (\($0))" } ?? ""
             return "No home router on this network\(why). This device uses its own tunnels."
         }
+    }
+}
+
+
+/// Time from iOS to finish a piece of work after the app left the
+/// foreground. "Call this method when leaving a task unfinished might
+/// be detrimental to your app's user experience. For example, call this
+/// method before writing data to a file to prevent the system from
+/// suspending your app while the operation is in progress" and "Each
+/// call to this method must be balanced by a matching call to the
+/// endBackgroundTask(_:) method" (Apple, beginBackgroundTask).
+@MainActor
+final class BackgroundTime {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init(for name: String) {
+        // The handler runs when the time is up: "The system calls the
+        // handler synchronously on the main thread".
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            self?.end()
+        }
+    }
+
+    /// The work is over (or the time is): safe to call twice.
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }

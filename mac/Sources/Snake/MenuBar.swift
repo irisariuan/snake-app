@@ -161,6 +161,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor static func restart() {
         guard !restarting else { return }
         restarting = true
+        // A change of the last moment goes to the helper before it
+        // restarts: the saves in line would meet a helper that is gone.
+        if let model = AppModel.current { tellNotSaved(model.saveShownAndWait(), then: "Restart") }
         Task { @MainActor in
             if let model = AppModel.current, !model.demo {
                 do {
@@ -225,7 +228,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // on the main queue would never see a main-actor task run.
             // First the change made a moment ago (the Default page
             // saves 0.8 s after an edit), which was lost without a word.
-            if let refusal = AppModel.current?.saveShownAndWait() { tellNotSaved(refusal) }
+            if let model = AppModel.current { AppDelegate.tellNotSaved(model.saveShownAndWait(), then: "Quit") }
             AppModel.current?.stopRoutingAndWait()
             return .terminateNow
         case .close:
@@ -239,16 +242,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     enum QuitAnswer { case quit, close, cancel }
 
-    /// The helper refused the change made just before the quit: says so
-    /// before the app is gone. The helper keeps the settings it had.
-    @MainActor private func tellNotSaved(_ refusal: String) {
+    /// The change made just before a quit or restart did not get the
+    /// helper's yes: says so before the app is gone. After a refusal
+    /// the helper keeps the settings it had.
+    @MainActor private static func tellNotSaved(_ save: QuitSave, then button: String) {
+        let alert = NSAlert()
+        switch save {
+        case .done:
+            return
+        case .refused(let why):
+            alert.messageText = "Your Last Change Was Not Saved"
+            alert.informativeText = "The helper keeps the settings it had before that change. Its reason: " + why
+        case .unanswered:
+            alert.messageText = "Your Last Change May Not Be Saved"
+            alert.informativeText = "The helper did not answer within five seconds. It may still save the change."
+        }
         DockPresence.show()
         NSApp.activate()
-        let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Your Last Change Was Not Saved"
-        alert.informativeText = refusal.prefix(1).uppercased() + refusal.dropFirst() + " Snake keeps the settings it had before that change."
-        alert.addButton(withTitle: "Quit")
+        alert.addButton(withTitle: button)
         alert.runModal()
     }
 
