@@ -126,13 +126,17 @@ struct SettingsView: View {
 
 /// The settings above every policy, edited in place like the Settings
 /// app: a change is saved a moment after the last edit (so typing a DNS
-/// server does not send every letter). Tunnels, kill switch and leak
+/// server does not send every letter), or at once when the page is
+/// left. Tunnels, kill switch and leak
 /// protection are what folders and policies inherit; encrypted DNS
 /// covers the whole device.
 struct GlobalSettingsView: View {
     @Environment(AppModel.self) private var model
-    /// The page's copy; nil until changed, and while it equals the saved one.
+    /// The page's copy while a change waits to be saved; nil otherwise.
+    /// Only the page's own settings are read from it (withDefaults).
     @State private var draft: ClientConfig?
+    /// The newest copy handed to a save that has not answered yet.
+    @State private var sending: ClientConfig?
 
     var body: some View {
         Form {
@@ -184,17 +188,52 @@ struct GlobalSettingsView: View {
         .task(id: draft) {
             // Saves 0.8 s after the last change; a refusal shows in the
             // app's alert and the page goes back to the saved settings.
-            guard let d = draft, d != model.config else { return }
+            guard let d = draft else { return }
             try? await Task.sleep(for: .milliseconds(800))
+            // Cancelled by a newer change, which saves in its turn, or
+            // because the page went away, which saves in onDisappear.
             guard !Task.isCancelled else { return }
-            if let complaint = await model.save(d) {
-                model.say("Could Not Save", "Your change to the defaults was undone. " + complaint.sentence)
+            sending = d
+            let complaint = await Self.save(d, model)
+            // A refusal takes a newer edit with it (DefaultPage.after).
+            let end = DefaultPage.after(sent: d, complaint: complaint, draft: draft, sending: sending)
+            if sending == d { sending = nil }
+            if draft != end.draft { draft = end.draft }
+            if let text = end.alert { Self.tell(text, model) }
+        }
+        .onDisappear {
+            // Left before the 0.8 s were over: saved now, where the
+            // change was dropped without a word before.
+            guard let d = draft else { return }
+            draft = nil
+            // Handed to a save already: that save's task tells a refusal.
+            guard d != sending else { return }
+            let model = self.model
+            Task {
+                let complaint = await Self.save(d, model)
+                if let text = DefaultPage.after(sent: d, complaint: complaint, draft: nil, sending: nil).alert {
+                    Self.tell(text, model)
+                }
             }
-            if draft == d { draft = nil }
         }
     }
 
-    private var current: ClientConfig { draft ?? model.config }
+    /// Saves the page's settings on top of the configuration as it is
+    /// now, so a change made elsewhere meanwhile is kept. Returns the
+    /// core's complaint, nil when saved (or nothing to save).
+    @MainActor
+    private static func save(_ page: ClientConfig, _ model: AppModel) async -> String? {
+        let new = model.config.withDefaults(of: page)
+        guard new != model.config else { return nil }
+        return await model.save(new)
+    }
+
+    @MainActor
+    private static func tell(_ complaint: String, _ model: AppModel) {
+        model.say("Could Not Save", "Your change to the defaults was undone. " + complaint.sentence)
+    }
+
+    private var current: ClientConfig { draft.map { model.config.withDefaults(of: $0) } ?? model.config }
 
     private func config<V>(_ path: WritableKeyPath<ClientConfig, V>) -> Binding<V> {
         Binding(get: { current[keyPath: path] },
