@@ -38,6 +38,8 @@ public final class VPNController {
     /// A read for a change notice waits for its turn: later notices
     /// meanwhile need no read of their own.
     @ObservationIgnored private var rereadAsked = false
+    /// When the last read ended (see `reread`).
+    @ObservationIgnored private var lastRead: ContinuousClock.Instant?
     /// The text `problem` got from a failed read: a good read later
     /// takes it away again, but not a problem some other step put there.
     @ObservationIgnored private var readProblem: String?
@@ -134,6 +136,7 @@ public final class VPNController {
     /// earlier failed read showed.
     private func read() async throws -> NETunnelProviderManager? {
         let all = try await NETunnelProviderManager.loadAllFromPreferences()
+        defer { lastRead = .now }
         if let readProblem, problem == readProblem { problem = nil }
         readProblem = nil
         // One configuration is wanted. An older build could add a second
@@ -171,7 +174,14 @@ public final class VPNController {
         }
     }
 
+    ///
+    /// Apple does not say whether a read itself can post the notice; if
+    /// it did, every read would ask for the next one. A notice that
+    /// comes within a second of a read's end is therefore taken as that
+    /// read's echo and needs no read of its own; the next step that
+    /// changes the configuration reads again anyway when it has none.
     private func reread() {
+        if let lastRead, ContinuousClock.now - lastRead < .seconds(1) { return }
         guard !rereadAsked else { return }
         rereadAsked = true
         Task {
@@ -312,7 +322,8 @@ public final class VPNController {
         guard stopped != nil else { return }
         // `look` reads the configuration in hand now: a change notice
         // during the wait may have read it again into a new object.
-        for _ in 0..<40 where look() != .off {
+        for _ in 0..<40 {
+            if look() == .off { break }
             try? await Task.sleep(for: .milliseconds(250))
         }
         await turnOn()
