@@ -417,6 +417,39 @@ fun Config.forgetRouter(key: String): Config = copy(
     },
 )
 
+/**
+ * This config with what the router editor changes taken from draft: the
+ * router's name, group, tags and tunnel, and each policy's choice for it.
+ * Everything else stays as it is here, so a change made elsewhere while
+ * the editor was open (a policy switched, a tunnel added, the profile
+ * picked) is kept. A router forgotten meanwhile stays forgotten.
+ */
+fun Config.withRouterFrom(draft: Config, key: String): Config {
+    val d = draft.savedRouter(key) ?: return this
+    if (savedRouter(key) == null) return this
+    return copy(
+        routers = routers.map { if (it.key == key) it.copy(name = d.name, group = d.group, tags = d.tags, tunnel = d.tunnel) else it },
+        policies = policies.map { p ->
+            val dp = draft.policies.firstOrNull { it.id == p.id } ?: return@map p
+            val pl = dp.atRouters[key]
+            p.copy(atRouters = if (pl != null) p.atRouters + (key to pl) else p.atRouters - key)
+        },
+    )
+}
+
+/**
+ * This config with what the settings editor changes taken from draft:
+ * the global settings, where other lookups go, and encrypted DNS.
+ * Everything else stays as it is here.
+ */
+fun Config.withSettingsFrom(draft: Config): Config = copy(
+    global = draft.global,
+    otherDns = draft.otherDns,
+    blockDot = draft.blockDot,
+    blockDoh = draft.blockDoh,
+    dohCanary = draft.dohCanary,
+)
+
 /** Config without a folder: its policies stay, outside any folder. */
 fun Config.removeFolder(name: String): Config {
     // What was in it moves up one level, into the folder it was in.
