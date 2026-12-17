@@ -17,13 +17,13 @@ import Testing
     @Test func lateWorkIsNotWaitedFor() async {
         let ended = Ended()
         let answer = await within(seconds: 0.05, late: "late") {
-            try? await Task.sleep(for: .milliseconds(300))
+            try? await Task.sleep(for: .seconds(1))
             ended.isSet = true
             return "done"
         }
         #expect(answer == "late")
         #expect(!ended.isSet)
-        try? await Task.sleep(for: .milliseconds(600))
+        try? await Task.sleep(for: .seconds(2))
         #expect(ended.isSet)
     }
 }

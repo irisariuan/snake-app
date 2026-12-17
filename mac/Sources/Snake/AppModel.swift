@@ -457,6 +457,15 @@ final class AppModel {
         defaultsWrites += 1
     }
 
+    /// Takes the page's copy for a save of the model's own. The page
+    /// finds its copy gone here and lets go of it too, so it is not
+    /// sent a second time (and not once more after a refusal).
+    private func takeDefaults() -> ClientConfig? {
+        guard let d = defaultsDraft else { return nil }
+        holdDefaults(nil)
+        return d
+    }
+
     /// Restarting: the Default page's edit of the last 0.8 s takes its
     /// turn behind the saves in line, and the restart waits for all of
     /// them, at most five seconds (a restart is also the way out of a
@@ -467,12 +476,15 @@ final class AppModel {
         guard haveConfig else { return .done }
         return await within(seconds: 5, late: .unanswered) { [self] in
             var complaint: String?
-            if let d = defaultsDraft {
-                let new = config.withDefaults(of: d)
-                if new != config { complaint = await save(new) }
+            // Again while something is left: an edit or a save made
+            // while these were waited for.
+            while defaultsDraft != nil || saves.waiting > 0 {
+                if let d = takeDefaults() {
+                    let new = config.withDefaults(of: d)
+                    if new != config, let why = await save(new), complaint == nil { complaint = why }
+                }
+                await saves.last?.value
             }
-            // The saves in line when there was no edit of the page's.
-            await saves.last?.value
             if let complaint { return .refused(complaint) }
             return .done
         }

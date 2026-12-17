@@ -83,6 +83,12 @@ struct AllAppsPage: View {
             // Cancelled by a newer change, which saves in its turn, or
             // because the page went away, which saves in onDisappear.
             guard !Task.isCancelled else { return }
+            // Taken by a restart's save meanwhile (AppModel.saveWaiting),
+            // which tells a refusal itself.
+            guard model.defaultsDraft != nil else {
+                held = nil
+                return
+            }
             sending = d
             let complaint = await Self.save(d, model)
             // A refusal takes a newer edit with it (DefaultPage.after).
@@ -98,6 +104,8 @@ struct AllAppsPage: View {
             // Only the page's copy goes: the model keeps its copy until
             // the save below has answered, for a quit right now.
             held = nil
+            // Taken by a restart's save already.
+            guard model.defaultsDraft != nil else { return }
             // Handed to a save already: that save's task tells a refusal.
             guard d != sending else {
                 model.holdDefaults(nil)
