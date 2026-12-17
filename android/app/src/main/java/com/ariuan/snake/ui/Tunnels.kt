@@ -474,7 +474,17 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
     val invited by model.invited.collectAsState()
     DisposableEffect(model) {
         model.inviteForms++
-        onDispose { model.inviteForms-- }
+        onDispose {
+            // The last form closed: an old warning or result must not greet
+            // the next one. A result nobody opened becomes a message.
+            if (--model.inviteForms == 0) {
+                model.inviteComplaint.value = null
+                model.invited.value?.let {
+                    model.invited.value = null
+                    model.message.value = "Added the tunnel. Its page shows the pin for the server's owner."
+                }
+            }
+        }
     }
     LaunchedEffect(invited) {
         invited?.let {
