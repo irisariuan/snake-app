@@ -45,8 +45,13 @@ public final class VPNController {
     @ObservationIgnored private var readProblem: String?
     /// The "connect on demand" this app last wrote; nil until it wrote
     /// one. A read that finds another value means the person changed it
-    /// in Settings > VPN, and "Keep Snake On" follows.
-    @ObservationIgnored private var savedOnDemand: Bool?
+    /// in Settings > VPN, and "Keep Snake On" follows (see `noticeOnDemand`).
+    /// Kept across launches: iOS often ends the app while the person is
+    /// in Settings.
+    private var savedOnDemand: Bool? {
+        get { UserDefaults.standard.object(forKey: "savedOnDemand") as? Bool }
+        set { UserDefaults.standard.set(newValue, forKey: "savedOnDemand") }
+    }
     /// A restart has stopped the tunnel and not yet started it again.
     @ObservationIgnored private var restarting = false
     /// Reads and writes of the system's configuration, one at a time.
@@ -151,10 +156,7 @@ public final class VPNController {
         for extra in all where extra !== kept {
             try? await extra.removeFromPreferences()
         }
-        if let kept, let saved = savedOnDemand, kept.isOnDemandEnabled != saved {
-            savedOnDemand = kept.isOnDemandEnabled
-            keepOn = kept.isOnDemandEnabled
-        }
+        if let kept { noticeOnDemand(kept) }
         adopt(kept)
         return kept
     }
@@ -165,6 +167,25 @@ public final class VPNController {
     private func inHand() async throws -> NETunnelProviderManager? {
         if let manager { return manager }
         return try await read()
+    }
+
+    /// "Keep Snake On" follows a "connect on demand" changed in the
+    /// Settings app (Settings > VPN): freshly loaded `m` has another value than this app last
+    /// wrote. Turned on, always. Turned off, only while the VPN is on:
+    /// with the VPN off, on-demand off is also what switching off
+    /// leaves (in the app or, it is reported, in Settings), and that
+    /// must not take away Keep Snake On for the next start.
+    private func noticeOnDemand(_ m: NETunnelProviderManager) {
+        guard let saved = savedOnDemand, m.isOnDemandEnabled != saved else { return }
+        savedOnDemand = m.isOnDemandEnabled
+        if m.isOnDemandEnabled {
+            keepOn = true
+        } else {
+            switch m.connection.status {
+            case .connected, .connecting, .reasserting: keepOn = false
+            default: break
+            }
+        }
     }
 
     /// Reads the configuration again whenever it changes in the system,
@@ -251,7 +272,10 @@ public final class VPNController {
         // The object in hand may be older than the system's
         // configuration (a change notice not read yet): load it afresh,
         // so what is kept below is what the system has now.
-        try await held?.loadFromPreferences()
+        if let held {
+            try await held.loadFromPreferences()
+            noticeOnDemand(held)
+        }
         let m = held ?? NETunnelProviderManager()
         let proto = (m.protocolConfiguration as? NETunnelProviderProtocol) ?? NETunnelProviderProtocol()
         proto.providerBundleIdentifier = SnakeShared.tunnelBundleID
@@ -292,12 +316,21 @@ public final class VPNController {
 
     /// Switches the VPN on.
     public func turnOn() async {
+        await turnOn(afterRestart: false)
+    }
+
+    /// afterRestart: the start of a restart, which does not happen when
+    /// the configuration was removed during the restart's wait (it
+    /// would add it back).
+    private func turnOn(afterRestart: Bool) async {
         await turns.run {
             problem = nil
             // A restart's stop has run its course: from here on a
             // change of the settings is saved again (this save already
             // takes the settings as they are now).
+            let wasRestarting = restarting
             restarting = false
+            if afterRestart, wasRestarting, manager == nil { return }
             do {
                 let m = try await save(onDemand: { _ in keepOn }, enable: true)
                 try m.connection.startVPNTunnel()
@@ -365,13 +398,7 @@ public final class VPNController {
             if look() == .off { break }
             try? await Task.sleep(for: .milliseconds(250))
         }
-        if manager == nil {
-            // Removed meanwhile (Settings > VPN, or Remove in the app):
-            // starting would add it back.
-            restarting = false
-            return
-        }
-        await turnOn()
+        await turnOn(afterRestart: true)
     }
 
     /// Applies changed settings (keep on, fallback resolvers) to an
