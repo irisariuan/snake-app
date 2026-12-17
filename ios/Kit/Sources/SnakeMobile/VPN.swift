@@ -43,6 +43,10 @@ public final class VPNController {
     /// The text `problem` got from a failed read: a good read later
     /// takes it away again, but not a problem some other step put there.
     @ObservationIgnored private var readProblem: String?
+    /// The "connect on demand" this app last wrote; nil until it wrote
+    /// one. A read that finds another value means the person changed it
+    /// in Settings > VPN, and "Keep Snake On" follows.
+    @ObservationIgnored private var savedOnDemand: Bool?
     /// A restart has stopped the tunnel and not yet started it again.
     @ObservationIgnored private var restarting = false
     /// Reads and writes of the system's configuration, one at a time.
@@ -147,6 +151,10 @@ public final class VPNController {
         for extra in all where extra !== kept {
             try? await extra.removeFromPreferences()
         }
+        if let kept, let saved = savedOnDemand, kept.isOnDemandEnabled != saved {
+            savedOnDemand = kept.isOnDemandEnabled
+            keepOn = kept.isOnDemandEnabled
+        }
         adopt(kept)
         return kept
     }
@@ -220,7 +228,16 @@ public final class VPNController {
     /// Writes the configuration as this build wants it. The first time,
     /// the system asks the person to allow a VPN configuration. Only
     /// called inside a turn (`turns`).
-    private func save(enabledOnDemand: Bool) async throws -> NETunnelProviderManager {
+    ///
+    /// - enable: make Snake the VPN in use (switching it on). Otherwise
+    ///   the configuration stays enabled or not as the system has it:
+    ///   a changed setting must not take over from another VPN the
+    ///   person chose in Settings ("Only one Personal VPN configuration
+    ///   can be enabled simultaneously", NEVPNManager.isEnabled).
+    /// https://developer.apple.com/documentation/networkextension/nevpnmanager/isenabled
+    /// - onDemand: "connect on demand" to write, given the one the
+    ///   system has now (false for a new configuration).
+    private func save(onDemand: (Bool) -> Bool, enable: Bool) async throws -> NETunnelProviderManager {
         // Without a configuration in hand (none yet, or the last read
         // failed) it reads first, so an existing one is changed instead
         // of a second one added beside it. A read that fails throws:
@@ -230,7 +247,12 @@ public final class VPNController {
         // before calling this method the first time after your app
         // launches").
         // https://developer.apple.com/documentation/networkextension/nevpnmanager/savetopreferences(completionhandler:)
-        let m = try await inHand() ?? NETunnelProviderManager()
+        let held = try await inHand()
+        // The object in hand may be older than the system's
+        // configuration (a change notice not read yet): load it afresh,
+        // so what is kept below is what the system has now.
+        try await held?.loadFromPreferences()
+        let m = held ?? NETunnelProviderManager()
         let proto = (m.protocolConfiguration as? NETunnelProviderProtocol) ?? NETunnelProviderProtocol()
         proto.providerBundleIdentifier = SnakeShared.tunnelBundleID
         // There is no single server; the system only shows this text.
@@ -241,16 +263,31 @@ public final class VPNController {
         // network, which the direct and tunnel connections rely on.
         m.protocolConfiguration = proto
         m.localizedDescription = "Snake"
-        m.isEnabled = true
+        if enable || held == nil { m.isEnabled = true }
         let always = NEOnDemandRuleConnect()
         always.interfaceTypeMatch = .any
         m.onDemandRules = [always]
-        m.isOnDemandEnabled = enabledOnDemand
+        let demand = onDemand(held?.isOnDemandEnabled ?? false)
+        m.isOnDemandEnabled = demand
         try await m.saveToPreferences()
+        savedOnDemand = demand
         // Apple: load again after saving, before the configuration is used.
         try await m.loadFromPreferences()
         adopt(m)
         return m
+    }
+
+    /// Writes "connect on demand" off before a stop, always: the object
+    /// in hand may be older than the system's configuration (the person
+    /// may have turned it on in Settings since), and with it on the
+    /// system would start the VPN again at once. Loaded afresh first, so
+    /// the save is not refused as stale and keeps everything else as
+    /// the system has it.
+    private func stayOff(_ m: NETunnelProviderManager) async throws {
+        try await m.loadFromPreferences()
+        m.isOnDemandEnabled = false
+        try await m.saveToPreferences()
+        savedOnDemand = false
     }
 
     /// Switches the VPN on.
@@ -262,7 +299,7 @@ public final class VPNController {
             // takes the settings as they are now).
             restarting = false
             do {
-                let m = try await save(enabledOnDemand: keepOn)
+                let m = try await save(onDemand: { _ in keepOn }, enable: true)
                 try m.connection.startVPNTunnel()
             } catch {
                 problem = Self.explain(error)
@@ -279,9 +316,13 @@ public final class VPNController {
                 // After a failed read the VPN may still be on: read
                 // again rather than do nothing.
                 guard let m = try await inHand() else { return }
-                if m.isOnDemandEnabled {
-                    m.isOnDemandEnabled = false
-                    try await m.saveToPreferences()
+                do {
+                    try await stayOff(m)
+                } catch {
+                    // Stopped all the same: the person asked for off.
+                    // The system may start it again by itself; the
+                    // problem says why.
+                    problem = Self.explain(error)
                 }
                 m.connection.stopVPNTunnel()
             } catch {
@@ -306,10 +347,7 @@ public final class VPNController {
             problem = nil
             do {
                 guard let m = try await inHand(), look() == .on else { return nil }
-                if m.isOnDemandEnabled {
-                    m.isOnDemandEnabled = false
-                    try await m.saveToPreferences()
-                }
+                try await stayOff(m)
                 m.connection.stopVPNTunnel()
                 restarting = true
                 return m
@@ -327,6 +365,12 @@ public final class VPNController {
             if look() == .off { break }
             try? await Task.sleep(for: .milliseconds(250))
         }
+        if manager == nil {
+            // Removed meanwhile (Settings > VPN, or Remove in the app):
+            // starting would add it back.
+            restarting = false
+            return
+        }
         await turnOn()
     }
 
@@ -339,7 +383,11 @@ public final class VPNController {
         await turns.run {
             guard manager != nil, !restarting else { return }
             do {
-                _ = try await save(enabledOnDemand: keepOn && look() == .on)
+                // Keep on: on-demand while the VPN is on, or when the
+                // system already has it (the person may have turned it
+                // on in Settings, and "Keep Snake On" followed).
+                let on = look() == .on
+                _ = try await save(onDemand: { keepOn && ($0 || on) }, enable: false)
             } catch {
                 problem = Self.explain(error)
             }
