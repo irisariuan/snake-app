@@ -35,8 +35,11 @@ class VpnSwitchTest {
         val turns = CoreTurns(running = { running }, stopCore = { running = false; log += "stop" }, turn = line)
         val switch = VpnSwitch(routing, starting, error, busy = { turns.busy })
 
-        /** The app's starts handed to Android, not delivered yet (their start ids). */
+        /** The starts handed to Android, not delivered yet (their start ids). */
         val queued = ArrayDeque<Int>()
+
+        /** Which queued start ids are the notification's Pause. */
+        val pauses = mutableSetOf<Int>()
 
         /** The newest start id Android handed out. */
         var issued = 0
@@ -96,11 +99,23 @@ class VpnSwitchTest {
             fun stopSelf(startId: Int) {
                 if (startId == issued) service = null
             }
+
+            /** Plain stopSelf(): stops in any case, dropping the starts not delivered. */
+            fun stopService() {
+                service = null
+                queued.clear()
+            }
         }
 
         fun tapOn() = switch.on {
             askThrows?.let { throw it }
             queued.addLast(++issued)
+        }
+
+        /** The notification's Pause button. */
+        fun queuePause() {
+            queued.addLast(++issued)
+            pauses += issued
         }
 
         fun tapOff() = switch.off(service?.let { s -> { s.stopRouting() } })
@@ -110,6 +125,10 @@ class VpnSwitchTest {
             val id = queued.removeFirst()
             val s = service ?: Service().also { service = it }
             s.lastStartId = id
+            if (pauses.remove(id)) {
+                if (!s.started) s.stopSelf(id)
+                return
+            }
             s.startCommand(fromApp = true)
         }
 
@@ -193,23 +212,37 @@ class VpnSwitchTest {
         assertEquals(listOf("start", "stop"), log)
     }
 
-    // A stop that runs late on the old instance (Android's revoke, posted
-    // to the main thread) after a quick off and on: it names the start it
-    // saw, so the newer start, not delivered yet, is kept and arrives.
-    // A plain stopSelf() would have dropped it and left "Starting…" on.
+    // A stop on the running service (Android's revoke, the notification's
+    // Stop) while a start it has not seen is on its way: the start is
+    // kept and arrives. A plain stopSelf() (stopService) would have
+    // dropped it and left "Starting…" on.
     @Test
-    fun aLateStopKeepsAStartNotSeenYet() = with(App()) {
+    fun aStopKeepsAStartNotSeenYet() = with(App()) {
         tapOn()
         deliver()
         settled(true)
-        val late = service!!
-        tapOff()
-        tapOn()
-        late.stopRouting()
+        tapOn() // already on: Android still hands it over
+        service!!.stopRouting()
+        assertTrue(service != null)
         assertEquals(1, queued.size)
         deliver()
         settled(true)
         assertEquals(listOf("start", "stop", "start"), log)
+    }
+
+    // The notification's Pause tapped just before a stop: it ends the
+    // service when it arrives, so nothing is left started after the off.
+    @Test
+    fun aPauseArrivingAfterAStopEndsTheService() = with(App()) {
+        tapOn()
+        deliver()
+        settled(true)
+        queuePause()
+        service!!.stopRouting()
+        assertTrue(service != null)
+        deliver()
+        assertNull(service)
+        settled(false)
     }
 
     @Test
