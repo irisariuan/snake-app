@@ -91,6 +91,15 @@ struct SnakeyPairSheet: View {
     @State private var looking = false
     @State private var complaint: String?
     @State private var done = false
+    /// Outlives view updates: a join that comes back after the person moved
+    /// on (cancelled, closed the sheet, connected elsewhere) is told no, so
+    /// the server is not left holding its one connection.
+    @State private var attempts = Attempts()
+
+    final class Attempts {
+        var current = 0
+        var gone = false
+    }
 
     var body: some View {
         NavigationStack {
@@ -142,6 +151,7 @@ struct SnakeyPairSheet: View {
             if let connectAtOnce { connect(connectAtOnce) }
         }
         .onDisappear {
+            attempts.gone = true
             // Closed while the server waits for an answer: tell it no.
             if !done, case .icons(let join) = step {
                 let helper = model.helper
@@ -262,11 +272,19 @@ struct SnakeyPairSheet: View {
         complaint = nil
         step = .connecting(target.hasPrefix(Snakey.pairPrefix) ? "the server" : target)
         let who = trimmed(device)
+        attempts.current += 1
+        let mine = attempts.current, box = attempts, helper = model.helper
         Task {
             do {
-                let join = try await model.helper.pairJoin(where: target, deviceName: who)
-                if case .connecting = step { step = .icons(join) }
+                let join = try await helper.pairJoin(where: target, deviceName: who)
+                guard !box.gone, box.current == mine, case .connecting = step else {
+                    // Nobody looks at these icons any more.
+                    _ = try? await helper.pairAnswer(id: join.id, match: false)
+                    return
+                }
+                step = .icons(join)
             } catch {
+                guard !box.gone, box.current == mine, case .connecting = step else { return }
                 step = .choose
                 complaint = "Could not pair: \(error.localizedDescription)"
             }
@@ -308,6 +326,7 @@ struct SnakeyPairSheet: View {
     }
 
     private func cancel() {
+        attempts.gone = true
         if case .icons(let join) = step {
             done = true
             Task { _ = try? await model.helper.pairAnswer(id: join.id, match: false) }

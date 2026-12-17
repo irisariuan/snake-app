@@ -4,6 +4,7 @@ package com.ariuan.snake.ui
 
 import com.ariuan.snake.label
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -54,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
@@ -100,7 +102,7 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
             .padding(bottom = 96.dp),
     ) {
         if (config.tunnels.isEmpty()) {
-            Note("Tunnels are this device's own connections: WireGuard or OpenVPN from a .conf or .ovpn file, or snakey from a server's invite. They are used when a policy names them. The home router never gives its tunnels to this device.")
+            Note("Tunnels are this device's own connections: WireGuard or OpenVPN from a .conf or .ovpn file, or snakey by pairing with a server (matching icons) or from its invite. They are used when a policy names them. The home router never gives its tunnels to this device.")
             return@Column
         }
         Group {
@@ -148,20 +150,29 @@ fun TunnelEditor(
     onDone: () -> Unit,
     /** Opens another tunnel's page: the one an invite just made. */
     onOpen: (String) -> Unit = {},
-    startInvite: Boolean = false,
+    /** Where a new tunnel comes from at first: "file", "pair" or "invite". */
+    startFrom: String = "file",
+    /** Pairing connects to this address at once (pictures in CI). */
+    pairAtOnce: String? = null,
 ) {
-    var name by remember { mutableStateOf(original?.name ?: "") }
-    var conf by remember { mutableStateOf(original?.conf ?: "") }
-    var username by remember { mutableStateOf(original?.username ?: "") }
-    var password by remember { mutableStateOf(original?.password ?: "") }
+    // What is typed lives in model.drafts: it outlives a rotation, and
+    // the keys and password stay out of the saved-instance Bundle.
+    var name by rememberDraft(model.drafts, "tunnel.name") { original?.name ?: "" }
+    var conf by rememberDraft(model.drafts, "tunnel.conf") { original?.conf ?: "" }
+    var username by rememberDraft(model.drafts, "tunnel.username") { original?.username ?: "" }
+    var password by rememberDraft(model.drafts, "tunnel.password") { original?.password ?: "" }
     var saving by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val snakey = original?.type == TYPE_SNAKEY
     val type = if (snakey) TYPE_SNAKEY else tunnelTypeOf(conf)
-    // A new tunnel comes from a file or from a snakey invite.
-    var fromInvite by remember { mutableStateOf(startInvite && original == null) }
+    // A new tunnel comes from a file, from pairing with a snakey server,
+    // or from a snakey invite.
+    var from by rememberSaveable { mutableStateOf(if (original == null) startFrom else "file") }
+    val fromInvite = from != "file"
+    // While a pairing runs, the choice of source is hidden: switching would end it.
+    var pairBusy by rememberSaveable { mutableStateOf(false) }
     // The profile holds the keys: hidden until asked for, on a saved tunnel.
-    var showProfile by remember { mutableStateOf(original == null) }
+    var showProfile by rememberSaveable { mutableStateOf(original == null) }
     // No two tunnels of one type share a name.
     val taken = config.tunnelNameTaken(name, type, original?.id)
 
@@ -217,11 +228,15 @@ fun TunnelEditor(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 32.dp),
         ) {
-            if (original == null) {
-                Choice(listOf(false to "From a file", true to "From a snakey invite"), fromInvite) { fromInvite = it }
+            if (original == null && !pairBusy) {
+                Choice(listOf("file" to "From a file", "pair" to "Pair with a snakey server", "invite" to "From a snakey invite"), from) { from = it }
                 Spacer(Modifier.height(8.dp))
             }
-            if (fromInvite) {
+            if (from == "pair") {
+                SnakeyPairForm(model, config, connectAtOnce = pairAtOnce, onAdded = onOpen, onBusy = { pairBusy = it })
+                return@Column
+            }
+            if (from == "invite") {
                 SnakeyInviteForm(model, config, onAdded = onOpen)
                 return@Column
             }
@@ -464,10 +479,11 @@ private fun deviceName(context: Context): String =
 @Composable
 private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) -> Unit) {
     val context = LocalContext.current
-    var invite by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf(config.freeTunnelName("Snakey", TYPE_SNAKEY)) }
+    var invite by rememberDraft(model.drafts, "invite") { "" }
+    var name by rememberDraft(model.drafts, "invite.name") { config.freeTunnelName("Snakey", TYPE_SNAKEY) }
     val taken = config.tunnelNameTaken(name, TYPE_SNAKEY)
-    var device by remember { mutableStateOf(deviceName(context)) }
+    var device by rememberDraft(model.drafts, "invite.device") { deviceName(context) }
+    val activity = context as? Activity
     // Kept in AppModel, so that a rotation neither cancels the import nor enables the button again.
     val working by model.inviting.collectAsState()
     val complaint by model.inviteComplaint.collectAsState()
@@ -475,9 +491,12 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
     DisposableEffect(model) {
         model.inviteForms++
         onDispose {
+            model.inviteForms--
+            // A rotation: the same form shows again in a moment.
+            if (activity?.isChangingConfigurations == true) return@onDispose
             // The last form closed: an old warning or result must not greet
             // the next one. A result nobody opened becomes a message.
-            if (--model.inviteForms == 0) {
+            if (model.inviteForms == 0) {
                 model.inviteComplaint.value = null
                 model.invited.value?.let {
                     model.invited.value = null
