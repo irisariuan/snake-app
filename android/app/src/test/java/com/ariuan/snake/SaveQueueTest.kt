@@ -41,6 +41,7 @@ class SaveQueueTest {
             if (down) null else has
         },
         unsure = { unsure++ },
+        read = true,
     )
 
     /** The bug this guards: the answer to an older save was shown over a newer change. */
@@ -141,6 +142,43 @@ class SaveQueueTest {
         assertEquals(SaveQueue.Outcome.Saved, queue.run(queue.add(listOf("start", "a", "b"))))
         assertFalse(queue.showRead(mark, read))
         assertEquals(listOf("start", "a", "b"), screen)
+    }
+
+    /**
+     * The bug this guards: a change made before the app had read the
+     * core's configuration (a tap in the first moment after the start)
+     * was saved on top of the app's empty one, which replaced every
+     * tunnel and policy the core had. It is refused with words instead:
+     * not shown, not sent.
+     */
+    @Test
+    fun aChangeBeforeTheFirstReadIsNotSaved() {
+        val fresh = SaveQueue(
+            shown = { screen },
+            show = { screen = it },
+            send = { new -> sent.add(new); has = new; null },
+            saved = { has },
+        )
+        has = listOf("tunnel", "policy")
+        val early = fresh.add(listOf("a"))
+        assertEquals(emptyList<String>(), screen)
+        // It does not hold up the first reading.
+        val mark = fresh.mark()
+        assertEquals(SaveQueue.Outcome.Refused(SaveQueue.NOT_READ_YET, 0), fresh.run(early))
+        assertTrue(sent.isEmpty())
+        assertEquals(listOf("tunnel", "policy"), has)
+        assertEquals(emptyList<String>(), screen)
+        // After the first reading, changes are saved.
+        assertTrue(fresh.showRead(mark!!, has))
+        assertEquals(listOf("tunnel", "policy"), screen)
+        assertEquals(SaveQueue.Outcome.Saved, fresh.run(fresh.add(listOf("tunnel", "policy", "a"))))
+        assertEquals(listOf("tunnel", "policy", "a"), has)
+        // A ticket from before the reading stays refused when its turn comes after it.
+        val late = SaveQueue(shown = { screen }, show = { screen = it }, send = { new -> sent.add(new); null }, saved = { has })
+        val ticket = late.add(listOf("z"))
+        assertTrue(late.showRead(late.mark()!!, has))
+        assertEquals(SaveQueue.Outcome.Refused(SaveQueue.NOT_READ_YET, 0), late.run(ticket))
+        assertEquals(1, sent.size)
     }
 
     @Test

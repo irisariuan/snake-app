@@ -79,6 +79,10 @@ public final class SaveQueue<Config, Answer> {
         case undone
     }
 
+    /// What a change hears that was made before the screen showed a
+    /// configuration read from the helper.
+    public static var notReadYet: String { "Snake has not loaded its settings yet. Try again in a moment." }
+
     /// What `save` answers for a change that was undone before its turn.
     public static var undoneWithEarlier: String { "A change made before it was refused, so this one was not saved." }
 
@@ -91,6 +95,11 @@ public final class SaveQueue<Config, Answer> {
     private let explain: (Error) -> String
 
     private var line = SaveLine()
+    /// The screen shows a configuration that was read from the helper.
+    /// Until then it shows the app's empty one, and a change saved on
+    /// top of that would replace everything the helper has (every
+    /// tunnel and policy) with the empty one plus the change.
+    private var read: Bool
     /// The save made last; it ends when every save before it has ended.
     public private(set) var last: Task<Void, Never>?
     /// Saves the helper has not answered yet.
@@ -107,10 +116,12 @@ public final class SaveQueue<Config, Answer> {
     ///     may not be what the helper has (a save can fail on the way
     ///     back, after the helper took it): read it again when you can.
     ///   - explain: the words for a refusal.
+    ///   - read: the screen already shows a configuration read from
+    ///     the helper (false for an app: `reread` and `change` read it).
     public init(shown: @escaping () -> Config, show: @escaping (Config) -> Void,
                 send: @escaping (Config) async throws -> Answer, took: @escaping (Answer) -> Void,
                 saved: @escaping () async throws -> Config, unsure: @escaping () -> Void,
-                explain: @escaping (Error) -> String) {
+                explain: @escaping (Error) -> String, read: Bool = false) {
         self.shown = shown
         self.show = show
         self.send = send
@@ -118,11 +129,22 @@ public final class SaveQueue<Config, Answer> {
         self.saved = saved
         self.unsure = unsure
         self.explain = explain
+        self.read = read
     }
 
     /// Puts a configuration on screen now and in line for the helper;
     /// `done` hears how its save ended.
     public func add(_ new: Config, done: @escaping (Outcome) -> Void = { _ in }) {
+        guard read else {
+            // Made on top of the app's empty configuration: not shown
+            // and not sent. Told in its turn, like every other answer.
+            let previous = last
+            last = Task {
+                await previous?.value
+                done(.refused(Self.notReadYet, later: 0))
+            }
+            return
+        }
         let before = shown()
         show(new)
         let ticket = line.show()
@@ -171,6 +193,7 @@ public final class SaveQueue<Config, Answer> {
         let has = try await saved()
         guard line.count == mark else { return false }
         show(has)
+        read = true
         return true
     }
 
@@ -194,6 +217,7 @@ public final class SaveQueue<Config, Answer> {
             // In one step with the save: the screen has the helper's
             // configuration, then the change on top of it.
             show(has)
+            read = true
             return await save(new)
         }
     }
