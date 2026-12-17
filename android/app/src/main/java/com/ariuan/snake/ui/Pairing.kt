@@ -2,6 +2,7 @@
 
 package com.ariuan.snake.ui
 
+import android.app.Activity
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
@@ -168,19 +169,31 @@ internal fun SnakeyPairForm(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var step by remember { mutableStateOf<PairStep>(PairStep.Choose) }
-    var name by remember { mutableStateOf(config.freeTunnelName("Snakey", TYPE_SNAKEY)) }
+    // The pairing itself lives in model.drafts: a rotation keeps it going
+    // (the join id and icons stay out of the saved-instance Bundle).
+    var step by rememberDraft<PairStep>(model.drafts, "pair.step") { PairStep.Choose }
+    var name by rememberDraft(model.drafts, "pair.name") { config.freeTunnelName("Snakey", TYPE_SNAKEY) }
     val taken = config.tunnelNameTaken(name, TYPE_SNAKEY)
-    var device by remember { mutableStateOf(phoneName(context)) }
-    var address by remember { mutableStateOf("") }
+    var device by rememberDraft(model.drafts, "pair.device") { phoneName(context) }
+    var address by rememberDraft(model.drafts, "pair.address") { "" }
     var nearby by remember { mutableStateOf<List<PairServer>>(emptyList()) }
     var looking by remember { mutableStateOf(false) }
-    var complaint by remember { mutableStateOf<String?>(null) }
-    var done by remember { mutableStateOf(false) }
+    var complaint by rememberDraft<String?>(model.drafts, "pair.complaint") { null }
+    var done by rememberDraft(model.drafts, "pair.done") { false }
     // Outlives the form: a join that comes back after the person moved on
     // (cancelled, left the page, connected elsewhere) is told no, so the
     // server is not left holding its one chance.
-    val attempts = remember { Attempts() }
+    val attempts = model.drafts.state("pair.attempts") { Attempts() }.value
+    // The new tunnel's id, opened by whichever form shows when the save
+    // lands: before or after a rotation.
+    var addedId by rememberDraft<String?>(model.drafts, "pair.added") { null }
+    LaunchedEffect(addedId) {
+        addedId?.let {
+            addedId = null
+            onAdded(it)
+        }
+    }
+    val activity = context as? Activity
     LaunchedEffect(step) { onBusy(step !is PairStep.Choose) }
     val namesOk = name.isNotBlank() && device.isNotBlank() && !taken
 
@@ -240,7 +253,7 @@ internal fun SnakeyPairForm(
                     done = true
                     model.save(next) { ok ->
                         if (ok) {
-                            if (!attempts.gone) onAdded(t.id)
+                            if (!attempts.gone) addedId = t.id
                         } else {
                             done = false
                             step = PairStep.Choose
@@ -270,15 +283,21 @@ internal fun SnakeyPairForm(
 
     LaunchedEffect(Unit) {
         look()
-        connectAtOnce?.let { connect(it) }
+        // After a rotation the pairing carries on where it was.
+        if (step is PairStep.Choose) connectAtOnce?.let { connect(it) }
     }
     // Left while the server waits for an answer: tell it no.
     DisposableEffect(Unit) {
         onDispose {
-            attempts.gone = true
             onBusy(false)
+            // A rotation: the same pairing shows again in a moment.
+            if (activity?.isChangingConfigurations == true) return@onDispose
+            attempts.gone = true
             val s = step
             if (!done && s is PairStep.Icons) model.viewModelScope.launch { model.pairAnswer(s.join.id, false) }
+            // Coming back to pairing starts afresh; a late result writes
+            // into the old states, which nothing shows any more.
+            listOf("pair.step", "pair.complaint", "pair.done", "pair.attempts", "pair.added").forEach(model.drafts::remove)
         }
     }
 
