@@ -60,7 +60,13 @@ public sealed class AppModel
         busy = true;
         try
         {
-            Status = await Helper.StatusAsync();
+            var mark = changes;
+            var status = await Helper.StatusAsync();
+            // A change was shown while the helper was asked: this reading
+            // is older than the screen and would flick the change back
+            // until its own answer came. The next round reads again.
+            if (changes != mark) return;
+            Status = status;
             // Not over a change that is newer than the reading (made
             // while the helper was asked): then the next round reads again.
             if (withConfig || !Loaded || rereadConfig) rereadConfig = !await Saves.Reread();
@@ -95,6 +101,10 @@ public sealed class AppModel
     /// flick back to what the helper had before.
     private int pending;
 
+    /// Counts the changes shown, so a refresh that was already asking
+    /// the helper when one was made can tell that its reading is older.
+    private int changes;
+
     /// The order of everything sent to the helper: one call at a time,
     /// in the order made. For the configuration it also keeps the screen
     /// and the helper in step (see SaveQueue).
@@ -125,6 +135,7 @@ public sealed class AppModel
     private async Task<string?> Optimistic(Action show, Func<Task> send, Action undo)
     {
         pending++;
+        changes++;
         show();
         Changed?.Invoke();
         try
@@ -166,6 +177,7 @@ public sealed class AppModel
     private async Task<string?> SaveShown(ClientConfig next, Action? show = null, Action? undo = null)
     {
         pending++;
+        changes++;
         show?.Invoke();
         var save = Saves.Add(next);
         Changed?.Invoke();
