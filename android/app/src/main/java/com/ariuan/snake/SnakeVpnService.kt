@@ -83,6 +83,12 @@ class SnakeVpnService : VpnService() {
     private val lock = Any()
     private var started = false
 
+    /** Counts this service's starts (under [lock]): a failure stops only the start it belongs to. */
+    private var begun = 0
+
+    /** The newest start id Android delivered. Main thread only. */
+    private var lastStartId = 0
+
     // The best network that is not a VPN: Android calls onAvailable
     // again whenever another network becomes the best one.
     private val callback = object : ConnectivityManager.NetworkCallback() {
@@ -153,6 +159,7 @@ class SnakeVpnService : VpnService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         if (intent?.action == ACTION_STOP) {
             stopRouting()
             return START_NOT_STICKY
@@ -206,12 +213,13 @@ class SnakeVpnService : VpnService() {
             Snake.switch.arrived()
             return START_NOT_STICKY
         }
-        synchronized(lock) {
+        val mine = synchronized(lock) {
             if (started) {
                 if (fromApp) Snake.switch.arrived()
                 return START_STICKY
             }
             started = true
+            ++begun
         }
         Snake.starting.value = true
         Snake.startError.value = null
@@ -238,10 +246,19 @@ class SnakeVpnService : VpnService() {
                 ticker.removeCallbacks(poll)
                 ticker.post(poll)
             },
+            // CoreTurns tells only the last wish's failure, so the reason
+            // shows at once. The service stops on the main thread, in
+            // order with its own starts and stops: a start Android
+            // delivered meanwhile (after a quick off and on) is not stopped
+            // with this one, and the stop names the newest start id seen,
+            // so a start not seen yet keeps the service
+            // (Service.stopSelfResult).
             failed = { e ->
                 Snake.log("start: ${e.message}")
                 Snake.startError.value = e.message ?: e.toString()
-                stopRouting()
+                ticker.post {
+                    if (synchronized(lock) { started && begun == mine }) stopRouting(lastStartId)
+                }
             },
             // "Starting…" ends, unless a newer start of the app's is on its way.
             ended = { Snake.switch.settle() },
@@ -335,7 +352,9 @@ class SnakeVpnService : VpnService() {
 
     /** Android took the VPN away: another VPN app was started, or the person disconnected it in Settings. */
     override fun onRevoke() {
-        stopRouting()
+        // "Calls to this method may not happen on the main thread":
+        // https://developer.android.com/reference/android/net/VpnService#onRevoke()
+        ticker.post { stopRouting() }
     }
 
     override fun onDestroy() {
@@ -359,7 +378,7 @@ class SnakeVpnService : VpnService() {
         super.onDestroy()
     }
 
-    /** From the main thread or the turns thread (a failed start). */
+    /** Main thread only. */
     internal fun stopRouting(startId: Int? = null) {
         synchronized(lock) { started = false }
         ticker.removeCallbacks(poll)
