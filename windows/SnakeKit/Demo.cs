@@ -171,6 +171,29 @@ public sealed class DemoHelper : IHelperApi
         return Task.FromResult(new SnakeyImport { Conf = SnakeyConf, Pin = "sha256:5f1c9a0e", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" });
     }
 
+    public async Task<List<PairServer>> PairNearbyAsync(CancellationToken ct = default)
+    {
+        await Task.Delay(600, ct);
+        return [new PairServer { Name = "home-router", Addr = "192.168.50.1:7445" }, new PairServer { Name = "lab", Addr = "192.168.50.20:7445" }];
+    }
+
+    public async Task<PairJoin> PairJoinAsync(string where, string deviceName, CancellationToken ct = default)
+    {
+        await Task.Delay(500, ct);
+        if (Snakey.PairTarget(where) is null) throw new HelperException("enter the server's address, or scan its QR code");
+        if (where.Contains("unreachable")) throw new HelperException($"could not reach {where}");
+        // Always the same icons, so pictures match from run to run (as on the Mac).
+        int[] picks = [0, 9, 21, 28, 37, 48, 62];
+        return new PairJoin { Id = "demo", Icons = picks.Select(n => new PairJoin.Icon { N = n, Name = PairingIcons.All[n].Name }).ToList() };
+    }
+
+    public async Task<PairResult> PairAnswerAsync(string id, bool match, CancellationToken ct = default)
+    {
+        await Task.Delay(800, ct);
+        if (!match) return new PairResult { Error = "the icons differed, so nothing was paired" };
+        return new PairResult { Conf = SnakeyConf, Pin = "sha256:5f1c9a0e", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=", Listed = Environment.MachineName };
+    }
+
     public Task<RouterCopies> CopiesAsync(CancellationToken ct = default) => Task.FromResult(new RouterCopies
     {
         Router = "Home", Key = RouterKey,

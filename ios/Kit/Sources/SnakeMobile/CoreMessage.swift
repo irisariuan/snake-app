@@ -82,6 +82,26 @@ public struct TransportHelper: HelperAPI {
         return try await call("POST", "/v1/snakey/import", body: JSONEncoder().encode(q))
     }
 
+    /// Servers waiting to pair: found by the app with Bonjour, not by the
+    /// core (iOS allows multicast only with Apple's multicast
+    /// entitlement; see PairBrowse).
+    public func pairNearby() async throws -> [PairServer] {
+        try await PairBrowse.find()
+    }
+
+    public func pairJoin(where: String, deviceName: String) async throws -> PairJoin {
+        let q = ["where": `where`, "name": deviceName]
+        // Finding and greeting the server can take a few seconds.
+        return try await call("POST", "/v1/snakey/pair/join", body: JSONEncoder().encode(q), timeout: 30)
+    }
+
+    public func pairAnswer(id: String, match: Bool) async throws -> PairResult {
+        let path = id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id
+        // The server's owner may take a while to tap their answer.
+        return try await call("POST", "/v1/snakey/pair/join/\(path)/answer",
+                              body: JSONEncoder().encode(["match": match]), timeout: 600)
+    }
+
     public func pause(minutes: Int) async throws -> HelperStatus {
         try await call("POST", "/v1/pause", body: JSONEncoder().encode(["minutes": minutes]))
     }

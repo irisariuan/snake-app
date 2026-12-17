@@ -1,0 +1,383 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
+package com.ariuan.snake.ui
+
+import android.content.Context
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.ariuan.snake.AppModel
+import com.ariuan.snake.Config
+import com.ariuan.snake.PairJoin
+import com.ariuan.snake.PairServer
+import com.ariuan.snake.SNAKEY_PAIR_PREFIX
+import com.ariuan.snake.TYPE_SNAKEY
+import com.ariuan.snake.snakeyPairTarget
+import com.ariuan.snake.withSnakey
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+
+// Pairing with a snakey server by matching icons, as on the Mac: find the
+// server that waits for a device, compare 7 of the person's 64 icons with
+// the server's screen, tap "They match" on both. The core does the
+// handshake (POST /v1/snakey/pair/join, .../answer); the app shows the
+// icons and adds the tunnel, as after an invite.
+
+/** How a shape of a pairing icon is painted. */
+enum class PairPaint { EVEN_ODD, NON_ZERO, STROKE }
+
+/** One shape: SVG path data (M L C Q Z) in a 32 x 32 box; width is the line width of a stroke. */
+data class PairShape(val paint: PairPaint, val width: Float, val path: String)
+
+/** One of the 64 pairing icons: the person's own drawing (PairingIconData.kt). */
+data class PairingIcon(val name: String, val shapes: List<PairShape>) {
+    /**
+     * Drawn black; Icon() tints the whole picture with LocalContentColor, so
+     * it follows light and dark theme like the protocol icons.
+     */
+    val vector: ImageVector by lazy {
+        ImageVector.Builder(name = name, defaultWidth = 32.dp, defaultHeight = 32.dp, viewportWidth = 32f, viewportHeight = 32f).apply {
+            for (s in shapes) {
+                val nodes = addPathNodes(s.path)
+                when (s.paint) {
+                    PairPaint.STROKE -> addPath(
+                        nodes,
+                        stroke = SolidColor(Color.Black),
+                        strokeLineWidth = s.width,
+                        strokeLineCap = StrokeCap.Round,
+                        strokeLineJoin = StrokeJoin.Round,
+                    )
+                    PairPaint.EVEN_ODD -> addPath(nodes, pathFillType = PathFillType.EvenOdd, fill = SolidColor(Color.Black))
+                    PairPaint.NON_ZERO -> addPath(nodes, pathFillType = PathFillType.NonZero, fill = SolidColor(Color.Black))
+                }
+            }
+        }.build()
+    }
+
+    companion object {
+        /** The icon the handshake calls number n (0..63). */
+        fun number(n: Int): PairingIcon? = PAIRING_ICONS.getOrNull(n)
+    }
+}
+
+/** The 7 icons of a pairing in reading order, each with its number and name under it. */
+@Composable
+fun PairingIconGrid(icons: List<PairJoin.Icon>, size: Dp = 44.dp) {
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = icons.joinToString(", ") { it.name } },
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        icons.forEachIndexed { i, icon ->
+            Column(Modifier.width(size + 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                val drawn = PairingIcon.number(icon.n)
+                if (drawn != null) {
+                    Icon(drawn.vector, contentDescription = null, modifier = Modifier.size(size))
+                } else {
+                    Text("?", style = MaterialTheme.typography.headlineMedium)
+                }
+                Text("${i + 1}. ${icon.name}", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2)
+            }
+        }
+    }
+}
+
+/** Which join is the current one, and whether the form is gone. */
+private class Attempts {
+    @Volatile var current = 0
+    @Volatile var gone = false
+}
+
+private sealed interface PairStep {
+    data object Choose : PairStep
+    data class Connecting(val where: String) : PairStep
+    data class Icons(val join: PairJoin) : PairStep
+
+    /** The person said they match; waiting for the server's side. */
+    data class Confirming(val join: PairJoin) : PairStep
+}
+
+private fun phoneName(context: Context): String =
+    Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
+
+/**
+ * Makes a snakey tunnel by pairing with a server that waits for a device,
+ * saves it and opens its page. connectAtOnce: connect to this address at
+ * once (pictures in CI).
+ */
+@Composable
+internal fun SnakeyPairForm(
+    model: AppModel,
+    config: Config,
+    connectAtOnce: String?,
+    onAdded: (String) -> Unit,
+    /** True while a pairing runs (the page should not offer to switch away). */
+    onBusy: (Boolean) -> Unit = {},
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var step by remember { mutableStateOf<PairStep>(PairStep.Choose) }
+    var name by remember { mutableStateOf(config.freeTunnelName("Snakey", TYPE_SNAKEY)) }
+    val taken = config.tunnelNameTaken(name, TYPE_SNAKEY)
+    var device by remember { mutableStateOf(phoneName(context)) }
+    var address by remember { mutableStateOf("") }
+    var nearby by remember { mutableStateOf<List<PairServer>>(emptyList()) }
+    var looking by remember { mutableStateOf(false) }
+    var complaint by remember { mutableStateOf<String?>(null) }
+    var done by remember { mutableStateOf(false) }
+    // Outlives the form: a join that comes back after the person moved on
+    // (cancelled, left the page, connected elsewhere) is told no, so the
+    // server is not left holding its one chance.
+    val attempts = remember { Attempts() }
+    LaunchedEffect(step) { onBusy(step !is PairStep.Choose) }
+    val namesOk = name.isNotBlank() && device.isNotBlank() && !taken
+
+    fun look() {
+        looking = true
+        scope.launch {
+            model.pairNearby().fold(
+                onSuccess = { nearby = it },
+                onFailure = { if (step is PairStep.Choose) complaint = it.message ?: it.toString() },
+            )
+            looking = false
+        }
+    }
+
+    fun connect(target: String) {
+        // At once: the page moves on; it comes back with a message if this fails.
+        complaint = null
+        step = PairStep.Connecting(if (target.startsWith(SNAKEY_PAIR_PREFIX)) "the server" else target)
+        val mine = ++attempts.current
+        val who = device.trim()
+        // In the model's scope: the answer to a late join must still go out
+        // after the page is gone.
+        model.viewModelScope.launch {
+            val result = model.pairJoin(target, who)
+            val current = !attempts.gone && attempts.current == mine && step is PairStep.Connecting
+            result.fold(
+                onSuccess = { join ->
+                    if (current) step = PairStep.Icons(join) else model.pairAnswer(join.id, false)
+                },
+                onFailure = {
+                    if (current) {
+                        step = PairStep.Choose
+                        complaint = "Could not pair: ${it.message ?: it}"
+                    }
+                },
+            )
+        }
+    }
+
+    fun answer(join: PairJoin, match: Boolean) {
+        if (!match) {
+            // At once: nothing is shared, back to the start.
+            step = PairStep.Choose
+            complaint = "Stopped: the icons differed, so nothing was shared. Start pairing again on the server."
+            model.viewModelScope.launch { model.pairAnswer(join.id, false) }
+            return
+        }
+        step = PairStep.Confirming(join)
+        val called = name.trim()
+        // In the model's scope: once the server has added this device, the
+        // tunnel is saved even if the page is left meanwhile.
+        model.viewModelScope.launch {
+            model.pairAnswer(join.id, true).fold(
+                onSuccess = { made ->
+                    // The configuration as it is now: the answer can take minutes.
+                    val (next, t) = model.config.value.withSnakey(called, made)
+                    done = true
+                    model.save(next) { ok ->
+                        if (ok) {
+                            if (!attempts.gone) onAdded(t.id)
+                        } else {
+                            done = false
+                            step = PairStep.Choose
+                            complaint = "Paired, but the tunnel could not be saved."
+                        }
+                    }
+                },
+                onFailure = {
+                    step = PairStep.Choose
+                    complaint = "Not paired: ${it.message ?: it}."
+                },
+            )
+        }
+    }
+
+    fun scan() {
+        // Google code scanner: Google Play services does the camera work, so
+        // the app asks for no camera permission.
+        val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+        GmsBarcodeScanning.getClient(context, options).startScan()
+            .addOnSuccessListener { code ->
+                val target = code.rawValue?.let(::snakeyPairTarget)
+                if (target != null && target.startsWith(SNAKEY_PAIR_PREFIX)) connect(target) else complaint = "That QR code is not a snakey server's pairing code."
+            }
+            .addOnFailureListener { complaint = "Could not scan: ${it.message ?: it}" }
+    }
+
+    LaunchedEffect(Unit) {
+        look()
+        connectAtOnce?.let { connect(it) }
+    }
+    // Left while the server waits for an answer: tell it no.
+    DisposableEffect(Unit) {
+        onDispose {
+            attempts.gone = true
+            onBusy(false)
+            val s = step
+            if (!done && s is PairStep.Icons) model.viewModelScope.launch { model.pairAnswer(s.join.id, false) }
+        }
+    }
+
+    when (val s = step) {
+        PairStep.Choose -> {
+            SectionTitle("Servers waiting nearby")
+            if (nearby.isEmpty()) {
+                if (looking) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Looking on this network…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                } else {
+                    Note("No server is waiting on this network.")
+                }
+            }
+            nearby.forEach { server ->
+                ListItem(
+                    headlineContent = { Text(server.name) },
+                    supportingContent = { Text(server.addr, fontFamily = FontFamily.Monospace) },
+                    trailingContent = {
+                        TextButton(onClick = { connect(server.addr) }, enabled = namesOk) { Text("Pair") }
+                    },
+                )
+            }
+            OutlinedButton(onClick = { look() }, enabled = !looking) { Text("Look again") }
+            Note("On the server, start pairing first: \"Pair a device\" on the router's snakey server, or \"snakey device pair\" on a computer.")
+
+            SectionTitle("Or scan its QR code")
+            FilledTonalButton(onClick = { scan() }, enabled = namesOk) { Text("Scan the server's QR code") }
+
+            SectionTitle("Or enter its address")
+            OutlinedTextField(
+                value = address,
+                onValueChange = { address = it; complaint = null },
+                label = { Text("Address") },
+                placeholder = { Text("example.com or 203.0.113.7") },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { snakeyPairTarget(address)?.takeIf { namesOk }?.let(::connect) }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            FilledTonalButton(onClick = { snakeyPairTarget(address)?.let(::connect) }, enabled = snakeyPairTarget(address) != null && namesOk) { Text("Connect") }
+            Note("Away from the server's network: its public address or name. The server shows it under its QR code; a \"snakey-pair:\" line works too.")
+
+            SectionTitle("Names")
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Tunnel name") },
+                singleLine = true,
+                isError = taken,
+                supportingText = if (taken) {
+                    { Text("Another Snakey tunnel is called ${name.trim()}.") }
+                } else {
+                    null
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = device, onValueChange = { device = it }, label = { Text("This device's name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Note("The app makes a new key for this device. The key stays on this phone; the server gets only its public part, after both sides say the icons match.")
+        }
+        is PairStep.Connecting -> {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 16.dp)) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(12.dp))
+                Text("Connecting to ${s.where}…")
+            }
+            Note("The icons show up here in a moment.")
+            // The join's late answer is told no (see attempts).
+            TextButton(onClick = { attempts.current++; step = PairStep.Choose }) { Text("Cancel") }
+        }
+        is PairStep.Icons, is PairStep.Confirming -> {
+            val join = if (s is PairStep.Icons) s.join else (s as PairStep.Confirming).join
+            SectionTitle("Do these match the server's icons?")
+            Spacer(Modifier.height(8.dp))
+            PairingIconGrid(join.icons)
+            Spacer(Modifier.height(16.dp))
+            if (s is PairStep.Confirming) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("They match here. Waiting for the server's side…")
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(onClick = { answer(join, false) }) { Text("They differ") }
+                    Button(onClick = { answer(join, true) }) { Text("They match") }
+                }
+            }
+            Note("Compare all seven, in this order, with the server's screen. If any differ, someone may be in between: tap \"They differ\" and nothing is shared.")
+        }
+    }
+    complaint?.let {
+        Spacer(Modifier.height(8.dp))
+        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+    }
+}

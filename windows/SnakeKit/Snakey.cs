@@ -7,7 +7,7 @@ namespace SnakeKit;
 /// ("mamba"), Cobra ("cobra"), Viper ("quic") and Boa ("ws").
 public enum SnakeyProtocol { Mamba, Cobra, Viper, Boa }
 
-public static class Snakey
+public static partial class Snakey
 {
     public const string InvitePrefix = "snakey-invite:";
 

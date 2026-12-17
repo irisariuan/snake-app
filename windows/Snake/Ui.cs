@@ -146,6 +146,30 @@ public static class Ui
         return new Viewbox { Width = size, Height = size, Child = icon, VerticalAlignment = VerticalAlignment.Center };
     }
 
+    /// One of the 64 pairing icons (the person's drawings, SnakeKit
+    /// PairingIconData.cs) in a size x size box, painted in the text colour.
+    public static Viewbox PairingIcon(int n, double size = 40, Brush? foreground = null)
+    {
+        var brush = foreground ?? Brush("TextFillColorPrimaryBrush");
+        var canvas = new Canvas { Width = 32, Height = 32 };
+        foreach (var s in SnakeKit.PairingIcons.Number(n)?.Shapes ?? [])
+        {
+            var path = (Microsoft.UI.Xaml.Shapes.Path)Microsoft.UI.Xaml.Markup.XamlReader.Load(
+                $"<Path xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Data=\"{s.Markup}\"/>");
+            if (s.Paint == SnakeKit.PairPaint.Stroke)
+            {
+                path.Stroke = brush;
+                path.StrokeThickness = s.Width;
+                path.StrokeStartLineCap = PenLineCap.Round;
+                path.StrokeEndLineCap = PenLineCap.Round;
+                path.StrokeLineJoin = PenLineJoin.Round;
+            }
+            else path.Fill = brush;
+            canvas.Children.Add(path);
+        }
+        return new Viewbox { Width = size, Height = size, Child = canvas };
+    }
+
     /// The protocol's icon in front of a text that names it; the text
     /// still wraps.
     public static Grid WithProtocol(SnakeKit.SnakeyProtocol p, FrameworkElement text, double size = 16, Brush? foreground = null)

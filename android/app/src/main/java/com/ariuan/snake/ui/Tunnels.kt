@@ -102,7 +102,7 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
             .padding(bottom = 96.dp),
     ) {
         if (config.tunnels.isEmpty()) {
-            Note("Tunnels are this device's own connections: WireGuard or OpenVPN from a .conf or .ovpn file, or snakey from a server's invite. They are used when a policy names them. The home router never gives its tunnels to this device.")
+            Note("Tunnels are this device's own connections: WireGuard or OpenVPN from a .conf or .ovpn file, or snakey by pairing with a server (matching icons) or from its invite. They are used when a policy names them. The home router never gives its tunnels to this device.")
             return@Column
         }
         Group {
@@ -150,7 +150,10 @@ fun TunnelEditor(
     onDone: () -> Unit,
     /** Opens another tunnel's page: the one an invite just made. */
     onOpen: (String) -> Unit = {},
-    startInvite: Boolean = false,
+    /** Where a new tunnel comes from at first: "file", "pair" or "invite". */
+    startFrom: String = "file",
+    /** Pairing connects to this address at once (pictures in CI). */
+    pairAtOnce: String? = null,
 ) {
     // What is typed lives in model.drafts: it outlives a rotation, and
     // the keys and password stay out of the saved-instance Bundle.
@@ -162,8 +165,12 @@ fun TunnelEditor(
     val context = LocalContext.current
     val snakey = original?.type == TYPE_SNAKEY
     val type = if (snakey) TYPE_SNAKEY else tunnelTypeOf(conf)
-    // A new tunnel comes from a file or from a snakey invite.
-    var fromInvite by rememberSaveable { mutableStateOf(startInvite && original == null) }
+    // A new tunnel comes from a file, from pairing with a snakey server,
+    // or from a snakey invite.
+    var from by rememberSaveable { mutableStateOf(if (original == null) startFrom else "file") }
+    val fromInvite = from != "file"
+    // While a pairing runs, the choice of source is hidden: switching would end it.
+    var pairBusy by remember { mutableStateOf(false) }
     // The profile holds the keys: hidden until asked for, on a saved tunnel.
     var showProfile by rememberSaveable { mutableStateOf(original == null) }
     // No two tunnels of one type share a name.
@@ -221,11 +228,15 @@ fun TunnelEditor(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 32.dp),
         ) {
-            if (original == null) {
-                Choice(listOf(false to "From a file", true to "From a snakey invite"), fromInvite) { fromInvite = it }
+            if (original == null && !pairBusy) {
+                Choice(listOf("file" to "From a file", "pair" to "Pair with a snakey server", "invite" to "From a snakey invite"), from) { from = it }
                 Spacer(Modifier.height(8.dp))
             }
-            if (fromInvite) {
+            if (from == "pair") {
+                SnakeyPairForm(model, config, connectAtOnce = pairAtOnce, onAdded = onOpen, onBusy = { pairBusy = it })
+                return@Column
+            }
+            if (from == "invite") {
                 SnakeyInviteForm(model, config, onAdded = onOpen)
                 return@Column
             }

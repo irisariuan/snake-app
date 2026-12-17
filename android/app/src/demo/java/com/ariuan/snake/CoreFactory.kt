@@ -100,6 +100,36 @@ private class DemoCore : CoreApi {
                 )
             }
         }
+        method == "GET" && path == "/v1/snakey/pair/nearby" -> {
+            Thread.sleep(600)
+            ApiResult(200, """[{"name":"home-router","addr":"192.168.50.1:7445"},{"name":"lab","addr":"192.168.50.20:7445"}]""")
+        }
+        method == "POST" && path == "/v1/snakey/pair/join" -> {
+            Thread.sleep(500)
+            val where = JSONObject(body ?: "{}").optString("where")
+            if (where.contains("unreachable")) {
+                ApiResult(400, """{"error":"cannot reach the server (does it wait for a device?)"}""")
+            } else {
+                // Always the same icons, so pictures match from run to run (as on the Mac).
+                val picks = listOf(0 to "Fork", 9 to "Relay", 21 to "Globe", 28 to "Vault", 37 to "Tower", 48 to "Bolt", 62 to "Umbrella")
+                val icons = JSONArray()
+                picks.forEach { (n, name) -> icons.put(JSONObject().put("n", n).put("name", name)) }
+                ApiResult(200, JSONObject().put("id", "demo").put("icons", icons).toString())
+            }
+        }
+        method == "POST" && path.startsWith("/v1/snakey/pair/join/") && path.endsWith("/answer") -> {
+            Thread.sleep(800)
+            if (!JSONObject(body ?: "{}").optBoolean("match")) {
+                ApiResult(200, """{"error":"the icons differ, so someone may be in between: stopped"}""")
+            } else {
+                val conf = sampleSnakey("Pixel")
+                ApiResult(
+                    200,
+                    JSONObject().put("conf", conf.toString(2)).put("pin", conf.getString("pin"))
+                        .put("mamba_key", conf.getJSONObject("mamba").getString("pub")).put("listed", "Pixel").toString(),
+                )
+            }
+        }
         method == "PUT" && path == "/v1/config" -> {
             config = body ?: config
             ApiResult(200, status())
