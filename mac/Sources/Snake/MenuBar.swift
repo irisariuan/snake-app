@@ -174,7 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // helper that is gone.
             // A sheet's complaint from here on is kept for the alert
             // below too: the sheet closes with the window.
-            AppModel.current?.closing = true
+            AppModel.current?.beginClosing()
             if let model = AppModel.current {
                 // With what the window has not told yet: it is about to close.
                 tellNotSaved((await model.saveWaiting()).adding(model.untold()), then: "Restart")
@@ -204,7 +204,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async {
                     if let error {
                         restarting = false
-                        AppModel.current?.closing = false
+                        // The window is still there (the restart closes nothing before the launch).
+                        AppModel.current?.stayOpen(windowGone: false)
                         UserDefaults.standard.removeObject(forKey: restartNoteKey)
                         AppModel.current?.alert = "Could not restart Snake. " + error.localizedDescription
                         return
@@ -243,9 +244,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let asks = !quitsWithWindow && QuitSetting.asks
         // A sheet's complaint that comes while the question is open is
         // kept for the alert below: the sheet closes with the window.
-        if asks { AppModel.current?.closing = true }
+        if asks { AppModel.current?.beginClosing() }
         let answer: QuitAnswer = asks ? askToQuit() : .quit
-        if answer != .quit { AppModel.current?.closing = false }
         switch answer {
         case .quit:
             // Waits here, at most five seconds each, rather than
@@ -258,13 +258,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // for a window that was closed).
             if let model = AppModel.current {
                 AppDelegate.tellNotSaved(model.saveShownAndWait().adding(model.untold()), then: "Quit")
+                // A refusal that came while that alert was open.
+                if let words = model.untold() { AppDelegate.tellNotSaved(.told(words), then: "Quit") }
             }
             AppModel.current?.stopRoutingAndWait()
             return .terminateNow
         case .close:
             closeToBackground()
+            // The sheets went with the window: their complaints wait as alerts.
+            if asks { AppModel.current?.stayOpen(windowGone: true) }
             return .terminateCancel
         case .cancel:
+            if asks {
+                let windowShown = NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) }
+                AppModel.current?.stayOpen(windowGone: !windowShown)
+            }
             DockPresence.hideIfWindowless()
             return .terminateCancel
         }
@@ -285,7 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             text = "The helper keeps the settings it had before that change. Its reason: " + why
         case .unanswered:
             title = "Your Last Change May Not Be Saved"
-            text = "The helper did not answer within five seconds. It may still save the change."
+            text = QuitSave.mayStillSave
         case .told(let words):
             title = "A Change Was Not Saved"
             text = words

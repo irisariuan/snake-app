@@ -91,6 +91,8 @@ struct SnakeyPairSheet: View {
     @State private var looking = false
     @State private var complaint: String?
     @State private var done = false
+    /// Off once the sheet is closed: a refused save then becomes an alert.
+    @State private var shown = SheetShown()
     /// Outlives view updates: a join that comes back after the person moved
     /// on (cancelled, closed the sheet, connected elsewhere) is told no, so
     /// the server is not left holding its one connection.
@@ -151,6 +153,7 @@ struct SnakeyPairSheet: View {
             if let connectAtOnce { connect(connectAtOnce) }
         }
         .onDisappear {
+            shown.isShown = false
             attempts.gone = true
             // Closed while the server waits for an answer: tell it no.
             if !done, case .icons(let join) = step {
@@ -310,7 +313,7 @@ struct SnakeyPairSheet: View {
                 }
                 var c = model.config
                 let tunnel = c.addSnakey(name: trimmed(name), made: made)
-                if let refused = await model.save(c, sheet: "Adding the paired tunnel") {
+                if let refused = await model.save(c, sheet: "Adding the paired tunnel", shown: shown) {
                     step = .choose
                     complaint = refused
                     return

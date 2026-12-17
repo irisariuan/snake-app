@@ -178,23 +178,39 @@ final class AppModel {
     /// the helper's complaint (the change is then undone), or nil when
     /// it was saved and applied.
     ///
-    /// `sheet` names the change for an alert ("Adding the tunnel"): a
-    /// sheet shows the complaint in itself, which nobody sees when the
-    /// app closes. A complaint that comes while it is closing (Restart,
-    /// or the quit question open) is kept for the closing alert too.
-    func save(_ new: ClientConfig, sheet: String? = nil) async -> String? {
+    /// `sheet` names the change for an alert ("Adding the tunnel"), and
+    /// `shown` tells whether the sheet is still on screen. A sheet shows
+    /// the complaint in itself; one that was closed meanwhile (Cancel,
+    /// or its window closed) cannot, so the complaint becomes an alert.
+    /// A complaint that comes while the app is closing (Restart, or the
+    /// quit question open) is kept for the closing alert too.
+    func save(_ new: ClientConfig, sheet: String? = nil, shown: SheetShown? = nil) async -> String? {
         let why = await saves.save(new)
-        if let why, let sheet, closing {
-            closingRefusals.append("\(sheet) was undone. " + why)
+        if let why, let sheet {
+            let text = "\(sheet) was undone. " + why
+            if shown?.isShown == false {
+                notices.append(Notice(text: text))
+            } else if closing {
+                closingRefusals.append(text)
+            }
         }
         return why
     }
 
     /// True while the app may close: a restart is under way, or the
-    /// quit question is open. Set back when it stays open; what was
-    /// kept for the closing alert is then dropped (the sheets said it).
-    @ObservationIgnored var closing = false {
-        didSet { if !closing { closingRefusals = [] } }
+    /// quit question is open (see `stayOpen`).
+    @ObservationIgnored private(set) var closing = false
+
+    func beginClosing() { closing = true }
+
+    /// The app stays open after all (Close Window, Cancel, a restart
+    /// that could not launch). A sheet's complaint kept for the closing
+    /// alert becomes an alert of the window when the sheet's window is
+    /// gone (`windowGone`); otherwise the sheet shows it.
+    func stayOpen(windowGone: Bool) {
+        if windowGone { notices += closingRefusals.map { Notice(text: $0) } }
+        closingRefusals = []
+        closing = false
     }
     /// Sheets' complaints that came while `closing` (see `save`).
     @ObservationIgnored private var closingRefusals: [String] = []
@@ -596,6 +612,13 @@ final class AppModel {
 /// saving task before its signal, read by the main thread after it.
 private final class QuitAnswerBox: @unchecked Sendable {
     var refusal: String?
+}
+
+/// Whether a sheet is still on screen: its save's complaint becomes an
+/// alert once it is not (see AppModel.save). A sheet keeps one in its
+/// state and sets it in onDisappear.
+@MainActor final class SheetShown {
+    var isShown = true
 }
 
 /// An alert, and the draft a refused save came from.
