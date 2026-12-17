@@ -166,6 +166,14 @@ class SnakeVpnService : VpnService() {
         }
         // The notification's Pause and Resume buttons.
         if (intent?.action == ACTION_PAUSE || intent?.action == ACTION_RESUME) {
+            // Tapped just before a stop: a stop does not end the service
+            // while a start is still on its way, so this one ends it.
+            // Left started, a restart by Android (null intent) would
+            // route again after the off.
+            if (!synchronized(lock) { started }) {
+                stopSelf(startId)
+                return START_NOT_STICKY
+            }
             val minutes = intent.getIntExtra(EXTRA_MINUTES, 0)
             val resume = intent.action == ACTION_RESUME
             thread(name = "snake-pause") { if (resume) Pause.resume(this) else Pause.pause(this, minutes) }
@@ -257,7 +265,7 @@ class SnakeVpnService : VpnService() {
                 Snake.log("start: ${e.message}")
                 Snake.startError.value = e.message ?: e.toString()
                 ticker.post {
-                    if (synchronized(lock) { started && begun == mine }) stopRouting(lastStartId)
+                    if (synchronized(lock) { started && begun == mine }) stopRouting()
                 }
             },
             // "Starting…" ends, unless a newer start of the app's is on its way.
@@ -378,8 +386,15 @@ class SnakeVpnService : VpnService() {
         super.onDestroy()
     }
 
-    /** Main thread only. */
-    internal fun stopRouting(startId: Int? = null) {
+    /**
+     * Main thread only. Every stop names a start id, by default the
+     * newest one Android delivered: a start not seen yet (a quick off
+     * and on, the notification's Stop or Android's revoke landing just
+     * before the next start) keeps the service, and arrives. A plain
+     * stopSelf() is stopService(), which would drop that start too.
+     * https://developer.android.com/reference/android/app/Service#stopSelfResult(int)
+     */
+    internal fun stopRouting(startId: Int = lastStartId) {
         synchronized(lock) { started = false }
         ticker.removeCallbacks(poll)
         ticker.removeCallbacks(recheck)
@@ -395,8 +410,9 @@ class SnakeVpnService : VpnService() {
             Snake.lockdown.value = false
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
-        // With a start id: a newer start not seen yet keeps the service.
-        if (startId != null) stopSelf(startId) else stopSelf()
+        // A newer start not seen yet keeps the service. Never started
+        // (0: Android numbers starts from 1), there is nothing to stop.
+        if (startId > 0) stopSelf(startId)
     }
 
     // A VPN app must show a notification that cannot be swiped away
