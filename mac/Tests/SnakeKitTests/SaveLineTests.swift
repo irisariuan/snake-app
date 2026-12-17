@@ -1,0 +1,221 @@
+import Testing
+
+@testable import SnakeKit
+
+@Suite struct SaveLines {
+    /// An older save's answer must not replace a newer change on screen.
+    @Test func onlyTheNewestChangeTakesTheHelpersAnswer() {
+        var line = SaveLine()
+        let first = line.show()
+        #expect(line.isNewest(first))
+        let second = line.show()
+        #expect(!line.isNewest(first))
+        #expect(line.isNewest(second))
+        #expect(!line.isUndone(first) && !line.isUndone(second))
+    }
+
+    /// A refusal undoes the changes made on top of the refused one:
+    /// they are not sent, and the refusal says how many they were.
+    @Test func aRefusalUndoesTheChangesMadeAfterIt() {
+        var line = SaveLine()
+        let first = line.show()
+        let second = line.show()
+        let third = line.show()
+        #expect(line.refuse(first) == 2)
+        #expect(line.isUndone(second))
+        #expect(line.isUndone(third))
+        // A change made after the screen went back is sent as usual.
+        let fourth = line.show()
+        #expect(!line.isUndone(fourth))
+        #expect(line.isNewest(fourth))
+    }
+
+    /// Changes the helper took before the refused one stay taken.
+    @Test func aRefusalCountsOnlyLaterChanges() {
+        var line = SaveLine()
+        let first = line.show()
+        let second = line.show()
+        #expect(!line.isUndone(first))
+        #expect(line.refuse(second) == 0)
+        // Two refusals in a row: the second one's later changes only.
+        let third = line.show()
+        let fourth = line.show()
+        #expect(line.refuse(third) == 1)
+        #expect(line.isUndone(fourth))
+    }
+
+    @Test func refusalWords() {
+        #expect(SaveLine.alsoUndone(0) == "")
+        #expect(SaveLine.alsoUndone(1) == " The change made after it was undone too.")
+        #expect(SaveLine.alsoUndone(3) == " The 3 changes made after it were undone too.")
+    }
+}
+
+/// A screen and a helper for SaveQueue: configurations are lists of
+/// words, and the helper refuses every list that holds a refused word.
+@MainActor
+final class FarEnd {
+    struct Refusal: Error { let word: String }
+    struct Down: Error {}
+
+    var screen: [String] = []
+    var has: [String] = []
+    var refused: Set<String> = []
+    /// Every configuration that reached the helper, in order.
+    var sent: [[String]] = []
+    /// The helper's answers the screen was given (the saved word counts).
+    var answers: [Int] = []
+    /// The helper cannot be asked what it has.
+    var down = false
+    /// Saves, and readings of what the helper has, wait for `go()`.
+    var holdSaves = false
+    var holdReads = false
+    private var held: [CheckedContinuation<Void, Never>] = []
+
+    /// Lets the oldest waiting call through.
+    func go() {
+        if !held.isEmpty { held.removeFirst().resume() }
+    }
+
+    var waitingCalls: Int { held.count }
+
+    private func wait(_ hold: Bool) async {
+        if hold { await withCheckedContinuation { held.append($0) } }
+    }
+
+    lazy var queue = SaveQueue<[String], Int>(
+        shown: { self.screen },
+        show: { self.screen = $0 },
+        send: { new in
+            self.sent.append(new)
+            await self.wait(self.holdSaves)
+            if let word = new.first(where: self.refused.contains) { throw Refusal(word: word) }
+            self.has = new
+            return new.count
+        },
+        took: { self.answers.append($0) },
+        saved: {
+            await self.wait(self.holdReads)
+            if self.down { throw Down() }
+            return self.has
+        },
+        explain: { ($0 as? Refusal).map { "no \($0.word)" } ?? "down" })
+
+    /// Lets the queue run until `ready` holds.
+    func until(_ ready: () -> Bool) async {
+        for _ in 0..<10_000 where !ready() { await Task.yield() }
+    }
+}
+
+@MainActor
+@Suite struct SaveQueues {
+    typealias Outcome = SaveQueue<[String], Int>.Outcome
+
+    /// The bug this guards: the answer to an older save put its
+    /// configuration back on screen, so a change made meanwhile vanished
+    /// until its own save was through.
+    @Test func aNewerChangeStaysOnScreenWhileAnOlderSaveEnds() async {
+        let far = FarEnd()
+        far.holdSaves = true
+        far.queue.add(["a"])
+        far.queue.add(["a", "b"])
+        #expect(far.screen == ["a", "b"])
+        await far.until { far.waitingCalls == 1 }
+        far.go()
+        // The first save is through and the second is at the helper.
+        await far.until { far.sent.count == 2 }
+        #expect(far.has == ["a"])
+        #expect(far.screen == ["a", "b"])
+        far.go()
+        await far.queue.last?.value
+        #expect(far.screen == ["a", "b"])
+        #expect(far.has == ["a", "b"])
+        #expect(far.sent == [["a"], ["a", "b"]])
+        #expect(far.answers == [1, 2])
+        #expect(far.queue.waiting == 0)
+    }
+
+    /// The bug this guards: after a refusal the next save in line still
+    /// went out, and it carried the refused change with it.
+    @Test func aRefusedChangeIsNotSentAgainWithTheNextOne() async {
+        let far = FarEnd()
+        far.has = ["start"]
+        far.screen = ["start"]
+        far.refused = ["a"]
+        far.holdSaves = true
+        var outcomes: [Outcome] = []
+        far.queue.add(["start", "a"]) { outcomes.append($0) }
+        far.queue.add(["start", "a", "b"]) { outcomes.append($0) }
+        far.queue.add(["start", "a", "b", "c"]) { outcomes.append($0) }
+        await far.until { far.waitingCalls == 1 }
+        far.go()
+        await far.queue.last?.value
+        #expect(outcomes == [.refused("no a", later: 2), .undone, .undone])
+        #expect(far.sent == [["start", "a"]])
+        #expect(far.screen == ["start"])
+        #expect(far.has == ["start"])
+        // A change made after the screen went back is saved as usual.
+        far.holdSaves = false
+        far.queue.add(["start", "d"]) { outcomes.append($0) }
+        await far.queue.last?.value
+        #expect(outcomes.last == .saved)
+        #expect(far.has == ["start", "d"])
+        #expect(far.screen == ["start", "d"])
+    }
+
+    /// A change made while the helper is asked what it has is made on
+    /// top of the refused one too.
+    @Test func aChangeMadeDuringTheReadBackIsUndoneToo() async {
+        let far = FarEnd()
+        far.refused = ["a"]
+        far.holdReads = true
+        var outcomes: [Outcome] = []
+        far.queue.add(["a"]) { outcomes.append($0) }
+        await far.until { far.waitingCalls == 1 }
+        far.queue.add(["a", "x"]) { outcomes.append($0) }
+        #expect(far.screen == ["a", "x"])
+        far.go()
+        await far.queue.last?.value
+        #expect(outcomes == [.refused("no a", later: 1), .undone])
+        #expect(far.sent == [["a"]])
+        #expect(far.screen == [])
+    }
+
+    /// The helper cannot say what it has: the screen shows what it
+    /// showed before the refused change.
+    @Test func anUnreachableHelperPutsBackWhatWasShownBefore() async {
+        let far = FarEnd()
+        far.has = ["start"]
+        far.screen = ["start"]
+        far.queue.add(["start", "a"])
+        await far.queue.last?.value
+        far.refused = ["b"]
+        far.down = true
+        var outcomes: [Outcome] = []
+        far.queue.add(["start", "a", "b"]) { outcomes.append($0) }
+        await far.queue.last?.value
+        #expect(outcomes == [.refused("no b", later: 0)])
+        #expect(far.screen == ["start", "a"])
+    }
+
+    /// A sheet's save takes its turn in the same line and hears the reason.
+    @Test func aWaitingSaveKeepsItsTurnAndHearsTheReason() async {
+        let far = FarEnd()
+        far.refused = ["bad"]
+        far.queue.add(["a"])
+        let first = await far.queue.save(["a", "b"])
+        #expect(first == nil)
+        #expect(far.sent == [["a"], ["a", "b"]])
+        let second = await far.queue.save(["a", "b", "bad"])
+        #expect(second == "no bad")
+        #expect(far.screen == ["a", "b"])
+        // Behind a refused change: not sent, and it says why.
+        far.holdSaves = true
+        far.queue.add(["a", "b", "bad"])
+        async let third = far.queue.save(["a", "b", "bad", "c"])
+        await far.until { far.waitingCalls == 1 }
+        far.go()
+        #expect(await third == SaveQueue<[String], Int>.undoneWithEarlier)
+        #expect(far.screen == ["a", "b"])
+    }
+}

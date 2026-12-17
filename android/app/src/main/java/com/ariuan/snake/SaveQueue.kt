@@ -1,0 +1,102 @@
+package com.ariuan.snake
+
+/**
+ * The order of the changes the app shows at once and saves behind the
+ * scenes (the rule for every client: an action shows its result
+ * instantly, and a refusal puts it back with the reason).
+ *
+ * Every change is put on screen when it is made (add) and saved when
+ * its turn comes (run). Two rules keep the screen and the core in step:
+ *
+ *  - The core's copy of a saved configuration only replaces what is on
+ *    screen when no change was shown after it. Otherwise the newer
+ *    change would flick back until its own save is through.
+ *  - When the core refuses a save, the screen goes back to what the
+ *    core has, and the changes shown after the refused one go with it,
+ *    since they were made on top of it. Their saves are not sent: each
+ *    would carry the refused change to the core again.
+ *
+ * The screen and the core are functions, so the order can be tested
+ * without either.
+ */
+class SaveQueue<C>(
+    /** The configuration on screen. */
+    private val shown: () -> C,
+    /** Puts one on screen. */
+    private val show: (C) -> Unit,
+    /** Saves one at the core: null when the core took it, else its reason. */
+    private val send: (C) -> String?,
+    /** The configuration the core has; null when it cannot be asked. */
+    private val saved: () -> C?,
+) {
+    /** One change on screen, waiting for the core's word. */
+    class Ticket<C> internal constructor(
+        internal val number: Int,
+        internal val round: Int,
+        internal val new: C,
+        internal val before: C,
+    )
+
+    /** How a save ended. */
+    sealed interface Outcome {
+        data object Saved : Outcome
+
+        /** The core's reason, and how many later changes were undone with this one. */
+        data class Refused(val why: String, val later: Int) : Outcome
+
+        /** Not sent: a change before it was refused, and this one was made on top of it. */
+        data object Undone : Outcome
+    }
+
+    /** Changes shown so far, and refusals so far. */
+    private var made = 0
+    private var rounds = 0
+
+    /** Puts a configuration on screen now. Any thread. */
+    @Synchronized
+    fun add(new: C): Ticket<C> {
+        val before = shown()
+        show(new)
+        made++
+        return Ticket(made, rounds, new, before)
+    }
+
+    /**
+     * Saves one change. Call it for every ticket, in the order of add,
+     * one at a time, off the main thread (it waits for the core).
+     */
+    fun run(ticket: Ticket<C>): Outcome {
+        // Undone by a refusal before its turn came: sending it would
+        // bring the refused change back.
+        if (synchronized(this) { ticket.round != rounds }) return Outcome.Undone
+        val why = send(ticket.new)
+        // What the core really has: it may complete what it was given
+        // (an older form moved, a folder added).
+        val has = saved()
+        synchronized(this) {
+            if (why == null) {
+                // A change made meanwhile stays on screen: its own save follows.
+                if (has != null && ticket.number == made) show(has)
+                return Outcome.Saved
+            }
+            // One step: changes shown while the core was asked are undone
+            // with this one. Without the core's copy, back to what was
+            // shown before this change.
+            rounds++
+            show(has ?: ticket.before)
+            return Outcome.Refused(why, made - ticket.number)
+        }
+    }
+
+    companion object {
+        /** What a change says that was undone before its turn. */
+        const val UNDONE_WITH_EARLIER = "A change made before it was refused, so this one was not saved."
+
+        /** The words for a refusal that took later changes with it ("" for none). */
+        fun alsoUndone(later: Int): String = when {
+            later < 1 -> ""
+            later == 1 -> " The change made after it was undone too."
+            else -> " The $later changes made after it were undone too."
+        }
+    }
+}

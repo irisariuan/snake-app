@@ -1,0 +1,165 @@
+/// The order of the changes an app shows at once and saves behind the
+/// scenes (the rule for every client: an action shows its result
+/// instantly, and a refusal puts it back with the reason).
+///
+/// Every change gets a ticket when it is put on screen. The saves go to
+/// the helper one after another, in that order. The line answers the
+/// two questions that keep the screen and the helper in step:
+///
+/// - `isNewest`: the helper's answer to a save may only replace what is
+///   on screen when no change was shown after it. Otherwise the newer
+///   change would flick back until its own save is through.
+/// - `isUndone`: when the helper refuses a save, the screen goes back
+///   to what the helper has, and the changes shown after the refused
+///   one go with it, since they were made on top of it. Their saves are
+///   not sent: each would carry the refused change to the helper again.
+///
+/// The line only counts; the app's model does the showing and sending.
+public struct SaveLine: Sendable {
+    /// One change on screen, waiting for the helper's word.
+    public struct Ticket: Equatable, Sendable {
+        let number: Int
+        let round: Int
+    }
+
+    /// Changes shown so far.
+    private var shown = 0
+    /// Refusals so far.
+    private var rounds = 0
+
+    public init() {}
+
+    /// A change was put on screen.
+    public mutating func show() -> Ticket {
+        shown += 1
+        return Ticket(number: shown, round: rounds)
+    }
+
+    /// No change was shown after this one.
+    public func isNewest(_ ticket: Ticket) -> Bool { ticket.number == shown }
+
+    /// A save was refused since this change was shown, and the screen
+    /// went back to what the helper has: this change is gone from the
+    /// screen and must not be sent.
+    public func isUndone(_ ticket: Ticket) -> Bool { ticket.round != rounds }
+
+    /// The helper refused this change. Call it in the same step that
+    /// puts the helper's configuration back on screen, so a change shown
+    /// while that configuration was being read is undone too. Answers
+    /// how many changes shown after this one are undone with it.
+    public mutating func refuse(_ ticket: Ticket) -> Int {
+        rounds += 1
+        return shown - ticket.number
+    }
+
+    /// The words for a refusal that took later changes with it ("" for none).
+    public static func alsoUndone(_ later: Int) -> String {
+        switch later {
+        case ..<1: return ""
+        case 1: return " The change made after it was undone too."
+        default: return " The \(later) changes made after it were undone too."
+        }
+    }
+}
+
+/// Shows configurations at once and saves them one after another, by
+/// the rules of `SaveLine`. The app's model gives it the screen and the
+/// helper as closures, so the order can be tested without either.
+@MainActor
+public final class SaveQueue<Config, Answer> {
+    /// How a save ended.
+    public enum Outcome: Equatable {
+        case saved
+        /// The helper's reason, and how many later changes were undone with this one.
+        case refused(String, later: Int)
+        /// Not sent: a change before it was refused, and this one was made on top of it.
+        case undone
+    }
+
+    /// What `save` answers for a change that was undone before its turn.
+    public static var undoneWithEarlier: String { "A change made before it was refused, so this one was not saved." }
+
+    private let shown: () -> Config
+    private let show: (Config) -> Void
+    private let send: (Config) async throws -> Answer
+    private let took: (Answer) -> Void
+    private let saved: () async throws -> Config
+    private let explain: (Error) -> String
+
+    private var line = SaveLine()
+    /// The save made last; it ends when every save before it has ended.
+    public private(set) var last: Task<Void, Never>?
+    /// Saves the helper has not answered yet.
+    public private(set) var waiting = 0
+
+    /// - Parameters:
+    ///   - shown: the configuration on screen.
+    ///   - show: puts one on screen.
+    ///   - send: saves one at the helper and returns its answer.
+    ///   - took: the helper took a configuration and answered this.
+    ///   - saved: reads the configuration the helper has.
+    ///   - explain: the words for a refusal.
+    public init(shown: @escaping () -> Config, show: @escaping (Config) -> Void,
+                send: @escaping (Config) async throws -> Answer, took: @escaping (Answer) -> Void,
+                saved: @escaping () async throws -> Config, explain: @escaping (Error) -> String) {
+        self.shown = shown
+        self.show = show
+        self.send = send
+        self.took = took
+        self.saved = saved
+        self.explain = explain
+    }
+
+    /// Puts a configuration on screen now and in line for the helper;
+    /// `done` hears how its save ended.
+    public func add(_ new: Config, done: @escaping (Outcome) -> Void = { _ in }) {
+        let before = shown()
+        show(new)
+        let ticket = line.show()
+        waiting += 1
+        let previous = last
+        last = Task {
+            await previous?.value
+            defer { waiting -= 1 }
+            // Undone by a refusal before its turn came: sending it
+            // would bring the refused change back.
+            if line.isUndone(ticket) {
+                done(.undone)
+                return
+            }
+            do {
+                took(try await send(new))
+                // A change made meanwhile stays on screen: its own save
+                // follows. (Shown again when it is the newest, in case
+                // the screen was read afresh from the helper meanwhile.)
+                if line.isNewest(ticket) { show(new) }
+                done(.saved)
+            } catch {
+                let why = explain(error)
+                // What the helper really has, or what was shown before
+                // this change when the helper cannot be asked.
+                let back = (try? await saved()) ?? before
+                // One step, without a pause: changes shown while the
+                // helper was asked are undone with this one.
+                let later = line.refuse(ticket)
+                show(back)
+                done(.refused(why, later: later))
+            }
+        }
+    }
+
+    /// Like `add`, for a sheet that stays open until its change is
+    /// saved: waits for the helper's word and returns its complaint
+    /// (the change is then undone), or nil when it was saved.
+    public func save(_ new: Config) async -> String? {
+        await withCheckedContinuation { answer in
+            add(new) { outcome in
+                switch outcome {
+                case .saved: answer.resume(returning: nil)
+                case .refused(let why, let later): answer.resume(returning: why + SaveLine.alsoUndone(later))
+                case .undone: answer.resume(returning: Self.undoneWithEarlier)
+                }
+            }
+        }
+    }
+}

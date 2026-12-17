@@ -149,17 +149,13 @@ final class AppModel {
         }
     }
 
-    /// Sends a configuration to the helper. Returns the helper's
-    /// complaint, or nil when it was saved and applied.
+    /// Saves a configuration and waits for the helper's word, for a sheet
+    /// that stays open until it is saved. The change shows at once and
+    /// takes its turn behind the changes already on their way. Returns
+    /// the helper's complaint (the change is then undone), or nil when
+    /// it was saved and applied.
     func save(_ new: ClientConfig) async -> String? {
-        do {
-            status = try await helper.setConfig(new)
-            config = new
-            SnakeShortcuts.updateAppShortcutParameters()
-            return nil
-        } catch {
-            return error.localizedDescription + olderHelperHint
-        }
+        await saves.save(new)
     }
 
     /// A refused setting is often one an older helper does not know yet.
@@ -172,36 +168,51 @@ final class AppModel {
     /// Shows a change at once (optimistic) and saves it behind the
     /// scenes. Saves go out one after another, in the order made. If the
     /// helper refuses one, the app goes back to what the helper has and
-    /// says why, in an alert. (The person's rule for every client: user
-    /// actions show their result instantly.)
+    /// says why, in an alert; the changes made after the refused one
+    /// are undone with it and not sent. (The person's rule for every
+    /// client: user actions show their result instantly.)
     ///
     /// `draft` is what the person typed: a refusal offers "Edit Again",
     /// which opens the editor with it, so nothing typed is lost.
     /// `onSaved` runs once the helper took the change.
     func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, onSaved: (() -> Void)? = nil) {
-        config = new
-        let previous = saving
-        saving = Task { [weak self] in
-            await previous?.value
-            guard let self else { return }
-            guard let complaint = await self.save(new) else {
+        saves.add(new) { [weak self] outcome in
+            let undone = what.map { "\($0) was undone. " } ?? "That change was undone. "
+            switch outcome {
+            case .saved:
                 onSaved?()
-                return
+            case .refused(let why, let later):
+                self?.notices.append(Notice(text: undone + why + SaveLine.alsoUndone(later), draft: draft))
+            case .undone:
+                // The refusal before it already said so; an editor's
+                // draft gets its own alert, so it can be opened again.
+                guard draft != nil else { return }
+                self?.notices.append(Notice(
+                    text: undone + SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier, draft: draft))
             }
-            // Put back what the helper really has (later changes that
-            // depended on this one are undone too).
-            if let saved = try? await self.helper.config() {
-                var c = saved
-                c.moveOldRouter()
-                c.movePoliciesToRouters()
-                c.adoptProfileSwitches()
-                self.config = c
-            }
-            self.notices.append(Notice(
-                text: (what.map { "\($0) was undone. " } ?? "That change was undone. ") + complaint,
-                draft: draft))
         }
     }
+
+    /// The changes on screen that the helper has not answered yet, and
+    /// their order (see SaveQueue).
+    @ObservationIgnored private lazy var saves = SaveQueue<ClientConfig, HelperStatus>(
+        shown: { [unowned self] in self.config },
+        show: { [unowned self] in self.config = $0 },
+        send: { [helper = self.helper] in try await helper.setConfig($0) },
+        took: { [unowned self] in
+            self.status = $0
+            // Profile names in spoken Shortcuts phrases.
+            SnakeShortcuts.updateAppShortcutParameters()
+        },
+        saved: { [helper = self.helper] in
+            var c = try await helper.config()
+            // A helper of an older version still sends its one router.
+            c.moveOldRouter()
+            c.movePoliciesToRouters()
+            c.adoptProfileSwitches()
+            return c
+        },
+        explain: { [unowned self] in $0.localizedDescription + self.olderHelperHint })
 
     /// Takes the alert on screen away. The next one waits a moment:
     /// SwiftUI does not show an alert again while the last one closes.
@@ -227,8 +238,6 @@ final class AppModel {
     /// Actions on their way to the helper (pause, resume, turn on).
     @ObservationIgnored private var acting = 0
 
-    /// The last save in flight (apply waits for it before the next one).
-    @ObservationIgnored private var saving: Task<Void, Never>?
 
     func setMode(_ mode: String) {
         var c = config
@@ -280,7 +289,7 @@ final class AppModel {
         acting += 1
         let name = id.flatMap { i in c.profiles.first { $0.id == i }?.name }
         apply(c, what: name.map { "Switching to “\($0)”" } ?? "Switching profiles automatically")
-        let saved = saving
+        let saved = saves.last
         Task { [weak self] in
             await saved?.value
             guard let self else { return }

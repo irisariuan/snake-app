@@ -1,0 +1,109 @@
+namespace SnakeKit;
+
+/// The order of the changes the app shows at once and saves behind the
+/// scenes (the rule for every client: an action shows its result
+/// instantly, and a refusal puts it back with the reason).
+///
+/// Every change is put on screen when it is made. The saves go to the
+/// helper one after another, in that order. Two rules keep the screen
+/// and the helper in step:
+///
+/// - The helper's answer to a save only replaces what is on screen when
+///   no change was shown after it. Otherwise the newer change would
+///   flick back until its own save is through.
+/// - When the helper refuses a save, the screen goes back to what the
+///   helper has, and the changes shown after the refused one go with
+///   it, since they were made on top of it. Their saves are not sent:
+///   each would carry the refused change to the helper again.
+///
+/// The app gives it the screen and the helper as functions, so the
+/// order can be tested without either. Use it from one thread (the
+/// app's UI thread).
+public sealed class SaveQueue<TConfig>(
+    Func<TConfig> shown,
+    Action<TConfig> show,
+    Func<TConfig, Task> send,
+    Func<Task<TConfig>> saved,
+    Func<Exception, string> explain)
+{
+    /// How a save ended. Why is null when the helper took the change.
+    /// Undone: it was not sent, because a change before it was refused
+    /// and this one was made on top of it.
+    public readonly record struct Outcome(string? Why, bool Undone)
+    {
+        public bool Saved => Why is null;
+    }
+
+    /// What a change hears that was undone before its turn.
+    public const string UndoneWithEarlier = "A change made before it was refused, so this one was not saved.";
+
+    /// Changes shown so far, and refusals so far.
+    private int made, rounds;
+    private Task last = Task.CompletedTask;
+
+    /// Runs work when everything queued before it has ended. A
+    /// SemaphoreSlim does not do this: when several callers wait,
+    /// "there is no guaranteed order, such as FIFO or LIFO" (.NET
+    /// documentation of SemaphoreSlim).
+    public Task<T> InTurn<T>(Func<Task<T>> work)
+    {
+        var previous = last;
+        var mine = Next();
+        last = mine;
+        return mine;
+
+        async Task<T> Next()
+        {
+            // Its own caller heard how it ended.
+            try { await previous; }
+            catch (Exception) { }
+            return await work();
+        }
+    }
+
+    /// Puts a configuration on screen now and in line for the helper.
+    public Task<Outcome> Add(TConfig next)
+    {
+        var before = shown();
+        show(next);
+        var number = ++made;
+        var round = rounds;
+        return InTurn(async () =>
+        {
+            // Undone by a refusal before its turn came: sending it
+            // would bring the refused change back.
+            if (round != rounds) return new Outcome(UndoneWithEarlier, true);
+            try
+            {
+                await send(next);
+            }
+            catch (Exception e)
+            {
+                var why = explain(e);
+                // What the helper really has, or what was shown before
+                // this change when the helper cannot be asked.
+                var back = before;
+                try { back = await saved(); }
+                catch (Exception) { }
+                // One step, without a wait: changes shown while the
+                // helper was asked are undone with this one.
+                rounds++;
+                show(back);
+                return new Outcome(why, false);
+            }
+            // The helper may complete what it was given (an older form
+            // moved, a folder added): its copy is shown, unless a newer
+            // change is on screen, whose own save follows.
+            if (number == made)
+            {
+                try
+                {
+                    var has = await saved();
+                    if (number == made) show(has);
+                }
+                catch (Exception) { }
+            }
+            return new Outcome(null, false);
+        });
+    }
+}
