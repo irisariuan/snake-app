@@ -60,17 +60,16 @@ public sealed class AppModel
         // (another is under way, a change waits for its answer, or one
         // is shown while the helper is asked).
         if (withConfig) rereadConfig = true;
-        if (busy || pending > 0) return;
+        if (busy || Line.Waiting > 0) return;
         busy = true;
-        var mark = changes;
+        var mark = Line.Mark;
         try
         {
             var status = await Helper.StatusAsync();
             // A change was shown while the helper was asked: this reading
             // is older than the screen and would flick the change back
             // until its own answer came. The next round reads again.
-            if (changes != mark) return;
-            Status = status;
+            if (!Line.Take(status, mark)) return;
             if (!Loaded || rereadConfig)
             {
                 // Taken off before the read, so a request made while it
@@ -89,12 +88,12 @@ public sealed class AppModel
                 }
             }
             // A stopped helper keeps its settings readable but has no connections to show.
-            Records = Status.Stopped == true ? [] : await Helper.RecordsAsync();
+            Records = status.Stopped == true ? [] : await Helper.RecordsAsync();
             Problem = null;
             HelperMissing = false;
             Loaded = true;
         }
-        catch (Exception) when (changes != mark)
+        catch (Exception) when (!Line.IsFresh(mark))
         {
             // A change was shown while the helper was asked. This older
             // round does not take it off the screen: the change's own
@@ -122,14 +121,29 @@ public sealed class AppModel
         Changed?.Invoke();
     }
 
-    /// Changes waiting for the helper's answer. While any wait, the
-    /// two-second refresh leaves the shown state alone, so it does not
-    /// flick back to what the helper had before.
-    private int pending;
+    /// Which of the helper's answers may replace the state on screen
+    /// (see StatusLine): none while a change waits for its answer, so
+    /// the two-second refresh does not flick it back to what the helper
+    /// had before, and none that was asked for before the newest change
+    /// was shown. That holds for a refresh that was already asking the
+    /// helper when a change was made, and for the answer to an older
+    /// change, which showed the state from before the newer one.
+    private StatusLine<HelperStatus> Line => line ??= new StatusLine<HelperStatus>(
+        () => Status,
+        s => Status = s,
+        // In its turn, so the reading does not cross a later call's
+        // answer (a pause sent right after) and land on top of it.
+        () => _ = Saves.InTurn(async () =>
+        {
+            await ReadStatus();
+            Changed?.Invoke();
+            return 0;
+        }),
+        (a, b) => Json.Write(a) == Json.Write(b));
+    private StatusLine<HelperStatus>? line;
 
-    /// Counts the changes shown, so a refresh that was already asking
-    /// the helper when one was made can tell that its reading is older.
-    private int changes;
+    /// The state the helper answered the save now in its turn with.
+    private HelperStatus? saveAnswer;
 
     /// The order of everything sent to the helper: one call at a time,
     /// in the order made. For the configuration it also keeps the screen
@@ -137,7 +151,7 @@ public sealed class AppModel
     private SaveQueue<ClientConfig> Saves => saves ??= new SaveQueue<ClientConfig>(
         () => Config,
         c => Config = c,
-        async next => Status = await Helper.SetConfigAsync(next),
+        async next => saveAnswer = await Helper.SetConfigAsync(next),
         () => Helper.ConfigAsync(),
         () => rereadConfig = true,
         Why);
@@ -154,15 +168,16 @@ public sealed class AppModel
     public const string UndoneWithEarlier = SaveQueue<ClientConfig>.UndoneWithEarlier;
 
     /// Runs one change of the helper's state with an instant result:
-    /// show puts the expected state on screen at once; send asks the
-    /// helper and applies its answer; on failure undo restores the state
-    /// before, the helper's real state is read, and the reason returned
-    /// for the caller's "Could not …" message.
-    private async Task<string?> Optimistic(Action show, Func<Task> send, Action undo)
+    /// guess makes the expected state (on a copy of the one on screen),
+    /// which is shown at once; send asks the helper, whose answer is
+    /// shown unless a newer change is on screen (see StatusLine). On
+    /// failure the guess goes off the screen, the helper's real state is
+    /// read, and the reason is returned for the caller's "Could not …"
+    /// message.
+    private async Task<string?> Optimistic(Action<HelperStatus> guess, Func<Task<HelperStatus>> send)
     {
-        pending++;
-        changes++;
-        show();
+        var mark = Line.Begin(Guess(guess));
+        var ended = false;
         Changed?.Invoke();
         try
         {
@@ -170,60 +185,66 @@ public sealed class AppModel
             {
                 try
                 {
-                    await send();
+                    var answer = await send();
+                    ended = true;
+                    Line.Took(mark, answer);
                     return (string?)null;
                 }
                 catch (Exception e)
                 {
-                    undo();
-                    await ReadStatus();
+                    if (!ended) Line.Refused(mark);
+                    ended = true;
                     return Why(e);
                 }
             });
         }
         finally
         {
-            pending--;
+            if (!ended) Line.Dropped(mark);
             Changed?.Invoke();
         }
     }
 
-    /// The helper's state after a refusal; what is shown stays when it cannot be asked.
+    /// The helper's state now, shown under the rule of StatusLine; what
+    /// is shown stays when the helper cannot be asked.
     private async Task ReadStatus()
     {
-        try { Status = await Helper.StatusAsync(); }
+        var mark = Line.Mark;
+        try { Line.Take(await Helper.StatusAsync(), mark); }
         catch (Exception) { }
     }
 
     /// Shows a configuration at once and saves it in its turn. A refusal
     /// puts the helper's configuration back on screen (and with it every
     /// change made after the refused one, which is then not sent) and
-    /// returns the reason. show puts on screen what else the change
-    /// means (a guess of the helper's state), undo takes that back.
-    private async Task<string?> SaveShown(ClientConfig next, Action? show = null, Action? undo = null)
+    /// returns the reason. guess makes what else the change means (the
+    /// expected state of the helper, on a copy of the one on screen); a
+    /// refusal takes that back.
+    private async Task<string?> SaveShown(ClientConfig next, Action<HelperStatus>? guess = null)
     {
-        pending++;
-        changes++;
-        show?.Invoke();
+        var mark = Line.Begin(guess is null ? null : Guess(guess));
+        var ended = false;
         var save = Saves.Add(next);
         Changed?.Invoke();
         try
         {
             var outcome = await save;
-            if (outcome.Saved) return null;
-            // Refused: back to what was shown before, then the helper's
-            // own word. Undone with a change before it: that refusal put
-            // the screen back, and this change's "before" may hold its
-            // guess, so only the helper is asked.
-            if (!outcome.Undone) undo?.Invoke();
-            // In its turn, so the reading does not cross a later call's
-            // answer (a pause sent right after) and land on top of it.
-            if (!outcome.Undone || undo is not null) await Saves.InTurn(async () => { await ReadStatus(); return 0; });
+            ended = true;
+            if (outcome.Saved)
+            {
+                // The helper's state came with the save's answer.
+                if (saveAnswer is { } answer) Line.Took(mark, answer);
+                else Line.Dropped(mark);
+                return null;
+            }
+            // Not saved (refused, or undone with a change before it):
+            // its guess goes off the screen, then the helper's own word.
+            Line.Refused(mark);
             return outcome.Undone ? outcome.Why : outcome.Why + SaveQueue<ClientConfig>.AlsoUndone(outcome.Later);
         }
         finally
         {
-            pending--;
+            if (!ended) Line.Dropped(mark);
             Changed?.Invoke();
         }
     }
@@ -237,7 +258,14 @@ public sealed class AppModel
             : why;
     }
 
-    private HelperStatus? StatusCopy() => Status is null ? null : Json.Read<HelperStatus>(Json.Write(Status));
+    /// A guess for StatusLine: made on a copy, so the state it was
+    /// given stays as it was.
+    private static Func<HelperStatus, HelperStatus> Guess(Action<HelperStatus> change) => shown =>
+    {
+        var copy = Json.Read<HelperStatus>(Json.Write(shown))!;
+        change(copy);
+        return copy;
+    };
 
     /// Changes the configuration and saves it. The change shows at once;
     /// if the helper refuses it, the helper's settings are shown again.
@@ -266,58 +294,38 @@ public sealed class AppModel
     {
         if (!Loaded) return Problem ?? "The helper's settings are not loaded yet.";
         if (Config.ProfilePick == id) return null;
-        var beforeStatus = Status;
         var next = Config.Copy();
         next.ProfilePick = id;
-        return await SaveShown(next,
-            () =>
-            {
-                if (StatusCopy() is { } s)
-                {
-                    var (p, why) = next.ProfileAt(s.HomeRouterKey());
-                    s.Profile = p is null ? null : new ProfileStatus { Id = p.Id, Name = p.Name, Why = why };
-                    Status = s;
-                }
-            },
-            () => Status = beforeStatus);
+        return await SaveShown(next, s =>
+        {
+            var (p, why) = next.ProfileAt(s.HomeRouterKey());
+            s.Profile = p is null ? null : new ProfileStatus { Id = p.Id, Name = p.Name, Why = why };
+        });
     }
 
     /// Starts or stops routing; the helper keeps running either way.
     /// Shown at once; returns what the helper said when it could not.
     public async Task<string?> SetRouting(bool on)
     {
-        var before = Status;
         return await Optimistic(
-            () =>
+            s =>
             {
-                if (StatusCopy() is { } s)
-                {
-                    s.Stopped = on ? null : true;
-                    s.Paused = null;
-                    if (!on) s.Tunnels = [];
-                    Status = s;
-                }
+                s.Stopped = on ? null : true;
+                s.Paused = null;
+                if (!on) s.Tunnels = [];
             },
-            async () => Status = on ? await Helper.StartAsync() : await Helper.StopAsync(),
-            () => Status = before);
+            async () => on ? await Helper.StartAsync() : await Helper.StopAsync());
     }
 
     /// Pauses for some minutes (0: until resumed), or resumes (null).
     /// Shown at once; returns what the helper said when it could not.
     public async Task<string?> SetPause(int? minutes)
     {
-        var before = Status;
+        // Made once: a guess can be made again, and the end of the pause must not move.
+        var paused = minutes is { } length ? new PauseStatus { Until = length > 0 ? DateTimeOffset.Now.AddMinutes(length) : null } : null;
         return await Optimistic(
-            () =>
-            {
-                if (StatusCopy() is { } s)
-                {
-                    s.Paused = minutes is { } m ? new PauseStatus { Until = m > 0 ? DateTimeOffset.Now.AddMinutes(m) : null } : null;
-                    Status = s;
-                }
-            },
-            async () => Status = minutes is { } m ? await Helper.PauseAsync(m) : await Helper.ResumeAsync(),
-            () => Status = before);
+            s => s.Paused = paused,
+            async () => minutes is { } m ? await Helper.PauseAsync(m) : await Helper.ResumeAsync());
     }
 
     /// Tunnels being restarted: shown as "Restarting" until the helper answers.
@@ -326,32 +334,30 @@ public sealed class AppModel
     /// Restarts a tunnel. Shown at once; returns what the helper said when it could not.
     public async Task<string?> RestartTunnel(string id)
     {
-        var before = Status;
+        Restarting.Add(id);
         return await Optimistic(
-            () =>
+            s =>
             {
-                Restarting.Add(id);
-                if (StatusCopy() is { } s && s.Tunnels.FirstOrDefault(t => t.Id == id) is { } t)
+                if (s.Tunnels.FirstOrDefault(t => t.Id == id) is { } t)
                 {
                     t.Error = TunnelStatus.RestartingError;
                     t.LastHandshake = null;
                     t.Protocol = null;
-                    Status = s;
                 }
             },
             async () =>
             {
-                try { Status = await Helper.RestartTunnelAsync(id); }
+                try { return await Helper.RestartTunnelAsync(id); }
                 finally { Restarting.Remove(id); }
-            },
-            () => Status = before);
+            });
     }
 
     public async Task CheckHome()
     {
         try
         {
-            Status = await Helper.CheckHomeAsync();
+            var mark = Line.Mark;
+            Line.Answer(await Helper.CheckHomeAsync(), mark);
             Changed?.Invoke();
         }
         catch (HelperException) { }

@@ -26,6 +26,11 @@ struct SnakeIntentError: Error, CustomLocalizedStringResourceConvertible {
     var localizedStringResource: LocalizedStringResource { "\(reason)" }
 }
 
+private extension HelperStatus {
+    /// Routing, as the menu bar shows it: the helper was not stopped.
+    var routing: Bool { stopped != true }
+}
+
 private extension String {
     /// For a sentence of its own: a capital first letter.
     var sentence: String { prefix(1).uppercased() + dropFirst() }
@@ -34,20 +39,23 @@ private extension String {
 @MainActor
 private extension AppModel {
     /// The helper's state now (an action can run right after launch,
-    /// before the first reading).
-    func prepare() async throws {
+    /// before the first reading). The action goes by this reading, not
+    /// by the screen: the screen may show the expected result of a
+    /// change the helper has not answered yet. The reading goes on
+    /// screen under the app's rule for answers (StatusLine).
+    @discardableResult
+    func prepare() async throws -> HelperStatus {
         do {
-            status = try await helper.status()
+            let s = try await readStatus()
+            if status == nil { status = s }
+            return s
         } catch {
             throw SnakeIntentError(reason: "Snake's helper does not answer: \(error.localizedDescription)")
         }
     }
 
-    /// Routing, as the menu bar shows it: the helper runs and was not stopped.
-    var routing: Bool { status != nil && status?.stopped != true }
-
-    func requireOn() throws {
-        guard routing else { throw SnakeIntentError(reason: "Snake is off. Turn it on first.") }
+    func requireOn(_ now: HelperStatus) throws {
+        guard now.routing else { throw SnakeIntentError(reason: "Snake is off. Turn it on first.") }
     }
 
     func switchRouting(_ on: Bool) async throws {
@@ -68,8 +76,7 @@ struct TurnOnSnake: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        try await model.prepare()
-        if model.routing { return .result(dialog: "Snake is already on.") }
+        if try await model.prepare().routing { return .result(dialog: "Snake is already on.") }
         try await model.switchRouting(true)
         return .result(dialog: "Snake is on.")
     }
@@ -84,8 +91,7 @@ struct TurnOffSnake: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        try await model.prepare()
-        if !model.routing { return .result(dialog: "Snake is already off.") }
+        if try await !model.prepare().routing { return .result(dialog: "Snake is already off.") }
         try await model.switchRouting(false)
         return .result(dialog: "Snake is off.")
     }
@@ -124,14 +130,14 @@ struct PauseSnake: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        try await model.prepare()
-        try model.requireOn()
+        try await model.requireOn(model.prepare())
+        let paused: PauseStatus?
         do {
-            model.status = try await model.helper.pause(minutes: length.rawValue)
+            paused = try await model.answer { try await model.helper.pause(minutes: length.rawValue) }.paused
         } catch {
             throw SnakeIntentError(reason: error.localizedDescription.sentence)
         }
-        let text = model.status?.paused?.text ?? "Paused"
+        let text = paused?.text ?? "Paused"
         return .result(dialog: "\(text).")
     }
 }
@@ -145,10 +151,9 @@ struct ResumeSnake: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        try await model.prepare()
-        try model.requireOn()
+        try await model.requireOn(model.prepare())
         do {
-            model.status = try await model.helper.resume()
+            _ = try await model.answer { try await model.helper.resume() }
         } catch {
             throw SnakeIntentError(reason: error.localizedDescription.sentence)
         }
@@ -238,15 +243,14 @@ struct GetSnakeStatus: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        try? await model.prepare()
+        let now = try? await model.prepare()
         var parts: [String] = []
-        if model.routing {
-            let s = model.status
-            if let p = s?.paused { parts.append("Snake is on, \(p.text.lowercased())") } else { parts.append("Snake is on") }
-            if let profile = s?.profile { parts.append("profile “\(profile.name)” runs") }
-            let up = s?.tunnels.filter(\.running).count ?? 0
+        if let s = now, s.routing {
+            if let p = s.paused { parts.append("Snake is on, \(p.text.lowercased())") } else { parts.append("Snake is on") }
+            if let profile = s.profile { parts.append("profile “\(profile.name)” runs") }
+            let up = s.tunnels.filter(\.running).count
             parts.append(up == 1 ? "1 tunnel connected" : "\(up) tunnels connected")
-        } else if model.status == nil {
+        } else if now == nil {
             parts.append("Snake is off: its helper does not answer")
         } else {
             parts.append("Snake is off")

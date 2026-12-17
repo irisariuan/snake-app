@@ -66,11 +66,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val refreshTrouble = Trouble()
 
     /** Reads the state again. Called every two seconds while the app is on screen. */
-    suspend fun refresh() = withContext(Dispatchers.IO) {
+    suspend fun refresh(): Unit = withContext(Dispatchers.IO) {
         val why = try {
             var refused: String? = null
+            // Not over an action's result that is newer than the reading,
+            // or still on its way (see StatusLine).
+            val asked = statusLine.mark()
             val s = core.call("GET", "/v1/status")
-            if (s.ok && pausing.get() == 0) status.value = Status.parse(s.body)
+            if (s.ok) statusLine.take(asked, Status.parse(s.body))
             val r = core.call("GET", "/v1/records")
             if (r.ok) records.value = Record.parseList(r.body).sortedByDescending { it.time }
             // Not over a change that is newer than the reading (a save in
@@ -108,9 +111,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val why = withContext(Dispatchers.IO) {
                 try {
+                    val sent = statusLine.mark()
                     val r = core.call("POST", restartPath(id))
                     if (r.ok) {
-                        runCatching { Status.parse(r.body) }.getOrNull()?.takeIf { it.version.isNotEmpty() }?.let { status.value = it }
+                        runCatching { Status.parse(r.body) }.getOrNull()?.takeIf { it.version.isNotEmpty() }
+                            ?.let { statusLine.answer(sent, it) }
                         null
                     } else if (r.status == 409) {
                         // Not running: no policy uses it, it is switched off, or Snake is stopping.
@@ -130,8 +135,21 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Pause or resume calls on their way: the regular refresh leaves the shown state alone meanwhile. */
-    private val pausing = java.util.concurrent.atomic.AtomicInteger()
+    /**
+     * Which of the core's answers may replace the state on screen: none
+     * while an action (pause, resume, a profile switch) waits for its
+     * answer, and none that was asked for before the newest action was
+     * shown (see StatusLine).
+     */
+    private val statusLine: StatusLine<Status> = StatusLine(
+        shown = { status.value },
+        show = { status.value = it },
+        reread = { viewModelScope.launch { refresh() } },
+    )
+
+    /** The state the core answered the save now running with (saves run one at a time, under `saving`). */
+    @Volatile
+    private var saveAnswer: Status? = null
 
     /**
      * One save at a time, in the order they were made: "The mutex created
@@ -146,10 +164,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         show = { config.value = it },
         send = { new ->
             try {
+                val sent = statusLine.mark()
                 val r = core.call("PUT", "/v1/config", new.toJson().toString())
                 if (r.ok) {
                     // Taken, whatever the answer reads like: the next refresh shows the state.
-                    runCatching { Status.parse(r.body) }.onSuccess { status.value = it }
+                    // Its state is not shown over an action's result that is newer than the save.
+                    runCatching { Status.parse(r.body) }.onSuccess {
+                        saveAnswer = it
+                        statusLine.answer(sent, it)
+                    }
                     null
                 } else {
                     apiError(r.body)
@@ -184,13 +207,23 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      * it with what was typed.
      */
     fun save(new: Config, edit: String? = null, done: (Boolean) -> Unit = {}) =
-        saveThen(new, edit) { done(it is SaveQueue.Outcome.Saved) }
+        saveThen(new, edit) { outcome, _ -> done(outcome is SaveQueue.Outcome.Saved) }
 
-    /** The same; ended hears whether the core took the change, refused it, or it went with a refused one before it. */
-    private fun saveThen(new: Config, edit: String?, ended: (SaveQueue.Outcome) -> Unit) {
+    /**
+     * The same; ended hears whether the core took the change, refused
+     * it, or it went with a refused one before it, and the state the
+     * core answered with (null when it gave none).
+     */
+    private fun saveThen(new: Config, edit: String?, ended: (SaveQueue.Outcome, Status?) -> Unit) {
         val ticket = saves.add(new)
         viewModelScope.launch {
-            val outcome = saving.withLock { withContext(Dispatchers.IO) { saves.run(ticket) } }
+            val (outcome, answer) = saving.withLock {
+                withContext(Dispatchers.IO) {
+                    saveAnswer = null
+                    val how = saves.run(ticket)
+                    how to saveAnswer
+                }
+            }
             when (outcome) {
                 is SaveQueue.Outcome.Saved -> Unit
                 is SaveQueue.Outcome.Refused -> report(
@@ -206,7 +239,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     report(Problem("Could not save", SaveQueue.UNDONE_WITH_EARLIER, edit = edit, draft = new))
                 }
             }
-            ended(outcome)
+            ended(outcome, answer)
         }
     }
 
@@ -228,17 +261,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             key != null && key in p.routers -> PROFILE_BY_ROUTER
             else -> PROFILE_DEFAULT
         }
-        status.value = before.copy(profile = p?.let { ProfileStatus(it.id, it.name, why) })
-        // The regular refresh leaves the shown profile alone until the core answers.
-        pausing.incrementAndGet()
-        saveThen(new, null) { outcome ->
-            pausing.decrementAndGet()
-            // Refused: the profile shown before the switch, until the
-            // core is read. Undone with a change before it: that one put
-            // the screen back, and "before" may hold its guess.
-            if (outcome is SaveQueue.Outcome.Refused) status.value = status.value.copy(profile = before.profile)
-            // Not switched: show what the core runs.
-            if (outcome !is SaveQueue.Outcome.Saved) viewModelScope.launch { refresh() }
+        // Shown at once; nothing replaces it until the core answers (see StatusLine).
+        val mark = statusLine.begin { s -> s.copy(profile = p?.let { ProfileStatus(it.id, it.name, why) }) }
+        saveThen(new, null) { outcome, answer ->
+            when {
+                // Switched: the core's state came with the save's answer.
+                outcome is SaveQueue.Outcome.Saved && answer != null -> statusLine.took(mark, answer)
+                // Switched, but the answer could not be read: the core is asked.
+                outcome is SaveQueue.Outcome.Saved -> statusLine.dropped(mark)
+                // Not switched (refused, or undone with a change before
+                // it): the guess goes off the screen, and the core is read.
+                else -> statusLine.refused(mark)
+            }
         }
     }
 
@@ -247,8 +281,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 try {
+                    val sent = statusLine.mark()
                     val r = core.call("POST", "/v1/home/check")
-                    if (r.ok) status.value = Status.parse(r.body)
+                    if (r.ok) statusLine.answer(sent, Status.parse(r.body))
                 } catch (e: Throwable) {
                     message.value = e.message ?: e.toString()
                 }
@@ -281,14 +316,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /** Shows the paused state at once; the core's answer replaces it, or a refusal puts back what was shown. */
     private fun pauseOrResume(shown: Paused?, failed: String, call: (android.content.Context) -> Result<Status>) {
-        val before = status.value.paused
-        status.value = status.value.copy(paused = shown)
-        pausing.incrementAndGet()
+        val mark = statusLine.begin { it.copy(paused = shown) }
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { call(getApplication<Application>()).also { pausing.decrementAndGet() } }
-                .onSuccess { status.value = it }
+            withContext(Dispatchers.IO) { call(getApplication<Application>()) }
+                .onSuccess { statusLine.took(mark, it) }
                 .onFailure {
-                    status.value = status.value.copy(paused = before)
+                    statusLine.refused(mark)
                     report(Problem(failed, sentence(it.message ?: it.toString())))
                 }
         }
