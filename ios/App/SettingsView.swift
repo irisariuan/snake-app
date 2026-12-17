@@ -531,7 +531,10 @@ final class BackgroundTime {
 
     init(for name: String) {
         // The handler runs when the time is up: "The system calls the
-        // handler synchronously on the main thread".
+        // handler synchronously on the main thread". Also when iOS
+        // gives no time at all; the id is then `invalid` ("This method
+        // returns invalid if running in the background isn't
+        // possible"), and there is nothing to end.
         id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
             self?.end()
         }

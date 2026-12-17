@@ -161,10 +161,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor static func restart() {
         guard !restarting else { return }
         restarting = true
-        // A change of the last moment goes to the helper before it
-        // restarts: the saves in line would meet a helper that is gone.
-        if let model = AppModel.current { tellNotSaved(model.saveShownAndWait(), then: "Restart") }
         Task { @MainActor in
+            // A change of the last moment goes to the helper before it
+            // restarts, in its turn: the saves in line would meet a
+            // helper that is gone.
+            if let model = AppModel.current { tellNotSaved(await model.saveWaiting(), then: "Restart") }
             if let model = AppModel.current, !model.demo {
                 do {
                     try await model.helper.restartHelper()
@@ -246,19 +247,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// helper's yes: says so before the app is gone. After a refusal
     /// the helper keeps the settings it had.
     @MainActor private static func tellNotSaved(_ save: QuitSave, then button: String) {
-        let alert = NSAlert()
+        let title: String, text: String
         switch save {
         case .done:
             return
         case .refused(let why):
-            alert.messageText = "Your Last Change Was Not Saved"
-            alert.informativeText = "The helper keeps the settings it had before that change. Its reason: " + why
+            title = "Your Last Change Was Not Saved"
+            text = "The helper keeps the settings it had before that change. Its reason: " + why
         case .unanswered:
-            alert.messageText = "Your Last Change May Not Be Saved"
-            alert.informativeText = "The helper did not answer within five seconds. It may still save the change."
+            title = "Your Last Change May Not Be Saved"
+            text = "The helper did not answer within five seconds. It may still save the change."
         }
         DockPresence.show()
         NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
         alert.alertStyle = .warning
         alert.addButton(withTitle: button)
         alert.runModal()

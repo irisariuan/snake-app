@@ -457,11 +457,33 @@ final class AppModel {
         defaultsWrites += 1
     }
 
-    /// Quitting or restarting: a change that is on screen but not at
-    /// the helper yet goes there first. That is the Default page's edit
-    /// of the last 0.8 s, and a save that waits for its turn or for its
-    /// answer (the main thread is held from here on, so the saves in
-    /// line would not go out any more).
+    /// Restarting: the Default page's edit of the last 0.8 s takes its
+    /// turn behind the saves in line, and the restart waits for all of
+    /// them, at most five seconds (a restart is also the way out of a
+    /// helper that no longer answers). Not sent directly as in a quit:
+    /// the main thread stays free here, so the saves in line still go
+    /// out, and an older one would land on top of a direct save.
+    func saveWaiting() async -> QuitSave {
+        guard haveConfig else { return .done }
+        return await within(seconds: 5, late: .unanswered) { [self] in
+            var complaint: String?
+            if let d = defaultsDraft {
+                let new = config.withDefaults(of: d)
+                if new != config { complaint = await save(new) }
+            }
+            // The saves in line when there was no edit of the page's.
+            await saves.last?.value
+            if let complaint { return .refused(complaint) }
+            return .done
+        }
+    }
+
+    /// Quitting: a change that is on screen but not at the helper yet
+    /// goes there first. That is the Default page's edit of the last
+    /// 0.8 s, and a save that waits for its turn or for its answer.
+    /// Only for a quit: the main thread is held from here to the app's
+    /// end, so the saves in line do not go out any more (they would
+    /// land on top of this one otherwise).
     ///
     /// Holds the main thread for at most five seconds; with the stop of
     /// routing after it, a quit can take ten with a helper that does
@@ -518,7 +540,7 @@ final class AppModel {
 }
 
 /// How the save a quit waits for ended.
-enum QuitSave: Equatable {
+enum QuitSave: Equatable, Sendable {
     /// Saved, or nothing to save (or no helper to save to).
     case done
     /// The helper's reason for refusing the change.
