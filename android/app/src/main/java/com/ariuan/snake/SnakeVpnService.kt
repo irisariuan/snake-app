@@ -175,7 +175,7 @@ class SnakeVpnService : VpnService() {
             // (stopRouting), and "Starting…" with it, not before: it may
             // still be under way.
             Snake.switch.refused("Android did not allow Snake to run as a VPN. Turn it on again from the app.") {
-                if (synchronized(lock) { started }) stopRouting() else stopSelf()
+                if (synchronized(lock) { started }) stopRouting(startId) else stopSelf(startId)
             }
             if (fromApp) Snake.switch.arrived()
             return START_NOT_STICKY
