@@ -30,6 +30,9 @@ interface CoreApi {
     fun stop()
     val running: Boolean
     fun networkChanged()
+
+    /** The device lost its real network (false) or has one again (true): mobile.Core.SetOnline. */
+    fun setOnline(online: Boolean)
 }
 
 /** What the core asks the app (snake-core mobile.Host). */
