@@ -35,17 +35,21 @@ class VpnSwitch(
 
     /** A tap on. [ask] hands the start to Android; what it throws undoes the tap. */
     fun on(ask: () -> Unit) {
-        wanted = true
-        startError.value = null
-        starting.value = true
-        coming.incrementAndGet()
+        synchronized(this) {
+            wanted = true
+            startError.value = null
+            coming.incrementAndGet()
+            starting.value = true
+        }
         try {
             ask()
         } catch (e: RuntimeException) {
             // Nothing reaches the service: back to off, with the reason.
-            coming.decrementAndGet()
-            wanted = false
-            startError.value = refusal(e)
+            synchronized(this) {
+                coming.decrementAndGet()
+                wanted = false
+                startError.value = refusal(e)
+            }
             settle()
         }
     }
@@ -56,8 +60,10 @@ class VpnSwitch(
      * arrives ([arrived]).
      */
     fun off(service: (() -> Unit)?) {
-        wanted = false
-        starting.value = false
+        synchronized(this) {
+            wanted = false
+            starting.value = false
+        }
         if (service != null) service() else routing.value = false
     }
 
@@ -86,7 +92,8 @@ class VpnSwitch(
 
     /** A start ended: "Starting…" ends too, unless another is still to come. */
     fun settle() {
-        if (coming.get() == 0 && !busy()) starting.value = false
+        // Under the lock: a tap on cannot fall between the look and the write.
+        synchronized(this) { if (coming.get() == 0 && !busy()) starting.value = false }
     }
 
     companion object {

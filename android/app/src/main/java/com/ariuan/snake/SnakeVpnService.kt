@@ -186,7 +186,7 @@ class SnakeVpnService : VpnService() {
         // startForeground), and now goes away with the service.
         // https://developer.android.com/reference/android/content/Context#startForegroundService(android.content.Intent)
         if (fromApp && !Snake.switch.wanted) {
-            stopRouting()
+            stopRouting(startId)
             Snake.switch.arrived()
             return START_NOT_STICKY
         }
@@ -343,8 +343,8 @@ class SnakeVpnService : VpnService() {
         super.onDestroy()
     }
 
-    /** Main thread only. */
-    internal fun stopRouting() {
+    /** From the main thread or the turns thread (a failed start). */
+    internal fun stopRouting(startId: Int? = null) {
         synchronized(lock) { started = false }
         ticker.removeCallbacks(poll)
         ticker.removeCallbacks(recheck)
@@ -360,7 +360,8 @@ class SnakeVpnService : VpnService() {
             Snake.lockdown.value = false
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // With a start id: a newer start not seen yet keeps the service.
+        if (startId != null) stopSelf(startId) else stopSelf()
     }
 
     // A VPN app must show a notification that cannot be swiped away
@@ -489,8 +490,8 @@ class SnakeVpnService : VpnService() {
                 Snake.routing.value = false
                 return
             }
-            // "Off" at once. A running service is switched off here (this
-            // is the main thread, as its own callbacks are). With none yet,
+            // "Off" at once. A running service is switched off here (the
+            // switch calls this on the main thread). With none yet,
             // the start still on its way stops when it arrives: the switch
             // remembers the "off".
             Snake.switch.off(Snake.service?.let { service -> { service.stopRouting() } })
