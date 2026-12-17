@@ -47,10 +47,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -80,12 +81,10 @@ import com.ariuan.snake.snakeyPassthrough
 import com.ariuan.snake.snakeyProtocol
 import com.ariuan.snake.snakeyProtocols
 import com.ariuan.snake.snakeyUsesBbr
-import com.ariuan.snake.withSnakey
 import com.ariuan.snake.withSnakeyBbr
 import com.ariuan.snake.withSnakeyOffload
 import com.ariuan.snake.withSnakeyPassthrough
 import com.ariuan.snake.withSnakeyProtocol
-import kotlinx.coroutines.launch
 import com.ariuan.snake.tunnelTypeOf
 import com.ariuan.snake.typeLabel
 import com.ariuan.snake.tunnelUsers
@@ -465,18 +464,29 @@ private fun deviceName(context: Context): String =
 @Composable
 private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var invite by remember { mutableStateOf("") }
     var name by remember { mutableStateOf(config.freeTunnelName("Snakey", TYPE_SNAKEY)) }
     val taken = config.tunnelNameTaken(name, TYPE_SNAKEY)
     var device by remember { mutableStateOf(deviceName(context)) }
-    var working by remember { mutableStateOf(false) }
-    var complaint by remember { mutableStateOf<String?>(null) }
+    // Kept in AppModel, so that a rotation neither cancels the import nor enables the button again.
+    val working by model.inviting.collectAsState()
+    val complaint by model.inviteComplaint.collectAsState()
+    val invited by model.invited.collectAsState()
+    DisposableEffect(model) {
+        model.inviteForms++
+        onDispose { model.inviteForms-- }
+    }
+    LaunchedEffect(invited) {
+        invited?.let {
+            model.invited.value = null
+            onAdded(it)
+        }
+    }
     val line = snakeyInvite(invite)
 
     OutlinedTextField(
         value = invite,
-        onValueChange = { invite = it; complaint = null },
+        onValueChange = { invite = it; model.inviteComplaint.value = null },
         label = { Text("Invite") },
         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
         minLines = 3,
@@ -484,7 +494,7 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(8.dp))
-    FilledTonalButton(onClick = { pasteText(context)?.let { invite = it; complaint = null } }) { Text("Paste") }
+    FilledTonalButton(onClick = { pasteText(context)?.let { invite = it; model.inviteComplaint.value = null } }) { Text("Paste") }
     Note("The line that starts with \"snakey-invite:\". The server's owner gets it from \"snakey device invite\" on the server.")
     if (invite.isNotBlank() && line == null) Note("This text holds no snakey invite.")
 
@@ -509,24 +519,7 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
     Spacer(Modifier.height(16.dp))
     FilledTonalButton(
         enabled = !working && line != null && name.isNotBlank() && device.isNotBlank() && !taken,
-        onClick = {
-            working = true
-            scope.launch {
-                model.importSnakey(line!!, device.trim()).fold(
-                    onSuccess = { made ->
-                        val (next, t) = config.withSnakey(name.trim(), made)
-                        model.save(next) { ok ->
-                            working = false
-                            if (ok) onAdded(t.id)
-                        }
-                    },
-                    onFailure = {
-                        working = false
-                        complaint = it.message ?: it.toString()
-                    },
-                )
-            }
-        },
+        onClick = { model.addSnakey(line!!, device.trim(), name.trim()) },
     ) { Text(if (working) "Adding…" else "Add tunnel") }
 }
 
