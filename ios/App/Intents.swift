@@ -198,13 +198,15 @@ struct SwitchProfile: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         await model.prepare()
         do {
-            var c = try await model.helper.config()
-            c.adoptProfileSwitches()
-            if profile.id != 0, !c.profiles.contains(where: { $0.id == profile.id }) {
-                throw SnakeIntentError(reason: "The profile “\(profile.name)” no longer exists.")
+            // On top of the changes the app is still saving, not over them.
+            let complaint = try await model.change { c in
+                c.adoptProfileSwitches()
+                if profile.id != 0, !c.profiles.contains(where: { $0.id == profile.id }) {
+                    throw SnakeIntentError(reason: "The profile “\(profile.name)” no longer exists.")
+                }
+                c.profilePick = profile.id == 0 ? nil : profile.id
             }
-            c.profilePick = profile.id == 0 ? nil : profile.id
-            if let complaint = await model.save(c) { throw SnakeIntentError(reason: complaint.sentence) }
+            if let complaint { throw SnakeIntentError(reason: complaint.sentence) }
         } catch let e as SnakeIntentError {
             throw e
         } catch {
