@@ -6,7 +6,8 @@
 #   sh scripts/ci-simulator.sh [core|any] [i/n]
 #
 # With i/n (like 1/2) it takes every n-th picture starting at the i-th,
-# so that n Simulators share the work; the self test runs in part 1.
+# so that n Simulators share the work; the self test runs in part n
+# (which has the fewest pictures).
 set -eu
 cd "$(dirname "$0")/.."
 want=${1:-any}
@@ -22,7 +23,7 @@ xcrun simctl bootstatus "$udid" -b
 xcrun simctl install "$udid" "$app"
 id=com.ariuan.snake
 
-if [ "$PART_I" -eq 1 ]; then
+if [ "$PART_I" -eq "$PART_N" ]; then
 	echo "== self test"
 	# SNAKE_SELFTEST_OVPN (an OpenVPN profile, base64) makes the app also
 	# connect that tunnel with the core.
@@ -38,6 +39,11 @@ if [ "$PART_I" -eq 1 ]; then
 	fi
 	cat "$data/Documents/selftest.txt"
 	grep -q "^RESULT pass" "$data/Documents/selftest.txt"
+else
+	# The first launch after installing is slower: not in a picture.
+	SIMCTL_CHILD_SNAKE_DEMO=1 xcrun simctl launch "$udid" $id
+	sleep 5
+	xcrun simctl terminate "$udid" $id || true
 fi
 
 echo "== pictures (part $PART)"
@@ -81,8 +87,6 @@ if [ $((n % PART_N + 1)) -eq "$PART_I" ]; then
 	xcrun simctl ui "$udid" appearance dark || true
 	shot overview-dark 5 SIMCTL_CHILD_SNAKE_TAB=overview
 	xcrun simctl ui "$udid" appearance light || true
-else
-	n=$((n + 1))
 fi
 ls -l shots
 # Crash reports of the app, if any picture caught it gone.

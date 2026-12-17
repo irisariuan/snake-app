@@ -642,7 +642,7 @@ jobs:
   ios:
     # The iPhone app built for the Simulator and started there: its self
     # test and a picture of every page, the pictures split over two
-    # Simulators side by side (part 1 also runs the self test). The
+    # Simulators side by side (part 2 also runs the self test). The
     # routing core is in a private repository, so here the app is built
     # without it (that repository's CI builds the app with the core).
     # Routing needs Apple's Network Extension: a real iPhone and the

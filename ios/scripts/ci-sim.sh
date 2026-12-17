@@ -46,6 +46,8 @@ wait|park)
 	if [ ! -f "$log.start" ]; then
 		fresh_service
 		date +%s > "$log.start"
+	elif [ "$1" = wait ] && [ -f "$log.parked" ]; then
+		date +%s > "$log.start" # booting again after the cache save
 	fi
 	if ! xcrun simctl bootstatus "$udid" -b >> "$log" 2>&1; then
 		echo "the simulator $udid did not boot:" >&2
@@ -58,6 +60,7 @@ wait|park)
 	echo "${m:-no data migration}"
 	if [ "$1" = park ]; then
 		xcrun simctl shutdown "$udid"
+		touch "$log.parked"
 		echo "shut down for the cache: $(du -sh "$HOME/Library/Developer/CoreSimulator/Devices/$udid" | cut -f1) device"
 	fi
 	;;
