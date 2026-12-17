@@ -1,5 +1,9 @@
 namespace SnakeKit;
 
+/// A moment in the order of what was shown (Shown), and which request
+/// this is in the order asked (Asked).
+public readonly record struct StatusMark(int Shown, long Asked);
+
 /// Which of the helper's answers may replace the state on screen.
 ///
 /// An action shows its expected result at once (a guess of the
@@ -19,6 +23,10 @@ namespace SnakeKit;
 /// - When that leaves the screen without the helper's word (an answer
 ///   was passed over and nothing waits any more, or a change was
 ///   refused), the state is read again at once.
+/// - Of two readings under way at once, one asked for before the other
+///   is not shown once the other came back: the slower, older one
+///   would put the state back as it was before the newer reading (a
+///   failed reading counts as one that came back).
 ///
 /// shown is the state on screen and show puts one there; reread reads
 /// the helper's state now (the reading comes back through Take) and
@@ -37,6 +45,12 @@ public sealed class StatusLine<TStatus>(
 {
     /// Changes and answers shown so far.
     private int count;
+
+    /// Marks given out so far (the order requests were asked in).
+    private long asks;
+
+    /// The newest reading that came back (or failed), by StatusMark.Asked.
+    private long newestRead;
 
     /// The state on screen before the guesses in guesses.
     private TStatus? before;
@@ -65,11 +79,20 @@ public sealed class StatusLine<TStatus>(
     /// Changes whose answer has not come.
     public int Waiting { get; private set; }
 
-    /// Now: for a request that shows nothing itself (a reading).
-    public int Mark => count;
+    /// Now: for a request that shows nothing itself (a reading). Take
+    /// it right before the request is sent: each mark is later in the
+    /// order of asking than the ones before it.
+    public StatusMark Mark => new(count, ++asks);
+
+    /// Nothing waits, nothing was shown since mark, and no reading
+    /// asked for after it came back.
+    public bool IsFresh(StatusMark mark) => Settled(mark) && IsNewestReading(mark);
+
+    /// No reading asked for after mark came back (or failed).
+    public bool IsNewestReading(StatusMark mark) => mark.Asked >= newestRead;
 
     /// Nothing waits, and nothing was shown since mark.
-    public bool IsFresh(int mark) => Waiting == 0 && count == mark;
+    private bool Settled(StatusMark mark) => Waiting == 0 && count == mark.Shown;
 
     /// A change: its expected result is put on screen now (when a
     /// state is on screen), and its answer is waited for. End it with
@@ -157,20 +180,36 @@ public sealed class StatusLine<TStatus>(
 
     /// A reading asked for at mark. Answers whether it was shown;
     /// false: the next reading comes anyway.
-    public bool Take(TStatus status, int mark)
+    public bool Take(TStatus status, StatusMark mark)
     {
-        if (!IsFresh(mark)) return false;
+        if (!IsNewestReading(mark)) return false;
+        // Also when not shown (a change waits): what it read is newer
+        // than any reading asked for before it.
+        newestRead = mark.Asked;
+        if (!Settled(mark)) return false;
         show(status);
         return true;
+    }
+
+    /// A reading asked for at mark failed. Answers whether the model may
+    /// show the failure (it takes the state off the screen); a reading
+    /// asked for before this one is then not shown over it.
+    public bool Failed(StatusMark mark)
+    {
+        if (!IsNewestReading(mark)) return false;
+        newestRead = mark.Asked;
+        return Settled(mark);
     }
 
     /// The state that came with the answer to a request that showed no
     /// guess ("check the network"), sent at mark. Shown under the same
     /// rule; a reading asked before it is then older than the screen
     /// and is not shown.
-    public void Answer(TStatus status, int mark)
+    public void Answer(TStatus status, StatusMark mark)
     {
-        if (IsFresh(mark))
+        // Not ordered against readings: once shown, it is newer than
+        // every reading asked for before (count moves on).
+        if (Settled(mark))
         {
             count++;
             show(status);
