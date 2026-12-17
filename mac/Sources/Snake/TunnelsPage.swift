@@ -480,7 +480,7 @@ struct SnakeyInviteSheet: View {
                 let made = try await model.helper.importSnakey(invite: line, deviceName: trimmed(device))
                 var c = model.config
                 let tunnel = c.addSnakey(name: trimmed(name), made: made)
-                if let refused = await model.save(c) {
+                if let refused = await model.save(c, sheet: "Adding the tunnel") {
                     complaint = refused
                     return
                 }

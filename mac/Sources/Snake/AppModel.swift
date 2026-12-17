@@ -177,8 +177,42 @@ final class AppModel {
     /// takes its turn behind the changes already on their way. Returns
     /// the helper's complaint (the change is then undone), or nil when
     /// it was saved and applied.
-    func save(_ new: ClientConfig) async -> String? {
-        await saves.save(new)
+    ///
+    /// `sheet` names the change for an alert ("Adding the tunnel"): a
+    /// sheet shows the complaint in itself, which nobody sees when the
+    /// app closes. A complaint that comes while it is closing (Restart,
+    /// or the quit question open) is kept for the closing alert too.
+    func save(_ new: ClientConfig, sheet: String? = nil) async -> String? {
+        let why = await saves.save(new)
+        if let why, let sheet, closing {
+            closingRefusals.append("\(sheet) was undone. " + why)
+        }
+        return why
+    }
+
+    /// True while the app may close: a restart is under way, or the
+    /// quit question is open. Set back when it stays open; what was
+    /// kept for the closing alert is then dropped (the sheets said it).
+    @ObservationIgnored var closing = false {
+        didSet { if !closing { closingRefusals = [] } }
+    }
+    /// Sheets' complaints that came while `closing` (see `save`).
+    @ObservationIgnored private var closingRefusals: [String] = []
+    /// Alerts already put in a closing alert, so a later one does not
+    /// tell them again.
+    @ObservationIgnored private var toldOnClose: Set<UUID> = []
+
+    /// What the app has not told yet and would lose with its window:
+    /// the alerts still waiting (a refusal that came during a restart's
+    /// wait or while the quit question was open, or while the window
+    /// was closed), and sheets' complaints that came while closing.
+    /// Each is given once; nil when there is nothing.
+    func untold() -> String? {
+        let waiting = notices.filter { !toldOnClose.contains($0.id) }
+        toldOnClose.formUnion(waiting.map(\.id))
+        let all = waiting.map(\.text) + closingRefusals
+        closingRefusals = []
+        return all.isEmpty ? nil : all.joined(separator: "\n\n")
     }
 
     /// A change made away from the screen (a Shortcut), which may run
@@ -474,7 +508,6 @@ final class AppModel {
     /// out, and an older one would land on top of a direct save.
     func saveWaiting() async -> QuitSave {
         guard haveConfig else { return .done }
-        let known = Set(notices.map(\.id))
         waitsForRestart = true
         let end = await within(seconds: 5, late: QuitSave.unanswered) { [self] in
             var complaint: String?
@@ -492,19 +525,7 @@ final class AppModel {
             return .done
         }
         waitsForRestart = false
-        // A save that was in line already and refused meanwhile said so
-        // in the window, which the restart is about to close.
-        let told = notices.filter { !known.contains($0.id) }.map(\.text).joined(separator: "\n\n")
-        guard !told.isEmpty else { return end }
-        switch end {
-        case .done, .told:
-            return .told(told)
-        case .refused(let why):
-            // The earlier change's own reason goes with it.
-            return .refused(why + "\n\n" + told)
-        case .unanswered:
-            return .told(told + "\n\nThe helper did not answer within five seconds. It may still save your last change.")
-        }
+        return end
     }
 
     /// True while a restart waits for the saves (see `saveWaiting`).
@@ -569,19 +590,6 @@ final class AppModel {
     func tunnelName(_ id: String) -> String {
         config.tunnels.first { $0.id == id }?.label ?? id
     }
-}
-
-/// How the save a quit waits for ended.
-enum QuitSave: Equatable, Sendable {
-    /// Saved, or nothing to save (or no helper to save to).
-    case done
-    /// The helper's reason for refusing the change.
-    case refused(String)
-    /// No answer within five seconds: the helper may still take it.
-    case unanswered
-    /// Refusals of other saves that the app told in its window during
-    /// the wait, in the app's words.
-    case told(String)
 }
 
 /// The helper's refusal of the save a quit waits for: written by the

@@ -782,7 +782,7 @@ struct CopySheet: View {
                 let pols = try await model.helper.copyPolicies(names: Array(picked))
                 var c = model.config
                 c.addCopies(pols)
-                if let complaint = await model.save(c) {
+                if let complaint = await model.save(c, sheet: "Copying the router's policies") {
                     problem = complaint
                 } else {
                     dismiss()

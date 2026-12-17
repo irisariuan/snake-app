@@ -310,7 +310,7 @@ struct SnakeyPairSheet: View {
                 }
                 var c = model.config
                 let tunnel = c.addSnakey(name: trimmed(name), made: made)
-                if let refused = await model.save(c) {
+                if let refused = await model.save(c, sheet: "Adding the paired tunnel") {
                     step = .choose
                     complaint = refused
                     return

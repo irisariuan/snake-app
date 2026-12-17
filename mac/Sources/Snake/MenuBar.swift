@@ -172,7 +172,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // A change of the last moment goes to the helper before it
             // restarts, in its turn: the saves in line would meet a
             // helper that is gone.
-            if let model = AppModel.current { tellNotSaved(await model.saveWaiting(), then: "Restart") }
+            // A sheet's complaint from here on is kept for the alert
+            // below too: the sheet closes with the window.
+            AppModel.current?.closing = true
+            if let model = AppModel.current {
+                // With what the window has not told yet: it is about to close.
+                tellNotSaved((await model.saveWaiting()).adding(model.untold()), then: "Restart")
+            }
             if let model = AppModel.current, !model.demo {
                 do {
                     try await model.helper.restartHelper()
@@ -183,6 +189,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                               forKey: restartNoteKey)
                 }
             }
+            // A refusal that came during the alert or the helper's restart.
+            if let words = AppModel.current?.untold() { tellNotSaved(.told(words), then: "Restart") }
             let config = NSWorkspace.OpenConfiguration()
             config.createsNewApplicationInstance = true
             // Not inherited by itself: "The default value of this property
@@ -196,6 +204,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async {
                     if let error {
                         restarting = false
+                        AppModel.current?.closing = false
                         UserDefaults.standard.removeObject(forKey: restartNoteKey)
                         AppModel.current?.alert = "Could not restart Snake. " + error.localizedDescription
                         return
@@ -231,15 +240,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Restart is asked for and quits the app itself in a moment.
         if AppDelegate.restarting { return .terminateCancel }
-        let answer: QuitAnswer = quitsWithWindow || !QuitSetting.asks ? .quit : askToQuit()
+        let asks = !quitsWithWindow && QuitSetting.asks
+        // A sheet's complaint that comes while the question is open is
+        // kept for the alert below: the sheet closes with the window.
+        if asks { AppModel.current?.closing = true }
+        let answer: QuitAnswer = asks ? askToQuit() : .quit
+        if answer != .quit { AppModel.current?.closing = false }
         switch answer {
         case .quit:
             // Waits here, at most five seconds each, rather than
             // returning terminateLater: a quit that comes from a block
             // on the main queue would never see a main-actor task run.
             // First the change made a moment ago (the Default page
-            // saves 0.8 s after an edit), which was lost without a word.
-            if let model = AppModel.current { AppDelegate.tellNotSaved(model.saveShownAndWait(), then: "Quit") }
+            // saves 0.8 s after an edit), which was lost without a word;
+            // with it what the window has not told yet (a refusal that
+            // came while the question was open, or an alert that waits
+            // for a window that was closed).
+            if let model = AppModel.current {
+                AppDelegate.tellNotSaved(model.saveShownAndWait().adding(model.untold()), then: "Quit")
+            }
             AppModel.current?.stopRoutingAndWait()
             return .terminateNow
         case .close:
