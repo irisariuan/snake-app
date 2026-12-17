@@ -13,6 +13,65 @@ class StatusLineTest {
     private var rereads = 0
     private val line = StatusLine({ state }, { state = it }, { rereads++ })
 
+    /** The finding: two readings under way at once; the slower, older one came back last. */
+    @Test
+    fun anOlderReadingDoesNotReplaceANewerOne() {
+        val older = line.mark()
+        val newer = line.mark()
+        assertTrue(line.take(newer, State(paused = true)))
+        assertFalse(line.take(older, State()))
+        assertEquals(State(paused = true), state)
+        assertFalse(line.isNewestReading(older))
+        assertTrue(line.isNewestReading(newer))
+        assertEquals(0, rereads)
+    }
+
+    @Test
+    fun readingsInTheOrderAskedAreBothShown() {
+        val older = line.mark()
+        val newer = line.mark()
+        assertTrue(line.take(older, State(profile = 2)))
+        assertTrue(line.take(newer, State(profile = 3)))
+        assertEquals(State(profile = 3), state)
+    }
+
+    @Test
+    fun failuresTakeTheirTurnAmongReadings() {
+        val older = line.mark()
+        val newer = line.mark()
+        assertTrue(line.take(newer, State(paused = true)))
+        assertFalse(line.failed(older))
+        val first = line.mark()
+        val second = line.mark()
+        assertTrue(line.failed(second))
+        assertFalse(line.take(first, State()))
+        assertEquals(State(paused = true), state)
+    }
+
+    /** Not shown while a change waits, but still newer than the readings asked for before it. */
+    @Test
+    fun aReadingPassedOverForAChangeStillOrdersReadings() {
+        val older = line.mark()
+        val newer = line.mark()
+        val change = line.begin { it.copy(profile = 5) }
+        assertFalse(line.take(newer, State()))
+        line.took(change, State(profile = 5))
+        assertFalse(line.isNewestReading(older))
+        assertFalse(line.failed(older))
+        assertEquals(State(profile = 5), state)
+    }
+
+    /** A save's answer is not ordered against readings. */
+    @Test
+    fun aSavesAnswerAfterANewerReadingIsShown() {
+        val save = line.mark()
+        val reading = line.mark()
+        assertTrue(line.take(reading, State(profile = 1)))
+        line.answer(save, State(profile = 2))
+        assertEquals(State(profile = 2), state)
+        assertEquals(0, rereads)
+    }
+
     @Test
     fun aChangeShowsAtOnceAndItsAnswerReplacesTheGuess() {
         val pause = line.begin { it.copy(paused = true) }
