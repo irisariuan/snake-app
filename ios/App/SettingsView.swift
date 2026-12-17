@@ -135,6 +135,8 @@ struct GlobalSettingsView: View {
     /// The page's copy while a change waits to be saved; nil otherwise.
     /// Only the page's own settings are read from it (withDefaults).
     @State private var draft: ClientConfig?
+    /// The newest copy handed to a save that has not answered yet.
+    @State private var sending: ClientConfig?
 
     var body: some View {
         Form {
@@ -191,28 +193,44 @@ struct GlobalSettingsView: View {
             // Cancelled by a newer change, which saves in its turn, or
             // because the page went away, which saves in onDisappear.
             guard !Task.isCancelled else { return }
-            await Self.save(d, model)
-            if draft == d { draft = nil }
+            sending = d
+            let complaint = await Self.save(d, model)
+            // A refusal takes a newer edit with it (DefaultPage.after).
+            let end = DefaultPage.after(sent: d, complaint: complaint, draft: draft, sending: sending)
+            if sending == d { sending = nil }
+            if draft != end.draft { draft = end.draft }
+            if let text = end.alert { Self.tell(text, model) }
         }
         .onDisappear {
             // Left before the 0.8 s were over: saved now, where the
             // change was dropped without a word before.
             guard let d = draft else { return }
             draft = nil
+            // Handed to a save already: that save's task tells a refusal.
+            guard d != sending else { return }
             let model = self.model
-            Task { await Self.save(d, model) }
+            Task {
+                let complaint = await Self.save(d, model)
+                if let text = DefaultPage.after(sent: d, complaint: complaint, draft: nil, sending: nil).alert {
+                    Self.tell(text, model)
+                }
+            }
         }
     }
 
     /// Saves the page's settings on top of the configuration as it is
-    /// now, so a change made elsewhere meanwhile is kept.
+    /// now, so a change made elsewhere meanwhile is kept. Returns the
+    /// core's complaint, nil when saved (or nothing to save).
     @MainActor
-    private static func save(_ page: ClientConfig, _ model: AppModel) async {
+    private static func save(_ page: ClientConfig, _ model: AppModel) async -> String? {
         let new = model.config.withDefaults(of: page)
-        guard new != model.config else { return }
-        if let complaint = await model.save(new) {
-            model.say("Could Not Save", "Your change to the defaults was undone. " + complaint.sentence)
-        }
+        guard new != model.config else { return nil }
+        return await model.save(new)
+    }
+
+    @MainActor
+    private static func tell(_ complaint: String, _ model: AppModel) {
+        model.say("Could Not Save", "Your change to the defaults was undone. " + complaint.sentence)
     }
 
     private var current: ClientConfig { draft.map { model.config.withDefaults(of: $0) } ?? model.config }
