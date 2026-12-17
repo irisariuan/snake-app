@@ -49,6 +49,9 @@ object Snake : CoreHost {
     @Volatile
     private var coreOrNull: CoreApi? = null
 
+    /** The core's starts and stops take turns here, away from the main thread. */
+    val turns = CoreTurns(running = { coreOrNull?.running == true }, stopCore = { coreOrNull?.stop() }, log = { log(it) })
+
     /** The running VPN service, which answers the core's questions. */
     @Volatile
     var service: SnakeVpnService? = null
