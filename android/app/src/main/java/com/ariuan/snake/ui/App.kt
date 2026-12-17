@@ -441,7 +441,7 @@ private val EditingSaver = listSaver<Editing?, String>(
     restore = { l ->
         when (l.firstOrNull()) {
             "policy" -> Editing.OfPolicy(l.getOrNull(1)?.toIntOrNull())
-            "tunnel" -> Editing.OfTunnel(l.getOrNull(2), from = l.getOrNull(1) ?: "file")
+            "tunnel" -> Editing.OfTunnel(l.getOrNull(2), from = l.getOrNull(1)?.takeIf { it == "pair" || it == "invite" } ?: "file")
             "settings" -> Editing.OfSettings
             "folder" -> Editing.OfFolder(l.getOrNull(2), fromSettings = l.getOrNull(1) == "true")
             "router" -> l.getOrNull(1)?.let { Editing.OfRouter(it) }

@@ -31,6 +31,10 @@ class Drafts {
     fun <T> state(name: String, init: () -> T): MutableState<T> =
         values.getOrPut(name) { mutableStateOf(init()) } as MutableState<T>
 
+    fun remove(name: String) {
+        values.remove(name)
+    }
+
     fun clear() = values.clear()
 }
 
