@@ -33,6 +33,8 @@ private final class FakeVPN {
 
     /// A stop was asked for and is not through yet (shown or not).
     private var stopUnderWay = false
+    /// A start was asked for and does not show yet.
+    private var startUnderWay = false
     /// Counts the steps, so a start that a stop overtook does not land.
     private var step = 0
 
@@ -47,7 +49,15 @@ private final class FakeVPN {
             // A start asked for while the old session is on its way off
             // is lost: what the line must not let happen.
             guard !stopUnderWay else { return nil }
-            after(settlePauses) { if self.step == mine { self.on = true } }
+            startUnderWay = true
+            after(settlePauses) {
+                self.startUnderWay = false
+                if self.step == mine { self.on = true }
+            }
+        } else if startUnderWay {
+            // A stop asked for before the start shows finds nothing to
+            // stop, and the start lands after it: the mirror hazard.
+            step = mine - 1
         } else if on {
             stopUnderWay = true
             after(stopLag) {
@@ -153,18 +163,35 @@ private final class FakeVPN {
         #expect(vpn.on)
     }
 
+    /// On, then off before the system shows the start: the stop waits
+    /// for the start to show, so it has something to stop.
+    @Test func aStopWaitsForAStartTheSystemHasNotShownYet() async {
+        let vpn = FakeVPN()
+        vpn.stepPauses = 1
+        vpn.settlePauses = 3
+        #expect(vpn.line.flip(true))
+        vpn.at[1] = { _ = vpn.line.flip(false) }
+        #expect(await vpn.line.follow() == .reached)
+        #expect(vpn.asked == [true, false])
+        #expect(vpn.phaseWhenAsked == [.off, .on])
+        await vpn.settle()
+        #expect(!vpn.on)
+    }
+
     /// An action that flipped the switch hears how the change ended,
     /// also when a change under way took its flip along.
     @Test func settledWaitsForTheChangeAndTellsItsEnd() async {
         let vpn = FakeVPN()
         vpn.stepPauses = 2
-        #expect(await vpn.line.settled() == .reached)
+        #expect(await vpn.line.settled(looks: 50) == .reached)
         #expect(vpn.line.flip(true))
+        // Before the change has even begun, the line counts as busy.
+        #expect(await vpn.line.settled(looks: 0) == nil)
         async let change = vpn.line.follow()
         await Task.yield()
         vpn.refuse = "no"
         #expect(!vpn.line.flip(false))
-        #expect(await vpn.line.settled() == .refused(on: false, why: "no"))
+        #expect(await vpn.line.settled(looks: 50) == .refused(on: false, why: "no"))
         #expect(await change == .refused(on: false, why: "no"))
     }
 

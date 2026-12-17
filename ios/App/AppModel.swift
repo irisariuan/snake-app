@@ -79,7 +79,7 @@ final class AppModel {
                 if on { await vpn.turnOn() } else { await vpn.turnOff() }
                 return vpn.problem
             },
-            phase: { vpn.phase },
+            phase: { vpn.look() },
             pause: { try? await Task.sleep(for: .milliseconds(500)) })
     }()
 
@@ -345,8 +345,10 @@ final class AppModel {
     /// For Shortcuts: waits until the switch's change is through, also
     /// one already under way that took the flip along, and returns how
     /// it ended.
-    func routingSettled() async -> SwitchLine.End {
-        await line.settled()
+    /// nil: still switching after 25 seconds (an action in the
+    /// background gets about 30 from the system).
+    func routingSettled() async -> SwitchLine.End? {
+        await line.settled(looks: 50)
     }
 
     /// Restart is under way: the Settings button shows it at once.

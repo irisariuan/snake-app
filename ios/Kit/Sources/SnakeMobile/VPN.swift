@@ -48,11 +48,15 @@ public final class VPNController {
         }
     }
 
-    /// The VPN as the system's connection has it this moment. `status`
-    /// follows a moment later, when the system's notice has arrived, so
-    /// a step that must not cross another reads this.
-    public var phase: SwitchLine.Phase {
-        switch manager?.connection.status ?? .invalid {
+    /// Looks at the system's connection this moment. `status` only
+    /// follows when the system's notice has arrived, a moment later, so
+    /// a step that must not cross another looks here. What it sees
+    /// becomes `status` at once, so the switch, `isOn` and `liveSession`
+    /// never show an older state than the step went by.
+    public func look() -> SwitchLine.Phase {
+        let now = manager?.connection.status ?? .invalid
+        if status != now { status = now }
+        switch now {
         case .connected, .connecting, .reasserting: return .on
         case .disconnecting: return .stopping
         default: return .off

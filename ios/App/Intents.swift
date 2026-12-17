@@ -49,8 +49,14 @@ struct TurnOnSnake: AppIntent {
         model.setRouting(true)
         // setRouting works in a task, and a change already under way
         // takes the flip along: wait until it is through.
-        if case .refused(_, let why) = await model.routingSettled() { throw SnakeIntentError(reason: why) }
-        return .result(dialog: "Snake is on.")
+        switch await model.routingSettled() {
+        case .refused(_, let why)?: throw SnakeIntentError(reason: why)
+        case nil: return .result(dialog: "Snake is still switching.")
+        case .reached?: break
+        }
+        // The switch may have been flipped again meanwhile.
+        let said: IntentDialog = model.routing ? "Snake is on." : "Snake was switched off again meanwhile."
+        return .result(dialog: said)
     }
 }
 
@@ -66,8 +72,13 @@ struct TurnOffSnake: AppIntent {
         await model.prepare()
         if !model.routing { return .result(dialog: "Snake is already off.") }
         model.setRouting(false)
-        if case .refused(_, let why) = await model.routingSettled() { throw SnakeIntentError(reason: why) }
-        return .result(dialog: "Snake is off.")
+        switch await model.routingSettled() {
+        case .refused(_, let why)?: throw SnakeIntentError(reason: why)
+        case nil: return .result(dialog: "Snake is still switching.")
+        case .reached?: break
+        }
+        let said: IntentDialog = model.routing ? "Snake was switched on again meanwhile." : "Snake is off."
+        return .result(dialog: said)
     }
 }
 

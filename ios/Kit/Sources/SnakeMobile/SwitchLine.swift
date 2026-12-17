@@ -73,10 +73,11 @@ public final class SwitchLine {
 
     /// Waits until no change is under way and returns how the last one
     /// ended: for an action that must report the result of a flip,
-    /// also of one that a change under way took along.
-    public func settled() async -> End {
-        while busy { await pause() }
-        return last
+    /// also of one that a change under way took along. nil: a change
+    /// is still under way after `looks` pauses.
+    public func settled(looks: Int) async -> End? {
+        for _ in 0..<looks where busy { await pause() }
+        return busy ? nil : last
     }
 
     /// A restart of the VPN takes the line. `work` stops and starts the
@@ -108,9 +109,19 @@ public final class SwitchLine {
     /// `asked`: what the system was last asked for, when that is known.
     private func follow(asked: Bool?) async -> End {
         var asked = asked
-        // This line asked the system to stop, and has not seen it off since.
+        // This line asked the system to stop, and has not seen it off
+        // since; and the same for a start.
         var stopAsked = false
+        var startAsked = false
         while let want = wish, want != asked {
+            if !want, startAsked {
+                // The mirror of the wait below: a stop waits until the
+                // system shows the start it was just asked for. Asked
+                // before that, it may find nothing to stop, and the
+                // start would land after it.
+                for _ in 0..<Self.stopLooks where wish == want && phase() == .off { await pause() }
+                guard wish == want else { continue }
+            }
             if want {
                 // A start waits until an old session has stopped, as
                 // the restart does between its stop and its start.
@@ -128,6 +139,7 @@ public final class SwitchLine {
             let problem = await turn(want)
             asked = want
             stopAsked = !want && problem == nil
+            startAsked = want && problem == nil
             if let problem {
                 // Flipped again meanwhile: that wish is tried next.
                 guard wish == want else { continue }
@@ -137,6 +149,7 @@ public final class SwitchLine {
             // switch keeps showing the wish until then.
             for _ in 0..<Self.looks where (phase() == .on) != want && wish == want { await pause() }
             if !want, phase() == .off { stopAsked = false }
+            if want, phase() == .on { startAsked = false }
         }
         return end(.reached)
     }
