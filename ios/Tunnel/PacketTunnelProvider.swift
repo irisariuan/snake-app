@@ -16,6 +16,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private var fallback: [String] = []
     /// The real interface the core's sockets use ("en0", index).
     private var real: (name: String, index: Int)?
+    /// What the core is told about the network: false while the device
+    /// has none, so the tunnels do not try to connect; nil until the
+    /// first report. Used on `queue`.
+    private var online: Bool?
     private var started = false
     private var pendingStart: ((Error?) -> Void)?
 
@@ -51,7 +55,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             $0.type == .wifi || $0.type == .cellular || $0.type == .wiredEthernet
         }
         guard let physical else {
-            log.notice("network: none")
+            // No network at all only when the path cannot be used
+            // either (Apple, NWPath.Status.unsatisfied: "The path is
+            // not available for use."): a usable path over an interface
+            // of another kind still counts as a network.
+            // https://developer.apple.com/documentation/network/nwpath/status-swift.enum
+            let none = path.status == .unsatisfied
+            log.notice("network: \(none ? "none" : "no Wi-Fi, mobile or wired interface", privacy: .public)")
+            tell(online: !none)
             return
         }
         let before = real
@@ -69,7 +80,29 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         } else {
             core?.setNetwork(name: physical.name, index: physical.index, resolvers: resolvers)
         }
+        // After the interface: the tunnels connect over the right one.
+        tell(online: true)
         begin()
+    }
+
+    /// Tells the core whether the device has a network: without one the
+    /// tunnels stop trying to connect, and when it is back they connect
+    /// at once. The core ignores what it already knows, and everything
+    /// before it runs. On `queue`.
+    private func tell(online: Bool) {
+        let was = self.online
+        self.online = online
+        guard let core else { return }
+        if online, was != true {
+            // Back, or the first network after a start without one. The
+            // core also clears "offline" by itself when the device wakes
+            // up; a plain "online" then changes nothing for it, and the
+            // tunnels that failed meanwhile would stay down. Told
+            // "offline" first, it renews every tunnel and opens the
+            // missing ones either way.
+            core.setOnline(false)
+        }
+        core.setOnline(online)
     }
 
     /// Applies the interface settings and starts the core, once.
@@ -95,6 +128,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                 return
             }
             self.readPackets()
+            // A new core takes it that there is a network.
+            self.queue.async {
+                if self.online == false { core.setOnline(false) }
+            }
             done(nil)
         }
     }
@@ -141,5 +178,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     /// The device woke up: every tunnel gets a new session at once.
     override func wake() {
         core?.woke()
+        // Waking has the core try the tunnels again; without a network
+        // they go back to waiting for one.
+        queue.async { [weak self] in
+            guard let self, self.online == false else { return }
+            self.core?.setOnline(false)
+        }
     }
 }

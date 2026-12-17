@@ -41,4 +41,6 @@ private class GoCore(dir: File, host: CoreHost) : CoreApi {
     override val running: Boolean get() = core.running()
 
     override fun networkChanged() = core.networkChanged()
+
+    override fun setOnline(online: Boolean) = core.setOnline(online)
 }

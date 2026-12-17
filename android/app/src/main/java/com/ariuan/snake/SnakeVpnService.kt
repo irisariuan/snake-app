@@ -41,6 +41,18 @@ class SnakeVpnService : VpnService() {
     private lateinit var cm: ConnectivityManager
     private var callbackThread: HandlerThread? = null
 
+    // The core is told of the network on a thread of its own, in the
+    // order things happened: a call may wait for the core, and the
+    // callback thread must stay free to follow the network.
+    private var tellThread: HandlerThread? = null
+
+    @Volatile
+    private var tell: Handler? = null
+    private val report = NetworkReport(
+        setOnline = { Snake.core(this).setOnline(it) },
+        networkChanged = { Snake.core(this).let { core -> if (core.running) core.networkChanged() } },
+    )
+
     /** The real network the VPN's own traffic leaves through. */
     @Volatile
     private var network: Network? = null
@@ -76,21 +88,23 @@ class SnakeVpnService : VpnService() {
             read(lp)
             if (moved) {
                 moved = false
-                changed()
+                tell?.post { report.moved() }
             }
         }
 
+        // The network the callback follows is gone and no other has
+        // taken its place yet (one that already did is not "network"
+        // any more): the tunnels stop trying until one is back.
+        // Android docs: "Called when a network disconnects or otherwise
+        // no longer satisfies this request or callback."
+        // https://developer.android.com/reference/android/net/ConnectivityManager.NetworkCallback#onLost(android.net.Network)
         override fun onLost(n: Network) {
             if (n != network) return
             network = null
             gateway = ""
             resolvers = ""
+            tell?.post { report.lost() }
         }
-    }
-
-    private fun changed() {
-        val core = Snake.core(this)
-        if (core.running) thread(name = "snake-network") { core.networkChanged() }
     }
 
     private fun read(lp: LinkProperties) {
@@ -105,6 +119,10 @@ class SnakeVpnService : VpnService() {
         Snake.service = this
         val t = HandlerThread("snake-network-callback").also { it.start() }
         callbackThread = t
+        tellThread = HandlerThread("snake-network").also {
+            it.start()
+            tell = Handler(it.looper)
+        }
         val request = NetworkRequest.Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
@@ -192,7 +210,11 @@ class SnakeVpnService : VpnService() {
         val pfd = builder.establish()
             ?: throw IllegalStateException("Android has not allowed Snake to be the VPN (or another VPN is set as always-on)")
         // From here the core owns the descriptor and closes it.
+        val atStart = network != null
         core.start(pfd.detachFd())
+        // A new core takes it that there is a network. Read again when
+        // the turn comes, so a network that came meanwhile counts.
+        tell?.post { report.started(atStart, online = network != null) }
         // Switched off while the interface was being set up.
         if (synchronized(lock) { !started }) {
             core.stop()
@@ -245,6 +267,10 @@ class SnakeVpnService : VpnService() {
             // Was not registered.
         }
         callbackThread?.quitSafely()
+        // What still waits is not told: it would reach the core of a
+        // service started after this one.
+        tell?.removeCallbacksAndMessages(null)
+        tellThread?.quitSafely()
         if (Snake.service === this) Snake.service = null
         super.onDestroy()
     }

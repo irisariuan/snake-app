@@ -68,6 +68,10 @@ public final class TunnelCore: @unchecked Sendable {
         core.setNetwork(name, ifIndex: index, resolvers: resolvers.joined(separator: ","))
     }
 
+    /// The device lost its network (false) or has one again (true):
+    /// offline, the tunnels stop trying to connect.
+    public func setOnline(_ online: Bool) { core.setOnline(online) }
+
     public func woke() { core.woke() }
     public func stop() { core.stop() }
 
@@ -111,6 +115,7 @@ public final class TunnelCore: @unchecked Sendable {
     public func start(sink: @escaping @Sendable (Data) -> Void) throws { throw CoreError.missing }
     public func inject(_ packet: Data) {}
     public func setNetwork(name: String, index: Int, resolvers: [String]) {}
+    public func setOnline(_ online: Bool) {}
     public func woke() {}
     public func stop() {}
 }

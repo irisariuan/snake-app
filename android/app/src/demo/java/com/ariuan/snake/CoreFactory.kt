@@ -245,4 +245,5 @@ private class DemoCore : CoreApi {
 
     override val running: Boolean get() = on
     override fun networkChanged() {}
+    override fun setOnline(online: Boolean) {}
 }
