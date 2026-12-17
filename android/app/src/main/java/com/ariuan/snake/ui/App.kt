@@ -45,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -59,6 +60,7 @@ import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.Snake
 import com.ariuan.snake.SnakeVpnService
+import com.ariuan.snake.profile
 import com.ariuan.snake.shownProfile
 import kotlinx.coroutines.delay
 
@@ -116,16 +118,30 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
     val restarting by model.restarting.collectAsStateWithLifecycle()
 
     var tab by rememberSaveable { mutableStateOf(startTab) }
-    var editing by remember { mutableStateOf<Editing?>(null) }
+    // The open editor survives the activity being made again (rotation,
+    // dark theme, font size, window size) and the system ending the
+    // process; what was typed in it is kept in model.drafts.
+    var editing by rememberSaveable(stateSaver = EditingSaver) { mutableStateOf<Editing?>(null) }
+
+    /** Opens another editor (null: none), with nothing typed in it yet. */
+    fun edit(e: Editing?) {
+        if (e != editing) model.drafts.clear()
+        editing = e
+    }
     val loaded by model.loaded.collectAsStateWithLifecycle()
     var opened by remember { mutableStateOf(open == null) }
-    var startPolicyTab by remember { mutableStateOf(0) }
+    var startPolicyTab by rememberSaveable { mutableStateOf(0) }
+    // After the process was ended, the editor that comes back may name
+    // something that is gone by the time the configuration is read.
+    LaunchedEffect(loaded) {
+        if (loaded && editing?.existsIn(model.refused.value ?: model.config.value) == false) edit(null)
+    }
     LaunchedEffect(loaded) {
         if (opened || !loaded || open == null) return@LaunchedEffect
         opened = true
         val config = model.config.value
         startPolicyTab = policyTabs.indexOfFirst { it.replace(' ', '-').equals(open.tab, ignoreCase = true) }.coerceAtLeast(0)
-        editing = when {
+        edit(when {
             open.policy != 0 -> Editing.OfPolicy(open.policy)
             open.folder.isNotEmpty() -> Editing.OfFolder(open.folder, false)
             open.screen == "settings" -> Editing.OfSettings
@@ -137,7 +153,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.screen == "profile" -> config.profiles.firstOrNull()?.let { Editing.OfProfile(it.id) }
             open.tunnel.isNotEmpty() -> Editing.OfTunnel(open.tunnel)
             else -> null
-        }
+        })
     }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -154,8 +170,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
         }
     }
     // A refused editor's typed configuration, shown again by "Edit again" until that editor closes.
-    var draft by remember { mutableStateOf<Config?>(null) }
-    LaunchedEffect(editing) { if (editing == null) draft = null }
+    val draft by model.refused.collectAsStateWithLifecycle()
+    LaunchedEffect(editing) { if (editing == null) model.refused.value = null }
     val problem by model.problem.collectAsStateWithLifecycle()
     problem?.let { p ->
         val again = p.draft?.let { d -> p.edit?.let { editorFor(it, d) } }
@@ -168,8 +184,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 {
                     TextButton(onClick = {
                         model.dismissProblem()
-                        draft = p.draft
-                        editing = again
+                        model.refused.value = p.draft
+                        edit(again)
                     }) { Text("Edit again") }
                 }
             } else null,
@@ -189,10 +205,16 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
 
     // Editors show the refused draft after "Edit again", else the model's configuration.
     val ec = draft ?: config
-    when (val e = editing) {
+    // Until the configuration is read (after the process was ended), the
+    // editor would start from an empty one: the tabs show meanwhile.
+    // Back drops an editor that waits for the configuration to load.
+    BackHandler(enabled = editing != null && !loaded) { edit(null) }
+    // Each editor is keyed by what it edits: switching between two of the
+    // same kind starts the new one fresh (its drafts were just emptied).
+    when (val e = editing?.takeIf { loaded }) {
         is Editing.OfPolicy -> {
-            BackHandler { editing = null }
-            PolicyEditor(
+            BackHandler { edit(null) }
+            key(e) { PolicyEditor(
                 model = model,
                 config = ec,
                 status = status,
@@ -204,42 +226,42 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 sampleRules = model.demo && open?.rules == true && e.id == open.policy,
                 onDone = {
                     startPolicyTab = 0
-                    editing = null
+                    edit(null)
                 },
-            )
+            ) }
             return
         }
 
         Editing.OfProfiles -> {
-            ProfilesPage(model, ec, status, snackbar, onProfile = { editing = Editing.OfProfile(it) }, onDone = { editing = null })
+            ProfilesPage(model, ec, status, snackbar, onProfile = { edit(Editing.OfProfile(it)) }, onDone = { edit(null) })
             return
         }
 
         is Editing.OfProfile -> {
-            ProfileEditor(model, ec, e.id, snackbar, onDone = { editing = Editing.OfProfiles })
+            key(e) { ProfileEditor(model, ec, e.id, snackbar, onDone = { edit(Editing.OfProfiles) }) }
             return
         }
 
         Editing.OfSettings -> {
-            SettingsEditor(model, ec, snackbar, onFolder = { editing = Editing.OfFolder(it, true) }, onDone = { editing = null })
+            SettingsEditor(model, ec, snackbar, onFolder = { edit(Editing.OfFolder(it, true)) }, onDone = { edit(null) })
             return
         }
 
         is Editing.OfFolder -> {
-            val back = { editing = if (e.fromSettings) Editing.OfSettings else null }
+            val back = { edit(if (e.fromSettings) Editing.OfSettings else null) }
             BackHandler { back() }
-            FolderEditor(model, ec, e.name, snackbar, onDone = back)
+            key(e) { FolderEditor(model, ec, e.name, snackbar, onDone = back) }
             return
         }
 
         is Editing.OfRouter -> {
-            BackHandler { editing = null }
-            RouterEditor(model, ec, status, e.key, snackbar, onDone = { editing = null })
+            BackHandler { edit(null) }
+            key(e) { RouterEditor(model, ec, status, e.key, snackbar, onDone = { edit(null) }) }
             return
         }
 
         is Editing.OfTunnel -> {
-            BackHandler { editing = null }
+            BackHandler { edit(null) }
             // A fresh editor for each tunnel: after an invite, the new tunnel's page opens.
             key(e.id) {
                 TunnelEditor(
@@ -249,8 +271,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     // The shown config can be a frame behind the model's right after a save.
                     original = e.id?.let { ec.tunnel(it) ?: model.config.value.tunnel(it) },
                     snackbar = snackbar,
-                    onDone = { editing = null },
-                    onOpen = { editing = Editing.OfTunnel(it) },
+                    onDone = { edit(null) },
+                    onOpen = { edit(Editing.OfTunnel(it)) },
                     startFrom = e.from,
                     pairAtOnce = e.pairAtOnce,
                 )
@@ -270,8 +292,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 subtitle = { Text(subtitle(tab, status, config, routing, model.demo)) },
                 // Settings for every policy have a page of their own.
                 actions = {
-                    ProfileSwitcher(model, config, status) { editing = Editing.OfProfiles }
-                    IconButton(onClick = { editing = Editing.OfSettings }) {
+                    ProfileSwitcher(model, config, status) { edit(Editing.OfProfiles) }
+                    IconButton(onClick = { edit(Editing.OfSettings) }) {
                         Icon(Icons.Filled.Settings, contentDescription = "Default settings")
                     }
                 },
@@ -295,13 +317,13 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 Tab.Policies -> ExtendedFloatingActionButton(
                     text = { Text("New policy") },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    onClick = { editing = Editing.OfPolicy(null) },
+                    onClick = { edit(Editing.OfPolicy(null)) },
                 )
 
                 Tab.Tunnels -> ExtendedFloatingActionButton(
                     text = { Text("Add tunnel") },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    onClick = { editing = Editing.OfTunnel(null) },
+                    onClick = { edit(Editing.OfTunnel(null)) },
                 )
 
                 else -> {}
@@ -340,9 +362,9 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     config = config,
                     status = status,
                     model = model,
-                    onProfiles = { editing = Editing.OfProfiles },
-                    onEdit = { editing = Editing.OfPolicy(it) },
-                    onFolder = { editing = Editing.OfFolder(it, false) },
+                    onProfiles = { edit(Editing.OfProfiles) },
+                    onEdit = { edit(Editing.OfPolicy(it)) },
+                    onFolder = { edit(Editing.OfFolder(it, false)) },
                     startOrdering = open?.screen == "reorder",
                 )
 
@@ -350,11 +372,11 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     config = config,
                     status = status,
                     model = model,
-                    onEdit = { editing = Editing.OfTunnel(it) },
+                    onEdit = { edit(Editing.OfTunnel(it)) },
                 )
 
                 Tab.Activity -> ActivityScreen(records = records, routing = routing, model = model)
-                Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model, onRouter = { editing = Editing.OfRouter(it) })
+                Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model, onRouter = { edit(Editing.OfRouter(it)) })
             }
         }
     }
@@ -399,6 +421,45 @@ private fun rememberConnect(demo: Boolean): () -> Unit {
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         if (needsAsk) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) else start()
     }
+}
+
+/** Editing for rememberSaveable: a few strings, the kind first (a null id is left out). */
+private val EditingSaver = listSaver<Editing?, String>(
+    save = { e ->
+        when (e) {
+            null -> emptyList()
+            is Editing.OfPolicy -> listOfNotNull("policy", e.id?.toString())
+            // pairAtOnce (CI pictures) is left out: a restored editor never connects by itself.
+            is Editing.OfTunnel -> listOfNotNull("tunnel", e.from, e.id)
+            Editing.OfSettings -> listOf("settings")
+            is Editing.OfFolder -> listOfNotNull("folder", e.fromSettings.toString(), e.name)
+            is Editing.OfRouter -> listOf("router", e.key)
+            Editing.OfProfiles -> listOf("profiles")
+            is Editing.OfProfile -> listOfNotNull("profile", e.id?.toString())
+        }
+    },
+    restore = { l ->
+        when (l.firstOrNull()) {
+            "policy" -> Editing.OfPolicy(l.getOrNull(1)?.toIntOrNull())
+            "tunnel" -> Editing.OfTunnel(l.getOrNull(2), from = l.getOrNull(1)?.takeIf { it == "pair" || it == "invite" } ?: "file")
+            "settings" -> Editing.OfSettings
+            "folder" -> Editing.OfFolder(l.getOrNull(2), fromSettings = l.getOrNull(1) == "true")
+            "router" -> l.getOrNull(1)?.let { Editing.OfRouter(it) }
+            "profiles" -> Editing.OfProfiles
+            "profile" -> Editing.OfProfile(l.getOrNull(1)?.toIntOrNull())
+            else -> null
+        }
+    },
+)
+
+/** What this editor shows is still in config (a new one always is). */
+private fun Editing.existsIn(config: Config): Boolean = when (this) {
+    is Editing.OfPolicy -> id == null || config.policies.any { it.id == id }
+    is Editing.OfTunnel -> id == null || config.tunnel(id) != null
+    Editing.OfSettings, Editing.OfProfiles -> true
+    is Editing.OfFolder -> name == null || config.folder(name) != null
+    is Editing.OfRouter -> config.savedRouter(key) != null
+    is Editing.OfProfile -> id == null || config.profile(id) != null
 }
 
 /** The editor a refused save came from ("policy:3", "tunnel:tokyo", "profile:2", "router:<key>", "folder:<name>"). */

@@ -30,6 +30,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Shown once, at the bottom of the screen. */
     val message = MutableStateFlow<String?>(null)
 
+    /**
+     * The open editor's unsaved input. Kept here, not in the composition,
+     * so that rotating the phone or another configuration change, which
+     * makes the activity again, does not lose what was typed.
+     */
+    val drafts = com.ariuan.snake.ui.Drafts()
+
+    /** A refused editor's typed configuration, shown again by "Edit again" until that editor closes. */
+    val refused = MutableStateFlow<Config?>(null)
+
     /** Shown in a dialog until it is closed: something could not be done. */
     /** The dialog on screen; more wait in line (a second refusal does not replace the first). */
     val problem = MutableStateFlow<Problem?>(null)

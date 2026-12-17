@@ -50,6 +50,7 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -254,7 +255,7 @@ fun TunnelOrder(config: Config, tunnels: List<String>, onChange: (List<String>) 
 @Composable
 fun LeakFields(leak: Leak, base: Leak?, above: String, onChange: (Leak) -> Unit) {
     val own = leak.dnsServer.isNotEmpty() && leak.dnsServer != DNS_ANNOUNCED
-    var custom by remember { mutableStateOf(own) }
+    var custom by rememberSaveable { mutableStateOf(own) }
     Column(Modifier.padding(top = 12.dp)) {
         Text("DNS server", style = MaterialTheme.typography.titleMedium)
         Text(

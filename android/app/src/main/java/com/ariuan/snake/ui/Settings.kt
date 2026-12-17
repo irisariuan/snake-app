@@ -105,7 +105,8 @@ internal fun settingsText(s: Settings, config: Config): String = buildList {
  */
 @Composable
 fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState, onFolder: (String?) -> Unit, onDone: () -> Unit) {
-    var c by remember { mutableStateOf(config) }
+    // Kept in model.drafts: a change waiting for its 0.8 s outlives a rotation.
+    var c by rememberDraft(model.drafts, "settings") { config }
     LaunchedEffect(c) {
         if (c == model.config.value) return@LaunchedEffect
         delay(800)
@@ -204,7 +205,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
 @Composable
 fun FolderEditor(model: AppModel, config: Config, name: String?, snackbar: SnackbarHostState, onDone: () -> Unit) {
     val original = name?.let { config.folder(it) }
-    var f by remember { mutableStateOf(original ?: Folder("")) }
+    var f by rememberDraft(model.drafts, "folder") { original ?: Folder("") }
     var saving by remember { mutableStateOf(false) }
     val taken = config.folders.any { it.name == f.name.trim() && it.name != original?.name }
     val finish: (Config) -> Unit = { new ->

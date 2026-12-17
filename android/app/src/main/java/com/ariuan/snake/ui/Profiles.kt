@@ -116,8 +116,8 @@ fun ProfilesPage(model: AppModel, config: Config, status: Status, snackbar: Snac
 @Composable
 fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarHostState, onDone: () -> Unit) {
     val original = id?.let { config.profile(it) }
-    var p by remember { mutableStateOf(original ?: Profile(id = 0, name = "", policies = config.policies.map { it.id })) }
-    var isDefault by remember { mutableStateOf(original != null && config.defaultProfile == original.id) }
+    var p by rememberDraft(model.drafts, "profile") { original ?: Profile(id = 0, name = "", policies = config.policies.map { it.id }) }
+    var isDefault by rememberDraft(model.drafts, "profile.default") { original != null && config.defaultProfile == original.id }
     var saving by remember { mutableStateOf(false) }
 
     val save: () -> Unit = {

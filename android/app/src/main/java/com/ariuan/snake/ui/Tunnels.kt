@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
@@ -154,22 +155,24 @@ fun TunnelEditor(
     /** Pairing connects to this address at once (pictures in CI). */
     pairAtOnce: String? = null,
 ) {
-    var name by remember { mutableStateOf(original?.name ?: "") }
-    var conf by remember { mutableStateOf(original?.conf ?: "") }
-    var username by remember { mutableStateOf(original?.username ?: "") }
-    var password by remember { mutableStateOf(original?.password ?: "") }
+    // What is typed lives in model.drafts: it outlives a rotation, and
+    // the keys and password stay out of the saved-instance Bundle.
+    var name by rememberDraft(model.drafts, "tunnel.name") { original?.name ?: "" }
+    var conf by rememberDraft(model.drafts, "tunnel.conf") { original?.conf ?: "" }
+    var username by rememberDraft(model.drafts, "tunnel.username") { original?.username ?: "" }
+    var password by rememberDraft(model.drafts, "tunnel.password") { original?.password ?: "" }
     var saving by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val snakey = original?.type == TYPE_SNAKEY
     val type = if (snakey) TYPE_SNAKEY else tunnelTypeOf(conf)
     // A new tunnel comes from a file, from pairing with a snakey server,
     // or from a snakey invite.
-    var from by remember { mutableStateOf(if (original == null) startFrom else "file") }
+    var from by rememberSaveable { mutableStateOf(if (original == null) startFrom else "file") }
     val fromInvite = from != "file"
     // While a pairing runs, the choice of source is hidden: switching would end it.
-    var pairBusy by remember { mutableStateOf(false) }
+    var pairBusy by rememberSaveable { mutableStateOf(false) }
     // The profile holds the keys: hidden until asked for, on a saved tunnel.
-    var showProfile by remember { mutableStateOf(original == null) }
+    var showProfile by rememberSaveable { mutableStateOf(original == null) }
     // No two tunnels of one type share a name.
     val taken = config.tunnelNameTaken(name, type, original?.id)
 
@@ -477,10 +480,10 @@ private fun deviceName(context: Context): String =
 private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var invite by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf(config.freeTunnelName("Snakey", TYPE_SNAKEY)) }
+    var invite by rememberDraft(model.drafts, "invite") { "" }
+    var name by rememberDraft(model.drafts, "invite.name") { config.freeTunnelName("Snakey", TYPE_SNAKEY) }
     val taken = config.tunnelNameTaken(name, TYPE_SNAKEY)
-    var device by remember { mutableStateOf(deviceName(context)) }
+    var device by rememberDraft(model.drafts, "invite.device") { deviceName(context) }
     var working by remember { mutableStateOf(false) }
     var complaint by remember { mutableStateOf<String?>(null) }
     val line = snakeyInvite(invite)
