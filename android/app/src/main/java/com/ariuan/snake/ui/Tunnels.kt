@@ -170,7 +170,7 @@ fun TunnelEditor(
     var from by rememberSaveable { mutableStateOf(if (original == null) startFrom else "file") }
     val fromInvite = from != "file"
     // While a pairing runs, the choice of source is hidden: switching would end it.
-    var pairBusy by remember { mutableStateOf(false) }
+    var pairBusy by rememberSaveable { mutableStateOf(false) }
     // The profile holds the keys: hidden until asked for, on a saved tunnel.
     var showProfile by rememberSaveable { mutableStateOf(original == null) }
     // No two tunnels of one type share a name.

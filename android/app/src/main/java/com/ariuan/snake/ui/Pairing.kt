@@ -34,7 +34,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -185,8 +184,15 @@ internal fun SnakeyPairForm(
     // (cancelled, left the page, connected elsewhere) is told no, so the
     // server is not left holding its one chance.
     val attempts = model.drafts.state("pair.attempts") { Attempts() }.value
-    // The page as it is now, also after a rotation re-made it.
-    val added by rememberUpdatedState(onAdded)
+    // The new tunnel's id, opened by whichever form shows when the save
+    // lands: before or after a rotation.
+    var addedId by rememberDraft<String?>(model.drafts, "pair.added") { null }
+    LaunchedEffect(addedId) {
+        addedId?.let {
+            addedId = null
+            onAdded(it)
+        }
+    }
     val activity = context as? Activity
     LaunchedEffect(step) { onBusy(step !is PairStep.Choose) }
     val namesOk = name.isNotBlank() && device.isNotBlank() && !taken
@@ -247,7 +253,7 @@ internal fun SnakeyPairForm(
                     done = true
                     model.save(next) { ok ->
                         if (ok) {
-                            if (!attempts.gone) added(t.id)
+                            if (!attempts.gone) addedId = t.id
                         } else {
                             done = false
                             step = PairStep.Choose
@@ -291,7 +297,7 @@ internal fun SnakeyPairForm(
             if (!done && s is PairStep.Icons) model.viewModelScope.launch { model.pairAnswer(s.join.id, false) }
             // Coming back to pairing starts afresh; a late result writes
             // into the old states, which nothing shows any more.
-            listOf("pair.step", "pair.complaint", "pair.done", "pair.attempts").forEach(model.drafts::remove)
+            listOf("pair.step", "pair.complaint", "pair.done", "pair.attempts", "pair.added").forEach(model.drafts::remove)
         }
     }
 
