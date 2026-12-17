@@ -1,0 +1,51 @@
+package com.ariuan.snake.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+
+/**
+ * What the open editor holds and has not saved yet: the policy, tunnel,
+ * folder, profile, router or settings being changed, and the text typed
+ * for them.
+ *
+ * A configuration change (rotating the phone, dark theme, font size, a
+ * window resized on a foldable or tablet) makes the activity again, and
+ * plain remember starts over. These values live in the AppModel instead,
+ * a ViewModel, which the new activity gets back unchanged. They are not
+ * put in the saved-instance Bundle (rememberSaveable): a whole
+ * configuration can be large, and tunnel keys and passwords should not
+ * leave the app's memory. The open editor itself is saved
+ * (rememberSaveable in SnakeApp), so after the system ends the process
+ * it opens again, from the saved configuration.
+ *
+ * Emptied whenever another editor, or none, opens (SnakeApp's open()).
+ * Used on the main thread only.
+ */
+class Drafts {
+    private val values = HashMap<String, MutableState<*>>()
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T> state(name: String, init: () -> T): MutableState<T> =
+        values.getOrPut(name) { mutableStateOf(init()) } as MutableState<T>
+
+    fun clear() = values.clear()
+}
+
+/**
+ * Like remember { mutableStateOf(init()) }, but kept in drafts: it
+ * outlives the activity being made again. name is unique within an
+ * editor; init runs only when the editor has no such value yet.
+ */
+@Composable
+fun <T> rememberDraft(drafts: Drafts, name: String, init: () -> T): MutableState<T> =
+    remember(drafts, name) { drafts.state(name, init) }
+
+/** A set of strings (package names, choices) for rememberSaveable. */
+val StringSetSaver: Saver<Set<String>, Any> = listSaver<Set<String>, String>(
+    save = { it.toList() },
+    restore = { it.toSet() },
+)

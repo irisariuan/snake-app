@@ -73,6 +73,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,7 +99,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
             .padding(horizontal = 16.dp)
             .padding(bottom = 96.dp),
     ) {
-        var ordering by remember { mutableStateOf(startOrdering) }
+        var ordering by rememberSaveable { mutableStateOf(startOrdering) }
         ProfileRow(config, status, onProfiles)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
