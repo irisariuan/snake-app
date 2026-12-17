@@ -1,0 +1,51 @@
+#!/bin/sh
+# CI only: a warm iPhone Simulator, kept between runs by actions/cache.
+#
+# A fresh Simulator spends minutes on its first start ("Waiting on Data
+# Migration", then a slow first app launch: 6.5 + 3.7 min measured on
+# macos-26 on 2026-12-17). The device's folder after that first start is
+# saved once and restored in later runs, so they start it warm. The
+# device is one the runner image already has (scripts/simulator.sh picks
+# it), so its id is the same on every runner of that image; the cache
+# key names the image version, the device and the Xcode version.
+# Only a device that has been started and shut down again, with no app
+# installed, is saved: the app's self test expects a fresh app.
+#
+#   sh scripts/ci-sim.sh key     writes udid=, key=, devdir= and dyld= to $GITHUB_OUTPUT
+#   sh scripts/ci-sim.sh boot    starts booting the device in the background
+#   sh scripts/ci-sim.sh wait    waits until it has booted, prints how long it took
+#   sh scripts/ci-sim.sh park    waits, then shuts it down (for the cache save)
+set -eu
+cd "$(dirname "$0")/.."
+udid=$(sh scripts/simulator.sh)
+log=${RUNNER_TEMP:-/tmp}/snake-sim-boot.log
+case "${1:-}" in
+key)
+	xc=$(xcodebuild -version | shasum | cut -c1-12)
+	{
+		echo "udid=$udid"
+		echo "key=ios-sim-v1-${ImageOS:-mac}-${ImageVersion:-unknown}-$(sw_vers -buildVersion)-$xc-$udid"
+		echo "devdir=$HOME/Library/Developer/CoreSimulator/Devices/$udid"
+		echo "dyld=$HOME/Library/Developer/CoreSimulator/Caches/dyld"
+	} | tee -a "${GITHUB_OUTPUT:-/dev/null}"
+	;;
+boot)
+	echo "simulator $udid, data $(du -sh "$HOME/Library/Developer/CoreSimulator/Devices/$udid" 2>/dev/null | cut -f1)"
+	date +%s > "$log.start"
+	nohup xcrun simctl bootstatus "$udid" -b > "$log" 2>&1 &
+	;;
+wait|park)
+	xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1 || true
+	start=$(cat "$log.start" 2>/dev/null || date +%s)
+	echo "simulator $udid booted $(($(date +%s) - start)) s after the boot started"
+	grep -E "Migration Elapsed" "$log" 2>/dev/null | tail -1 || echo "no data migration"
+	if [ "$1" = park ]; then
+		xcrun simctl shutdown "$udid"
+		echo "shut down for the cache: $(du -sh "$HOME/Library/Developer/CoreSimulator/Devices/$udid" | cut -f1) device, $(du -sh "$HOME/Library/Developer/CoreSimulator/Caches/dyld" 2>/dev/null | cut -f1) dyld cache"
+	fi
+	;;
+*)
+	echo "usage: ci-sim.sh key|boot|wait|park" >&2
+	exit 2
+	;;
+esac

@@ -2,7 +2,13 @@
 # Builds the app for the Simulator and, without signing, for a real
 # iPhone (which proves it compiles and links for the device; installing
 # on one needs the paid developer account's signature).
+#
+#   sh scripts/ci-build.sh [all|simulator|device]   (default: all)
+#
+# CI runs "simulator" and "device" as two jobs side by side.
 set -eu
+what=${1:-all}
+case "$what" in all|simulator|device) ;; *) echo "usage: ci-build.sh [all|simulator|device]" >&2; exit 2;; esac
 cd "$(dirname "$0")/.."
 xcodebuild -version
 if [ -d Kit/Frameworks/Mobile.xcframework ]; then echo "with the routing core"; else echo "without the routing core"; fi
@@ -22,8 +28,19 @@ run() {
 	tail -3 build/xcodebuild.log
 }
 mkdir -p build
+if [ "$what" = device ]; then
+	run -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
+	app=build/dd/Build/Products/Debug-iphoneos/Snake.app
+	test -d "$app/PlugIns/SnakeTunnel.appex"
+	test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.ariuan.snake
+	test "$(plutil -extract CFBundleIdentifier raw "$app/PlugIns/SnakeTunnel.appex/Info.plist")" = com.ariuan.snake.tunnel
+	ls -la build/dd/Build/Products/Debug-iphoneos/
+	exit 0
+fi
 run -destination "id=$udid" build
-run -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
+if [ "$what" = all ]; then
+	run -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
+fi
 app=build/dd/Build/Products/Debug-iphonesimulator/Snake.app
 test -d "$app/PlugIns/SnakeTunnel.appex"
 plutil -p "$app/Info.plist" | grep -E "CFBundleIdentifier|MinimumOSVersion|CFBundleShortVersionString"
