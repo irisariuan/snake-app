@@ -1,5 +1,6 @@
 import SnakeMobile
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
@@ -137,6 +138,7 @@ struct GlobalSettingsView: View {
     @State private var draft: ClientConfig?
     /// The newest copy handed to a save that has not answered yet.
     @State private var sending: ClientConfig?
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         Form {
@@ -192,14 +194,23 @@ struct GlobalSettingsView: View {
             try? await Task.sleep(for: .milliseconds(800))
             // Cancelled by a newer change, which saves in its turn, or
             // because the page went away, which saves in onDisappear.
-            guard !Task.isCancelled else { return }
-            sending = d
-            let complaint = await Self.save(d, model)
-            // A refusal takes a newer edit with it (DefaultPage.after).
-            let end = DefaultPage.after(sent: d, complaint: complaint, draft: draft, sending: sending)
-            if sending == d { sending = nil }
-            if draft != end.draft { draft = end.draft }
-            if let text = end.alert { Self.tell(text, model) }
+            // Or handed over already, when the app left the foreground.
+            guard !Task.isCancelled, d != sending else { return }
+            await send(d)
+        }
+        .onChange(of: phase) {
+            // Leaving the foreground within the 0.8 s: saved now. "When
+            // an app enters the background phase, expect the app to
+            // terminate soon after" (Apple, ScenePhase), and the edit
+            // was lost with it. Not waiting for the background phase
+            // leaves the save the most time.
+            guard phase != .active, let d = draft, d != sending else { return }
+            // The save may wait behind a slower one: ask for the time.
+            let time = BackgroundTime(for: "Save Default settings")
+            Task {
+                await send(d)
+                time.end()
+            }
         }
         .onDisappear {
             // Left before the 0.8 s were over: saved now, where the
@@ -216,6 +227,18 @@ struct GlobalSettingsView: View {
                 }
             }
         }
+    }
+
+    /// Hands the page's copy to a save and takes the answer.
+    @MainActor
+    private func send(_ d: ClientConfig) async {
+        sending = d
+        let complaint = await Self.save(d, model)
+        // A refusal takes a newer edit with it (DefaultPage.after).
+        let end = DefaultPage.after(sent: d, complaint: complaint, draft: draft, sending: sending)
+        if sending == d { sending = nil }
+        if draft != end.draft { draft = end.draft }
+        if let text = end.alert { Self.tell(text, model) }
     }
 
     /// Saves the page's settings on top of the configuration as it is
@@ -491,5 +514,36 @@ struct RouterView: View {
             let why = home.error.map { " (\($0))" } ?? ""
             return "No home router on this network\(why). This device uses its own tunnels."
         }
+    }
+}
+
+
+/// Time from iOS to finish a piece of work after the app left the
+/// foreground. "Call this method when leaving a task unfinished might
+/// be detrimental to your app's user experience. For example, call this
+/// method before writing data to a file to prevent the system from
+/// suspending your app while the operation is in progress" and "Each
+/// call to this method must be balanced by a matching call to the
+/// endBackgroundTask(_:) method" (Apple, beginBackgroundTask).
+@MainActor
+final class BackgroundTime {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init(for name: String) {
+        // The handler runs when the time is up: "The system calls the
+        // handler synchronously on the main thread". Also when iOS
+        // gives no time at all; the id is then `invalid` ("This method
+        // returns invalid if running in the background isn't
+        // possible"), and there is nothing to end.
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            self?.end()
+        }
+    }
+
+    /// The work is over (or the time is): safe to call twice.
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }

@@ -30,6 +30,42 @@ import Testing
         #expect(new.routerPort == 9000)
     }
 
+    /// Quitting: an edit that still waits its 0.8 s is handed over, on
+    /// top of the screen's configuration and with the page's settings only.
+    @Test func aQuitHandsOverTheEditThatStillWaits() {
+        var shown = ClientConfig()
+        shown.profilePick = 1
+        var page = shown
+        page.otherDNS = "wg0"
+        // Changed elsewhere while the page waited.
+        shown.profilePick = 2
+        let owed = DefaultPage.unsent(shown: shown, draft: page, waiting: 0)
+        #expect(owed?.otherDNS == "wg0")
+        #expect(owed?.profilePick == 2)
+    }
+
+    /// Quitting with nothing waiting sends nothing: not without a copy,
+    /// and not with one the screen already has.
+    @Test func aQuitWithNothingWaitingSendsNothing() {
+        var shown = ClientConfig()
+        shown.otherDNS = "wg0"
+        #expect(DefaultPage.unsent(shown: shown, draft: nil, waiting: 0) == nil)
+        var page = shown
+        page.profilePick = 7
+        #expect(DefaultPage.unsent(shown: shown, draft: page, waiting: 0) == nil)
+    }
+
+    /// Quitting while a save is not answered yet: it may not have left
+    /// the app, so what the screen shows goes again.
+    @Test func aQuitSendsAgainWhatIsNotAnsweredYet() {
+        var shown = ClientConfig()
+        shown.otherDNS = "wg0"
+        #expect(DefaultPage.unsent(shown: shown, draft: nil, waiting: 1) == shown)
+        var page = shown
+        page.otherDNS = "wg1"
+        #expect(DefaultPage.unsent(shown: shown, draft: page, waiting: 2)?.otherDNS == "wg1")
+    }
+
     /// A copy that changes nothing of the page's settings changes nothing.
     @Test func anUnchangedPageChangesNothing() {
         var saved = ClientConfig()

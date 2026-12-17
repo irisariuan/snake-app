@@ -26,6 +26,20 @@ public enum DefaultPage {
     /// yet goes with a refusal.
     public static let newerUndone = " The edit made on this page since was undone too."
 
+    /// What an app that quits now still has to hand to the helper, nil
+    /// when the helper has answered for everything on screen.
+    ///
+    /// - shown: the configuration on screen (every change handed to a
+    ///   save is in it).
+    /// - draft: the page's copy that still waits its 0.8 s, if any.
+    /// - waiting: saves the helper has not answered yet. One of them may
+    ///   not have left the app, so the screen's configuration is sent
+    ///   again: the same configuration twice changes nothing.
+    public static func unsent(shown: ClientConfig, draft: ClientConfig?, waiting: Int) -> ClientConfig? {
+        let new = draft.map { shown.withDefaults(of: $0) } ?? shown
+        return new != shown || waiting > 0 ? new : nil
+    }
+
     /// - sent: the copy that was saved.
     /// - complaint: what the save returned (nil: saved).
     /// - draft: the page's copy now; it differs from `sent` when the

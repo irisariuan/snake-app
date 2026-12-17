@@ -443,6 +443,113 @@ final class AppModel {
         }
     }
 
+    /// The Default page's copy while it waits to be saved: the page
+    /// keeps it here too (`holdDefaults`), so a quit can still save it.
+    @ObservationIgnored private(set) var defaultsDraft: ClientConfig?
+    /// How often the page wrote that copy. A save that answers after
+    /// its page is gone takes the copy away only when nothing was
+    /// written since, so an edit made on the page meanwhile stays, also
+    /// one that looks the same.
+    @ObservationIgnored private(set) var defaultsWrites = 0
+
+    func holdDefaults(_ copy: ClientConfig?) {
+        defaultsDraft = copy
+        defaultsWrites += 1
+    }
+
+    /// Takes the page's copy for a save of the model's own. The page
+    /// finds its copy gone here and lets go of it too, so it is not
+    /// sent a second time (and not once more after a refusal).
+    private func takeDefaults() -> ClientConfig? {
+        guard let d = defaultsDraft else { return nil }
+        holdDefaults(nil)
+        return d
+    }
+
+    /// Restarting: the Default page's edit of the last 0.8 s takes its
+    /// turn behind the saves in line, and the restart waits for all of
+    /// them, at most five seconds (a restart is also the way out of a
+    /// helper that no longer answers). Not sent directly as in a quit:
+    /// the main thread stays free here, so the saves in line still go
+    /// out, and an older one would land on top of a direct save.
+    func saveWaiting() async -> QuitSave {
+        guard haveConfig else { return .done }
+        let known = Set(notices.map(\.id))
+        waitsForRestart = true
+        let end = await within(seconds: 5, late: QuitSave.unanswered) { [self] in
+            var complaint: String?
+            // Again while something is left: an edit or a save made
+            // while these were waited for. Not after the five seconds:
+            // nobody would hear of a refusal then.
+            while waitsForRestart, defaultsDraft != nil || saves.waiting > 0 {
+                if let d = takeDefaults() {
+                    let new = config.withDefaults(of: d)
+                    if new != config, let why = await save(new), complaint == nil { complaint = why }
+                }
+                await saves.last?.value
+            }
+            if let complaint { return .refused(complaint) }
+            return .done
+        }
+        waitsForRestart = false
+        // A save that was in line already and refused meanwhile said so
+        // in the window, which the restart is about to close.
+        let told = notices.filter { !known.contains($0.id) }.map(\.text).joined(separator: "\n\n")
+        guard !told.isEmpty else { return end }
+        switch end {
+        case .done, .told:
+            return .told(told)
+        case .refused(let why):
+            // The earlier change's own reason goes with it.
+            return .refused(why + "\n\n" + told)
+        case .unanswered:
+            return .told(told + "\n\nThe helper did not answer within five seconds. It may still save your last change.")
+        }
+    }
+
+    /// True while a restart waits for the saves (see `saveWaiting`).
+    @ObservationIgnored private var waitsForRestart = false
+
+    /// Quitting: a change that is on screen but not at the helper yet
+    /// goes there first. That is the Default page's edit of the last
+    /// 0.8 s, and a save that waits for its turn or for its answer.
+    /// Only for a quit: the main thread is held from here to the app's
+    /// end, so the saves in line do not go out any more (they would
+    /// land on top of this one otherwise).
+    ///
+    /// Holds the main thread for at most five seconds; with the stop of
+    /// routing after it, a quit can take ten with a helper that does
+    /// not answer. A save may take the helper longer than that while
+    /// tunnels start: then this says `unanswered`, and the helper may
+    /// still take the change.
+    ///
+    /// A save that left the app in the same instant is not waited for.
+    /// Should the helper take that one after this one, it ends with
+    /// that save's configuration, and the changes made after it (the
+    /// page's edit among them) are lost as they were without this call.
+    func saveShownAndWait() -> QuitSave {
+        guard haveConfig,
+              let new = DefaultPage.unsent(shown: config, draft: defaultsDraft, waiting: saves.waiting)
+        else { return .done }
+        let helper = helper
+        let done = DispatchSemaphore(value: 0)
+        let answer = QuitAnswerBox()
+        Task.detached {
+            do {
+                _ = try await helper.setConfig(new)
+            } catch HelperError.refused(let why) {
+                answer.refusal = why
+            } catch {
+                // Not running or not readable: nothing to save to.
+            }
+            done.signal()
+        }
+        // Read only after the task's signal, which comes after its write.
+        guard done.wait(timeout: .now() + 5) == .success else { return .unanswered }
+        if let why = answer.refusal { return .refused(why + olderHelperHint) }
+        return .done
+    }
+
     /// Quitting: routing stops until the app opens again. Gives up after
     /// a few seconds so a stuck helper cannot hold the quit.
     func stopRoutingAndWait() {
@@ -462,6 +569,25 @@ final class AppModel {
     func tunnelName(_ id: String) -> String {
         config.tunnels.first { $0.id == id }?.label ?? id
     }
+}
+
+/// How the save a quit waits for ended.
+enum QuitSave: Equatable, Sendable {
+    /// Saved, or nothing to save (or no helper to save to).
+    case done
+    /// The helper's reason for refusing the change.
+    case refused(String)
+    /// No answer within five seconds: the helper may still take it.
+    case unanswered
+    /// Refusals of other saves that the app told in its window during
+    /// the wait, in the app's words.
+    case told(String)
+}
+
+/// The helper's refusal of the save a quit waits for: written by the
+/// saving task before its signal, read by the main thread after it.
+private final class QuitAnswerBox: @unchecked Sendable {
+    var refusal: String?
 }
 
 /// An alert, and the draft a refused save came from.
