@@ -15,9 +15,11 @@ package com.ariuan.snake
  *    state: not a reading, not the answer to another change.
  *  - A state that was asked for before the newest change was shown is
  *    not shown.
+ *  - A refused change takes only its own guess off the screen, at
+ *    once: the guesses of the other changes still waiting stay.
  *  - When that leaves the screen without the core's word (an answer
- *    was passed over and nothing waits any more), the state is read
- *    again at once.
+ *    was passed over and nothing waits any more, or a change was
+ *    refused), the state is read again at once.
  *
  * The screen and the reading are functions, so the order can be tested
  * without either. Answers arrive on several threads: every method is
@@ -25,7 +27,7 @@ package com.ariuan.snake
  * check and the showing. reread runs after the step and must not wait
  * for the reading.
  */
-class StatusLine<S>(
+class StatusLine<S : Any>(
     /** The state on screen. */
     private val shown: () -> S,
     /** Puts one on screen. */
@@ -39,7 +41,27 @@ class StatusLine<S>(
     /** Changes whose answer has not come. */
     private var waiting = 0
 
+    /** The state on screen before the guesses in `guesses`. */
+    private var base: S? = null
+
+    /**
+     * The guesses on screen since base, in the order made: of the
+     * changes still waiting, and of those the core took while another
+     * waited (their answers were passed over).
+     */
+    private val guesses = ArrayList<Pair<Int, (S) -> S>>()
+
+    /** The newest state passed over while a change waited, from a request that showed no guess. */
+    private var passedOver: S? = null
+
     private fun fresh(mark: Int) = waiting == 0 && count == mark
+
+    /** Nothing waits any more: the screen is the core's again. */
+    private fun settle() {
+        guesses.clear()
+        base = null
+        passedOver = null
+    }
 
     /** Now: for a request that shows nothing itself (a reading, a save). */
     @Synchronized
@@ -53,45 +75,63 @@ class StatusLine<S>(
     fun begin(guess: (S) -> S = { it }): Int {
         count++
         waiting++
-        show(guess(shown()))
+        val now = shown()
+        if (guesses.isEmpty()) base = now
+        guesses.add(count to guess)
+        show(guess(now))
         return count
     }
 
-    /** The core took the change and answered with its state. Shown when this is the newest change and no other waits. */
+    /**
+     * The core took the change and answered with its state. Shown when
+     * this is the newest change and no other waits; a reading asked for
+     * before that is then older than the screen.
+     */
     fun took(mark: Int, status: S) {
         val read = synchronized(this) {
             waiting--
-            if (fresh(mark)) {
+            if (waiting > 0) return
+            val fresh = count == mark
+            // Another request's answer came while this one waited, and
+            // it may be the newer of the two: the core says which.
+            val unsure = passedOver != null && passedOver != status
+            settle()
+            if (fresh) {
+                count++
                 show(status)
-                false
-            } else {
-                waiting == 0
             }
+            !fresh || unsure
         }
         if (read) reread()
     }
 
     /**
-     * The core refused the change: back puts the guess back (on what
-     * is shown) when nothing was shown since, and the core is read once
-     * nothing waits.
+     * The core refused the change: its guess goes off the screen at
+     * once, the guesses of the other changes stay, and the core is read
+     * once nothing waits.
      */
-    fun refused(mark: Int, back: (S) -> S) {
-        val read = synchronized(this) {
+    fun refused(mark: Int) {
+        synchronized(this) {
             waiting--
-            if (fresh(mark)) show(back(shown()))
-            waiting == 0
+            guesses.removeAll { it.first == mark }
+            base?.let { before -> show(guesses.fold(before) { s, made -> made.second(s) }) }
+            if (waiting > 0) return
+            settle()
         }
-        if (read) reread()
+        reread()
     }
 
-    /** The change ended without the core's state and with nothing to put back: the core is read once nothing waits. */
+    /**
+     * The core took the change but its state did not come with the
+     * answer: the guess stays, and the core is read once nothing waits.
+     */
     fun dropped(mark: Int) {
-        val read = synchronized(this) {
+        synchronized(this) {
             waiting--
-            waiting == 0
+            if (waiting > 0) return
+            settle()
         }
-        if (read) reread()
+        reread()
     }
 
     /** A reading asked for at mark. Answers whether it was shown; false: the next reading comes anyway. */
@@ -114,8 +154,11 @@ class StatusLine<S>(
                 count++
                 show(status)
                 false
+            } else if (waiting == 0) {
+                true
             } else {
-                waiting == 0
+                passedOver = status
+                false
             }
         }
         if (read) reread()

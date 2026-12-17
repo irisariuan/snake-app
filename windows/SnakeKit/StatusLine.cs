@@ -14,18 +14,35 @@ namespace SnakeKit;
 ///   state: not a reading, not the answer to another change.
 /// - A state that was asked for before the newest change was shown is
 ///   not shown.
+/// - A refused change takes only its own guess off the screen, at
+///   once: the guesses of the other changes still waiting stay.
 /// - When that leaves the screen without the helper's word (an answer
-///   was passed over and nothing waits any more), the state is read
-///   again at once.
+///   was passed over and nothing waits any more, or a change was
+///   refused), the state is read again at once.
 ///
-/// show puts a state on screen; reread reads the helper's state now
-/// (the reading comes back through Take) and must not wait for it. Both
-/// are functions, so the order can be tested without a screen or a
-/// helper. Use it from one thread (the app's UI thread).
-public sealed class StatusLine<TStatus>(Action<TStatus?> show, Action reread) where TStatus : class
+/// shown is the state on screen and show puts one there; reread reads
+/// the helper's state now (the reading comes back through Take) and
+/// must not wait for it. All are functions, so the order can be tested
+/// without a screen or a helper. A guess is given the state on screen
+/// and returns the expected one; it must leave what it was given as it
+/// is (work on a copy), because a refusal makes the guesses again from
+/// the state before them. Use it from one thread (the app's UI thread).
+public sealed class StatusLine<TStatus>(Func<TStatus?> shown, Action<TStatus?> show, Action reread) where TStatus : class
 {
     /// Changes and answers shown so far.
     private int count;
+
+    /// The state on screen before the guesses in guesses.
+    private TStatus? before;
+
+    /// The guesses on screen since then, in the order made: of the
+    /// changes still waiting, and of those the helper took while
+    /// another waited (their answers were passed over).
+    private readonly List<(int Mark, Func<TStatus, TStatus> Guess)> guesses = [];
+
+    /// The newest state passed over while a change waited, from a
+    /// request that showed no guess.
+    private TStatus? passedOver;
 
     /// Changes whose answer has not come.
     public int Waiting { get; private set; }
@@ -36,41 +53,76 @@ public sealed class StatusLine<TStatus>(Action<TStatus?> show, Action reread) wh
     /// Nothing waits, and nothing was shown since mark.
     public bool IsFresh(int mark) => Waiting == 0 && count == mark;
 
-    /// A change: guess puts its expected result on screen now, and its
-    /// answer is waited for. End it with Took, Refused or Dropped.
-    public int Begin(Action? guess = null)
+    /// A change: its expected result is put on screen now (when a
+    /// state is on screen), and its answer is waited for. End it with
+    /// Took, Refused or Dropped.
+    public int Begin(Func<TStatus, TStatus>? guess = null)
     {
+        guess ??= s => s;
         count++;
         Waiting++;
-        guess?.Invoke();
+        var now = shown();
+        if (guesses.Count == 0) before = now;
+        guesses.Add((count, guess));
+        if (now is not null) show(guess(now));
         return count;
     }
 
     /// The helper took the change and answered with its state. Shown
-    /// when this is the newest change and no other waits.
+    /// when this is the newest change and no other waits; a reading
+    /// asked for before that is then older than the screen.
     public void Took(int mark, TStatus status)
     {
         Waiting--;
-        if (IsFresh(mark)) show(status);
-        else if (Waiting == 0) reread();
+        if (Waiting > 0) return;
+        var fresh = count == mark;
+        // Another request's answer came while this one waited, and it
+        // may be the newer of the two: the helper says which.
+        var unsure = passedOver is not null && !passedOver.Equals(status);
+        Settle();
+        if (fresh)
+        {
+            count++;
+            show(status);
+        }
+        if (!fresh || unsure) reread();
     }
 
-    /// The helper refused the change: before, the state before its
-    /// guess, comes back when nothing was shown since, and the helper
-    /// is read once nothing waits.
-    public void Refused(int mark, TStatus? before)
+    /// The helper refused the change: its guess goes off the screen at
+    /// once, the guesses of the other changes stay, and the helper is
+    /// read once nothing waits.
+    public void Refused(int mark)
     {
         Waiting--;
-        if (IsFresh(mark)) show(before);
-        if (Waiting == 0) reread();
+        guesses.RemoveAll(g => g.Mark == mark);
+        if (before is not null)
+        {
+            var s = before;
+            foreach (var made in guesses) s = made.Guess(s);
+            show(s);
+        }
+        if (Waiting > 0) return;
+        Settle();
+        reread();
     }
 
-    /// The change ended without the helper's state and with nothing to
-    /// put back: the helper is read once nothing waits.
+    /// The helper took the change but its state did not come with the
+    /// answer: the guess stays, and the helper is read once nothing
+    /// waits.
     public void Dropped(int mark)
     {
         Waiting--;
-        if (Waiting == 0) reread();
+        if (Waiting > 0) return;
+        Settle();
+        reread();
+    }
+
+    /// Nothing waits any more: the screen is the helper's again.
+    private void Settle()
+    {
+        guesses.Clear();
+        before = null;
+        passedOver = null;
     }
 
     /// A reading asked for at mark. Answers whether it was shown;
@@ -94,5 +146,6 @@ public sealed class StatusLine<TStatus>(Action<TStatus?> show, Action reread) wh
             show(status);
         }
         else if (Waiting == 0) reread();
+        else passedOver = status;
     }
 }

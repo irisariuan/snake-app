@@ -12,14 +12,16 @@
 ///   state: not a reading, not the answer to another change.
 /// - A state that was asked for before the newest change was shown is
 ///   not shown.
+/// - A refused change takes only its own guess off the screen, at
+///   once: the guesses of the other changes still waiting stay.
 /// - When that leaves the screen without the helper's word (an answer
-///   was passed over and nothing waits any more), the state is read
-///   again at once.
+///   was passed over and nothing waits any more, or a change was
+///   refused), the state is read again at once.
 ///
 /// The app's model gives it the screen and the reading as closures, so
 /// the order can be tested without either.
 @MainActor
-public final class StatusLine<Status> {
+public final class StatusLine<Status: Equatable> {
     /// A moment in the order of what was shown.
     public struct Mark: Equatable, Sendable {
         fileprivate let shown: Int
@@ -33,6 +35,15 @@ public final class StatusLine<Status> {
     private var count = 0
     /// Changes whose answer has not come.
     public private(set) var waiting = 0
+    /// The state on screen before the guesses in `guesses`.
+    private var base: Status?
+    /// The guesses on screen since `base`, in the order made: of the
+    /// changes still waiting, and of those the helper took while
+    /// another waited (their answers were passed over).
+    private var guesses: [(mark: Int, guess: (inout Status) -> Void)] = []
+    /// The newest state passed over while a change waited, from a
+    /// request that showed no guess.
+    private var passedOver: Status?
 
     /// - Parameters:
     ///   - shown: the state on screen.
@@ -54,9 +65,11 @@ public final class StatusLine<Status> {
     /// A change: its expected result is put on screen now (when a state
     /// is on screen), and its answer is waited for. End it with `took`,
     /// `refused` or `dropped`.
-    public func begin(_ guess: (inout Status) -> Void = { _ in }) -> Mark {
+    public func begin(_ guess: @escaping (inout Status) -> Void = { _ in }) -> Mark {
         count += 1
         waiting += 1
+        if guesses.isEmpty { base = shown() }
+        guesses.append((count, guess))
         if var s = shown() {
             guess(&s)
             show(s)
@@ -65,31 +78,53 @@ public final class StatusLine<Status> {
     }
 
     /// The helper took the change and answered with its state. Shown
-    /// when this is the newest change and no other waits.
+    /// when this is the newest change and no other waits; a reading
+    /// asked for before that is then older than the screen.
     public func took(_ mark: Mark, _ status: Status) {
         waiting -= 1
-        if isFresh(mark) {
+        guard waiting == 0 else { return }
+        let fresh = count == mark.shown
+        // Another request's answer came while this one waited, and it
+        // may be the newer of the two: the helper says which.
+        let unsure = passedOver != nil && passedOver != status
+        settle()
+        if fresh {
+            count += 1
             show(status)
-        } else if waiting == 0 {
-            reread()
         }
+        if !fresh || unsure { reread() }
     }
 
-    /// The helper refused the change: `before`, the state before its
-    /// guess, comes back when nothing was shown since, and the helper
-    /// is read once nothing waits.
-    public func refused(_ mark: Mark, before: Status?) {
+    /// The helper refused the change: its guess goes off the screen at
+    /// once, the guesses of the other changes stay, and the helper is
+    /// read once nothing waits.
+    public func refused(_ mark: Mark) {
         waiting -= 1
-        if isFresh(mark) { show(before) }
-        if waiting == 0 { reread() }
+        guesses.removeAll { $0.mark == mark.shown }
+        if var s = base {
+            for made in guesses { made.guess(&s) }
+            show(s)
+        }
+        guard waiting == 0 else { return }
+        settle()
+        reread()
     }
 
-    /// The change ended without the helper's state and with nothing to
-    /// put back (it was undone with an earlier one): the helper is read
-    /// once nothing waits.
+    /// The helper took the change but its state did not come with the
+    /// answer: the guess stays, and the helper is read once nothing
+    /// waits.
     public func dropped(_ mark: Mark) {
         waiting -= 1
-        if waiting == 0 { reread() }
+        guard waiting == 0 else { return }
+        settle()
+        reread()
+    }
+
+    /// Nothing waits any more: the screen is the helper's again.
+    private func settle() {
+        guesses = []
+        base = nil
+        passedOver = nil
     }
 
     /// A reading asked for at `mark`. Answers whether it was shown;
@@ -111,6 +146,8 @@ public final class StatusLine<Status> {
             show(status)
         } else if waiting == 0 {
             reread()
+        } else {
+            passedOver = status
         }
     }
 }

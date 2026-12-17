@@ -338,7 +338,6 @@ final class AppModel {
         var c = config
         guard c.profilePick != id else { return }
         c.profilePick = id
-        let before = status
         let shown: ProfileStatus?
         if let p = c.profileAt(router: homeRouterKey) {
             let why = id != nil ? "picked" : (p.routers.contains(homeRouterKey ?? "") ? "router" : "default")
@@ -354,19 +353,17 @@ final class AppModel {
                   guard let self else { return }
                   if let s = self.saveAnswer { self.statusLine.took(mark, s) } else { self.statusLine.dropped(mark) }
               },
-              notSaved: { [weak self] refused in
-                  // Refused: what was shown before the switch, until the
-                  // helper is read. Undone with a change before it: that
-                  // one put the screen back, and `before` may hold its
-                  // guess, so only the helper is read.
-                  if refused { self?.statusLine.refused(mark, before: before) } else { self?.statusLine.dropped(mark) }
+              notSaved: { [weak self] _ in
+                  // Not switched (refused, or undone with a change
+                  // before it): the guess goes off the screen, and the
+                  // helper is read.
+                  self?.statusLine.refused(mark)
               })
     }
 
     /// Pauses routing (minutes 0: until resumed). Everything goes out
     /// directly, kill switches included; tunnels stay up.
     func pause(minutes: Int) {
-        let before = status
         let until = minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil
         let mark = statusLine.begin { $0.paused = PauseStatus(until: until) }
         Task {
@@ -374,21 +371,20 @@ final class AppModel {
                 let s = try await helper.pause(minutes: minutes)
                 statusLine.took(mark, s)
             } catch {
-                statusLine.refused(mark, before: before)
+                statusLine.refused(mark)
                 alert = "Could not pause. " + error.localizedDescription
             }
         }
     }
 
     func resume() {
-        let before = status
         let mark = statusLine.begin { $0.paused = nil }
         Task {
             do {
                 let s = try await helper.resume()
                 statusLine.took(mark, s)
             } catch {
-                statusLine.refused(mark, before: before)
+                statusLine.refused(mark)
                 alert = "Could not resume. " + error.localizedDescription
             }
         }
@@ -405,7 +401,6 @@ final class AppModel {
     /// Closes a tunnel and opens it again. Shows "restarting" at once;
     /// the refresh loop then shows how it went.
     func restartTunnel(_ id: String) {
-        let before = status
         let mark = statusLine.begin { s in
             if let i = s.tunnels.firstIndex(where: { $0.id == id }) {
                 s.tunnels[i].error = "restarting"
@@ -417,14 +412,13 @@ final class AppModel {
                 let s = try await helper.restartTunnel(id: id)
                 statusLine.took(mark, s)
             } catch {
-                statusLine.refused(mark, before: before)
+                statusLine.refused(mark)
                 alert = "Could not restart \(tunnelName(id)). " + error.localizedDescription
             }
         }
     }
 
     func turnOn() {
-        let before = status
         let mark = statusLine.begin { $0.stopped = nil }
         Task {
             do {
@@ -432,7 +426,7 @@ final class AppModel {
                 let s = try await helper.startRouting()
                 statusLine.took(mark, s)
             } catch {
-                statusLine.refused(mark, before: before)
+                statusLine.refused(mark)
                 alert = "Could not turn Snake on. " + error.localizedDescription
             }
         }

@@ -258,16 +258,15 @@ final class AppModel {
 
     /// Runs a core action after showing its expected result; on failure
     /// the previous state comes back with the reason.
-    private func optimistic(_ expected: (inout HelperStatus) -> Void, title: String,
+    private func optimistic(_ expected: @escaping (inout HelperStatus) -> Void, title: String,
                             _ call: @escaping () async throws -> HelperStatus) {
-        let old = status
         let mark = statusLine.begin(expected)
         Task {
             do {
                 let s = try await call()
                 statusLine.took(mark, s)
             } catch {
-                statusLine.refused(mark, before: old)
+                statusLine.refused(mark)
                 say(title, error.localizedDescription)
             }
         }
@@ -301,7 +300,6 @@ final class AppModel {
         var c = config
         guard c.profilePick != id else { return }
         c.profilePick = id
-        let before = status
         let shown: ProfileStatus?
         if let p = c.profileAt(router: homeRouterKey) {
             let why = id != nil ? "picked" : (p.routers.contains(homeRouterKey ?? "") ? "router" : "default")
@@ -317,12 +315,11 @@ final class AppModel {
                   guard let self else { return }
                   if let s = self.saveAnswer { self.statusLine.took(mark, s) } else { self.statusLine.dropped(mark) }
               },
-              notSaved: { [weak self] refused in
-                  // Refused: what was shown before the switch, until the
-                  // core is read. Undone with a change before it: that
-                  // one put the screen back, and `before` may hold its
-                  // guess, so only the core is read.
-                  if refused { self?.statusLine.refused(mark, before: before) } else { self?.statusLine.dropped(mark) }
+              notSaved: { [weak self] _ in
+                  // Not switched (refused, or undone with a change
+                  // before it): the guess goes off the screen, and the
+                  // core is read.
+                  self?.statusLine.refused(mark)
               })
     }
 

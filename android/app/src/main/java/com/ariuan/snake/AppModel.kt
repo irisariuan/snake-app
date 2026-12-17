@@ -267,13 +267,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             when {
                 // Switched: the core's state came with the save's answer.
                 outcome is SaveQueue.Outcome.Saved && answer != null -> statusLine.took(mark, answer)
-                // Refused: the profile shown before the switch, until
-                // the core is read.
-                outcome is SaveQueue.Outcome.Refused -> statusLine.refused(mark) { s -> s.copy(profile = before.profile) }
-                // Undone with a change before it: that one put the
-                // screen back, and "before" may hold its guess, so only
-                // the core is read.
-                else -> statusLine.dropped(mark)
+                // Switched, but the answer could not be read: the core is asked.
+                outcome is SaveQueue.Outcome.Saved -> statusLine.dropped(mark)
+                // Not switched (refused, or undone with a change before
+                // it): the guess goes off the screen, and the core is read.
+                else -> statusLine.refused(mark)
             }
         }
     }
@@ -318,13 +316,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /** Shows the paused state at once; the core's answer replaces it, or a refusal puts back what was shown. */
     private fun pauseOrResume(shown: Paused?, failed: String, call: (android.content.Context) -> Result<Status>) {
-        val before = status.value.paused
         val mark = statusLine.begin { it.copy(paused = shown) }
         viewModelScope.launch {
             withContext(Dispatchers.IO) { call(getApplication<Application>()) }
                 .onSuccess { statusLine.took(mark, it) }
                 .onFailure {
-                    statusLine.refused(mark) { s -> s.copy(paused = before) }
+                    statusLine.refused(mark)
                     report(Problem(failed, sentence(it.message ?: it.toString())))
                 }
         }

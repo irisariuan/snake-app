@@ -48,23 +48,60 @@ class StatusLineTest {
     }
 
     @Test
-    fun aRefusalPutsTheGuessBackAndReadsTheCore() {
+    fun aRefusalTakesTheGuessOffAndReadsTheCore() {
         val pause = line.begin { it.copy(paused = true) }
-        line.refused(pause) { it.copy(paused = false) }
+        line.refused(pause)
         assertEquals(State(), state)
         assertEquals(1, rereads)
     }
 
+    /** Leaving the refused guess would show "paused" beside "Could not pause"; putting back the state from before it would take the newer guess away. */
     @Test
-    fun aRefusedOlderChangeLeavesTheNewerGuess() {
+    fun aRefusedOlderChangeTakesOnlyItsOwnGuessAway() {
+        val pause = line.begin { it.copy(paused = true) }
+        val pick = line.begin { it.copy(profile = 3) }
+        line.refused(pause)
+        assertEquals(State(profile = 3), state)
+        assertEquals(0, rereads)
+        line.took(pick, State(profile = 3, restarting = true))
+        assertEquals(State(profile = 3, restarting = true), state)
+        assertEquals(0, rereads)
+    }
+
+    @Test
+    fun aRefusedNewerChangeTakesOnlyItsOwnGuessAway() {
+        val pause = line.begin { it.copy(paused = true) }
+        val pick = line.begin { it.copy(profile = 3) }
+        line.refused(pick)
+        assertEquals(State(paused = true), state)
+        assertEquals(0, rereads)
+        line.took(pause, State(paused = true))
+        // Its answer is older than the newest change shown: read again.
+        assertEquals(1, rereads)
+    }
+
+    /** The core took the pause while the profile switch waited; then the switch is refused. The pause stays on screen. */
+    @Test
+    fun aRefusalKeepsTheGuessOfAChangeTheCoreTook() {
+        val pause = line.begin { it.copy(paused = true) }
+        val pick = line.begin { it.copy(profile = 3) }
+        line.took(pause, State(paused = true))
+        assertEquals(State(paused = true, profile = 3), state)
+        line.refused(pick)
+        assertEquals(State(paused = true), state)
+        assertEquals(1, rereads)
+    }
+
+    /** Two guesses of the same thing: the refused older one must not come back over the newer one. */
+    @Test
+    fun aRefusedPauseUnderANewerResume() {
+        state = State(paused = true)
         val pause = line.begin { it.copy(paused = true) }
         val resume = line.begin { it.copy(paused = false) }
-        // Putting back "not paused" from before the first would be right by luck; putting back the first's own "before" must not happen at all.
-        line.refused(pause) { it.copy(paused = true, profile = 99) }
-        assertEquals(State(), state)
-        assertEquals(0, rereads)
-        line.took(resume, State(profile = 2))
-        assertEquals(State(profile = 2), state)
+        line.refused(pause)
+        assertEquals(State(paused = false), state)
+        line.took(resume, State(paused = false))
+        assertEquals(State(paused = false), state)
     }
 
     @Test
@@ -78,6 +115,7 @@ class StatusLineTest {
         line.took(pause, State(paused = true))
         // Asked before the answer: older than the screen.
         assertFalse(line.take(early, State()))
+        assertFalse(line.take(during, State()))
         assertTrue(state.paused)
         assertTrue(line.take(line.mark(), State(paused = true, profile = 5)))
         assertEquals(State(paused = true, profile = 5), state)
@@ -93,6 +131,40 @@ class StatusLineTest {
         assertEquals(0, rereads)
         line.took(pause, State(paused = true, profile = 2))
         assertEquals(State(paused = true, profile = 2), state)
+    }
+
+    /** A tunnel's restart is answered while a pause waits, and passed over. Which of the two the core did last is not known: read. */
+    @Test
+    fun anAnswerPassedOverWhileAChangeWaitedIsReadAgain() {
+        val pause = line.begin { it.copy(paused = true) }
+        val restart = line.mark()
+        line.answer(restart, State(restarting = true))
+        assertEquals(0, rereads)
+        line.took(pause, State(paused = true))
+        assertEquals(State(paused = true), state)
+        assertEquals(1, rereads)
+    }
+
+    /** A profile switch: the save's answer comes through answer first (passed over, the switch waits), then ends the switch. The same state: nothing to read again. */
+    @Test
+    fun aChangesOwnAnswerPassedOverFirstIsNotReadAgain() {
+        val pick = line.begin { it.copy(profile = 3) }
+        val save = line.mark()
+        line.answer(save, State(profile = 3))
+        line.took(pick, State(profile = 3))
+        assertEquals(State(profile = 3), state)
+        assertEquals(0, rereads)
+    }
+
+    /** A save's answer marked while a pause waited is older than the pause's answer. */
+    @Test
+    fun anAnswerSentWhileAChangeWaitedIsNotShownAfterIt() {
+        val pause = line.begin { it.copy(paused = true) }
+        val save = line.mark()
+        line.took(pause, State(paused = true))
+        line.answer(save, State())
+        assertEquals(State(paused = true), state)
+        assertEquals(1, rereads)
     }
 
     @Test
@@ -114,8 +186,9 @@ class StatusLineTest {
         assertEquals(State(profile = 2), state)
     }
 
+    /** The core took the change but its state did not come with the answer: the guess stays and the core is read. */
     @Test
-    fun aDroppedChangeReadsTheCore() {
+    fun aChangeTakenWithoutAStateReadsTheCore() {
         val pick = line.begin { it.copy(profile = 4) }
         line.dropped(pick)
         assertEquals(State(profile = 4), state)

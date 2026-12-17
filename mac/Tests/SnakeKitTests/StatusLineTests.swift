@@ -60,41 +60,66 @@ private final class Screen {
 
     @Test func aRefusalPutsBackWhatWasShownAndReadsTheHelper() {
         let screen = Screen()
-        let before = screen.state
         let pause = screen.line.begin { $0.paused = true }
-        screen.line.refused(pause, before: before)
+        screen.line.refused(pause)
         #expect(screen.state == State())
         #expect(screen.rereads == 1)
     }
 
     /// Putting back the state from before an older change would take
-    /// the newer guess away with it.
-    @Test func aRefusedOlderChangeLeavesTheNewerGuess() {
+    /// the newer guess away with it; leaving the refused guess would
+    /// show "paused" beside "Could not pause".
+    @Test func aRefusedOlderChangeTakesOnlyItsOwnGuessAway() {
         let screen = Screen()
-        let before = screen.state
         let pause = screen.line.begin { $0.paused = true }
         let restart = screen.line.begin { $0.restarting = true }
-        screen.line.refused(pause, before: before)
-        #expect(screen.state == State(paused: true, restarting: true))
+        screen.line.refused(pause)
+        #expect(screen.state == State(restarting: true))
         #expect(screen.rereads == 0)
         // The last answer was made after the refusal: it has the truth.
-        screen.line.took(restart, State(restarting: true))
-        #expect(screen.state == State(restarting: true))
+        screen.line.took(restart, State(restarting: true, profile: 2))
+        #expect(screen.state == State(restarting: true, profile: 2))
         #expect(screen.rereads == 0)
     }
 
-    @Test func aRefusedNewerChangeDoesNotPutBackOverAnOlderOneStillWaiting() {
+    @Test func aRefusedNewerChangeTakesOnlyItsOwnGuessAway() {
         let screen = Screen()
         let pause = screen.line.begin { $0.paused = true }
-        let before = screen.state
         let restart = screen.line.begin { $0.restarting = true }
-        screen.line.refused(restart, before: before)
-        // The older change still waits: nothing is replaced yet.
-        #expect(screen.state == State(paused: true, restarting: true))
+        screen.line.refused(restart)
+        // The older change still waits: its guess stays.
+        #expect(screen.state == State(paused: true))
         #expect(screen.rereads == 0)
         screen.line.took(pause, State(paused: true))
         // Its answer is older than the newest change shown: read again.
         #expect(screen.rereads == 1)
+    }
+
+    /// The helper took the pause while the profile switch waited (its
+    /// answer was passed over); then the switch is refused. The pause
+    /// stays on screen.
+    @Test func aRefusalKeepsTheGuessOfAChangeTheHelperTook() {
+        let screen = Screen()
+        let pause = screen.line.begin { $0.paused = true }
+        let pick = screen.line.begin { $0.profile = 3 }
+        screen.line.took(pause, State(paused: true))
+        #expect(screen.state == State(paused: true, profile: 3))
+        screen.line.refused(pick)
+        #expect(screen.state == State(paused: true))
+        #expect(screen.rereads == 1)
+    }
+
+    /// Two guesses of the same thing: the refused older one must not
+    /// come back over the newer one.
+    @Test func aRefusedPauseUnderANewerResume() {
+        let screen = Screen()
+        screen.state = State(paused: true)
+        let pause = screen.line.begin { $0.paused = true }
+        let resume = screen.line.begin { $0.paused = false }
+        screen.line.refused(pause)
+        #expect(screen.state == State(paused: false))
+        screen.line.took(resume, State(paused: false))
+        #expect(screen.state == State(paused: false))
     }
 
     @Test func aReadingIsNotShownOverAChange() {
@@ -110,6 +135,7 @@ private final class Screen {
         screen.line.took(pause, State(paused: true))
         // Both were asked before the answer: still older than the screen.
         #expect(!screen.line.take(State(), askedAt: early))
+        #expect(!screen.line.take(State(), askedAt: during))
         #expect(screen.state?.paused == true)
         // Asked after it: shown.
         let late = screen.line.mark
@@ -140,6 +166,32 @@ private final class Screen {
         #expect(screen.state == State(paused: true, profile: 2))
     }
 
+    /// A Shortcut resumes while the app's pause waits; the resume is
+    /// answered first and passed over. The pause's answer is then shown,
+    /// but which of the two the helper did last is not known: read.
+    @Test func anAnswerPassedOverWhileAChangeWaitedIsReadAgain() {
+        let screen = Screen()
+        let pause = screen.line.begin { $0.paused = true }
+        let shortcut = screen.line.mark
+        screen.line.answer(State(paused: false), sentAt: shortcut)
+        #expect(screen.rereads == 0)
+        screen.line.took(pause, State(paused: true))
+        #expect(screen.rereads == 1)
+    }
+
+    /// A profile switch: the save's answer comes through `answer`
+    /// first (passed over, the switch waits), then ends the switch.
+    /// The same state: nothing to read again.
+    @Test func aChangesOwnAnswerPassedOverFirstIsNotReadAgain() {
+        let screen = Screen()
+        let pick = screen.line.begin { $0.profile = 3 }
+        let save = screen.line.mark
+        screen.line.answer(State(profile: 3), sentAt: save)
+        screen.line.took(pick, State(profile: 3))
+        #expect(screen.state == State(profile: 3))
+        #expect(screen.rereads == 0)
+    }
+
     @Test func aSavesAnswerPassedOverIsReadAgainWhenNothingWaits() {
         let screen = Screen()
         let save = screen.line.mark
@@ -161,9 +213,9 @@ private final class Screen {
         #expect(screen.rereads == 0)
     }
 
-    /// A profile switch is a guess whose save can be undone with an
-    /// earlier refused one: nothing to put back, the helper is read.
-    @Test func aDroppedChangeReadsTheHelper() {
+    /// The helper took the change but its state did not come with the
+    /// answer: the guess stays and the helper is read.
+    @Test func aChangeTakenWithoutAStateReadsTheHelper() {
         let screen = Screen()
         let pick = screen.line.begin { $0.profile = 4 }
         screen.line.dropped(pick)
