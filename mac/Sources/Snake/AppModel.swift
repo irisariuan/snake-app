@@ -136,17 +136,26 @@ final class AppModel {
                 // Profile names in spoken Shortcuts phrases.
                 SnakeShortcuts.updateAppShortcutParameters()
             }
+            // Numbered as asked: the records of a slower, older round
+            // do not replace those of a newer one.
+            recordsAsked += 1
+            let round = recordsAsked
             let r = try await helper.records()
             // Not over an action's result that is newer than the
             // reading, or still on its way (see StatusLine).
             statusLine.take(s, askedAt: mark)
-            if records != r { records = r }
-            problem = nil
+            if round > recordsShown {
+                recordsShown = round
+                if records != r { records = r }
+            }
+            // Not over the failure of a newer round.
+            if statusLine.isNewestReading(mark) { problem = nil }
         } catch {
             // A reading that failed is as old as one that came back: it
             // does not take a newer action's result off the screen. The
             // action's own answer and the next reading tell.
-            guard statusLine.isFresh(mark) else { return }
+            // Nor does one asked before a newer reading came back.
+            guard statusLine.failed(mark) else { return }
             status = nil
             haveConfig = false
             problem = error.localizedDescription
@@ -158,7 +167,8 @@ final class AppModel {
     func readStatus() async throws -> HelperStatus {
         let mark = statusLine.mark
         let s = try await helper.status()
-        statusLine.take(s, askedAt: mark)
+        // The helper answered: an older round's problem is not left up.
+        if statusLine.take(s, askedAt: mark) { problem = nil }
         return s
     }
 
@@ -346,6 +356,11 @@ final class AppModel {
     /// answer carried (for the profile switch, whose save it is).
     @ObservationIgnored private var saveSent: StatusLine<HelperStatus>.Mark?
     @ObservationIgnored private var saveAnswer: HelperStatus?
+    /// Rounds of `refresh` that asked for the records, and the newest of
+    /// them whose records are shown: two rounds can run at once (the
+    /// regular one, a reread after an answer, the helper page's button).
+    @ObservationIgnored private var recordsAsked = 0
+    @ObservationIgnored private var recordsShown = 0
 
 
     func setMode(_ mode: String) {
