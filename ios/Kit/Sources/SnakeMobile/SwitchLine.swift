@@ -68,7 +68,7 @@ public final class SwitchLine {
     /// Brings the system to the last wish, however often the switch is
     /// flipped meanwhile. Call it after `flip` returned true.
     public func follow() async -> End {
-        await follow(asked: nil)
+        await follow(asked: nil, startAsked: false)
     }
 
     /// Waits until no change is under way and returns how the last one
@@ -103,16 +103,19 @@ public final class SwitchLine {
                 wish = nil
             }
         }
-        return (problem, await follow(asked: asked))
+        // The restart ends with a start: a flip to off made meanwhile
+        // waits for that start to show, like any other.
+        return (problem, await follow(asked: asked, startAsked: asked == true && phase() != .on))
     }
 
     /// `asked`: what the system was last asked for, when that is known.
-    private func follow(asked: Bool?) async -> End {
+    /// `startAsked`: it was asked to start and has not shown it yet.
+    private func follow(asked: Bool?, startAsked: Bool) async -> End {
         var asked = asked
         // This line asked the system to stop, and has not seen it off
         // since; and the same for a start.
         var stopAsked = false
-        var startAsked = false
+        var startAsked = startAsked
         while let want = wish, want != asked {
             if !want, startAsked {
                 // The mirror of the wait below: a stop waits until the

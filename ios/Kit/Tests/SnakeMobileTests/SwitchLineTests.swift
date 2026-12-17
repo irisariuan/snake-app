@@ -243,6 +243,27 @@ private final class FakeVPN {
         #expect(vpn.line.wish == nil)
     }
 
+    /// Flipped off while the restart is at its start: the stop waits
+    /// until the system shows that start, or the start would land
+    /// after the stop and leave the VPN on.
+    @Test func anOffFlipDuringARestartWaitsForItsStart() async {
+        let vpn = FakeVPN()
+        vpn.on = true
+        vpn.settlePauses = 3
+        let result = await vpn.line.restart {
+            _ = await vpn.turn(false)
+            await vpn.settle()
+            _ = vpn.line.flip(false)
+            return await vpn.turn(true)
+        }
+        #expect(result.problem == nil)
+        #expect(result.after == .reached)
+        #expect(vpn.asked == [false, true, false])
+        #expect(vpn.phaseWhenAsked == [.on, .off, .on])
+        await vpn.settle()
+        #expect(!vpn.on)
+    }
+
     /// A restart waits for a change under way, and does nothing to a VPN that is off.
     @Test func aRestartTakesItsTurn() async {
         let vpn = FakeVPN()

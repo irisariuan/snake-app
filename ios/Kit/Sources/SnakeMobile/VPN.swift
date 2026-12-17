@@ -105,10 +105,12 @@ public final class VPNController {
         guard let m else { return }
         observer = NotificationCenter.default.addObserver(
             forName: .NEVPNStatusDidChange, object: m.connection, queue: .main
-        ) { [weak self] note in
-            let status = (note.object as? NEVPNConnection)?.status
+        ) { [weak self] _ in
+            // The connection's status when this runs, not the one the
+            // notice was posted for: a step may have looked since
+            // (look), and an older value must not come back over that.
             Task { @MainActor in
-                if let status { self?.status = status }
+                _ = self?.look()
             }
         }
     }

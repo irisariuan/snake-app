@@ -54,8 +54,8 @@ struct TurnOnSnake: AppIntent {
         case nil: return .result(dialog: "Snake is still switching.")
         case .reached?: break
         }
-        // The switch may have been flipped again meanwhile.
-        let said: IntentDialog = model.routing ? "Snake is on." : "Snake was switched off again meanwhile."
+        // Flipped again meanwhile, or the system did not keep it on.
+        let said: IntentDialog = model.routing ? "Snake is on." : "Snake did not stay on."
         return .result(dialog: said)
     }
 }
@@ -77,7 +77,7 @@ struct TurnOffSnake: AppIntent {
         case nil: return .result(dialog: "Snake is still switching.")
         case .reached?: break
         }
-        let said: IntentDialog = model.routing ? "Snake was switched on again meanwhile." : "Snake is off."
+        let said: IntentDialog = model.routing ? "Snake did not stay off." : "Snake is off."
         return .result(dialog: said)
     }
 }
