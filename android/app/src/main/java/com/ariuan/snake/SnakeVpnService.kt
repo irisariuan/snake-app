@@ -160,25 +160,33 @@ class SnakeVpnService : VpnService() {
         }
         Snake.starting.value = true
         Snake.startError.value = null
-        thread(name = "snake-start") {
-            try {
-                connect()
-                Snake.routing.value = Snake.core(this).running
-                // One round at a time, also after a quick off and on.
-                ticker.removeCallbacks(poll)
-                ticker.post(poll)
-            } catch (e: Throwable) {
+        // In its turn (CoreTurns): after the stop of a service before
+        // this one, and before this one's own stop.
+        Snake.turns.start(
+            who = this,
+            begin = {
+                if (connect()) {
+                    Snake.routing.value = Snake.core(this).running
+                    // One round at a time, also after a quick off and on.
+                    ticker.removeCallbacks(poll)
+                    ticker.post(poll)
+                }
+            },
+            failed = { e ->
                 Snake.log("start: ${e.message}")
                 Snake.startError.value = e.message ?: e.toString()
                 stopRouting()
-            } finally {
-                Snake.starting.value = false
-            }
-        }
+            },
+            ended = { Snake.starting.value = false },
+        )
         return START_STICKY
     }
 
-    private fun connect() {
+    /** false: switched off before its turn came or while it was set up; the core does not run then. */
+    private fun connect(): Boolean {
+        // Switched off before the turn came (a quick on and off): no
+        // interface is asked for and the core is not started.
+        if (synchronized(lock) { !started }) return false
         val core = Snake.core(this)
         // The real network as it is now, before the VPN exists.
         cm.activeNetwork?.let { n ->
@@ -218,10 +226,11 @@ class SnakeVpnService : VpnService() {
         // Switched off while the interface was being set up.
         if (synchronized(lock) { !started }) {
             core.stop()
-            return
+            return false
         }
         Snake.alwaysOn.value = isAlwaysOn
         Snake.lockdown.value = isLockdownEnabled
+        return true
     }
 
     /** The app that owns a connection, as the system names it. */
@@ -280,11 +289,11 @@ class SnakeVpnService : VpnService() {
         ticker.removeCallbacks(poll)
         ticker.removeCallbacks(recheck)
         shown = null
-        try {
-            Snake.core(this).stop()
-        } catch (e: Throwable) {
-            Snake.log("stop: ${e.message}")
-        }
+        // In its turn and on that thread (CoreTurns), not here: this is
+        // the main thread when the switch, the notification or Android
+        // ask, and a stop waits inside the core for a start still under
+        // way. Only the core this service started is stopped.
+        Snake.turns.stop(this) { Snake.log("stop: ${it.message}") }
         Snake.routing.value = false
         Snake.alwaysOn.value = false
         Snake.lockdown.value = false
