@@ -164,6 +164,8 @@ class SnakeVpnService : VpnService() {
             try {
                 connect()
                 Snake.routing.value = Snake.core(this).running
+                // One round at a time, also after a quick off and on.
+                ticker.removeCallbacks(poll)
                 ticker.post(poll)
             } catch (e: Throwable) {
                 Snake.log("start: ${e.message}")
@@ -341,6 +343,11 @@ class SnakeVpnService : VpnService() {
     /** The state is read again every few seconds while routing, so the notification follows the tunnels. */
     private val poll = object : Runnable {
         override fun run() {
+            // Switched off, also while it was still starting (the start
+            // then posts this after the stop took the rounds away): the
+            // rounds end here. They ran on for ever before, one thread
+            // and one call of the core every five seconds.
+            if (synchronized(lock) { !started }) return
             thread(name = "snake-state") { Pause.status(this@SnakeVpnService)?.let { showState(it) } }
             ticker.postDelayed(this, STATE_POLL_MS)
         }

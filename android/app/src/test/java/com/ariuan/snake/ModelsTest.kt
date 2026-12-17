@@ -339,6 +339,67 @@ class ModelsTest {
     }
 
     @Test
+    fun routerEditorSavesOnlyItsRouterOntoTheLatestConfig() {
+        val opened = Config.parse(placesJson)
+        // In the editor: renamed, labels and tunnel changed, policy 1 now direct here, policy 3 given a choice.
+        val draft = opened.copy(
+            routers = opened.routers.map { it.copy(name = "Flat 2", group = "Work", tags = listOf("x"), tunnel = "office") },
+            policies = opened.policies.map {
+                when (it.id) {
+                    1 -> it.copy(atRouters = mapOf(key to Place(ACTION_DIRECT)))
+                    3 -> it.copy(atRouters = mapOf(key to Place(ACTION_BLOCK)))
+                    else -> it
+                }
+            },
+        )
+        // Meanwhile, elsewhere: policy 4 switched off, a policy added, the mode changed, the router saw new policies.
+        val latest = opened.copy(
+            mode = MODE_CONNECTED,
+            policies = opened.policies.map { if (it.id == 4) it.copy(enabled = false) else it } + Policy(id = 5, name = "E"),
+            routers = opened.routers.map { it.copy(offered = listOf("Tokyo apps", "New")) },
+        )
+        val saved = latest.withRouterFrom(draft, key)
+        assertEquals(MODE_CONNECTED, saved.mode)
+        assertFalse(saved.policies.first { it.id == 4 }.enabled)
+        assertEquals(listOf(1, 2, 3, 4, 5), saved.policies.map { it.id })
+        val r = saved.savedRouter(key)!!
+        assertEquals(listOf("Flat 2", "Work", "office"), listOf(r.name, r.group, r.tunnel))
+        assertEquals(listOf("x"), r.tags)
+        assertEquals(listOf("Tokyo apps", "New"), r.offered)
+        assertEquals(Place(ACTION_DIRECT), saved.policies[0].atRouters[key])
+        assertEquals(Place(ACTION_BLOCK), saved.policies[2].atRouters[key])
+        // A choice cleared in the editor goes.
+        val cleared = latest.withRouterFrom(opened.copy(policies = opened.policies.map { it.copy(atRouters = emptyMap()) }), key)
+        assertNull(cleared.policies[0].atRouters[key])
+        // A router forgotten meanwhile stays forgotten.
+        val gone = latest.forgetRouter(key)
+        assertEquals(gone, gone.withRouterFrom(draft, key))
+    }
+
+    @Test
+    fun settingsEditorSavesOnlyItsSettingsOntoTheLatestConfig() {
+        val opened = Config.parse(placesJson)
+        val draft = opened.copy(
+            global = Settings(tunnels = listOf("office"), killSwitch = false),
+            otherDns = "", blockDot = "", blockDoh = BLOCK_NEVER, dohCanary = null,
+        )
+        val latest = opened.copy(
+            profilePick = 2,
+            policies = opened.policies.map { it.copy(enabled = false) },
+            tunnels = opened.tunnels + Tunnel(id = "paris", name = "Paris", type = TYPE_WIREGUARD),
+        )
+        val saved = latest.withSettingsFrom(draft)
+        assertEquals(draft.global, saved.global)
+        assertEquals(listOf("", "", BLOCK_NEVER), listOf(saved.otherDns, saved.blockDot, saved.blockDoh))
+        assertNull(saved.dohCanary)
+        assertEquals(2, saved.profilePick)
+        assertTrue(saved.policies.none { it.enabled })
+        assertEquals(3, saved.tunnels.size)
+        // Nothing changed on the page: the latest config as it is.
+        assertEquals(latest, latest.withSettingsFrom(opened))
+    }
+
+    @Test
     fun tunnelIds() {
         val c = Config(tunnels = listOf(Tunnel(id = "tokyo", name = "Tokyo", type = TYPE_WIREGUARD)))
         assertEquals("tokyo-2", c.newTunnelId("Tokyo"))
