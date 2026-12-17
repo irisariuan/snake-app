@@ -132,10 +132,7 @@ struct SnakeyPairSheet: View {
             .navigationTitle("Pair with a Snakey Server")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    // While confirming, the server may already have added
-                    // this device: the tunnel is saved when it answers.
                     Button("Cancel") { cancel() }
-                        .disabled(isConfirming)
                 }
                 if step == .choose {
                     ToolbarItem(placement: .automatic) {
@@ -253,11 +250,6 @@ struct SnakeyPairSheet: View {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var isConfirming: Bool {
-        if case .confirming = step { return true }
-        return false
-    }
-
     private var namesOK: Bool { !trimmed(name).isEmpty && !trimmed(device).isEmpty }
 
     private func look() async {
@@ -281,18 +273,18 @@ struct SnakeyPairSheet: View {
         step = .connecting(target.hasPrefix(Snakey.pairPrefix) ? "the server" : target)
         let who = trimmed(device)
         attempts.current += 1
-        let mine = self.attempts.current, attempts = self.attempts, helper = model.helper
+        let mine = attempts.current, box = attempts, helper = model.helper
         Task {
             do {
                 let join = try await helper.pairJoin(where: target, deviceName: who)
-                guard !attempts.gone, attempts.current == mine, case .connecting = step else {
+                guard !box.gone, box.current == mine, case .connecting = step else {
                     // Nobody looks at these icons any more.
                     _ = try? await helper.pairAnswer(id: join.id, match: false)
                     return
                 }
                 step = .icons(join)
             } catch {
-                guard !attempts.gone, attempts.current == mine, case .connecting = step else { return }
+                guard !box.gone, box.current == mine, case .connecting = step else { return }
                 step = .choose
                 complaint = "Could not pair: \(error.localizedDescription)"
             }
