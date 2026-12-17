@@ -95,7 +95,14 @@ struct SettingsView: View {
         }
         .onAppear { resolvers = vpn.fallbackResolvers.joined(separator: ", ") }
         .confirmationDialog("Remove the VPN configuration?", isPresented: $removing, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { Task { await vpn.remove() } }
+            Button("Remove", role: .destructive) {
+                Task {
+                    if let why = await vpn.remove() {
+                        model.say("Could Not Remove the VPN Configuration",
+                                  (vpn.installed ? "It is back in Settings > VPN. " : "") + why)
+                    }
+                }
+            }
         }
     }
 
