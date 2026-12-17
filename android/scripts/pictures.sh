@@ -1,10 +1,18 @@
 #!/bin/sh
 # Installs the demo build on the connected emulator or device, opens
 # every page and saves a picture of each. Fails when the app stops by
-# itself. Usage: sh scripts/pictures.sh <apk> <folder>
+# itself. Usage: sh scripts/pictures.sh <apk> <folder> [i/n]
+# With i/n (like 1/2) it takes every n-th picture starting at the i-th,
+# so that n emulators share the work; the restart check runs in part n.
 set -eu
 APK=$1
 OUT=$2
+PART=${3:-1/1}
+PART_I=${PART%/*}
+PART_N=${PART#*/}
+case "$PART_I$PART_N" in *[!0-9]*|'') echo "part must look like 1/2" >&2; exit 2;; esac
+[ "$PART_I" -ge 1 ] && [ "$PART_I" -le "$PART_N" ] || { echo "part $PART: i must be 1..n" >&2; exit 2; }
+n=0
 PKG=com.ariuan.snake.demo
 mkdir -p "$OUT"
 adb install -r "$APK"
@@ -17,6 +25,8 @@ fail=0
 shot() { # name, extra am arguments
 	name=$1
 	shift
+	n=$((n + 1))
+	[ $(((n - 1) % PART_N + 1)) -eq "$PART_I" ] || return 0
 	adb shell am force-stop $PKG
 	adb logcat -b crash -c || true
 	adb shell am start -W -n $PKG/com.ariuan.snake.MainActivity "$@"
@@ -60,6 +70,7 @@ shot overview-paused --es page overview --ez on true --ei pause 30
 shot profiles --es page policies --ez on true --es screen profiles
 shot profile --es page policies --ez on true --es screen profile
 # Restart: a new process opens the app again, with routing back on.
+if [ "$PART_I" -eq "$PART_N" ]; then
 adb shell am force-stop $PKG
 adb logcat -b crash -c || true
 # One fresh start: a second "am start" would only bring the running task
@@ -76,6 +87,7 @@ if [ -z "$after" ] || [ "$after" = "$before" ] || [ -n "$crash" ]; then
 else
 	adb exec-out screencap -p > "$OUT/restarted.png"
 	echo "ok   restart (process $before, then $after)"
+fi
 fi
 # Where Android keeps apps (what rules by file location match).
 for p in $PKG com.android.chrome com.android.settings com.android.vending; do

@@ -5,13 +5,18 @@ on:
   pull_request:
 permissions:
   contents: read
+# Every job is kept under 7 minutes of run time where the runner allows
+# it (timeout-minutes): long jobs are split into jobs that run side by
+# side (or after the build they need), each with the same checks as
+# before.
 jobs:
   android:
     # The Android app without the routing core (flavor "demo": sample
-    # data): compiles, unit tests, and pictures of every page from an
-    # emulator. The app with the core inside is built by snake-core's CI.
+    # data): compiles and unit tests. Pictures of every page come from
+    # the android-pictures jobs below. The app with the core inside is
+    # built by snake-core's CI.
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 7
     defaults:
       run:
         working-directory: android
@@ -31,6 +36,30 @@ jobs:
             android/gradle/wrapper/gradle-wrapper.properties
       - run: sh scripts/gradle.sh testDemoDebugUnitTest assembleDemoDebug
       - run: ls -l app/build/outputs/apk/demo/debug/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-demo-apk
+          path: android/app/build/outputs/apk/demo/debug/*.apk
+
+  android-pictures:
+    # Every page of the demo build on an emulator, split over two
+    # emulators side by side (scripts/pictures.sh part 1/2 and 2/2).
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-demo-apk
+          path: android/app/build/outputs/apk/demo/debug
       - name: let the emulator use hardware virtualisation
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -46,7 +75,7 @@ jobs:
           profile: pixel_7
           disable-animations: false
           working-directory: android
-          script: sh scripts/pictures.sh app/build/outputs/apk/demo/debug/app-demo-debug.apk shots
+          script: sh scripts/pictures.sh app/build/outputs/apk/demo/debug/app-demo-debug.apk shots ${{ matrix.part }}/2
       - name: pictures as text (small copies, readable from the job log)
         continue-on-error: true
         run: |
@@ -60,15 +89,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-demo
-          path: |
-            android/app/build/outputs/apk/demo/debug/*.apk
-            android/shots/*.png
+          name: android-demo-pictures-${{ matrix.part }}
+          path: android/shots/*.png
           if-no-files-found: ignore
 
   mac:
+    # Builds and tests the Mac app, checks the bundle and hands it to the
+    # two jobs below (mac-checks, mac-pictures), which run side by side.
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 7
     defaults:
       run:
         working-directory: mac
@@ -105,6 +134,183 @@ jobs:
           try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
           EOT
           swift /tmp/icon.swift "$PWD/build/Snake.app" shots/icon.png || echo "the icon picture could not be made"
+      - run: ditto -c -k --keepParent build/Snake.app Snake.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Snake-app
+          path: mac/Snake.zip
+      - name: pictures as text (small copies, readable from the job log)
+        continue-on-error: true
+        run: |
+          for f in shots/*.png; do
+            sips -s format jpeg -s formatOptions 55 -Z 1500 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "BEGIN-PICTURE $(basename "${f%.png}")"
+            base64 -i "${f%.png}.jpg" | fold -w 4000
+            echo "END-PICTURE"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-icon
+          path: mac/shots
+          if-no-files-found: ignore
+
+  mac-checks:
+    # The built app's behaviour: menu bar, quitting, restart, dragging.
+    needs: mac
+    runs-on: macos-26
+    timeout-minutes: 7
+    defaults:
+      run:
+        working-directory: mac
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Snake-app
+          path: mac
+      - name: the app built by the mac job
+        run: |
+          mkdir -p build
+          ditto -x -k Snake.zip build
+          codesign --verify --deep --strict build/Snake.app
+      - name: the app stays in the menu bar when its window is closed
+        run: |
+          mkdir -p shots
+          SNAKE_DEMO=1 SNAKE_TEST_CLOSE_WINDOW=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 9
+          if ! kill -0 $pid 2>/dev/null; then echo "the app quit when its window closed"; exit 1; fi
+          echo "still running after its window closed"
+          screencapture -x shots/menubar.png || true
+          # With only the menu bar item left it is out of the Dock.
+          kind=$(lsappinfo info -only ApplicationType $pid)
+          echo "after the window closed: $kind"
+          case "$kind" in *UIElement*) echo "out of the Dock";; *) echo "the app is still in the Dock"; exit 1;; esac
+          kill $pid
+          wait $pid 2>/dev/null || true
+          # Without the menu bar item it quits with its window.
+          defaults write com.ariuan.snake showMenuBarExtra -bool false
+          SNAKE_DEMO=1 SNAKE_TEST_CLOSE_WINDOW=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 9
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "the app kept running without a menu bar item"; exit 1; fi
+          echo "quit with its window when the menu bar item is off"
+          defaults delete com.ariuan.snake showMenuBarExtra
+      - name: quitting asks first
+        run: |
+          SNAKE_DEMO=1 SNAKE_TEST_QUIT=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 2
+          echo "with its window: $(lsappinfo info -only ApplicationType $pid)"
+          sleep 7
+          if ! kill -0 $pid 2>/dev/null; then echo "the app quit without asking"; exit 1; fi
+          echo "still running: the question is showing"
+          screencapture -x shots/quit.png || true
+          kill $pid
+          wait $pid 2>/dev/null || true
+          # Turned off in the settings, it quits at once.
+          defaults write com.ariuan.snake askBeforeQuitting -bool false
+          SNAKE_DEMO=1 SNAKE_TEST_QUIT=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 9
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "the app asked although the question is off"; exit 1; fi
+          echo "quit at once with the question off"
+          defaults delete com.ariuan.snake askBeforeQuitting
+      - name: restart quits without asking and opens a new copy
+        run: |
+          SNAKE_DEMO=1 SNAKE_TEST_RESTART=1 build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 10
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "the first copy is still running (asked, or the restart failed)"; exit 1; fi
+          echo "the first copy quit without asking"
+          ps -axo pid,lstart,args | grep "[S]nake.app/Contents/MacOS/Snake" || true
+          new=$(pgrep -f "build/Snake.app/Contents/MacOS/Snake" | grep -v "^$pid$" | head -1)
+          if [ -z "$new" ]; then echo "no new copy started"; exit 1; fi
+          echo "new copy: pid $new (was $pid), $(lsappinfo info -only ApplicationType $new)"
+          # The new copy must not restart again (it does not get SNAKE_TEST_RESTART).
+          sleep 6
+          if ! kill -0 $new 2>/dev/null; then
+            echo "the new copy quit too; Snake processes now:"
+            ps -axo pid,lstart,args | grep "[S]nake.app/Contents/MacOS/Snake" || true
+            log show --last 1m --predicate 'process == "Snake"' --style compact 2>/dev/null | tail -30 || true
+            ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -3
+            exit 1
+          fi
+          echo "new copy still running"
+          screencapture -x shots/restarted.png || true
+          kill $new
+      - name: drag rows of the policy list with the mouse (sample data)
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          swiftc -O scripts/drag-test.swift -o /tmp/drag-test
+          defaults delete com.ariuan.snake closedFolders 2>/dev/null || true
+          rm -f /tmp/rows.txt /tmp/moves.log
+          SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_FOLDERS=1 SNAKE_TEST_ROWS=/tmp/rows.txt SNAKE_TEST_MOVES=/tmp/moves.log build/Snake.app/Contents/MacOS/Snake &
+          pid=$!
+          sleep 7
+          if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself"; exit 1; fi
+          osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
+          sleep 1
+          screencapture -x shots/drag-0-start.png || true
+          cat /tmp/rows.txt || echo "no rows file"
+          # 1, Work[2, Clients[5]], 3, Later[], 4
+          /tmp/drag-test /tmp/rows.txt policy:1 folder:Later 0.75 shots/drag-1-into-empty.png; sleep 2
+          /tmp/drag-test /tmp/rows.txt policy:3 policy:5 0.6 shots/drag-2-into-inner.png; sleep 2
+          /tmp/drag-test /tmp/rows.txt folder:Later policy:2 0.2 shots/drag-3-folder.png; sleep 2
+          /tmp/drag-test /tmp/rows.txt policy:3 policy:4 0.3 shots/drag-4-out.png; sleep 2
+          screencapture -x shots/drag-5-end.png || true
+          # A plain click on a policy: the row shows as selected.
+          /tmp/drag-test /tmp/rows.txt policy:4 policy:4 0.5; sleep 1
+          screencapture -x shots/click-selected.png || true
+          kill $pid
+          wait $pid 2>/dev/null || true
+          echo "--- the drops the app took"
+          cat /tmp/moves.log || true
+          cat > /tmp/want.log <<'EOT'
+          Work[2 Clients[5]] 3 Later[1] 4
+          Work[2 Clients[5 3]] Later[1] 4
+          Work[Later[1] 2 Clients[5 3]] 4
+          Work[Later[1] 2 Clients[5]] 3 4
+          EOT
+          sed 's/^.*: //' /tmp/moves.log > /tmp/got.log
+          diff /tmp/want.log /tmp/got.log && echo "every drag landed where the rules say"
+      - name: pictures as text (small copies, readable from the job log)
+        continue-on-error: true
+        run: |
+          for f in shots/*.png; do
+            sips -s format jpeg -s formatOptions 55 -Z 1500 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "BEGIN-PICTURE $(basename "${f%.png}")"
+            base64 -i "${f%.png}.jpg" | fold -w 4000
+            echo "END-PICTURE"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-checks
+          path: mac/shots
+          if-no-files-found: ignore
+
+  mac-pictures:
+    # A picture of every page and sheet of the built app, sample data.
+    needs: mac
+    runs-on: macos-26
+    timeout-minutes: 7
+    defaults:
+      run:
+        working-directory: mac
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Snake-app
+          path: mac
+      - name: the app built by the mac job
+        run: |
+          mkdir -p build
+          ditto -x -k Snake.zip build
+          codesign --verify --deep --strict build/Snake.app
       - name: start the app with sample data and take pictures
         continue-on-error: true
         run: |
@@ -253,107 +459,6 @@ jobs:
           kill $pid
           wait $pid 2>/dev/null || true
           ls -l shots
-      - name: the app stays in the menu bar when its window is closed
-        run: |
-          SNAKE_DEMO=1 SNAKE_TEST_CLOSE_WINDOW=1 build/Snake.app/Contents/MacOS/Snake &
-          pid=$!
-          sleep 9
-          if ! kill -0 $pid 2>/dev/null; then echo "the app quit when its window closed"; exit 1; fi
-          echo "still running after its window closed"
-          screencapture -x shots/menubar.png || true
-          # With only the menu bar item left it is out of the Dock.
-          kind=$(lsappinfo info -only ApplicationType $pid)
-          echo "after the window closed: $kind"
-          case "$kind" in *UIElement*) echo "out of the Dock";; *) echo "the app is still in the Dock"; exit 1;; esac
-          kill $pid
-          wait $pid 2>/dev/null || true
-          # Without the menu bar item it quits with its window.
-          defaults write com.ariuan.snake showMenuBarExtra -bool false
-          SNAKE_DEMO=1 SNAKE_TEST_CLOSE_WINDOW=1 build/Snake.app/Contents/MacOS/Snake &
-          pid=$!
-          sleep 9
-          if kill -0 $pid 2>/dev/null; then kill $pid; echo "the app kept running without a menu bar item"; exit 1; fi
-          echo "quit with its window when the menu bar item is off"
-          defaults delete com.ariuan.snake showMenuBarExtra
-      - name: quitting asks first
-        run: |
-          SNAKE_DEMO=1 SNAKE_TEST_QUIT=1 build/Snake.app/Contents/MacOS/Snake &
-          pid=$!
-          sleep 2
-          echo "with its window: $(lsappinfo info -only ApplicationType $pid)"
-          sleep 7
-          if ! kill -0 $pid 2>/dev/null; then echo "the app quit without asking"; exit 1; fi
-          echo "still running: the question is showing"
-          screencapture -x shots/quit.png || true
-          kill $pid
-          wait $pid 2>/dev/null || true
-          # Turned off in the settings, it quits at once.
-          defaults write com.ariuan.snake askBeforeQuitting -bool false
-          SNAKE_DEMO=1 SNAKE_TEST_QUIT=1 build/Snake.app/Contents/MacOS/Snake &
-          pid=$!
-          sleep 9
-          if kill -0 $pid 2>/dev/null; then kill $pid; echo "the app asked although the question is off"; exit 1; fi
-          echo "quit at once with the question off"
-          defaults delete com.ariuan.snake askBeforeQuitting
-      - name: restart quits without asking and opens a new copy
-        run: |
-          SNAKE_DEMO=1 SNAKE_TEST_RESTART=1 build/Snake.app/Contents/MacOS/Snake &
-          pid=$!
-          sleep 10
-          if kill -0 $pid 2>/dev/null; then kill $pid; echo "the first copy is still running (asked, or the restart failed)"; exit 1; fi
-          echo "the first copy quit without asking"
-          ps -axo pid,lstart,args | grep "[S]nake.app/Contents/MacOS/Snake" || true
-          new=$(pgrep -f "build/Snake.app/Contents/MacOS/Snake" | grep -v "^$pid$" | head -1)
-          if [ -z "$new" ]; then echo "no new copy started"; exit 1; fi
-          echo "new copy: pid $new (was $pid), $(lsappinfo info -only ApplicationType $new)"
-          # The new copy must not restart again (it does not get SNAKE_TEST_RESTART).
-          sleep 6
-          if ! kill -0 $new 2>/dev/null; then
-            echo "the new copy quit too; Snake processes now:"
-            ps -axo pid,lstart,args | grep "[S]nake.app/Contents/MacOS/Snake" || true
-            log show --last 1m --predicate 'process == "Snake"' --style compact 2>/dev/null | tail -30 || true
-            ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -3
-            exit 1
-          fi
-          echo "new copy still running"
-          screencapture -x shots/restarted.png || true
-          kill $new
-      - name: drag rows of the policy list with the mouse (sample data)
-        continue-on-error: true
-        run: |
-          mkdir -p shots
-          swiftc -O scripts/drag-test.swift -o /tmp/drag-test
-          defaults delete com.ariuan.snake closedFolders 2>/dev/null || true
-          rm -f /tmp/rows.txt /tmp/moves.log
-          SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_FOLDERS=1 SNAKE_TEST_ROWS=/tmp/rows.txt SNAKE_TEST_MOVES=/tmp/moves.log build/Snake.app/Contents/MacOS/Snake &
-          pid=$!
-          sleep 7
-          if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself"; exit 1; fi
-          osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$pid') to true' || true
-          sleep 1
-          screencapture -x shots/drag-0-start.png || true
-          cat /tmp/rows.txt || echo "no rows file"
-          # 1, Work[2, Clients[5]], 3, Later[], 4
-          /tmp/drag-test /tmp/rows.txt policy:1 folder:Later 0.75 shots/drag-1-into-empty.png; sleep 2
-          /tmp/drag-test /tmp/rows.txt policy:3 policy:5 0.6 shots/drag-2-into-inner.png; sleep 2
-          /tmp/drag-test /tmp/rows.txt folder:Later policy:2 0.2 shots/drag-3-folder.png; sleep 2
-          /tmp/drag-test /tmp/rows.txt policy:3 policy:4 0.3 shots/drag-4-out.png; sleep 2
-          screencapture -x shots/drag-5-end.png || true
-          # A plain click on a policy: the row shows as selected.
-          /tmp/drag-test /tmp/rows.txt policy:4 policy:4 0.5; sleep 1
-          screencapture -x shots/click-selected.png || true
-          kill $pid
-          wait $pid 2>/dev/null || true
-          echo "--- the drops the app took"
-          cat /tmp/moves.log || true
-          cat > /tmp/want.log <<'EOT'
-          Work[2 Clients[5]] 3 Later[1] 4
-          Work[2 Clients[5 3]] Later[1] 4
-          Work[Later[1] 2 Clients[5 3]] 4
-          Work[Later[1] 2 Clients[5]] 3 4
-          EOT
-          sed 's/^.*: //' /tmp/moves.log > /tmp/got.log
-          diff /tmp/want.log /tmp/got.log && echo "every drag landed where the rules say"
       - name: pictures as text (small copies, readable from the job log)
         continue-on-error: true
         run: |
@@ -369,14 +474,11 @@ jobs:
           name: screenshots
           path: mac/shots
           if-no-files-found: ignore
-      - run: ditto -c -k --keepParent build/Snake.app Snake.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Snake-app
-          path: mac/Snake.zip
   windows:
+    # Tests and builds the Windows app and checks its restart; the
+    # pictures come from windows-pictures, with this job's build.
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 7
     defaults:
       run:
         working-directory: windows
@@ -392,6 +494,55 @@ jobs:
           foreach ($f in 'Snake.exe', 'Snake.pri', 'SnakeKit.dll', 'Assets/Snake.ico') {
             if (-not (Test-Path "build/Snake/$f")) { throw "missing $f" }
           }
+      - name: restart ends this copy and starts a new one
+        run: |
+          # AppInstance.Restart runs RestartAgent.exe from the Windows App SDK's folder.
+          Get-ChildItem build/Snake -Filter 'RestartAgent*' | ForEach-Object { "found $($_.Name)" }
+          $env:SNAKE_DEMO = '1'
+          $env:SNAKE_OPEN = 'restart'
+          $p = Start-Process build/Snake/Snake.exe -PassThru
+          Start-Sleep 14
+          $p.Refresh()
+          $new = Get-CimInstance Win32_Process -Filter "Name = 'Snake.exe'" | Where-Object { $_.ProcessId -ne $p.Id }
+          $new | ForEach-Object { "running: pid $($_.ProcessId) $($_.CommandLine)" }
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; $new | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; throw 'the first copy is still running: the restart failed' }
+          if (-not ($new | Where-Object { $_.CommandLine -like '*--restarted*' })) { throw 'no restarted copy is running' }
+          "the first copy ended (exit code $($p.ExitCode)); the restarted copy runs"
+          Start-Sleep 4
+          $still = Get-CimInstance Win32_Process -Filter "Name = 'Snake.exe'"
+          if (-not $still) { throw 'the restarted copy stopped' }
+          $still | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+      - run: Compress-Archive build/Snake Snake-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Snake-windows-x64
+          path: windows/Snake-windows-x64.zip
+
+
+  windows-pictures:
+    # Every page and dialog of the built app, split over two runners
+    # side by side (every second picture each).
+    needs: windows
+    runs-on: windows-2025
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    defaults:
+      run:
+        working-directory: windows
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Snake-windows-x64
+          path: windows
+      - name: the app built by the windows job
+        run: |
+          Expand-Archive Snake-windows-x64.zip -DestinationPath build
+          if (-not (Test-Path build/Snake/Snake.exe)) { throw 'no build/Snake/Snake.exe in the artifact' }
       - name: start the app with sample data and take pictures
         run: |
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -409,6 +560,10 @@ jobs:
             'router=router=router-sheet', 'router=copy=router-copy', 'tunnels=tunnel:office=tunnel-edit', 'tunnels=invite=tunnel-invite', 'tunnels=pair=tunnel-pair', 'tunnels=pair-icons=tunnel-pair-icons', 'tunnels=tunnel:lab=tunnel-snakey', 'tunnels=tunnel:lab:protocols=tunnel-protocols', 'tunnels=added=snakey-added', 'tunnels=remove:home=tunnel-in-use',
             'activity=row=activity-row', 'activity=row-dns=activity-dns', 'overview=quit=quit', 'overview=close=closed', 'overview=tray=tray-menu',
             'policies=folder-arrows=policies-folder-moved'
+          # This runner's part: every second picture.
+          $part = ${{ matrix.part }}
+          $shots = @(for ($i = 0; $i -lt $shots.Count; $i++) { if ($i % 2 -eq $part - 1) { $shots[$i] } })
+          "part ${part}: $($shots.Count) pictures"
           foreach ($shot in $shots) {
             $page, $open, $name = $shot.Split('=')
             if (-not $name) { $name = $page }
@@ -437,24 +592,6 @@ jobs:
           }
           if (Test-Path $trace) { 'errors raised while the pages were shown:'; Get-Content $trace -TotalCount 120 }
           if (Test-Path $crash) { Get-Content $crash; throw 'the app wrote a crash report' }
-      - name: restart ends this copy and starts a new one
-        run: |
-          # AppInstance.Restart runs RestartAgent.exe from the Windows App SDK's folder.
-          Get-ChildItem build/Snake -Filter 'RestartAgent*' | ForEach-Object { "found $($_.Name)" }
-          $env:SNAKE_DEMO = '1'
-          $env:SNAKE_OPEN = 'restart'
-          $p = Start-Process build/Snake/Snake.exe -PassThru
-          Start-Sleep 14
-          $p.Refresh()
-          $new = Get-CimInstance Win32_Process -Filter "Name = 'Snake.exe'" | Where-Object { $_.ProcessId -ne $p.Id }
-          $new | ForEach-Object { "running: pid $($_.ProcessId) $($_.CommandLine)" }
-          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; $new | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; throw 'the first copy is still running: the restart failed' }
-          if (-not ($new | Where-Object { $_.CommandLine -like '*--restarted*' })) { throw 'no restarted copy is running' }
-          "the first copy ended (exit code $($p.ExitCode)); the restarted copy runs"
-          Start-Sleep 4
-          $still = Get-CimInstance Win32_Process -Filter "Name = 'Snake.exe'"
-          if (-not $still) { throw 'the restarted copy stopped' }
-          $still | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
       - name: pictures as text (small copies, readable from the job log)
         continue-on-error: true
         run: |
@@ -474,24 +611,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: windows-screenshots
+          name: windows-screenshots-${{ matrix.part }}
           path: windows/shots
           if-no-files-found: ignore
-      - run: Compress-Archive build/Snake Snake-windows-x64.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Snake-windows-x64
-          path: windows/Snake-windows-x64.zip
 
-  ios:
-    # The iPhone app: its shared code is tested on the Mac, then the app
-    # and its tunnel extension are built for the Simulator and, without
-    # signing, for a real iPhone. The routing core is in a private
-    # repository, so here the app is built without it (that repository's
-    # CI builds the app with the core). Routing needs Apple's Network
-    # Extension: a real iPhone and the paid developer account.
+  ios-device:
+    # The shared code's tests (on the Mac), and the app and its tunnel
+    # extension built without signing for a real iPhone: it compiles and
+    # links for the device. Installing on one needs the paid developer
+    # account's signature.
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 7
     defaults:
       run:
         working-directory: ios
@@ -500,20 +630,79 @@ jobs:
       - run: sw_vers && xcodebuild -version && swift --version
       - name: shared code
         run: cd Kit && swift test
-      - name: app and tunnel extension, Simulator and iPhone (unsigned)
-        run: sh scripts/ci-build.sh
-      - name: start the app in the Simulator, self test and pictures
-        run: sh scripts/ci-simulator.sh
+      - name: app and tunnel extension, iPhone (unsigned)
+        run: sh scripts/ci-build.sh device
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ios-device-build-log
+          path: ios/build/xcodebuild.log
+          if-no-files-found: ignore
+
+  ios:
+    # The iPhone app built for the Simulator and started there: its self
+    # test and a picture of every page, the pictures split over two
+    # Simulators side by side (part 2 also runs the self test). The
+    # routing core is in a private repository, so here the app is built
+    # without it (that repository's CI builds the app with the core).
+    # Routing needs Apple's Network Extension: a real iPhone and the
+    # paid developer account.
+    runs-on: macos-26
+    # With the warm Simulator from the cache (scripts/ci-sim.sh) the job
+    # fits 7 min. A run that fills the cache (new runner image or Xcode)
+    # waits for a Simulator's first start, about 10 min, once.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers && xcodebuild -version && swift --version
+      - name: which Simulator, and its cache key
+        id: sim
+        run: sh scripts/ci-sim.sh key
+      - name: the warm Simulator from an earlier run
+        id: warm
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.sim.outputs.devdir }}
+          key: ${{ steps.sim.outputs.key }}
+      # A cold Simulator needs minutes: it starts now and boots while
+      # the app builds. A warm one boots in well under a minute, and
+      # booting it during the build would only slow the build down.
+      - name: start the cold Simulator now (it boots while the app builds)
+        if: steps.warm.outputs.cache-hit != 'true'
+        run: sh scripts/ci-sim.sh boot
+      - name: app and tunnel extension, Simulator
+        run: sh scripts/ci-build.sh simulator
+      # Only a run without a warm Simulator saves one: started once,
+      # shut down, no app on it yet.
+      - name: shut the Simulator down for the cache
+        if: steps.warm.outputs.cache-hit != 'true'
+        run: sh scripts/ci-sim.sh park
+      - name: keep the warm Simulator for later runs
+        if: steps.warm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ steps.sim.outputs.devdir }}
+          key: ${{ steps.sim.outputs.key }}
+      - name: start the Simulator
+        run: sh scripts/ci-sim.sh wait
+      - name: start the app in the Simulator, self test and pictures (part ${{ matrix.part }} of 2)
+        run: sh scripts/ci-simulator.sh any ${{ matrix.part }}/2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios-screenshots
+          name: ios-screenshots-${{ matrix.part }}
           path: ios/shots
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: ios-build-log
+          name: ios-build-log-${{ matrix.part }}
           path: ios/build/xcodebuild.log
           if-no-files-found: ignore
-
