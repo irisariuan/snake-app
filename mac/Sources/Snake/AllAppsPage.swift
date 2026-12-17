@@ -22,10 +22,7 @@ struct AllAppsPage: View {
     }
     /// The newest copy handed to a save that has not answered yet. In
     /// the model: a page shown again sees what the one before handed over.
-    private var sending: ClientConfig? {
-        get { model.defaultsSending }
-        nonmutating set { model.defaultsSending = newValue }
-    }
+    private var sending: ClientConfig? { model.defaultsSending }
 
     var body: some View {
         Group {
@@ -93,12 +90,16 @@ struct AllAppsPage: View {
                 held = nil
                 return
             }
-            sending = d
+            let turn = model.handDefaults(d)
             let written = model.defaultsWrites
             let complaint = await Self.save(d, model)
+            // The page's copy, unless the model let go of it meanwhile
+            // (an older page's refusal or a restart took it): the page
+            // hears of that in its next update, after this runs.
+            let now = model.defaultsDraft == nil ? nil : draft
             // A refusal takes a newer edit with it (DefaultPage.after).
-            let end = DefaultPage.after(sent: d, complaint: complaint, draft: draft, sending: sending)
-            if sending == d { sending = nil }
+            let end = DefaultPage.after(sent: d, complaint: complaint, draft: now, sending: sending)
+            model.defaultsAnswered(turn)
             if draft != end.draft { draft = end.draft }
             var text = end.alert
             // Left and shown again meanwhile: the edit made on the new
@@ -129,8 +130,12 @@ struct AllAppsPage: View {
             }
             let model = self.model
             let written = model.defaultsWrites
+            // In line from here: a refusal before it counts it already,
+            // so it is not also told as an edit made since.
+            let turn = model.handDefaults(d)
             Task {
                 let complaint = await Self.save(d, model)
+                defer { model.defaultsAnswered(turn) }
                 // The page is back and was edited meanwhile, on top of
                 // this copy: a refusal takes that edit with it, as it
                 // does on a page that stays (DefaultPage.newerOnTop).

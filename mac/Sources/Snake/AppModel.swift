@@ -455,7 +455,22 @@ final class AppModel {
     /// The newest copy a Default page handed to a save that has not
     /// answered yet. Kept here, not on the page: the page can be left
     /// and shown again while that save waits.
-    @ObservationIgnored var defaultsSending: ClientConfig?
+    @ObservationIgnored private(set) var defaultsSending: ClientConfig?
+    /// Counts the hand-overs: only the save of the newest one clears
+    /// `defaultsSending` (an older page's copy can look the same).
+    @ObservationIgnored private var defaultsTurn = 0
+
+    /// A Default page hands its copy to a save; returns its turn.
+    func handDefaults(_ copy: ClientConfig) -> Int {
+        defaultsTurn += 1
+        defaultsSending = copy
+        return defaultsTurn
+    }
+
+    /// The save of the hand-over `turn` has answered.
+    func defaultsAnswered(_ turn: Int) {
+        if turn == defaultsTurn { defaultsSending = nil }
+    }
     /// Counts the page copies dropped by `undoDefaults`; the page shown
     /// lets go of its copy when it changes.
     private(set) var defaultsUndone = 0
