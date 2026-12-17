@@ -84,12 +84,21 @@ public class StatusLineTests
     [Fact]
     public void AChangeTakenWithoutAStateWhileAnotherWaitsIsReadAgain()
     {
+        // The older change ends without a state, the newer one's answer
+        // looks fresh: only the trace of the first makes the line ask.
         var pause = Begin(s => s with { Paused = true });
         var pick = Begin(s => s with { Profile = 3 });
-        line.Dropped(pick);
+        line.Dropped(pause);
         Assert.Equal(0, rereads);
-        line.Took(pause, new State(Paused: true));
+        line.Took(pick, new State(Profile: 3));
         Assert.Equal(1, rereads);
+        // The other order.
+        pause = Begin(s => s with { Paused = true });
+        pick = Begin(s => s with { Profile = 4 });
+        line.Dropped(pick);
+        Assert.Equal(1, rereads);
+        line.Took(pause, new State(Paused: true));
+        Assert.Equal(2, rereads);
     }
 
     /// A reading asked for while changes waited stays older than the

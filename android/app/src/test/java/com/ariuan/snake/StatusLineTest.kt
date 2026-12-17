@@ -71,12 +71,21 @@ class StatusLineTest {
     /** A change taken without a state while another waits: the other one's answer may be the older. */
     @Test
     fun aChangeTakenWithoutAStateWhileAnotherWaitsIsReadAgain() {
-        val pause = line.begin { it.copy(paused = true) }
-        val pick = line.begin { it.copy(profile = 3) }
-        line.dropped(pick)
+        // The older change ends without a state, the newer one's answer
+        // looks fresh: only the trace of the first makes the line ask.
+        var pause = line.begin { it.copy(paused = true) }
+        var pick = line.begin { it.copy(profile = 3) }
+        line.dropped(pause)
         assertEquals(0, rereads)
-        line.took(pause, State(paused = true))
+        line.took(pick, State(profile = 3))
         assertEquals(1, rereads)
+        // The other order.
+        pause = line.begin { it.copy(paused = true) }
+        pick = line.begin { it.copy(profile = 4) }
+        line.dropped(pick)
+        assertEquals(1, rereads)
+        line.took(pause, State(paused = true))
+        assertEquals(2, rereads)
     }
 
     /** A reading asked for while changes waited stays older than the screen however they ended. */

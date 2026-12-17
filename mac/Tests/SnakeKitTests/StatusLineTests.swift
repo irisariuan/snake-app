@@ -87,12 +87,21 @@ private final class Screen {
     /// one's answer may be the older. The helper is asked.
     @Test func aChangeTakenWithoutAStateWhileAnotherWaitsIsReadAgain() {
         let screen = Screen()
-        let pause = screen.line.begin { $0.paused = true }
-        let pick = screen.line.begin { $0.profile = 3 }
-        screen.line.dropped(pick)
+        // The older change ends without a state, the newer one's answer
+        // looks fresh: only the trace of the first makes the line ask.
+        var pause = screen.line.begin { $0.paused = true }
+        var pick = screen.line.begin { $0.profile = 3 }
+        screen.line.dropped(pause)
         #expect(screen.rereads == 0)
-        screen.line.took(pause, State(paused: true))
+        screen.line.took(pick, State(profile: 3))
         #expect(screen.rereads == 1)
+        // The other order.
+        pause = screen.line.begin { $0.paused = true }
+        pick = screen.line.begin { $0.profile = 4 }
+        screen.line.dropped(pick)
+        #expect(screen.rereads == 1)
+        screen.line.took(pause, State(paused: true))
+        #expect(screen.rereads == 2)
     }
 
     /// A reading asked for while changes waited stays older than the
