@@ -425,6 +425,8 @@ struct SnakeyInviteSheet: View {
     @State private var invite = ""
     @State private var working = false
     @State private var complaint: String?
+    /// Off once the sheet is closed: a refused save then becomes an alert.
+    @State private var shown = SheetShown()
 
     var body: some View {
         NavigationStack {
@@ -465,6 +467,7 @@ struct SnakeyInviteSheet: View {
             }
         }
         .frame(minWidth: 480, minHeight: 400)
+        .onDisappear { shown.isShown = false }
     }
 
     private func trimmed(_ text: String) -> String {
@@ -480,7 +483,7 @@ struct SnakeyInviteSheet: View {
                 let made = try await model.helper.importSnakey(invite: line, deviceName: trimmed(device))
                 var c = model.config
                 let tunnel = c.addSnakey(name: trimmed(name), made: made)
-                if let refused = await model.save(c) {
+                if let refused = await model.save(c, sheet: "Adding the tunnel", shown: shown) {
                     complaint = refused
                     return
                 }

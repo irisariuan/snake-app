@@ -177,8 +177,58 @@ final class AppModel {
     /// takes its turn behind the changes already on their way. Returns
     /// the helper's complaint (the change is then undone), or nil when
     /// it was saved and applied.
-    func save(_ new: ClientConfig) async -> String? {
-        await saves.save(new)
+    ///
+    /// `sheet` names the change for an alert ("Adding the tunnel"), and
+    /// `shown` tells whether the sheet is still on screen. A sheet shows
+    /// the complaint in itself; one that was closed meanwhile (Cancel,
+    /// or its window closed) cannot, so the complaint becomes an alert.
+    /// A complaint that comes while the app is closing (Restart, or the
+    /// quit question open) is kept for the closing alert too.
+    func save(_ new: ClientConfig, sheet: String? = nil, shown: SheetShown? = nil) async -> String? {
+        let why = await saves.save(new)
+        if let why, let sheet {
+            let text = "\(sheet) was undone. " + why
+            if shown?.isShown == false {
+                notices.append(Notice(text: text))
+            } else if closing {
+                closingRefusals.append(text)
+            }
+        }
+        return why
+    }
+
+    /// True while the app may close: a restart is under way, or the
+    /// quit question is open (see `stayOpen`).
+    @ObservationIgnored private(set) var closing = false
+
+    func beginClosing() { closing = true }
+
+    /// The app stays open after all (Close Window, Cancel, a restart
+    /// that could not launch). A sheet's complaint kept for the closing
+    /// alert becomes an alert of the window when the sheet's window is
+    /// gone (`windowGone`); otherwise the sheet shows it.
+    func stayOpen(windowGone: Bool) {
+        if windowGone { notices += closingRefusals.map { Notice(text: $0) } }
+        closingRefusals = []
+        closing = false
+    }
+    /// Sheets' complaints that came while `closing` (see `save`).
+    @ObservationIgnored private var closingRefusals: [String] = []
+    /// Alerts already put in a closing alert, so a later one does not
+    /// tell them again.
+    @ObservationIgnored private var toldOnClose: Set<UUID> = []
+
+    /// What the app has not told yet and would lose with its window:
+    /// the alerts still waiting (a refusal that came during a restart's
+    /// wait or while the quit question was open, or while the window
+    /// was closed), and sheets' complaints that came while closing.
+    /// Each is given once; nil when there is nothing.
+    func untold() -> String? {
+        let waiting = notices.filter { !toldOnClose.contains($0.id) }
+        toldOnClose.formUnion(waiting.map(\.id))
+        let all = waiting.map(\.text) + closingRefusals
+        closingRefusals = []
+        return all.isEmpty ? nil : all.joined(separator: "\n\n")
     }
 
     /// A change made away from the screen (a Shortcut), which may run
@@ -474,7 +524,6 @@ final class AppModel {
     /// out, and an older one would land on top of a direct save.
     func saveWaiting() async -> QuitSave {
         guard haveConfig else { return .done }
-        let known = Set(notices.map(\.id))
         waitsForRestart = true
         let end = await within(seconds: 5, late: QuitSave.unanswered) { [self] in
             var complaint: String?
@@ -492,19 +541,7 @@ final class AppModel {
             return .done
         }
         waitsForRestart = false
-        // A save that was in line already and refused meanwhile said so
-        // in the window, which the restart is about to close.
-        let told = notices.filter { !known.contains($0.id) }.map(\.text).joined(separator: "\n\n")
-        guard !told.isEmpty else { return end }
-        switch end {
-        case .done, .told:
-            return .told(told)
-        case .refused(let why):
-            // The earlier change's own reason goes with it.
-            return .refused(why + "\n\n" + told)
-        case .unanswered:
-            return .told(told + "\n\nThe helper did not answer within five seconds. It may still save your last change.")
-        }
+        return end
     }
 
     /// True while a restart waits for the saves (see `saveWaiting`).
@@ -571,23 +608,17 @@ final class AppModel {
     }
 }
 
-/// How the save a quit waits for ended.
-enum QuitSave: Equatable, Sendable {
-    /// Saved, or nothing to save (or no helper to save to).
-    case done
-    /// The helper's reason for refusing the change.
-    case refused(String)
-    /// No answer within five seconds: the helper may still take it.
-    case unanswered
-    /// Refusals of other saves that the app told in its window during
-    /// the wait, in the app's words.
-    case told(String)
-}
-
 /// The helper's refusal of the save a quit waits for: written by the
 /// saving task before its signal, read by the main thread after it.
 private final class QuitAnswerBox: @unchecked Sendable {
     var refusal: String?
+}
+
+/// Whether a sheet is still on screen: its save's complaint becomes an
+/// alert once it is not (see AppModel.save). A sheet keeps one in its
+/// state and sets it in onDisappear.
+@MainActor final class SheetShown {
+    var isShown = true
 }
 
 /// An alert, and the draft a refused save came from.
