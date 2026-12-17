@@ -17,6 +17,10 @@
 /// - When that leaves the screen without the helper's word (an answer
 ///   was passed over and nothing waits any more, or a change was
 ///   refused), the state is read again at once.
+/// - Of two readings under way at once, one asked for before the other
+///   is not shown once the other was: the slower, older one would put
+///   the state back as it was before the newer reading (a failed
+///   reading counts as one that came back).
 ///
 /// The app's model gives it the screen and the reading as closures, so
 /// the order can be tested without either.
@@ -25,6 +29,8 @@ public final class StatusLine<Status: Equatable> {
     /// A moment in the order of what was shown.
     public struct Mark: Equatable, Sendable {
         fileprivate let shown: Int
+        /// Which request this is, in the order asked.
+        fileprivate let asked: Int
     }
 
     private let shown: () -> Status?
@@ -33,6 +39,10 @@ public final class StatusLine<Status: Equatable> {
 
     /// Changes and answers shown so far.
     private var count = 0
+    /// Marks given out so far (the order requests were asked in).
+    private var asks = 0
+    /// The newest reading that came back (or failed), by `Mark.asked`.
+    private var newestRead = 0
     /// Changes whose answer has not come.
     public private(set) var waiting = 0
     /// The state on screen before the guesses in `guesses`.
@@ -61,10 +71,19 @@ public final class StatusLine<Status: Equatable> {
     }
 
     /// Now: for a request that shows nothing itself (a reading, a save).
-    public var mark: Mark { Mark(shown: count) }
+    /// Take it right before the request is sent: each mark is later in
+    /// the order of asking than the ones before it.
+    public var mark: Mark {
+        asks += 1
+        return Mark(shown: count, asked: asks)
+    }
+
+    /// Nothing waits, nothing was shown since `mark`, and no reading
+    /// asked for after it was shown.
+    public func isFresh(_ mark: Mark) -> Bool { settled(since: mark) && isNewestReading(mark) }
 
     /// Nothing waits, and nothing was shown since `mark`.
-    public func isFresh(_ mark: Mark) -> Bool { waiting == 0 && count == mark.shown }
+    private func settled(since mark: Mark) -> Bool { waiting == 0 && count == mark.shown }
 
     /// A change: its expected result is put on screen now (when a state
     /// is on screen), and its answer is waited for. End it with `took`,
@@ -80,7 +99,7 @@ public final class StatusLine<Status: Equatable> {
             guess(&s)
             show(s)
         }
-        return Mark(shown: count)
+        return Mark(shown: count, asked: 0)
     }
 
     /// The helper took the change and answered with its state. Shown
@@ -158,17 +177,36 @@ public final class StatusLine<Status: Equatable> {
     /// false: the next reading comes anyway.
     @discardableResult
     public func take(_ status: Status, askedAt mark: Mark) -> Bool {
-        guard isFresh(mark) else { return false }
+        guard isNewestReading(mark) else { return false }
+        // Also when not shown (a change waits): what it read is newer
+        // than any reading asked for before it.
+        newestRead = mark.asked
+        guard settled(since: mark) else { return false }
         show(status)
         return true
     }
+
+    /// A reading asked for at `mark` failed. Answers whether the model
+    /// may show the failure (it takes the state off the screen); a
+    /// reading asked for before this one is then not shown over it.
+    public func failed(_ mark: Mark) -> Bool {
+        guard isNewestReading(mark) else { return false }
+        newestRead = mark.asked
+        return settled(since: mark)
+    }
+
+    /// No reading asked for after `mark` came back (or failed): what
+    /// came with this one (a cleared problem, the records) may be shown.
+    public func isNewestReading(_ mark: Mark) -> Bool { mark.asked >= newestRead }
 
     /// The state that came with the answer to a request that showed no
     /// guess (a save, "check the network"), sent at `mark`. Shown under
     /// the same rule; a reading asked before it is then older than the
     /// screen and is not shown.
     public func answer(_ status: Status, sentAt mark: Mark) {
-        if isFresh(mark) {
+        // Not ordered against readings: once shown, it is newer than
+        // every reading asked for before (count moves on).
+        if settled(since: mark) {
             count += 1
             show(status)
         } else if waiting == 0 {

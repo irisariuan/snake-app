@@ -352,4 +352,72 @@ private final class Screen {
         screen.line.took(pause, State(paused: true))
         #expect(screen.state == State(paused: true))
     }
+
+    /// The finding: two readings under way at once. The one asked for
+    /// later came back first; the slower, older one would put the
+    /// state back as it was before.
+    @Test func anOlderReadingDoesNotReplaceANewerOne() {
+        let screen = Screen()
+        let older = screen.line.mark
+        let newer = screen.line.mark
+        #expect(screen.line.take(State(paused: true), askedAt: newer))
+        #expect(!screen.line.take(State(), askedAt: older))
+        #expect(screen.state == State(paused: true))
+        #expect(!screen.line.isNewestReading(older))
+        #expect(screen.line.isNewestReading(newer))
+        #expect(screen.rereads == 0)
+    }
+
+    /// In the order asked, both are shown, the newer last.
+    @Test func readingsInTheOrderAskedAreBothShown() {
+        let screen = Screen()
+        let older = screen.line.mark
+        let newer = screen.line.mark
+        #expect(screen.line.take(State(profile: 2), askedAt: older))
+        #expect(screen.line.take(State(profile: 3), askedAt: newer))
+        #expect(screen.state == State(profile: 3))
+    }
+
+    /// A failed older reading does not take a newer reading's state off
+    /// the screen, and an older reading does not hide a newer failure.
+    @Test func failuresTakeTheirTurnAmongReadings() {
+        let screen = Screen()
+        let older = screen.line.mark
+        let newer = screen.line.mark
+        #expect(screen.line.take(State(paused: true), askedAt: newer))
+        #expect(!screen.line.failed(older))
+
+        let first = screen.line.mark
+        let second = screen.line.mark
+        #expect(screen.line.failed(second))
+        #expect(!screen.line.take(State(), askedAt: first))
+        #expect(screen.state == State(paused: true))
+    }
+
+    /// A reading that came back while a change waited is not shown, but
+    /// it is still newer than the readings asked for before it.
+    @Test func aReadingPassedOverForAChangeStillOrdersReadings() {
+        let screen = Screen()
+        let older = screen.line.mark
+        let pause = screen.line.begin { $0.paused = true }
+        screen.line.took(pause, State(paused: true))
+        let newer = screen.line.mark
+        let change = screen.line.begin { $0.profile = 5 }
+        #expect(!screen.line.take(State(paused: true), askedAt: newer))
+        screen.line.took(change, State(paused: true, profile: 5))
+        #expect(!screen.line.failed(older))
+        #expect(screen.state == State(paused: true, profile: 5))
+    }
+
+    /// A save's answer is not ordered against readings: a reading asked
+    /// for after the save was sent does not keep its answer off.
+    @Test func aSavesAnswerAfterANewerReadingIsShown() {
+        let screen = Screen()
+        let save = screen.line.mark
+        let reading = screen.line.mark
+        #expect(screen.line.take(State(profile: 1), askedAt: reading))
+        screen.line.answer(State(profile: 2), sentAt: save)
+        #expect(screen.state == State(profile: 2))
+        #expect(screen.rereads == 0)
+    }
 }
