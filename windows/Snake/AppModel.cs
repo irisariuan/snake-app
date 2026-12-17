@@ -61,7 +61,9 @@ public sealed class AppModel
         try
         {
             Status = await Helper.StatusAsync();
-            if (withConfig || !Loaded) Config = await Helper.ConfigAsync();
+            // Not over a change that is newer than the reading (made
+            // while the helper was asked): then the next round reads again.
+            if (withConfig || !Loaded || rereadConfig) rereadConfig = !await Saves.Reread();
             // A stopped helper keeps its settings readable but has no connections to show.
             Records = Status.Stopped == true ? [] : await Helper.RecordsAsync();
             Problem = null;
@@ -92,38 +94,97 @@ public sealed class AppModel
     /// two-second refresh leaves the shown state alone, so it does not
     /// flick back to what the helper had before.
     private int pending;
-    private readonly SemaphoreSlim order = new(1, 1);
 
-    /// Runs one change with an instant result: show(ok) puts the expected
-    /// state on screen at once; send asks the helper and applies its
-    /// answer; on failure the helper's real state is read back (or the
-    /// state before restored) and the reason returned for the caller's
-    /// "Could not …" message. Calls go to the helper one at a time, in order.
-    private async Task<string?> Optimistic(Action show, Func<Task> send, Action undo, bool reloadConfig)
+    /// The order of everything sent to the helper: one call at a time,
+    /// in the order made. For the configuration it also keeps the screen
+    /// and the helper in step (see SaveQueue).
+    private SaveQueue<ClientConfig> Saves => saves ??= new SaveQueue<ClientConfig>(
+        () => Config,
+        c => Config = c,
+        async next => Status = await Helper.SetConfigAsync(next),
+        () => Helper.ConfigAsync(),
+        () => rereadConfig = true,
+        Why);
+    private SaveQueue<ClientConfig>? saves;
+
+    /// After a refusal the helper could not say what it has: the next
+    /// refresh reads its configuration again.
+    private bool rereadConfig;
+
+    /// What Save returns for a change that was not sent because one
+    /// before it was refused. The refusal's own message already counts
+    /// it, so a page stays silent about it unless it has typed text to
+    /// keep (an editor shows it and stays open).
+    public const string UndoneWithEarlier = SaveQueue<ClientConfig>.UndoneWithEarlier;
+
+    /// Runs one change of the helper's state with an instant result:
+    /// show puts the expected state on screen at once; send asks the
+    /// helper and applies its answer; on failure undo restores the state
+    /// before, the helper's real state is read, and the reason returned
+    /// for the caller's "Could not …" message.
+    private async Task<string?> Optimistic(Action show, Func<Task> send, Action undo)
     {
         pending++;
         show();
         Changed?.Invoke();
-        await order.WaitAsync();
         try
         {
-            await send();
-            return null;
-        }
-        catch (Exception e)
-        {
-            undo();
-            try
+            return await Saves.InTurn(async () =>
             {
-                Status = await Helper.StatusAsync();
-                if (reloadConfig) Config = await Helper.ConfigAsync();
-            }
-            catch (Exception) { }
-            return Why(e);
+                try
+                {
+                    await send();
+                    return (string?)null;
+                }
+                catch (Exception e)
+                {
+                    undo();
+                    await ReadStatus();
+                    return Why(e);
+                }
+            });
         }
         finally
         {
-            order.Release();
+            pending--;
+            Changed?.Invoke();
+        }
+    }
+
+    /// The helper's state after a refusal; what is shown stays when it cannot be asked.
+    private async Task ReadStatus()
+    {
+        try { Status = await Helper.StatusAsync(); }
+        catch (Exception) { }
+    }
+
+    /// Shows a configuration at once and saves it in its turn. A refusal
+    /// puts the helper's configuration back on screen (and with it every
+    /// change made after the refused one, which is then not sent) and
+    /// returns the reason. show puts on screen what else the change
+    /// means (a guess of the helper's state), undo takes that back.
+    private async Task<string?> SaveShown(ClientConfig next, Action? show = null, Action? undo = null)
+    {
+        pending++;
+        show?.Invoke();
+        var save = Saves.Add(next);
+        Changed?.Invoke();
+        try
+        {
+            var outcome = await save;
+            if (outcome.Saved) return null;
+            // Refused: back to what was shown before, then the helper's
+            // own word. Undone with a change before it: that refusal put
+            // the screen back, and this change's "before" may hold its
+            // guess, so only the helper is asked.
+            if (!outcome.Undone) undo?.Invoke();
+            // In its turn, so the reading does not cross a later call's
+            // answer (a pause sent right after) and land on top of it.
+            if (!outcome.Undone || undo is not null) await Saves.InTurn(async () => { await ReadStatus(); return 0; });
+            return outcome.Undone ? outcome.Why : outcome.Why + SaveQueue<ClientConfig>.AlsoUndone(outcome.Later);
+        }
+        finally
+        {
             pending--;
             Changed?.Invoke();
         }
@@ -147,19 +208,9 @@ public sealed class AppModel
     {
         // Without the helper's settings in hand, a save would replace them with an empty set.
         if (!Loaded) return Problem ?? "The helper's settings are not loaded yet.";
-        var before = Config;
         var next = Config.Copy();
         change(next);
-        return await Optimistic(
-            () => Config = next,
-            async () =>
-            {
-                Status = await Helper.SetConfigAsync(next);
-                // Later changes already on screen stay; this one's answer only when it is the newest.
-                if (pending == 1) Config = await Helper.ConfigAsync();
-            },
-            () => Config = before,
-            reloadConfig: true);
+        return await SaveShown(next);
     }
 
     /// Turns a policy on or off in the running profile (no profile: its
@@ -177,14 +228,12 @@ public sealed class AppModel
     {
         if (!Loaded) return Problem ?? "The helper's settings are not loaded yet.";
         if (Config.ProfilePick == id) return null;
-        var before = Config;
         var beforeStatus = Status;
         var next = Config.Copy();
         next.ProfilePick = id;
-        return await Optimistic(
+        return await SaveShown(next,
             () =>
             {
-                Config = next;
                 if (StatusCopy() is { } s)
                 {
                     var (p, why) = next.ProfileAt(s.HomeRouterKey());
@@ -192,17 +241,7 @@ public sealed class AppModel
                     Status = s;
                 }
             },
-            async () =>
-            {
-                Status = await Helper.SetConfigAsync(next);
-                if (pending == 1) Config = await Helper.ConfigAsync();
-            },
-            () =>
-            {
-                Config = before;
-                Status = beforeStatus;
-            },
-            reloadConfig: true);
+            () => Status = beforeStatus);
     }
 
     /// Starts or stops routing; the helper keeps running either way.
@@ -222,8 +261,7 @@ public sealed class AppModel
                 }
             },
             async () => Status = on ? await Helper.StartAsync() : await Helper.StopAsync(),
-            () => Status = before,
-            reloadConfig: false);
+            () => Status = before);
     }
 
     /// Pauses for some minutes (0: until resumed), or resumes (null).
@@ -241,8 +279,7 @@ public sealed class AppModel
                 }
             },
             async () => Status = minutes is { } m ? await Helper.PauseAsync(m) : await Helper.ResumeAsync(),
-            () => Status = before,
-            reloadConfig: false);
+            () => Status = before);
     }
 
     /// Tunnels being restarted: shown as "Restarting" until the helper answers.
@@ -269,8 +306,7 @@ public sealed class AppModel
                 try { Status = await Helper.RestartTunnelAsync(id); }
                 finally { Restarting.Remove(id); }
             },
-            () => Status = before,
-            reloadConfig: false);
+            () => Status = before);
     }
 
     public async Task CheckHome()
