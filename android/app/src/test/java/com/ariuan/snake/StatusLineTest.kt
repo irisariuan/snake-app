@@ -56,6 +56,29 @@ class StatusLineTest {
         assertEquals(0, rereads)
     }
 
+    /** Three changes; the core did the first one last (it ends paused), but the answers came in the order made. The last two agree with each other, not with the first. */
+    @Test
+    fun anAnswerPassedOverEarlierIsNotForgotten() {
+        val pause = line.begin { it.copy(paused = true) }
+        val pick = line.begin { it.copy(profile = 3) }
+        val resume = line.begin { it.copy(paused = false) }
+        line.took(pause, State(paused = true, profile = 3))
+        line.took(pick, State(profile = 3))
+        line.took(resume, State(profile = 3))
+        assertEquals(1, rereads)
+    }
+
+    /** A change taken without a state while another waits: the other one's answer may be the older. */
+    @Test
+    fun aChangeTakenWithoutAStateWhileAnotherWaitsIsReadAgain() {
+        val pause = line.begin { it.copy(paused = true) }
+        val pick = line.begin { it.copy(profile = 3) }
+        line.dropped(pick)
+        assertEquals(0, rereads)
+        line.took(pause, State(paused = true))
+        assertEquals(1, rereads)
+    }
+
     /** A reading asked for while changes waited stays older than the screen however they ended. */
     @Test
     fun aReadingAskedWhileChangesWaitedIsNeverShown() {

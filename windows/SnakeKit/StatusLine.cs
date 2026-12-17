@@ -50,6 +50,18 @@ public sealed class StatusLine<TStatus>(
     /// to a request that showed no guess, or to another change.
     private TStatus? passedOver;
 
+    /// The answers passed over while changes waited did not all say
+    /// the same, or one of them carried no state: which of them the
+    /// helper made last is not known.
+    private bool unsure;
+
+    /// An answer that is not shown now, or the last one.
+    private void Pass(TStatus status)
+    {
+        if (passedOver is not null && !(same?.Invoke(passedOver, status) ?? ReferenceEquals(passedOver, status))) unsure = true;
+        passedOver = status;
+    }
+
     /// Changes whose answer has not come.
     public int Waiting { get; private set; }
 
@@ -86,16 +98,17 @@ public sealed class StatusLine<TStatus>(
         {
             // Passed over: another change waits. The helper may still
             // have made this answer after that one's.
-            passedOver = status;
+            Pass(status);
             return;
         }
         var fresh = count == mark;
-        // Another answer came while this change waited, and it may be
-        // the newer of the two: the helper says which.
-        var unsure = passedOver is not null && !(same?.Invoke(passedOver, status) ?? ReferenceEquals(passedOver, status));
+        // Other answers came while this change waited, and one of them
+        // may be newer than this one: the helper says which.
+        Pass(status);
+        var ask = !fresh || unsure;
         Settle();
         if (fresh) show(status);
-        if (!fresh || unsure) reread();
+        if (ask) reread();
     }
 
     /// The helper refused the change: its guess goes off the screen at
@@ -122,7 +135,11 @@ public sealed class StatusLine<TStatus>(
     public void Dropped(int mark)
     {
         Waiting--;
-        if (Waiting > 0) return;
+        if (Waiting > 0)
+        {
+            unsure = true;
+            return;
+        }
         Settle();
         reread();
     }
@@ -135,6 +152,7 @@ public sealed class StatusLine<TStatus>(
         guesses.Clear();
         before = null;
         passedOver = null;
+        unsure = false;
     }
 
     /// A reading asked for at mark. Answers whether it was shown;
@@ -158,6 +176,6 @@ public sealed class StatusLine<TStatus>(
             show(status);
         }
         else if (Waiting == 0) reread();
-        else passedOver = status;
+        else Pass(status);
     }
 }

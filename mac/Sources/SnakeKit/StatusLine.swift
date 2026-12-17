@@ -44,6 +44,10 @@ public final class StatusLine<Status: Equatable> {
     /// The newest state passed over while a change waited: the answer
     /// to a request that showed no guess, or to another change.
     private var passedOver: Status?
+    /// The answers passed over while changes waited did not all say
+    /// the same, or one of them carried no state: which of them the
+    /// helper made last is not known.
+    private var unsure = false
 
     /// - Parameters:
     ///   - shown: the state on screen.
@@ -87,16 +91,17 @@ public final class StatusLine<Status: Equatable> {
         guard waiting == 0 else {
             // Passed over: another change waits. The helper may still
             // have made this answer after that one's.
-            passedOver = status
+            pass(status)
             return
         }
         let fresh = count == mark.shown
-        // Another answer came while this change waited, and it may be
-        // the newer of the two: the helper says which.
-        let unsure = passedOver != nil && passedOver != status
+        // Other answers came while this change waited, and one of them
+        // may be newer than this one: the helper says which.
+        pass(status)
+        let ask = !fresh || unsure
         settle()
         if fresh { show(status) }
-        if !fresh || unsure { reread() }
+        if ask { reread() }
     }
 
     /// The helper refused the change: its guess goes off the screen at
@@ -119,7 +124,10 @@ public final class StatusLine<Status: Equatable> {
     /// waits.
     public func dropped(_ mark: Mark) {
         waiting -= 1
-        guard waiting == 0 else { return }
+        guard waiting == 0 else {
+            unsure = true
+            return
+        }
         settle()
         reread()
     }
@@ -131,6 +139,13 @@ public final class StatusLine<Status: Equatable> {
         guesses = []
         base = nil
         passedOver = nil
+        unsure = false
+    }
+
+    /// An answer that is not shown now, or the last one.
+    private func pass(_ status: Status) {
+        if let passedOver, passedOver != status { unsure = true }
+        passedOver = status
     }
 
     /// The model took the state off the screen itself (a restart): a
@@ -159,7 +174,7 @@ public final class StatusLine<Status: Equatable> {
         } else if waiting == 0 {
             reread()
         } else {
-            passedOver = status
+            pass(status)
         }
     }
 }

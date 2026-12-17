@@ -54,6 +54,20 @@ class StatusLine<S : Any>(
     /** The newest state passed over while a change waited: the answer to a request that showed no guess, or to another change. */
     private var passedOver: S? = null
 
+    /**
+     * The answers passed over while changes waited did not all say the
+     * same, or one of them carried no state: which of them the core
+     * made last is not known.
+     */
+    private var unsure = false
+
+    /** An answer that is not shown now, or the last one. */
+    private fun pass(status: S) {
+        val before = passedOver
+        if (before != null && before != status) unsure = true
+        passedOver = status
+    }
+
     private fun fresh(mark: Int) = waiting == 0 && count == mark
 
     /** Nothing waits any more: the screen is the core's again. What was asked for before this moment is older than the screen. */
@@ -62,6 +76,7 @@ class StatusLine<S : Any>(
         guesses.clear()
         base = null
         passedOver = null
+        unsure = false
     }
 
     /** Now: for a request that shows nothing itself (a reading, a save). */
@@ -94,16 +109,17 @@ class StatusLine<S : Any>(
             if (waiting > 0) {
                 // Passed over: another change waits. The core may still
                 // have made this answer after that one's.
-                passedOver = status
+                pass(status)
                 return
             }
             val fresh = count == mark
-            // Another answer came while this change waited, and it may
-            // be the newer of the two: the core says which.
-            val unsure = passedOver != null && passedOver != status
+            // Other answers came while this change waited, and one of
+            // them may be newer than this one: the core says which.
+            pass(status)
+            val ask = !fresh || unsure
             settle()
             if (fresh) show(status)
-            !fresh || unsure
+            ask
         }
         if (read) reread()
     }
@@ -131,7 +147,10 @@ class StatusLine<S : Any>(
     fun dropped(mark: Int) {
         synchronized(this) {
             waiting--
-            if (waiting > 0) return
+            if (waiting > 0) {
+                unsure = true
+                return
+            }
             settle()
         }
         reread()
@@ -160,7 +179,7 @@ class StatusLine<S : Any>(
             } else if (waiting == 0) {
                 true
             } else {
-                passedOver = status
+                pass(status)
                 false
             }
         }

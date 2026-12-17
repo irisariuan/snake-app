@@ -69,6 +69,32 @@ private final class Screen {
         #expect(screen.rereads == 0)
     }
 
+    /// Three changes; the helper did the first one last (it ends
+    /// paused), but the answers came in the order made. The last two
+    /// agree with each other, not with the first: the helper is asked.
+    @Test func anAnswerPassedOverEarlierIsNotForgotten() {
+        let screen = Screen()
+        let pause = screen.line.begin { $0.paused = true }
+        let pick = screen.line.begin { $0.profile = 3 }
+        let resume = screen.line.begin { $0.paused = false }
+        screen.line.took(pause, State(paused: true, profile: 3))
+        screen.line.took(pick, State(profile: 3))
+        screen.line.took(resume, State(profile: 3))
+        #expect(screen.rereads == 1)
+    }
+
+    /// A change taken without a state while another waits: the other
+    /// one's answer may be the older. The helper is asked.
+    @Test func aChangeTakenWithoutAStateWhileAnotherWaitsIsReadAgain() {
+        let screen = Screen()
+        let pause = screen.line.begin { $0.paused = true }
+        let pick = screen.line.begin { $0.profile = 3 }
+        screen.line.dropped(pick)
+        #expect(screen.rereads == 0)
+        screen.line.took(pause, State(paused: true))
+        #expect(screen.rereads == 1)
+    }
+
     /// A reading asked for while changes waited stays older than the
     /// screen however they ended.
     @Test func aReadingAskedWhileChangesWaitedIsNeverShown() {
@@ -100,8 +126,9 @@ private final class Screen {
         #expect(screen.line.take(State(profile: 6), askedAt: screen.line.mark))
     }
 
-    /// A change was made with no state on screen; one appeared (a
-    /// Shortcut read it); a second change is refused. Its guess goes.
+    /// A change was made with no state on screen; one appeared (the
+    /// apps do not do that while a change waits, so this is only a
+    /// safeguard); a second change is refused. Its guess goes.
     @Test func aRefusalAfterAStateAppearedTakesItsGuessOff() {
         let screen = Screen()
         screen.state = nil

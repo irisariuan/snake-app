@@ -64,6 +64,34 @@ public class StatusLineTests
         Assert.Equal(0, rereads);
     }
 
+    /// Three changes; the helper did the first one last (it ends
+    /// paused), but the answers came in the order made. The last two
+    /// agree with each other, not with the first.
+    [Fact]
+    public void AnAnswerPassedOverEarlierIsNotForgotten()
+    {
+        var pause = Begin(s => s with { Paused = true });
+        var pick = Begin(s => s with { Profile = 3 });
+        var resume = Begin(s => s with { Paused = false });
+        line.Took(pause, new State(Paused: true, Profile: 3));
+        line.Took(pick, new State(Profile: 3));
+        line.Took(resume, new State(Profile: 3));
+        Assert.Equal(1, rereads);
+    }
+
+    /// A change taken without a state while another waits: the other
+    /// one's answer may be the older.
+    [Fact]
+    public void AChangeTakenWithoutAStateWhileAnotherWaitsIsReadAgain()
+    {
+        var pause = Begin(s => s with { Paused = true });
+        var pick = Begin(s => s with { Profile = 3 });
+        line.Dropped(pick);
+        Assert.Equal(0, rereads);
+        line.Took(pause, new State(Paused: true));
+        Assert.Equal(1, rereads);
+    }
+
     /// A reading asked for while changes waited stays older than the
     /// screen however they ended.
     [Fact]
