@@ -155,7 +155,7 @@ final class AppModel {
             // Not over an action's result that is newer than the
             // reading, or still on its way (see StatusLine), and not
             // while a save waits: its answer brings the state.
-            if saves.waiting == 0 { statusLine.take(s, askedAt: mark) }
+            if saves.waiting == 0 { statusLine.take(s, askedAt: mark) } else { statusLine.passed(mark) }
             if round > recordsShown {
                 recordsShown = round
                 if records != r { records = r }
@@ -190,7 +190,8 @@ final class AppModel {
     func readStatus() async -> HelperStatus? {
         let mark = statusLine.mark
         guard let s = try? await helper.status() else { return nil }
-        statusLine.take(s, askedAt: mark)
+        // The helper answered: an older round's problem is not left up.
+        if statusLine.take(s, askedAt: mark) { problem = nil }
         return s
     }
 

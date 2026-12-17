@@ -167,7 +167,8 @@ final class AppModel {
     func readStatus() async throws -> HelperStatus {
         let mark = statusLine.mark
         let s = try await helper.status()
-        statusLine.take(s, askedAt: mark)
+        // The helper answered: an older round's problem is not left up.
+        if statusLine.take(s, askedAt: mark) { problem = nil }
         return s
     }
 

@@ -195,6 +195,13 @@ public final class StatusLine<Status: Equatable> {
         return settled(since: mark)
     }
 
+    /// A reading asked for at `mark` came back but is not offered for
+    /// the screen (the model holds readings back while a save waits):
+    /// it still counts in the order of readings.
+    public func passed(_ mark: Mark) {
+        if isNewestReading(mark) { newestRead = mark.asked }
+    }
+
     /// No reading asked for after `mark` came back (or failed): what
     /// came with this one (a cleared problem, the records) may be shown.
     public func isNewestReading(_ mark: Mark) -> Bool { mark.asked >= newestRead }

@@ -365,7 +365,21 @@ private final class Screen {
         #expect(screen.state == State(paused: true))
         #expect(!screen.line.isNewestReading(older))
         #expect(screen.line.isNewestReading(newer))
+        #expect(!screen.line.isFresh(older))
+        #expect(screen.line.isFresh(newer))
         #expect(screen.rereads == 0)
+    }
+
+    /// A reading held back by the model (a save waits) still counts:
+    /// an older failure is not shown over it.
+    @Test func aPassedReadingStillOrdersReadings() {
+        let screen = Screen()
+        let older = screen.line.mark
+        let newer = screen.line.mark
+        screen.line.passed(newer)
+        #expect(!screen.line.failed(older))
+        #expect(!screen.line.take(State(paused: true), askedAt: older))
+        #expect(screen.state == State())
     }
 
     /// In the order asked, both are shown, the newer last.
