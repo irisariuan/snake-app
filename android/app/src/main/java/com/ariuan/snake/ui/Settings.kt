@@ -57,6 +57,7 @@ import com.ariuan.snake.depthOf
 import com.ariuan.snake.folderAndInside
 import com.ariuan.snake.setParent
 import com.ariuan.snake.replaceFolder
+import com.ariuan.snake.withSettingsFrom
 
 /** A full-screen editor: a title, Back, Save, and a scrolling column. */
 @Composable
@@ -105,18 +106,23 @@ internal fun settingsText(s: Settings, config: Config): String = buildList {
  */
 @Composable
 fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState, onFolder: (String?) -> Unit, onDone: () -> Unit) {
-    var c by remember { mutableStateOf(config) }
+    // Kept in model.drafts: a change waiting for its 0.8 s outlives a rotation.
+    var c by rememberDraft(model.drafts, "settings") { config }
+    // Each save puts only this page's settings onto the latest
+    // configuration, so a change made elsewhere meanwhile (a policy
+    // switched, a profile picked) stays.
+    val merged = { model.config.value.withSettingsFrom(c) }
     LaunchedEffect(c) {
-        if (c == model.config.value) return@LaunchedEffect
+        if (merged() == model.config.value) return@LaunchedEffect
         delay(800)
         val sent = c
-        model.save(sent) { ok ->
+        model.save(model.config.value.withSettingsFrom(sent)) { ok ->
             // What the core keeps is shown, unless a newer change waits.
             if (!ok || c == sent) c = model.config.value
         }
     }
     // Leaving before the 0.8 s are up still saves the last change.
-    val flush = { if (c != model.config.value) model.save(c) }
+    val flush = { merged().let { if (it != model.config.value) model.save(it) } }
     EditorPage(
         title = "Default",
         snackbar = snackbar,
@@ -194,7 +200,8 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         OutlinedButton(onClick = {
             val a = activity ?: return@OutlinedButton
             // A change not saved yet is saved first; a refused one stops the restart, so its message shows.
-            if (c != model.config.value) model.save(c) { ok -> if (ok) Restart.now(a) } else Restart.now(a)
+            val next = merged()
+            if (next != model.config.value) model.save(next) { ok -> if (ok) Restart.now(a) } else Restart.now(a)
         }, enabled = activity != null) { Text("Restart Snake") }
         Note("Closes Snake and opens it again. Routing stops for a moment and comes back on by itself; in that moment apps connect directly, unless Android's \u201cBlock connections without VPN\u201d is on.")
     }
@@ -204,7 +211,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
 @Composable
 fun FolderEditor(model: AppModel, config: Config, name: String?, snackbar: SnackbarHostState, onDone: () -> Unit) {
     val original = name?.let { config.folder(it) }
-    var f by remember { mutableStateOf(original ?: Folder("")) }
+    var f by rememberDraft(model.drafts, "folder") { original ?: Folder("") }
     var saving by remember { mutableStateOf(false) }
     val taken = config.folders.any { it.name == f.name.trim() && it.name != original?.name }
     val finish: (Config) -> Unit = { new ->

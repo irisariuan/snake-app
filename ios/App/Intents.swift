@@ -47,10 +47,16 @@ struct TurnOnSnake: AppIntent {
         await model.prepare()
         if model.routing { return .result(dialog: "Snake is already on.") }
         model.setRouting(true)
-        // setRouting works in a task: wait for the system's answer.
-        try? await Task.sleep(for: .seconds(1))
-        if let problem = model.vpn.problem { throw SnakeIntentError(reason: problem) }
-        return .result(dialog: "Snake is on.")
+        // setRouting works in a task, and a change already under way
+        // takes the flip along: wait until it is through.
+        switch await model.routingSettled() {
+        case .refused(_, let why)?: throw SnakeIntentError(reason: why)
+        case nil: return .result(dialog: "Snake is still switching.")
+        case .reached?: break
+        }
+        // Flipped again meanwhile, or the system did not keep it on.
+        let said: IntentDialog = model.routing ? "Snake is on." : "Snake did not stay on."
+        return .result(dialog: said)
     }
 }
 
@@ -66,9 +72,13 @@ struct TurnOffSnake: AppIntent {
         await model.prepare()
         if !model.routing { return .result(dialog: "Snake is already off.") }
         model.setRouting(false)
-        try? await Task.sleep(for: .seconds(1))
-        if let problem = model.vpn.problem { throw SnakeIntentError(reason: problem) }
-        return .result(dialog: "Snake is off.")
+        switch await model.routingSettled() {
+        case .refused(_, let why)?: throw SnakeIntentError(reason: why)
+        case nil: return .result(dialog: "Snake is still switching.")
+        case .reached?: break
+        }
+        let said: IntentDialog = model.routing ? "Snake did not stay off." : "Snake is off."
+        return .result(dialog: said)
     }
 }
 

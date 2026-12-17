@@ -4,6 +4,7 @@ package com.ariuan.snake.ui
 
 import com.ariuan.snake.label
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -47,12 +48,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
@@ -80,12 +83,10 @@ import com.ariuan.snake.snakeyPassthrough
 import com.ariuan.snake.snakeyProtocol
 import com.ariuan.snake.snakeyProtocols
 import com.ariuan.snake.snakeyUsesBbr
-import com.ariuan.snake.withSnakey
 import com.ariuan.snake.withSnakeyBbr
 import com.ariuan.snake.withSnakeyOffload
 import com.ariuan.snake.withSnakeyPassthrough
 import com.ariuan.snake.withSnakeyProtocol
-import kotlinx.coroutines.launch
 import com.ariuan.snake.tunnelTypeOf
 import com.ariuan.snake.typeLabel
 import com.ariuan.snake.tunnelUsers
@@ -154,22 +155,24 @@ fun TunnelEditor(
     /** Pairing connects to this address at once (pictures in CI). */
     pairAtOnce: String? = null,
 ) {
-    var name by remember { mutableStateOf(original?.name ?: "") }
-    var conf by remember { mutableStateOf(original?.conf ?: "") }
-    var username by remember { mutableStateOf(original?.username ?: "") }
-    var password by remember { mutableStateOf(original?.password ?: "") }
+    // What is typed lives in model.drafts: it outlives a rotation, and
+    // the keys and password stay out of the saved-instance Bundle.
+    var name by rememberDraft(model.drafts, "tunnel.name") { original?.name ?: "" }
+    var conf by rememberDraft(model.drafts, "tunnel.conf") { original?.conf ?: "" }
+    var username by rememberDraft(model.drafts, "tunnel.username") { original?.username ?: "" }
+    var password by rememberDraft(model.drafts, "tunnel.password") { original?.password ?: "" }
     var saving by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val snakey = original?.type == TYPE_SNAKEY
     val type = if (snakey) TYPE_SNAKEY else tunnelTypeOf(conf)
     // A new tunnel comes from a file, from pairing with a snakey server,
     // or from a snakey invite.
-    var from by remember { mutableStateOf(if (original == null) startFrom else "file") }
+    var from by rememberSaveable { mutableStateOf(if (original == null) startFrom else "file") }
     val fromInvite = from != "file"
     // While a pairing runs, the choice of source is hidden: switching would end it.
-    var pairBusy by remember { mutableStateOf(false) }
+    var pairBusy by rememberSaveable { mutableStateOf(false) }
     // The profile holds the keys: hidden until asked for, on a saved tunnel.
-    var showProfile by remember { mutableStateOf(original == null) }
+    var showProfile by rememberSaveable { mutableStateOf(original == null) }
     // No two tunnels of one type share a name.
     val taken = config.tunnelNameTaken(name, type, original?.id)
 
@@ -476,18 +479,43 @@ private fun deviceName(context: Context): String =
 @Composable
 private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var invite by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf(config.freeTunnelName("Snakey", TYPE_SNAKEY)) }
+    var invite by rememberDraft(model.drafts, "invite") { "" }
+    var name by rememberDraft(model.drafts, "invite.name") { config.freeTunnelName("Snakey", TYPE_SNAKEY) }
     val taken = config.tunnelNameTaken(name, TYPE_SNAKEY)
-    var device by remember { mutableStateOf(deviceName(context)) }
-    var working by remember { mutableStateOf(false) }
-    var complaint by remember { mutableStateOf<String?>(null) }
+    var device by rememberDraft(model.drafts, "invite.device") { deviceName(context) }
+    val activity = context as? Activity
+    // Kept in AppModel, so that a rotation neither cancels the import nor enables the button again.
+    val working by model.inviting.collectAsState()
+    val complaint by model.inviteComplaint.collectAsState()
+    val invited by model.invited.collectAsState()
+    DisposableEffect(model) {
+        model.inviteForms++
+        onDispose {
+            model.inviteForms--
+            // A rotation: the same form shows again in a moment.
+            if (activity?.isChangingConfigurations == true) return@onDispose
+            // The last form closed: an old warning or result must not greet
+            // the next one. A result nobody opened becomes a message.
+            if (model.inviteForms == 0) {
+                model.inviteComplaint.value = null
+                model.invited.value?.let {
+                    model.invited.value = null
+                    model.message.value = "Added the tunnel. Its page shows the pin for the server's owner."
+                }
+            }
+        }
+    }
+    LaunchedEffect(invited) {
+        invited?.let {
+            model.invited.value = null
+            onAdded(it)
+        }
+    }
     val line = snakeyInvite(invite)
 
     OutlinedTextField(
         value = invite,
-        onValueChange = { invite = it; complaint = null },
+        onValueChange = { invite = it; model.inviteComplaint.value = null },
         label = { Text("Invite") },
         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
         minLines = 3,
@@ -495,7 +523,7 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(8.dp))
-    FilledTonalButton(onClick = { pasteText(context)?.let { invite = it; complaint = null } }) { Text("Paste") }
+    FilledTonalButton(onClick = { pasteText(context)?.let { invite = it; model.inviteComplaint.value = null } }) { Text("Paste") }
     Note("The line that starts with \"snakey-invite:\". The server's owner gets it from \"snakey device invite\" on the server.")
     if (invite.isNotBlank() && line == null) Note("This text holds no snakey invite.")
 
@@ -520,24 +548,7 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
     Spacer(Modifier.height(16.dp))
     FilledTonalButton(
         enabled = !working && line != null && name.isNotBlank() && device.isNotBlank() && !taken,
-        onClick = {
-            working = true
-            scope.launch {
-                model.importSnakey(line!!, device.trim()).fold(
-                    onSuccess = { made ->
-                        val (next, t) = config.withSnakey(name.trim(), made)
-                        model.save(next) { ok ->
-                            working = false
-                            if (ok) onAdded(t.id)
-                        }
-                    },
-                    onFailure = {
-                        working = false
-                        complaint = it.message ?: it.toString()
-                    },
-                )
-            }
-        },
+        onClick = { model.addSnakey(line!!, device.trim(), name.trim()) },
     ) { Text(if (working) "Adding…" else "Add tunnel") }
 }
 

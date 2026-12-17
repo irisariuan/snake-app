@@ -49,10 +49,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,20 +105,21 @@ fun PolicyEditor(
     sampleRules: Boolean = false,
     onDone: () -> Unit,
 ) {
-    var p by remember { mutableStateOf(original ?: config.newPolicy()) }
+    // What is typed lives in model.drafts: it outlives a rotation.
+    val drafts = model.drafts
+    var p by rememberDraft(drafts, "policy") { original ?: config.newPolicy() }
     // The profiles it is in; a new policy joins the running profile, else the default.
-    var inProfiles by remember { mutableStateOf(if (original != null) config.profilesUsing(original.id) else config.profilesForNewPolicy(status.profile)) }
-    var tab by remember { mutableIntStateOf(startTab.coerceIn(0, policyTabs.size - 1)) }
+    var inProfiles by rememberDraft(drafts, "policy.profiles") { if (original != null) config.profilesUsing(original.id) else config.profilesForNewPolicy(status.profile) }
+    var tab by rememberSaveable { mutableStateOf(startTab.coerceIn(0, policyTabs.size - 1)) }
     var saving by remember { mutableStateOf(false) }
     // The rules as text (with comments and blank lines while editing),
     // and the core's last check of each box.
-    val start = remember { p }
-    var appsText by remember { mutableStateOf(RuleText.appsText(start) + if (sampleRules) "\n# browsers\napp:id:chr" else "") }
-    var sitesText by remember {
-        mutableStateOf(RuleText.sitesText(start) + if (sampleRules) "\n**.video.example # streaming\n=example.org\nexa mple.com" else "")
+    var appsText by rememberDraft(drafts, "policy.apps") { RuleText.appsText(p) + if (sampleRules) "\n# browsers\napp:id:chr" else "" }
+    var sitesText by rememberDraft(drafts, "policy.sites") {
+        RuleText.sitesText(p) + if (sampleRules) "\n**.video.example # streaming\n=example.org\nexa mple.com" else ""
     }
-    var appsCheck by remember { mutableStateOf<RuleCheck?>(null) }
-    var sitesCheck by remember { mutableStateOf<RuleCheck?>(null) }
+    var appsCheck by rememberDraft<RuleCheck?>(drafts, "policy.appsCheck") { null }
+    var sitesCheck by rememberDraft<RuleCheck?>(drafts, "policy.sitesCheck") { null }
     val rules = RuleBoxes(
         apps = appsText,
         sites = sitesText,
@@ -244,8 +245,8 @@ private fun RulesTab(
     set: (Policy) -> Unit,
 ) {
     // Which list the app picker fills: null when it is closed.
-    var picking by remember { mutableStateOf<RuleKind?>(null) }
-    var addingFolder by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf<RuleKind?>(null) }
+    var addingFolder by rememberSaveable { mutableStateOf(false) }
 
     OutlinedTextField(
         value = p.name,
@@ -418,8 +419,8 @@ private fun RuleRows(model: AppModel, rules: List<Rule>, onRemove: (Rule) -> Uni
  */
 @Composable
 private fun FolderRuleDialog(onDismiss: () -> Unit, onAdd: (Rule) -> Unit) {
-    var path by remember { mutableStateOf("/system") }
-    var exclude by remember { mutableStateOf(false) }
+    var path by rememberSaveable { mutableStateOf("/system") }
+    var exclude by rememberSaveable { mutableStateOf(false) }
     val ok = path.trim().startsWith("/") && path.trim() != "/"
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -524,7 +525,7 @@ private const val OTHER_ROUTERS = "other"
 private fun RoutersTab(config: Config, status: Status, p: Policy, start: String, set: (Policy) -> Unit) {
     val home = status.home
     // Opens on the router whose network this is, when it is a saved one.
-    var picked by remember {
+    var picked by rememberSaveable {
         mutableStateOf(
             when {
                 start == OTHER_ROUTERS || config.savedRouter(start) != null -> start
@@ -602,8 +603,8 @@ private fun LeakTab(config: Config, p: Policy, set: (Policy) -> Unit) {
 @Composable
 private fun AppPicker(model: AppModel, title: String, chosen: Set<String>, onDismiss: () -> Unit, onChosen: (Set<String>) -> Unit) {
     val apps by produceState<List<InstalledApp>?>(initialValue = null) { value = model.installedApps() }
-    var picked by remember { mutableStateOf(chosen) }
-    var query by remember { mutableStateOf("") }
+    var picked by rememberSaveable(stateSaver = StringSetSaver) { mutableStateOf(chosen) }
+    var query by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },

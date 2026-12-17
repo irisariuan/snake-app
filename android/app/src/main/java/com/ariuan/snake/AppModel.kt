@@ -30,6 +30,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Shown once, at the bottom of the screen. */
     val message = MutableStateFlow<String?>(null)
 
+    /**
+     * The open editor's unsaved input. Kept here, not in the composition,
+     * so that rotating the phone or another configuration change, which
+     * makes the activity again, does not lose what was typed.
+     */
+    val drafts = com.ariuan.snake.ui.Drafts()
+
+    /** A refused editor's typed configuration, shown again by "Edit again" until that editor closes. */
+    val refused = MutableStateFlow<Config?>(null)
+
     /** Shown in a dialog until it is closed: something could not be done. */
     /** The dialog on screen; more wait in line (a second refusal does not replace the first). */
     val problem = MutableStateFlow<Problem?>(null)
@@ -287,6 +297,53 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (r.ok) Result.success(SnakeyImport.parse(r.body)) else Result.failure(Exception(apiError(r.body)))
         } catch (e: Throwable) {
             Result.failure(e)
+        }
+    }
+
+    /** An invite is being turned into a tunnel: the invite form says "Adding…" until it is done. */
+    val inviting = MutableStateFlow(false)
+
+    /** Why the last invite could not be used, for the invite form; null when nothing went wrong. */
+    val inviteComplaint = MutableStateFlow<String?>(null)
+
+    /** The tunnel an invite made and saved, for the invite form to open; null once opened. */
+    val invited = MutableStateFlow<String?>(null)
+
+    /** Invite forms on screen (main thread only). With none, the outcome is told in a message or dialog. */
+    var inviteForms = 0
+
+    /**
+     * Makes a snakey tunnel from a server's invite and saves it. Runs
+     * in viewModelScope, not in the screen's scope: rotating the phone
+     * makes the activity again, and a cancelled import could leave the
+     * server holding a key for a tunnel that was never saved. The form
+     * shows "Adding…" at once; the save itself is optimistic
+     * (AppModel.save), and a refusal there is undone with a dialog.
+     */
+    fun addSnakey(invite: String, deviceName: String, name: String) {
+        if (inviting.value) return
+        inviting.value = true
+        inviteComplaint.value = null
+        invited.value = null
+        viewModelScope.launch {
+            importSnakey(invite, deviceName).fold(
+                onSuccess = { made ->
+                    val (next, t) = config.value.withSnakey(name, made)
+                    save(next) { ok ->
+                        inviting.value = false
+                        if (ok) {
+                            if (inviteForms > 0) invited.value = t.id
+                            else message.value = "Added \u201c${t.name}\u201d. Its page shows the pin for the server's owner."
+                        }
+                    }
+                },
+                onFailure = {
+                    inviting.value = false
+                    val why = it.message ?: it.toString()
+                    if (inviteForms > 0) inviteComplaint.value = why
+                    else report(Problem("Could not add the tunnel", sentence(why)))
+                },
+            )
         }
     }
 

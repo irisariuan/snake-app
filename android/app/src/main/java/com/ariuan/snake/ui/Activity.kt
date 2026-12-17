@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +59,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     // Whether name lookups show between the connections: remembered.
     var lookups by remember { mutableStateOf(prefs.getBoolean(SHOW_LOOKUPS, true)) }
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     var shown by remember { mutableStateOf<Record?>(null) }
     shown?.let { r -> RecordDetails(r, model, config) { shown = null } }
 
