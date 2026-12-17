@@ -29,148 +29,227 @@ class CoreTurnsTest {
     private class Line : Executor {
         private val waiting = ArrayDeque<Runnable>()
         override fun execute(command: Runnable) { waiting.addLast(command) }
-        fun runAll() { while (waiting.isNotEmpty()) waiting.removeFirst().run() }
+        fun runOne() { waiting.removeFirst().run() }
+        fun runAll() { while (waiting.isNotEmpty()) runOne() }
     }
 
-    /** A VPN service as far as the turns go: on, off, and what it heard. */
-    private class Service(val name: String, val core: FakeCore, val turns: CoreTurns) {
-        var started = false
-        var failed: String? = null
-        var ended = 0
+    /** What the screen shows, shared by all services as in the app. */
+    private class Screen {
+        var routing = false
+        var starting = false
+        var error: String? = null
+    }
+
+    /** A VPN service as far as the turns go. */
+    private class Service(val name: String, val core: FakeCore, val turns: CoreTurns, val screen: Screen) {
+        /** Runs inside the start, after the core was started: what happens on the main thread meanwhile. */
+        var meanwhile: () -> Unit = {}
+
+        /** The start throws this after it started the core. */
+        var breaks: String? = null
+
         fun on() {
-            started = true
-            turns.start(
+            screen.starting = true
+            screen.error = null
+            turns.on(
                 who = this,
-                begin = {
-                    if (started) {
+                begin = { still ->
+                    if (still()) {
                         core.start(name)
-                        if (!started) core.stop()
+                        meanwhile()
+                        breaks?.let { throw IllegalStateException(it) }
                     }
                 },
-                failed = { failed = it.message },
-                ended = { ended++ },
+                shown = { screen.routing = true },
+                failed = {
+                    screen.error = it.message
+                    off()
+                },
+                ended = { screen.starting = false },
             )
         }
+
         fun off() {
-            started = false
-            turns.stop(this)
+            turns.off(this) { screen.routing = false }
         }
     }
 
-    private fun setUp(): Triple<FakeCore, Line, CoreTurns> {
+    private class World {
         val core = FakeCore()
         val line = Line()
-        return Triple(core, line, CoreTurns({ core.running }, { core.stop() }, line))
+        val screen = Screen()
+        val turns = CoreTurns({ core.running }, { core.stop() }, turn = line)
+        fun service(name: String) = Service(name, core, turns, screen)
+
+        /** The screen says what the core does. */
+        fun settled(on: Boolean) {
+            line.runAll()
+            assertEquals(on, core.running)
+            assertEquals(on, screen.routing)
+            assertFalse(screen.starting)
+        }
     }
 
     @Test
-    fun onStartsAndOffStops() {
-        val (core, line, turns) = setUp()
-        val a = Service("a", core, turns)
+    fun onStartsAndOffStops() = with(World()) {
+        val a = service("a")
         a.on()
-        line.runAll()
-        assertTrue(core.running)
+        settled(true)
         a.off()
-        line.runAll()
-        assertFalse(core.running)
+        assertFalse(screen.routing) // at once, before the core's turn
+        settled(false)
         assertEquals(listOf("start a", "stop"), core.log)
     }
 
     @Test
-    fun offBeforeTheStartsTurnStartsNothing() {
-        val (core, line, turns) = setUp()
-        val a = Service("a", core, turns)
+    fun offBeforeTheStartsTurnStartsNothing() = with(World()) {
+        val a = service("a")
         a.on()
         a.off()
-        line.runAll()
-        assertFalse(core.running)
+        settled(false)
         assertEquals(emptyList<String>(), core.log)
     }
 
     @Test
-    fun aQuickOffAndOnEndsOnWithTheNewService() {
-        val (core, line, turns) = setUp()
-        val a = Service("a", core, turns)
-        val b = Service("b", core, turns)
+    fun onOffOnInOneServiceStartsOnce() = with(World()) {
+        val a = service("a")
         a.on()
-        line.runAll()
-        // Off and on again before the core got to either.
         a.off()
-        b.on()
-        line.runAll()
-        assertTrue(core.running)
-        assertEquals(listOf("start a", "stop", "start b"), core.log)
-        assertEquals(null, b.failed)
+        a.on()
+        settled(true)
+        assertEquals(listOf("start a"), core.log)
+        assertEquals(null, screen.error)
     }
 
     @Test
-    fun anOldServicesStopLeavesTheNewServicesCoreAlone() {
-        val (core, line, turns) = setUp()
-        val a = Service("a", core, turns)
-        val b = Service("b", core, turns)
+    fun offAndOnAfterAStartIsAStopAndAStart() = with(World()) {
+        val a = service("a")
+        a.on()
+        settled(true)
+        a.off()
+        a.on()
+        settled(true)
+        assertEquals(listOf("start a", "stop", "start a"), core.log)
+    }
+
+    @Test
+    fun anOffWhileTheCoreStartsEndsOffAndShowsOff() = with(World()) {
+        val a = service("a")
+        // The off lands after the start's own last look.
+        a.meanwhile = { a.off() }
+        a.on()
+        settled(false)
+        assertEquals(listOf("start a", "stop"), core.log)
+    }
+
+    @Test
+    fun anOffAndOnWhileTheCoreStartsEndsOn() = with(World()) {
+        val a = service("a")
+        a.meanwhile = {
+            a.meanwhile = {}
+            a.off()
+            a.on()
+        }
+        a.on()
+        settled(true)
+        assertEquals(listOf("start a", "stop", "start a"), core.log)
+    }
+
+    @Test
+    fun aQuickOffAndOnEndsOnWithTheNewService() = with(World()) {
+        val a = service("a")
+        val b = service("b")
+        a.on()
+        settled(true)
+        a.off()
+        b.on()
+        settled(true)
+        assertEquals(listOf("start a", "stop", "start b"), core.log)
+        assertEquals(null, screen.error)
+    }
+
+    @Test
+    fun anOldServicesStopLeavesTheNewServicesCoreAndScreenAlone() = with(World()) {
+        val a = service("a")
+        val b = service("b")
         a.on()
         a.off()
         b.on()
-        line.runAll()
-        assertTrue(core.running)
+        settled(true)
         // The old service ends for good (onDestroy stops once more).
         a.off()
-        line.runAll()
-        assertTrue(core.running)
+        settled(true)
         assertEquals(listOf("start b"), core.log)
     }
 
     @Test
-    fun aCoreLeftRunningIsStoppedBeforeTheNextStart() {
-        val (core, line, turns) = setUp()
-        val a = Service("a", core, turns)
-        val b = Service("b", core, turns)
+    fun aCoreLeftRunningIsStoppedBeforeTheNextStart() = with(World()) {
+        val a = service("a")
+        val b = service("b")
         a.on()
-        line.runAll()
+        settled(true)
         // "a" went without its stop.
         b.on()
-        line.runAll()
-        assertTrue(core.running)
-        assertEquals(null, b.failed)
+        settled(true)
+        assertEquals(null, screen.error)
         assertEquals(listOf("start a", "stop", "start b"), core.log)
         // And "a" cannot stop what "b" started.
         a.off()
-        line.runAll()
-        assertTrue(core.running)
+        settled(true)
     }
 
     @Test
-    fun aStartThatFailsLeavesNoCoreRunningAndIsTold() {
-        val (core, line, turns) = setUp()
-        var failed: String? = null
-        turns.start(
-            who = this,
-            begin = {
-                core.start("a")
-                throw IllegalStateException("no interface")
-            },
-            failed = { failed = it.message },
-            ended = {},
-        )
-        line.runAll()
-        assertFalse(core.running)
-        assertEquals("no interface", failed)
+    fun aStartThatFailsLeavesNoCoreRunningAndIsTold() = with(World()) {
+        val a = service("a")
+        a.breaks = "no interface"
+        a.on()
+        settled(false)
+        assertEquals("no interface", screen.error)
     }
 
     @Test
-    fun endedIsToldAfterTheLastStartOnly() {
-        val (core, line, turns) = setUp()
-        val a = Service("a", core, turns)
-        val b = Service("b", core, turns)
+    fun anOlderStartsFailureIsNotTheAnswerToANewerOn() = with(World()) {
+        val a = service("a")
+        a.breaks = "no interface"
+        a.meanwhile = {
+            // Off and on again while the first start is on its way to fail.
+            a.meanwhile = {}
+            a.breaks = null
+            a.off()
+            a.on()
+            a.breaks = "no interface"
+        }
+        a.on()
+        line.runOne()
+        a.breaks = null
+        settled(true)
+        assertEquals(null, screen.error)
+    }
+
+    @Test
+    fun startingEndsAfterTheLastStartOnly() = with(World()) {
+        val a = service("a")
         a.on()
         a.off()
-        b.on()
-        // "a" and "b" share what the screen shows as "starting".
-        var ended = 0
-        turns.start(who = b, begin = {}, failed = {}, ended = { ended++ })
+        a.on()
+        line.runOne()
+        assertTrue(screen.starting)
+        settled(true)
+    }
+
+    @Test
+    fun whatACallerThrowsDoesNotEndTheTurns() = with(World()) {
+        val said = mutableListOf<String>()
+        val turns = CoreTurns({ core.running }, { core.stop() }, log = { said += it }, turn = line)
+        turns.on(
+            who = this,
+            begin = { core.start("a") },
+            shown = { throw IllegalStateException("screen") },
+            failed = {},
+            ended = { throw IllegalStateException("end") },
+        )
         line.runAll()
-        assertEquals(0, a.ended)
-        assertEquals(0, b.ended)
-        assertEquals(1, ended)
+        assertTrue(core.running)
+        assertEquals(listOf("shown: screen", "ended: end"), said)
     }
 }

@@ -160,17 +160,28 @@ class SnakeVpnService : VpnService() {
         }
         Snake.starting.value = true
         Snake.startError.value = null
-        // In its turn (CoreTurns): after the stop of a service before
-        // this one, and before this one's own stop.
-        Snake.turns.start(
+        // In its turn (CoreTurns): after the stops asked for before,
+        // and only if no "off" or newer "on" came meanwhile.
+        var always = false
+        var lockdown = false
+        Snake.turns.on(
             who = this,
-            begin = {
-                if (connect()) {
-                    Snake.routing.value = Snake.core(this).running
-                    // One round at a time, also after a quick off and on.
-                    ticker.removeCallbacks(poll)
-                    ticker.post(poll)
+            begin = { still ->
+                if (connect(still)) {
+                    always = isAlwaysOn
+                    lockdown = isLockdownEnabled
                 }
+            },
+            // Not after an "off" that came meanwhile (CoreTurns sees to
+            // that): the screen would say "on" over a stopped core.
+            shown = {
+                Snake.routing.value = true
+                Snake.alwaysOn.value = always
+                Snake.lockdown.value = lockdown
+                Snake.startError.value = null
+                // One round at a time, also after a quick off and on.
+                ticker.removeCallbacks(poll)
+                ticker.post(poll)
             },
             failed = { e ->
                 Snake.log("start: ${e.message}")
@@ -182,11 +193,15 @@ class SnakeVpnService : VpnService() {
         return START_STICKY
     }
 
-    /** false: switched off before its turn came or while it was set up; the core does not run then. */
-    private fun connect(): Boolean {
+    /**
+     * Sets up the interface and starts the core. false: this "on" was
+     * not the last wish any more (still) before or while it was set up;
+     * the core does not run then.
+     */
+    private fun connect(still: () -> Boolean): Boolean {
         // Switched off before the turn came (a quick on and off): no
         // interface is asked for and the core is not started.
-        if (synchronized(lock) { !started }) return false
+        if (!still()) return false
         val core = Snake.core(this)
         // The real network as it is now, before the VPN exists.
         cm.activeNetwork?.let { n ->
@@ -224,12 +239,10 @@ class SnakeVpnService : VpnService() {
         // the turn comes, so a network that came meanwhile counts.
         tell?.post { report.started(atStart, online = network != null) }
         // Switched off while the interface was being set up.
-        if (synchronized(lock) { !started }) {
+        if (!still()) {
             core.stop()
             return false
         }
-        Snake.alwaysOn.value = isAlwaysOn
-        Snake.lockdown.value = isLockdownEnabled
         return true
     }
 
@@ -289,14 +302,16 @@ class SnakeVpnService : VpnService() {
         ticker.removeCallbacks(poll)
         ticker.removeCallbacks(recheck)
         shown = null
-        // In its turn and on that thread (CoreTurns), not here: this is
-        // the main thread when the switch, the notification or Android
-        // ask, and a stop waits inside the core for a start still under
-        // way. Only the core this service started is stopped.
-        Snake.turns.stop(this) { Snake.log("stop: ${it.message}") }
-        Snake.routing.value = false
-        Snake.alwaysOn.value = false
-        Snake.lockdown.value = false
+        // The core is stopped in its turn and on that thread
+        // (CoreTurns), not here: this is the main thread when the
+        // switch, the notification or Android ask, and a stop waits
+        // inside the core for a start still under way. Only the core
+        // this service started is stopped. "Off" shows at once.
+        Snake.turns.off(this) {
+            Snake.routing.value = false
+            Snake.alwaysOn.value = false
+            Snake.lockdown.value = false
+        }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
