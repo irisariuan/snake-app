@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import com.ariuan.snake.PLACE_ROUTER_POLICY
 import com.ariuan.snake.Place
 import com.ariuan.snake.forgetRouter
+import com.ariuan.snake.withRouterFrom
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -276,7 +277,9 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
         canSave = !saving,
         onSave = {
             val list = tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-            finish(c.copy(routers = c.routers.map { if (it.key == key) it.copy(name = it.name.trim(), group = it.group.trim(), tags = list) else it }))
+            val draft = c.copy(routers = c.routers.map { if (it.key == key) it.copy(name = it.name.trim(), group = it.group.trim(), tags = list) else it })
+            // Only this router and the policies' choices for it: a change made elsewhere meanwhile stays.
+            finish(model.config.value.withRouterFrom(draft, key))
         },
         onBack = onDone,
     ) {
@@ -337,7 +340,7 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
         }
 
         Spacer(Modifier.height(16.dp))
-        OutlinedButton(onClick = { finish(config.forgetRouter(key)) }, enabled = !saving) {
+        OutlinedButton(onClick = { finish(model.config.value.forgetRouter(key)) }, enabled = !saving) {
             Text("Forget this router", color = MaterialTheme.colorScheme.error)
         }
         Note("Every policy's choice for this router goes with it.")
