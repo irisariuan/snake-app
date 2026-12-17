@@ -119,7 +119,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             // Back on `queue`: a stop may have come while the settings
             // were applied, and it must not find the core starting
             // beside it.
-            self?.queue.async {
+            self?.queue.async { [weak self] in
                 // A stop took the block and told the system.
                 guard let self, let done = self.pendingStart else { return }
                 self.pendingStart = nil
