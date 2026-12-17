@@ -336,7 +336,9 @@ class SnakeVpnService : VpnService() {
 
     /** Android took the VPN away: another VPN app was started, or the person disconnected it in Settings. */
     override fun onRevoke() {
-        stopRouting()
+        // "Calls to this method may not happen on the main thread":
+        // https://developer.android.com/reference/android/net/VpnService#onRevoke()
+        ticker.post { stopRouting() }
     }
 
     override fun onDestroy() {
