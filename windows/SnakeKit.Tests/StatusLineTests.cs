@@ -296,4 +296,70 @@ public class StatusLineTests
         Assert.Equal(new State(Profile: 4), screen);
         Assert.Equal(1, rereads);
     }
+
+    /// The finding: two readings under way at once; the slower, older
+    /// one came back last.
+    [Fact]
+    public void AnOlderReadingDoesNotReplaceANewerOne()
+    {
+        var older = line.Mark;
+        var newer = line.Mark;
+        Assert.True(line.Take(new State(Paused: true), newer));
+        Assert.False(line.Take(new State(), older));
+        Assert.Equal(new State(Paused: true), screen);
+        Assert.False(line.IsNewestReading(older));
+        Assert.False(line.IsFresh(older));
+        Assert.True(line.IsFresh(newer));
+        Assert.Equal(0, rereads);
+    }
+
+    [Fact]
+    public void ReadingsInTheOrderAskedAreBothShown()
+    {
+        var older = line.Mark;
+        var newer = line.Mark;
+        Assert.True(line.Take(new State(Profile: 2), older));
+        Assert.True(line.Take(new State(Profile: 3), newer));
+        Assert.Equal(new State(Profile: 3), screen);
+    }
+
+    [Fact]
+    public void FailuresTakeTheirTurnAmongReadings()
+    {
+        var older = line.Mark;
+        var newer = line.Mark;
+        Assert.True(line.Take(new State(Paused: true), newer));
+        Assert.False(line.Failed(older));
+        var first = line.Mark;
+        var second = line.Mark;
+        Assert.True(line.Failed(second));
+        Assert.False(line.Take(new State(), first));
+        Assert.Equal(new State(Paused: true), screen);
+    }
+
+    /// Not shown while a change waits, but still newer than the
+    /// readings asked for before it.
+    [Fact]
+    public void AReadingPassedOverForAChangeStillOrdersReadings()
+    {
+        var older = line.Mark;
+        var newer = line.Mark;
+        var change = line.Begin(s => s with { Profile = 5 });
+        Assert.False(line.Take(new State(), newer));
+        line.Took(change, new State(Profile: 5));
+        Assert.False(line.Failed(older));
+        Assert.Equal(new State(Profile: 5), screen);
+    }
+
+    /// A save's answer is not ordered against readings.
+    [Fact]
+    public void AnAnswerAfterANewerReadingIsShown()
+    {
+        var check = line.Mark;
+        var reading = line.Mark;
+        Assert.True(line.Take(new State(Profile: 1), reading));
+        line.Answer(new State(Profile: 2), check);
+        Assert.Equal(new State(Profile: 2), screen);
+        Assert.Equal(0, rereads);
+    }
 }

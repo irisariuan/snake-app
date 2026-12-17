@@ -95,14 +95,18 @@ public sealed class AppModel
         }
         catch (Exception) when (!Line.IsFresh(mark))
         {
-            // A change was shown while the helper was asked. This older
-            // round does not take it off the screen: the change's own
+            // A change was shown, or a newer reading came back, while
+            // the helper was asked. This older round does not take it
+            // off the screen: the change's own
             // answer says what became of it, and the next round reads
             // again.
             return;
         }
         catch (HelperException e)
         {
+            // Fresh (the filter above): a reading asked for before this
+            // round is not shown over its failure.
+            Line.Failed(mark);
             Status = null;
             Problem = e.Message;
             HelperMissing = e.NotRunning;
