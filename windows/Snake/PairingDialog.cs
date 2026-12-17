@@ -211,6 +211,12 @@ public static class PairingDialog
             Show();
             _ = model.Helper.PairAnswerAsync(j.Id, false);
         };
+        dialog.Closing += (sender, args) =>
+        {
+            // Esc while the answer is on its way: stay until it lands, so
+            // a made pairing is saved and not lost with the dialog.
+            if (step == Step.Confirming && !done) args.Cancel = true;
+        };
         dialog.Closed += (_, _) =>
         {
             closing.Cancel();
