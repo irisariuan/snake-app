@@ -136,8 +136,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                 }
                 let flow = self.packetFlow
                 do {
-                    try core.start { packet in
-                        flow.writePackets([packet], withProtocols: [NSNumber(value: TunnelSettings.family(of: packet))])
+                    // One call per batch of the core (Apple: "The number of
+                    // NSData objects in packets must be exactly equal to
+                    // the number of NSNumber objects in protocols").
+                    // https://developer.apple.com/documentation/networkextension/nepackettunnelflow/writepackets(_:withprotocols:)
+                    try core.start { packets in
+                        flow.writePackets(packets, withProtocols: packets.map { NSNumber(value: TunnelSettings.family(of: $0)) })
                     }
                 } catch {
                     self.log.error("start: \(error.localizedDescription, privacy: .public)")
