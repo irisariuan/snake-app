@@ -81,7 +81,8 @@ public sealed class ProfileSwitcher : DropDownButton
         var item = new RadioMenuFlyoutItem { Text = text, GroupName = "profile", IsChecked = picked };
         item.Click += async (_, _) =>
         {
-            if (await model.PickProfile(id) is { } problem)
+            // Undone with a refused change before it: that one's message already said so.
+            if (await model.PickProfile(id) is { } problem && problem != AppModel.UndoneWithEarlier)
                 await Ui.Tell(XamlRoot, "Could not switch profile", problem);
         };
         return item;

@@ -111,11 +111,12 @@ final class AppModel {
     func refresh() async {
         do {
             let s = try await helper.status()
-            if !haveConfig {
-                var loaded = try await helper.config()
-                loaded.adoptProfileSwitches()
-                config = loaded
+            // Not over a change that is newer than the reading (a save
+            // in line, or one made while the helper was asked): then
+            // the next round reads again.
+            if !haveConfig, try await saves.reread() {
                 haveConfig = true
+                // Profile names in spoken Shortcuts phrases.
                 SnakeShortcuts.updateAppShortcutParameters()
             }
             let r = try await helper.records()

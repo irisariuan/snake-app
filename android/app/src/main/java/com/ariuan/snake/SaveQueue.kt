@@ -59,12 +59,16 @@ class SaveQueue<C>(
     private var made = 0
     private var rounds = 0
 
+    /** Changes shown whose save has not ended yet. */
+    private var waiting = 0
+
     /** Puts a configuration on screen now. Any thread. */
     @Synchronized
     fun add(new: C): Ticket<C> {
         val before = shown()
         show(new)
         made++
+        waiting++
         return Ticket(made, rounds, new, before)
     }
 
@@ -72,7 +76,13 @@ class SaveQueue<C>(
      * Saves one change. Call it for every ticket, in the order of add,
      * one at a time, off the main thread (it waits for the core).
      */
-    fun run(ticket: Ticket<C>): Outcome {
+    fun run(ticket: Ticket<C>): Outcome = try {
+        save(ticket)
+    } finally {
+        synchronized(this) { waiting-- }
+    }
+
+    private fun save(ticket: Ticket<C>): Outcome {
         // Undone by a refusal before its turn came: sending it would
         // bring the refused change back.
         if (synchronized(this) { ticket.round != rounds }) return Outcome.Undone
@@ -94,6 +104,27 @@ class SaveQueue<C>(
             if (has == null) unsure()
             return Outcome.Refused(why, made - ticket.number)
         }
+    }
+
+    /**
+     * For the app's regular reading of the core's configuration: a mark
+     * to take before the core is asked. null while a save waits: the
+     * reading would be older than the screen.
+     */
+    @Synchronized
+    fun mark(): Int? = if (waiting > 0) null else made
+
+    /**
+     * Shows a reading taken after mark, unless a change was shown while
+     * the core was asked: showing it would take that change away (for
+     * good, when its save had ended before the reading arrived).
+     * Answers whether it was shown; false means read again later.
+     */
+    @Synchronized
+    fun showRead(mark: Int, read: C): Boolean {
+        if (made != mark) return false
+        show(read)
+        return true
     }
 
     companion object {

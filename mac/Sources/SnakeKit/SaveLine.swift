@@ -35,6 +35,9 @@ public struct SaveLine: Sendable {
         return Ticket(number: shown, round: rounds)
     }
 
+    /// How many changes were shown so far.
+    public var count: Int { shown }
+
     /// No change was shown after this one.
     public func isNewest(_ ticket: Ticket) -> Bool { ticket.number == shown }
 
@@ -154,6 +157,21 @@ public final class SaveQueue<Config, Answer> {
                 done(.refused(why, later: later))
             }
         }
+    }
+
+    /// The app's regular reading of the helper's configuration onto
+    /// the screen. Not while a save waits, and not when a change was
+    /// shown while the helper was asked: the reading is then older than
+    /// the screen, and showing it would take that change away (for
+    /// good, when its save had ended before the reading arrived).
+    /// Answers whether it was shown; false means read again later.
+    public func reread() async throws -> Bool {
+        guard waiting == 0 else { return false }
+        let mark = line.count
+        let has = try await saved()
+        guard line.count == mark else { return false }
+        show(has)
+        return true
     }
 
     /// Like `add`, for a sheet that stays open until its change is

@@ -59,14 +59,17 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (s.ok && pausing.get() == 0) status.value = Status.parse(s.body)
             val r = core.call("GET", "/v1/records")
             if (r.ok) records.value = Record.parseList(r.body).sortedByDescending { it.time }
-            if (!loaded.value || reread) {
+            // Not over a change that is newer than the reading (a save in
+            // line, or one made while the core was asked): then the next
+            // round reads again.
+            val mark = if (!loaded.value || reread) saves.mark() else null
+            if (mark != null) {
                 val c = core.call("GET", "/v1/config")
-                if (c.ok) {
-                    config.value = Config.parse(c.body).adoptProfileSwitches()
+                if (!c.ok) {
+                    message.value = apiError(c.body)
+                } else if (saves.showRead(mark, Config.parse(c.body).adoptProfileSwitches())) {
                     reread = false
                     loaded.value = true
-                } else {
-                    message.value = apiError(c.body)
                 }
             }
         } catch (e: Throwable) {

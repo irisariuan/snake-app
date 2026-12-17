@@ -1,6 +1,9 @@
 package com.ariuan.snake
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -114,6 +117,30 @@ class SaveQueueTest {
         // The app is told to read the core's configuration again: the
         // screen may not show what the core has.
         assertEquals(1, unsure)
+    }
+
+    /**
+     * The regular reading must not take a change off the screen: not one
+     * whose save still waits, and not one made while the core was asked
+     * (its save may have ended before the reading arrived).
+     */
+    @Test
+    fun aReadingOlderThanTheScreenIsNotShown() {
+        has = listOf("start")
+        // Nothing waits: the core's configuration is shown.
+        assertTrue(queue.showRead(queue.mark()!!, has))
+        assertEquals(listOf("start"), screen)
+        // A save waits: no reading.
+        val first = queue.add(listOf("start", "a"))
+        assertNull(queue.mark())
+        assertEquals(SaveQueue.Outcome.Saved, queue.run(first))
+        // A change is made, and saved, while the core is asked: the
+        // reading, taken before it, is dropped.
+        val mark = queue.mark()!!
+        val read = has
+        assertEquals(SaveQueue.Outcome.Saved, queue.run(queue.add(listOf("start", "a", "b"))))
+        assertFalse(queue.showRead(mark, read))
+        assertEquals(listOf("start", "a", "b"), screen)
     }
 
     @Test

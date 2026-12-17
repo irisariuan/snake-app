@@ -193,4 +193,34 @@ public class SaveQueueTests
         Assert.Equal(1, await after);
         Assert.Equal(["fails", "after"], order);
     }
+
+    /// The regular reading must not take a change off the screen: not
+    /// one whose save still waits, and not one made while the helper
+    /// was asked (its save may have ended before the reading arrived).
+    [Fact]
+    public async Task AReadingOlderThanTheScreenIsNotShown()
+    {
+        var far = new FarEnd { Has = ["start"] };
+        // Nothing waits: the helper's configuration is shown.
+        Assert.True(await far.Queue.Reread());
+        Assert.Equal("start", Words(far.Screen));
+        // A save waits: no reading.
+        far.HoldSaves = true;
+        var save = far.Queue.Add(["start", "a"]);
+        Assert.False(await far.Queue.Reread());
+        Assert.Equal("start a", Words(far.Screen));
+        far.Go();
+        Assert.True((await Ended(save)).Saved);
+        // A change is made, and saved, while the helper is asked: the
+        // reading, taken before it, is dropped.
+        far.HoldSaves = false;
+        far.HoldReads = true;
+        var reading = far.Queue.Reread();
+        Assert.Equal(1, far.WaitingCalls);
+        far.HoldReads = false;
+        Assert.True((await Ended(far.Queue.Add(["start", "a", "b"]))).Saved);
+        far.Go();
+        Assert.False(await reading);
+        Assert.Equal("start a b", Words(far.Screen));
+    }
 }

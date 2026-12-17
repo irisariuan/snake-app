@@ -226,4 +226,37 @@ final class FarEnd {
         #expect(await third == SaveQueue<[String], Int>.undoneWithEarlier)
         #expect(far.screen == ["a", "b"])
     }
+
+    /// The regular reading must not take a change off the screen: not
+    /// one whose save still waits, and not one made while the helper
+    /// was asked (its save may have ended before the reading arrived).
+    @Test func aReadingOlderThanTheScreenIsNotShown() async throws {
+        let far = FarEnd()
+        far.has = ["start"]
+        // Nothing waits: the helper's configuration is shown.
+        #expect(try await far.queue.reread())
+        #expect(far.screen == ["start"])
+        // A save waits: no reading.
+        far.holdSaves = true
+        far.queue.add(["start", "a"])
+        await far.until { far.waitingCalls == 1 }
+        #expect(try await far.queue.reread() == false)
+        #expect(far.screen == ["start", "a"])
+        far.go()
+        await far.queue.last?.value
+        // A change is made, and saved, while the helper is asked: the
+        // reading, taken before it, is dropped.
+        far.holdSaves = false
+        far.holdReads = true
+        async let reading = far.queue.reread()
+        await far.until { far.waitingCalls == 1 }
+        let old = far.has
+        far.holdReads = false
+        far.queue.add(["start", "a", "b"])
+        await far.queue.last?.value
+        far.has = old
+        far.go()
+        #expect(try await reading == false)
+        #expect(far.screen == ["start", "a", "b"])
+    }
 }

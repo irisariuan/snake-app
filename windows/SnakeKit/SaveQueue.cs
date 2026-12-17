@@ -55,6 +55,8 @@ public sealed class SaveQueue<TConfig>(
 
     /// Changes shown so far, and refusals so far.
     private int made, rounds;
+    /// Saves the helper has not answered yet.
+    private int waiting;
     private Task last = Task.CompletedTask;
 
     /// Runs work when everything queued before it has ended. A
@@ -84,7 +86,14 @@ public sealed class SaveQueue<TConfig>(
         show(next);
         var number = ++made;
         var round = rounds;
+        waiting++;
         return InTurn(async () =>
+        {
+            try { return await Save(); }
+            finally { waiting--; }
+        });
+
+        async Task<Outcome> Save()
         {
             // Undone by a refusal before its turn came: sending it
             // would bring the refused change back.
@@ -122,6 +131,22 @@ public sealed class SaveQueue<TConfig>(
                 catch (Exception) { }
             }
             return new Outcome(null, false);
-        });
+        }
+    }
+
+    /// The app's regular reading of the helper's configuration onto
+    /// the screen. Not while a save waits, and not when a change was
+    /// shown while the helper was asked: the reading is then older than
+    /// the screen, and showing it would take that change away (for
+    /// good, when its save had ended before the reading arrived).
+    /// Answers whether it was shown; false means read again later.
+    public async Task<bool> Reread()
+    {
+        if (waiting > 0) return false;
+        var mark = made;
+        var has = await saved();
+        if (made != mark) return false;
+        show(has);
+        return true;
     }
 }

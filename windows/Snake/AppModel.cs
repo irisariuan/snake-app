@@ -61,11 +61,9 @@ public sealed class AppModel
         try
         {
             Status = await Helper.StatusAsync();
-            if (withConfig || !Loaded || rereadConfig)
-            {
-                Config = await Helper.ConfigAsync();
-                rereadConfig = false;
-            }
+            // Not over a change that is newer than the reading (made
+            // while the helper was asked): then the next round reads again.
+            if (withConfig || !Loaded || rereadConfig) rereadConfig = !await Saves.Reread();
             // A stopped helper keeps its settings readable but has no connections to show.
             Records = Status.Stopped == true ? [] : await Helper.RecordsAsync();
             Problem = null;
@@ -180,7 +178,9 @@ public sealed class AppModel
             // the screen back, and this change's "before" may hold its
             // guess, so only the helper is asked.
             if (!outcome.Undone) undo?.Invoke();
-            if (!outcome.Undone || undo is not null) await ReadStatus();
+            // In its turn, so the reading does not cross a later call's
+            // answer (a pause sent right after) and land on top of it.
+            if (!outcome.Undone || undo is not null) await Saves.InTurn(async () => { await ReadStatus(); return 0; });
             return outcome.Undone ? outcome.Why : outcome.Why + SaveQueue<ClientConfig>.AlsoUndone(outcome.Later);
         }
         finally
