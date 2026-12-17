@@ -107,9 +107,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
         // An older round's word (a failure, or that all went well) does
         // not replace a newer round's.
-        val newest = if (why != null) statusLine.failed(asked) else statusLine.isNewestReading(asked)
-        if (!newest) return@withContext
-        val tell = refreshTrouble.round(why)
+        // In one step, so a newer round cannot slip in between.
+        val tell = synchronized(refreshTrouble) {
+            val newest = if (why != null) statusLine.failed(asked) else statusLine.isNewestReading(asked)
+            if (newest) refreshTrouble.round(why) else null
+        }
         if (tell != null) message.value = tell
     }
 

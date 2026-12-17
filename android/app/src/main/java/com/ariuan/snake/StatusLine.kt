@@ -1,5 +1,8 @@
 package com.ariuan.snake
 
+/** A moment in the order of what was shown (shown), and which request this is in the order asked (asked). */
+data class StatusMark(val shown: Int, val asked: Long)
+
 /**
  * Which of the core's answers may replace the state on screen.
  *
@@ -30,9 +33,6 @@ package com.ariuan.snake
  * check and the showing. reread runs after the step and must not wait
  * for the reading.
  */
-/** A moment in the order of what was shown (shown), and which request this is in the order asked (asked). */
-data class StatusMark(val shown: Int, val asked: Long)
-
 class StatusLine<S : Any>(
     /** The state on screen. */
     private val shown: () -> S,
