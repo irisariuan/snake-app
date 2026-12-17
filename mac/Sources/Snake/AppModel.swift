@@ -494,9 +494,17 @@ final class AppModel {
         waitsForRestart = false
         // A save that was in line already and refused meanwhile said so
         // in the window, which the restart is about to close.
-        let told = notices.filter { !known.contains($0.id) }.map(\.text)
-        if end == .done, !told.isEmpty { return .told(told.joined(separator: "\n\n")) }
-        return end
+        let told = notices.filter { !known.contains($0.id) }.map(\.text).joined(separator: "\n\n")
+        guard !told.isEmpty else { return end }
+        switch end {
+        case .done, .told:
+            return .told(told)
+        case .refused(let why):
+            // The earlier change's own reason goes with it.
+            return .refused(why + "\n\n" + told)
+        case .unanswered:
+            return .told(told + "\n\nThe helper did not answer within five seconds. It may still save your last change.")
+        }
     }
 
     /// True while a restart waits for the saves (see `saveWaiting`).
