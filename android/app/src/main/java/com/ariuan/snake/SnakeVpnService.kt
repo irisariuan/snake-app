@@ -1,5 +1,6 @@
 package com.ariuan.snake
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -168,13 +169,28 @@ class SnakeVpnService : VpnService() {
         // Android refuses the notification when the person has not (or no
         // longer) allowed snake as a VPN: say so instead of stopping.
         val fromApp = intent?.action == ACTION_START
-        try {
+        // startForeground throws SecurityException when the type's
+        // permission is missing (Android 14+; systemExempted holds for
+        // VPN apps set up as a VPN) and ForegroundServiceStartNotAllowedException
+        // when Android does not let it start from the background (12+):
+        // https://developer.android.com/reference/android/app/Service#startForeground(int,%20android.app.Notification,%20int)
+        // https://developer.android.com/develop/background-work/services/fgs/service-types#system-exempted
+        // Either way the service cannot run: it stops, says why, and
+        // nothing is routed. (The app's own starts ask Android for the
+        // VPN consent first, so a refusal for that reason is rare: start().)
+        val refusal = try {
             foreground()
+            null
         } catch (e: SecurityException) {
+            VpnSwitch.NO_CONSENT
+        } catch (e: ForegroundServiceStartNotAllowedException) {
+            VpnSwitch.BACKGROUND
+        }
+        if (refusal != null) {
             // A start this service began earlier is ended in its turn
             // (stopRouting), and "Starting…" with it, not before: it may
             // still be under way.
-            Snake.switch.refused("Android did not allow Snake to run as a VPN. Turn it on again from the app.") {
+            Snake.switch.refused(refusal) {
                 if (synchronized(lock) { started }) stopRouting(startId) else stopSelf(startId)
             }
             if (fromApp) Snake.switch.arrived()
@@ -475,6 +491,18 @@ class SnakeVpnService : VpnService() {
             if (core.demo) {
                 core.start(-1)
                 Snake.routing.value = true
+                return
+            }
+            // Without the VPN consent the service could not become a
+            // foreground service (startForeground throws), and a service
+            // started with startForegroundService that does not call it
+            // in time makes Android end the app:
+            // https://developer.android.com/reference/android/content/Context#startForegroundService(android.content.Intent)
+            // So no start is asked for then. The switch's own path asks
+            // for the consent before it gets here (VpnService.prepare
+            // answers null once the person consented).
+            if (VpnService.prepare(context) != null) {
+                Snake.switch.refused(VpnSwitch.NO_CONSENT) {}
                 return
             }
             // "Starting…" at once; a start Android refuses is undone with its reason.
