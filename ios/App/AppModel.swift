@@ -70,8 +70,19 @@ final class AppModel {
     /// Actions sent to the core and not answered yet: the screen already
     /// shows their result, so the regular reading does not overwrite it.
     @ObservationIgnored private var pending = 0
-    /// The VPN switch as the person last set it, until the system agrees.
-    var wantsRouting: Bool?
+    /// The VPN switch as the person last set it, and the one change of
+    /// the system's VPN under way (see SwitchLine).
+    @ObservationIgnored private lazy var line: SwitchLine = {
+        let vpn = self.vpn
+        return SwitchLine(
+            turn: { on in
+                if on { await vpn.turnOn() } else { await vpn.turnOff() }
+                return vpn.problem
+            },
+            isOn: { vpn.isOn },
+            stopping: { vpn.status == .disconnecting },
+            pause: { try? await Task.sleep(for: .milliseconds(500)) })
+    }()
 
     init(helper: any HelperAPI, vpn: VPNController, demo: Bool) {
         self.helper = helper
@@ -312,24 +323,19 @@ final class AppModel {
     /// The VPN is on (in the demo: always). Right after the switch is
     /// flipped, what the person asked for, until the system agrees or
     /// refuses.
-    var routing: Bool { demo || (wantsRouting ?? vpn.isOn) }
+    var routing: Bool { demo || (line.wish ?? vpn.isOn) }
 
+    /// The switch shows the wish at once. Flipped again while the
+    /// system is still changing, only the wish changes: the change under
+    /// way goes on to the last one, so quick flips end where the switch
+    /// was left.
     func setRouting(_ on: Bool) {
-        guard !demo else { return }
-        wantsRouting = on
+        guard !demo, line.flip(on) else { return }
         Task {
-            if on { await vpn.turnOn() } else { await vpn.turnOff() }
-            if let problem = vpn.problem {
-                wantsRouting = nil
-                say(on ? "Could Not Turn On Snake" : "Could Not Turn Off Snake", problem)
+            if case .refused(let on, let why) = await line.follow() {
+                say(on ? "Could Not Turn On Snake" : "Could Not Turn Off Snake", why)
                 return
             }
-            // The system reports the new state a moment later; the switch
-            // keeps showing the wish until then (at most 15 seconds).
-            for _ in 0..<30 where vpn.isOn != on {
-                try? await Task.sleep(for: .milliseconds(500))
-            }
-            wantsRouting = nil
             // The core moves between the extension and the app.
             haveConfig = false
             await refresh()
@@ -347,23 +353,23 @@ final class AppModel {
     func restart() {
         guard !restarting else { return }
         restarting = true
-        let wasOn = routing
-        if !demo, wasOn { wantsRouting = true }
         stop()
         status = nil
         records = []
         haveConfig = false
         Task {
-            if !demo, wasOn {
-                await vpn.restart()
-                if let problem = vpn.problem {
-                    say("Could Not Restart Snake", problem)
-                } else {
-                    for _ in 0..<30 where !vpn.isOn {
-                        try? await Task.sleep(for: .milliseconds(500))
-                    }
+            if !demo {
+                // The restart takes the switch's turn: a flip under way
+                // ends first, and one made meanwhile is followed after.
+                let vpn = self.vpn
+                let result = await line.restart {
+                    await vpn.restart()
+                    return vpn.problem
                 }
-                wantsRouting = nil
+                if let problem = result.problem { say("Could Not Restart Snake", problem) }
+                if case .refused(let on, let why) = result.after {
+                    say(on ? "Could Not Turn On Snake" : "Could Not Turn Off Snake", why)
+                }
             }
             restarting = false
             start()
