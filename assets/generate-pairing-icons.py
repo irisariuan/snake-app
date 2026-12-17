@@ -6,7 +6,9 @@ The icons are the person's own drawings. snakey-protocol keeps them, in the
 order both sides use, as snakey/pair/icons/NN-name.svg (NN = 00..63, the
 number the handshake picks). This reads that folder and writes:
 
-  mac/Sources/SnakeKit/PairingIconData.swift
+  mac/Sources/SnakeKit/PairingIconData.swift   (Mac and iPhone)
+  android/app/src/main/java/com/ariuan/snake/ui/PairingIconData.kt
+  windows/SnakeKit/PairingIconData.cs
 
 Each icon becomes a list of shapes. A shape is SVG path data with only
 M L H V C Q Z (absolute), so IconPath.steps can read it, and how to paint
@@ -25,6 +27,8 @@ import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "mac/Sources/SnakeKit/PairingIconData.swift")
+OUT_KT = os.path.join(ROOT, "android/app/src/main/java/com/ariuan/snake/ui/PairingIconData.kt")
+OUT_CS = os.path.join(ROOT, "windows/SnakeKit/PairingIconData.cs")
 NS = "{http://www.w3.org/2000/svg}"
 KAPPA = 0.5522847498307936  # 4/3 * (sqrt(2) - 1): a quarter circle as a cubic
 
@@ -209,6 +213,7 @@ def main():
     files = sorted(f for f in os.listdir(src) if re.match(r"^\d\d-.*\.svg$", f))
     if [int(f[:2]) for f in files] != list(range(64)):
         sys.exit("want 00-*.svg .. 63-*.svg in %s, found %d files" % (src, len(files)))
+    icons = [shapes(os.path.join(src, f)) for f in files]
     lines = [
         "// Made by assets/generate-pairing-icons.py from snakey-protocol's",
         "// snakey/pair/icons (the person's own drawings). Do not edit.",
@@ -218,21 +223,85 @@ def main():
         "    /// IconNames): the number both sides show is the index here.",
         "    public static let all: [PairingIcon] = [",
     ]
-    for f in files:
-        name, parts = shapes(os.path.join(src, f))
+    for name, parts in icons:
         lines.append("        PairingIcon(name: %s, shapes: [" % swift_string(name))
         for paint, d in parts:
             lines.append("            .init(paint: .%s, path: %s)," % (paint, swift_string(d)))
         lines.append("        ]),")
     lines += ["    ]", "}", ""]
-    text = "\n".join(lines)
+    outputs = {OUT: "\n".join(lines), OUT_KT: kotlin(icons), OUT_CS: csharp(icons)}
     if "--check" in sys.argv:
-        with open(OUT) as fh:
-            if fh.read() != text:
-                sys.exit("%s is out of date: run assets/generate-pairing-icons.py" % OUT)
+        stale = []
+        for path, text in outputs.items():
+            if not os.path.exists(path) or open(path).read() != text:
+                stale.append(os.path.relpath(path, ROOT))
+        if stale:
+            sys.exit("out of date (run assets/generate-pairing-icons.py): " + ", ".join(stale))
         return
-    with open(OUT, "w") as fh:
-        fh.write(text)
+    for path, text in outputs.items():
+        with open(path, "w") as fh:
+            fh.write(text)
+
+
+def paint_parts(paint):
+    """("evenOdd" | "nonZero" | "stroke(w)") -> (kind, width)."""
+    if paint.startswith("stroke("):
+        return "stroke", paint[len("stroke("):-1]
+    return paint, "0"
+
+
+def kotlin(icons):
+    kinds = {"evenOdd": "PairPaint.EVEN_ODD", "nonZero": "PairPaint.NON_ZERO", "stroke": "PairPaint.STROKE"}
+    out = [
+        "// Made by assets/generate-pairing-icons.py from snakey-protocol's",
+        "// snakey/pair/icons (the person's own drawings). Do not edit.",
+        "package com.ariuan.snake.ui",
+        "",
+        "/** The 64 icons in the order of the pairing handshake: the number both sides show is the index. */",
+        "val PAIRING_ICONS: List<PairingIcon> = listOf(",
+    ]
+    for name, parts in icons:
+        out.append("    PairingIcon(")
+        out.append("        %s," % kotlin_string(name))
+        out.append("        listOf(")
+        for paint, d in parts:
+            kind, width = paint_parts(paint)
+            out.append("            PairShape(%s, %sf, %s)," % (kinds[kind], width, kotlin_string(d)))
+        out.append("        ),")
+        out.append("    ),")
+    out += [")", ""]
+    return "\n".join(out)
+
+
+def csharp(icons):
+    kinds = {"evenOdd": "PairPaint.EvenOdd", "nonZero": "PairPaint.NonZero", "stroke": "PairPaint.Stroke"}
+    out = [
+        "// Made by assets/generate-pairing-icons.py from snakey-protocol's",
+        "// snakey/pair/icons (the person's own drawings). Do not edit.",
+        "",
+        "namespace SnakeKit;",
+        "",
+        "public static partial class PairingIcons",
+        "{",
+        "    /// The 64 icons in the order of the pairing handshake: the number both",
+        "    /// sides show is the index. Paths are in a 32 x 32 box (XAML path",
+        "    /// markup without the fill rule prefix).",
+        "    public static readonly PairingIcon[] All =",
+        "    [",
+    ]
+    for name, parts in icons:
+        out.append("        new(%s,"  % kotlin_string(name))
+        out.append("        [")
+        for paint, d in parts:
+            kind, width = paint_parts(paint)
+            out.append("            new(%s, %s, %s)," % (kinds[kind], width, kotlin_string(d)))
+        out.append("        ]),")
+    out += ["    ];", "}", ""]
+    return "\n".join(out)
+
+
+def kotlin_string(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$") + '"'
 
 
 def swift_string(s):

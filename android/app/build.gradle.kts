@@ -59,6 +59,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.core:core-ktx:1.19.1")
+    // QR codes of snakey servers (pairing): Google code scanner, which does the
+    // camera work in Google Play services, so the app needs no camera permission.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     testImplementation("junit:junit:4.13.2")
     // The unit tests run on the JVM, where Android's org.json is a stub.

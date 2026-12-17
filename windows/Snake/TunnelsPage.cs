@@ -10,12 +10,14 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
 {
     protected override string Key() => Json.Write(new { Model.Problem, Model.Config.Tunnels, s = Model.Status?.Tunnels, o = Model.Status?.OpenVPN, k = Model.Status?.Snakey, Model.Status?.Stopped, r = Model.Restarting.ToList() });
 
-    /// tunnel:<id>, invite, added.
+    /// tunnel:<id>, invite, pair, pair-icons, added.
     protected override void Open(string[] what)
     {
         // tunnel:<id>:protocols opens the protocol list instead of the profile.
         if (what[0] == "tunnel") _ = Edit(what[1], showProfile: what.Length < 3, openProtocols: what.Length > 2 && what[2] == "protocols");
         if (what[0] == "invite") _ = Invite();
+        if (what[0] == "pair") _ = Pair();
+        if (what[0] == "pair-icons") _ = Pair("192.168.50.1:7445");
         if (what[0] == "remove") _ = Remove(what[1]);
         if (what[0] == "added") _ = Added(new SnakeyImport { Pin = "sha256:5f1c9a0e", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" });
     }
@@ -23,10 +25,10 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     protected override void Build(StackPanel page)
     {
         page.Children.Add(Ui.Row(Ui.Title("Tunnels"), Ui.Across(8,
-            Ui.Button("Add from a snakey invite…", Ui.Glyph.Link, () => _ = Invite()),
+            Ui.Button("Pair with a snakey server…", Ui.Glyph.Link, () => _ = Pair()),
             Ui.Button("Import profile…", Ui.Glyph.OpenFile, () => _ = Import(), accent: true))));
         if (HelperProblem(page)) return;
-        page.Children.Add(Ui.Note("A tunnel is a VPN connection this computer makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or paste the invite of a snakey server, then choose the tunnel in a policy."));
+        page.Children.Add(Ui.Note("A tunnel is a VPN connection this computer makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a snakey server by matching icons (its invite works too, under Other ways), then choose the tunnel in a policy."));
         if (Model.Config.Tunnels.Any(t => t.Type == TunnelType.Snakey) && Model.Status is { Stopped: not true, Snakey: false })
             page.Children.Add(Ui.Info(InfoBarSeverity.Warning, "Snakey tunnels do not work with this helper", "They stay off. WireGuard tunnels work."));
         if (Model.Config.Tunnels.Any(t => t.IsOpenVPN) && Model.Status?.OpenVPN == false)
@@ -234,6 +236,14 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             x.Password = pass.Password.Length > 0 ? pass.Password : null;
         }));
         await dialog.ShowAsync();
+        Rebuild();
+    }
+
+    /// Pairing with a snakey server by matching icons; "Other ways…" opens
+    /// the invite dialog.
+    private async Task Pair(string? connectAtOnce = null)
+    {
+        await PairingDialog.Show(Model, XamlRoot, Invite, connectAtOnce);
         Rebuild();
     }
 
