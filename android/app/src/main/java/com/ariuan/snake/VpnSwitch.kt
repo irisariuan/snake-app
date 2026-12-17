@@ -79,9 +79,10 @@ class VpnSwitch(
     }
 
     /**
-     * Android refused to let the service run as a VPN when a start arrived
-     * (no VPN consent): off, with the reason. [stop] stops what this
-     * service began; "Starting…" ends with that start.
+     * Android does not let Snake run as a VPN (no VPN consent, or not from
+     * the background), found before a start was asked for or when one
+     * arrived: off, with the reason. [stop] stops what the service began;
+     * "Starting…" ends with that start.
      */
     fun refused(reason: String, stop: () -> Unit) {
         wanted = false
@@ -97,12 +98,15 @@ class VpnSwitch(
     }
 
     companion object {
+        const val NO_CONSENT = "Android did not allow Snake to run as a VPN. Turn it on again from the app."
+        const val BACKGROUND = "Android does not let Snake switch on from the background. Open Snake and switch it on there."
+
         /** Why Android did not take the start, in the screen's words. */
         fun refusal(e: RuntimeException): String = when (e) {
             // ForegroundServiceStartNotAllowedException (Android 12+) is one:
             // a foreground service cannot be started from the background.
             // https://developer.android.com/reference/android/content/Context#startForegroundService(android.content.Intent)
-            is IllegalStateException -> "Android does not let Snake switch on from the background. Open Snake and switch it on there."
+            is IllegalStateException -> BACKGROUND
             else -> "Android did not start Snake (${e.message ?: e.javaClass.simpleName})."
         }
     }
