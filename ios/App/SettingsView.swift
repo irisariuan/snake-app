@@ -98,7 +98,8 @@ struct SettingsView: View {
             Button("Remove", role: .destructive) {
                 Task {
                     if let why = await vpn.remove() {
-                        model.say("Could Not Remove the VPN Configuration", "It is back in Settings > VPN. " + why)
+                        model.say("Could Not Remove the VPN Configuration",
+                                  (vpn.installed ? "It is back in Settings > VPN. " : "") + why)
                     }
                 }
             }
