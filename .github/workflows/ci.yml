@@ -641,8 +641,8 @@ jobs:
 
   ios:
     # The iPhone app built for the Simulator and started there: its self
-    # test and a picture of every page, the pictures split over two
-    # Simulators side by side (part 2 also runs the self test). The
+    # test and a picture of every page, the pictures split over three
+    # Simulators side by side (part 3 also runs the self test). The
     # routing core is in a private repository, so here the app is built
     # without it (that repository's CI builds the app with the core).
     # Routing needs Apple's Network Extension: a real iPhone and the
@@ -655,7 +655,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3]
     defaults:
       run:
         working-directory: ios
@@ -692,8 +692,8 @@ jobs:
           key: ${{ steps.sim.outputs.key }}
       - name: start the Simulator
         run: sh scripts/ci-sim.sh wait
-      - name: start the app in the Simulator, self test and pictures (part ${{ matrix.part }} of 2)
-        run: sh scripts/ci-simulator.sh any ${{ matrix.part }}/2
+      - name: start the app in the Simulator, self test and pictures (part ${{ matrix.part }} of 3)
+        run: sh scripts/ci-simulator.sh any ${{ matrix.part }}/3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
