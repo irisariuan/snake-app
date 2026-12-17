@@ -35,13 +35,28 @@ class SaveQueue<C>(
      * it). Read it again when the core can be asked.
      */
     private val unsure: () -> Unit = {},
+    /**
+     * The screen already shows a configuration read from the core
+     * (false for the app: showRead says when it does).
+     */
+    read: Boolean = false,
 ) {
+    /**
+     * The screen shows a configuration that was read from the core.
+     * Until then it shows the app's empty one, and a change saved on
+     * top of that would replace everything the core has (every tunnel
+     * and policy) with the empty one plus the change.
+     */
+    private var read = read
+
     /** One change on screen, waiting for the core's word. */
     class Ticket<C> internal constructor(
         internal val number: Int,
         internal val round: Int,
         internal val new: C,
         internal val before: C,
+        /** Made before the first reading: not shown, not to be sent. */
+        internal val early: Boolean = false,
     )
 
     /** How a save ended. */
@@ -65,6 +80,9 @@ class SaveQueue<C>(
     /** Puts a configuration on screen now. Any thread. */
     @Synchronized
     fun add(new: C): Ticket<C> {
+        // Made on top of the app's empty configuration: not shown, and
+        // run answers with a refusal instead of sending it.
+        if (!read) return Ticket(made, rounds, new, shown(), early = true)
         val before = shown()
         show(new)
         made++
@@ -76,10 +94,13 @@ class SaveQueue<C>(
      * Saves one change. Call it for every ticket, in the order of add,
      * one at a time, off the main thread (it waits for the core).
      */
-    fun run(ticket: Ticket<C>): Outcome = try {
-        save(ticket)
-    } finally {
-        synchronized(this) { waiting-- }
+    fun run(ticket: Ticket<C>): Outcome {
+        if (ticket.early) return Outcome.Refused(NOT_READ_YET, 0)
+        return try {
+            save(ticket)
+        } finally {
+            synchronized(this) { waiting-- }
+        }
     }
 
     private fun save(ticket: Ticket<C>): Outcome {
@@ -124,10 +145,14 @@ class SaveQueue<C>(
     fun showRead(mark: Int, read: C): Boolean {
         if (made != mark) return false
         show(read)
+        this.read = true
         return true
     }
 
     companion object {
+        /** What a change hears that was made before the screen showed a configuration read from the core. */
+        const val NOT_READ_YET = "Snake has not loaded its settings yet. Try again in a moment."
+
         /** What a change says that was undone before its turn. */
         const val UNDONE_WITH_EARLIER = "A change made before it was refused, so this one was not saved."
 

@@ -61,6 +61,9 @@ final class FarEnd {
     var screen: [String] = []
     var has: [String] = []
     var refused: Set<String> = []
+    /// The app has just started: its screen shows nothing read from the
+    /// helper yet (set before the queue is first used).
+    var unread = false
     /// Every configuration that reached the helper, in order.
     var sent: [[String]] = []
     /// The helper's answers the screen was given (the saved word counts).
@@ -102,7 +105,8 @@ final class FarEnd {
             return self.has
         },
         unsure: { self.unsure += 1 },
-        explain: { ($0 as? Refusal).map { "no \($0.word)" } ?? "down" })
+        explain: { ($0 as? Refusal).map { "no \($0.word)" } ?? "down" },
+        read: !unread)
 
     /// Lets the queue run until `ready` holds.
     func until(_ ready: () -> Bool) async {
@@ -258,6 +262,54 @@ final class FarEnd {
         far.go()
         #expect(try await reading == false)
         #expect(far.screen == ["start", "a", "b"])
+    }
+
+    /// The bug this guards: a change made before the app had read the
+    /// helper's configuration was saved on top of the app's empty one,
+    /// which replaced everything the helper had. It is refused with
+    /// words instead: not shown, not sent.
+    @Test func aChangeBeforeTheFirstReadIsNotSaved() async throws {
+        let far = FarEnd()
+        far.unread = true
+        far.has = ["tunnel", "policy"]
+        var heard: [Outcome] = []
+        far.queue.add(["a"]) { heard.append($0) }
+        #expect(far.screen == [])
+        #expect(await far.queue.save(["b"]) == SaveQueue<[String], Int>.notReadYet)
+        // Told in the order made.
+        #expect(heard == [.refused(SaveQueue<[String], Int>.notReadYet, later: 0)])
+        #expect(far.sent.isEmpty)
+        #expect(far.screen == [])
+        #expect(far.has == ["tunnel", "policy"])
+        // It does not hold up the first reading; after it, changes are saved.
+        #expect(try await far.queue.reread())
+        #expect(far.screen == ["tunnel", "policy"])
+        #expect(await far.queue.save(["tunnel", "policy", "a"]) == nil)
+        #expect(far.has == ["tunnel", "policy", "a"])
+    }
+
+    /// A Shortcut's change reads the helper's configuration itself, so
+    /// it works before the app's first reading, and so does a change
+    /// made on screen after it.
+    @Test func aChangeFromOutsideCountsAsTheFirstRead() async throws {
+        let far = FarEnd()
+        far.unread = true
+        far.has = ["tunnel"]
+        #expect(try await far.queue.change { $0.append("x") } == nil)
+        #expect(far.has == ["tunnel", "x"])
+        #expect(await far.queue.save(["tunnel", "x", "a"]) == nil)
+        #expect(far.has == ["tunnel", "x", "a"])
+    }
+
+    /// A reading that is not shown (a save waits, or the helper is
+    /// down) is not a first read.
+    @Test func aReadingThatFailsIsNotAFirstRead() async throws {
+        let far = FarEnd()
+        far.unread = true
+        far.down = true
+        await #expect(throws: FarEnd.Down.self) { try await far.queue.reread() }
+        #expect(await far.queue.save(["a"]) == SaveQueue<[String], Int>.notReadYet)
+        #expect(far.sent.isEmpty)
     }
 
     /// A Shortcut's change is built on what the helper has after the
