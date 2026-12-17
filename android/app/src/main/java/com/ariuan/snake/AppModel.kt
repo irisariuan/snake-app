@@ -67,15 +67,27 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /** Reads the state again. Called every two seconds while the app is on screen. */
     suspend fun refresh(): Unit = withContext(Dispatchers.IO) {
+        // Not over an action's result that is newer than the reading, or
+        // still on its way, nor over a newer reading (see StatusLine):
+        // rounds overlap (the regular one, a reread after an answer).
+        val asked = statusLine.mark()
         val why = try {
             var refused: String? = null
-            // Not over an action's result that is newer than the reading,
-            // or still on its way (see StatusLine).
-            val asked = statusLine.mark()
             val s = core.call("GET", "/v1/status")
             if (s.ok) statusLine.take(asked, Status.parse(s.body))
+            // Numbered as asked: the records of a slower, older round do
+            // not replace those of a newer one.
+            val round = synchronized(recordsLock) { ++recordsAsked }
             val r = core.call("GET", "/v1/records")
-            if (r.ok) records.value = Record.parseList(r.body).sortedByDescending { it.time }
+            if (r.ok) {
+                val list = Record.parseList(r.body).sortedByDescending { it.time }
+                synchronized(recordsLock) {
+                    if (round > recordsShown) {
+                        recordsShown = round
+                        records.value = list
+                    }
+                }
+            }
             // Not over a change that is newer than the reading (a save in
             // line, or one made while the core was asked): then the next
             // round reads again.
@@ -93,9 +105,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         } catch (e: Throwable) {
             e.message ?: e.toString()
         }
+        // An older round's word (a failure, or that all went well) does
+        // not replace a newer round's.
+        val newest = if (why != null) statusLine.failed(asked) else statusLine.isNewestReading(asked)
+        if (!newest) return@withContext
         val tell = refreshTrouble.round(why)
         if (tell != null) message.value = tell
     }
+
+    /** Rounds of refresh that asked for the records, and the newest of them whose records are shown (both under recordsLock). */
+    private val recordsLock = Any()
+    private var recordsAsked = 0L
+    private var recordsShown = 0L
 
     /** Tunnels being restarted: shown as "Restarting…" at once, until the core answers. */
     val restarting = MutableStateFlow<Set<String>>(emptySet())

@@ -20,6 +20,9 @@ package com.ariuan.snake
  *  - When that leaves the screen without the core's word (an answer
  *    was passed over and nothing waits any more, or a change was
  *    refused), the state is read again at once.
+ *  - Of two readings under way at once, one asked for before the other
+ *    is not shown once the other came back: the slower, older one
+ *    would put the state back as it was before the newer reading.
  *
  * The screen and the reading are functions, so the order can be tested
  * without either. Answers arrive on several threads: every method is
@@ -27,6 +30,9 @@ package com.ariuan.snake
  * check and the showing. reread runs after the step and must not wait
  * for the reading.
  */
+/** A moment in the order of what was shown (shown), and which request this is in the order asked (asked). */
+data class StatusMark(val shown: Int, val asked: Long)
+
 class StatusLine<S : Any>(
     /** The state on screen. */
     private val shown: () -> S,
@@ -40,6 +46,12 @@ class StatusLine<S : Any>(
 
     /** Changes whose answer has not come. */
     private var waiting = 0
+
+    /** Marks given out so far (the order requests were asked in). */
+    private var asks = 0L
+
+    /** The newest reading that came back (or failed), by StatusMark.asked. */
+    private var newestRead = 0L
 
     /** The state on screen before the guesses in `guesses`. */
     private var base: S? = null
@@ -68,7 +80,8 @@ class StatusLine<S : Any>(
         passedOver = status
     }
 
-    private fun fresh(mark: Int) = waiting == 0 && count == mark
+    /** Nothing waits, and nothing was shown since mark. */
+    private fun settled(mark: StatusMark) = waiting == 0 && count == mark.shown
 
     /** Nothing waits any more: the screen is the core's again. What was asked for before this moment is older than the screen. */
     private fun settle() {
@@ -79,9 +92,13 @@ class StatusLine<S : Any>(
         unsure = false
     }
 
-    /** Now: for a request that shows nothing itself (a reading, a save). */
+    /**
+     * Now: for a request that shows nothing itself (a reading, a save).
+     * Take it right before the request is sent: each mark is later in
+     * the order of asking than the ones before it.
+     */
     @Synchronized
-    fun mark(): Int = count
+    fun mark(): StatusMark = StatusMark(count, ++asks)
 
     /**
      * A change: its expected result is put on screen now, and its
@@ -158,9 +175,29 @@ class StatusLine<S : Any>(
 
     /** A reading asked for at mark. Answers whether it was shown; false: the next reading comes anyway. */
     @Synchronized
-    fun take(mark: Int, status: S): Boolean {
-        if (!fresh(mark)) return false
+    fun take(mark: StatusMark, status: S): Boolean {
+        if (mark.asked < newestRead) return false
+        // Also when not shown (a change waits): what it read is newer
+        // than any reading asked for before it.
+        newestRead = mark.asked
+        if (!settled(mark)) return false
         show(status)
+        return true
+    }
+
+    /** No reading asked for after mark came back (or failed). */
+    @Synchronized
+    fun isNewestReading(mark: StatusMark): Boolean = mark.asked >= newestRead
+
+    /**
+     * A reading asked for at mark failed. Answers whether it is the
+     * newest reading, so its failure may be told; a reading asked for
+     * before it is then not shown over it.
+     */
+    @Synchronized
+    fun failed(mark: StatusMark): Boolean {
+        if (mark.asked < newestRead) return false
+        newestRead = mark.asked
         return true
     }
 
@@ -170,9 +207,11 @@ class StatusLine<S : Any>(
      * mark. Shown under the same rule; a reading asked before it is
      * then older than the screen and is not shown.
      */
-    fun answer(mark: Int, status: S) {
+    fun answer(mark: StatusMark, status: S) {
         val read = synchronized(this) {
-            if (fresh(mark)) {
+            // Not ordered against readings: once shown, it is newer
+            // than every reading asked for before (count moves on).
+            if (settled(mark)) {
                 count++
                 show(status)
                 false
