@@ -56,25 +56,51 @@ public sealed class AppModel
 
     public async Task Refresh(bool withConfig = false)
     {
+        // Kept for the round that gets through: this one may be dropped
+        // (another is under way, a change waits for its answer, or one
+        // is shown while the helper is asked).
+        if (withConfig) rereadConfig = true;
         if (busy || pending > 0) return;
         busy = true;
+        var mark = changes;
         try
         {
-            var mark = changes;
             var status = await Helper.StatusAsync();
             // A change was shown while the helper was asked: this reading
             // is older than the screen and would flick the change back
             // until its own answer came. The next round reads again.
             if (changes != mark) return;
             Status = status;
-            // Not over a change that is newer than the reading (made
-            // while the helper was asked): then the next round reads again.
-            if (withConfig || !Loaded || rereadConfig) rereadConfig = !await Saves.Reread();
+            if (!Loaded || rereadConfig)
+            {
+                // Taken off before the read, so a request made while it
+                // runs stays for the next round. Put back when the read
+                // fails, or is not taken because a change newer than it
+                // is on the screen.
+                rereadConfig = false;
+                try
+                {
+                    if (!await Saves.Reread()) rereadConfig = true;
+                }
+                catch
+                {
+                    rereadConfig = true;
+                    throw;
+                }
+            }
             // A stopped helper keeps its settings readable but has no connections to show.
             Records = Status.Stopped == true ? [] : await Helper.RecordsAsync();
             Problem = null;
             HelperMissing = false;
             Loaded = true;
+        }
+        catch (Exception) when (changes != mark)
+        {
+            // A change was shown while the helper was asked. This older
+            // round does not take it off the screen: the change's own
+            // answer says what became of it, and the next round reads
+            // again.
+            return;
         }
         catch (HelperException e)
         {
