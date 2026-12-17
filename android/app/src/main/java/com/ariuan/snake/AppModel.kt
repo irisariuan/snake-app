@@ -62,9 +62,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val labels = ConcurrentHashMap<String, String>()
     private val icons = ConcurrentHashMap<String, Drawable>()
 
+    /** What went wrong the last time the state was read: told once, not every two seconds. */
+    private val refreshTrouble = Trouble()
+
     /** Reads the state again. Called every two seconds while the app is on screen. */
     suspend fun refresh() = withContext(Dispatchers.IO) {
-        try {
+        val why = try {
+            var refused: String? = null
             val s = core.call("GET", "/v1/status")
             if (s.ok && pausing.get() == 0) status.value = Status.parse(s.body)
             val r = core.call("GET", "/v1/records")
@@ -76,15 +80,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (mark != null) {
                 val c = core.call("GET", "/v1/config")
                 if (!c.ok) {
-                    message.value = apiError(c.body)
+                    refused = apiError(c.body)
                 } else if (saves.showRead(mark, Config.parse(c.body).adoptProfileSwitches())) {
                     reread = false
                     loaded.value = true
                 }
             }
+            refused
         } catch (e: Throwable) {
-            message.value = e.message ?: e.toString()
+            e.message ?: e.toString()
         }
+        val tell = refreshTrouble.round(why)
+        if (tell != null) message.value = tell
     }
 
     /** Tunnels being restarted: shown as "Restarting…" at once, until the core answers. */
