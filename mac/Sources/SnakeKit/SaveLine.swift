@@ -84,6 +84,7 @@ public final class SaveQueue<Config, Answer> {
     private let send: (Config) async throws -> Answer
     private let took: (Answer) -> Void
     private let saved: () async throws -> Config
+    private let unsure: () -> Void
     private let explain: (Error) -> String
 
     private var line = SaveLine()
@@ -98,15 +99,21 @@ public final class SaveQueue<Config, Answer> {
     ///   - send: saves one at the helper and returns its answer.
     ///   - took: the helper took a configuration and answered this.
     ///   - saved: reads the configuration the helper has.
+    ///   - unsure: after a refusal the helper could not say what it has,
+    ///     so the screen shows what it showed before the change and that
+    ///     may not be what the helper has (a save can fail on the way
+    ///     back, after the helper took it): read it again when you can.
     ///   - explain: the words for a refusal.
     public init(shown: @escaping () -> Config, show: @escaping (Config) -> Void,
                 send: @escaping (Config) async throws -> Answer, took: @escaping (Answer) -> Void,
-                saved: @escaping () async throws -> Config, explain: @escaping (Error) -> String) {
+                saved: @escaping () async throws -> Config, unsure: @escaping () -> Void,
+                explain: @escaping (Error) -> String) {
         self.shown = shown
         self.show = show
         self.send = send
         self.took = took
         self.saved = saved
+        self.unsure = unsure
         self.explain = explain
     }
 
@@ -138,11 +145,12 @@ public final class SaveQueue<Config, Answer> {
                 let why = explain(error)
                 // What the helper really has, or what was shown before
                 // this change when the helper cannot be asked.
-                let back = (try? await saved()) ?? before
+                let has = try? await saved()
                 // One step, without a pause: changes shown while the
                 // helper was asked are undone with this one.
                 let later = line.refuse(ticket)
-                show(back)
+                show(has ?? before)
+                if has == nil { unsure() }
                 done(.refused(why, later: later))
             }
         }

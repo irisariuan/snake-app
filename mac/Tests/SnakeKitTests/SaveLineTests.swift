@@ -67,6 +67,8 @@ final class FarEnd {
     var answers: [Int] = []
     /// The helper cannot be asked what it has.
     var down = false
+    /// How often the queue said the screen may not show what the helper has.
+    var unsure = 0
     /// Saves, and readings of what the helper has, wait for `go()`.
     var holdSaves = false
     var holdReads = false
@@ -99,6 +101,7 @@ final class FarEnd {
             if self.down { throw Down() }
             return self.has
         },
+        unsure: { self.unsure += 1 },
         explain: { ($0 as? Refusal).map { "no \($0.word)" } ?? "down" })
 
     /// Lets the queue run until `ready` holds.
@@ -151,6 +154,7 @@ final class FarEnd {
         far.go()
         await far.queue.last?.value
         #expect(outcomes == [.refused("no a", later: 2), .undone, .undone])
+        #expect(far.unsure == 0)
         #expect(far.sent == [["start", "a"]])
         #expect(far.screen == ["start"])
         #expect(far.has == ["start"])
@@ -196,6 +200,9 @@ final class FarEnd {
         await far.queue.last?.value
         #expect(outcomes == [.refused("no b", later: 0)])
         #expect(far.screen == ["start", "a"])
+        // The app is told to read the helper's configuration again:
+        // the screen may not show what the helper has.
+        #expect(far.unsure == 1)
     }
 
     /// A sheet's save takes its turn in the same line and hears the reason.
@@ -213,7 +220,8 @@ final class FarEnd {
         far.holdSaves = true
         far.queue.add(["a", "b", "bad"])
         async let third = far.queue.save(["a", "b", "bad", "c"])
-        await far.until { far.waitingCalls == 1 }
+        // Both are in line before the first one is let through.
+        await far.until { far.queue.waiting == 2 && far.waitingCalls == 1 }
         far.go()
         #expect(await third == SaveQueue<[String], Int>.undoneWithEarlier)
         #expect(far.screen == ["a", "b"])

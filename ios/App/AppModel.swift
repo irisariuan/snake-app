@@ -145,16 +145,21 @@ final class AppModel {
     ///
     /// `draft` is what the person typed: the alert then offers "Edit
     /// Again", which opens the editor with it, so nothing typed is lost.
-    /// `onSaved` runs once the core took the change.
-    func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, onSaved: (() -> Void)? = nil) {
+    /// `onSaved` runs once the core took the change. `notSaved` runs
+    /// when it was undone: `refused` is true when the core refused this
+    /// change, false when it went with a refused one before it.
+    func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, onSaved: (() -> Void)? = nil,
+               notSaved: ((_ refused: Bool) -> Void)? = nil) {
         saves.add(new) { [weak self] outcome in
             let undone = what.map { "\($0) was undone. " } ?? "That change was undone. "
             switch outcome {
             case .saved:
                 onSaved?()
             case .refused(let why, let later):
+                notSaved?(true)
                 self?.say("Could Not Save", undone + why.sentence + SaveLine.alsoUndone(later), draft: draft)
             case .undone:
+                notSaved?(false)
                 // The refusal before it already said so; an editor's
                 // draft gets its own alert, so it can be opened again.
                 guard draft != nil else { return }
@@ -167,11 +172,11 @@ final class AppModel {
     /// their order (see SaveQueue). While any waits, the regular reading
     /// leaves the shown state alone.
     @ObservationIgnored private lazy var saves = SaveQueue<ClientConfig, HelperStatus>(
-        shown: { [unowned self] in self.config },
-        show: { [unowned self] in self.config = $0 },
+        shown: { [weak self] in self?.config ?? ClientConfig() },
+        show: { [weak self] in self?.config = $0 },
         send: { [helper = self.helper] in try await helper.setConfig($0) },
-        took: { [unowned self] in
-            self.status = $0
+        took: { [weak self] in
+            self?.status = $0
             // Profile names in spoken Shortcuts phrases.
             SnakeShortcuts.updateAppShortcutParameters()
         },
@@ -180,6 +185,8 @@ final class AppModel {
             c.adoptProfileSwitches()
             return c
         },
+        // The next reading takes the configuration from the core again.
+        unsure: { [weak self] in self?.haveConfig = false },
         explain: { $0.localizedDescription })
 
     /// Runs a core action after showing its expected result; on failure
@@ -241,12 +248,20 @@ final class AppModel {
             status?.profile = nil
         }
         let name = id.flatMap { i in c.profiles.first { $0.id == i }?.name }
-        apply(c, what: name.map { "Switching to “\($0)”" } ?? "Switching profiles automatically")
+        let undone = Flag()
+        apply(c, what: name.map { "Switching to “\($0)”" } ?? "Switching profiles automatically",
+              notSaved: { [weak self] refused in
+                  undone.isSet = true
+                  // Refused: what was shown before the switch, until the
+                  // core is read. Undone with a change before it: that
+                  // one put the screen back, and `before` may hold its guess.
+                  if refused { self?.status = before }
+              })
         let saved = saves.last
         Task { [weak self] in
             await saved?.value
-            guard let self else { return }
-            if self.config.profilePick != id { self.status = before }
+            // Not switched: show what the core runs.
+            if undone.isSet { await self?.refresh() }
         }
     }
 
@@ -357,6 +372,11 @@ final class AppModel {
     func tunnelName(_ id: String) -> String {
         config.tunnels.first { $0.id == id }?.label ?? id
     }
+}
+
+/// A yes or no that a later step of the same action reads (main actor only).
+private final class Flag {
+    var isSet = false
 }
 
 /// An alert, and the draft a refused save came from.

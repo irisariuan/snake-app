@@ -17,25 +17,41 @@ namespace SnakeKit;
 ///   each would carry the refused change to the helper again.
 ///
 /// The app gives it the screen and the helper as functions, so the
-/// order can be tested without either. Use it from one thread (the
-/// app's UI thread).
+/// order can be tested without either: shown and show read and set
+/// what is on screen, send saves at the helper, saved reads what the
+/// helper has, explain words a refusal. unsure is called when, after
+/// a refusal, the helper could not say what it has: the screen then
+/// shows what it showed before the change, which may not be what the
+/// helper has (a save can fail on the way back, after the helper took
+/// it), so the app should read it again when it can. Use it from one
+/// thread (the app's UI thread).
 public sealed class SaveQueue<TConfig>(
     Func<TConfig> shown,
     Action<TConfig> show,
     Func<TConfig, Task> send,
     Func<Task<TConfig>> saved,
+    Action unsure,
     Func<Exception, string> explain)
 {
     /// How a save ended. Why is null when the helper took the change.
     /// Undone: it was not sent, because a change before it was refused
-    /// and this one was made on top of it.
-    public readonly record struct Outcome(string? Why, bool Undone)
+    /// and this one was made on top of it. Later: how many changes were
+    /// undone with this refused one.
+    public readonly record struct Outcome(string? Why, bool Undone, int Later = 0)
     {
         public bool Saved => Why is null;
     }
 
     /// What a change hears that was undone before its turn.
     public const string UndoneWithEarlier = "A change made before it was refused, so this one was not saved.";
+
+    /// The words for a refusal that took later changes with it ("" for none).
+    public static string AlsoUndone(int later) => later switch
+    {
+        < 1 => "",
+        1 => " The change made after it was undone too.",
+        _ => $" The {later} changes made after it were undone too.",
+    };
 
     /// Changes shown so far, and refusals so far.
     private int made, rounds;
@@ -83,13 +99,15 @@ public sealed class SaveQueue<TConfig>(
                 // What the helper really has, or what was shown before
                 // this change when the helper cannot be asked.
                 var back = before;
+                var asked = true;
                 try { back = await saved(); }
-                catch (Exception) { }
+                catch (Exception) { asked = false; }
                 // One step, without a wait: changes shown while the
                 // helper was asked are undone with this one.
                 rounds++;
                 show(back);
-                return new Outcome(why, false);
+                if (!asked) unsure();
+                return new Outcome(why, false, made - number);
             }
             // The helper may complete what it was given (an older form
             // moved, a folder added): its copy is shown, unless a newer

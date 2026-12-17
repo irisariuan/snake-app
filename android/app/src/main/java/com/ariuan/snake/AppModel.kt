@@ -59,10 +59,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (s.ok && pausing.get() == 0) status.value = Status.parse(s.body)
             val r = core.call("GET", "/v1/records")
             if (r.ok) records.value = Record.parseList(r.body).sortedByDescending { it.time }
-            if (!loaded.value) {
+            if (!loaded.value || reread) {
                 val c = core.call("GET", "/v1/config")
                 if (c.ok) {
                     config.value = Config.parse(c.body).adoptProfileSwitches()
+                    reread = false
                     loaded.value = true
                 } else {
                     message.value = apiError(c.body)
@@ -145,7 +146,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 null
             }
         },
+        unsure = { reread = true },
     )
+
+    /** After a refusal the core could not say what it has: the next refresh reads its configuration again. */
+    @Volatile
+    private var reread = false
 
     /**
      * Saves a configuration. The screens show it at once (the person's
@@ -157,7 +163,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      * ("policy:3"): the dialog then offers "Edit again", which reopens
      * it with what was typed.
      */
-    fun save(new: Config, edit: String? = null, done: (Boolean) -> Unit = {}) {
+    fun save(new: Config, edit: String? = null, done: (Boolean) -> Unit = {}) =
+        saveThen(new, edit) { done(it is SaveQueue.Outcome.Saved) }
+
+    /** The same; ended hears whether the core took the change, refused it, or it went with a refused one before it. */
+    private fun saveThen(new: Config, edit: String?, ended: (SaveQueue.Outcome) -> Unit) {
         val ticket = saves.add(new)
         viewModelScope.launch {
             val outcome = saving.withLock { withContext(Dispatchers.IO) { saves.run(ticket) } }
@@ -176,7 +186,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     report(Problem("Could not save", SaveQueue.UNDONE_WITH_EARLIER, edit = edit, draft = new))
                 }
             }
-            done(outcome is SaveQueue.Outcome.Saved)
+            ended(outcome)
         }
     }
 
@@ -201,9 +211,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         status.value = before.copy(profile = p?.let { ProfileStatus(it.id, it.name, why) })
         // The regular refresh leaves the shown profile alone until the core answers.
         pausing.incrementAndGet()
-        save(new) { ok ->
+        saveThen(new, null) { outcome ->
             pausing.decrementAndGet()
-            if (!ok) status.value = status.value.copy(profile = before.profile)
+            // Refused: the profile shown before the switch, until the
+            // core is read. Undone with a change before it: that one put
+            // the screen back, and "before" may hold its guess.
+            if (outcome is SaveQueue.Outcome.Refused) status.value = status.value.copy(profile = before.profile)
+            // Not switched: show what the core runs.
+            if (outcome !is SaveQueue.Outcome.Saved) viewModelScope.launch { refresh() }
         }
     }
 

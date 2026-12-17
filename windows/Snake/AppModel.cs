@@ -61,7 +61,11 @@ public sealed class AppModel
         try
         {
             Status = await Helper.StatusAsync();
-            if (withConfig || !Loaded) Config = await Helper.ConfigAsync();
+            if (withConfig || !Loaded || rereadConfig)
+            {
+                Config = await Helper.ConfigAsync();
+                rereadConfig = false;
+            }
             // A stopped helper keeps its settings readable but has no connections to show.
             Records = Status.Stopped == true ? [] : await Helper.RecordsAsync();
             Problem = null;
@@ -101,8 +105,19 @@ public sealed class AppModel
         c => Config = c,
         async next => Status = await Helper.SetConfigAsync(next),
         () => Helper.ConfigAsync(),
+        () => rereadConfig = true,
         Why);
     private SaveQueue<ClientConfig>? saves;
+
+    /// After a refusal the helper could not say what it has: the next
+    /// refresh reads its configuration again.
+    private bool rereadConfig;
+
+    /// What Save returns for a change that was not sent because one
+    /// before it was refused. The refusal's own message already counts
+    /// it, so a page stays silent about it unless it has typed text to
+    /// keep (an editor shows it and stays open).
+    public const string UndoneWithEarlier = SaveQueue<ClientConfig>.UndoneWithEarlier;
 
     /// Runs one change of the helper's state with an instant result:
     /// show puts the expected state on screen at once; send asks the
@@ -149,7 +164,7 @@ public sealed class AppModel
     /// puts the helper's configuration back on screen (and with it every
     /// change made after the refused one, which is then not sent) and
     /// returns the reason. show puts on screen what else the change
-    /// means, undo takes that back.
+    /// means (a guess of the helper's state), undo takes that back.
     private async Task<string?> SaveShown(ClientConfig next, Action? show = null, Action? undo = null)
     {
         pending++;
@@ -160,9 +175,13 @@ public sealed class AppModel
         {
             var outcome = await save;
             if (outcome.Saved) return null;
-            undo?.Invoke();
-            if (!outcome.Undone) await ReadStatus();
-            return outcome.Why;
+            // Refused: back to what was shown before, then the helper's
+            // own word. Undone with a change before it: that refusal put
+            // the screen back, and this change's "before" may hold its
+            // guess, so only the helper is asked.
+            if (!outcome.Undone) undo?.Invoke();
+            if (!outcome.Undone || undo is not null) await ReadStatus();
+            return outcome.Undone ? outcome.Why : outcome.Why + SaveQueue<ClientConfig>.AlsoUndone(outcome.Later);
         }
         finally
         {

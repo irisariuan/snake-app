@@ -319,7 +319,8 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
 
     private async Task Report(string? problem)
     {
-        if (problem is not null) await Ui.Tell(XamlRoot, "Could not save", problem);
+        // Undone with a refused change before it: that one's message already said so.
+        if (problem is not null && problem != AppModel.UndoneWithEarlier) await Ui.Tell(XamlRoot, "Could not save", problem);
         Rebuild();
     }
 }

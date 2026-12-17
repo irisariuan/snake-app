@@ -18,6 +18,9 @@ class SaveQueueTest {
     /** The core cannot be asked what it has. */
     private var down = false
 
+    /** How often the queue said the screen may not show what the core has. */
+    private var unsure = 0
+
     /** Runs while the core is asked what it has (a change made meanwhile). */
     private var duringRead: () -> Unit = {}
 
@@ -34,6 +37,7 @@ class SaveQueueTest {
             duringRead()
             if (down) null else has
         },
+        unsure = { unsure++ },
     )
 
     /** The bug this guards: the answer to an older save was shown over a newer change. */
@@ -72,6 +76,7 @@ class SaveQueueTest {
         val second = queue.add(listOf("start", "a", "b"))
         val third = queue.add(listOf("start", "a", "b", "c"))
         assertEquals(SaveQueue.Outcome.Refused("no a", 2), queue.run(first))
+        assertEquals(0, unsure)
         assertEquals(listOf("start"), screen)
         assertEquals(SaveQueue.Outcome.Undone, queue.run(second))
         assertEquals(SaveQueue.Outcome.Undone, queue.run(third))
@@ -106,6 +111,9 @@ class SaveQueueTest {
         down = true
         assertEquals(SaveQueue.Outcome.Refused("no b", 0), queue.run(queue.add(listOf("start", "a", "b"))))
         assertEquals(listOf("start", "a"), screen)
+        // The app is told to read the core's configuration again: the
+        // screen may not show what the core has.
+        assertEquals(1, unsure)
     }
 
     @Test

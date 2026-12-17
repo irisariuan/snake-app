@@ -28,6 +28,13 @@ class SaveQueue<C>(
     private val send: (C) -> String?,
     /** The configuration the core has; null when it cannot be asked. */
     private val saved: () -> C?,
+    /**
+     * After a refusal the core could not say what it has: the screen
+     * shows what it showed before the change, which may not be what the
+     * core has (a save can fail on the way back, after the core took
+     * it). Read it again when the core can be asked.
+     */
+    private val unsure: () -> Unit = {},
 ) {
     /** One change on screen, waiting for the core's word. */
     class Ticket<C> internal constructor(
@@ -84,6 +91,7 @@ class SaveQueue<C>(
             // shown before this change.
             rounds++
             show(has ?: ticket.before)
+            if (has == null) unsure()
             return Outcome.Refused(why, made - ticket.number)
         }
     }

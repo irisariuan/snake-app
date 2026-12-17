@@ -14,6 +14,8 @@ public class SaveQueueTests
         public List<string> Sent = [];
         /// The helper cannot be asked what it has.
         public bool Down;
+        /// How often the queue said the screen may not show what the helper has.
+        public int Unsure;
         /// Saves, and readings of what the helper has, wait for Go().
         public bool HoldSaves, HoldReads;
         private readonly Queue<TaskCompletionSource> held = new();
@@ -37,6 +39,7 @@ public class SaveQueueTests
                     if (Down) throw new IOException("down");
                     return Has;
                 },
+                () => Unsure++,
                 e => e.Message);
         }
 
@@ -116,7 +119,8 @@ public class SaveQueueTests
         var second = far.Queue.Add(["start", "a", "b"]);
         var third = far.Queue.Add(["start", "a", "b", "c"]);
         far.Go();
-        Assert.Equal(new SaveQueue<List<string>>.Outcome("no a", false), (await Ended(first)));
+        Assert.Equal(new SaveQueue<List<string>>.Outcome("no a", false, 2), (await Ended(first)));
+        Assert.Equal(0, far.Unsure);
         Assert.Equal(new SaveQueue<List<string>>.Outcome(SaveQueue<List<string>>.UndoneWithEarlier, true), (await Ended(second)));
         Assert.True((await Ended(third)).Undone);
         Assert.Equal(["start a"], far.Sent);
@@ -140,7 +144,7 @@ public class SaveQueueTests
         var second = far.Queue.Add(["a", "x"]);
         Assert.Equal("a x", Words(far.Screen));
         far.Go();
-        Assert.Equal("no a", (await Ended(first)).Why);
+        Assert.Equal(new SaveQueue<List<string>>.Outcome("no a", false, 1), await Ended(first));
         Assert.True((await Ended(second)).Undone);
         Assert.Equal(["a"], far.Sent);
         Assert.Empty(far.Screen);
@@ -158,6 +162,17 @@ public class SaveQueueTests
         var refused = far.Queue.Add(["start", "a", "b"]);
         Assert.Equal("no b", (await Ended(refused)).Why);
         Assert.Equal("start a", Words(far.Screen));
+        // The app is told to read the helper's configuration again:
+        // the screen may not show what the helper has.
+        Assert.Equal(1, far.Unsure);
+    }
+
+    [Fact]
+    public void RefusalWords()
+    {
+        Assert.Equal("", SaveQueue<int>.AlsoUndone(0));
+        Assert.Equal(" The change made after it was undone too.", SaveQueue<int>.AlsoUndone(1));
+        Assert.Equal(" The 3 changes made after it were undone too.", SaveQueue<int>.AlsoUndone(3));
     }
 
     /// Other work (pause, restart a tunnel) keeps its place in the same
