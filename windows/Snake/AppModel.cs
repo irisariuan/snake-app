@@ -114,6 +114,7 @@ public sealed class AppModel
         }
         catch (Exception e)
         {
+            Line.Failed(mark);
             Status = null;
             Problem = e.Message;
             Loaded = false;

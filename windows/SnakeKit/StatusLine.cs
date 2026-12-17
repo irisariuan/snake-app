@@ -1,5 +1,9 @@
 namespace SnakeKit;
 
+/// A moment in the order of what was shown (Shown), and which request
+/// this is in the order asked (Asked).
+public readonly record struct StatusMark(int Shown, long Asked);
+
 /// Which of the helper's answers may replace the state on screen.
 ///
 /// An action shows its expected result at once (a guess of the
@@ -33,10 +37,6 @@ namespace SnakeKit;
 /// the state before them. same tells whether two states say the same
 /// (left out: whether they are one object). Use it from one thread (the
 /// app's UI thread).
-/// A moment in the order of what was shown (Shown), and which request
-/// this is in the order asked (Asked).
-public readonly record struct StatusMark(int Shown, long Asked);
-
 public sealed class StatusLine<TStatus>(
     Func<TStatus?> shown,
     Action<TStatus?> show,
