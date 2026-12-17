@@ -155,6 +155,15 @@ final class AppModel {
         await saves.save(new)
     }
 
+    /// A change made away from the screen (a Shortcut), which may run
+    /// before the app has read anything: made on top of what the helper
+    /// has once the changes still being saved are through, so it does
+    /// not undo them. Returns as `save` does; throws when the helper
+    /// cannot be read or `edit` throws.
+    func change(_ edit: (inout ClientConfig) throws -> Void) async throws -> String? {
+        try await saves.change(edit)
+    }
+
     /// A refused setting is often one an older helper does not know yet.
     private var olderHelperHint: String {
         if helperUpdate { return " This app carries a newer helper: choose Update Helper on the Helper page." }

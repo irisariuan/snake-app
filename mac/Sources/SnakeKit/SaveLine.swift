@@ -174,6 +174,30 @@ public final class SaveQueue<Config, Answer> {
         return true
     }
 
+    /// A change made away from the screen (a Shortcut), which may run
+    /// before the app has read anything: it is made on top of what the
+    /// helper has, once nothing is on its way there any more. Built on
+    /// a reading taken while saves still waited, it would undo them, on
+    /// screen and at the helper.
+    ///
+    /// Returns as `save` does; throws when the helper cannot be read or
+    /// `edit` throws (nothing is changed then).
+    public func change(_ edit: (inout Config) throws -> Void) async throws -> String? {
+        while true {
+            while waiting > 0, let last { await last.value }
+            let mark = line.count
+            let has = try await saved()
+            // A change was made while the helper was asked: after it, again.
+            guard waiting == 0, line.count == mark else { continue }
+            var new = has
+            try edit(&new)
+            // In one step with the save: the screen has the helper's
+            // configuration, then the change on top of it.
+            show(has)
+            return await save(new)
+        }
+    }
+
     /// Like `add`, for a sheet that stays open until its change is
     /// saved: waits for the helper's word and returns its complaint
     /// (the change is then undone), or nil when it was saved.

@@ -259,4 +259,64 @@ final class FarEnd {
         #expect(try await reading == false)
         #expect(far.screen == ["start", "a", "b"])
     }
+
+    /// A Shortcut's change is built on what the helper has after the
+    /// saves on their way, not on a reading taken before them (which
+    /// would undo them), and it works before the app has read anything.
+    @Test func aChangeFromOutsideComesAfterTheSavesOnTheirWay() async throws {
+        let far = FarEnd()
+        far.has = ["start"]
+        // The screen has nothing yet: the change is made on the helper's.
+        #expect(try await far.queue.change { $0.append("x") } == nil)
+        #expect(far.has == ["start", "x"])
+        #expect(far.screen == ["start", "x"])
+        // A save is on its way when the Shortcut runs.
+        far.holdSaves = true
+        far.queue.add(["start", "x", "a"])
+        await far.until { far.waitingCalls == 1 }
+        async let outside = far.queue.change { $0.append("y") }
+        for _ in 0..<50 { await Task.yield() }
+        #expect(far.sent.count == 2)
+        far.holdSaves = false
+        far.go()
+        #expect(try await outside == nil)
+        #expect(far.sent.last == ["start", "x", "a", "y"])
+        #expect(far.has == ["start", "x", "a", "y"])
+        #expect(far.screen == ["start", "x", "a", "y"])
+    }
+
+    /// A change made on screen while the Shortcut asks the helper is
+    /// kept too: the Shortcut reads again after it.
+    @Test func aChangeFromOutsideReadsAgainAfterAChangeOnScreen() async throws {
+        let far = FarEnd()
+        far.has = ["start"]
+        #expect(try await far.queue.reread())
+        far.holdReads = true
+        async let outside = far.queue.change { $0.append("y") }
+        await far.until { far.waitingCalls == 1 }
+        far.holdReads = false
+        far.queue.add(["start", "a"])
+        far.go()
+        #expect(try await outside == nil)
+        #expect(far.sent == [["start", "a"], ["start", "a", "y"]])
+        #expect(far.screen == ["start", "a", "y"])
+    }
+
+    /// A Shortcut that finds nothing to change, or a helper that cannot
+    /// be read, changes nothing and sends nothing.
+    @Test func aChangeFromOutsideThatThrowsChangesNothing() async {
+        let far = FarEnd()
+        far.has = ["start"]
+        far.screen = ["shown"]
+        await #expect(throws: FarEnd.Refusal.self) {
+            _ = try await far.queue.change { _ in throw FarEnd.Refusal(word: "gone") }
+        }
+        far.down = true
+        await #expect(throws: FarEnd.Down.self) {
+            _ = try await far.queue.change { $0.append("y") }
+        }
+        #expect(far.sent.isEmpty)
+        #expect(far.screen == ["shown"])
+        #expect(far.queue.waiting == 0)
+    }
 }

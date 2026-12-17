@@ -139,6 +139,15 @@ final class AppModel {
         await saves.save(new)
     }
 
+    /// A change made away from the screen (a Shortcut), which may run
+    /// before the app has read anything: made on top of what the helper
+    /// has once the changes still being saved are through, so it does
+    /// not undo them. Returns as `save` does; throws when the helper
+    /// cannot be read or `edit` throws.
+    func change(_ edit: (inout ClientConfig) throws -> Void) async throws -> String? {
+        try await saves.change(edit)
+    }
+
     /// Shows the new configuration at once and sends it to the core; if
     /// the core refuses it, the app goes back to what the core has and
     /// says why: "<what> was undone. <reason>". The changes made after
