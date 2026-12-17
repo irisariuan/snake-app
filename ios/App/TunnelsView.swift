@@ -9,8 +9,6 @@ struct TunnelsView: View {
     @State private var inviting = false
     @State private var pairing = false
     @State private var wantsInvite = false
-    /// SNAKE_OPEN=pair-icons: the pairing sheet connects at once.
-    @State private var pairAtOnce: String?
     /// The tunnel an invite just made; its editor opens once the invite's sheet is gone.
     @State private var invited: Tunnel?
     @State private var editing: Tunnel?
@@ -96,7 +94,8 @@ struct TunnelsView: View {
                 inviting = true
             }
         }) {
-            SnakeyPairSheet(connectAtOnce: pairAtOnce, added: { added in invited = added }, otherWay: { wantsInvite = true })
+            // SNAKE_OPEN=pair-icons: the sheet connects at once (pictures).
+            SnakeyPairSheet(connectAtOnce: ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "pair-icons" ? "192.168.50.1:7445" : nil, added: { added in invited = added }, otherWay: { wantsInvite = true })
         }
         .task {
             // SNAKE_OPEN=pair opens the pairing sheet, pair-icons the
@@ -104,7 +103,6 @@ struct TunnelsView: View {
             let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"]
             guard open == "pair" || open == "pair-icons" else { return }
             try? await Task.sleep(for: .seconds(1.5))
-            pairAtOnce = open == "pair-icons" ? "192.168.50.1:7445" : nil
             pairing = true
         }
         .task {
