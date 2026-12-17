@@ -9,43 +9,78 @@ private final class FakeVPN {
     var stopping = false
     /// Every step asked of the system, in order.
     var asked: [Bool] = []
-    /// Whether an old session was still stopping at each step.
-    var stoppingWhenAsked: [Bool] = []
+    /// What the system was doing at each step.
+    var phaseWhenAsked: [SwitchLine.Phase] = []
     /// Refuses the next steps with this.
     var refuse: String?
-    /// Pauses a step takes before it returns, and before the state follows.
+    /// Pauses a step takes before it returns.
     var stepPauses = 0
+    /// Pauses before the system shows that a stop has begun (as the
+    /// real one does: the call returns before the state moves).
+    var stopLag = 0
+    /// Pauses a start or a stop then takes.
     var settlePauses = 1
-    private var settle: [(left: Int, on: Bool)] = []
+    private var later: [(left: Int, run: () -> Void)] = []
     /// Runs at a given pause count (the person's flips during a change).
     var at: [Int: () -> Void] = [:]
     private(set) var pauses = 0
 
+    var phase: SwitchLine.Phase { stopping ? .stopping : on ? .on : .off }
+
+    private func after(_ pauses: Int, _ run: @escaping () -> Void) {
+        if pauses <= 0 { run() } else { later.append((pauses, run)) }
+    }
+
+    /// A stop was asked for and is not through yet (shown or not).
+    private var stopUnderWay = false
+    /// Counts the steps, so a start that a stop overtook does not land.
+    private var step = 0
+
     func turn(_ want: Bool) async -> String? {
         asked.append(want)
-        stoppingWhenAsked.append(stopping)
+        phaseWhenAsked.append(phase)
         for _ in 0..<stepPauses { await pause() }
         if let refuse { return refuse }
-        if !want, on { stopping = true }
-        settle.append((settlePauses, want))
+        step += 1
+        let mine = step
+        if want {
+            // A start asked for while the old session is on its way off
+            // is lost: what the line must not let happen.
+            guard !stopUnderWay else { return nil }
+            after(settlePauses) { if self.step == mine { self.on = true } }
+        } else if on {
+            stopUnderWay = true
+            after(stopLag) {
+                self.stopping = true
+                self.after(self.settlePauses) {
+                    self.on = false
+                    self.stopping = false
+                    self.stopUnderWay = false
+                }
+            }
+        }
         return nil
+    }
+
+    /// Lets the system finish what it began.
+    func settle() async {
+        for _ in 0..<10 { await pause() }
     }
 
     func pause() async {
         pauses += 1
         at.removeValue(forKey: pauses)?()
-        settle = settle.compactMap { s in
-            if s.left > 1 { return (s.left - 1, s.on) }
-            on = s.on
-            stopping = false
-            return nil
+        let due = later
+        later = []
+        for e in due {
+            if e.left > 1 { later.append((e.left - 1, e.run)) } else { e.run() }
         }
         await Task.yield()
     }
 
     lazy var line = SwitchLine(
-        turn: { [unowned self] in await self.turn($0) }, isOn: { [unowned self] in self.on },
-        stopping: { [unowned self] in self.stopping }, pause: { [unowned self] in await self.pause() })
+        turn: { [unowned self] in await self.turn($0) }, phase: { [unowned self] in self.phase },
+        pause: { [unowned self] in await self.pause() })
 }
 
 @MainActor @Suite struct SwitchLines {
@@ -68,6 +103,7 @@ private final class FakeVPN {
         vpn.at[1] = { #expect(!vpn.line.flip(false)) }
         #expect(await vpn.line.follow() == .reached)
         #expect(vpn.asked == [true, false])
+        await vpn.settle()
         #expect(!vpn.on)
         #expect(vpn.line.wish == nil)
     }
@@ -88,13 +124,48 @@ private final class FakeVPN {
     @Test func aStartWaitsForTheStop() async {
         let vpn = FakeVPN()
         vpn.on = true
+        vpn.stepPauses = 1
         vpn.settlePauses = 3
         #expect(vpn.line.flip(false))
         vpn.at[1] = { _ = vpn.line.flip(true) }
         #expect(await vpn.line.follow() == .reached)
         #expect(vpn.asked == [false, true])
-        #expect(vpn.stoppingWhenAsked == [false, false])
+        #expect(vpn.phaseWhenAsked == [.on, .off])
         #expect(vpn.on)
+    }
+
+    /// The system shows a stop a moment after it was asked for. Flipped
+    /// on again in that moment, the start still waits for the stop: it
+    /// was asked while the old session was on its way off before, and
+    /// the VPN could end off with the switch left on.
+    @Test func aStartWaitsForAStopTheSystemHasNotShownYet() async {
+        let vpn = FakeVPN()
+        vpn.on = true
+        vpn.stepPauses = 1
+        vpn.stopLag = 2
+        vpn.settlePauses = 2
+        #expect(vpn.line.flip(false))
+        // During the stop's step: on again before the system shows anything.
+        vpn.at[1] = { _ = vpn.line.flip(true) }
+        #expect(await vpn.line.follow() == .reached)
+        #expect(vpn.asked == [false, true])
+        #expect(vpn.phaseWhenAsked == [.on, .off])
+        #expect(vpn.on)
+    }
+
+    /// An action that flipped the switch hears how the change ended,
+    /// also when a change under way took its flip along.
+    @Test func settledWaitsForTheChangeAndTellsItsEnd() async {
+        let vpn = FakeVPN()
+        vpn.stepPauses = 2
+        #expect(await vpn.line.settled() == .reached)
+        #expect(vpn.line.flip(true))
+        async let change = vpn.line.follow()
+        await Task.yield()
+        vpn.refuse = "no"
+        #expect(!vpn.line.flip(false))
+        #expect(await vpn.line.settled() == .refused(on: false, why: "no"))
+        #expect(await change == .refused(on: false, why: "no"))
     }
 
     @Test func aRefusalIsToldAndTheSwitchGoesBack() async {
@@ -140,6 +211,7 @@ private final class FakeVPN {
         #expect(result.after == .reached)
         #expect(steps == ["stop", "start"])
         #expect(vpn.asked == [false])
+        await vpn.settle()
         #expect(!vpn.on)
         #expect(vpn.line.wish == nil)
     }

@@ -47,9 +47,9 @@ struct TurnOnSnake: AppIntent {
         await model.prepare()
         if model.routing { return .result(dialog: "Snake is already on.") }
         model.setRouting(true)
-        // setRouting works in a task: wait for the system's answer.
-        try? await Task.sleep(for: .seconds(1))
-        if let problem = model.vpn.problem { throw SnakeIntentError(reason: problem) }
+        // setRouting works in a task, and a change already under way
+        // takes the flip along: wait until it is through.
+        if case .refused(_, let why) = await model.routingSettled() { throw SnakeIntentError(reason: why) }
         return .result(dialog: "Snake is on.")
     }
 }
@@ -66,8 +66,7 @@ struct TurnOffSnake: AppIntent {
         await model.prepare()
         if !model.routing { return .result(dialog: "Snake is already off.") }
         model.setRouting(false)
-        try? await Task.sleep(for: .seconds(1))
-        if let problem = model.vpn.problem { throw SnakeIntentError(reason: problem) }
+        if case .refused(_, let why) = await model.routingSettled() { throw SnakeIntentError(reason: why) }
         return .result(dialog: "Snake is off.")
     }
 }

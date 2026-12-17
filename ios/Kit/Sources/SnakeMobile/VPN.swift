@@ -48,6 +48,17 @@ public final class VPNController {
         }
     }
 
+    /// The VPN as the system's connection has it this moment. `status`
+    /// follows a moment later, when the system's notice has arrived, so
+    /// a step that must not cross another reads this.
+    public var phase: SwitchLine.Phase {
+        switch manager?.connection.status ?? .invalid {
+        case .connected, .connecting, .reasserting: return .on
+        case .disconnecting: return .stopping
+        default: return .off
+        }
+    }
+
     /// The session to send provider messages through, while the
     /// extension runs.
     public var liveSession: NETunnelProviderSession? {

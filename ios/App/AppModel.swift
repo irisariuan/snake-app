@@ -79,8 +79,7 @@ final class AppModel {
                 if on { await vpn.turnOn() } else { await vpn.turnOff() }
                 return vpn.problem
             },
-            isOn: { vpn.isOn },
-            stopping: { vpn.status == .disconnecting },
+            phase: { vpn.phase },
             pause: { try? await Task.sleep(for: .milliseconds(500)) })
     }()
 
@@ -334,12 +333,20 @@ final class AppModel {
         Task {
             if case .refused(let on, let why) = await line.follow() {
                 say(on ? "Could Not Turn On Snake" : "Could Not Turn Off Snake", why)
-                return
             }
-            // The core moves between the extension and the app.
+            // The core moves between the extension and the app (also
+            // when the last wish was refused after an earlier one went
+            // through).
             haveConfig = false
             await refresh()
         }
+    }
+
+    /// For Shortcuts: waits until the switch's change is through, also
+    /// one already under way that took the flip along, and returns how
+    /// it ended.
+    func routingSettled() async -> SwitchLine.End {
+        await line.settled()
     }
 
     /// Restart is under way: the Settings button shows it at once.

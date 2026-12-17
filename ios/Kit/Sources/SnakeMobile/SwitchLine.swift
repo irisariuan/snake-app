@@ -21,14 +21,23 @@ public final class SwitchLine {
         case refused(on: Bool, why: String)
     }
 
+    /// The system's VPN as it is this moment.
+    public enum Phase: Equatable, Sendable {
+        /// On, or starting.
+        case on
+        /// On its way off.
+        case stopping
+        case off
+    }
+
     /// What the person asked for, until the system agrees or refuses;
     /// nil: the switch shows the system's state.
     public private(set) var wish: Bool?
 
     @ObservationIgnored private var busy = false
+    @ObservationIgnored private var last = End.reached
     @ObservationIgnored private let turn: @MainActor (Bool) async -> String?
-    @ObservationIgnored private let isOn: @MainActor () -> Bool
-    @ObservationIgnored private let stopping: @MainActor () -> Bool
+    @ObservationIgnored private let phase: @MainActor () -> Phase
     @ObservationIgnored private let pause: @MainActor () async -> Void
 
     /// How many pauses a change waits for the system: fifteen seconds
@@ -37,14 +46,12 @@ public final class SwitchLine {
     static let stopLooks = 20
 
     /// - turn: asks the system to switch on (true) or off; returns why it could not.
-    /// - isOn: the system's VPN is on or starting.
-    /// - stopping: the system's VPN is on its way off.
+    /// - phase: the system's VPN this moment.
     /// - pause: waits half a second.
-    public init(turn: @escaping @MainActor (Bool) async -> String?, isOn: @escaping @MainActor () -> Bool,
-                stopping: @escaping @MainActor () -> Bool, pause: @escaping @MainActor () async -> Void) {
+    public init(turn: @escaping @MainActor (Bool) async -> String?, phase: @escaping @MainActor () -> Phase,
+                pause: @escaping @MainActor () async -> Void) {
         self.turn = turn
-        self.isOn = isOn
-        self.stopping = stopping
+        self.phase = phase
         self.pause = pause
     }
 
@@ -64,6 +71,14 @@ public final class SwitchLine {
         await follow(asked: nil)
     }
 
+    /// Waits until no change is under way and returns how the last one
+    /// ended: for an action that must report the result of a flip,
+    /// also of one that a change under way took along.
+    public func settled() async -> End {
+        while busy { await pause() }
+        return last
+    }
+
     /// A restart of the VPN takes the line. `work` stops and starts the
     /// VPN and returns why it could not; it runs only when the VPN is
     /// on, and the switch shows "on" meanwhile. A change under way ends
@@ -76,12 +91,12 @@ public final class SwitchLine {
         busy = true
         var asked: Bool?
         var problem: String?
-        if isOn() {
+        if phase() == .on {
             wish = true
             problem = await work()
             if problem == nil {
                 asked = true
-                for _ in 0..<Self.looks where !isOn() && wish == true { await pause() }
+                for _ in 0..<Self.looks where phase() != .on && wish == true { await pause() }
             } else if wish == true {
                 // The VPN is as the system reports it.
                 wish = nil
@@ -93,28 +108,44 @@ public final class SwitchLine {
     /// `asked`: what the system was last asked for, when that is known.
     private func follow(asked: Bool?) async -> End {
         var asked = asked
+        // This line asked the system to stop, and has not seen it off since.
+        var stopAsked = false
         while let want = wish, want != asked {
             if want {
                 // A start waits until an old session has stopped, as
                 // the restart does between its stop and its start.
-                for _ in 0..<Self.stopLooks where stopping() && wish == want { await pause() }
+                // After a stop asked here, "off" must be seen first:
+                // the system reports the stop a moment after the call
+                // ("returns immediately", NEVPNConnection
+                // stopVPNTunnel), so "not stopping" right after it
+                // proves nothing. Otherwise only while it is stopping.
+                for _ in 0..<Self.stopLooks
+                where wish == want && (stopAsked ? phase() != .off : phase() == .stopping) {
+                    await pause()
+                }
                 guard wish == want else { continue }
             }
             let problem = await turn(want)
             asked = want
+            stopAsked = !want && problem == nil
             if let problem {
                 // Flipped again meanwhile: that wish is tried next.
                 guard wish == want else { continue }
-                wish = nil
-                busy = false
-                return .refused(on: want, why: problem)
+                return end(.refused(on: want, why: problem))
             }
             // The system reports the new state a moment later; the
             // switch keeps showing the wish until then.
-            for _ in 0..<Self.looks where isOn() != want && wish == want { await pause() }
+            for _ in 0..<Self.looks where (phase() == .on) != want && wish == want { await pause() }
+            if !want, phase() == .off { stopAsked = false }
         }
+        return end(.reached)
+    }
+
+    /// The line is free again, in one step with the wish taken away.
+    private func end(_ how: End) -> End {
         wish = nil
         busy = false
-        return .reached
+        last = how
+        return how
     }
 }
