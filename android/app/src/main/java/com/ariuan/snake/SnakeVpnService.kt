@@ -4,8 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.LinkProperties
@@ -17,11 +19,11 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
+import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
 
 /**
@@ -68,7 +70,15 @@ class SnakeVpnService : VpnService() {
     /** Another real network became the best one; the core has not been told yet. Callback thread only. */
     private var moved = false
 
-    private val names = ConcurrentHashMap<Int, String>()
+    private val names = AppNames(::nameOf)
+
+    // Apps were installed, updated or removed: what was kept about the
+    // apps behind user ids may be wrong now (AppNames). The three
+    // broadcasts are "protected": only the system can send them.
+    // https://developer.android.com/reference/android/content/Intent#ACTION_PACKAGE_ADDED
+    private val appsChanged = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = names.forget()
+    }
     private val lock = Any()
     private var started = false
 
@@ -128,6 +138,17 @@ class SnakeVpnService : VpnService() {
             .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             .build()
         cm.registerBestMatchingNetworkCallback(request, callback, Handler(t.looper))
+        // These broadcasts carry the package as data ("package:name"),
+        // so the filter must name the scheme to match them. Exported,
+        // as the guide says for broadcasts sent by the system:
+        // https://developer.android.com/develop/background-work/background-tasks/broadcasts#context-registered-receivers
+        val apps = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        }
+        ContextCompat.registerReceiver(this, appsChanged, apps, ContextCompat.RECEIVER_EXPORTED)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -232,7 +253,7 @@ class SnakeVpnService : VpnService() {
                 InetSocketAddress(InetAddress.getByName(srcIp), srcPort),
                 InetSocketAddress(InetAddress.getByName(dstIp), dstPort),
             )
-            if (uid == Process.INVALID_UID) "" else names.getOrPut(uid) { nameOf(uid) }
+            if (uid == Process.INVALID_UID) "" else names.of(uid)
         } catch (e: Exception) {
             ""
         }
@@ -267,6 +288,11 @@ class SnakeVpnService : VpnService() {
             // Was not registered.
         }
         callbackThread?.quitSafely()
+        try {
+            unregisterReceiver(appsChanged)
+        } catch (e: Exception) {
+            // Was not registered.
+        }
         // What still waits is not told: it would reach the core of a
         // service started after this one.
         tell?.removeCallbacksAndMessages(null)
