@@ -52,6 +52,7 @@ public enum DefaultPage {
     /// - draft: the page's copy now.
     /// - sending: the newest copy handed to a save: it is in line behind
     ///   the refused one, and the save queue undoes it and says so.
+    ///   Never the refused copy itself: its save has answered.
     public static func newerOnTop(writtenSince: Bool, draft: ClientConfig?,
                                   sending: ClientConfig?) -> ClientConfig? {
         guard writtenSince, let draft, draft != sending else { return nil }

@@ -135,7 +135,9 @@ struct AllAppsPage: View {
             let turn = model.handDefaults(d)
             Task {
                 let complaint = await Self.save(d, model)
-                defer { model.defaultsAnswered(turn) }
+                // Answered before the check below: the refused copy is
+                // not in line any more, so an equal edit made since goes.
+                model.defaultsAnswered(turn)
                 // The page is back and was edited meanwhile, on top of
                 // this copy: a refusal takes that edit with it, as it
                 // does on a page that stays (DefaultPage.newerOnTop).
