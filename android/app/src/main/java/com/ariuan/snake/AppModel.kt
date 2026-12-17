@@ -66,7 +66,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val refreshTrouble = Trouble()
 
     /** Reads the state again. Called every two seconds while the app is on screen. */
-    suspend fun refresh() = withContext(Dispatchers.IO) {
+    suspend fun refresh(): Unit = withContext(Dispatchers.IO) {
         val why = try {
             var refused: String? = null
             // Not over an action's result that is newer than the reading,
@@ -141,7 +141,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      * answer, and none that was asked for before the newest action was
      * shown (see StatusLine).
      */
-    private val statusLine = StatusLine(
+    private val statusLine: StatusLine<Status> = StatusLine(
         shown = { status.value },
         show = { status.value = it },
         reread = { viewModelScope.launch { refresh() } },

@@ -10,7 +10,7 @@ public class StatusLineTests
     private int rereads;
     private readonly StatusLine<State> line;
 
-    public StatusLineTests() => line = new StatusLine<State>(() => screen, s => screen = s, () => rereads++);
+    public StatusLineTests() => line = new StatusLine<State>(() => screen, s => screen = s, () => rereads++, (a, b) => a == b);
 
     private int Begin(Func<State, State> guess) => line.Begin(guess);
 
@@ -35,7 +35,62 @@ public class StatusLineTests
         Assert.Equal(new State(Paused: true, Profile: 3), screen);
         line.Took(pick, new State(Paused: true, Restarting: true, Profile: 3));
         Assert.Equal(new State(Paused: true, Restarting: true, Profile: 3), screen);
+        // The two answers differ, and the helper may have made the
+        // first one last: it is asked.
+        Assert.Equal(1, rereads);
+    }
+
+    /// The helper switched profile first and paused second, but the
+    /// pause's answer came first and was passed over.
+    [Fact]
+    public void AnEarlierChangesNewerAnswerIsReadAgain()
+    {
+        var pause = Begin(s => s with { Paused = true });
+        var pick = Begin(s => s with { Profile = 3 });
+        line.Took(pause, new State(Paused: true, Profile: 3));
+        line.Took(pick, new State(Profile: 3));
+        Assert.Equal(new State(Profile: 3), screen);
+        Assert.Equal(1, rereads);
+    }
+
+    [Fact]
+    public void TwoAnswersThatAgreeAreNotReadAgain()
+    {
+        var pause = Begin(s => s with { Paused = true });
+        var pick = Begin(s => s with { Profile = 3 });
+        line.Took(pause, new State(Paused: true, Profile: 3));
+        line.Took(pick, new State(Paused: true, Profile: 3));
+        Assert.Equal(new State(Paused: true, Profile: 3), screen);
         Assert.Equal(0, rereads);
+    }
+
+    /// A reading asked for while changes waited stays older than the
+    /// screen however they ended.
+    [Fact]
+    public void AReadingAskedWhileChangesWaitedIsNeverShown()
+    {
+        // The last answer was not the newest change's.
+        var first = Begin(s => s with { Restarting = true });
+        var second = Begin(s => s with { Paused = true });
+        var during = line.Mark;
+        line.Took(second, new State(Paused: true));
+        line.Took(first, new State(Restarting: true));
+        Assert.False(line.Take(new State(Profile: 9), during));
+        // Taken without a state.
+        first = Begin(s => s with { Profile = 4 });
+        during = line.Mark;
+        line.Dropped(first);
+        Assert.False(line.Take(new State(Profile: 9), during));
+        // Refused.
+        first = Begin(s => s with { Paused = true });
+        second = Begin(s => s with { Profile = 5 });
+        during = line.Mark;
+        line.Refused(first);
+        line.Refused(second);
+        Assert.False(line.Take(new State(Profile: 9), during));
+        // Asked after they ended: shown.
+        Assert.True(line.Take(new State(Profile: 6), line.Mark));
+        Assert.Equal(new State(Profile: 6), screen);
     }
 
     [Fact]

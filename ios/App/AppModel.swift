@@ -411,6 +411,7 @@ final class AppModel {
         restarting = true
         stop()
         status = nil
+        statusLine.wiped()
         records = []
         haveConfig = false
         Task {

@@ -31,7 +31,56 @@ class StatusLineTest {
         assertEquals(State(paused = true, profile = 3), state)
         line.took(pick, State(paused = true, profile = 3, restarting = true))
         assertEquals(State(paused = true, profile = 3, restarting = true), state)
+        // The two answers differ, and the core may have made the first one last: it is asked.
+        assertEquals(1, rereads)
+    }
+
+    /** The core switched profile first and paused second, but the pause's answer came first and was passed over. */
+    @Test
+    fun anEarlierChangesNewerAnswerIsReadAgain() {
+        val pause = line.begin { it.copy(paused = true) }
+        val pick = line.begin { it.copy(profile = 3) }
+        line.took(pause, State(paused = true, profile = 3))
+        line.took(pick, State(profile = 3))
+        assertEquals(State(profile = 3), state)
+        assertEquals(1, rereads)
+    }
+
+    @Test
+    fun twoAnswersThatAgreeAreNotReadAgain() {
+        val pause = line.begin { it.copy(paused = true) }
+        val pick = line.begin { it.copy(profile = 3) }
+        line.took(pause, State(paused = true, profile = 3))
+        line.took(pick, State(paused = true, profile = 3))
+        assertEquals(State(paused = true, profile = 3), state)
         assertEquals(0, rereads)
+    }
+
+    /** A reading asked for while changes waited stays older than the screen however they ended. */
+    @Test
+    fun aReadingAskedWhileChangesWaitedIsNeverShown() {
+        // The last answer was not the newest change's.
+        var first = line.begin { it.copy(restarting = true) }
+        var second = line.begin { it.copy(paused = true) }
+        var during = line.mark()
+        line.took(second, State(paused = true))
+        line.took(first, State(restarting = true))
+        assertFalse(line.take(during, State(profile = 9)))
+        // Taken without a state.
+        first = line.begin { it.copy(profile = 4) }
+        during = line.mark()
+        line.dropped(first)
+        assertFalse(line.take(during, State(profile = 9)))
+        // Refused.
+        first = line.begin { it.copy(paused = true) }
+        second = line.begin { it.copy(profile = 5) }
+        during = line.mark()
+        line.refused(first)
+        line.refused(second)
+        assertFalse(line.take(during, State(profile = 9)))
+        // Asked after they ended: shown.
+        assertTrue(line.take(line.mark(), State(profile = 6)))
+        assertEquals(State(profile = 6), state)
     }
 
     /** The newer change is answered first: its answer may be from before the older one was done. */

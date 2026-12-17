@@ -41,8 +41,8 @@ public final class StatusLine<Status: Equatable> {
     /// changes still waiting, and of those the helper took while
     /// another waited (their answers were passed over).
     private var guesses: [(mark: Int, guess: (inout Status) -> Void)] = []
-    /// The newest state passed over while a change waited, from a
-    /// request that showed no guess.
+    /// The newest state passed over while a change waited: the answer
+    /// to a request that showed no guess, or to another change.
     private var passedOver: Status?
 
     /// - Parameters:
@@ -68,7 +68,9 @@ public final class StatusLine<Status: Equatable> {
     public func begin(_ guess: @escaping (inout Status) -> Void = { _ in }) -> Mark {
         count += 1
         waiting += 1
-        if guesses.isEmpty { base = shown() }
+        // (Also when a state came on screen only after the first of
+        // the waiting changes was made.)
+        if guesses.isEmpty || base == nil { base = shown() }
         guesses.append((count, guess))
         if var s = shown() {
             guess(&s)
@@ -82,16 +84,18 @@ public final class StatusLine<Status: Equatable> {
     /// asked for before that is then older than the screen.
     public func took(_ mark: Mark, _ status: Status) {
         waiting -= 1
-        guard waiting == 0 else { return }
+        guard waiting == 0 else {
+            // Passed over: another change waits. The helper may still
+            // have made this answer after that one's.
+            passedOver = status
+            return
+        }
         let fresh = count == mark.shown
-        // Another request's answer came while this one waited, and it
-        // may be the newer of the two: the helper says which.
+        // Another answer came while this change waited, and it may be
+        // the newer of the two: the helper says which.
         let unsure = passedOver != nil && passedOver != status
         settle()
-        if fresh {
-            count += 1
-            show(status)
-        }
+        if fresh { show(status) }
         if !fresh || unsure { reread() }
     }
 
@@ -120,11 +124,19 @@ public final class StatusLine<Status: Equatable> {
         reread()
     }
 
-    /// Nothing waits any more: the screen is the helper's again.
+    /// Nothing waits any more: the screen is the helper's again. What
+    /// was asked for before this moment is older than the screen.
     private func settle() {
+        count += 1
         guesses = []
         base = nil
         passedOver = nil
+    }
+
+    /// The model took the state off the screen itself (a restart): a
+    /// refusal must not bring the old one back with the guesses.
+    public func wiped() {
+        base = nil
     }
 
     /// A reading asked for at `mark`. Answers whether it was shown;

@@ -26,8 +26,14 @@ namespace SnakeKit;
 /// without a screen or a helper. A guess is given the state on screen
 /// and returns the expected one; it must leave what it was given as it
 /// is (work on a copy), because a refusal makes the guesses again from
-/// the state before them. Use it from one thread (the app's UI thread).
-public sealed class StatusLine<TStatus>(Func<TStatus?> shown, Action<TStatus?> show, Action reread) where TStatus : class
+/// the state before them. same tells whether two states say the same
+/// (left out: whether they are one object). Use it from one thread (the
+/// app's UI thread).
+public sealed class StatusLine<TStatus>(
+    Func<TStatus?> shown,
+    Action<TStatus?> show,
+    Action reread,
+    Func<TStatus, TStatus, bool>? same = null) where TStatus : class
 {
     /// Changes and answers shown so far.
     private int count;
@@ -40,8 +46,8 @@ public sealed class StatusLine<TStatus>(Func<TStatus?> shown, Action<TStatus?> s
     /// another waited (their answers were passed over).
     private readonly List<(int Mark, Func<TStatus, TStatus> Guess)> guesses = [];
 
-    /// The newest state passed over while a change waited, from a
-    /// request that showed no guess.
+    /// The newest state passed over while a change waited: the answer
+    /// to a request that showed no guess, or to another change.
     private TStatus? passedOver;
 
     /// Changes whose answer has not come.
@@ -62,7 +68,9 @@ public sealed class StatusLine<TStatus>(Func<TStatus?> shown, Action<TStatus?> s
         count++;
         Waiting++;
         var now = shown();
-        if (guesses.Count == 0) before = now;
+        // (Also when a state came on screen only after the first of
+        // the waiting changes was made.)
+        if (guesses.Count == 0 || before is null) before = now;
         guesses.Add((count, guess));
         if (now is not null) show(guess(now));
         return count;
@@ -74,17 +82,19 @@ public sealed class StatusLine<TStatus>(Func<TStatus?> shown, Action<TStatus?> s
     public void Took(int mark, TStatus status)
     {
         Waiting--;
-        if (Waiting > 0) return;
-        var fresh = count == mark;
-        // Another request's answer came while this one waited, and it
-        // may be the newer of the two: the helper says which.
-        var unsure = passedOver is not null && !passedOver.Equals(status);
-        Settle();
-        if (fresh)
+        if (Waiting > 0)
         {
-            count++;
-            show(status);
+            // Passed over: another change waits. The helper may still
+            // have made this answer after that one's.
+            passedOver = status;
+            return;
         }
+        var fresh = count == mark;
+        // Another answer came while this change waited, and it may be
+        // the newer of the two: the helper says which.
+        var unsure = passedOver is not null && !(same?.Invoke(passedOver, status) ?? ReferenceEquals(passedOver, status));
+        Settle();
+        if (fresh) show(status);
         if (!fresh || unsure) reread();
     }
 
@@ -117,9 +127,11 @@ public sealed class StatusLine<TStatus>(Func<TStatus?> shown, Action<TStatus?> s
         reread();
     }
 
-    /// Nothing waits any more: the screen is the helper's again.
+    /// Nothing waits any more: the screen is the helper's again. What
+    /// was asked for before this moment is older than the screen.
     private void Settle()
     {
+        count++;
         guesses.Clear();
         before = null;
         passedOver = null;

@@ -138,7 +138,8 @@ public sealed class AppModel
             await ReadStatus();
             Changed?.Invoke();
             return 0;
-        }));
+        }),
+        (a, b) => Json.Write(a) == Json.Write(b));
     private StatusLine<HelperStatus>? line;
 
     /// The state the helper answered the save now in its turn with.
@@ -320,8 +321,10 @@ public sealed class AppModel
     /// Shown at once; returns what the helper said when it could not.
     public async Task<string?> SetPause(int? minutes)
     {
+        // Made once: a guess can be made again, and the end of the pause must not move.
+        var paused = minutes is { } length ? new PauseStatus { Until = length > 0 ? DateTimeOffset.Now.AddMinutes(length) : null } : null;
         return await Optimistic(
-            s => s.Paused = minutes is { } m ? new PauseStatus { Until = m > 0 ? DateTimeOffset.Now.AddMinutes(m) : null } : null,
+            s => s.Paused = paused,
             async () => minutes is { } m ? await Helper.PauseAsync(m) : await Helper.ResumeAsync());
     }
 

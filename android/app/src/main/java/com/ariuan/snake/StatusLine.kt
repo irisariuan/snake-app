@@ -51,13 +51,14 @@ class StatusLine<S : Any>(
      */
     private val guesses = ArrayList<Pair<Int, (S) -> S>>()
 
-    /** The newest state passed over while a change waited, from a request that showed no guess. */
+    /** The newest state passed over while a change waited: the answer to a request that showed no guess, or to another change. */
     private var passedOver: S? = null
 
     private fun fresh(mark: Int) = waiting == 0 && count == mark
 
-    /** Nothing waits any more: the screen is the core's again. */
+    /** Nothing waits any more: the screen is the core's again. What was asked for before this moment is older than the screen. */
     private fun settle() {
+        count++
         guesses.clear()
         base = null
         passedOver = null
@@ -90,16 +91,18 @@ class StatusLine<S : Any>(
     fun took(mark: Int, status: S) {
         val read = synchronized(this) {
             waiting--
-            if (waiting > 0) return
+            if (waiting > 0) {
+                // Passed over: another change waits. The core may still
+                // have made this answer after that one's.
+                passedOver = status
+                return
+            }
             val fresh = count == mark
-            // Another request's answer came while this one waited, and
-            // it may be the newer of the two: the core says which.
+            // Another answer came while this change waited, and it may
+            // be the newer of the two: the core says which.
             val unsure = passedOver != null && passedOver != status
             settle()
-            if (fresh) {
-                count++
-                show(status)
-            }
+            if (fresh) show(status)
             !fresh || unsure
         }
         if (read) reread()

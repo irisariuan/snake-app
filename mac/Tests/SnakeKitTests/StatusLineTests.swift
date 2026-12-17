@@ -40,7 +40,90 @@ private final class Screen {
         #expect(screen.state == State(paused: true, restarting: true))
         screen.line.took(restart, State(paused: true, restarting: true, profile: 3))
         #expect(screen.state == State(paused: true, restarting: true, profile: 3))
+        // The two answers differ, and the helper may have made the
+        // first one last: it is asked.
+        #expect(screen.rereads == 1)
+    }
+
+    /// The helper restarted the tunnel first and paused second, but the
+    /// pause's answer came first and was passed over. The restart's
+    /// answer says "not paused": the helper is asked.
+    @Test func anEarlierChangesNewerAnswerIsReadAgain() {
+        let screen = Screen()
+        let pause = screen.line.begin { $0.paused = true }
+        let restart = screen.line.begin { $0.restarting = true }
+        screen.line.took(pause, State(paused: true, restarting: true))
+        screen.line.took(restart, State(restarting: true))
+        #expect(screen.state == State(restarting: true))
+        #expect(screen.rereads == 1)
+    }
+
+    /// Two changes whose answers say the same: nothing to ask.
+    @Test func twoAnswersThatAgreeAreNotReadAgain() {
+        let screen = Screen()
+        let pause = screen.line.begin { $0.paused = true }
+        let restart = screen.line.begin { $0.restarting = true }
+        screen.line.took(pause, State(paused: true, restarting: true))
+        screen.line.took(restart, State(paused: true, restarting: true))
+        #expect(screen.state == State(paused: true, restarting: true))
         #expect(screen.rereads == 0)
+    }
+
+    /// A reading asked for while changes waited stays older than the
+    /// screen however they ended.
+    @Test func aReadingAskedWhileChangesWaitedIsNeverShown() {
+        // The last answer was not the newest change's.
+        var screen = Screen()
+        var first = screen.line.begin { $0.restarting = true }
+        var second = screen.line.begin { $0.paused = true }
+        var during = screen.line.mark
+        screen.line.took(second, State(paused: true))
+        screen.line.took(first, State(restarting: true))
+        #expect(!screen.line.take(State(), askedAt: during))
+        // Taken without a state.
+        screen = Screen()
+        first = screen.line.begin { $0.profile = 4 }
+        during = screen.line.mark
+        screen.line.dropped(first)
+        #expect(!screen.line.take(State(), askedAt: during))
+        #expect(screen.state == State(profile: 4))
+        // Refused.
+        screen = Screen()
+        first = screen.line.begin { $0.paused = true }
+        second = screen.line.begin { $0.profile = 4 }
+        during = screen.line.mark
+        screen.line.refused(first)
+        screen.line.refused(second)
+        #expect(!screen.line.take(State(paused: true), askedAt: during))
+        #expect(screen.state == State())
+        // Asked after they ended: shown.
+        #expect(screen.line.take(State(profile: 6), askedAt: screen.line.mark))
+    }
+
+    /// A change was made with no state on screen; one appeared (a
+    /// Shortcut read it); a second change is refused. Its guess goes.
+    @Test func aRefusalAfterAStateAppearedTakesItsGuessOff() {
+        let screen = Screen()
+        screen.state = nil
+        let first = screen.line.begin { $0.restarting = true }
+        screen.state = State(profile: 2)
+        let pause = screen.line.begin { $0.paused = true }
+        #expect(screen.state == State(paused: true, profile: 2))
+        screen.line.refused(pause)
+        #expect(screen.state?.paused == false)
+        screen.line.dropped(first)
+    }
+
+    /// The model wiped the screen (a restart) while a change waited: a
+    /// refusal does not bring the old state back.
+    @Test func aRefusalAfterAWipeShowsNothingOld() {
+        let screen = Screen()
+        let pause = screen.line.begin { $0.paused = true }
+        screen.state = nil
+        screen.line.wiped()
+        screen.line.refused(pause)
+        #expect(screen.state == nil)
+        #expect(screen.rereads == 1)
     }
 
     /// The newer change is answered first: its answer may be from
