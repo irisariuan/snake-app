@@ -27,7 +27,7 @@ private extension AppModel {
     /// before any screen has loaded it).
     func prepare() async {
         guard !demo else { return }
-        await vpn.load()
+        await vpn.ready()
     }
 
     func requireOn() throws {

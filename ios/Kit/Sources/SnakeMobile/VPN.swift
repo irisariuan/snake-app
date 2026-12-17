@@ -33,6 +33,14 @@ public final class VPNController {
 
     @ObservationIgnored private var manager: NETunnelProviderManager?
     @ObservationIgnored private var observer: NSObjectProtocol?
+    /// The configuration was read from the system, or written to it,
+    /// in this run of the app.
+    @ObservationIgnored private var loaded = false
+    /// The read under way, so a second caller waits for it.
+    @ObservationIgnored private var loading: Task<Void, Never>?
+    /// Counts this app's writes of the configuration, so a read that
+    /// was under way during one is not taken for newer than the write.
+    @ObservationIgnored private var writes = 0
 
     public init() {
         let d = UserDefaults.standard
@@ -86,10 +94,45 @@ public final class VPNController {
         }
     }
 
-    /// Reads this app's VPN configuration from the system.
+    /// Reads this app's VPN configuration from the system. One read at
+    /// a time: a second caller (a Shortcut beside the app's own start)
+    /// waits for the first instead of reading beside it.
     public func load() async {
+        if let loading {
+            await loading.value
+            return
+        }
+        let reading = Task { await self.read() }
+        loading = reading
+        await reading.value
+        loading = nil
+    }
+
+    /// For a step made away from the screens (a Shortcut), which may
+    /// run before the app has read anything: reads the configuration
+    /// if this run of the app has not yet. When it has, it only looks
+    /// at the connection: a new read would swap the configuration
+    /// object under a change that is under way.
+    public func ready() async {
+        if loaded {
+            _ = look()
+        } else {
+            await load()
+        }
+    }
+
+    private func read() async {
+        let mark = writes
         do {
             let all = try await NETunnelProviderManager.loadAllFromPreferences()
+            // Written meanwhile (switched on or off, settings changed):
+            // what was read may be from before that write, and saving
+            // an older copy later is refused (Apple,
+            // NEVPNError.configurationStale: the configuration was
+            // modified "since the last time the app loaded" it). The
+            // written one stays.
+            // https://developer.apple.com/documentation/networkextension/nevpnerror-swift.struct/code/configurationstale
+            guard mark == writes else { return }
             adopt(all.first)
         } catch {
             problem = Self.explain(error)
@@ -99,6 +142,7 @@ public final class VPNController {
     private func adopt(_ m: NETunnelProviderManager?) {
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
+        loaded = true
         manager = m
         installed = m != nil
         status = m?.connection.status ?? .invalid
@@ -134,6 +178,7 @@ public final class VPNController {
         always.interfaceTypeMatch = .any
         m.onDemandRules = [always]
         m.isOnDemandEnabled = enabledOnDemand
+        writes += 1
         try await m.saveToPreferences()
         // Apple: load again after saving, before the configuration is used.
         try await m.loadFromPreferences()
@@ -160,6 +205,7 @@ public final class VPNController {
         do {
             if m.isOnDemandEnabled {
                 m.isOnDemandEnabled = false
+                writes += 1
                 try await m.saveToPreferences()
             }
             m.connection.stopVPNTunnel()
@@ -185,6 +231,7 @@ public final class VPNController {
         do {
             if m.isOnDemandEnabled {
                 m.isOnDemandEnabled = false
+                writes += 1
                 try await m.saveToPreferences()
             }
             m.connection.stopVPNTunnel()
@@ -213,6 +260,7 @@ public final class VPNController {
     public func remove() async {
         guard let m = manager else { return }
         do {
+            writes += 1
             try await m.removeFromPreferences()
             adopt(nil)
         } catch {
