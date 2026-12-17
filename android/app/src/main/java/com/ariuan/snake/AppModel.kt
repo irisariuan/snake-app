@@ -30,6 +30,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Shown once, at the bottom of the screen. */
     val message = MutableStateFlow<String?>(null)
 
+    /**
+     * The open editor's unsaved input. Kept here, not in the composition,
+     * so that rotating the phone or another configuration change, which
+     * makes the activity again, does not lose what was typed.
+     */
+    val drafts = com.ariuan.snake.ui.Drafts()
+
+    /** A refused editor's typed configuration, shown again by "Edit again" until that editor closes. */
+    val refused = MutableStateFlow<Config?>(null)
+
     /** Shown in a dialog until it is closed: something could not be done. */
     /** The dialog on screen; more wait in line (a second refusal does not replace the first). */
     val problem = MutableStateFlow<Problem?>(null)
@@ -258,6 +268,54 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         try {
             val r = core.call("POST", "/v1/snakey/import", JSONObject().put("invite", invite).put("name", deviceName).toString())
             if (r.ok) Result.success(SnakeyImport.parse(r.body)) else Result.failure(Exception(apiError(r.body)))
+        } catch (e: Throwable) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Snakey servers on this network that wait for a device to pair: found
+     * with the system's DNS-SD (PairNearby), the demo asks its sample core.
+     */
+    suspend fun pairNearby(): Result<List<PairServer>> = withContext(Dispatchers.IO) {
+        try {
+            if (demo) {
+                val r = core.call("GET", "/v1/snakey/pair/nearby")
+                val a = JSONArray(r.body)
+                Result.success((0 until a.length()).map { a.getJSONObject(it).let { o -> PairServer(o.optString("name"), o.optString("addr")) } })
+            } else {
+                Result.success(PairNearby.find(getApplication()))
+            }
+        } catch (e: Throwable) {
+            Result.failure(e)
+        }
+    }
+
+    /** Connects to a waiting server (address or "snakey-pair:" line); answers the 7 icons to compare. */
+    suspend fun pairJoin(where: String, deviceName: String): Result<PairJoin> = withContext(Dispatchers.IO) {
+        try {
+            val r = core.call("POST", "/v1/snakey/pair/join", JSONObject().put("where", where).put("name", deviceName).toString())
+            if (r.ok) Result.success(PairJoin.parse(r.body)) else Result.failure(Exception(apiError(r.body)))
+        } catch (e: Throwable) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * The person's answer to the icons. On a match on both sides the result
+     * is the tunnel to add (nothing is saved); otherwise why not. The call
+     * waits for the server's owner to answer too.
+     */
+    suspend fun pairAnswer(id: String, match: Boolean): Result<SnakeyImport> = withContext(Dispatchers.IO) {
+        try {
+            val r = core.call("POST", "/v1/snakey/pair/join/${android.net.Uri.encode(id)}/answer", JSONObject().put("match", match).toString())
+            val o = JSONObject(r.body)
+            when {
+                !r.ok -> Result.failure(Exception(apiError(r.body)))
+                o.has("error") -> Result.failure(Exception(o.optString("error")))
+                o.optString("conf").isEmpty() -> Result.failure(Exception("the server did not answer"))
+                else -> Result.success(SnakeyImport.parse(r.body))
+            }
         } catch (e: Throwable) {
             Result.failure(e)
         }

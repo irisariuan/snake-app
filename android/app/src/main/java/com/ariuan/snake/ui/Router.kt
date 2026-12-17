@@ -258,8 +258,8 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
         LaunchedEffect(Unit) { onDone() }
         return
     }
-    var c by remember { mutableStateOf(config) }
-    var tags by remember { mutableStateOf(original.tags.joinToString(", ")) }
+    var c by rememberDraft(model.drafts, "router") { config }
+    var tags by rememberDraft(model.drafts, "router.tags") { original.tags.joinToString(", ") }
     var saving by remember { mutableStateOf(false) }
     val r = c.savedRouter(key) ?: original
     val setRouter: (RouterLink) -> Unit = { new -> c = c.copy(routers = c.routers.map { if (it.key == key) new else it }) }

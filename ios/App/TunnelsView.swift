@@ -7,6 +7,8 @@ struct TunnelsView: View {
     @State private var importing = false
     @State private var pasting = false
     @State private var inviting = false
+    @State private var pairing = false
+    @State private var wantsInvite = false
     /// The tunnel an invite just made; its editor opens once the invite's sheet is gone.
     @State private var invited: Tunnel?
     @State private var editing: Tunnel?
@@ -20,11 +22,11 @@ struct TunnelsView: View {
                 ContentUnavailableView {
                     Label("No Tunnels", systemImage: "lock.shield")
                 } description: {
-                    Text("Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or paste the invite of a snakey server. Its keys stay on this \(deviceName).")
+                    Text("Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a snakey server by matching icons. Its keys stay on this \(deviceName).")
                 } actions: {
                     Button("Import a File") { importing = true }
                     Button("Paste a Configuration") { pasting = true }
-                    Button("Paste a Snakey Invite") { inviting = true }
+                    Button("Pair with a Snakey Server") { pairing = true }
                 }
             } else {
                 List {
@@ -61,6 +63,7 @@ struct TunnelsView: View {
                 Menu("Add Tunnel", systemImage: "plus") {
                     Button("Import a File", systemImage: "doc") { importing = true }
                     Button("Paste a Configuration", systemImage: "doc.on.clipboard") { pasting = true }
+                    Button("Pair with a Snakey Server", systemImage: "square.grid.3x3") { pairing = true }
                     Button("Paste a Snakey Invite", systemImage: "link") { inviting = true }
                 }
                 .disabled(model.status == nil)
@@ -81,6 +84,26 @@ struct TunnelsView: View {
             invited = nil
         }) {
             SnakeyInviteSheet { added in invited = added }
+        }
+        .sheet(isPresented: $pairing, onDismiss: {
+            editing = invited
+            invited = nil
+            // "Other Ways" closed it to open the invite sheet.
+            if wantsInvite {
+                wantsInvite = false
+                inviting = true
+            }
+        }) {
+            // SNAKE_OPEN=pair-icons: the sheet connects at once (pictures).
+            SnakeyPairSheet(connectAtOnce: ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "pair-icons" ? "192.168.50.1:7445" : nil, added: { added in invited = added }, otherWay: { wantsInvite = true })
+        }
+        .task {
+            // SNAKE_OPEN=pair opens the pairing sheet, pair-icons the
+            // pairing sheet showing its icons (for pictures).
+            let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"]
+            guard open == "pair" || open == "pair-icons" else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            pairing = true
         }
         .task {
             // SNAKE_OPEN=snakey opens the first snakey tunnel (for pictures).

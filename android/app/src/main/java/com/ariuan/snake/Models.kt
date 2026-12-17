@@ -1092,6 +1092,38 @@ fun snakeyInvite(text: String): String? {
     return if (body.isEmpty()) null else SNAKEY_INVITE_PREFIX + body
 }
 
+/** What a server's QR code and "snakey device pair" show. */
+const val SNAKEY_PAIR_PREFIX = "snakey-pair:"
+
+/**
+ * The address to give the core from typed, pasted or scanned text: a
+ * "snakey-pair:" line as it is, else host or host:port. null: nothing that
+ * could be an address (same rule as the Mac app's Snakey.pairTarget).
+ */
+fun snakeyPairTarget(text: String): String? {
+    val t = text.trim()
+    val at = t.indexOf(SNAKEY_PAIR_PREFIX)
+    if (at >= 0) {
+        val rest = t.substring(at + SNAKEY_PAIR_PREFIX.length).takeWhile { !it.isWhitespace() }
+        return if (rest.isEmpty()) null else SNAKEY_PAIR_PREFIX + rest
+    }
+    if (t.isEmpty() || t.any { it.isWhitespace() || it == '/' }) return null
+    return t
+}
+
+/** A pairing that shows its icons and waits for the person's answer (POST /v1/snakey/pair/join). */
+data class PairJoin(val id: String, val icons: List<Icon>) {
+    data class Icon(val n: Int, val name: String)
+
+    companion object {
+        fun parse(text: String): PairJoin {
+            val o = JSONObject(text)
+            val a = o.optJSONArray("icons") ?: JSONArray()
+            return PairJoin(o.optString("id"), (0 until a.length()).map { a.getJSONObject(it).let { i -> Icon(i.optInt("n"), i.optString("name")) } })
+        }
+    }
+}
+
 /** What POST /v1/snakey/import answers. */
 data class SnakeyImport(val conf: String, val pin: String, val mambaKey: String = "") {
     companion object {

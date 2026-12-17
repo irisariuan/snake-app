@@ -54,6 +54,8 @@ shot folder-nested --es page policies --ez on true --es folder Chat
 shot router-settings --es page router --ez on true --es screen router
 shot tunnel-snakey --es page tunnels --ez on true --es tunnel home-vps
 shot tunnel-invite --es page tunnels --ez on true --es screen invite
+shot tunnel-pair --es page tunnels --ez on true --es screen pair
+shot tunnel-pair-icons --es page tunnels --ez on true --es screen pair-icons
 shot overview-paused --es page overview --ez on true --ei pause 30
 shot profiles --es page policies --ez on true --es screen profiles
 shot profile --es page policies --ez on true --es screen profile
