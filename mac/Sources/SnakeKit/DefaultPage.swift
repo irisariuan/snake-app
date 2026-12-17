@@ -40,6 +40,24 @@ public enum DefaultPage {
         return new != shown || waiting > 0 ? new : nil
     }
 
+    /// An older copy's save did not go through (refused, or undone with
+    /// a refusal before it) after its page was left: the page may have
+    /// been opened again and edited since, on top of that copy (its
+    /// settings were on screen from the moment it was handed over).
+    /// That edit goes with the refusal, as it does on the same page
+    /// (`after`). Returns the copy to drop, nil when there is none.
+    ///
+    /// - writtenSince: the page's copy was written since the older one
+    ///   was handed over (by a page shown again, or this one).
+    /// - draft: the page's copy now.
+    /// - sending: the newest copy handed to a save: it is in line behind
+    ///   the refused one, and the save queue undoes it and says so.
+    public static func newerOnTop(writtenSince: Bool, draft: ClientConfig?,
+                                  sending: ClientConfig?) -> ClientConfig? {
+        guard writtenSince, let draft, draft != sending else { return nil }
+        return draft
+    }
+
     /// - sent: the copy that was saved.
     /// - complaint: what the save returned (nil: saved).
     /// - draft: the page's copy now; it differs from `sent` when the

@@ -20,8 +20,12 @@ struct AllAppsPage: View {
             model.holdDefaults(newValue)
         }
     }
-    /// The newest copy handed to a save that has not answered yet.
-    @State private var sending: ClientConfig?
+    /// The newest copy handed to a save that has not answered yet. In
+    /// the model: a page shown again sees what the one before handed over.
+    private var sending: ClientConfig? {
+        get { model.defaultsSending }
+        nonmutating set { model.defaultsSending = newValue }
+    }
 
     var body: some View {
         Group {
@@ -90,12 +94,24 @@ struct AllAppsPage: View {
                 return
             }
             sending = d
+            let written = model.defaultsWrites
             let complaint = await Self.save(d, model)
             // A refusal takes a newer edit with it (DefaultPage.after).
             let end = DefaultPage.after(sent: d, complaint: complaint, draft: draft, sending: sending)
             if sending == d { sending = nil }
             if draft != end.draft { draft = end.draft }
-            if let text = end.alert { Self.tell(text, model) }
+            var text = end.alert
+            // Left and shown again meanwhile: the edit made on the new
+            // page goes too (this page's own edit went just above).
+            if complaint != nil, let newer = model.undoDefaults(since: written) {
+                text = DefaultPage.after(sent: d, complaint: complaint, draft: newer, sending: nil).alert
+            }
+            if let text { Self.tell(text, model) }
+        }
+        .onChange(of: model.defaultsUndone) {
+            // An older page's refused save took this page's edit with it
+            // (the model let go of its copy already).
+            held = nil
         }
         .onDisappear {
             // Left before the 0.8 s were over: saved now, where the
@@ -115,9 +131,13 @@ struct AllAppsPage: View {
             let written = model.defaultsWrites
             Task {
                 let complaint = await Self.save(d, model)
+                // The page is back and was edited meanwhile, on top of
+                // this copy: a refusal takes that edit with it, as it
+                // does on a page that stays (DefaultPage.newerOnTop).
+                let newer = complaint == nil ? nil : model.undoDefaults(since: written)
                 // Unless the page is back and was edited meanwhile.
                 if model.defaultsWrites == written { model.holdDefaults(nil) }
-                if let text = DefaultPage.after(sent: d, complaint: complaint, draft: nil, sending: nil).alert {
+                if let text = DefaultPage.after(sent: d, complaint: complaint, draft: newer, sending: nil).alert {
                     Self.tell(text, model)
                 }
             }

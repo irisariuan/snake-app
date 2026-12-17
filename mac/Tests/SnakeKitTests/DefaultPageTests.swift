@@ -142,4 +142,35 @@ import Testing
         #expect(plain.draft == nil)
         #expect(plain.alert == nil)
     }
+
+    /// The page was left while its copy's save waited, shown again and
+    /// edited: when that save is refused, the new edit (made on top of
+    /// the refused settings) goes too, and the alert says so.
+    @Test func aRefusalTakesTheEditOfAPageShownAgain() {
+        var sent = ClientConfig()
+        sent.otherDNS = "wg0"
+        var newer = sent
+        newer.dotMode = .always
+        let dropped = DefaultPage.newerOnTop(writtenSince: true, draft: newer, sending: nil)
+        #expect(dropped == newer)
+        let alert = DefaultPage.after(sent: sent, complaint: "no", draft: dropped, sending: nil).alert
+        #expect(alert == "no" + DefaultPage.newerUndone)
+        // Undone with an earlier refusal: that one told already, this adds the edit.
+        let undone = SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier
+        #expect(DefaultPage.after(sent: sent, complaint: undone, draft: dropped, sending: nil).alert
+            == undone + DefaultPage.newerUndone)
+    }
+
+    /// Nothing written since, nothing held, or the newer copy already
+    /// in line (the save queue undoes it and counts it): nothing to drop.
+    @Test func nothingDroppedWithoutANewerUnsentEdit() {
+        var c = ClientConfig()
+        c.otherDNS = "wg0"
+        #expect(DefaultPage.newerOnTop(writtenSince: false, draft: c, sending: nil) == nil)
+        #expect(DefaultPage.newerOnTop(writtenSince: true, draft: nil, sending: nil) == nil)
+        #expect(DefaultPage.newerOnTop(writtenSince: true, draft: c, sending: c) == nil)
+        var other = c
+        other.dotMode = .always
+        #expect(DefaultPage.newerOnTop(writtenSince: true, draft: other, sending: c) == other)
+    }
 }

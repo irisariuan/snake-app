@@ -452,6 +452,27 @@ final class AppModel {
     /// one that looks the same.
     @ObservationIgnored private(set) var defaultsWrites = 0
 
+    /// The newest copy a Default page handed to a save that has not
+    /// answered yet. Kept here, not on the page: the page can be left
+    /// and shown again while that save waits.
+    @ObservationIgnored var defaultsSending: ClientConfig?
+    /// Counts the page copies dropped by `undoDefaults`; the page shown
+    /// lets go of its copy when it changes.
+    private(set) var defaultsUndone = 0
+
+    /// A Default page copy's save that was handed over when the page's
+    /// copy had been written `written` times did not go through. An
+    /// edit made on the page since, on top of that copy, and not handed
+    /// to a save yet goes too (see DefaultPage.newerOnTop); returns it.
+    func undoDefaults(since written: Int) -> ClientConfig? {
+        guard let d = DefaultPage.newerOnTop(writtenSince: defaultsWrites != written,
+                                             draft: defaultsDraft, sending: defaultsSending)
+        else { return nil }
+        holdDefaults(nil)
+        defaultsUndone += 1
+        return d
+    }
+
     func holdDefaults(_ copy: ClientConfig?) {
         defaultsDraft = copy
         defaultsWrites += 1
