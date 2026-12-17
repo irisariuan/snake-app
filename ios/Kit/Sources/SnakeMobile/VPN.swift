@@ -33,6 +33,14 @@ public final class VPNController {
 
     @ObservationIgnored private var manager: NETunnelProviderManager?
     @ObservationIgnored private var observer: NSObjectProtocol?
+    /// Reads and writes of the system's configuration, one at a time.
+    /// A read (the app coming to the front, a Shortcut) used to run
+    /// beside a write (the switch, a restart, a changed setting): it
+    /// could bring back the configuration from before the write and
+    /// put that object in the place of the one just saved. Now the
+    /// read waits for the write and sees its result, and a write
+    /// starts from what the read before it found.
+    @ObservationIgnored private let turns = Turns()
 
     public init() {
         let d = UserDefaults.standard
@@ -86,13 +94,26 @@ public final class VPNController {
         }
     }
 
-    /// Reads this app's VPN configuration from the system.
+    /// Reads this app's VPN configuration from the system, after a
+    /// change of it that is under way. Every caller gets a new read:
+    /// the object does not follow changes made outside the app, such as
+    /// another VPN chosen in Settings. Apple writes this for Personal
+    /// VPN configurations (NEVPNManager.isEnabled: "you will need to
+    /// re-load the VPN configuration from the preferences in order to
+    /// see the change in value"); a configuration of this kind is also
+    /// one of which only one is enabled at a time (NETunnelProviderManager:
+    /// "Only one enterprise VPN configuration can be enabled on the
+    /// system at a time"), and the same is taken to hold for it.
+    /// https://developer.apple.com/documentation/networkextension/nevpnmanager/isenabled
+    /// https://developer.apple.com/documentation/networkextension/netunnelprovidermanager
     public func load() async {
-        do {
-            let all = try await NETunnelProviderManager.loadAllFromPreferences()
-            adopt(all.first)
-        } catch {
-            problem = Self.explain(error)
+        await turns.run {
+            do {
+                let all = try await NETunnelProviderManager.loadAllFromPreferences()
+                adopt(all.first)
+            } catch {
+                problem = Self.explain(error)
+            }
         }
     }
 
@@ -116,7 +137,8 @@ public final class VPNController {
     }
 
     /// Writes the configuration as this build wants it. The first time,
-    /// the system asks the person to allow a VPN configuration.
+    /// the system asks the person to allow a VPN configuration. Only
+    /// called inside a turn (`turns`).
     private func save(enabledOnDemand: Bool) async throws -> NETunnelProviderManager {
         let m = manager ?? NETunnelProviderManager()
         let proto = (m.protocolConfiguration as? NETunnelProviderProtocol) ?? NETunnelProviderProtocol()
@@ -143,28 +165,32 @@ public final class VPNController {
 
     /// Switches the VPN on.
     public func turnOn() async {
-        problem = nil
-        do {
-            let m = try await save(enabledOnDemand: keepOn)
-            try m.connection.startVPNTunnel()
-        } catch {
-            problem = Self.explain(error)
+        await turns.run {
+            problem = nil
+            do {
+                let m = try await save(enabledOnDemand: keepOn)
+                try m.connection.startVPNTunnel()
+            } catch {
+                problem = Self.explain(error)
+            }
         }
     }
 
     /// Switches the VPN off. "Keep on" is taken off first: otherwise
     /// the system would start it again at once.
     public func turnOff() async {
-        problem = nil
-        guard let m = manager else { return }
-        do {
-            if m.isOnDemandEnabled {
-                m.isOnDemandEnabled = false
-                try await m.saveToPreferences()
+        await turns.run {
+            problem = nil
+            guard let m = manager else { return }
+            do {
+                if m.isOnDemandEnabled {
+                    m.isOnDemandEnabled = false
+                    try await m.saveToPreferences()
+                }
+                m.connection.stopVPNTunnel()
+            } catch {
+                problem = Self.explain(error)
             }
-            m.connection.stopVPNTunnel()
-        } catch {
-            problem = Self.explain(error)
         }
     }
 
@@ -180,18 +206,24 @@ public final class VPNController {
     /// stop, as in turnOff, so the system does not start the old session
     /// again itself; turnOn puts it back.
     public func restart() async {
-        problem = nil
-        guard let m = manager, isOn else { return }
-        do {
-            if m.isOnDemandEnabled {
-                m.isOnDemandEnabled = false
-                try await m.saveToPreferences()
+        let stopped: NETunnelProviderManager? = await turns.run {
+            problem = nil
+            guard let m = manager, isOn else { return nil }
+            do {
+                if m.isOnDemandEnabled {
+                    m.isOnDemandEnabled = false
+                    try await m.saveToPreferences()
+                }
+                m.connection.stopVPNTunnel()
+                return m
+            } catch {
+                problem = Self.explain(error)
+                return nil
             }
-            m.connection.stopVPNTunnel()
-        } catch {
-            problem = Self.explain(error)
-            return
         }
+        // The wait is outside the turn: a read may come between. The
+        // start that follows takes the configuration as it is then.
+        guard let m = stopped else { return }
         for _ in 0..<40 where m.connection.status != .disconnected && m.connection.status != .invalid {
             try? await Task.sleep(for: .milliseconds(250))
         }
@@ -201,22 +233,26 @@ public final class VPNController {
     /// Applies changed settings (keep on, fallback resolvers) to an
     /// installed configuration.
     public func settingsChanged() async {
-        guard manager != nil else { return }
-        do {
-            _ = try await save(enabledOnDemand: keepOn && isOn)
-        } catch {
-            problem = Self.explain(error)
+        await turns.run {
+            guard manager != nil else { return }
+            do {
+                _ = try await save(enabledOnDemand: keepOn && isOn)
+            } catch {
+                problem = Self.explain(error)
+            }
         }
     }
 
     /// Removes the VPN configuration from the system.
     public func remove() async {
-        guard let m = manager else { return }
-        do {
-            try await m.removeFromPreferences()
-            adopt(nil)
-        } catch {
-            problem = Self.explain(error)
+        await turns.run {
+            guard let m = manager else { return }
+            do {
+                try await m.removeFromPreferences()
+                adopt(nil)
+            } catch {
+                problem = Self.explain(error)
+            }
         }
     }
 
