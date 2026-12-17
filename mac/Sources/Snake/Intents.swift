@@ -37,7 +37,10 @@ private extension AppModel {
     /// before the first reading).
     func prepare() async throws {
         do {
-            status = try await helper.status()
+            // On screen under the app's rule for answers (not over an
+            // action's result still on its way).
+            let s = try await readStatus()
+            if status == nil { status = s }
         } catch {
             throw SnakeIntentError(reason: "Snake's helper does not answer: \(error.localizedDescription)")
         }
@@ -126,12 +129,13 @@ struct PauseSnake: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         try await model.prepare()
         try model.requireOn()
+        let paused: PauseStatus?
         do {
-            model.status = try await model.helper.pause(minutes: length.rawValue)
+            paused = try await model.answer { try await model.helper.pause(minutes: length.rawValue) }.paused
         } catch {
             throw SnakeIntentError(reason: error.localizedDescription.sentence)
         }
-        let text = model.status?.paused?.text ?? "Paused"
+        let text = paused?.text ?? "Paused"
         return .result(dialog: "\(text).")
     }
 }
@@ -148,7 +152,7 @@ struct ResumeSnake: AppIntent {
         try await model.prepare()
         try model.requireOn()
         do {
-            model.status = try await model.helper.resume()
+            _ = try await model.answer { try await model.helper.resume() }
         } catch {
             throw SnakeIntentError(reason: error.localizedDescription.sentence)
         }

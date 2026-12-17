@@ -67,9 +67,21 @@ final class AppModel {
 
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var haveConfig = false
-    /// Actions sent to the core and not answered yet: the screen already
-    /// shows their result, so the regular reading does not overwrite it.
-    @ObservationIgnored private var pending = 0
+    /// Which of the core's answers may replace the state on screen:
+    /// none while an action (pause, resume, a tunnel's restart, a
+    /// profile switch) waits for its answer, and none that was asked
+    /// for before the newest action was shown (see StatusLine).
+    @ObservationIgnored private lazy var statusLine = StatusLine<HelperStatus>(
+        shown: { [weak self] in self?.status },
+        show: { [weak self] in
+            guard let self, self.status != $0 else { return }
+            self.status = $0
+        },
+        reread: { [weak self] in Task { await self?.refresh() } })
+    /// When the save now at the core was sent, and the state its answer
+    /// carried (for the profile switch, whose save it is).
+    @ObservationIgnored private var saveSent: StatusLine<HelperStatus>.Mark?
+    @ObservationIgnored private var saveAnswer: HelperStatus?
     /// The VPN switch as the person last set it, and the one change of
     /// the system's VPN under way (see SwitchLine).
     @ObservationIgnored private lazy var line: SwitchLine = {
@@ -119,6 +131,7 @@ final class AppModel {
     }
 
     func refresh() async {
+        let mark = statusLine.mark
         do {
             let s = try await helper.status()
             // Not over a change that is newer than the reading (a save
@@ -130,14 +143,41 @@ final class AppModel {
                 SnakeShortcuts.updateAppShortcutParameters()
             }
             let r = try await helper.records()
-            if pending == 0, saves.waiting == 0, status != s { status = s }
+            // Not over an action's result that is newer than the
+            // reading, or still on its way (see StatusLine), and not
+            // while a save waits: its answer brings the state.
+            if saves.waiting == 0 { statusLine.take(s, askedAt: mark) }
             if records != r { records = r }
             problem = nil
         } catch {
+            // A reading that failed is as old as one that came back: it
+            // does not take a newer action's result off the screen. The
+            // action's own answer and the next reading tell.
+            guard statusLine.isFresh(mark) else { return }
             status = nil
             haveConfig = false
             problem = error.localizedDescription
         }
+    }
+
+    /// A call to the core that shows no expected result first (a
+    /// Shortcut's pause): the state it answers with goes on screen
+    /// under the rule of StatusLine, and is returned.
+    func answer(of call: () async throws -> HelperStatus) async throws -> HelperStatus {
+        let mark = statusLine.mark
+        let s = try await call()
+        statusLine.answer(s, sentAt: mark)
+        return s
+    }
+
+    /// The core's state read now, for a step away from the screen (a
+    /// Shortcut); nil when it cannot be read. It goes on screen under
+    /// the rule of StatusLine.
+    func readStatus() async -> HelperStatus? {
+        let mark = statusLine.mark
+        guard let s = try? await helper.status() else { return nil }
+        statusLine.take(s, askedAt: mark)
+        return s
     }
 
     /// Saves a configuration and waits for the core's word, for a sheet
@@ -194,9 +234,16 @@ final class AppModel {
     @ObservationIgnored private lazy var saves = SaveQueue<ClientConfig, HelperStatus>(
         shown: { [weak self] in self?.config ?? ClientConfig() },
         show: { [weak self] in self?.config = $0 },
-        send: { [helper = self.helper] in try await helper.setConfig($0) },
+        send: { [weak self, helper = self.helper] in
+            // Saves go out one at a time, so one mark is enough.
+            self?.saveSent = self?.statusLine.mark
+            return try await helper.setConfig($0)
+        },
         took: { [weak self] in
-            self?.status = $0
+            // The state that came with the answer: not over an action's
+            // result that is newer than the save (see StatusLine).
+            self?.saveAnswer = $0
+            if let self, let sent = self.saveSent { self.statusLine.answer($0, sentAt: sent) }
             // Profile names in spoken Shortcuts phrases.
             SnakeShortcuts.updateAppShortcutParameters()
         },
@@ -214,19 +261,13 @@ final class AppModel {
     private func optimistic(_ expected: (inout HelperStatus) -> Void, title: String,
                             _ call: @escaping () async throws -> HelperStatus) {
         let old = status
-        if var s = status {
-            expected(&s)
-            status = s
-        }
-        pending += 1
+        let mark = statusLine.begin(expected)
         Task {
             do {
                 let s = try await call()
-                pending -= 1
-                status = s
+                statusLine.took(mark, s)
             } catch {
-                pending -= 1
-                status = old
+                statusLine.refused(mark, before: old)
                 say(title, error.localizedDescription)
             }
         }
@@ -261,34 +302,34 @@ final class AppModel {
         guard c.profilePick != id else { return }
         c.profilePick = id
         let before = status
+        let shown: ProfileStatus?
         if let p = c.profileAt(router: homeRouterKey) {
             let why = id != nil ? "picked" : (p.routers.contains(homeRouterKey ?? "") ? "router" : "default")
-            status?.profile = ProfileStatus(id: p.id, name: p.name, why: why)
+            shown = ProfileStatus(id: p.id, name: p.name, why: why)
         } else {
-            status?.profile = nil
+            shown = nil
         }
+        let mark = statusLine.begin { $0.profile = shown }
         let name = id.flatMap { i in c.profiles.first { $0.id == i }?.name }
-        let undone = Flag()
         apply(c, what: name.map { "Switching to “\($0)”" } ?? "Switching profiles automatically",
+              onSaved: { [weak self] in
+                  // The core's state came with the save's answer.
+                  guard let self else { return }
+                  if let s = self.saveAnswer { self.statusLine.took(mark, s) } else { self.statusLine.dropped(mark) }
+              },
               notSaved: { [weak self] refused in
-                  undone.isSet = true
                   // Refused: what was shown before the switch, until the
                   // core is read. Undone with a change before it: that
-                  // one put the screen back, and `before` may hold its guess.
-                  if refused { self?.status = before }
+                  // one put the screen back, and `before` may hold its
+                  // guess, so only the core is read.
+                  if refused { self?.statusLine.refused(mark, before: before) } else { self?.statusLine.dropped(mark) }
               })
-        let saved = saves.last
-        Task { [weak self] in
-            await saved?.value
-            // Not switched: show what the core runs.
-            if undone.isSet { await self?.refresh() }
-        }
     }
 
     func checkHome() {
         Task {
             do {
-                status = try await helper.checkHome()
+                _ = try await answer { try await helper.checkHome() }
             } catch {
                 alert = error.localizedDescription
             }
@@ -399,10 +440,6 @@ final class AppModel {
     }
 }
 
-/// A yes or no that a later step of the same action reads (main actor only).
-private final class Flag {
-    var isSet = false
-}
 
 /// An alert, and the draft a refused save came from.
 struct Notice: Identifiable {

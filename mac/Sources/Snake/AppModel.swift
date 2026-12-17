@@ -118,6 +118,7 @@ final class AppModel {
     }
 
     func refresh() async {
+        var mark = statusLine.mark
         do {
             // Opening the app starts routing again after a quit. An
             // older helper does not know the call (it always routes),
@@ -125,6 +126,7 @@ final class AppModel {
             if !routingStarted {
                 if (try? await helper.startRouting()) != nil { routingStarted = true }
             }
+            mark = statusLine.mark
             let s = try await helper.status()
             // Not over a change that is newer than the reading (a save
             // in line, or one made while the helper was asked): then
@@ -135,15 +137,39 @@ final class AppModel {
                 SnakeShortcuts.updateAppShortcutParameters()
             }
             let r = try await helper.records()
-            // An action still on its way keeps showing its own result.
-            if acting == 0, status != s { status = s }
+            // Not over an action's result that is newer than the
+            // reading, or still on its way (see StatusLine).
+            statusLine.take(s, askedAt: mark)
             if records != r { records = r }
             problem = nil
         } catch {
+            // A reading that failed is as old as one that came back: it
+            // does not take a newer action's result off the screen. The
+            // action's own answer and the next reading tell.
+            guard statusLine.isFresh(mark) else { return }
             status = nil
             haveConfig = false
             problem = error.localizedDescription
         }
+    }
+
+    /// The helper's state read now, for a step away from the screen (a
+    /// Shortcut). It goes on screen under the rule of StatusLine.
+    func readStatus() async throws -> HelperStatus {
+        let mark = statusLine.mark
+        let s = try await helper.status()
+        statusLine.take(s, askedAt: mark)
+        return s
+    }
+
+    /// A call to the helper that shows no expected result first (a
+    /// Shortcut's pause): the state it answers with goes on screen
+    /// under the rule of StatusLine, and is returned.
+    func answer(of call: () async throws -> HelperStatus) async throws -> HelperStatus {
+        let mark = statusLine.mark
+        let s = try await call()
+        statusLine.answer(s, sentAt: mark)
+        return s
     }
 
     /// Saves a configuration and waits for the helper's word, for a sheet
@@ -209,9 +235,16 @@ final class AppModel {
     @ObservationIgnored private lazy var saves = SaveQueue<ClientConfig, HelperStatus>(
         shown: { [weak self] in self?.config ?? ClientConfig() },
         show: { [weak self] in self?.config = $0 },
-        send: { [helper = self.helper] in try await helper.setConfig($0) },
+        send: { [weak self, helper = self.helper] in
+            // Saves go out one at a time, so one mark is enough.
+            self?.saveSent = self?.statusLine.mark
+            return try await helper.setConfig($0)
+        },
         took: { [weak self] in
-            self?.status = $0
+            // The state that came with the answer: not over an action's
+            // result that is newer than the save (see StatusLine).
+            self?.saveAnswer = $0
+            if let self, let sent = self.saveSent { self.statusLine.answer($0, sentAt: sent) }
             // Profile names in spoken Shortcuts phrases.
             SnakeShortcuts.updateAppShortcutParameters()
         },
@@ -248,8 +281,21 @@ final class AppModel {
     /// True for a moment after an alert closed (see dismissNotice).
     private var holding = false
 
-    /// Actions on their way to the helper (pause, resume, turn on).
-    @ObservationIgnored private var acting = 0
+    /// Which of the helper's answers may replace the state on screen:
+    /// none while an action (pause, resume, turn on, a tunnel's restart,
+    /// a profile switch) waits for its answer, and none that was asked
+    /// for before the newest action was shown (see StatusLine).
+    @ObservationIgnored private lazy var statusLine = StatusLine<HelperStatus>(
+        shown: { [weak self] in self?.status },
+        show: { [weak self] in
+            guard let self, self.status != $0 else { return }
+            self.status = $0
+        },
+        reread: { [weak self] in Task { await self?.refresh() } })
+    /// When the save now at the helper was sent, and the state its
+    /// answer carried (for the profile switch, whose save it is).
+    @ObservationIgnored private var saveSent: StatusLine<HelperStatus>.Mark?
+    @ObservationIgnored private var saveAnswer: HelperStatus?
 
 
     func setMode(_ mode: String) {
@@ -293,43 +339,42 @@ final class AppModel {
         guard c.profilePick != id else { return }
         c.profilePick = id
         let before = status
+        let shown: ProfileStatus?
         if let p = c.profileAt(router: homeRouterKey) {
             let why = id != nil ? "picked" : (p.routers.contains(homeRouterKey ?? "") ? "router" : "default")
-            status?.profile = ProfileStatus(id: p.id, name: p.name, why: why)
+            shown = ProfileStatus(id: p.id, name: p.name, why: why)
         } else {
-            status?.profile = nil
+            shown = nil
         }
-        acting += 1
+        let mark = statusLine.begin { $0.profile = shown }
         let name = id.flatMap { i in c.profiles.first { $0.id == i }?.name }
-        let undone = Flag()
         apply(c, what: name.map { "Switching to “\($0)”" } ?? "Switching profiles automatically",
+              onSaved: { [weak self] in
+                  // The helper's state came with the save's answer.
+                  guard let self else { return }
+                  if let s = self.saveAnswer { self.statusLine.took(mark, s) } else { self.statusLine.dropped(mark) }
+              },
               notSaved: { [weak self] refused in
-                  undone.isSet = true
                   // Refused: what was shown before the switch, until the
                   // helper is read. Undone with a change before it: that
-                  // one put the screen back, and `before` may hold its guess.
-                  if refused { self?.status = before }
+                  // one put the screen back, and `before` may hold its
+                  // guess, so only the helper is read.
+                  if refused { self?.statusLine.refused(mark, before: before) } else { self?.statusLine.dropped(mark) }
               })
-        let saved = saves.last
-        Task { [weak self] in
-            await saved?.value
-            guard let self else { return }
-            self.acting -= 1
-            // Not switched: show what the helper runs.
-            if undone.isSet { await self.refresh() }
-        }
     }
 
     /// Pauses routing (minutes 0: until resumed). Everything goes out
     /// directly, kill switches included; tunnels stay up.
     func pause(minutes: Int) {
         let before = status
-        status?.paused = PauseStatus(until: minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil)
-        acting += 1
+        let until = minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil
+        let mark = statusLine.begin { $0.paused = PauseStatus(until: until) }
         Task {
-            defer { acting -= 1 }
-            do { status = try await helper.pause(minutes: minutes) } catch {
-                status = before
+            do {
+                let s = try await helper.pause(minutes: minutes)
+                statusLine.took(mark, s)
+            } catch {
+                statusLine.refused(mark, before: before)
                 alert = "Could not pause. " + error.localizedDescription
             }
         }
@@ -337,12 +382,13 @@ final class AppModel {
 
     func resume() {
         let before = status
-        status?.paused = nil
-        acting += 1
+        let mark = statusLine.begin { $0.paused = nil }
         Task {
-            defer { acting -= 1 }
-            do { status = try await helper.resume() } catch {
-                status = before
+            do {
+                let s = try await helper.resume()
+                statusLine.took(mark, s)
+            } catch {
+                statusLine.refused(mark, before: before)
                 alert = "Could not resume. " + error.localizedDescription
             }
         }
@@ -353,22 +399,25 @@ final class AppModel {
     /// stays open and does not start routing again by itself.
     func setRouting(_ on: Bool) async throws {
         routingStarted = true
-        status = on ? try await helper.startRouting() : try await helper.stopRouting()
+        _ = try await answer { on ? try await helper.startRouting() : try await helper.stopRouting() }
     }
 
     /// Closes a tunnel and opens it again. Shows "restarting" at once;
     /// the refresh loop then shows how it went.
     func restartTunnel(_ id: String) {
         let before = status
-        if let i = status?.tunnels.firstIndex(where: { $0.id == id }) {
-            status?.tunnels[i].error = "restarting"
-            status?.tunnels[i].lastHandshake = nil
+        let mark = statusLine.begin { s in
+            if let i = s.tunnels.firstIndex(where: { $0.id == id }) {
+                s.tunnels[i].error = "restarting"
+                s.tunnels[i].lastHandshake = nil
+            }
         }
-        acting += 1
         Task {
-            defer { acting -= 1 }
-            do { status = try await helper.restartTunnel(id: id) } catch {
-                status = before
+            do {
+                let s = try await helper.restartTunnel(id: id)
+                statusLine.took(mark, s)
+            } catch {
+                statusLine.refused(mark, before: before)
                 alert = "Could not restart \(tunnelName(id)). " + error.localizedDescription
             }
         }
@@ -376,12 +425,14 @@ final class AppModel {
 
     func turnOn() {
         let before = status
-        status?.stopped = nil
-        acting += 1
+        let mark = statusLine.begin { $0.stopped = nil }
         Task {
-            defer { acting -= 1 }
-            do { try await setRouting(true) } catch {
-                status = before
+            do {
+                routingStarted = true
+                let s = try await helper.startRouting()
+                statusLine.took(mark, s)
+            } catch {
+                statusLine.refused(mark, before: before)
                 alert = "Could not turn Snake on. " + error.localizedDescription
             }
         }
@@ -391,7 +442,7 @@ final class AppModel {
     func checkHome() {
         Task {
             do {
-                status = try await helper.checkHome()
+                _ = try await answer { try await helper.checkHome() }
             } catch {
                 alert = error.localizedDescription
             }
@@ -417,11 +468,6 @@ final class AppModel {
     func tunnelName(_ id: String) -> String {
         config.tunnels.first { $0.id == id }?.label ?? id
     }
-}
-
-/// A yes or no that a later step of the same action reads (main actor only).
-private final class Flag {
-    var isSet = false
 }
 
 /// An alert, and the draft a refused save came from.
