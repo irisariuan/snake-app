@@ -43,6 +43,9 @@ public final class VPNController {
     /// The text `problem` got from a failed read: a good read later
     /// takes it away again, but not a problem some other step put there.
     @ObservationIgnored private var readProblem: String?
+    /// A removal is under way: `installed` stays false meanwhile, also
+    /// when a read in between still finds the configuration.
+    @ObservationIgnored private var removing = false
     /// A restart has stopped the tunnel and not yet started it again.
     @ObservationIgnored private var restarting = false
     /// Reads and writes of the system's configuration, one at a time.
@@ -202,7 +205,7 @@ public final class VPNController {
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
         manager = m
-        installed = m != nil
+        installed = m != nil && !removing
         status = m?.connection.status ?? .invalid
         guard let m else { return }
         observer = NotificationCenter.default.addObserver(
@@ -346,15 +349,24 @@ public final class VPNController {
         }
     }
 
-    /// Removes the VPN configuration from the system.
-    public func remove() async {
-        await turns.run {
+    /// Removes the VPN configuration from the system. It shows as gone
+    /// at once (`installed` turns false before the system is asked);
+    /// on a refusal it comes back and the answer says why.
+    public func remove() async -> String? {
+        removing = true
+        installed = false
+        return await turns.run {
+            defer {
+                removing = false
+                installed = manager != nil
+            }
             do {
-                guard let m = try await inHand() else { return }
+                guard let m = try await inHand() else { return nil }
                 try await m.removeFromPreferences()
                 adopt(nil)
+                return nil
             } catch {
-                problem = Self.explain(error)
+                return Self.explain(error)
             }
         }
     }
