@@ -77,6 +77,12 @@ SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN
 sleep 5
 xcrun simctl io "$udid" screenshot "shots/tunnel-snakey.png"
 xcrun simctl terminate "$udid" $id || true
+for open in pair pair-icons; do
+	SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=$open xcrun simctl launch "$udid" $id
+	sleep 6
+	xcrun simctl io "$udid" screenshot "shots/$open.png"
+	xcrun simctl terminate "$udid" $id || true
+done
 SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=global xcrun simctl launch "$udid" $id
 sleep 5
 xcrun simctl io "$udid" screenshot "shots/global-settings.png"

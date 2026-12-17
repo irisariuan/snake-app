@@ -31,6 +31,14 @@ public interface IHelperApi
     Task<RulesCheck> CheckRulesAsync(string text, string mode, int? cursor, CancellationToken ct = default);
     /// Makes this device's key and a tunnel profile from a snakey server's invite. Nothing is saved.
     Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default);
+    /// Snakey servers on this network that wait for a device to pair.
+    Task<List<PairServer>> PairNearbyAsync(CancellationToken ct = default);
+    /// Connects to a waiting server (address or "snakey-pair:" line) and
+    /// answers the 7 icons to compare.
+    Task<PairJoin> PairJoinAsync(string where, string deviceName, CancellationToken ct = default);
+    /// The person's answer to the icons. On a match on both sides the
+    /// result holds the tunnel to add; nothing is saved.
+    Task<PairResult> PairAnswerAsync(string id, bool match, CancellationToken ct = default);
     /// The policies the router of this network lets the device copy.
     Task<RouterCopies> CopiesAsync(CancellationToken ct = default);
     /// Those of them, by name, as policies of this device (rules only). Nothing is saved.
@@ -165,6 +173,23 @@ public sealed class HelperClient : IHelperApi, IDisposable
 
     public Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default) =>
         Call<SnakeyImport>(HttpMethod.Post, "/v1/snakey/import", Json.Write(new Dictionary<string, string> { ["invite"] = invite, ["name"] = deviceName }), 15, ct);
+
+    public async Task<List<PairServer>> PairNearbyAsync(CancellationToken ct = default)
+    {
+        try { return await Call<List<PairServer>>(HttpMethod.Get, "/v1/snakey/pair/nearby", null, 15, ct); }
+        catch (HelperException e) when (!e.NotRunning && e.Message.Contains("404"))
+        {
+            throw new HelperException("This helper is older and cannot pair by icons; update it on the Helper page.");
+        }
+    }
+
+    /// Finding and greeting the server can take a few seconds.
+    public Task<PairJoin> PairJoinAsync(string where, string deviceName, CancellationToken ct = default) =>
+        Call<PairJoin>(HttpMethod.Post, "/v1/snakey/pair/join", Json.Write(new Dictionary<string, string> { ["where"] = where, ["name"] = deviceName }), 30, ct);
+
+    /// The server's owner may take a while to tap their answer.
+    public Task<PairResult> PairAnswerAsync(string id, bool match, CancellationToken ct = default) =>
+        Call<PairResult>(HttpMethod.Post, $"/v1/snakey/pair/join/{Uri.EscapeDataString(id)}/answer", Json.Write(new Dictionary<string, bool> { ["match"] = match }), 600, ct);
 
     public Task<RouterCopies> CopiesAsync(CancellationToken ct = default) => Call<RouterCopies>(HttpMethod.Get, "/v1/home/copies", null, 20, ct);
 

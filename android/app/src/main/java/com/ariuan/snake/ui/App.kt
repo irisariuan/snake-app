@@ -83,8 +83,8 @@ private sealed interface Editing {
     /** id null: a new policy. */
     data class OfPolicy(val id: Int?) : Editing
 
-    /** id null: a new tunnel (invite: from a snakey invite). */
-    data class OfTunnel(val id: String?, val invite: Boolean = false) : Editing
+    /** id null: a new tunnel; from: "file", "pair" (pairAtOnce: connect at once) or "invite". */
+    data class OfTunnel(val id: String?, val from: String = "file", val pairAtOnce: String? = null) : Editing
 
     /** The global settings and the list of folders. */
     data object OfSettings : Editing
@@ -130,7 +130,9 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.folder.isNotEmpty() -> Editing.OfFolder(open.folder, false)
             open.screen == "settings" -> Editing.OfSettings
             open.screen == "router" -> config.routers.firstOrNull()?.let { Editing.OfRouter(it.key) }
-            open.screen == "invite" -> Editing.OfTunnel(null, invite = true)
+            open.screen == "invite" -> Editing.OfTunnel(null, from = "invite")
+            open.screen == "pair" -> Editing.OfTunnel(null, from = "pair")
+            open.screen == "pair-icons" -> Editing.OfTunnel(null, from = "pair", pairAtOnce = "192.168.50.1:7445")
             open.screen == "profiles" -> Editing.OfProfiles
             open.screen == "profile" -> config.profiles.firstOrNull()?.let { Editing.OfProfile(it.id) }
             open.tunnel.isNotEmpty() -> Editing.OfTunnel(open.tunnel)
@@ -249,7 +251,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     snackbar = snackbar,
                     onDone = { editing = null },
                     onOpen = { editing = Editing.OfTunnel(it) },
-                    startInvite = e.invite,
+                    startFrom = e.from,
+                    pairAtOnce = e.pairAtOnce,
                 )
             }
             return
