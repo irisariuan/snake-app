@@ -208,10 +208,11 @@ class SnakeVpnService : VpnService() {
         val pfd = builder.establish()
             ?: throw IllegalStateException("Android has not allowed Snake to be the VPN (or another VPN is set as always-on)")
         // From here the core owns the descriptor and closes it.
+        val atStart = network != null
         core.start(pfd.detachFd())
-        // A new core takes it that there is a network. Read when the
-        // turn comes, so a network that came meanwhile counts.
-        tell?.post { report.started(online = network != null) }
+        // A new core takes it that there is a network. Read again when
+        // the turn comes, so a network that came meanwhile counts.
+        tell?.post { report.started(atStart, online = network != null) }
         // Switched off while the interface was being set up.
         if (synchronized(lock) { !started }) {
             core.stop()
@@ -264,6 +265,9 @@ class SnakeVpnService : VpnService() {
             // Was not registered.
         }
         callbackThread?.quitSafely()
+        // What still waits is not told: it would reach the core of a
+        // service started after this one.
+        tell?.removeCallbacksAndMessages(null)
         tellThread?.quitSafely()
         if (Snake.service === this) Snake.service = null
         super.onDestroy()

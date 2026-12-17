@@ -15,10 +15,20 @@ internal class NetworkReport(
 ) {
     private var toldOffline = false
 
-    /** The core was just started. A new core takes it that there is a network. */
-    fun started(online: Boolean) {
+    /**
+     * The core was just started. A new core takes it that there is a
+     * network. `atStart`: there was one when the core started; `online`:
+     * there is one now.
+     */
+    fun started(atStart: Boolean, online: Boolean) {
         toldOffline = false
-        if (!online) lost()
+        if (!online) {
+            lost()
+        } else if (!atStart) {
+            // The network came while the core started: tunnels that
+            // could not open without it are opened now.
+            back()
+        }
     }
 
     /** The real network is gone and no other took its place. */
@@ -36,9 +46,21 @@ internal class NetworkReport(
     fun moved() {
         if (toldOffline) {
             toldOffline = false
-            setOnline(true)
+            back()
         } else {
             networkChanged()
         }
+    }
+
+    /**
+     * "Online" in a way the core cannot take for nothing new. The core
+     * also clears "offline" by itself when the device wakes up; a plain
+     * "online" then changes nothing for it, and the tunnels that failed
+     * meanwhile would stay down. Told "offline" first, it renews every
+     * tunnel and opens the missing ones either way.
+     */
+    private fun back() {
+        setOnline(false)
+        setOnline(true)
     }
 }

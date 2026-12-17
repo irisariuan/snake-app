@@ -17,8 +17,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     /// The real interface the core's sockets use ("en0", index).
     private var real: (name: String, index: Int)?
     /// What the core is told about the network: false while the device
-    /// has none, so the tunnels do not try to connect. Used on `queue`.
-    private var online = true
+    /// has none, so the tunnels do not try to connect; nil until the
+    /// first report. Used on `queue`.
+    private var online: Bool?
     private var started = false
     private var pendingStart: ((Error?) -> Void)?
 
@@ -89,8 +90,19 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     /// at once. The core ignores what it already knows, and everything
     /// before it runs. On `queue`.
     private func tell(online: Bool) {
+        let was = self.online
         self.online = online
-        core?.setOnline(online)
+        guard let core else { return }
+        if online, was != true {
+            // Back, or the first network after a start without one. The
+            // core also clears "offline" by itself when the device wakes
+            // up; a plain "online" then changes nothing for it, and the
+            // tunnels that failed meanwhile would stay down. Told
+            // "offline" first, it renews every tunnel and opens the
+            // missing ones either way.
+            core.setOnline(false)
+        }
+        core.setOnline(online)
     }
 
     /// Applies the interface settings and starts the core, once.
@@ -117,7 +129,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             }
             self.readPackets()
             // A new core takes it that there is a network.
-            self.queue.async { self.tell(online: self.online) }
+            self.queue.async {
+                if self.online == false { core.setOnline(false) }
+            }
             done(nil)
         }
     }
@@ -167,8 +181,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         // Waking has the core try the tunnels again; without a network
         // they go back to waiting for one.
         queue.async { [weak self] in
-            guard let self, !self.online else { return }
-            self.tell(online: false)
+            guard let self, self.online == false else { return }
+            self.core?.setOnline(false)
         }
     }
 }
