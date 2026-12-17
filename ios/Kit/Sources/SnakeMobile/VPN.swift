@@ -97,10 +97,15 @@ public final class VPNController {
     /// Reads this app's VPN configuration from the system, after a
     /// change of it that is under way. Every caller gets a new read:
     /// the object does not follow changes made outside the app, such as
-    /// another VPN chosen in Settings (Apple, NEVPNManager.isEnabled:
-    /// "you will need to re-load the VPN configuration from the
-    /// preferences in order to see the change in value").
+    /// another VPN chosen in Settings. Apple writes this for Personal
+    /// VPN configurations (NEVPNManager.isEnabled: "you will need to
+    /// re-load the VPN configuration from the preferences in order to
+    /// see the change in value"); a configuration of this kind is also
+    /// one of which only one is enabled at a time (NETunnelProviderManager:
+    /// "Only one enterprise VPN configuration can be enabled on the
+    /// system at a time"), and the same is taken to hold for it.
     /// https://developer.apple.com/documentation/networkextension/nevpnmanager/isenabled
+    /// https://developer.apple.com/documentation/networkextension/netunnelprovidermanager
     public func load() async {
         await turns.run {
             do {

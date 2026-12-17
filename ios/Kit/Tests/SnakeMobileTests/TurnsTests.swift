@@ -6,6 +6,14 @@ private final class Log {
     var lines: [String] = []
     var running = 0
     var most = 0
+    /// Steps handed to the line so far.
+    var asked = 0
+
+    /// Lets the other tasks run until `asked` steps were handed over.
+    /// (One `Task.yield()` is not promised to be enough.)
+    func untilAsked(_ count: Int) async {
+        while asked < count { await Task.yield() }
+    }
 
     /// A step that takes `pauses` turns of the main actor.
     func step(_ name: String, pauses: Int) async {
@@ -25,8 +33,11 @@ private struct Refused: Error {}
     @Test func aStepAskedForMeanwhileWaitsForTheOneRunning() async {
         let turns = Turns()
         let log = Log()
-        let write = Task { await turns.run { await log.step("write", pauses: 5) } }
-        await Task.yield()
+        let write = Task {
+            log.asked += 1
+            await turns.run { await log.step("write", pauses: 5) }
+        }
+        await log.untilAsked(1)
         // The write is under way: the read must not run beside it.
         let read = Task { await turns.run { await log.step("read", pauses: 0) } }
         await write.value
@@ -40,9 +51,14 @@ private struct Refused: Error {}
         let log = Log()
         var tasks: [Task<Void, Never>] = []
         for i in 0..<20 {
-            tasks.append(Task { await turns.run { await log.step("\(i)", pauses: (i * 7) % 4) } })
+            tasks.append(Task {
+                // Nothing lets another task in between this line and
+                // the step's place in the line.
+                log.asked += 1
+                await turns.run { await log.step("\(i)", pauses: (i * 7) % 4) }
+            })
             // Each one has asked before the next is made.
-            await Task.yield()
+            await log.untilAsked(i + 1)
         }
         for t in tasks { await t.value }
         #expect(log.most == 1)
@@ -53,12 +69,13 @@ private struct Refused: Error {}
         let turns = Turns()
         let log = Log()
         let failing = Task {
+            log.asked += 1
             try await turns.run {
                 await log.step("first", pauses: 3)
                 throw Refused()
             }
         }
-        await Task.yield()
+        await log.untilAsked(1)
         let next = Task { await turns.run { await log.step("second", pauses: 0) } }
         await #expect(throws: Refused.self) { try await failing.value }
         await next.value
