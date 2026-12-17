@@ -167,16 +167,34 @@ class SnakeVpnService : VpnService() {
         // VPN (after a restart of the phone, or of the app).
         // Android refuses the notification when the person has not (or no
         // longer) allowed snake as a VPN: say so instead of stopping.
+        val fromApp = intent?.action == ACTION_START
         try {
             foreground()
         } catch (e: SecurityException) {
-            Snake.startError.value = "Android did not allow snake to run as a VPN. Turn it on again from the app."
-            Snake.starting.value = false
-            stopSelf()
+            // A start this service began earlier is ended in its turn
+            // (stopRouting), and "Starting…" with it, not before: it may
+            // still be under way.
+            Snake.switch.refused("Android did not allow Snake to run as a VPN. Turn it on again from the app.") {
+                if (synchronized(lock) { started }) stopRouting(startId) else stopSelf(startId)
+            }
+            if (fromApp) Snake.switch.arrived()
+            return START_NOT_STICKY
+        }
+        // The app's start, after a tap off that came before the start
+        // reached the service: the notification had to be shown (a
+        // service started with startForegroundService must call
+        // startForeground), and now goes away with the service.
+        // https://developer.android.com/reference/android/content/Context#startForegroundService(android.content.Intent)
+        if (fromApp && !Snake.switch.wanted) {
+            stopRouting(startId)
+            Snake.switch.arrived()
             return START_NOT_STICKY
         }
         synchronized(lock) {
-            if (started) return START_STICKY
+            if (started) {
+                if (fromApp) Snake.switch.arrived()
+                return START_STICKY
+            }
             started = true
         }
         Snake.starting.value = true
@@ -209,8 +227,10 @@ class SnakeVpnService : VpnService() {
                 Snake.startError.value = e.message ?: e.toString()
                 stopRouting()
             },
-            ended = { Snake.starting.value = false },
+            // "Starting…" ends, unless a newer start of the app's is on its way.
+            ended = { Snake.switch.settle() },
         )
+        if (fromApp) Snake.switch.arrived()
         return START_STICKY
     }
 
@@ -323,7 +343,8 @@ class SnakeVpnService : VpnService() {
         super.onDestroy()
     }
 
-    private fun stopRouting() {
+    /** From the main thread or the turns thread (a failed start). */
+    internal fun stopRouting(startId: Int? = null) {
         synchronized(lock) { started = false }
         ticker.removeCallbacks(poll)
         ticker.removeCallbacks(recheck)
@@ -339,7 +360,8 @@ class SnakeVpnService : VpnService() {
             Snake.lockdown.value = false
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // With a start id: a newer start not seen yet keeps the service.
+        if (startId != null) stopSelf(startId) else stopSelf()
     }
 
     // A VPN app must show a notification that cannot be swiped away
@@ -455,7 +477,10 @@ class SnakeVpnService : VpnService() {
                 Snake.routing.value = true
                 return
             }
-            context.startForegroundService(Intent(context, SnakeVpnService::class.java).setAction(ACTION_START))
+            // "Starting…" at once; a start Android refuses is undone with its reason.
+            Snake.switch.on {
+                context.startForegroundService(Intent(context, SnakeVpnService::class.java).setAction(ACTION_START))
+            }
         }
 
         fun stop(context: Context) {
@@ -465,10 +490,11 @@ class SnakeVpnService : VpnService() {
                 Snake.routing.value = false
                 return
             }
-            // Delivered to the running service; nothing to stop otherwise.
-            if (Snake.service != null) {
-                context.startService(Intent(context, SnakeVpnService::class.java).setAction(ACTION_STOP))
-            }
+            // "Off" at once. A running service is switched off here (the
+            // switch calls this on the main thread). With none yet,
+            // the start still on its way stops when it arrives: the switch
+            // remembers the "off".
+            Snake.switch.off(Snake.service?.let { service -> { service.stopRouting() } })
         }
     }
 }

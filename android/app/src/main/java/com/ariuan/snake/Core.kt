@@ -65,6 +65,9 @@ object Snake : CoreHost {
     /** Why the last start failed. */
     val startError = MutableStateFlow<String?>(null)
 
+    /** The app's on/off switch: what the last tap asked for, shown at once. */
+    val switch = VpnSwitch(routing, starting, startError, busy = { turns.busy })
+
     /** The system's always-on and "block connections without VPN" settings, known while routing. */
     val alwaysOn = MutableStateFlow(false)
     val lockdown = MutableStateFlow(false)

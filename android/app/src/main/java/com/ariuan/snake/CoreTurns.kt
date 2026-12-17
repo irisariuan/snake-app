@@ -37,6 +37,9 @@ class CoreTurns(
     /** Starts asked for and not ended yet. */
     private val starts = AtomicInteger()
 
+    /** A start was asked for and has not ended yet ([on]'s `ended` follows once this is false). */
+    val busy: Boolean get() = starts.get() > 0
+
     /**
      * [who] was switched on. When the turn comes, [begin] sets up and
      * starts the core; it gets `still`, which says whether this is
