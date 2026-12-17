@@ -210,13 +210,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// asks nor stops routing: the Mac keeps its routing (and its kill
     /// switches) when it starts again.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if AppDelegate.systemIsQuitting || AppDelegate.restarting { return .terminateNow }
+        if AppDelegate.restarting { return .terminateNow }
+        if AppDelegate.systemIsQuitting {
+            // A change of the last moment is still saved; a log out is
+            // not held up with an alert when the helper refuses it.
+            _ = AppModel.current?.saveShownAndWait()
+            return .terminateNow
+        }
         let answer: QuitAnswer = quitsWithWindow || !QuitSetting.asks ? .quit : askToQuit()
         switch answer {
         case .quit:
-            // Waits here, at most five seconds, rather than returning
-            // terminateLater: a quit that comes from a block on the main
-            // queue would never see a main-actor task run.
+            // Waits here, at most five seconds each, rather than
+            // returning terminateLater: a quit that comes from a block
+            // on the main queue would never see a main-actor task run.
+            // First the change made a moment ago (the Default page
+            // saves 0.8 s after an edit), which was lost without a word.
+            if let refusal = AppModel.current?.saveShownAndWait() { tellNotSaved(refusal) }
             AppModel.current?.stopRoutingAndWait()
             return .terminateNow
         case .close:
@@ -229,6 +238,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     enum QuitAnswer { case quit, close, cancel }
+
+    /// The helper refused the change made just before the quit: says so
+    /// before the app is gone. The helper keeps the settings it had.
+    @MainActor private func tellNotSaved(_ refusal: String) {
+        DockPresence.show()
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "Your Last Change Was Not Saved"
+        alert.informativeText = refusal.prefix(1).uppercased() + refusal.dropFirst() + " Snake keeps the settings it had before that change."
+        alert.addButton(withTitle: "Quit")
+        alert.runModal()
+    }
 
     @MainActor private func askToQuit() -> QuitAnswer {
         DockPresence.show()

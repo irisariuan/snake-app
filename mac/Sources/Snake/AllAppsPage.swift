@@ -10,7 +10,16 @@ struct AllAppsPage: View {
     @Environment(AppModel.self) private var model
     /// The page's copy while a change waits to be saved; nil otherwise.
     /// Only the page's own settings are read from it (withDefaults).
-    @State private var draft: ClientConfig?
+    @State private var held: ClientConfig?
+    /// The model keeps the same copy, so a quit within the 0.8 s can
+    /// still save it (AppModel.saveShownAndWait).
+    private var draft: ClientConfig? {
+        get { held }
+        nonmutating set {
+            held = newValue
+            model.defaultsDraft = newValue
+        }
+    }
     /// The newest copy handed to a save that has not answered yet.
     @State private var sending: ClientConfig?
 
@@ -86,12 +95,19 @@ struct AllAppsPage: View {
             // Left before the 0.8 s were over: saved now, where the
             // change was dropped without a word before.
             guard let d = draft else { return }
-            draft = nil
+            // Only the page's copy goes: the model keeps its copy until
+            // the save below has answered, for a quit right now.
+            held = nil
             // Handed to a save already: that save's task tells a refusal.
-            guard d != sending else { return }
+            guard d != sending else {
+                model.defaultsDraft = nil
+                return
+            }
             let model = self.model
             Task {
                 let complaint = await Self.save(d, model)
+                // Unless the page is back with an edit of its own.
+                if model.defaultsDraft == d { model.defaultsDraft = nil }
                 if let text = DefaultPage.after(sent: d, complaint: complaint, draft: nil, sending: nil).alert {
                     Self.tell(text, model)
                 }

@@ -398,6 +398,43 @@ final class AppModel {
         }
     }
 
+    /// The Default page's copy while it waits to be saved (the page
+    /// keeps it here too, so a quit can still save it).
+    @ObservationIgnored var defaultsDraft: ClientConfig?
+
+    /// Quitting: a change that is on screen but not at the helper yet
+    /// goes there first. That is the Default page's edit of the last
+    /// 0.8 s, and a save that waits for its turn or for its answer
+    /// (the main thread is held from here on, so the saves in line
+    /// would not go out any more). Returns the helper's reason when it
+    /// refused the change; nil when it was saved, when there was none,
+    /// or when the helper did not answer within five seconds.
+    ///
+    /// A save that left the app in the same instant is not waited for:
+    /// should the helper take it after this one, it has what it would
+    /// have had without this call.
+    func saveShownAndWait() -> String? {
+        guard haveConfig,
+              let new = DefaultPage.unsent(shown: config, draft: defaultsDraft, waiting: saves.waiting)
+        else { return nil }
+        let helper = helper
+        let done = DispatchSemaphore(value: 0)
+        let answer = QuitAnswerBox()
+        Task.detached {
+            do {
+                _ = try await helper.setConfig(new)
+            } catch HelperError.refused(let why) {
+                answer.refusal = why
+            } catch {
+                // Not running or not readable: nothing to save to.
+            }
+            done.signal()
+        }
+        // Read only after the task's signal, which comes after its write.
+        guard done.wait(timeout: .now() + 5) == .success else { return nil }
+        return answer.refusal
+    }
+
     /// Quitting: routing stops until the app opens again. Gives up after
     /// a few seconds so a stuck helper cannot hold the quit.
     func stopRoutingAndWait() {
@@ -422,6 +459,12 @@ final class AppModel {
 /// A yes or no that a later step of the same action reads (main actor only).
 private final class Flag {
     var isSet = false
+}
+
+/// The helper's refusal of the save a quit waits for: written by the
+/// saving task before its signal, read by the main thread after it.
+private final class QuitAnswerBox: @unchecked Sendable {
+    var refusal: String?
 }
 
 /// An alert, and the draft a refused save came from.
