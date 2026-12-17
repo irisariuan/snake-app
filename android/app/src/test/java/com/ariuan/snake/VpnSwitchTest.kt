@@ -200,6 +200,27 @@ class VpnSwitchTest {
     }
 
     @Test
+    fun aBackgroundRefusalSaysToOpenSnake() {
+        assertEquals(VpnSwitch.BACKGROUND, VpnSwitch.refusal(IllegalStateException("from the background")))
+    }
+
+    // No VPN consent when the app is about to start: no start is asked for
+    // (the service could not call startForeground), and the reason shows.
+    @Test
+    fun aRefusalBeforeAnyStartShowsOffAndTheReason() = with(App()) {
+        switch.refused(VpnSwitch.NO_CONSENT) {}
+        assertEquals(VpnSwitch.NO_CONSENT, error.value)
+        assertFalse(switch.wanted)
+        assertTrue(queued.isEmpty())
+        settled(false)
+        // The next tap on starts as usual and clears the reason.
+        tapOn()
+        assertNull(error.value)
+        deliver()
+        settled(true)
+    }
+
+    @Test
     fun otherRefusalsSayAndroidsReason() {
         val text = VpnSwitch.refusal(SecurityException("no such service"))
         assertTrue(text.contains("no such service"))

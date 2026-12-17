@@ -33,6 +33,18 @@ public final class VPNController {
 
     @ObservationIgnored private var manager: NETunnelProviderManager?
     @ObservationIgnored private var observer: NSObjectProtocol?
+    /// Follows changes of the stored configuration (see `follow`).
+    @ObservationIgnored private var configObserver: NSObjectProtocol?
+    /// A read for a change notice waits for its turn: later notices
+    /// meanwhile need no read of their own.
+    @ObservationIgnored private var rereadAsked = false
+    /// When the last read ended (see `reread`).
+    @ObservationIgnored private var lastRead: ContinuousClock.Instant?
+    /// The text `problem` got from a failed read: a good read later
+    /// takes it away again, but not a problem some other step put there.
+    @ObservationIgnored private var readProblem: String?
+    /// A restart has stopped the tunnel and not yet started it again.
+    @ObservationIgnored private var restarting = false
     /// Reads and writes of the system's configuration, one at a time.
     /// A read (the app coming to the front, a Shortcut) used to run
     /// beside a write (the switch, a restart, a changed setting): it
@@ -107,12 +119,81 @@ public final class VPNController {
     /// https://developer.apple.com/documentation/networkextension/nevpnmanager/isenabled
     /// https://developer.apple.com/documentation/networkextension/netunnelprovidermanager
     public func load() async {
+        follow()
         await turns.run {
             do {
-                let all = try await NETunnelProviderManager.loadAllFromPreferences()
-                adopt(all.first)
+                _ = try await read()
             } catch {
-                problem = Self.explain(error)
+                let text = Self.explain(error)
+                problem = text
+                readProblem = text
+            }
+        }
+    }
+
+    /// Reads the configuration and takes it as `manager`. Only called
+    /// inside a turn. A read that works takes away the problem an
+    /// earlier failed read showed.
+    private func read() async throws -> NETunnelProviderManager? {
+        let all = try await NETunnelProviderManager.loadAllFromPreferences()
+        defer { lastRead = .now }
+        if let readProblem, problem == readProblem { problem = nil }
+        readProblem = nil
+        // One configuration is wanted. An older build could add a second
+        // one after a failed read (save made a new one when it had
+        // none); the enabled one stays and the others are removed, so
+        // Settings > VPN does not show Snake twice.
+        let kept = all.first { $0.isEnabled } ?? all.first
+        for extra in all where extra !== kept {
+            try? await extra.removeFromPreferences()
+        }
+        adopt(kept)
+        return kept
+    }
+
+    /// The configuration to change: the one read last, or, when there
+    /// is none (none yet, or the last read failed), a fresh read. Only
+    /// called inside a turn.
+    private func inHand() async throws -> NETunnelProviderManager? {
+        if let manager { return manager }
+        return try await read()
+    }
+
+    /// Reads the configuration again whenever it changes in the system,
+    /// also outside the app (another VPN chosen in Settings, the
+    /// configuration removed there). Apple: NEVPNConfigurationChangeNotification
+    /// is "Posted after the VPN configuration stored in the Network
+    /// Extension preferences changes."
+    /// https://developer.apple.com/documentation/networkextension/nevpnconfigurationchangenotification
+    private func follow() {
+        guard configObserver == nil else { return }
+        configObserver = NotificationCenter.default.addObserver(
+            forName: .NEVPNConfigurationChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.reread() }
+        }
+    }
+
+    /// Reads the configuration again after a change notice.
+    ///
+    /// Apple does not say whether a read itself can post the notice; if
+    /// it did, every read would ask for the next one. A notice that
+    /// comes within a second of a read's end is therefore taken as that
+    /// read's echo and needs no read of its own; the next notice, or the
+    /// app coming back to the front (load), reads again.
+    private func reread() {
+        if let lastRead, ContinuousClock.now - lastRead < .seconds(1) { return }
+        guard !rereadAsked else { return }
+        rereadAsked = true
+        Task {
+            await turns.run {
+                rereadAsked = false
+                do {
+                    _ = try await read()
+                } catch {
+                    // The configuration last read stays; the next notice
+                    // or the next step reads again.
+                }
             }
         }
     }
@@ -140,7 +221,16 @@ public final class VPNController {
     /// the system asks the person to allow a VPN configuration. Only
     /// called inside a turn (`turns`).
     private func save(enabledOnDemand: Bool) async throws -> NETunnelProviderManager {
-        let m = manager ?? NETunnelProviderManager()
+        // Without a configuration in hand (none yet, or the last read
+        // failed) it reads first, so an existing one is changed instead
+        // of a second one added beside it. A read that fails throws:
+        // nothing is written. Apple also wants a load before the first
+        // save after launch (NEVPNManager.saveToPreferences: "You must
+        // call loadFromPreferences(completionHandler:) at least once
+        // before calling this method the first time after your app
+        // launches").
+        // https://developer.apple.com/documentation/networkextension/nevpnmanager/savetopreferences(completionhandler:)
+        let m = try await inHand() ?? NETunnelProviderManager()
         let proto = (m.protocolConfiguration as? NETunnelProviderProtocol) ?? NETunnelProviderProtocol()
         proto.providerBundleIdentifier = SnakeShared.tunnelBundleID
         // There is no single server; the system only shows this text.
@@ -167,6 +257,10 @@ public final class VPNController {
     public func turnOn() async {
         await turns.run {
             problem = nil
+            // A restart's stop has run its course: from here on a
+            // change of the settings is saved again (this save already
+            // takes the settings as they are now).
+            restarting = false
             do {
                 let m = try await save(enabledOnDemand: keepOn)
                 try m.connection.startVPNTunnel()
@@ -181,8 +275,10 @@ public final class VPNController {
     public func turnOff() async {
         await turns.run {
             problem = nil
-            guard let m = manager else { return }
             do {
+                // After a failed read the VPN may still be on: read
+                // again rather than do nothing.
+                guard let m = try await inHand() else { return }
                 if m.isOnDemandEnabled {
                     m.isOnDemandEnabled = false
                     try await m.saveToPreferences()
@@ -208,13 +304,14 @@ public final class VPNController {
     public func restart() async {
         let stopped: NETunnelProviderManager? = await turns.run {
             problem = nil
-            guard let m = manager, isOn else { return nil }
             do {
+                guard let m = try await inHand(), look() == .on else { return nil }
                 if m.isOnDemandEnabled {
                     m.isOnDemandEnabled = false
                     try await m.saveToPreferences()
                 }
                 m.connection.stopVPNTunnel()
+                restarting = true
                 return m
             } catch {
                 problem = Self.explain(error)
@@ -223,8 +320,11 @@ public final class VPNController {
         }
         // The wait is outside the turn: a read may come between. The
         // start that follows takes the configuration as it is then.
-        guard let m = stopped else { return }
-        for _ in 0..<40 where m.connection.status != .disconnected && m.connection.status != .invalid {
+        guard stopped != nil else { return }
+        // `look` reads the configuration in hand now: a change notice
+        // during the wait may have read it again into a new object.
+        for _ in 0..<40 {
+            if look() == .off { break }
             try? await Task.sleep(for: .milliseconds(250))
         }
         await turnOn()
@@ -232,11 +332,14 @@ public final class VPNController {
 
     /// Applies changed settings (keep on, fallback resolvers) to an
     /// installed configuration.
+    /// During a restart nothing is saved: the stopping session must not
+    /// get "keep on" back (the system would start it again itself), and
+    /// the restart's start saves the settings as they are then.
     public func settingsChanged() async {
         await turns.run {
-            guard manager != nil else { return }
+            guard manager != nil, !restarting else { return }
             do {
-                _ = try await save(enabledOnDemand: keepOn && isOn)
+                _ = try await save(enabledOnDemand: keepOn && look() == .on)
             } catch {
                 problem = Self.explain(error)
             }
@@ -246,8 +349,8 @@ public final class VPNController {
     /// Removes the VPN configuration from the system.
     public func remove() async {
         await turns.run {
-            guard let m = manager else { return }
             do {
+                guard let m = try await inHand() else { return }
                 try await m.removeFromPreferences()
                 adopt(nil)
             } catch {
