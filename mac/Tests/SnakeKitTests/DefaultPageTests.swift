@@ -55,13 +55,23 @@ import Testing
         #expect(DefaultPage.after(sent: a, complaint: nil, draft: b, sending: a).draft == b)
     }
 
+    /// On, off (handed to a save), on again while the first save is
+    /// under way: the last edit looks like the first copy but is newer
+    /// than the "off" on its way, so it stays and is saved after it.
+    @Test func anEditBackToTheSameValueIsKept() {
+        let a = copy("a"), b = copy("b")
+        let end = DefaultPage.after(sent: a, complaint: nil, draft: a, sending: b)
+        #expect(end.draft == a)
+        #expect(end.alert == nil)
+    }
+
     /// The bug this guards: a refusal while a newer edit waited left the
     /// refused setting on the page and sent it again 0.8 s later.
     @Test func aRefusalTakesANewerEditWithItAndSaysSo() {
         let a = copy("a"), b = copy("b")
         let end = DefaultPage.after(sent: a, complaint: "no a.", draft: b, sending: a)
         #expect(end.draft == nil)
-        #expect(end.alert == "no a." + SaveLine.alsoUndone(1))
+        #expect(end.alert == "no a." + DefaultPage.newerUndone)
         // Nothing newer: only the refusal.
         let plain = DefaultPage.after(sent: a, complaint: "no a.", draft: a, sending: a)
         #expect(plain.draft == nil)
@@ -79,8 +89,21 @@ import Testing
         let second = DefaultPage.after(sent: b, complaint: undone, draft: nil, sending: b)
         #expect(second.draft == nil)
         #expect(second.alert == nil)
-        // An edit made after the page went back is kept.
-        let c = copy("c")
-        #expect(DefaultPage.after(sent: b, complaint: undone, draft: c, sending: b).draft == c)
+    }
+
+    /// A change from elsewhere (the menu bar) is refused while this
+    /// page's save waits behind it and the person has edited again: the
+    /// newer edit holds the setting that was just undone, so it goes
+    /// too, with a word, instead of being sent 0.8 s later.
+    @Test func aRefusalFromElsewhereTakesANewerEditToo() {
+        let a = copy("a"), b = copy("b")
+        let undone = SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier
+        let end = DefaultPage.after(sent: a, complaint: undone, draft: b, sending: a)
+        #expect(end.draft == nil)
+        #expect(end.alert == undone + DefaultPage.newerUndone)
+        // Nothing newer: the refusal before it has said everything.
+        let plain = DefaultPage.after(sent: a, complaint: undone, draft: a, sending: a)
+        #expect(plain.draft == nil)
+        #expect(plain.alert == nil)
     }
 }

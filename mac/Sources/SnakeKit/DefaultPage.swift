@@ -22,6 +22,10 @@ extension ClientConfig {
 
 /// What the Default page does when a save of its copy has come back.
 public enum DefaultPage {
+    /// Added to an alert when an edit that was not handed to a save
+    /// yet goes with a refusal.
+    public static let newerUndone = " The edit made on this page since was undone too."
+
     /// - sent: the copy that was saved.
     /// - complaint: what the save returned (nil: saved).
     /// - draft: the page's copy now; it differs from `sent` when the
@@ -30,21 +34,28 @@ public enum DefaultPage {
     ///
     /// Returns the page's copy from here on and what to say (nil: nothing).
     ///
-    /// A refusal takes a newer edit with it: that edit was made on top
-    /// of the refused setting, so keeping it would keep showing the
-    /// refused setting (a kill switch "on" the helper does not have)
-    /// and send it again with the next save. The alert says so, unless
-    /// that edit is already on its way: the save queue then counts it
-    /// in the refusal's own words and does not send it.
+    /// A save that did not go through takes a newer edit with it,
+    /// whether the helper refused this copy or a change before it (from
+    /// this page or from elsewhere): the newer edit was made on top of
+    /// this one, so keeping it would keep showing the setting that was
+    /// just undone (a kill switch "on" the helper does not have) and
+    /// send it again with the next save. The alert says so, unless that
+    /// edit is already on its way: the save queue then counts it in the
+    /// refusal's own words and does not send it.
     @MainActor
     public static func after(sent: ClientConfig, complaint: String?, draft: ClientConfig?,
                              sending: ClientConfig?) -> (draft: ClientConfig?, alert: String?) {
-        let mine = draft == sent ? nil : draft
-        guard let complaint else { return (mine, nil) }
+        // The page's copy is this one only while no newer one was
+        // handed over: edited there and back, it is a newer edit that
+        // happens to look the same, and stays to be saved in its turn.
+        let newer = draft == sent && sending == sent ? nil : draft
+        guard let complaint else { return (newer, nil) }
+        let lost = newer != nil && newer != sending
         // Not sent, because a save before it was refused: that refusal
-        // said so and took the page back. An edit made since stays.
-        if complaint == SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier { return (mine, nil) }
-        let later = mine != nil && mine != sending
-        return (nil, complaint + (later ? SaveLine.alsoUndone(1) : ""))
+        // said so already, also for this copy.
+        if complaint == SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier {
+            return (nil, lost ? complaint + newerUndone : nil)
+        }
+        return (nil, complaint + (lost ? newerUndone : ""))
     }
 }
