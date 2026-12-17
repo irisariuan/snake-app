@@ -474,11 +474,14 @@ final class AppModel {
     /// out, and an older one would land on top of a direct save.
     func saveWaiting() async -> QuitSave {
         guard haveConfig else { return .done }
-        return await within(seconds: 5, late: .unanswered) { [self] in
+        let known = Set(notices.map(\.id))
+        waitsForRestart = true
+        let end = await within(seconds: 5, late: QuitSave.unanswered) { [self] in
             var complaint: String?
             // Again while something is left: an edit or a save made
-            // while these were waited for.
-            while defaultsDraft != nil || saves.waiting > 0 {
+            // while these were waited for. Not after the five seconds:
+            // nobody would hear of a refusal then.
+            while waitsForRestart, defaultsDraft != nil || saves.waiting > 0 {
                 if let d = takeDefaults() {
                     let new = config.withDefaults(of: d)
                     if new != config, let why = await save(new), complaint == nil { complaint = why }
@@ -488,7 +491,16 @@ final class AppModel {
             if let complaint { return .refused(complaint) }
             return .done
         }
+        waitsForRestart = false
+        // A save that was in line already and refused meanwhile said so
+        // in the window, which the restart is about to close.
+        let told = notices.filter { !known.contains($0.id) }.map(\.text)
+        if end == .done, !told.isEmpty { return .told(told.joined(separator: "\n\n")) }
+        return end
     }
+
+    /// True while a restart waits for the saves (see `saveWaiting`).
+    @ObservationIgnored private var waitsForRestart = false
 
     /// Quitting: a change that is on screen but not at the helper yet
     /// goes there first. That is the Default page's edit of the last
@@ -559,6 +571,9 @@ enum QuitSave: Equatable, Sendable {
     case refused(String)
     /// No answer within five seconds: the helper may still take it.
     case unanswered
+    /// Refusals of other saves that the app told in its window during
+    /// the wait, in the app's words.
+    case told(String)
 }
 
 /// The helper's refusal of the save a quit waits for: written by the

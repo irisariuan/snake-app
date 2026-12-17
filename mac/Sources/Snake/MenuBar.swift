@@ -136,14 +136,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// item off): that was the person's own choice, so no question.
     private var quitsWithWindow = false
 
-    /// Set while Restart runs: this copy then quits without the question
-    /// and without stopping routing (the helper restarts by itself).
+    /// Set while Restart runs, from the first click to this copy's end
+    /// (or to a launch that failed).
     @MainActor private static var restarting = false
 
-    /// Set while Restart still waits for the last saves (and tells
-    /// about them): the restart has not begun to take the app down, so
-    /// a quit now would skip both its own steps and the restart's.
-    @MainActor private static var savingBeforeRestart = false
+    /// Set when Restart has launched the new copy and quits this one:
+    /// without the question and without stopping routing (the helper
+    /// restarted by itself). Until then a quit is held off: the restart
+    /// ends the app itself in a moment, and a quit in between would
+    /// skip the restart's steps and its own.
+    @MainActor private static var restartQuits = false
 
     /// Given to the new copy of a restart.
     static let restartedArgument = "-snakeRestarted"
@@ -166,13 +168,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor static func restart() {
         guard !restarting else { return }
         restarting = true
-        savingBeforeRestart = true
         Task { @MainActor in
             // A change of the last moment goes to the helper before it
             // restarts, in its turn: the saves in line would meet a
             // helper that is gone.
             if let model = AppModel.current { tellNotSaved(await model.saveWaiting(), then: "Restart") }
-            savingBeforeRestart = false
             if let model = AppModel.current, !model.demo {
                 do {
                     try await model.helper.restartHelper()
@@ -200,6 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         AppModel.current?.alert = "Could not restart Snake. " + error.localizedDescription
                         return
                     }
+                    restartQuits = true
                     NSApp.terminate(nil)
                 }
             }
@@ -221,7 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// asks nor stops routing: the Mac keeps its routing (and its kill
     /// switches) when it starts again.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if AppDelegate.restarting && !AppDelegate.savingBeforeRestart { return .terminateNow }
+        if AppDelegate.restartQuits { return .terminateNow }
         if AppDelegate.systemIsQuitting {
             // A change of the last moment is still saved; a log out is
             // not held up with an alert when the helper refuses it.
@@ -229,7 +230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return .terminateNow
         }
         // Restart is asked for and quits the app itself in a moment.
-        if AppDelegate.savingBeforeRestart { return .terminateCancel }
+        if AppDelegate.restarting { return .terminateCancel }
         let answer: QuitAnswer = quitsWithWindow || !QuitSetting.asks ? .quit : askToQuit()
         switch answer {
         case .quit:
@@ -266,6 +267,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .unanswered:
             title = "Your Last Change May Not Be Saved"
             text = "The helper did not answer within five seconds. It may still save the change."
+        case .told(let words):
+            title = "A Change Was Not Saved"
+            text = words
         }
         DockPresence.show()
         NSApp.activate()
