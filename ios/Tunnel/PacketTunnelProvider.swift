@@ -27,6 +27,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     /// The system's block for the start, until it was called. Used on
     /// `queue` once the monitor runs.
     private var pendingStart: ((Error?) -> Void)?
+    /// The core no longer routes (the tunnel stopped, or its start
+    /// failed): the packet reader stops asking the system for packets.
+    /// Read from the reader's thread, so behind a lock.
+    private let halted = OSAllocatedUnfairLock(initialState: false)
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
         let proto = protocolConfiguration as? NETunnelProviderProtocol
@@ -55,6 +59,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
 
     /// Runs on `queue` at every change of the network.
     private func pathChanged(_ path: Network.NWPath) {
+        // A report already queued when the monitor was cancelled.
+        guard !stopped else { return }
         // The tunnel's own interface is of type "other".
         let physical = path.availableInterfaces.first {
             $0.type == .wifi || $0.type == .cellular || $0.type == .wiredEthernet
@@ -125,7 +131,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                 self.pendingStart = nil
                 if let error {
                     self.log.error("settings: \(error.localizedDescription, privacy: .public)")
-                    done(error)
+                    self.failed(error, done)
                     return
                 }
                 let flow = self.packetFlow
@@ -135,7 +141,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                     }
                 } catch {
                     self.log.error("start: \(error.localizedDescription, privacy: .public)")
-                    done(error)
+                    self.failed(error, done)
                     return
                 }
                 self.readPackets()
@@ -146,11 +152,32 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         }
     }
 
+    /// The start failed: nothing of it keeps running. Apple does not
+    /// say that the system calls stopTunnel after a start that reported
+    /// an error, so the extension ends its own work here: the network
+    /// monitor stops (it would go on telling a core that never runs),
+    /// no later report or the five-second step starts the core, and the
+    /// core is told to stop in case any of it runs. On `queue`.
+    /// https://developer.apple.com/documentation/networkextension/nepackettunnelprovider/starttunnel(options:completionhandler:)
+    private func failed(_ error: Error, _ done: (Error?) -> Void) {
+        stopped = true
+        halted.withLock { $0 = true }
+        monitor?.cancel()
+        monitor = nil
+        core?.stop()
+        done(error)
+    }
+
     /// Hands the system's packets to the core. Apple: each call reads
-    /// once, so it is called again after every delivery.
+    /// once, so it is called again after every delivery
+    /// (NEPacketTunnelFlow.readPackets: "The caller should call this
+    /// method after each completionHandler execution in order to
+    /// continue to receive packets"). Once the core is stopped it is
+    /// not called again, so the loop ends with the tunnel.
+    /// https://developer.apple.com/documentation/networkextension/nepackettunnelflow/readpackets(completionhandler:)
     private func readPackets() {
         packetFlow.readPackets { [weak self] packets, _ in
-            guard let self, let core = self.core else { return }
+            guard let self, let core = self.core, !self.halted.withLock({ $0 }) else { return }
             for p in packets { core.inject(p) }
             self.readPackets()
         }
@@ -173,9 +200,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                 pendingStart = nil
                 waiting(StoppedBeforeStart())
             }
-            // The core stays referenced: the packet reader and the app's
-            // messages may still look at it from other threads, and a
-            // stopped core ignores them.
+            // The packet reader ends with its next delivery. The core
+            // stays referenced: the app's messages may still look at it
+            // from other threads, and a stopped core ignores them.
+            halted.withLock { $0 = true }
             core?.stop()
             completionHandler()
         }
