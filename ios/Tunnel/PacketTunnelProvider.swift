@@ -21,6 +21,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     /// first report. Used on `queue`.
     private var online: Bool?
     private var started = false
+    /// The system asked the tunnel to stop: nothing starts any more.
+    /// Used on `queue`.
+    private var stopped = false
+    /// The system's block for the start, until it was called. Used on
+    /// `queue` once the monitor runs.
     private var pendingStart: ((Error?) -> Void)?
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
@@ -105,34 +110,39 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         core.setOnline(online)
     }
 
-    /// Applies the interface settings and starts the core, once.
+    /// Applies the interface settings and starts the core, once. On
+    /// `queue`.
     private func begin() {
-        guard !started, let done = pendingStart, let core else { return }
+        guard !stopped, !started, pendingStart != nil, let core else { return }
         started = true
-        pendingStart = nil
         setTunnelNetworkSettings(TunnelSettings.make()) { [weak self] error in
-            guard let self else { return }
-            if let error {
-                self.log.error("settings: \(error.localizedDescription, privacy: .public)")
-                done(error)
-                return
-            }
-            let flow = self.packetFlow
-            do {
-                try core.start { packet in
-                    flow.writePackets([packet], withProtocols: [NSNumber(value: TunnelSettings.family(of: packet))])
+            // Back on `queue`: a stop may have come while the settings
+            // were applied, and it must not find the core starting
+            // beside it.
+            self?.queue.async {
+                // A stop took the block and told the system.
+                guard let self, let done = self.pendingStart else { return }
+                self.pendingStart = nil
+                if let error {
+                    self.log.error("settings: \(error.localizedDescription, privacy: .public)")
+                    done(error)
+                    return
                 }
-            } catch {
-                self.log.error("start: \(error.localizedDescription, privacy: .public)")
-                done(error)
-                return
-            }
-            self.readPackets()
-            // A new core takes it that there is a network.
-            self.queue.async {
+                let flow = self.packetFlow
+                do {
+                    try core.start { packet in
+                        flow.writePackets([packet], withProtocols: [NSNumber(value: TunnelSettings.family(of: packet))])
+                    }
+                } catch {
+                    self.log.error("start: \(error.localizedDescription, privacy: .public)")
+                    done(error)
+                    return
+                }
+                self.readPackets()
+                // A new core takes it that there is a network.
                 if self.online == false { core.setOnline(false) }
+                done(nil)
             }
-            done(nil)
         }
     }
 
@@ -148,13 +158,27 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
 
     override func stopTunnel(with reason: NEProviderStopReason, completionHandler: @escaping () -> Void) {
         log.notice("stopping, reason \(reason.rawValue)")
-        monitor?.cancel()
-        monitor = nil
-        // The core stays referenced: the packet reader and the app's
-        // messages may still look at it from other threads, and a
-        // stopped core ignores them.
-        core?.stop()
-        completionHandler()
+        // On `queue`, in turn with the start's steps.
+        queue.async { [self] in
+            stopped = true
+            monitor?.cancel()
+            monitor = nil
+            // A start that still waits (for the network's first report,
+            // its five seconds, or the interface settings) ends here:
+            // the core must not start after the stop, and Apple wants
+            // the start's block called "when the tunnel cannot be
+            // started due to an error".
+            // https://developer.apple.com/documentation/networkextension/nepackettunnelprovider/starttunnel(options:completionhandler:)
+            if let waiting = pendingStart {
+                pendingStart = nil
+                waiting(StoppedBeforeStart())
+            }
+            // The core stays referenced: the packet reader and the app's
+            // messages may still look at it from other threads, and a
+            // stopped core ignores them.
+            core?.stop()
+            completionHandler()
+        }
     }
 
     /// The app's calls of the core's API (status, configuration, activity).
@@ -185,4 +209,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             self.core?.setOnline(false)
         }
     }
+}
+
+/// The reason given to the system for a start that a stop overtook.
+private struct StoppedBeforeStart: LocalizedError {
+    var errorDescription: String? { "Snake was switched off before it had started." }
 }
