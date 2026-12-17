@@ -3,10 +3,18 @@
 # word "core": the real routing core must be inside and pass), then
 # takes a picture of every tab with sample data.
 #
-#   sh scripts/ci-simulator.sh [core]
+#   sh scripts/ci-simulator.sh [core|any] [i/n]
+#
+# With i/n (like 1/2) it takes every n-th picture starting at the i-th,
+# so that n Simulators share the work; the self test runs in part 1.
 set -eu
 cd "$(dirname "$0")/.."
 want=${1:-any}
+PART=${2:-1/1}
+PART_I=${PART%/*}
+PART_N=${PART#*/}
+case "$PART_I$PART_N" in *[!0-9]*|'') echo "part must look like 1/2" >&2; exit 2;; esac
+[ "$PART_I" -ge 1 ] && [ "$PART_I" -le "$PART_N" ] || { echo "part $PART: i must be 1..n" >&2; exit 2; }
 app=build/dd/Build/Products/Debug-iphonesimulator/Snake.app
 udid=$(sh scripts/simulator.sh)
 xcrun simctl boot "$udid" 2>/dev/null || true
@@ -14,85 +22,68 @@ xcrun simctl bootstatus "$udid" -b
 xcrun simctl install "$udid" "$app"
 id=com.ariuan.snake
 
-echo "== self test"
-# SNAKE_SELFTEST_OVPN (an OpenVPN profile, base64) makes the app also
-# connect that tunnel with the core.
-SIMCTL_CHILD_SNAKE_SELFTEST=$want SIMCTL_CHILD_SNAKE_SELFTEST_OVPN=${SNAKE_SELFTEST_OVPN:-} xcrun simctl launch "$udid" $id
-data=$(xcrun simctl get_app_container "$udid" $id data)
-i=0
-while [ ! -f "$data/Documents/selftest.txt" ] && [ $i -lt 90 ]; do sleep 1; i=$((i + 1)); done
-xcrun simctl terminate "$udid" $id || true
-if [ ! -f "$data/Documents/selftest.txt" ]; then
-	echo "the app wrote no self test result"
-	xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "Snake"' --style compact | tail -60 || true
-	exit 1
+if [ "$PART_I" -eq 1 ]; then
+	echo "== self test"
+	# SNAKE_SELFTEST_OVPN (an OpenVPN profile, base64) makes the app also
+	# connect that tunnel with the core.
+	SIMCTL_CHILD_SNAKE_SELFTEST=$want SIMCTL_CHILD_SNAKE_SELFTEST_OVPN=${SNAKE_SELFTEST_OVPN:-} xcrun simctl launch "$udid" $id
+	data=$(xcrun simctl get_app_container "$udid" $id data)
+	i=0
+	while [ ! -f "$data/Documents/selftest.txt" ] && [ $i -lt 90 ]; do sleep 1; i=$((i + 1)); done
+	xcrun simctl terminate "$udid" $id || true
+	if [ ! -f "$data/Documents/selftest.txt" ]; then
+		echo "the app wrote no self test result"
+		xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "Snake"' --style compact | tail -60 || true
+		exit 1
+	fi
+	cat "$data/Documents/selftest.txt"
+	grep -q "^RESULT pass" "$data/Documents/selftest.txt"
 fi
-cat "$data/Documents/selftest.txt"
-grep -q "^RESULT pass" "$data/Documents/selftest.txt"
 
-echo "== pictures"
+echo "== pictures (part $PART)"
 mkdir -p shots
 xcrun simctl status_bar "$udid" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+n=0
+# shot <name> <seconds to wait> [NAME=value ...]: starts the app with
+# sample data and those SNAKE_ settings, waits, takes a picture. The
+# picture is this part's when its number falls to it.
+shot() {
+	name=$1
+	wait=$2
+	shift 2
+	n=$((n + 1))
+	[ $(((n - 1) % PART_N + 1)) -eq "$PART_I" ] || return 0
+	env SIMCTL_CHILD_SNAKE_DEMO=1 "$@" xcrun simctl launch "$udid" $id
+	sleep "$wait"
+	xcrun simctl io "$udid" screenshot "shots/$name.png"
+	xcrun simctl terminate "$udid" $id || true
+}
 for tab in overview policies tunnels activity settings; do
-	SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=$tab xcrun simctl launch "$udid" $id
-	sleep 5
-	xcrun simctl io "$udid" screenshot "shots/$tab.png"
-	xcrun simctl terminate "$udid" $id || true
+	shot "$tab" 5 SIMCTL_CHILD_SNAKE_TAB=$tab
 done
-SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy xcrun simctl launch "$udid" $id
-sleep 5
-xcrun simctl io "$udid" screenshot "shots/policy-editor.png"
-xcrun simctl terminate "$udid" $id || true
-SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy SIMCTL_CHILD_SNAKE_TEST_COMPLETE=1 xcrun simctl launch "$udid" $id
-sleep 7
-xcrun simctl io "$udid" screenshot "shots/rule-editor.png"
-xcrun simctl terminate "$udid" $id || true
-SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=routers xcrun simctl launch "$udid" $id
-sleep 5
-xcrun simctl io "$udid" screenshot "shots/policy-routers.png"
-xcrun simctl terminate "$udid" $id || true
-SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=nested xcrun simctl launch "$udid" $id
-sleep 4
-xcrun simctl io "$udid" screenshot "shots/policies-nested.png"
-xcrun simctl terminate "$udid" $id || true
-SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=refused xcrun simctl launch "$udid" $id
-sleep 4
-xcrun simctl io "$udid" screenshot "shots/refused.png"
-xcrun simctl terminate "$udid" $id || true
-SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=restart xcrun simctl launch "$udid" $id
-sleep 3
-xcrun simctl io "$udid" screenshot "shots/tunnel-restarting.png"
-xcrun simctl terminate "$udid" $id || true
-SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=paused xcrun simctl launch "$udid" $id
-sleep 6
-xcrun simctl io "$udid" screenshot "shots/paused.png"
-xcrun simctl terminate "$udid" $id || true
+shot policy-editor 5 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy
+shot rule-editor 7 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy SIMCTL_CHILD_SNAKE_TEST_COMPLETE=1
+shot policy-routers 5 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=routers
+shot policies-nested 4 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=nested
+shot refused 4 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=refused
+shot tunnel-restarting 3 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=restart
+shot paused 6 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=paused
 for open in profiles profile; do
-	SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=$open xcrun simctl launch "$udid" $id
-	sleep 6
-	xcrun simctl io "$udid" screenshot "shots/$open.png"
-	xcrun simctl terminate "$udid" $id || true
+	shot "$open" 6 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=$open
 done
-SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=snakey xcrun simctl launch "$udid" $id
-sleep 5
-xcrun simctl io "$udid" screenshot "shots/tunnel-snakey.png"
-xcrun simctl terminate "$udid" $id || true
+shot tunnel-snakey 5 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=snakey
 for open in pair pair-icons; do
-	SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=$open xcrun simctl launch "$udid" $id
-	sleep 6
-	xcrun simctl io "$udid" screenshot "shots/$open.png"
-	xcrun simctl terminate "$udid" $id || true
+	shot "$open" 6 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=$open
 done
-SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=global xcrun simctl launch "$udid" $id
-sleep 5
-xcrun simctl io "$udid" screenshot "shots/global-settings.png"
-xcrun simctl terminate "$udid" $id || true
-xcrun simctl ui "$udid" appearance dark || true
-SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_TAB=overview xcrun simctl launch "$udid" $id
-sleep 5
-xcrun simctl io "$udid" screenshot "shots/overview-dark.png"
-xcrun simctl terminate "$udid" $id || true
-xcrun simctl ui "$udid" appearance light || true
+shot global-settings 5 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=global
+# Dark mode: only the part that takes this picture switches.
+if [ $((n % PART_N + 1)) -eq "$PART_I" ]; then
+	xcrun simctl ui "$udid" appearance dark || true
+	shot overview-dark 5 SIMCTL_CHILD_SNAKE_TAB=overview
+	xcrun simctl ui "$udid" appearance light || true
+else
+	n=$((n + 1))
+fi
 ls -l shots
 # Crash reports of the app, if any picture caught it gone.
 for f in "$HOME"/Library/Logs/DiagnosticReports/Snake*.ips; do

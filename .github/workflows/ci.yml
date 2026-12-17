@@ -616,9 +616,10 @@ jobs:
           if-no-files-found: ignore
 
   ios-device:
-    # The app and its tunnel extension built without signing for a real
-    # iPhone: it compiles and links for the device. Installing on one
-    # needs the paid developer account's signature.
+    # The shared code's tests (on the Mac), and the app and its tunnel
+    # extension built without signing for a real iPhone: it compiles and
+    # links for the device. Installing on one needs the paid developer
+    # account's signature.
     runs-on: macos-26
     timeout-minutes: 7
     defaults:
@@ -627,6 +628,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sw_vers && xcodebuild -version && swift --version
+      - name: shared code
+        run: cd Kit && swift test
       - name: app and tunnel extension, iPhone (unsigned)
         run: sh scripts/ci-build.sh device
       - uses: actions/upload-artifact@v4
@@ -637,18 +640,22 @@ jobs:
           if-no-files-found: ignore
 
   ios:
-    # The iPhone app: its shared code is tested on the Mac, then the app
-    # and its tunnel extension are built for the Simulator, started
-    # there for its self test and pictures. The routing core is in a
-    # private repository, so here the app is built without it (that
-    # repository's CI builds the app with the core). Routing needs
-    # Apple's Network Extension: a real iPhone and the paid developer
-    # account.
+    # The iPhone app built for the Simulator and started there: its self
+    # test and a picture of every page, the pictures split over two
+    # Simulators side by side (part 1 also runs the self test). The
+    # routing core is in a private repository, so here the app is built
+    # without it (that repository's CI builds the app with the core).
+    # Routing needs Apple's Network Extension: a real iPhone and the
+    # paid developer account.
     runs-on: macos-26
-    # A Simulator's very first start takes about 10 min (see
-    # scripts/ci-sim.sh); with the warm Simulator from the cache the job
-    # is far shorter. The limit leaves room for a run that fills the cache.
-    timeout-minutes: 30
+    # With the warm Simulator from the cache (scripts/ci-sim.sh) the job
+    # fits 7 min. A run that fills the cache (new runner image or Xcode)
+    # waits for a Simulator's first start, about 10 min, once.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     defaults:
       run:
         working-directory: ios
@@ -662,14 +669,14 @@ jobs:
         id: warm
         uses: actions/cache/restore@v4
         with:
-          path: |
-            ${{ steps.sim.outputs.devdir }}
-            ${{ steps.sim.outputs.dyld }}
+          path: ${{ steps.sim.outputs.devdir }}
           key: ${{ steps.sim.outputs.key }}
-      - name: start the Simulator now (it boots while the app builds)
+      # A cold Simulator needs minutes: it starts now and boots while
+      # the app builds. A warm one boots in well under a minute, and
+      # booting it during the build would only slow the build down.
+      - name: start the cold Simulator now (it boots while the app builds)
+        if: steps.warm.outputs.cache-hit != 'true'
         run: sh scripts/ci-sim.sh boot
-      - name: shared code
-        run: cd Kit && swift test
       - name: app and tunnel extension, Simulator
         run: sh scripts/ci-build.sh simulator
       # Only a run without a warm Simulator saves one: started once,
@@ -681,23 +688,21 @@ jobs:
         if: steps.warm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: |
-            ${{ steps.sim.outputs.devdir }}
-            ${{ steps.sim.outputs.dyld }}
+          path: ${{ steps.sim.outputs.devdir }}
           key: ${{ steps.sim.outputs.key }}
-      - name: the Simulator is up
+      - name: start the Simulator
         run: sh scripts/ci-sim.sh wait
-      - name: start the app in the Simulator, self test and pictures
-        run: sh scripts/ci-simulator.sh
+      - name: start the app in the Simulator, self test and pictures (part ${{ matrix.part }} of 2)
+        run: sh scripts/ci-simulator.sh any ${{ matrix.part }}/2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios-screenshots
+          name: ios-screenshots-${{ matrix.part }}
           path: ios/shots
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: ios-build-log
+          name: ios-build-log-${{ matrix.part }}
           path: ios/build/xcodebuild.log
           if-no-files-found: ignore
