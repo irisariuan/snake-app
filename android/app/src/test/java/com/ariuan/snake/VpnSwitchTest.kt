@@ -21,6 +21,9 @@ class VpnSwitchTest {
      * starts and stops go. A tap on queues the app's start the way
      * startForegroundService does: it reaches the service later
      * ([deliver]). The service's steps follow SnakeVpnService.onStartCommand.
+     * Start ids follow Android: each start gets the next id, and
+     * stopSelf(id) stops the service only when id is the newest start
+     * handed out, so a start not delivered yet keeps it.
      */
     private class App {
         val routing = MutableStateFlow(false)
@@ -32,8 +35,11 @@ class VpnSwitchTest {
         val turns = CoreTurns(running = { running }, stopCore = { running = false; log += "stop" }, turn = line)
         val switch = VpnSwitch(routing, starting, error, busy = { turns.busy })
 
-        /** The app's starts handed to Android, not delivered yet. */
-        val queued = ArrayDeque<String>()
+        /** The app's starts handed to Android, not delivered yet (their start ids). */
+        val queued = ArrayDeque<Int>()
+
+        /** The newest start id Android handed out. */
+        var issued = 0
 
         /** The one service instance, once Android created it. */
         var service: Service? = null
@@ -47,9 +53,12 @@ class VpnSwitchTest {
         inner class Service {
             var started = false
 
+            /** The newest start id delivered (SnakeVpnService.lastStartId). */
+            var lastStartId = 0
+
             fun startCommand(fromApp: Boolean) {
                 if (noConsent) {
-                    switch.refused("no consent") { if (started) stopRouting() else stopSelf() }
+                    switch.refused("no consent") { if (started) stopRouting() else stopSelf(lastStartId) }
                     if (fromApp) switch.arrived()
                     return
                 }
@@ -74,28 +83,33 @@ class VpnSwitchTest {
                 if (fromApp) switch.arrived()
             }
 
-            fun stopRouting() {
+            fun stopRouting(startId: Int = lastStartId) {
                 started = false
                 turns.off(this) { routing.value = false }
-                stopSelf()
+                if (startId > 0) stopSelf(startId)
             }
 
-            fun stopSelf() {
-                if (service === this) service = null
+            // Android stops the service (its record, whichever instance
+            // asks) only when startId is the newest start handed out.
+            // A plain stopSelf() (stopService) would stop it in any case
+            // and drop the starts not delivered yet with it.
+            fun stopSelf(startId: Int) {
+                if (startId == issued) service = null
             }
         }
 
         fun tapOn() = switch.on {
             askThrows?.let { throw it }
-            queued.addLast("start")
+            queued.addLast(++issued)
         }
 
         fun tapOff() = switch.off(service?.let { s -> { s.stopRouting() } })
 
         /** Android hands the oldest queued start to the service (made first if there is none). */
         fun deliver() {
-            queued.removeFirst()
+            val id = queued.removeFirst()
             val s = service ?: Service().also { service = it }
+            s.lastStartId = id
             s.startCommand(fromApp = true)
         }
 
@@ -177,6 +191,37 @@ class VpnSwitchTest {
         assertFalse(routing.value)
         settled(false)
         assertEquals(listOf("start", "stop"), log)
+    }
+
+    // A stop that runs late on the old instance (Android's revoke, posted
+    // to the main thread) after a quick off and on: it names the start it
+    // saw, so the newer start, not delivered yet, is kept and arrives.
+    // A plain stopSelf() would have dropped it and left "Starting…" on.
+    @Test
+    fun aLateStopKeepsAStartNotSeenYet() = with(App()) {
+        tapOn()
+        deliver()
+        settled(true)
+        val late = service!!
+        tapOff()
+        tapOn()
+        late.stopRouting()
+        assertEquals(1, queued.size)
+        deliver()
+        settled(true)
+        assertEquals(listOf("start", "stop", "start"), log)
+    }
+
+    @Test
+    fun theStopOfTheNewestStartEndsTheService() = with(App()) {
+        tapOn()
+        tapOn() // already on: Android still hands it over
+        deliver()
+        service!!.stopRouting() // sees only the first start
+        assertTrue(service != null)
+        deliver()
+        tapOff()
+        assertNull(service)
     }
 
     @Test
