@@ -57,9 +57,11 @@ public final class TunnelCore: @unchecked Sendable {
         return CoreReply(status: r.status, body: r.body ?? Data())
     }
 
-    /// Starts routing. sink receives the packets for the system.
-    public func start(sink: @escaping @Sendable (Data) -> Void) throws {
-        try core.startFlow(Sink(sink))
+    /// Starts routing. sink receives the packets for the system, all
+    /// the packets of one write of the core at a time, so they can go to
+    /// NEPacketTunnelFlow.writePackets in one call.
+    public func start(sink: @escaping @Sendable ([Data]) -> Void) throws {
+        try core.startBatchFlow(Sink(sink))
     }
 
     public func inject(_ packet: Data) { core.inject(packet) }
@@ -89,14 +91,17 @@ public final class TunnelCore: @unchecked Sendable {
         func resolvers() -> String { "" }
     }
 
-    private final class Sink: NSObject, MobilePacketSinkProtocol, @unchecked Sendable {
-        let take: @Sendable (Data) -> Void
+    private final class Sink: NSObject, MobilePacketBatchSinkProtocol, @unchecked Sendable {
+        let take: @Sendable ([Data]) -> Void
 
-        init(_ take: @escaping @Sendable (Data) -> Void) { self.take = take }
+        init(_ take: @escaping @Sendable ([Data]) -> Void) { self.take = take }
 
-        // The core's buffer is only valid during the call: copy it.
-        func packet(_ packet: Data?) {
-            if let packet { take(Data(packet)) }
+        // The core's buffer is only valid during the call: split copies
+        // each packet out of it.
+        func packets(_ batch: Data?) {
+            guard let batch else { return }
+            let packets = PacketBatch.split(batch)
+            if !packets.isEmpty { take(packets) }
         }
     }
 }
@@ -112,7 +117,7 @@ public final class TunnelCore: @unchecked Sendable {
     }
 
     public func call(_ request: CoreRequest) -> CoreReply { .failure(501, "no routing core") }
-    public func start(sink: @escaping @Sendable (Data) -> Void) throws { throw CoreError.missing }
+    public func start(sink: @escaping @Sendable ([Data]) -> Void) throws { throw CoreError.missing }
     public func inject(_ packet: Data) {}
     public func setNetwork(name: String, index: Int, resolvers: [String]) {}
     public func setOnline(_ online: Bool) {}
