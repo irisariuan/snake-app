@@ -100,7 +100,11 @@ class VpnSwitchTest {
                 if (startId == issued) service = null
             }
 
-            /** Plain stopSelf(): stops in any case, dropping the starts not delivered. */
+            /**
+             * Plain stopSelf(): stops in any case, dropping the starts not
+             * delivered. Unused on purpose: swap it into [stopRouting] to
+             * see the tests catch the old behaviour.
+             */
             fun stopService() {
                 service = null
                 queued.clear()
