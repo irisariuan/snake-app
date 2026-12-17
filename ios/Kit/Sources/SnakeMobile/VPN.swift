@@ -48,6 +48,21 @@ public final class VPNController {
         }
     }
 
+    /// Looks at the system's connection this moment. `status` only
+    /// follows when the system's notice has arrived, a moment later, so
+    /// a step that must not cross another looks here. What it sees
+    /// becomes `status` at once, so the switch, `isOn` and `liveSession`
+    /// never show an older state than the step went by.
+    public func look() -> SwitchLine.Phase {
+        let now = manager?.connection.status ?? .invalid
+        if status != now { status = now }
+        switch now {
+        case .connected, .connecting, .reasserting: return .on
+        case .disconnecting: return .stopping
+        default: return .off
+        }
+    }
+
     /// The session to send provider messages through, while the
     /// extension runs.
     public var liveSession: NETunnelProviderSession? {
@@ -90,10 +105,12 @@ public final class VPNController {
         guard let m else { return }
         observer = NotificationCenter.default.addObserver(
             forName: .NEVPNStatusDidChange, object: m.connection, queue: .main
-        ) { [weak self] note in
-            let status = (note.object as? NEVPNConnection)?.status
+        ) { [weak self] _ in
+            // The connection's status when this runs, not the one the
+            // notice was posted for: a step may have looked since
+            // (look), and an older value must not come back over that.
             Task { @MainActor in
-                if let status { self?.status = status }
+                _ = self?.look()
             }
         }
     }
