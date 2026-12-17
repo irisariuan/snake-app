@@ -174,12 +174,13 @@ public final class VPNController {
         }
     }
 
+    /// Reads the configuration again after a change notice.
     ///
     /// Apple does not say whether a read itself can post the notice; if
     /// it did, every read would ask for the next one. A notice that
     /// comes within a second of a read's end is therefore taken as that
-    /// read's echo and needs no read of its own; the next step that
-    /// changes the configuration reads again anyway when it has none.
+    /// read's echo and needs no read of its own; the next notice, or the
+    /// app coming back to the front (load), reads again.
     private func reread() {
         if let lastRead, ContinuousClock.now - lastRead < .seconds(1) { return }
         guard !rereadAsked else { return }
