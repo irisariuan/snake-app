@@ -25,6 +25,10 @@ public static class PairingDialog
         var looking = false;
         string? complaint = null;
         var shownWhere = "";
+        // Which join is the current one; a late join is told no, so the
+        // server is not left holding its one chance.
+        var attempt = 0;
+        using var closing = new CancellationTokenSource();
 
         var name = new TextBox { Header = "Tunnel name", Text = "Snakey" };
         var device = new TextBox { Header = "This computer's name on the server", Text = Environment.MachineName };
@@ -40,6 +44,9 @@ public static class PairingDialog
             body.Children.Clear();
             if (complaint is not null)
                 body.Children.Add(new InfoBar { Severity = InfoBarSeverity.Error, IsClosable = false, IsOpen = true, Title = "Not paired", Message = complaint });
+            // While confirming, the server may already have added this
+            // computer: the tunnel is saved when it answers, so no Cancel.
+            dialog.CloseButtonText = step == Step.Confirming ? "" : "Cancel";
             switch (step)
             {
                 case Step.Choose:
@@ -101,7 +108,8 @@ public static class PairingDialog
             looking = true;
             Show();
             try { nearby = await model.Helper.PairNearbyAsync(); }
-            catch (Exception e) { complaint = e.Message; }
+            catch (Exception e) when (step == Step.Choose) { complaint = e.Message; }
+            catch (Exception) { }
             looking = false;
             if (step == Step.Choose) Show();
         }
@@ -119,20 +127,26 @@ public static class PairingDialog
             step = Step.Connecting;
             shownWhere = target.StartsWith(Snakey.PairPrefix) ? "the server" : target;
             Show();
-            _ = Join(target, device.Text.Trim());
+            _ = Join(target, device.Text.Trim(), ++attempt);
         }
 
-        async Task Join(string target, string who)
+        async Task Join(string target, string who, int mine)
         {
             try
             {
-                var j = await model.Helper.PairJoinAsync(target, who);
-                if (step != Step.Connecting) return;
+                var j = await model.Helper.PairJoinAsync(target, who, closing.Token);
+                if (closing.IsCancellationRequested || mine != attempt || step != Step.Connecting)
+                {
+                    // Nobody looks at these icons any more.
+                    _ = model.Helper.PairAnswerAsync(j.Id, false);
+                    return;
+                }
                 join = j;
                 step = Step.Icons;
             }
             catch (Exception e)
             {
+                if (closing.IsCancellationRequested || mine != attempt || step != Step.Connecting) return;
                 step = Step.Choose;
                 complaint = "Could not pair: " + e.Message;
             }
@@ -199,6 +213,7 @@ public static class PairingDialog
         };
         dialog.Closed += (_, _) =>
         {
+            closing.Cancel();
             // Closed while the server waits for an answer: tell it no.
             if (!done && step == Step.Icons && join is not null) _ = model.Helper.PairAnswerAsync(join.Id, false);
         };

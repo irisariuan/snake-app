@@ -290,14 +290,18 @@ def csharp(icons):
         "    [",
     ]
     for name, parts in icons:
-        out.append("        new(%s,"  % kotlin_string(name))
+        out.append("        new(%s,"  % csharp_string(name))
         out.append("        [")
         for paint, d in parts:
             kind, width = paint_parts(paint)
-            out.append("            new(%s, %s, %s)," % (kinds[kind], width, kotlin_string(d)))
+            out.append("            new(%s, %s, %s)," % (kinds[kind], width, csharp_string(d)))
         out.append("        ]),")
     out += ["    ];", "}", ""]
     return "\n".join(out)
+
+
+def csharp_string(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def kotlin_string(s):

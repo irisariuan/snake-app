@@ -135,10 +135,13 @@ public enum PairBrowse {
         func lookUp(_ host: String) {
             stop()
             let me = Unmanaged.passRetained(self).toOpaque()
-            let err = DNSServiceGetAddrInfo(&ref, 0, interfaceIndex, DNSServiceProtocol(kDNSServiceProtocol_IPv4), host, { _, _, _, err, _, addr, _, ctx in
+            let err = DNSServiceGetAddrInfo(&ref, 0, interfaceIndex, DNSServiceProtocol(kDNSServiceProtocol_IPv4), host, { _, flags, _, err, _, addr, _, ctx in
                 guard let ctx else { return }
                 let job = Unmanaged<Resolve>.fromOpaque(ctx).takeUnretainedValue()
-                guard Int(err) == kDNSServiceErr_NoError, let addr, addr.pointee.sa_family == sa_family_t(AF_INET) else { return }
+                guard Int(err) == kDNSServiceErr_NoError else { return job.finish(nil) }
+                // Only an address being added, not one going away.
+                guard flags & DNSServiceFlags(kDNSServiceFlagsAdd) != 0,
+                      let addr, addr.pointee.sa_family == sa_family_t(AF_INET) else { return }
                 let text = addr.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { sin -> String? in
                     var a = sin.pointee.sin_addr
                     var buf = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))

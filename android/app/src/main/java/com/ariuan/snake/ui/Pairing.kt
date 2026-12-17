@@ -64,6 +64,7 @@ import com.ariuan.snake.withSnakey
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 
 // Pairing with a snakey server by matching icons, as on the Mac: find the
@@ -133,6 +134,12 @@ fun PairingIconGrid(icons: List<PairJoin.Icon>, size: Dp = 44.dp) {
     }
 }
 
+/** Which join is the current one, and whether the form is gone. */
+private class Attempts {
+    @Volatile var current = 0
+    @Volatile var gone = false
+}
+
 private sealed interface PairStep {
     data object Choose : PairStep
     data class Connecting(val where: String) : PairStep
@@ -151,7 +158,14 @@ private fun phoneName(context: Context): String =
  * once (pictures in CI).
  */
 @Composable
-internal fun SnakeyPairForm(model: AppModel, config: Config, connectAtOnce: String?, onAdded: (String) -> Unit) {
+internal fun SnakeyPairForm(
+    model: AppModel,
+    config: Config,
+    connectAtOnce: String?,
+    onAdded: (String) -> Unit,
+    /** True while a pairing runs (the page should not offer to switch away). */
+    onBusy: (Boolean) -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var step by remember { mutableStateOf<PairStep>(PairStep.Choose) }
@@ -163,12 +177,20 @@ internal fun SnakeyPairForm(model: AppModel, config: Config, connectAtOnce: Stri
     var looking by remember { mutableStateOf(false) }
     var complaint by remember { mutableStateOf<String?>(null) }
     var done by remember { mutableStateOf(false) }
+    // Outlives the form: a join that comes back after the person moved on
+    // (cancelled, left the page, connected elsewhere) is told no, so the
+    // server is not left holding its one chance.
+    val attempts = remember { Attempts() }
+    LaunchedEffect(step) { onBusy(step !is PairStep.Choose) }
     val namesOk = name.isNotBlank() && device.isNotBlank() && !taken
 
     fun look() {
         looking = true
         scope.launch {
-            model.pairNearby().fold(onSuccess = { nearby = it }, onFailure = { complaint = it.message ?: it.toString() })
+            model.pairNearby().fold(
+                onSuccess = { nearby = it },
+                onFailure = { if (step is PairStep.Choose) complaint = it.message ?: it.toString() },
+            )
             looking = false
         }
     }
@@ -177,12 +199,22 @@ internal fun SnakeyPairForm(model: AppModel, config: Config, connectAtOnce: Stri
         // At once: the page moves on; it comes back with a message if this fails.
         complaint = null
         step = PairStep.Connecting(if (target.startsWith(SNAKEY_PAIR_PREFIX)) "the server" else target)
-        scope.launch {
-            model.pairJoin(target, device.trim()).fold(
-                onSuccess = { if (step is PairStep.Connecting) step = PairStep.Icons(it) },
+        val mine = ++attempts.current
+        val who = device.trim()
+        // In the model's scope: the answer to a late join must still go out
+        // after the page is gone.
+        model.viewModelScope.launch {
+            val result = model.pairJoin(target, who)
+            val current = !attempts.gone && attempts.current == mine && step is PairStep.Connecting
+            result.fold(
+                onSuccess = { join ->
+                    if (current) step = PairStep.Icons(join) else model.pairAnswer(join.id, false)
+                },
                 onFailure = {
-                    step = PairStep.Choose
-                    complaint = "Could not pair: ${it.message ?: it}"
+                    if (current) {
+                        step = PairStep.Choose
+                        complaint = "Could not pair: ${it.message ?: it}"
+                    }
                 },
             )
         }
@@ -193,19 +225,24 @@ internal fun SnakeyPairForm(model: AppModel, config: Config, connectAtOnce: Stri
             // At once: nothing is shared, back to the start.
             step = PairStep.Choose
             complaint = "Stopped: the icons differed, so nothing was shared. Start pairing again on the server."
-            scope.launch { model.pairAnswer(join.id, false) }
+            model.viewModelScope.launch { model.pairAnswer(join.id, false) }
             return
         }
         step = PairStep.Confirming(join)
-        scope.launch {
+        val called = name.trim()
+        // In the model's scope: once the server has added this device, the
+        // tunnel is saved even if the page is left meanwhile.
+        model.viewModelScope.launch {
             model.pairAnswer(join.id, true).fold(
                 onSuccess = { made ->
-                    val (next, t) = config.withSnakey(name.trim(), made)
+                    // The configuration as it is now: the answer can take minutes.
+                    val (next, t) = model.config.value.withSnakey(called, made)
+                    done = true
                     model.save(next) { ok ->
                         if (ok) {
-                            done = true
-                            onAdded(t.id)
+                            if (!attempts.gone) onAdded(t.id)
                         } else {
+                            done = false
                             step = PairStep.Choose
                             complaint = "Paired, but the tunnel could not be saved."
                         }
@@ -238,11 +275,10 @@ internal fun SnakeyPairForm(model: AppModel, config: Config, connectAtOnce: Stri
     // Left while the server waits for an answer: tell it no.
     DisposableEffect(Unit) {
         onDispose {
+            attempts.gone = true
+            onBusy(false)
             val s = step
-            if (!done && s is PairStep.Icons) {
-                @Suppress("OPT_IN_USAGE")
-                kotlinx.coroutines.GlobalScope.launch { model.pairAnswer(s.join.id, false) }
-            }
+            if (!done && s is PairStep.Icons) model.viewModelScope.launch { model.pairAnswer(s.join.id, false) }
         }
     }
 
@@ -316,7 +352,8 @@ internal fun SnakeyPairForm(model: AppModel, config: Config, connectAtOnce: Stri
                 Text("Connecting to ${s.where}…")
             }
             Note("The icons show up here in a moment.")
-            TextButton(onClick = { step = PairStep.Choose }) { Text("Cancel") }
+            // The join's late answer is told no (see attempts).
+            TextButton(onClick = { attempts.current++; step = PairStep.Choose }) { Text("Cancel") }
         }
         is PairStep.Icons, is PairStep.Confirming -> {
             val join = if (s is PairStep.Icons) s.join else (s as PairStep.Confirming).join

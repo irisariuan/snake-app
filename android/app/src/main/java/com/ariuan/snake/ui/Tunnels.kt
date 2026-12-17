@@ -166,6 +166,8 @@ fun TunnelEditor(
     // or from a snakey invite.
     var from by remember { mutableStateOf(if (original == null) startFrom else "file") }
     val fromInvite = from != "file"
+    // While a pairing runs, the choice of source is hidden: switching would end it.
+    var pairBusy by remember { mutableStateOf(false) }
     // The profile holds the keys: hidden until asked for, on a saved tunnel.
     var showProfile by remember { mutableStateOf(original == null) }
     // No two tunnels of one type share a name.
@@ -223,12 +225,12 @@ fun TunnelEditor(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 32.dp),
         ) {
-            if (original == null) {
+            if (original == null && !pairBusy) {
                 Choice(listOf("file" to "From a file", "pair" to "Pair with a snakey server", "invite" to "From a snakey invite"), from) { from = it }
                 Spacer(Modifier.height(8.dp))
             }
             if (from == "pair") {
-                SnakeyPairForm(model, config, connectAtOnce = pairAtOnce, onAdded = onOpen)
+                SnakeyPairForm(model, config, connectAtOnce = pairAtOnce, onAdded = onOpen, onBusy = { pairBusy = it })
                 return@Column
             }
             if (from == "invite") {

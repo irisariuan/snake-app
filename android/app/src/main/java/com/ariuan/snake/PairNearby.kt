@@ -59,7 +59,7 @@ object PairNearby {
 
     private suspend fun browse(nsd: NsdManager, waitMs: Long): List<NsdServiceInfo> {
         val found = java.util.Collections.synchronizedList(mutableListOf<NsdServiceInfo>())
-        var failed: Int? = null
+        val failed = java.util.concurrent.atomic.AtomicReference<Int?>(null)
         val listener = object : NsdManager.DiscoveryListener {
             override fun onServiceFound(info: NsdServiceInfo) {
                 synchronized(found) {
@@ -69,7 +69,7 @@ object PairNearby {
             override fun onServiceLost(info: NsdServiceInfo) {
                 synchronized(found) { found.removeAll { it.serviceName == info.serviceName } }
             }
-            override fun onStartDiscoveryFailed(type: String, err: Int) { failed = err }
+            override fun onStartDiscoveryFailed(type: String, err: Int) { failed.set(err) }
             override fun onDiscoveryStarted(type: String) {}
             override fun onDiscoveryStopped(type: String) {}
             override fun onStopDiscoveryFailed(type: String, err: Int) {}
@@ -78,14 +78,14 @@ object PairNearby {
         try {
             delay(waitMs)
         } finally {
-            if (failed == null) {
+            if (failed.get() == null) {
                 try {
                     nsd.stopServiceDiscovery(listener)
                 } catch (_: IllegalArgumentException) {
                 }
             }
         }
-        failed?.let { throw IllegalStateException("Looking on this network failed (error $it).") }
+        failed.get()?.let { throw IllegalStateException("Looking on this network failed (error $it).") }
         return synchronized(found) { found.toList() }
     }
 
