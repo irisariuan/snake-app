@@ -205,10 +205,14 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
     val ec = draft ?: config
     // Until the configuration is read (after the process was ended), the
     // editor would start from an empty one: the tabs show meanwhile.
+    // Back drops an editor that waits for the configuration to load.
+    BackHandler(enabled = editing != null && !loaded) { edit(null) }
+    // Each editor is keyed by what it edits: switching between two of the
+    // same kind starts the new one fresh (its drafts were just emptied).
     when (val e = editing?.takeIf { loaded }) {
         is Editing.OfPolicy -> {
             BackHandler { edit(null) }
-            PolicyEditor(
+            key(e) { PolicyEditor(
                 model = model,
                 config = ec,
                 status = status,
@@ -222,7 +226,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     startPolicyTab = 0
                     edit(null)
                 },
-            )
+            ) }
             return
         }
 
@@ -232,7 +236,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
         }
 
         is Editing.OfProfile -> {
-            ProfileEditor(model, ec, e.id, snackbar, onDone = { edit(Editing.OfProfiles) })
+            key(e) { ProfileEditor(model, ec, e.id, snackbar, onDone = { edit(Editing.OfProfiles) }) }
             return
         }
 
@@ -244,13 +248,13 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
         is Editing.OfFolder -> {
             val back = { edit(if (e.fromSettings) Editing.OfSettings else null) }
             BackHandler { back() }
-            FolderEditor(model, ec, e.name, snackbar, onDone = back)
+            key(e) { FolderEditor(model, ec, e.name, snackbar, onDone = back) }
             return
         }
 
         is Editing.OfRouter -> {
             BackHandler { edit(null) }
-            RouterEditor(model, ec, status, e.key, snackbar, onDone = { edit(null) })
+            key(e) { RouterEditor(model, ec, status, e.key, snackbar, onDone = { edit(null) }) }
             return
         }
 

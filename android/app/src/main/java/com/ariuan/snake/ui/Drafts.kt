@@ -3,7 +3,6 @@ package com.ariuan.snake.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 
@@ -22,7 +21,7 @@ import androidx.compose.runtime.saveable.listSaver
  * (rememberSaveable in SnakeApp), so after the system ends the process
  * it opens again, from the saved configuration.
  *
- * Emptied whenever another editor, or none, opens (SnakeApp's open()).
+ * Emptied whenever another editor, or none, opens (SnakeApp's edit()).
  * Used on the main thread only.
  */
 class Drafts {
@@ -42,7 +41,9 @@ class Drafts {
  */
 @Composable
 fun <T> rememberDraft(drafts: Drafts, name: String, init: () -> T): MutableState<T> =
-    remember(drafts, name) { drafts.state(name, init) }
+    // No remember: after drafts.clear() the next composition must see the
+    // new value, not a state object that is no longer in the map.
+    drafts.state(name, init)
 
 /** A set of strings (package names, choices) for rememberSaveable. */
 val StringSetSaver: Saver<Set<String>, Any> = listSaver<Set<String>, String>(
