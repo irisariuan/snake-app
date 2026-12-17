@@ -71,9 +71,23 @@ public sealed class AppModel
             // until its own answer came. The next round reads again.
             if (changes != mark) return;
             Status = status;
-            // Not over a change that is newer than the reading (made
-            // while the helper was asked): then the next round reads again.
-            if (!Loaded || rereadConfig) rereadConfig = !await Saves.Reread();
+            if (!Loaded || rereadConfig)
+            {
+                // Taken off before the read, so a request made while it
+                // runs stays for the next round. Put back when the read
+                // fails, or is not taken because a change newer than it
+                // is on the screen.
+                rereadConfig = false;
+                try
+                {
+                    if (!await Saves.Reread()) rereadConfig = true;
+                }
+                catch
+                {
+                    rereadConfig = true;
+                    throw;
+                }
+            }
             // A stopped helper keeps its settings readable but has no connections to show.
             Records = Status.Stopped == true ? [] : await Helper.RecordsAsync();
             Problem = null;
