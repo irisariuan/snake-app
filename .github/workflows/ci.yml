@@ -520,9 +520,15 @@ jobs:
 
 
   windows-pictures:
+    # Every page and dialog of the built app, split over two runners
+    # side by side (every second picture each).
     needs: windows
     runs-on: windows-2025
     timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     defaults:
       run:
         working-directory: windows
@@ -554,6 +560,10 @@ jobs:
             'router=router=router-sheet', 'router=copy=router-copy', 'tunnels=tunnel:office=tunnel-edit', 'tunnels=invite=tunnel-invite', 'tunnels=pair=tunnel-pair', 'tunnels=pair-icons=tunnel-pair-icons', 'tunnels=tunnel:lab=tunnel-snakey', 'tunnels=tunnel:lab:protocols=tunnel-protocols', 'tunnels=added=snakey-added', 'tunnels=remove:home=tunnel-in-use',
             'activity=row=activity-row', 'activity=row-dns=activity-dns', 'overview=quit=quit', 'overview=close=closed', 'overview=tray=tray-menu',
             'policies=folder-arrows=policies-folder-moved'
+          # This runner's part: every second picture.
+          $part = ${{ matrix.part }}
+          $shots = @(for ($i = 0; $i -lt $shots.Count; $i++) { if ($i % 2 -eq $part - 1) { $shots[$i] } })
+          "part ${part}: $($shots.Count) pictures"
           foreach ($shot in $shots) {
             $page, $open, $name = $shot.Split('=')
             if (-not $name) { $name = $page }
@@ -601,7 +611,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: windows-screenshots
+          name: windows-screenshots-${{ matrix.part }}
           path: windows/shots
           if-no-files-found: ignore
 

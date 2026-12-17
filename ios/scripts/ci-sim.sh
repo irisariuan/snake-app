@@ -30,15 +30,23 @@ key)
 	} | tee -a "${GITHUB_OUTPUT:-/dev/null}"
 	;;
 boot)
+	# The service read the device set before the cache was restored over
+	# this device's folder: restart it so it reads the restored folder.
+	killall -9 com.apple.CoreSimulator.CoreSimulatorService 2>/dev/null || true
 	echo "simulator $udid, data $(du -sh "$HOME/Library/Developer/CoreSimulator/Devices/$udid" 2>/dev/null | cut -f1)"
 	date +%s > "$log.start"
 	nohup xcrun simctl bootstatus "$udid" -b > "$log" 2>&1 &
 	;;
 wait|park)
-	xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1 || true
+	if ! xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1; then
+		echo "the simulator $udid did not boot:" >&2
+		tail -20 "$log" >&2 || true
+		exit 1
+	fi
 	start=$(cat "$log.start" 2>/dev/null || date +%s)
 	echo "simulator $udid booted $(($(date +%s) - start)) s after the boot started"
-	grep -E "Migration Elapsed" "$log" 2>/dev/null | tail -1 || echo "no data migration"
+	m=$(grep -E "Migration Elapsed" "$log" 2>/dev/null | tail -1 || true)
+	echo "${m:-no data migration}"
 	if [ "$1" = park ]; then
 		xcrun simctl shutdown "$udid"
 		echo "shut down for the cache: $(du -sh "$HOME/Library/Developer/CoreSimulator/Devices/$udid" | cut -f1) device, $(du -sh "$HOME/Library/Developer/CoreSimulator/Caches/dyld" 2>/dev/null | cut -f1) dyld cache"

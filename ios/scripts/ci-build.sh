@@ -12,8 +12,6 @@ case "$what" in all|simulator|device) ;; *) echo "usage: ci-build.sh [all|simula
 cd "$(dirname "$0")/.."
 xcodebuild -version
 if [ -d Kit/Frameworks/Mobile.xcframework ]; then echo "with the routing core"; else echo "without the routing core"; fi
-udid=$(sh scripts/simulator.sh)
-echo "simulator $udid"
 run() {
 	echo "== xcodebuild $*"
 	# The whole log is long; errors and the result are what matters.
@@ -37,6 +35,8 @@ if [ "$what" = device ]; then
 	ls -la build/dd/Build/Products/Debug-iphoneos/
 	exit 0
 fi
+udid=$(sh scripts/simulator.sh)
+echo "simulator $udid"
 run -destination "id=$udid" build
 if [ "$what" = all ]; then
 	run -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
