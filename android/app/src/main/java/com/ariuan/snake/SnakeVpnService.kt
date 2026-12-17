@@ -82,6 +82,9 @@ class SnakeVpnService : VpnService() {
     private val lock = Any()
     private var started = false
 
+    /** Counts this service's starts (under [lock]): a failure stops only the start it belongs to. */
+    private var begun = 0
+
     // The best network that is not a VPN: Android calls onAvailable
     // again whenever another network becomes the best one.
     private val callback = object : ConnectivityManager.NetworkCallback() {
@@ -190,12 +193,13 @@ class SnakeVpnService : VpnService() {
             Snake.switch.arrived()
             return START_NOT_STICKY
         }
-        synchronized(lock) {
+        val mine = synchronized(lock) {
             if (started) {
                 if (fromApp) Snake.switch.arrived()
                 return START_STICKY
             }
             started = true
+            ++begun
         }
         Snake.starting.value = true
         Snake.startError.value = null
@@ -222,10 +226,19 @@ class SnakeVpnService : VpnService() {
                 ticker.removeCallbacks(poll)
                 ticker.post(poll)
             },
+            // On the main thread, in order with the service's own starts
+            // and stops: a start Android delivered meanwhile (after a
+            // quick off and on) is not stopped with this one, and the
+            // service is only stopped with this start's id, so a start
+            // not seen yet keeps it (Service.stopSelfResult).
             failed = { e ->
                 Snake.log("start: ${e.message}")
-                Snake.startError.value = e.message ?: e.toString()
-                stopRouting()
+                ticker.post {
+                    if (synchronized(lock) { started && begun == mine }) {
+                        Snake.startError.value = e.message ?: e.toString()
+                        stopRouting(startId)
+                    }
+                }
             },
             // "Starting…" ends, unless a newer start of the app's is on its way.
             ended = { Snake.switch.settle() },
