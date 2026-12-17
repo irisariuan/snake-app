@@ -157,7 +157,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     /// an error, so the extension ends its own work here: the network
     /// monitor stops (it would go on telling a core that never runs),
     /// no later report or the five-second step starts the core, and the
-    /// core lets go of what it opened. On `queue`.
+    /// core is told to stop in case any of it runs. On `queue`.
     /// https://developer.apple.com/documentation/networkextension/nepackettunnelprovider/starttunnel(options:completionhandler:)
     private func failed(_ error: Error, _ done: (Error?) -> Void) {
         stopped = true
