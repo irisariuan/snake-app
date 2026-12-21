@@ -50,17 +50,17 @@ extension AppModel {
         changeServer("Removing “\(d.name)”") { $0.devices.removeAll { $0.pin == d.pin } }
     }
 
-    func removeOpenVPNClient(_ client: OpenVPNClient) {
+    func removeVPNClient(_ client: VPNClient) {
         serverEdits.removeClient(client, done: { [weak self] in self?.serverEnded("Removing “\(client.name)”", $0) })
     }
 
-    /// Adds an OpenVPN client. Its profile stays here until it is saved
+    /// Adds a client of the OpenVPN or the WireGuard server. Its profile stays here until it is saved
     /// to a file: it exists nowhere else, and the sheet that shows it can
     /// go with the window. Returns the helper's complaint.
-    func addOpenVPNClient(name: String, host: String, shown: SheetShown) async -> String? {
-        newClient = NewClient(profile: nil)
+    func addVPNClient(_ vpn: ServerVPN, name: String, host: String, shown: SheetShown) async -> String? {
+        newClient = NewClient(vpn: vpn, profile: nil)
         do {
-            newClient?.profile = try await helper.addOpenVPNClient(name: name, host: host)
+            newClient?.profile = try await helper.addVPNClient(vpn, name: name, host: host)
         } catch {
             newClient = nil
             let why = ServerView.sentence(error.localizedDescription)
@@ -72,10 +72,11 @@ extension AppModel {
     }
 }
 
-/// An OpenVPN client being added (no profile yet), or its profile, until
+/// A VPN app's client being added (no profile yet), or its profile, until
 /// the person is done with it.
 struct NewClient {
-    var profile: OpenVPNProfile?
+    let vpn: ServerVPN
+    var profile: VPNProfile?
     /// Saved to a file: nothing is lost any more.
     var saved = false
 }

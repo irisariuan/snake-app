@@ -57,10 +57,11 @@ public protocol HelperAPI: Sendable {
     func serverPairStatus() async throws -> ServerPairing
     func serverPairAnswer(id: String, match: Bool) async throws -> ServerPairing
     func serverPairCancel(id: String) async throws
-    /// Adds an OpenVPN client. host: what its app dials ("": the server's).
-    func addOpenVPNClient(name: String, host: String) async throws -> OpenVPNProfile
-    /// Its certificate is refused from then on.
-    func removeOpenVPNClient(name: String) async throws -> ServerView
+    /// Adds a client of the OpenVPN or the WireGuard server. host: what
+    /// its app dials ("": the server's).
+    func addVPNClient(_ vpn: ServerVPN, name: String, host: String) async throws -> VPNProfile
+    /// Its profile is refused from then on.
+    func removeVPNClient(_ vpn: ServerVPN, name: String) async throws -> ServerView
 }
 
 extension HelperAPI {
@@ -117,10 +118,10 @@ extension HelperAPI {
     public func serverPairCancel(id: String) async throws {
         throw HelperError.refused("serving other devices is not available here")
     }
-    public func addOpenVPNClient(name: String, host: String) async throws -> OpenVPNProfile {
+    public func addVPNClient(_ vpn: ServerVPN, name: String, host: String) async throws -> VPNProfile {
         throw HelperError.refused("serving other devices is not available here")
     }
-    public func removeOpenVPNClient(name: String) async throws -> ServerView {
+    public func removeVPNClient(_ vpn: ServerVPN, name: String) async throws -> ServerView {
         throw HelperError.refused("serving other devices is not available here")
     }
 }
@@ -301,15 +302,17 @@ public struct HelperClient: HelperAPI {
         let _: ServerPairing = try await call("POST", "/v1/server/pair/\(Self.segment(id))/cancel")
     }
 
-    public func addOpenVPNClient(name: String, host: String) async throws -> OpenVPNProfile {
+    public func addVPNClient(_ vpn: ServerVPN, name: String, host: String) async throws -> VPNProfile {
         // The profile is handed out once, so its answer is waited for
         // as long as a save's.
-        try await call("POST", "/v1/server/openvpn/clients", body: JSONEncoder().encode(["name": name, "host": host]),
-                       timeout: HelperClient.saveTimeout)
+        var made: VPNProfile = try await call("POST", "/v1/server/\(vpn.rawValue)/clients",
+                                              body: JSONEncoder().encode(["name": name, "host": host]), timeout: HelperClient.saveTimeout)
+        made.vpn = vpn
+        return made
     }
 
-    public func removeOpenVPNClient(name: String) async throws -> ServerView {
-        try await call("DELETE", "/v1/server/openvpn/clients/\(Self.segment(name))", timeout: HelperClient.saveTimeout)
+    public func removeVPNClient(_ vpn: ServerVPN, name: String) async throws -> ServerView {
+        try await call("DELETE", "/v1/server/\(vpn.rawValue)/clients/\(Self.segment(name))", timeout: HelperClient.saveTimeout)
     }
 
     /// Text as one part of a path.

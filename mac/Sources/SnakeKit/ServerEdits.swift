@@ -28,13 +28,13 @@ public final class ServerEdits {
     private let show: (ServerView?) -> Void
     private let read: () async throws -> ServerView
     private let write: (ServerConfig) async throws -> ServerView
-    private let remove: (String) async throws -> ServerView
+    private let remove: (ServerVPN, String) async throws -> ServerView
     private let explain: (Error) -> String
 
     /// What the helper said last.
     private var base: ServerView?
     /// The edits on screen that the helper has not answered.
-    private var pending: [(id: Int, edit: Edit, client: String?)] = []
+    private var pending: [(id: Int, edit: Edit, client: VPNClient?)] = []
     private var ids = 0
     /// Edits made and answered so far: a reading asked for before the
     /// newest of them is older than the screen.
@@ -51,12 +51,12 @@ public final class ServerEdits {
     ///     made on it, on screen (nil: nothing is known).
     ///   - read: asks the helper (GET /v1/server).
     ///   - write: saves a setup and answers the new state (PUT).
-    ///   - remove: removes an OpenVPN client by name, which a saved
+    ///   - remove: removes a VPN app's client by name, which a saved
     ///     setup cannot do (DELETE).
     ///   - explain: the words for a refusal.
     public init(show: @escaping (ServerView?) -> Void, read: @escaping () async throws -> ServerView,
                 write: @escaping (ServerConfig) async throws -> ServerView,
-                remove: @escaping (String) async throws -> ServerView, explain: @escaping (Error) -> String) {
+                remove: @escaping (ServerVPN, String) async throws -> ServerView, explain: @escaping (Error) -> String) {
         self.show = show
         self.read = read
         self.write = write
@@ -69,12 +69,12 @@ public final class ServerEdits {
         add(edit, client: nil, done: done)
     }
 
-    /// Removes an OpenVPN client.
-    public func removeClient(_ client: OpenVPNClient, done: @escaping (Outcome) -> Void = { _ in }) {
-        add({ $0.openVPN.clients.removeAll { $0.cn == client.cn } }, client: client.name, done: done)
+    /// Removes a client of the OpenVPN or the WireGuard server.
+    public func removeClient(_ client: VPNClient, done: @escaping (Outcome) -> Void = { _ in }) {
+        add({ $0.remove(client) }, client: client, done: done)
     }
 
-    private func add(_ edit: @escaping Edit, client: String?, done: @escaping (Outcome) -> Void) {
+    private func add(_ edit: @escaping Edit, client: VPNClient?, done: @escaping (Outcome) -> Void) {
         ids += 1
         changes += 1
         let id = ids
@@ -87,7 +87,7 @@ public final class ServerEdits {
             do {
                 let answer: ServerView
                 if let client {
-                    answer = try await remove(client)
+                    answer = try await remove(client.vpn, client.name)
                 } else {
                     var c = try await read().config ?? ServerConfig()
                     edit(&c)
@@ -128,8 +128,8 @@ public final class ServerEdits {
         if case .failure(let error) = answer { throw error }
     }
 
-    /// The OpenVPN clients the edits not answered yet remove.
-    var clientsToRemove: [String] { pending.compactMap(\.client) }
+    /// The VPN apps' clients the edits not answered yet remove.
+    var clientsToRemove: [VPNClient] { pending.compactMap(\.client) }
 
     /// A setup with every edit not answered yet made on it.
     func shown(on has: ServerConfig?) -> ServerConfig {

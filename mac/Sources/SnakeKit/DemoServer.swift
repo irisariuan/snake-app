@@ -17,6 +17,8 @@ extension DemoHelper {
         c.gateway.devices = [GatewayDevice(name: "Living Room TV", address: "192.168.50.31")]
         c.openVPN.on = true
         c.openVPN.clients = [OpenVPNClient(name: "Old Tablet", cn: "c0123456789abcdef", address: "10.99.0.2")]
+        c.wireGuard.on = true
+        c.wireGuard.clients = [WireGuardClient(name: "E-Reader", publicKey: "(sample)", address: "10.97.0.2")]
         return c
     }
 
@@ -45,6 +47,8 @@ extension DemoHelper {
         }
         v.openVPN.on = c.openVPN.on
         v.openVPN.running = c.openVPN.on
+        v.wireGuard?.on = c.wireGuard.on
+        v.wireGuard?.running = c.wireGuard.on
         v.serving.awake = c.servesAny && !c.allowSleep
         return v
     }
@@ -53,8 +57,9 @@ extension DemoHelper {
         try await Task.sleep(for: .milliseconds(300))
         var c = config
         if c.on, c.cert.isEmpty { c.cert = "(sample)" }
-        // As the helper does: a save never changes the OpenVPN clients.
+        // As the helper does: a save never changes these clients.
         c.openVPN.clients = serverConfig.openVPN.clients
+        c.wireGuard.clients = serverConfig.wireGuard.clients
         for i in c.devices.indices where c.devices[i].address.isEmpty {
             c.devices[i].address = "10.98.0.\(i + 2)"
         }
@@ -105,16 +110,26 @@ extension DemoHelper {
         if pairing?.id == id { pairing?.state = .canceled }
     }
 
-    public func addOpenVPNClient(name: String, host: String) async throws -> OpenVPNProfile {
+    public func addVPNClient(_ vpn: ServerVPN, name: String, host: String) async throws -> VPNProfile {
         try await Task.sleep(for: .milliseconds(300))
         if serverConfig.nameTaken(name) { throw HelperError.refused("a device is already called \"\(name)\"") }
-        let n = serverConfig.openVPN.clients.count
-        serverConfig.openVPN.clients.append(OpenVPNClient(name: name, cn: "csample\(n)\(UUID().uuidString.lowercased().prefix(8))", address: "10.99.0.\(n + 2)"))
-        return OpenVPNProfile(name: name, profile: "# Sample profile\nclient\nremote \(host) 1194 udp\n")
+        let n = serverConfig.clients(of: vpn).count, key = "csample\(n)\(UUID().uuidString.lowercased().prefix(8))"
+        switch vpn {
+        case .openVPN: serverConfig.openVPN.clients.append(OpenVPNClient(name: name, cn: key, address: "10.99.0.\(n + 2)"))
+        case .wireGuard: serverConfig.wireGuard.clients.append(WireGuardClient(name: name, publicKey: key, address: "10.97.0.\(n + 2)"))
+        }
+        return Self.sampleProfile(vpn, name: name, host: host)
     }
 
-    public func removeOpenVPNClient(name: String) async throws -> ServerView {
-        serverConfig.openVPN.clients.removeAll { $0.name == name }
+    public static func sampleProfile(_ vpn: ServerVPN, name: String, host: String) -> VPNProfile {
+        let key = String(repeating: "A", count: 43) + "="
+        return VPNProfile(vpn: vpn, name: name, profile: vpn == .openVPN
+            ? "# Sample profile\nclient\nremote \(host) 1194 udp\n"
+            : "[Interface]\nPrivateKey = \(key)\nAddress = 10.97.0.3/32\nDNS = 198.18.0.2\n\n[Peer]\nPublicKey = \(key)\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = \(host):51820\nPersistentKeepalive = 25\n")
+    }
+
+    public func removeVPNClient(_ vpn: ServerVPN, name: String) async throws -> ServerView {
+        for c in serverConfig.clients(of: vpn) where c.name == name { serverConfig.remove(c) }
         return try await server()
     }
 }

@@ -23,6 +23,10 @@ public struct ServerSettings: Equatable, Sendable {
     public var openVPNPort: String
     public var openVPNTCP: Bool
     public var openVPNNetwork: String
+    public var wireGuardPort: String
+    public var wireGuardNetwork: String
+    /// The WireGuard server uses its port now.
+    private let wireGuardOn: Bool
 
     public init(_ c: ServerConfig) {
         host = c.host
@@ -43,6 +47,9 @@ public struct ServerSettings: Equatable, Sendable {
         openVPNPort = String(c.openVPN.port != 0 ? c.openVPN.port : ServerOpenVPN.defaultPort)
         openVPNTCP = c.openVPN.tcp
         openVPNNetwork = c.openVPN.network
+        wireGuardPort = String(c.wireGuard.port != 0 ? c.wireGuard.port : ServerWireGuard.defaultPort)
+        wireGuardNetwork = c.wireGuard.network
+        wireGuardOn = c.wireGuard.on
     }
 
     public func apply(to c: inout ServerConfig) {
@@ -62,6 +69,9 @@ public struct ServerSettings: Equatable, Sendable {
         c.openVPN.port = ovpn == ServerOpenVPN.defaultPort && c.openVPN.port == 0 ? 0 : ovpn
         c.openVPN.tcp = openVPNTCP
         c.openVPN.network = Self.tidy(openVPNNetwork)
+        let wg = Self.number(wireGuardPort) ?? 0
+        c.wireGuard.port = wg == ServerWireGuard.defaultPort && c.wireGuard.port == 0 ? 0 : wg
+        c.wireGuard.network = Self.tidy(wireGuardNetwork)
     }
 
     var routeList: [String] {
@@ -93,6 +103,9 @@ public struct ServerSettings: Equatable, Sendable {
         } else if let p = take("OpenVPN", openVPNPort, &udp, "UDP") {
             return p
         }
+        // While it is off, another protocol may have its port.
+        if !wireGuardOn { udp = [:] }
+        if let p = take("WireGuard", wireGuardPort, &udp, "UDP") { return p }
         if !Self.tidy(mtu).isEmpty, !(576...1372).contains(Self.number(mtu) ?? 0) {
             return "The packet size (MTU) goes from 576 to 1372. Leave it empty for the default."
         }
