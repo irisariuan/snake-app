@@ -13,6 +13,7 @@ public sealed partial class DemoHelper
         ],
         Gateway = new ServerGateway { On = true, Devices = [new GatewayDevice { Name = "Living Room TV", Address = "192.168.50.31" }] },
         OpenVpn = new ServerOpenVpn { On = true, Clients = [new OpenVpnClient { Name = "Old Tablet", Cn = "c0123456789abcdef", Address = "10.99.0.2" }] },
+        WireGuard = new ServerWireGuard { On = true, Clients = [new WireGuardClient { Name = "E-Reader", PublicKey = "(sample)", Address = "10.97.0.2" }] },
     };
     private ServerPairing? pairing;
     private int pairingAsked;
@@ -32,6 +33,7 @@ public sealed partial class DemoHelper
         v.Gateway.Dns = "198.18.0.2";
         if (c.Gateway.On) v.Gateway.Address = "192.168.50.12";
         v.OpenVpn.On = v.OpenVpn.Running = c.OpenVpn.On;
+        v.WireGuard = new VpnServerStatus { On = c.WireGuard.On, Running = c.WireGuard.On };
         v.Serving.Awake = c.ServesAny && !c.AllowSleep;
         return Task.FromResult(v);
     }
@@ -41,8 +43,9 @@ public sealed partial class DemoHelper
         await Task.Delay(300, ct);
         var c = config.Copy();
         if (c.On && c.Cert.Length == 0) c.Cert = "(sample)";
-        // As the helper does: a save never changes the OpenVPN clients.
+        // As the helper does: a save never changes these clients.
         c.OpenVpn.Clients = server.OpenVpn.Clients;
+        c.WireGuard.Clients = server.WireGuard.Clients;
         for (var i = 0; i < c.Devices.Count; i++)
             if (c.Devices[i].Address.Length == 0) c.Devices[i].Address = $"10.98.0.{i + 2}";
         server = c;
@@ -102,17 +105,27 @@ public sealed partial class DemoHelper
         return Task.FromResult(Json.Read<ServerPairing>(Json.Write(p)));
     }
 
-    public async Task<OpenVpnProfile> AddOpenVpnClientAsync(string name, string host, CancellationToken ct = default)
+    public async Task<VpnProfile> AddVpnClientAsync(ServerVpn vpn, string name, string host, CancellationToken ct = default)
     {
         await Task.Delay(300, ct);
         if (server.NameTaken(name)) throw new HelperException($"a device is already called \"{name}\"");
-        server.OpenVpn.Clients.Add(new OpenVpnClient { Name = name, Cn = "c" + Guid.NewGuid().ToString("N"), Address = $"10.99.0.{server.OpenVpn.Clients.Count + 2}" });
-        return new OpenVpnProfile { Name = name, Profile = $"# Sample profile\nclient\nremote {host} 1194 udp\n" };
+        var last = server.ClientsOf(vpn).Count + 2;
+        var id = Guid.NewGuid().ToString("N");
+        if (vpn == ServerVpn.OpenVpn) server.OpenVpn.Clients.Add(new OpenVpnClient { Name = name, Cn = "c" + id, Address = $"10.99.0.{last}" });
+        else server.WireGuard.Clients.Add(new WireGuardClient { Name = name, PublicKey = id, Address = $"10.97.0.{last}" });
+        var key = new string('A', 43) + "=";
+        return new VpnProfile
+        {
+            Vpn = vpn, Name = name,
+            Profile = vpn == ServerVpn.OpenVpn
+                ? $"# Sample profile\nclient\nremote {host} 1194 udp\n"
+                : $"[Interface]\nPrivateKey = {key}\nAddress = 10.97.0.{last}/32\nDNS = 198.18.0.2\n\n[Peer]\nPublicKey = {key}\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = {host}:51820\nPersistentKeepalive = 25\n",
+        };
     }
 
-    public Task<ServerView> RemoveOpenVpnClientAsync(string name, CancellationToken ct = default)
+    public Task<ServerView> RemoveVpnClientAsync(ServerVpn vpn, string name, CancellationToken ct = default)
     {
-        server.OpenVpn.Clients.RemoveAll(c => c.Name == name);
+        foreach (var c in server.ClientsOf(vpn).Where(c => c.Name == name)) server.Remove(c);
         return ServerAsync(ct);
     }
 }

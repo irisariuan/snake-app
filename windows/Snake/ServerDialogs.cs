@@ -113,6 +113,14 @@ public static class ServerDialogs
             Box("Clients' network", s.OpenVpnNetwork, ServerOpenVpn.DefaultNetwork, v => s.OpenVpnNetwork = v));
         if (model.ServerSetup.OpenVpn.Clients.Count > 0)
             form.Children.Add(Ui.Note("The port and UDP or TCP are written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again."));
+        if (model.Server?.WireGuard is not null)
+        {
+            form.Children.Add(Ui.Heading("WireGuard server"));
+            form.Children.Add(Box("Port (UDP)", s.WireGuardPort, "", v => s.WireGuardPort = v));
+            form.Children.Add(Box("Clients' network", s.WireGuardNetwork, ServerWireGuard.DefaultNetwork, v => s.WireGuardNetwork = v));
+            if (model.ServerSetup.WireGuard.Clients.Count > 0)
+                form.Children.Add(Ui.Note("The port is written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients."));
+        }
 
         var dialog = Editors.Dialog(root, "Server settings", form);
         // What is wrong stays in sight above the long form.
@@ -184,7 +192,7 @@ public static class ServerDialogs
                 case ServerPairing.Waiting:
                     var says = Ui.Stack(10, Busy("Waiting for a device…"), Ui.Text("On the other device, open Snake, add a snakey tunnel and choose to pair."));
                     if (pairing.Nearby) says.Children.Add(Ui.Note("On this network it finds this computer by itself. A phone can scan the code too."));
-                    body.Children.Add(string.IsNullOrEmpty(pairing.Qr) ? says : Ui.Lead(QrCode(pairing.Qr), says));
+                    body.Children.Add(string.IsNullOrEmpty(pairing.Qr) ? says : Ui.Lead(QrCode(pairing.Qr, "QR code with this computer's address"), says));
                     if (pairing.Addresses.Count > 0)
                     {
                         body.Children.Add(Ui.Heading("Or enter this address there"));
@@ -326,15 +334,15 @@ public static class ServerDialogs
     }
 
     /// A QR code: dark on light with its quiet zone, also in dark mode.
-    private static Image QrCode(string text)
+    private static Image QrCode(string text, string label, double size = 200)
     {
         using var maker = new QRCoder.QRCodeGenerator();
         using var data = maker.CreateQrCode(text, QRCoder.QRCodeGenerator.ECCLevel.M);
         using var png = new MemoryStream(new QRCoder.PngByteQRCode(data).GetGraphic(5));
         var picture = new BitmapImage();
         picture.SetSource(png.AsRandomAccessStream());
-        var image = new Image { Source = picture, Width = 200, Height = 200 };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(image, "QR code with this computer's address");
+        var image = new Image { Source = picture, Width = size, Height = size };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(image, label);
         return image;
     }
 
@@ -443,11 +451,12 @@ public static class ServerDialogs
         await Ui.InTurn(dialog);
     }
 
-    /// Adds an OpenVPN client and hands out its profile, which exists
-    /// only here: the helper does not keep the client's key.
-    public static async Task AddClient(AppModel model, Window window)
+    /// Adds a client of the OpenVPN or the WireGuard server and hands out
+    /// its profile, which exists only here: the helper does not keep the
+    /// client's key. sample: for a picture, one is added at once.
+    public static async Task AddClient(AppModel model, Window window, ServerVpn vpn, bool sample = false)
     {
-        OpenVpnProfile? made = null;
+        VpnProfile? made = null;
         var working = false;
         var saved = false;
         // The person goes without the profile.
@@ -457,12 +466,12 @@ public static class ServerDialogs
 
         var problem = Editors.Problem();
         var body = new StackPanel { Spacing = 12 };
-        var name = Box("Name", "", "Tablet");
+        var name = Box("Name", sample ? "Tablet" : "", "Tablet");
         var host = Box("This computer's address", model.ServerSetup.Host, "home.example.org or 203.0.113.7");
         body.Children.Add(name);
         body.Children.Add(host);
         body.Children.Add(Ui.Note("The name or address the device reaches this computer at. It is written into the profile."));
-        var dialog = Editors.Dialog(window.Content.XamlRoot, "Add an OpenVPN client", Ui.Stack(12, problem, body));
+        var dialog = Editors.Dialog(window.Content.XamlRoot, $"Add {vpn.One()} client", Ui.Stack(12, problem, body));
         dialog.PrimaryButtonText = "Add";
 
         void Check()
@@ -500,13 +509,13 @@ public static class ServerDialogs
             dialog.IsPrimaryButtonEnabled = name.IsEnabled = host.IsEnabled = false;
             try
             {
-                made = await model.Helper.AddOpenVpnClientAsync(Trimmed(name), Trimmed(host));
+                made = await model.Helper.AddVpnClientAsync(vpn, Trimmed(name), Trimmed(host));
             }
             catch (Exception e)
             {
                 // The helper may have added it and answered too late.
                 await model.RefreshServer();
-                var there = model.ServerSetup.OpenVpn.Clients.Any(c => c.Name == Trimmed(name));
+                var there = model.ServerSetup.ClientsOf(vpn).Any(c => c.Name == Trimmed(name));
                 model.ProfileUnsaved = false;
                 if (there) Say(problem, "The profile was lost", "The client was added, but its profile did not arrive. Remove the client and add it again.");
                 else Say(problem, "Not added", Format.Sentence(e.Message));
@@ -520,21 +529,38 @@ public static class ServerDialogs
             Say(problem, "", null);
             body.Children.Clear();
             body.Children.Add(Ui.Info(InfoBarSeverity.Success, "Added", $"\u201c{made.Name}\u201d can connect with its profile."));
-            body.Children.Add(Ui.Text("Open the file in the device's OpenVPN app. It holds the device's key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now."));
+            body.Children.Add(Ui.Text($"Open the file in the device's {vpn.Shown()} app. It holds the device's key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now."));
+            if (vpn == ServerVpn.WireGuard) body.Children.Add(Code(made));
             dialog.PrimaryButtonText = "Save profile…";
             dialog.IsPrimaryButtonEnabled = true;
             dialog.CloseButtonText = "Close";
             _ = model.RefreshServer();
         }
 
-        async Task Save(OpenVpnProfile p)
+        // The WireGuard phone apps scan a .conf as it is. The code holds
+        // the device's key: shown only when asked for.
+        StackPanel Code(VpnProfile p)
+        {
+            var code = new StackPanel { Spacing = 8 };
+            void Reveal()
+            {
+                code.Children.RemoveAt(0);
+                code.Children.Insert(0, QrCode(p.Profile, $"QR code with the profile of \u201c{p.Name}\u201d", 260));
+            }
+            code.Children.Add(Ui.Button("Show QR code", null, Reveal));
+            code.Children.Add(Ui.Note("Or scan this in a phone's WireGuard app. Whoever sees the code can connect as this device."));
+            if (sample) Reveal();
+            return code;
+        }
+
+        async Task Save(VpnProfile p)
         {
             if (picking) return;
             picking = true;
             try
             {
-                var picker = new FileSavePicker(window.AppWindow.Id) { SuggestedFileName = p.FileName, DefaultFileExtension = ".ovpn" };
-                picker.FileTypeChoices.Add("OpenVPN profile", new List<string> { ".ovpn" });
+                var picker = new FileSavePicker(window.AppWindow.Id) { SuggestedFileName = p.FileName, DefaultFileExtension = vpn.Extension() };
+                picker.FileTypeChoices.Add(vpn.Shown() + " profile", new List<string> { vpn.Extension() });
                 if (await picker.PickSaveFileAsync() is not { } picked) return;
                 p.WriteTo(picked.Path);
                 saved = true;
@@ -569,6 +595,7 @@ public static class ServerDialogs
         model.ProfileWanted += Warn;
         Check();
         foreach (var box in new[] { name, host }) box.TextChanged += (_, _) => Check();
+        if (sample) dialog.Opened += (_, _) => _ = Add();
         try { await Ui.InTurn(dialog); }
         finally
         {

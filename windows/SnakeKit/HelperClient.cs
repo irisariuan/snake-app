@@ -53,10 +53,10 @@ public interface IHelperApi
     Task<ServerPairing> ServerPairStatusAsync(CancellationToken ct = default);
     Task<ServerPairing> ServerPairAnswerAsync(string id, bool match, CancellationToken ct = default);
     Task ServerPairCancelAsync(string id, CancellationToken ct = default);
-    /// Adds an OpenVPN client (host: what its app dials). The answer holds
+    /// Adds a client of the OpenVPN or the WireGuard server (host: what its app dials). The answer holds
     /// the only copy of its profile.
-    Task<OpenVpnProfile> AddOpenVpnClientAsync(string name, string host, CancellationToken ct = default);
-    Task<ServerView> RemoveOpenVpnClientAsync(string name, CancellationToken ct = default);
+    Task<VpnProfile> AddVpnClientAsync(ServerVpn vpn, string name, string host, CancellationToken ct = default);
+    Task<ServerView> RemoveVpnClientAsync(ServerVpn vpn, string name, CancellationToken ct = default);
 }
 
 public sealed class SnakeyImport
@@ -233,11 +233,15 @@ public sealed class HelperClient : IHelperApi, IDisposable
     public Task ServerPairCancelAsync(string id, CancellationToken ct = default) =>
         Send(HttpMethod.Post, $"/v1/server/pair/{Uri.EscapeDataString(id)}/cancel", null, 15, ct);
 
-    public Task<OpenVpnProfile> AddOpenVpnClientAsync(string name, string host, CancellationToken ct = default) =>
-        Call<OpenVpnProfile>(HttpMethod.Post, "/v1/server/openvpn/clients", Json.Write(new Dictionary<string, string> { ["name"] = name, ["host"] = host }), 90, ct);
+    public async Task<VpnProfile> AddVpnClientAsync(ServerVpn vpn, string name, string host, CancellationToken ct = default)
+    {
+        var made = await Call<VpnProfile>(HttpMethod.Post, $"/v1/server/{vpn.Path()}/clients", Json.Write(new Dictionary<string, string> { ["name"] = name, ["host"] = host }), 90, ct);
+        made.Vpn = vpn;
+        return made;
+    }
 
-    public Task<ServerView> RemoveOpenVpnClientAsync(string name, CancellationToken ct = default) =>
-        Call<ServerView>(HttpMethod.Delete, "/v1/server/openvpn/clients/" + Uri.EscapeDataString(name), null, 90, ct);
+    public Task<ServerView> RemoveVpnClientAsync(ServerVpn vpn, string name, CancellationToken ct = default) =>
+        Call<ServerView>(HttpMethod.Delete, $"/v1/server/{vpn.Path()}/clients/" + Uri.EscapeDataString(name), null, 90, ct);
 
     private async Task<T> Call<T>(HttpMethod method, string path, string? body, int seconds, CancellationToken ct) where T : class
     {

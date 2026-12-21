@@ -24,6 +24,10 @@ public sealed class ServerSettings
     public string OpenVpnPort { get; set; }
     public bool OpenVpnTcp { get; set; }
     public string OpenVpnNetwork { get; set; }
+    public string WireGuardPort { get; set; }
+    public string WireGuardNetwork { get; set; }
+    /// The servers that use their ports now.
+    private readonly bool snakeyOn, openVpnOn, wireGuardOn;
 
     public ServerSettings(ServerConfig c)
     {
@@ -45,6 +49,9 @@ public sealed class ServerSettings
         OpenVpnPort = Shown(c.OpenVpn.Port, ServerOpenVpn.DefaultPort);
         OpenVpnTcp = c.OpenVpn.Tcp;
         OpenVpnNetwork = c.OpenVpn.Network;
+        WireGuardPort = Shown(c.WireGuard.Port, ServerWireGuard.DefaultPort);
+        WireGuardNetwork = c.WireGuard.Network;
+        (snakeyOn, openVpnOn, wireGuardOn) = (c.On, c.OpenVpn.On, c.WireGuard.On);
     }
 
     /// The form as it is now, for a save that ends while it is edited on.
@@ -70,6 +77,9 @@ public sealed class ServerSettings
         c.OpenVpn.Port = port == ServerOpenVpn.DefaultPort && c.OpenVpn.Port == 0 ? 0 : port;
         c.OpenVpn.Tcp = OpenVpnTcp;
         c.OpenVpn.Network = OpenVpnNetwork.Trim();
+        port = Number(WireGuardPort) ?? 0;
+        c.WireGuard.Port = port == ServerWireGuard.DefaultPort && c.WireGuard.Port == 0 ? 0 : port;
+        c.WireGuard.Network = WireGuardNetwork.Trim();
     }
 
     /// What is wrong with the form, or null. The helper checks the rest
@@ -80,20 +90,26 @@ public sealed class ServerSettings
         {
             if (HostProblem(Host) is { } host) return host;
             if (!(Mamba || Cobra || Viper || Boa)) return "Turn on at least one protocol.";
-            // Two programs cannot listen on one port of the same kind.
-            var used = new Dictionary<(string kind, int port), string> { [("TCP", ServerConfig.PairPort)] = "Pairing" };
-            string? Take(string name, string text, string kind)
+            // Two programs cannot listen on one port of the same kind. A
+            // server that is off does not hold its ports against another.
+            // server: null is the snakey one.
+            var used = new List<(string Kind, int Port, string Name, ServerVpn? Server, bool On)> { ("TCP", ServerConfig.PairPort, "Pairing", null, snakeyOn) };
+            string? Take(string name, string text, string kind, ServerVpn? server = null)
             {
                 if (Number(text) is not { } n || n is < 1 or > 65535) return $"{name} needs a port from 1 to 65535.";
-                if (used.TryGetValue((kind, n), out var other)) return $"{other} already uses {kind} port {n}. Give {name} another.";
-                used[(kind, n)] = name;
+                var on = server switch { null => snakeyOn, ServerVpn.OpenVpn => openVpnOn, _ => wireGuardOn };
+                foreach (var other in used)
+                    if (other.Kind == kind && other.Port == n && (other.Server == server || other.On && on))
+                        return $"{other.Name} already uses {kind} port {n}. Give {name} another.";
+                used.Add((kind, n, name, server, on));
                 return null;
             }
             var wrong = (Mamba ? Take("Mamba", MambaPort, "UDP") : null)
                 ?? (Viper ? Take("Viper", Port, "UDP") : null)
                 ?? (Boa ? Take("Boa", Port, "TCP") : null)
                 ?? (Cobra ? Take("Cobra", CobraPort, "TCP") : null)
-                ?? Take("OpenVPN", OpenVpnPort, OpenVpnTcp ? "TCP" : "UDP");
+                ?? Take("OpenVPN", OpenVpnPort, OpenVpnTcp ? "TCP" : "UDP", ServerVpn.OpenVpn)
+                ?? Take("WireGuard", WireGuardPort, "UDP", ServerVpn.WireGuard);
             if (wrong is not null) return wrong;
             if (Mtu.Trim().Length > 0 && Number(Mtu) is not (>= 576 and <= 1372))
                 return "The packet size (MTU) goes from 576 to 1372. Leave it empty for the default.";
