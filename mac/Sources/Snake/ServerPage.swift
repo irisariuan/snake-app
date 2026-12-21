@@ -106,7 +106,8 @@ struct ServerPage: View {
             case .pair: ServerPairSheet { next = .invite }
             case .invite: ServerInviteSheet()
             case .gatewayDevice: GatewayDeviceSheet()
-            case .client(let vpn): VPNClientSheet(vpn: vpn, host: model.serverConfig.host)
+            // A profile not saved yet comes first, also the other server's.
+            case .client(let vpn): VPNClientSheet(vpn: model.newClient?.vpn ?? vpn, host: model.serverConfig.host)
             }
         }
         .confirmationDialog(

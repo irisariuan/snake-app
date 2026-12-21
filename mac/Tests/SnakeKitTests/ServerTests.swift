@@ -112,13 +112,22 @@ import Testing
         #expect(c.port == 4443 && c.mambaPort == 7443 && c.cobraPort == 0)
     }
 
-    /// A port of a WireGuard server that is off is free for another protocol.
-    @Test func wireGuardsPort() {
+    /// The port of a server that is off is free for another one.
+    @Test func portsOfServersThatAreOff() {
         var c = ServerConfig()
-        c.mambaPort = ServerWireGuard.defaultPort
+        c.wireGuard.port = ServerOpenVPN.defaultPort
+        c.mambaPort = ServerOpenVPN.defaultPort
         #expect(ServerSettings(c).problem == nil)
         c.wireGuard.on = true
-        #expect(ServerSettings(c).problem == "Mamba already uses UDP port 51820. Give WireGuard another.")
+        #expect(ServerSettings(c).problem == nil)
+        c.on = true
+        #expect(ServerSettings(c).problem == "Mamba already uses UDP port 1194. Give WireGuard another.")
+        c.on = false
+        c.openVPN.on = true
+        #expect(ServerSettings(c).problem == "OpenVPN already uses UDP port 1194. Give WireGuard another.")
+        c.wireGuard.on = false
+        c.on = true
+        #expect(ServerSettings(c).problem == "Mamba already uses UDP port 1194. Give OpenVPN another.")
     }
 
     @Test func problems() {
