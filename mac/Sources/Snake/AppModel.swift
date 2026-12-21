@@ -3,7 +3,7 @@ import Observation
 import SnakeKit
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview, policies, profiles, allApps, tunnels, router, activity, helper
+    case overview, policies, profiles, allApps, tunnels, router, server, activity, helper
 
     var id: Self { self }
 
@@ -15,6 +15,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .allApps: return "Default"
         case .tunnels: return "Tunnels"
         case .router: return "Routers"
+        case .server: return "Server"
         case .activity: return "Activity"
         case .helper: return "Helper"
         }
@@ -28,6 +29,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .allApps: return "square.grid.2x2"
         case .tunnels: return "lock.shield"
         case .router: return "wifi.router"
+        case .server: return "server.rack"
         case .activity: return "list.bullet.rectangle"
         case .helper: return "gearshape.2"
         }
@@ -45,6 +47,11 @@ final class AppModel {
     var records: [FlowRecord] = []
     /// Why the helper cannot be reached.
     var problem: String?
+    /// This Mac as a server for other devices, read while the Server
+    /// page is open (ServerModel.swift). nil: not read yet, or not there.
+    var server: ServerView?
+    /// Why it cannot be read.
+    var serverProblem: String?
     /// Alerts waiting to be shown, oldest first: a second refusal does
     /// not replace the first.
     private(set) var notices: [Notice] = []
@@ -320,6 +327,21 @@ final class AppModel {
         unsure: { [weak self] in self?.haveConfig = false },
         explain: { [weak self] in $0.localizedDescription + (self?.olderHelperHint ?? "") })
 
+    /// The server's changes on screen and on their way (see ServerEdits).
+    @ObservationIgnored lazy var serverEdits = ServerEdits(
+        show: { [weak self] in
+            guard let self, self.server != $0 else { return }
+            self.server = $0
+        },
+        read: { [helper = self.helper] in try await helper.server() },
+        write: { [helper = self.helper] in try await helper.setServer($0) },
+        explain: { $0.localizedDescription })
+
+    /// Puts an alert in line, with the draft it is about.
+    func tell(_ text: String, draft: EditDraft? = nil) {
+        notices.append(Notice(text: text, draft: draft))
+    }
+
     /// Takes the alert on screen away. The next one waits a moment:
     /// SwiftUI does not show an alert again while the last one closes.
     /// `id` names the alert, so the button and the closing alert do not
@@ -581,12 +603,13 @@ final class AppModel {
             // Again while something is left: an edit or a save made
             // while these were waited for. Not after the five seconds:
             // nobody would hear of a refusal then.
-            while waitsForRestart, defaultsDraft != nil || saves.waiting > 0 {
+            while waitsForRestart, defaultsDraft != nil || saves.waiting > 0 || serverEdits.waiting > 0 {
                 if let d = takeDefaults() {
                     let new = config.withDefaults(of: d)
                     if new != config, let why = await save(new), complaint == nil { complaint = why }
                 }
                 await saves.last?.value
+                await serverEdits.last?.value
             }
             if let complaint { return .refused(complaint) }
             return .done
@@ -687,6 +710,7 @@ enum EditDraft {
     case tunnel(Tunnel)
     case router(RouterLink)
     case profile(Profile, isNew: Bool)
+    case server(ServerSettings)
 
     var page: Page {
         switch self {
@@ -694,6 +718,7 @@ enum EditDraft {
         case .tunnel: return .tunnels
         case .router: return .router
         case .profile: return .profiles
+        case .server: return .server
         }
     }
 }

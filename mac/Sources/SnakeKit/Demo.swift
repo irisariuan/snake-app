@@ -10,6 +10,10 @@ public actor DemoHelper: HelperAPI {
     private var pausedForever = false
     /// Tunnels being restarted, until when.
     private var restarting: [String: Date] = [:]
+    /// The server's setup, and the pairing under way.
+    var serverConfig = DemoHelper.sampleServer()
+    var pairing: ServerPairing?
+    var pairingAsked = 0
 
     public init() {
         var c = ClientConfig()

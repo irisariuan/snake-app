@@ -27,6 +27,7 @@ struct ContentView: View {
             case .allApps: AllAppsPage().pageMinimum()
             case .tunnels: TunnelsPage().pageMinimum()
             case .router: RouterPage().pageMinimum(searchField: true)
+            case .server: ServerPage().pageMinimum()
             case .activity: ActivityPage()
             case .helper: HelperPage().pageMinimum()
             }
