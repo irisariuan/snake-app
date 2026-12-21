@@ -57,11 +57,12 @@ public sealed partial class AppModel
     {
         var end = await edit;
         if (end.Saved) return null;
-        refusals++;
+        ServerRefusals++;
         return end.Why;
     }
 
-    private int refusals;
+    /// Changes refused so far.
+    public int ServerRefusals { get; private set; }
 
     /// A change of the server, or a profile, that would be lost if the app ended now.
     public bool ServerHolds => ProfileUnsaved || Edits.Waiting > 0;
@@ -72,15 +73,19 @@ public sealed partial class AppModel
     public async Task<bool> ServerSettled()
     {
         if (Edits.Waiting == 0) return true;
-        var before = refusals;
+        var before = ServerRefusals;
         await Task.WhenAny(Edits.Settled(), Task.Delay(TimeSpan.FromSeconds(10)));
-        return Edits.Waiting == 0 && refusals == before;
+        return Edits.Waiting == 0 && ServerRefusals == before;
     }
 
     /// The wait for a device to pair that the helper was asked for last.
     private Task<ServerPairing>? pairing;
 
-    public bool Pairing => pairing is not null;
+    /// Ends of waits that the helper has not answered yet.
+    private Task stopping = Task.CompletedTask;
+
+    /// The helper may be open to pairing.
+    public bool Pairing => pairing is not null || !stopping.IsCompleted;
 
     public Task<ServerPairing> StartPairing() => pairing = Helper.ServerPairStartAsync();
 
@@ -89,15 +94,18 @@ public sealed partial class AppModel
 
     /// Ends the wait, so the computer is not left open to pairing (the
     /// helper goes on without this app). Takes at most two seconds.
-    public async Task StopPairing()
+    public Task StopPairing()
     {
-        if (pairing is not { } started) return;
-        pairing = null;
-        await Task.WhenAny(Stop(), Task.Delay(TimeSpan.FromSeconds(2)));
-
-        async Task Stop()
+        if (pairing is { } started)
         {
-            try { await Helper.ServerPairCancelAsync((await started).Id); }
+            pairing = null;
+            stopping = Task.WhenAll(stopping, Stop(started));
+        }
+        return Task.WhenAny(stopping, Task.Delay(TimeSpan.FromSeconds(2)));
+
+        async Task Stop(Task<ServerPairing> wait)
+        {
+            try { await Helper.ServerPairCancelAsync((await wait).Id); }
             catch (Exception) { }
         }
     }

@@ -296,6 +296,7 @@ public sealed class MainWindow : Window
     {
         if (asking) return;
         asking = true;
+        var refused = model.ServerRefusals;
         try
         {
             if (!await MayLeave()) return;
@@ -314,6 +315,9 @@ public sealed class MainWindow : Window
                 };
                 var answer = await Ui.InTurn(d);
                 if (answer == ContentDialogResult.None) return;
+                // Changes made while the question waited for its turn; a
+                // refused one has its message next.
+                if (!await MayLeave() || model.ServerRefusals != refused) return;
                 if (answer == ContentDialogResult.Primary && await model.SetRouting(false) is { } problem)
                 {
                     await Ui.Tell(Content.XamlRoot, "Routing could not stop", problem);

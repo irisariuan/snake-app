@@ -42,7 +42,7 @@ public static class ServerDialogs
     {
         var closed = false;
         var saving = false;
-        dialog.Closed += (_, _) => closed = true;
+        dialog.Closing += (_, _) => closed = true;
         dialog.PrimaryButtonClick += async (sender, args) =>
         {
             // No deferral: it would keep the other buttons from working too.
@@ -452,6 +452,8 @@ public static class ServerDialogs
         var saved = false;
         // The person goes without the profile.
         var leaving = false;
+        Button? discard = null;
+        var picking = false;
 
         var problem = Editors.Problem();
         var body = new StackPanel { Spacing = 12 };
@@ -472,7 +474,8 @@ public static class ServerDialogs
         }
 
         // The profile would be lost: says so, and offers to go without it.
-        // Another button does that, so a double click or a held Esc does not.
+        // A button in the text does that: a double click on Close, or a
+        // held Esc, does not.
         void Warn()
         {
             if (working)
@@ -481,7 +484,13 @@ public static class ServerDialogs
                 return;
             }
             Say(problem, "The profile is not saved", "It cannot be shown again. Without it you would have to remove the client and add it again.");
-            dialog.SecondaryButtonText = "Close without saving";
+            if (discard is not null) return;
+            discard = Ui.Button("Close without saving", null, () =>
+            {
+                leaving = true;
+                dialog.Hide();
+            });
+            body.Children.Add(discard);
         }
 
         async Task Add()
@@ -520,7 +529,8 @@ public static class ServerDialogs
 
         async Task Save(OpenVpnProfile p)
         {
-            dialog.IsPrimaryButtonEnabled = false;
+            if (picking) return;
+            picking = true;
             try
             {
                 var picker = new FileSavePicker(window.AppWindow.Id) { SuggestedFileName = p.FileName, DefaultFileExtension = ".ovpn" };
@@ -531,8 +541,8 @@ public static class ServerDialogs
                 model.ProfileUnsaved = false;
                 Say(problem, "", null);
                 dialog.PrimaryButtonText = "Save again…";
-                dialog.SecondaryButtonText = "";
                 dialog.CloseButtonText = "Done";
+                if (discard is not null) body.Children.Remove(discard);
             }
             catch (Exception e)
             {
@@ -540,7 +550,7 @@ public static class ServerDialogs
             }
             finally
             {
-                dialog.IsPrimaryButtonEnabled = true;
+                picking = false;
             }
         }
 
@@ -550,7 +560,6 @@ public static class ServerDialogs
             if (working) return;
             _ = made is null ? Add() : Save(made);
         };
-        dialog.SecondaryButtonClick += (_, _) => leaving = true;
         dialog.Closing += (_, args) =>
         {
             if (!working && (made is null || saved || leaving)) return;
