@@ -250,17 +250,28 @@ public sealed class OpenVpnProfile
     }
 
     /// Writes the profile to a file only its owner (and this computer's
-    /// administrators) can read: it holds a private key. A file that was
-    /// there goes first, because it would keep its own permissions.
+    /// administrators) can read: it holds a private key. It takes the place
+    /// of a file that was there only once it is complete, and does not
+    /// take over that file's permissions.
     public void WriteTo(string path)
     {
         var bytes = System.Text.Encoding.UTF8.GetBytes(Profile);
-        File.Delete(path);
-        using var file = OperatingSystem.IsWindows() ? CreatePrivate(path) : new FileStream(path, new FileStreamOptions
+        var draft = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
         {
-            Mode = FileMode.CreateNew, Access = FileAccess.Write, UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite,
-        });
-        file.Write(bytes);
+            using (var file = OperatingSystem.IsWindows() ? CreatePrivate(draft) : new FileStream(draft, new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew, Access = FileAccess.Write, UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite,
+            }))
+                file.Write(bytes);
+            File.Move(draft, path, overwrite: true);
+        }
+        catch
+        {
+            try { File.Delete(draft); }
+            catch (Exception) { }
+            throw;
+        }
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]

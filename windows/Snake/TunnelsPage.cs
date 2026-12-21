@@ -235,7 +235,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             x.Username = user.Text.Length > 0 ? user.Text : null;
             x.Password = pass.Password.Length > 0 ? pass.Password : null;
         }));
-        await dialog.ShowAsync();
+        await Ui.InTurn(dialog);
         Rebuild();
     }
 
@@ -278,7 +278,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             if (said is null) added = made;
             return said;
         });
-        await dialog.ShowAsync();
+        await Ui.InTurn(dialog);
         Rebuild();
         if (added is not null) await Added(added);
     }
@@ -298,7 +298,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         dialog.PrimaryButtonText = "";
         dialog.CloseButtonText = "Done";
         dialog.DefaultButton = ContentDialogButton.Close;
-        await dialog.ShowAsync();
+        await Ui.InTurn(dialog);
     }
 
     private async Task Remove(string id)

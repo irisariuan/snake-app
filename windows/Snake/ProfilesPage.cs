@@ -152,7 +152,7 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
                 d.Complete();
             };
         }
-        await dialog.ShowAsync();
+        await Ui.InTurn(dialog);
         Rebuild();
     }
 

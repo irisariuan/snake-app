@@ -227,7 +227,7 @@ public static class PairingDialog
         Show();
         _ = Look();
         if (connectAtOnce is not null) Connect(connectAtOnce);
-        await dialog.ShowAsync();
+        await Ui.InTurn(dialog);
         if (wantsInvite) await otherWay();
     }
 

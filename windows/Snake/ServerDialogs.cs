@@ -35,23 +35,36 @@ public static class ServerDialogs
         bar.IsOpen = why is not null;
     }
 
-    /// Saves with the dialog's main button; the dialog stays open with
-    /// the reason when the change is refused. A refusal that comes after
-    /// the dialog was closed becomes a message of its own.
-    private static void SaveWith(ContentDialog dialog, InfoBar problem, XamlRoot root, Func<Task<string?>> save, Action check)
+    /// Saves with the dialog's main button. The dialog stays open with
+    /// the reason when the change is refused, and can be closed meanwhile:
+    /// a refusal then becomes a message of its own.
+    private static void SaveWith(ContentDialog dialog, InfoBar problem, XamlRoot root, Func<Task<string?>> save)
     {
         var closed = false;
+        var saving = false;
         dialog.Closed += (_, _) => closed = true;
-        Editors.OnSave(dialog, problem, async () =>
+        dialog.PrimaryButtonClick += async (sender, args) =>
         {
-            problem.Title = "Could not save";
+            // No deferral: it would keep the other buttons from working too.
+            args.Cancel = true;
+            if (saving) return;
+            saving = true;
             dialog.IsPrimaryButtonEnabled = false;
             var why = await save();
-            if (why is null) return null;
-            if (closed) _ = Ui.Tell(root, "Could not save", why);
-            check();
-            return why;
-        });
+            saving = false;
+            if (closed)
+            {
+                if (why is not null) await Ui.Tell(root, "Could not save", why);
+                return;
+            }
+            if (why is null)
+            {
+                dialog.Hide();
+                return;
+            }
+            Say(problem, "Could not save", why);
+            dialog.IsPrimaryButtonEnabled = true;
+        };
     }
 
     /// The server's address, protocols, ports and networks.
@@ -130,7 +143,7 @@ public static class ServerDialogs
         }
         over.SelectionChanged += (_, _) => Check();
         Check();
-        SaveWith(dialog, problem, root, () => model.ChangeServer(s.Copy().Apply), () => dialog.IsPrimaryButtonEnabled = true);
+        SaveWith(dialog, problem, root, () => model.ChangeServer(s.Copy().Apply));
         await Ui.InTurn(dialog);
     }
 
@@ -217,7 +230,7 @@ public static class ServerDialogs
         {
             bool Going() => !closed && mine == round && complaint is null;
             ServerPairing first;
-            try { first = await model.Helper.ServerPairStartAsync(); }
+            try { first = await model.StartPairing(); }
             catch (Exception e)
             {
                 if (Going()) Stop(e.Message);
@@ -252,7 +265,9 @@ public static class ServerDialogs
                     if (Going()) Stop(e.Message);
                 }
             }
-            if (over) return;
+            if (over && mine == round) model.PairingOver();
+            // Closed: that has ended it already.
+            if (over || closed) return;
             try { await model.Helper.ServerPairCancelAsync(first.Id); }
             catch (Exception) { }
         }
@@ -298,7 +313,11 @@ public static class ServerDialogs
             }
             otherWay = true;
         };
-        dialog.Closed += (_, _) => closed = true;
+        dialog.Closed += (_, _) =>
+        {
+            closed = true;
+            _ = model.StopPairing();
+        };
 
         Start();
         await Ui.InTurn(dialog);
@@ -388,7 +407,7 @@ public static class ServerDialogs
             {
                 if (c.Devices.All(x => x.Pin != d.Pin)) c.Devices.Add(d);
             });
-        }, () => dialog.IsPrimaryButtonEnabled = true);
+        });
         model.Changed += ShowInvite;
         try { await Ui.InTurn(dialog); }
         finally { model.Changed -= ShowInvite; }
@@ -419,7 +438,7 @@ public static class ServerDialogs
                 c.Gateway.Devices.RemoveAll(x => x.Address == at);
                 c.Gateway.Devices.Add(new GatewayDevice { Name = called, Address = at });
             });
-        }, () => dialog.IsPrimaryButtonEnabled = true);
+        });
         await Ui.InTurn(dialog);
     }
 
@@ -430,8 +449,7 @@ public static class ServerDialogs
         OpenVpnProfile? made = null;
         var working = false;
         var saved = false;
-        // The person was told that the profile is not saved, and may go without it.
-        var warned = false;
+        // The person goes without the profile.
         var leaving = false;
 
         var problem = Editors.Problem();
@@ -452,7 +470,8 @@ public static class ServerDialogs
             dialog.IsPrimaryButtonEnabled = why is null && Trimmed(name).Length > 0 && Trimmed(host).Length > 0;
         }
 
-        // The profile would be lost: says so, and lets the next Close go.
+        // The profile would be lost: says so, and offers to go without it.
+        // Another button does that, so a double click or a held Esc does not.
         void Warn()
         {
             if (working)
@@ -460,9 +479,8 @@ public static class ServerDialogs
                 Say(problem, "Wait a moment", "The client is being added. Its profile is given out only once.");
                 return;
             }
-            warned = true;
             Say(problem, "The profile is not saved", "It cannot be shown again. Without it you would have to remove the client and add it again.");
-            dialog.CloseButtonText = "Close without saving";
+            dialog.SecondaryButtonText = "Close without saving";
         }
 
         async Task Add()
@@ -476,8 +494,12 @@ public static class ServerDialogs
             }
             catch (Exception e)
             {
+                // The helper may have added it and answered too late.
+                await model.RefreshServer();
+                var there = model.ServerSetup.OpenVpn.Clients.Any(c => c.Name == Trimmed(name));
                 model.ProfileUnsaved = false;
-                Say(problem, "Not added", Format.Sentence(e.Message));
+                if (there) Say(problem, "The profile was lost", "The client was added, but its profile did not arrive. Remove the client and add it again.");
+                else Say(problem, "Not added", Format.Sentence(e.Message));
                 name.IsEnabled = host.IsEnabled = dialog.IsPrimaryButtonEnabled = true;
                 return;
             }
@@ -508,6 +530,7 @@ public static class ServerDialogs
                 model.ProfileUnsaved = false;
                 Say(problem, "", null);
                 dialog.PrimaryButtonText = "Save again…";
+                dialog.SecondaryButtonText = "";
                 dialog.CloseButtonText = "Done";
             }
             catch (Exception e)
@@ -526,7 +549,7 @@ public static class ServerDialogs
             if (working) return;
             _ = made is null ? Add() : Save(made);
         };
-        dialog.CloseButtonClick += (_, _) => leaving = warned;
+        dialog.SecondaryButtonClick += (_, _) => leaving = true;
         dialog.Closing += (_, args) =>
         {
             if (!working && (made is null || saved || leaving)) return;

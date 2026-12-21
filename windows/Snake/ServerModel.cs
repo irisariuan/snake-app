@@ -77,6 +77,31 @@ public sealed partial class AppModel
         return Edits.Waiting == 0 && refusals == before;
     }
 
+    /// The wait for a device to pair that the helper was asked for last.
+    private Task<ServerPairing>? pairing;
+
+    public bool Pairing => pairing is not null;
+
+    public Task<ServerPairing> StartPairing() => pairing = Helper.ServerPairStartAsync();
+
+    /// The wait ended by itself.
+    public void PairingOver() => pairing = null;
+
+    /// Ends the wait, so the computer is not left open to pairing (the
+    /// helper goes on without this app). Takes at most two seconds.
+    public async Task StopPairing()
+    {
+        if (pairing is not { } started) return;
+        pairing = null;
+        await Task.WhenAny(Stop(), Task.Delay(TimeSpan.FromSeconds(2)));
+
+        async Task Stop()
+        {
+            try { await Helper.ServerPairCancelAsync((await started).Id); }
+            catch (Exception) { }
+        }
+    }
+
     /// An OpenVPN client is being added, or its profile, which exists only
     /// in the dialog that made it, is not in a file yet.
     public bool ProfileUnsaved { get; set; }

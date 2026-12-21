@@ -235,21 +235,40 @@ public static class Ui
         return await InTurn(d) == ContentDialogResult.Primary;
     }
 
-    public static async Task Tell(XamlRoot root, string title, string message)
+    /// still: asked when its turn comes; a message that is no longer true is not shown.
+    public static async Task Tell(XamlRoot root, string title, string message, Func<bool>? still = null)
     {
         var d = new ContentDialog { XamlRoot = root, Title = title, Content = Text(message), CloseButtonText = "OK" };
-        await InTurn(d);
+        await InTurn(d, still);
     }
 
     private static readonly SemaphoreSlim turn = new(1, 1);
+    private static ContentDialog? open;
 
-    /// Shows a question or alert once the one before it is answered: a
-    /// window shows one ContentDialog at a time, so a second refusal
-    /// waits instead of pushing the first away.
-    public static async Task<ContentDialogResult> InTurn(ContentDialog d)
+    /// Shows a dialog once the one before it is closed: a window shows
+    /// one ContentDialog at a time, and a second one would fail. Never
+    /// call it from inside an open dialog and wait for it there.
+    public static async Task<ContentDialogResult> InTurn(ContentDialog d, Func<bool>? still = null)
     {
         await turn.WaitAsync();
-        try { return await d.ShowAsync(); }
-        finally { turn.Release(); }
+        try
+        {
+            if (still?.Invoke() == false) return ContentDialogResult.None;
+            open = d;
+            return await d.ShowAsync();
+        }
+        finally
+        {
+            open = null;
+            turn.Release();
+        }
+    }
+
+    /// Says in the open dialog's title, if there is one, that a question
+    /// waits for it to be closed.
+    public static void AskToClose()
+    {
+        const string ask = " (close this first)";
+        if (open is { Title: string title } && !title.EndsWith(ask)) open.Title = title + ask;
     }
 }

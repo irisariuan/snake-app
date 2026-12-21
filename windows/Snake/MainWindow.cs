@@ -179,7 +179,7 @@ public sealed class MainWindow : Window
                 e.Cancel = true;
                 AppWindow.Hide();
             }
-            else if (model.ServerHolds)
+            else if (model.ServerHolds || model.Pairing)
             {
                 // Closing ends the app here: not before the helper has it all.
                 e.Cancel = true;
@@ -267,7 +267,10 @@ public sealed class MainWindow : Window
         Bring();
         // A refused change has its own message.
         if (model.ServerHolds)
-            await Ui.Tell(Content.XamlRoot, "The server's changes are not saved yet", "The helper has not answered yet. Try again in a moment.");
+        {
+            Ui.AskToClose();
+            await Ui.Tell(Content.XamlRoot, "The server's changes are not saved yet", "The helper has not answered yet. Try again in a moment.", () => model.ServerHolds);
+        }
         return false;
     }
 
@@ -278,6 +281,7 @@ public sealed class MainWindow : Window
         try
         {
             if (!await MayLeave()) return;
+            await model.StopPairing();
         }
         finally
         {
@@ -298,6 +302,9 @@ public sealed class MainWindow : Window
             // Nothing is routing: there is nothing to ask.
             if (model.Status is not (null or { Stopped: true }))
             {
+                // Whether it serves other devices now, unless the helper is slow.
+                await Task.WhenAny(model.RefreshServer(), Task.Delay(TimeSpan.FromSeconds(1)));
+                Ui.AskToClose();
                 var d = new ContentDialog
                 {
                     XamlRoot = Content.XamlRoot, Title = "Quit Snake?",
@@ -313,6 +320,7 @@ public sealed class MainWindow : Window
                     return;
                 }
             }
+            await model.StopPairing();
         }
         finally
         {
@@ -344,11 +352,11 @@ public sealed class MainWindow : Window
     {
         if (restarting) return;
         restarting = true;
-        if (!await MayLeave())
-        {
-            restarting = false;
-            return;
-        }
+        var may = false;
+        try { may = await MayLeave(); }
+        finally { restarting = may; }
+        if (!may) return;
+        await model.StopPairing();
         // At once: the window and the icon go; the new copy brings its own.
         // A process ended from outside leaves its icon behind otherwise.
         AppWindow.Hide();

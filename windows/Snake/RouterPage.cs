@@ -167,7 +167,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
                 }
             });
         });
-        await dialog.ShowAsync();
+        await Ui.InTurn(dialog);
         await Model.CheckHome();
         Rebuild();
     }
@@ -233,7 +233,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
                 }
             });
         });
-        await dialog.ShowAsync();
+        await Ui.InTurn(dialog);
         Rebuild();
     }
 
