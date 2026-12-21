@@ -15,19 +15,19 @@ param(
 $ErrorActionPreference = 'Stop'
 $version = '2.7.10-I001'
 $hashes = @{
-    'x64'   = ''
+    'x64'   = '77B20C83628280422CA04D8979FF61E5871592283231B258EEC63AFD1E8F3BC3'
     'arm64' = ''
 }
 $name = if ($Arch -eq 'arm64') { "OpenVPN-$version-arm64.msi" } else { "OpenVPN-$version-amd64.msi" }
 $file = Join-Path $env:TEMP $name
 Invoke-WebRequest "https://swupdate.openvpn.org/community/releases/$name" -OutFile $file
-$got = (Get-FileHash $file -Algorithm SHA256).Hash
-if ($got -ne $hashes[$Arch]) { throw "$name is not the expected file (SHA-256 $got)" }
 $signature = Get-AuthenticodeSignature $file
 if ($signature.Status -ne 'Valid') { throw "$name is not signed: $($signature.Status)" }
 if ($signature.SignerCertificate.Subject -notmatch 'O="?OpenVPN Inc\.?"?') {
     throw "$name is signed by $($signature.SignerCertificate.Subject), not OpenVPN Inc."
 }
+$got = (Get-FileHash $file -Algorithm SHA256).Hash
+if ($got -ne $hashes[$Arch]) { throw "$name is not the expected file (SHA-256 $got)" }
 New-Item -ItemType Directory -Force (Split-Path -Parent $Out) | Out-Null
 Copy-Item $file $Out
 Write-Host "$name -> $Out"
