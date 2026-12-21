@@ -51,13 +51,19 @@ public class ServerTests
     [Fact]
     public void ProfileFiles()
     {
-        Assert.Equal("-a-b.ovpn", new OpenVpnProfile { Name = "../a:b" }.FileName);
-        Assert.Equal("client.ovpn", new OpenVpnProfile { Name = " . " }.FileName);
+        Assert.Equal("-a-b.ovpn", new VpnProfile { Name = "../a:b" }.FileName);
+        Assert.Equal("client.ovpn", new VpnProfile { Name = " . " }.FileName);
+        // As snake-core's tunnelName.
+        foreach (var (name, file) in new[]
+        {
+            ("Tab", "Tab"), ("Old TV", "Old-TV"), ("Johns-Android-Phone", "Johns-Android-P"), ("Müller", "M-ller"), ("電視", "client"), ("..a/b", "a-b"), ("Living room TV 2", "Living-room-TV"),
+        })
+            Assert.Equal(file + ".conf", new VpnProfile { Vpn = ServerVpn.WireGuard, Name = name }.FileName);
         var path = Path.Combine(Path.GetTempPath(), $"snake-{Guid.NewGuid()}.ovpn");
         try
         {
             File.WriteAllText(path, "a longer text from before");
-            new OpenVpnProfile { Profile = "key" }.WriteTo(path);
+            new VpnProfile { Profile = "key" }.WriteTo(path);
             Assert.Equal("key", File.ReadAllText(path));
             if (OperatingSystem.IsWindows())
             {
@@ -119,6 +125,38 @@ public class ServerTests
         Assert.True(s is { Mamba: true, Viper: true, Cobra: false, Boa: false, Problem: null });
         s.Apply(c);
         Assert.True(c is { Port: 4443, MambaPort: 7443, CobraPort: 0 });
+    }
+
+    /// The port of a server that is off is free for another one.
+    [Fact]
+    public void PortsOfServersThatAreOff()
+    {
+        var c = new ServerConfig { MambaPort = ServerOpenVpn.DefaultPort, WireGuard = new() { Port = ServerOpenVpn.DefaultPort } };
+        string? Problem(bool snakey, bool openVpn, bool wireGuard)
+        {
+            (c.On, c.OpenVpn.On, c.WireGuard.On) = (snakey, openVpn, wireGuard);
+            return new ServerSettings(c).Problem;
+        }
+        Assert.Null(Problem(false, false, false));
+        Assert.Null(Problem(false, false, true));
+        Assert.Equal("Mamba already uses UDP port 1194. Give WireGuard another.", Problem(true, false, true));
+        Assert.Equal("OpenVPN already uses UDP port 1194. Give WireGuard another.", Problem(false, true, true));
+        Assert.Equal("Mamba already uses UDP port 1194. Give OpenVPN another.", Problem(true, true, false));
+    }
+
+    [Fact]
+    public void WireGuardClients()
+    {
+        var v = Json.Read<ServerView>("""{"config":{"on":false,"gateway":{"on":false},"openvpn":{"on":false},"wireguard":{"on":true,"last_address":"10.97.0.3","clients":[{"name":"Reader","public_key":"K","address":"10.97.0.2"}]}},"wireguard":{"on":true,"running":true,"connected":[{"name":"Reader","from":"198.51.100.4:6000","rx":1}]}}""");
+        var c = v.Config!;
+        Assert.Equal("Reader", v.WireGuard!.Connected[0].Name);
+        Assert.True(c.ServesAny && c.NameTaken("reader"));
+        Assert.Contains("\"last_address\":\"10.97.0.3\"", Json.Write(c));
+        var client = Assert.Single(c.ClientsOf(ServerVpn.WireGuard));
+        Assert.Equal(new VpnClient(ServerVpn.WireGuard, "K", "Reader", "10.97.0.2"), client);
+        c.Remove(client);
+        Assert.Empty(c.WireGuard.Clients);
+        Assert.Null(Json.Read<ServerView>("{}").WireGuard);
     }
 
     [Fact]
@@ -211,10 +249,10 @@ public class ServerEditsTests
             return PortTaken ? throw new HelperException("port in use") : View();
         }
 
-        private async Task<ServerView> Remove(string name)
+        private async Task<ServerView> Remove(ServerVpn vpn, string name)
         {
             await Task.Yield();
-            Config.OpenVpn.Clients.RemoveAll(c => c.Name == name);
+            foreach (var c in Config.ClientsOf(vpn).Where(c => c.Name == name)) Config.Remove(c);
             return View();
         }
 
@@ -290,7 +328,7 @@ public class ServerEditsTests
         var far = new Far();
         far.Config.OpenVpn.Clients = [new() { Name = "A", Cn = "c1" }];
         await far.Edits.Refresh();
-        var going = far.Edits.RemoveClient(new() { Name = "A", Cn = "c1" });
+        var going = far.Edits.RemoveClient(new(ServerVpn.OpenVpn, "c1", "A"));
         Assert.Empty(far.Screen!.Config!.OpenVpn.Clients);
         Assert.True((await going).Saved);
         Assert.Equal(0, far.Writes);

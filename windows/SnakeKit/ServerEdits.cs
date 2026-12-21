@@ -16,14 +16,14 @@ namespace SnakeKit;
 ///
 /// show puts the helper's word, with the edits still waiting made on it,
 /// on screen (null: nothing is known). read, write and remove ask the
-/// helper (GET and PUT /v1/server, and DELETE of an OpenVPN client by
+/// helper (GET and PUT /v1/server, and DELETE of a VPN app's client by
 /// name, which a saved setup cannot do). explain words a refusal. Use it
 /// from one thread (the app's UI thread).
 public sealed class ServerEdits(
     Action<ServerView?> show,
     Func<Task<ServerView>> read,
     Func<ServerConfig, Task<ServerView>> write,
-    Func<string, Task<ServerView>> remove,
+    Func<ServerVpn, string, Task<ServerView>> remove,
     Func<Exception, string> explain)
 {
     /// How an edit ended. Why is null when it was saved. Saved with a
@@ -53,9 +53,8 @@ public sealed class ServerEdits(
         return await write(c);
     });
 
-    /// Removes an OpenVPN client.
-    public Task<Outcome> RemoveClient(OpenVpnClient client) =>
-        Add(c => c.OpenVpn.Clients.RemoveAll(x => x.Cn == client.Cn), () => remove(client.Name));
+    /// Removes a client of the OpenVPN or the WireGuard server.
+    public Task<Outcome> RemoveClient(VpnClient client) => Add(c => c.Remove(client), () => remove(client.Vpn, client.Name));
 
     private Task<Outcome> Add(Action<ServerConfig> edit, Func<Task<ServerView>> send)
     {
@@ -135,7 +134,8 @@ public sealed class ServerEdits(
         foreach (var edit in pending) edit(c);
         show(new ServerView
         {
-            Config = c, Status = has.Status, Gateway = has.Gateway, OpenVpn = has.OpenVpn, Serving = has.Serving, FileError = has.FileError,
+            Config = c, Status = has.Status, Gateway = has.Gateway, OpenVpn = has.OpenVpn, WireGuard = has.WireGuard,
+            Serving = has.Serving, FileError = has.FileError,
         });
     }
 

@@ -5,8 +5,9 @@ namespace SnakeKit;
 
 // This computer as a server for other devices, as a router is: a snakey
 // server (devices connect to it), gateway mode (devices without an app
-// use it as their router) and an OpenVPN server. The helper runs them
-// and keeps them in a file of their own (snake-core daemon/server.go):
+// use it as their router), an OpenVPN and a WireGuard server. The helper
+// runs them and keeps them in a file of their own (snake-core
+// daemon/server.go):
 //
 //     GET /v1/server   what is set up, without private keys, and how it goes
 //     PUT /v1/server   a new setup; keys left out are kept
@@ -45,6 +46,7 @@ public sealed class ServerConfig
     [JsonPropertyName("devices")] public List<ServerDevice> Devices { get; set => field = value ?? []; } = [];
     [JsonPropertyName("gateway")] public ServerGateway Gateway { get; set => field = value ?? new(); } = new();
     [JsonPropertyName("openvpn")] public ServerOpenVpn OpenVpn { get; set => field = value ?? new(); } = new();
+    [JsonPropertyName("wireguard")] public ServerWireGuard WireGuard { get; set => field = value ?? new(); } = new();
     /// The computer may sleep while it serves.
     [JsonPropertyName("allow_sleep")] public bool AllowSleep { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
@@ -56,13 +58,24 @@ public sealed class ServerConfig
     [JsonIgnore] public bool IsNew => Cert.Length == 0 && Port == 0 && MambaPort == 0 && CobraPort == 0 && !NoViper;
 
     /// Something is switched on.
-    [JsonIgnore] public bool ServesAny => On || Gateway.On || OpenVpn.On;
+    [JsonIgnore] public bool ServesAny => On || Gateway.On || OpenVpn.On || WireGuard.On;
 
     /// Every name a device rule (device:NAME) can mean. They are one
     /// set: two devices may not share a name.
     [JsonIgnore]
     public IEnumerable<string> DeviceNames =>
-        Devices.Select(d => d.Name).Concat(Gateway.Devices.Select(d => d.Name)).Concat(OpenVpn.Clients.Select(c => c.Name));
+        [.. Devices.Select(d => d.Name), .. Gateway.Devices.Select(d => d.Name), .. OpenVpn.Clients.Select(c => c.Name), .. WireGuard.Clients.Select(c => c.Name)];
+
+    /// The clients of one of the servers for VPN apps.
+    public List<VpnClient> ClientsOf(ServerVpn vpn) => vpn == ServerVpn.OpenVpn
+        ? [.. OpenVpn.Clients.Select(c => new VpnClient(vpn, c.Cn, c.Name, c.Address))]
+        : [.. WireGuard.Clients.Select(c => new VpnClient(vpn, c.PublicKey, c.Name, c.Address))];
+
+    public void Remove(VpnClient client)
+    {
+        if (client.Vpn == ServerVpn.OpenVpn) OpenVpn.Clients.RemoveAll(c => c.Cn == client.Key);
+        else WireGuard.Clients.RemoveAll(c => c.PublicKey == client.Key);
+    }
 
     /// Whether a device has this name already (capitals do not count).
     public bool NameTaken(string name) => DeviceNames.Any(n => string.Equals(n, name.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -123,6 +136,24 @@ public sealed class GatewayDevice
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
 
+/// The servers for devices that have a VPN app but not Snake.
+public enum ServerVpn { OpenVpn, WireGuard }
+
+public static class ServerVpns
+{
+    public static string Shown(this ServerVpn vpn) => vpn == ServerVpn.OpenVpn ? "OpenVPN" : "WireGuard";
+    /// "an OpenVPN", "a WireGuard".
+    public static string One(this ServerVpn vpn) => (vpn == ServerVpn.OpenVpn ? "an " : "a ") + vpn.Shown();
+    /// As in the helper's paths.
+    public static string Path(this ServerVpn vpn) => vpn == ServerVpn.OpenVpn ? "openvpn" : "wireguard";
+    /// Of its profiles.
+    public static string Extension(this ServerVpn vpn) => vpn == ServerVpn.OpenVpn ? ".ovpn" : ".conf";
+}
+
+/// A client of one of those servers, as the Server page lists it. Key is
+/// what tells it apart: its certificate's name, or its public key.
+public sealed record VpnClient(ServerVpn Vpn, string Key, string Name, string Address = "");
+
 /// The OpenVPN server. Its public certificates are in Extra, sent back
 /// as they came.
 public sealed class ServerOpenVpn
@@ -153,6 +184,33 @@ public sealed class OpenVpnClient
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
 
+/// The WireGuard server. Its private key never leaves the helper.
+public sealed class ServerWireGuard
+{
+    public const int DefaultPort = 51820;
+    public const string DefaultNetwork = "10.97.0.0/24";
+
+    [JsonPropertyName("on")] public bool On { get; set; }
+    /// 0: 51820.
+    [JsonPropertyName("port")] public int Port { get; set; }
+    /// The clients' network ("": the default).
+    [JsonPropertyName("network")] public string Network { get; set => field = value ?? ""; } = "";
+    /// Changed only by adding and removing a client, never by a save.
+    [JsonPropertyName("clients")] public List<WireGuardClient> Clients { get; set => field = value ?? []; } = [];
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+
+    /// "UDP 51820".
+    [JsonIgnore] public string PortText => "UDP " + (Port == 0 ? DefaultPort : Port);
+}
+
+public sealed class WireGuardClient
+{
+    [JsonPropertyName("name")] public string Name { get; set => field = value ?? ""; } = "";
+    [JsonPropertyName("public_key")] public string PublicKey { get; set => field = value ?? ""; } = "";
+    [JsonPropertyName("address")] public string Address { get; set => field = value ?? ""; } = "";
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+}
+
 /// What GET /v1/server answers: the setup and how each part goes.
 public sealed class ServerView
 {
@@ -160,7 +218,9 @@ public sealed class ServerView
     [JsonPropertyName("config")] public ServerConfig? Config { get; set; }
     [JsonPropertyName("status")] public ServerStatus Status { get; set => field = value ?? new(); } = new();
     [JsonPropertyName("gateway")] public GatewayStatus Gateway { get; set => field = value ?? new(); } = new();
-    [JsonPropertyName("openvpn")] public OpenVpnStatus OpenVpn { get; set => field = value ?? new(); } = new();
+    [JsonPropertyName("openvpn")] public VpnServerStatus OpenVpn { get; set => field = value ?? new(); } = new();
+    /// null: a helper from before there was a WireGuard server.
+    [JsonPropertyName("wireguard")] public VpnServerStatus? WireGuard { get; set; }
     [JsonPropertyName("serving")] public ServingStatus Serving { get; set => field = value ?? new(); } = new();
     /// The setup's file is damaged; the helper refuses changes.
     [JsonPropertyName("file_error")] public string? FileError { get; set; }
@@ -179,7 +239,7 @@ public sealed class ServerView
     public ServerSession? Session(ServerDevice device) => Status.Sessions.LastOrDefault(s => s.Device == device.Name);
 }
 
-/// What the three parts have in common.
+/// What the parts have in common.
 public abstract class PartStatus
 {
     [JsonPropertyName("on")] public bool On { get; set; }
@@ -213,7 +273,8 @@ public sealed class GatewayStatus : PartStatus
     [JsonPropertyName("dns")] public string? Dns { get; set; }
 }
 
-public sealed class OpenVpnStatus : PartStatus
+/// The OpenVPN or the WireGuard server.
+public sealed class VpnServerStatus : PartStatus
 {
     public sealed class Client
     {
@@ -230,10 +291,13 @@ public sealed class ServingStatus
     [JsonPropertyName("firewall_error")] public string? FirewallError { get; set; }
 }
 
-/// A new OpenVPN client: its profile holds the client's private key,
-/// which the helper does not keep, so it is handed out once.
-public sealed class OpenVpnProfile
+/// A new client of the OpenVPN or the WireGuard server: its profile holds
+/// the client's private key, which the helper does not keep, so it is
+/// handed out once.
+public sealed class VpnProfile
 {
+    /// Not in the helper's answer: what was asked for.
+    [JsonIgnore] public ServerVpn Vpn { get; set; }
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("profile")] public string Profile { get; set; } = "";
 
@@ -244,8 +308,22 @@ public sealed class OpenVpnProfile
     {
         get
         {
+            if (Vpn == ServerVpn.WireGuard) return TunnelName + ".conf";
             var safe = new string(Name.Select(c => char.IsControl(c) || "/\\:*?\"<>|".Contains(c) ? '-' : c).ToArray()).Trim('.', ' ');
             return (safe.Length == 0 ? "client" : safe) + ".ovpn";
+        }
+    }
+
+    /// The WireGuard apps name the tunnel after the file, and Android's
+    /// and wg-quick take only 15 of these characters.
+    private string TunnelName
+    {
+        get
+        {
+            var safe = new string(Name.EnumerateRunes().Select(r => char.IsAsciiLetterOrDigit((char)r.Value) && r.IsAscii || "_=+.-".Contains(r.ToString()) ? (char)r.Value : '-').ToArray())
+                .TrimStart('.', '-');
+            safe = safe[..Math.Min(safe.Length, 15)].TrimEnd('.', '-');
+            return safe.Length == 0 ? "client" : safe;
         }
     }
 

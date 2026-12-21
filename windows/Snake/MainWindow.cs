@@ -252,7 +252,7 @@ public sealed class MainWindow : Window
     }
 
     /// Whether nothing of the server is lost when the app ends now: its
-    /// changes reach the helper first, and an OpenVPN profile that exists
+    /// changes reach the helper first, and a client's profile that exists
     /// only here is saved first. When not, the window says why.
     private async Task<bool> MayLeave()
     {

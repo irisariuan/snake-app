@@ -21,7 +21,7 @@ public sealed partial class AppModel
         },
         () => Helper.ServerAsync(),
         c => Helper.SetServerAsync(c),
-        name => Helper.RemoveOpenVpnClientAsync(name),
+        (vpn, name) => Helper.RemoveVpnClientAsync(vpn, name),
         Why);
     private ServerEdits? edits;
 
@@ -51,7 +51,7 @@ public sealed partial class AppModel
     /// is not the part that was changed.
     public Task<string?> ChangeServer(Action<ServerConfig> edit) => Ended(Edits.Add(edit));
 
-    public Task<string?> RemoveOpenVpnClient(OpenVpnClient client) => Ended(Edits.RemoveClient(client));
+    public Task<string?> RemoveVpnClient(VpnClient client) => Ended(Edits.RemoveClient(client));
 
     private async Task<string?> Ended(Task<ServerEdits.Outcome> edit)
     {
@@ -110,7 +110,7 @@ public sealed partial class AppModel
         }
     }
 
-    /// An OpenVPN client is being added, or its profile, which exists only
+    /// A VPN app's client is being added, or its profile, which exists only
     /// in the dialog that made it, is not in a file yet.
     public bool ProfileUnsaved { get; set; }
 

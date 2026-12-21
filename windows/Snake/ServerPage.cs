@@ -5,8 +5,9 @@ using SnakeKit;
 namespace Snake;
 
 /// This computer as a server for other devices, as a router is: a snakey
-/// server, gateway mode for devices without an app, and an OpenVPN
-/// server. What the devices do goes through this computer's policies.
+/// server, gateway mode for devices without an app, and an OpenVPN and a
+/// WireGuard server. What the devices do goes through this computer's
+/// policies.
 public sealed class ServerPage : LivePage
 {
     private readonly Window window;
@@ -33,7 +34,8 @@ public sealed class ServerPage : LivePage
 
     protected override string Key() => Json.Write(new { Model.Problem, Known = Model.Status is not null, Model.Status?.Stopped, Model.Server, Model.ServerProblem });
 
-    /// server-settings, server-pair, server-icons, server-invite, server-client.
+    /// server-settings, server-pair, server-icons, server-invite, server-client,
+    /// server-wireguard (adds one at once, and shows its code).
     protected override async void Open(string[] what)
     {
         await Model.RefreshServer();
@@ -42,7 +44,8 @@ public sealed class ServerPage : LivePage
             "server-settings" => ServerDialogs.Settings(Model, Root),
             "server-pair" or "server-icons" => ServerDialogs.Pair(Model, Root),
             "server-invite" => ServerDialogs.Invite(Model, Root),
-            "server-client" => ServerDialogs.AddClient(Model, window),
+            "server-client" => ServerDialogs.AddClient(Model, window, ServerVpn.OpenVpn),
+            "server-wireguard" => ServerDialogs.AddClient(Model, window, ServerVpn.WireGuard, sample: true),
             _ => Task.CompletedTask,
         });
     }
@@ -76,7 +79,9 @@ public sealed class ServerPage : LivePage
         var c = Model.ServerSetup;
         SnakeyPart(page, view, c);
         GatewayPart(page, view, c.Gateway);
-        OpenVpnPart(page, view, c.OpenVpn);
+        VpnPart(page, ServerVpn.OpenVpn, c, c.OpenVpn.On, c.OpenVpn.PortText, view.OpenVpn, x => x.OpenVpn.On, (x, on) => x.OpenVpn.On = on);
+        if (view.WireGuard is { } wireGuard)
+            VpnPart(page, ServerVpn.WireGuard, c, c.WireGuard.On, c.WireGuard.PortText, wireGuard, x => x.WireGuard.On, (x, on) => x.WireGuard.On = on);
         ServingPart(page, view, c);
     }
 
@@ -138,23 +143,23 @@ public sealed class ServerPage : LivePage
         card.rows.Children.Add(Ui.Button("Name a device…", Ui.Glyph.Add, () => _ = ServerDialogs.NameDevice(Model, Root)));
     }
 
-    private void OpenVpnPart(StackPanel page, ServerView view, ServerOpenVpn o)
+    // The OpenVPN or the WireGuard server, and its clients.
+    private void VpnPart(StackPanel page, ServerVpn vpn, ServerConfig c, bool on, string port, VpnServerStatus status, Func<ServerConfig, bool> read, Action<ServerConfig, bool> set)
     {
-        page.Children.Add(Ui.Heading("OpenVPN server"));
-        var card = Part("Let OpenVPN apps connect", "For devices that have an OpenVPN app but not Snake.",
-            o.On, view.OpenVpn, x => x.OpenVpn.On, (x, on) => x.OpenVpn.On = on);
+        page.Children.Add(Ui.Heading($"{vpn.Shown()} server"));
+        var card = Part($"Let {vpn.Shown()} apps connect", $"For devices that have {vpn.One()} app but not Snake.", on, status, read, set);
         page.Children.Add(card.border);
-        if (o.On)
-            card.rows.Children.Add(Ui.Note($"Each client gets a profile file of its own for its OpenVPN app. From outside your home, forward {o.PortText} to this computer on your router."));
-        foreach (var client in o.Clients)
+        if (on)
+            card.rows.Children.Add(Ui.Note($"Each client gets a profile of its own for its {vpn.Shown()} app. From outside your home, forward {port} to this computer on your router."));
+        foreach (var client in c.ClientsOf(vpn))
         {
-            var connected = view.OpenVpn.Connected.Any(x => x.Name == client.Name);
+            var connected = status.Connected.Any(x => x.Name == client.Name);
             card.rows.Children.Add(Ui.Row(
                 Ui.Lead(Ui.Icon(connected ? Ui.Glyph.Completed : Ui.Glyph.Vpn, 20), Ui.Label(client.Name, (connected ? "Connected. " : "Not connected. ") + client.Address)),
                 Editors.Remove(() => _ = Remove(client.Name, "Its profile stops working for good. To let it in again, add it again and give it the new profile.",
-                    () => Model.RemoveOpenVpnClient(client)))));
+                    () => Model.RemoveVpnClient(client)))));
         }
-        if (o.On) card.rows.Children.Add(Ui.Button("Add a client…", Ui.Glyph.Add, () => _ = ServerDialogs.AddClient(Model, window)));
+        if (on) card.rows.Children.Add(Ui.Button("Add a client…", Ui.Glyph.Add, () => _ = ServerDialogs.AddClient(Model, window, vpn)));
     }
 
     private void ServingPart(StackPanel page, ServerView view, ServerConfig c)
