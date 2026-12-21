@@ -28,12 +28,13 @@ public final class ServerEdits {
     private let show: (ServerView?) -> Void
     private let read: () async throws -> ServerView
     private let write: (ServerConfig) async throws -> ServerView
+    private let remove: (String) async throws -> ServerView
     private let explain: (Error) -> String
 
     /// What the helper said last.
     private var base: ServerView?
     /// The edits on screen that the helper has not answered.
-    private var pending: [(id: Int, edit: Edit)] = []
+    private var pending: [(id: Int, edit: Edit, client: String?)] = []
     private var ids = 0
     /// Edits made and answered so far: a reading asked for before the
     /// newest of them is older than the screen.
@@ -50,23 +51,34 @@ public final class ServerEdits {
     ///     made on it, on screen (nil: nothing is known).
     ///   - read: asks the helper (GET /v1/server).
     ///   - write: saves a setup and answers the new state (PUT).
+    ///   - remove: removes an OpenVPN client by name, which a saved
+    ///     setup cannot do (DELETE).
     ///   - explain: the words for a refusal.
     public init(show: @escaping (ServerView?) -> Void, read: @escaping () async throws -> ServerView,
-                write: @escaping (ServerConfig) async throws -> ServerView, explain: @escaping (Error) -> String) {
+                write: @escaping (ServerConfig) async throws -> ServerView,
+                remove: @escaping (String) async throws -> ServerView, explain: @escaping (Error) -> String) {
         self.show = show
         self.read = read
         self.write = write
+        self.remove = remove
         self.explain = explain
     }
 
-    /// Makes a change. `send` sends it in another way than by saving the
-    /// whole setup (removing an OpenVPN client has a call of its own).
-    public func add(_ edit: @escaping Edit, send: (() async throws -> ServerView)? = nil,
-                    done: @escaping (Outcome) -> Void = { _ in }) {
+    /// Makes a change.
+    public func add(_ edit: @escaping Edit, done: @escaping (Outcome) -> Void = { _ in }) {
+        add(edit, client: nil, done: done)
+    }
+
+    /// Removes an OpenVPN client.
+    public func removeClient(_ client: OpenVPNClient, done: @escaping (Outcome) -> Void = { _ in }) {
+        add({ $0.openVPN.clients.removeAll { $0.cn == client.cn } }, client: client.name, done: done)
+    }
+
+    private func add(_ edit: @escaping Edit, client: String?, done: @escaping (Outcome) -> Void) {
         ids += 1
         changes += 1
         let id = ids
-        pending.append((id, edit))
+        pending.append((id, edit, client))
         showNow()
         let previous = last
         last = Task {
@@ -74,8 +86,8 @@ public final class ServerEdits {
             let outcome: Outcome
             do {
                 let answer: ServerView
-                if let send {
-                    answer = try await send()
+                if let client {
+                    answer = try await remove(client)
                 } else {
                     var c = try await read().config ?? ServerConfig()
                     edit(&c)
@@ -114,6 +126,19 @@ public final class ServerEdits {
         base = try? answer.get()
         showNow()
         if case .failure(let error) = answer { throw error }
+    }
+
+    /// For a quit, which holds the main thread, so no edit takes its turn
+    /// any more: every edit not answered yet, made on what the helper has
+    /// (the one under way too: made twice it is the same). `clients` are
+    /// the OpenVPN clients to remove, which a save does not do.
+    public func unsent(on has: ServerConfig?) -> (config: ServerConfig, clients: [String])? {
+        guard !pending.isEmpty else { return nil }
+        let was = has ?? ServerConfig()
+        var c = was
+        for p in pending { p.edit(&c) }
+        let there = Set(was.openVPN.clients.map(\.name))
+        return (c, pending.compactMap(\.client).filter(there.contains))
     }
 
     private func finish(_ id: Int, _ answer: ServerView?) {

@@ -52,6 +52,8 @@ final class AppModel {
     var server: ServerView?
     /// Why it cannot be read.
     var serverProblem: String?
+    /// The OpenVPN client just added (see addOpenVPNClient).
+    var newClient: NewClient?
     /// Alerts waiting to be shown, oldest first: a second refusal does
     /// not replace the first.
     private(set) var notices: [Notice] = []
@@ -203,15 +205,17 @@ final class AppModel {
     /// quit question open) is kept for the closing alert too.
     func save(_ new: ClientConfig, sheet: String? = nil, shown: SheetShown? = nil) async -> String? {
         let why = await saves.save(new)
-        if let why, let sheet {
-            let text = "\(sheet) was undone. " + why
-            if shown?.isShown == false {
-                notices.append(Notice(text: text))
-            } else if closing {
-                closingRefusals.append(text)
-            }
-        }
+        if let why, let sheet { sheetRefused("\(sheet) was undone. " + why, shown: shown) }
         return why
+    }
+
+    /// A sheet's complaint, for where the sheet cannot show it.
+    func sheetRefused(_ text: String, shown: SheetShown?) {
+        if shown?.isShown == false {
+            notices.append(Notice(text: text))
+        } else if closing {
+            closingRefusals.append(text)
+        }
     }
 
     /// True while the app may close: a restart is under way, or the
@@ -335,6 +339,7 @@ final class AppModel {
         },
         read: { [helper = self.helper] in try await helper.server() },
         write: { [helper = self.helper] in try await helper.setServer($0) },
+        remove: { [helper = self.helper] in try await helper.removeOpenVPNClient(name: $0) },
         explain: { $0.localizedDescription })
 
     /// Puts an alert in line, with the draft it is about.
@@ -623,7 +628,8 @@ final class AppModel {
 
     /// Quitting: a change that is on screen but not at the helper yet
     /// goes there first. That is the Default page's edit of the last
-    /// 0.8 s, and a save that waits for its turn or for its answer.
+    /// 0.8 s, and a save (of the settings or of the server) that waits
+    /// for its turn or for its answer.
     /// Only for a quit: the main thread is held from here to the app's
     /// end, so the saves in line do not go out any more (they would
     /// land on top of this one otherwise).
@@ -639,6 +645,12 @@ final class AppModel {
     /// that save's configuration, and the changes made after it (the
     /// page's edit among them) are lost as they were without this call.
     func saveShownAndWait() -> QuitSave {
+        // Five seconds for both.
+        let end = DispatchTime.now() + 5
+        return saveConfigAndWait(until: end).and(saveServerAndWait(until: end))
+    }
+
+    private func saveConfigAndWait(until end: DispatchTime) -> QuitSave {
         guard haveConfig,
               let new = DefaultPage.unsent(shown: config, draft: defaultsDraft, waiting: saves.waiting)
         else { return .done }
@@ -656,7 +668,7 @@ final class AppModel {
             done.signal()
         }
         // Read only after the task's signal, which comes after its write.
-        guard done.wait(timeout: .now() + 5) == .success else { return .unanswered }
+        guard done.wait(timeout: end) == .success else { return .unanswered }
         if let why = answer.refusal { return .refused(why + olderHelperHint) }
         return .done
     }

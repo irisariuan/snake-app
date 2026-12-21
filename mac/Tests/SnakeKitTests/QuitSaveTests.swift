@@ -28,4 +28,14 @@ import Testing
     @Test func unansweredEndSaysTheHelperMayStillSave() {
         #expect(QuitSave.unanswered.adding("other") == .told("other\n\n" + QuitSave.mayStillSave))
     }
+
+    /// The settings' save and the server's save of one quit.
+    @Test func twoSaves() {
+        #expect(QuitSave.done.and(.done) == .done)
+        #expect(QuitSave.done.and(.refused("b")) == .refused("b"))
+        #expect(QuitSave.unanswered.and(.done) == .unanswered)
+        #expect(QuitSave.refused("a").and(.refused("b")) == .refused("a\n\nb"))
+        #expect(QuitSave.refused("a").and(.unanswered) == QuitSave.unanswered.adding("a"))
+        #expect(QuitSave.unanswered.and(.refused("b")) == QuitSave.unanswered.adding("b"))
+    }
 }

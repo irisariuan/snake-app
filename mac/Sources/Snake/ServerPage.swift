@@ -132,7 +132,11 @@ struct ServerPage: View {
                 model.reopen = nil
             }
         }
-        .onChange(of: model.server != nil, initial: true) { openForTest() }
+        .onChange(of: model.server != nil, initial: true) {
+            // A new client's profile whose sheet went with the window.
+            if model.newClient != nil, sheet == nil { sheet = .client }
+            openForTest()
+        }
     }
 
     /// Something can be changed now.
@@ -253,7 +257,10 @@ struct ServerPage: View {
             Text("Gateway")
         } footer: {
             Text(c.on
-                ? "In the network settings of a TV or a games console, enter these two by hand. Any device on this network may use them. On another network this pauses by itself."
+                ? "In the network settings of a TV or a games console, enter these two by hand. Any device on this network may use them. "
+                    + (c.interface.isEmpty
+                        ? "On another network this pauses by itself."
+                        : "On another network this pauses only while “\(c.interface)” is the interface this Mac is online with.")
                 : "For a TV or a games console: it uses this Mac as its router, and its connections go through this Mac’s policies.")
         }
     }

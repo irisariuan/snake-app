@@ -163,6 +163,11 @@ private final class Far {
             if self.portTaken { throw Refusal(why: "port in use") }
             return ServerView(config: c)
         },
+        remove: { [unowned self] name in
+            await Task.yield()
+            self.config.openVPN.clients.removeAll { $0.name == name }
+            return ServerView(config: self.config)
+        },
         explain: { ($0 as? Refusal)?.why ?? "\($0)" })
 }
 
@@ -231,14 +236,28 @@ private final class Far {
         #expect(far.screen == nil)
     }
 
+    /// A quit sends what waits by itself: every edit in one save, and
+    /// the clients to remove.
+    @Test func whatAQuitSends() async throws {
+        let far = Far()
+        far.config.openVPN.clients = [OpenVPNClient(name: "A", cn: "c1", address: "10.99.0.2")]
+        try await far.edits.refresh()
+        #expect(far.edits.unsent(on: far.config) == nil)
+        far.edits.add { $0.on = true }
+        far.edits.add { $0.host = "h" }
+        far.edits.removeClient(far.config.openVPN.clients[0])
+        let left = try #require(far.edits.unsent(on: far.config))
+        #expect(left.config.on && left.config.host == "h" && left.clients == ["A"])
+        // Removed meanwhile: not asked for again.
+        #expect(far.edits.unsent(on: nil)?.clients == [])
+        await far.edits.last?.value
+    }
+
     @Test func aCallOfItsOwn() async throws {
         let far = Far()
         far.config.openVPN.clients = [OpenVPNClient(name: "A", cn: "c1", address: "10.99.0.2")]
         try await far.edits.refresh()
-        far.edits.add({ $0.openVPN.clients.removeAll { $0.cn == "c1" } }, send: {
-            far.config.openVPN.clients = []
-            return ServerView(config: far.config)
-        })
+        far.edits.removeClient(far.config.openVPN.clients[0])
         #expect(far.screen?.config?.openVPN.clients.isEmpty == true)
         await far.edits.last?.value
         #expect(far.writes == 0 && far.screen?.config?.openVPN.clients.isEmpty == true)

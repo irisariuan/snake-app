@@ -47,13 +47,19 @@ struct ServerSettingsSheet: View {
                 Section("Gateway") {
                     TextField("Network Interface", text: $settings.gatewayInterface, prompt: Text("Automatic"))
                 }
-                Section("OpenVPN Server") {
+                Section {
                     Picker("Connects Over", selection: $settings.openVPNTCP) {
                         Text("UDP").tag(false)
                         Text("TCP").tag(true)
                     }
                     TextField("Port", text: $settings.openVPNPort)
                     TextField("Clients’ Network", text: $settings.openVPNNetwork, prompt: Text(ServerOpenVPN.defaultNetwork))
+                } header: {
+                    Text("OpenVPN Server")
+                } footer: {
+                    if !model.serverConfig.openVPN.clients.isEmpty {
+                        Text("The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again.")
+                    }
                 }
                 if let problem = settings.problem {
                     Section { ServerWarning(text: problem) }
@@ -407,10 +413,11 @@ struct ServerInviteSheet: View {
         working = true
         complaint = nil
         Task {
-            defer { working = false }
             if let why = await model.saveServer("Adding “\(added.name)”", shown: shown, {
                 if !$0.devices.contains(where: { $0.pin == added.pin }) { $0.devices.append(added) }
             }) {
+                // Only here: a sheet that closes still shows itself.
+                working = false
                 complaint = why
                 return
             }
@@ -466,11 +473,12 @@ struct GatewayDeviceSheet: View {
         working = true
         complaint = nil
         Task {
-            defer { working = false }
             if let why = await model.saveServer("Naming “\(d.name)”", shown: shown, {
                 $0.gateway.devices.removeAll { $0.address == d.address }
                 $0.gateway.devices.append(d)
             }) {
+                // Only here: a sheet that closes still shows itself.
+                working = false
                 complaint = why
                 return
             }
@@ -486,11 +494,15 @@ struct OpenVPNClientSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State var host: String
     @State private var name = ""
-    @State private var working = false
     @State private var complaint: String?
-    @State private var made: OpenVPNProfile?
-    @State private var saved = false
     @State private var leaving = false
+    @State private var finished = false
+    @State private var shown = SheetShown()
+
+    /// Kept by the model: closing the window must not lose it.
+    private var made: OpenVPNProfile? { model.newClient?.profile }
+    private var saved: Bool { model.newClient?.saved == true }
+    private var working: Bool { model.newClient != nil && made == nil }
 
     private func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -531,15 +543,21 @@ struct OpenVPNClientSheet: View {
                     }
                 } else {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { if saved { dismiss() } else { leaving = true } }
+                        Button("Done") { if saved { finish() } else { leaving = true } }
                     }
                 }
             }
         }
         .frame(minWidth: 480, minHeight: 300)
         .interactiveDismissDisabled(working || (made != nil && !saved))
+        .onDisappear {
+            shown.isShown = false
+            // An unsaved profile whose window closed stays: the page
+            // then shows it again (see ServerPage).
+            if saved || finished { model.newClient = nil }
+        }
         .confirmationDialog("Close without saving the profile?", isPresented: $leaving) {
-            Button("Close", role: .destructive) { dismiss() }
+            Button("Close", role: .destructive) { finish() }
         } message: {
             Text("The profile cannot be shown again. You would have to remove the client and add it again.")
         }
@@ -553,17 +571,14 @@ struct OpenVPNClientSheet: View {
 
     private func add() {
         let who = trimmed(name), at = trimmed(host)
-        working = true
         complaint = nil
-        Task {
-            defer { working = false }
-            do {
-                made = try await model.helper.addOpenVPNClient(name: who, host: at)
-                await model.refreshServer()
-            } catch {
-                complaint = ServerView.sentence(error.localizedDescription)
-            }
-        }
+        Task { complaint = await model.addOpenVPNClient(name: who, host: at, shown: shown) }
+    }
+
+    private func finish() {
+        // The model lets go once the sheet is off the screen.
+        finished = true
+        dismiss()
     }
 
     private func save(_ p: OpenVPNProfile) {
@@ -573,7 +588,7 @@ struct OpenVPNClientSheet: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try p.write(to: url)
-            saved = true
+            model.newClient?.saved = true
             complaint = nil
         } catch {
             complaint = "Could not save the profile: \(error.localizedDescription)"

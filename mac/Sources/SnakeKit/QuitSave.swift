@@ -16,6 +16,17 @@ public enum QuitSave: Equatable, Sendable {
     /// Said when the helper did not answer and other refusals are told.
     public static let mayStillSave = "The helper did not answer within five seconds. It may still save your last change."
 
+    /// Two saves of one quit, told in one alert.
+    public func and(_ other: QuitSave) -> QuitSave {
+        switch (self, other) {
+        case (.done, _): return other
+        case (_, .done): return self
+        case (_, .refused(let why)), (_, .told(let why)): return adding(why)
+        case (.refused(let why), .unanswered), (.told(let why), .unanswered): return QuitSave.unanswered.adding(why)
+        case (.unanswered, .unanswered): return .unanswered
+        }
+    }
+
     /// This end with other refusals (`told`, nil for none) said too, so
     /// one alert tells everything that was not saved.
     public func adding(_ told: String?) -> QuitSave {

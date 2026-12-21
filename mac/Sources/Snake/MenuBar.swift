@@ -166,7 +166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// (NSWorkspace.OpenConfiguration.createsNewApplicationInstance).
     /// If the launch fails, this copy stays open and says why.
     @MainActor static func restart() {
-        guard !restarting else { return }
+        guard !restarting, mayLoseProfile(then: "Restart Anyway") else { return }
         restarting = true
         Task { @MainActor in
             // A change of the last moment goes to the helper before it
@@ -241,6 +241,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Restart is asked for and quits the app itself in a moment.
         if AppDelegate.restarting { return .terminateCancel }
+        if !AppDelegate.mayLoseProfile(then: "Quit Anyway") {
+            // The profile's sheet: its window may be closed or closing.
+            AppModel.current?.page = .server
+            return .terminateCancel
+        }
         let asks = !quitsWithWindow && QuitSetting.asks
         // A sheet's complaint that comes while the question is open is
         // kept for the alert below: the sheet closes with the window.
@@ -306,6 +311,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.alertStyle = .warning
         alert.addButton(withTitle: button)
         alert.runModal()
+    }
+
+    /// An OpenVPN client's profile that was not saved is gone with the
+    /// app: asks first. True when there is none, or it may go.
+    @MainActor private static func mayLoseProfile(then button: String) -> Bool {
+        guard let client = AppModel.current?.newClient, !client.saved else { return true }
+        DockPresence.show()
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = "The OpenVPN Profile Is Not Saved"
+        alert.informativeText = "\(client.profile.map { "“\($0.name)”" } ?? "The new client") was added, and its profile exists only here. Without it you would have to remove the client and add it again. Save it on the Server page first."
+        alert.addButton(withTitle: "Go Back")
+        alert.addButton(withTitle: button)
+        return alert.runModal() == .alertSecondButtonReturn
     }
 
     @MainActor private func askToQuit() -> QuitAnswer {
