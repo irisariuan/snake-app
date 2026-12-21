@@ -17,7 +17,7 @@ struct ServerSettingsSheet: View {
                 } header: {
                     Text("For Devices Away from Home")
                 } footer: {
-                    Text("The name or public address devices reach this Mac at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses this Mac’s address there.")
+                    Text("The name or public address devices reach \(model.here) at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of \(model.here) there.")
                 }
                 Section {
                     ProtocolSwitch(snake: .mamba, on: $settings.mamba)
@@ -42,7 +42,7 @@ struct ServerSettingsSheet: View {
                 } header: {
                     Text("Snakey Traffic")
                 } footer: {
-                    Text("Networks: what devices send through this Mac. Empty: everything. Or some networks, separated by commas, such as 192.168.1.0/24.\n\n" + Tunnel.passthroughNote("Mac"))
+                    Text("Networks: what devices send through \(model.here). Empty: everything. Or some networks, separated by commas, such as 192.168.1.0/24.\n\n" + Tunnel.passthroughNote(model.computer == nil ? "Mac" : "computer"))
                 }
                 Section("Gateway") {
                     TextField("Network Interface", text: $settings.gatewayInterface, prompt: Text("Automatic"))
@@ -118,7 +118,10 @@ struct ServerPairSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     /// "Other Ways…": the invite sheet.
-    let otherWay: () -> Void
+    var otherWay: () -> Void = {}
+    /// The device may manage this Mac afterwards, rather than connect
+    /// through it.
+    var toManage = false
 
     @State private var pairing: ServerPairing?
     @State private var complaint: String?
@@ -141,7 +144,7 @@ struct ServerPairSheet: View {
                     case .other: icons(p, answered: true)
                     case .done:
                         Section {
-                            Label("“\(p.device ?? "The device")” can now connect to this Mac.", systemImage: "checkmark.circle")
+                            Label("“\(p.device ?? "The device")” can now \(toManage ? "manage" : "connect to") \(model.here).", systemImage: "checkmark.circle")
                         }
                     case .failed, .canceled: EmptyView()
                     }
@@ -165,12 +168,14 @@ struct ServerPairSheet: View {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { dismiss() }
                     }
-                    ToolbarItem(placement: .automatic) {
-                        Button("Other Ways…") {
-                            otherWay()
-                            dismiss()
+                    if !toManage {
+                        ToolbarItem(placement: .automatic) {
+                            Button("Other Ways…") {
+                                otherWay()
+                                dismiss()
+                            }
+                            .help("Use an invite line instead")
                         }
-                        .help("Use an invite line instead")
                     }
                 }
             }
@@ -183,15 +188,17 @@ struct ServerPairSheet: View {
     @ViewBuilder private func waiting(_ p: ServerPairing) -> some View {
         Section {
             HStack(alignment: .center, spacing: 20) {
-                if let qr = p.qr { QRCode(text: qr, label: "QR code with this Mac’s address") }
+                if let qr = p.qr { QRCode(text: qr, label: "QR code with the address of \(model.here)") }
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
                         ProgressView().controlSize(.small)
                         Text("Waiting for a device…")
                     }
-                    Text("On the other device, open Snake, add a snakey tunnel and choose to pair.")
+                    Text(toManage
+                        ? "On the other device, open Snake, go to Computers and choose Add a Computer."
+                        : "On the other device, open Snake, add a snakey tunnel and choose to pair.")
                     if p.nearby {
-                        Text("On this network it finds this Mac by itself. A phone can scan the code too.")
+                        Text("On this network it finds \(model.here) by itself. A phone can scan the code too.")
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -244,11 +251,11 @@ struct ServerPairSheet: View {
     /// closes; then the helper stops waiting too, so the Mac is not left
     /// open to pairing.
     private func wait() async {
-        let helper = model.helper
+        let calls = calls
         // Not cancelled with the sheet: a wait that starts as it closes
         // must be stopped again, which needs its id.
         let started = await Task { () -> Result<ServerPairing, Error> in
-            do { return .success(try await helper.serverPairStart(name: "")) } catch { return .failure(error) }
+            do { return .success(try await calls.start()) } catch { return .failure(error) }
         }.value
         guard case .success(let first) = started else {
             if case .failure(let error) = started, !Task.isCancelled { stop(error.localizedDescription) }
@@ -260,7 +267,7 @@ struct ServerPairSheet: View {
             try? await Task.sleep(for: .seconds(1))
             if Task.isCancelled || complaint != nil { break }
             do {
-                let p = try await helper.serverPairStatus()
+                let p = try await calls.status()
                 if Task.isCancelled || complaint != nil { break }
                 guard p.id == first.id else {
                     over = true
@@ -269,7 +276,7 @@ struct ServerPairSheet: View {
                 }
                 pairing = p
                 over = p.state.isOver
-                if p.state == .done { await model.refreshServer() }
+                if p.state == .done { await toManage ? model.refreshControl() : model.refreshServer() }
                 if p.state == .failed || p.state == .canceled {
                     stop(p.error ?? "Pairing was stopped.")
                 }
@@ -279,8 +286,23 @@ struct ServerPairSheet: View {
             }
         }
         if !over {
-            Task { try? await helper.serverPairCancel(id: first.id) }
+            Task { try? await calls.cancel(first.id) }
         }
+    }
+
+    private struct Calls: Sendable {
+        let start, status: @Sendable () async throws -> ServerPairing
+        let answer: @Sendable (String, Bool) async throws -> ServerPairing
+        let cancel: @Sendable (String) async throws -> Void
+    }
+
+    private var calls: Calls {
+        let h = model.helper
+        return toManage
+            ? Calls(start: { try await h.controlPairStart() }, status: { try await h.controlPairStatus() },
+                    answer: { try await h.controlPairAnswer(id: $0, match: $1) }, cancel: { try await h.controlPairCancel(id: $0) })
+            : Calls(start: { try await h.serverPairStart(name: "") }, status: { try await h.serverPairStatus() },
+                    answer: { try await h.serverPairAnswer(id: $0, match: $1) }, cancel: { try await h.serverPairCancel(id: $0) })
     }
 
     private func stop(_ why: String) {
@@ -289,7 +311,7 @@ struct ServerPairSheet: View {
     }
 
     private func answer(_ p: ServerPairing, match: Bool) {
-        let helper = model.helper, mine = round
+        let calls = calls, mine = round
         if match {
             // At once; the helper's state follows.
             matched = true
@@ -298,7 +320,7 @@ struct ServerPairSheet: View {
         }
         Task {
             do {
-                _ = try await helper.serverPairAnswer(id: p.id, match: match)
+                _ = try await calls.answer(p.id, match)
             } catch {
                 guard match, round == mine else { return }
                 stop(error.localizedDescription)
@@ -377,7 +399,7 @@ struct ServerInviteSheet: View {
                         }
                     } else {
                         Text(model.serverConfig.host.isEmpty
-                            ? "An invite holds this Mac’s address. Enter it in Server Settings first."
+                            ? "An invite holds the address of \(model.here). Enter it in Server Settings first."
                             : ServerView.sentence(model.server?.status.inviteError ?? "The server is not running yet."))
                             .foregroundStyle(.secondary)
                     }
@@ -550,9 +572,9 @@ struct VPNClientSheet: View {
                 } else {
                     Section {
                         TextField("Name", text: $name, prompt: Text("Tablet"))
-                        TextField("This Mac’s Address", text: $host, prompt: Text("home.example.org or 203.0.113.7"))
+                        TextField(model.computer == nil ? "This Mac’s Address" : "Address of \(model.hereFirst)", text: $host, prompt: Text("home.example.org or 203.0.113.7"))
                     } footer: {
-                        Text("The name or address the device reaches this Mac at. It is written into the profile.")
+                        Text("The name or address the device reaches \(model.here) at. It is written into the profile.")
                     }
                 }
                 if let text = complaint ?? problem {

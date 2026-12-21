@@ -316,7 +316,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// app: asks first. True when there is none, or it may go; else the
     /// Server page is shown, which opens the profile's sheet again.
     @MainActor private static func mayLoseProfile(then button: String) -> Bool {
-        guard let client = AppModel.current?.newClient, !client.saved else { return true }
+        guard let holder = AppModel.current?.profileHolder, let client = holder.newClient else { return true }
         DockPresence.show()
         NSApp.activate()
         let alert = NSAlert()
@@ -330,7 +330,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: "Go Back")
         alert.addButton(withTitle: button)
         if alert.runModal() == .alertSecondButtonReturn { return true }
-        AppModel.current?.page = .server
+        if let id = holder.computer?.id { AppModel.current?.showServer(of: id) } else { AppModel.current?.page = .server }
         // The window may be closed. Opening the app that already runs is
         // what a click in the Dock does (applicationShouldHandleReopen):
         // SwiftUI then shows its window.

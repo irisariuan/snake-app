@@ -3,7 +3,7 @@ import Foundation
 /// A stand-in helper with sample data, for previews, screenshots and
 /// trying the app without the helper (SNAKE_DEMO=1).
 public actor DemoHelper: HelperAPI {
-    private var cfg: ClientConfig
+    var cfg: ClientConfig
     private let started = Date()
     private var stopped = false
     private var pausedUntil: Date?
@@ -14,6 +14,12 @@ public actor DemoHelper: HelperAPI {
     var serverConfig = DemoHelper.sampleServer()
     var pairing: ServerPairing?
     var pairingAsked = 0
+    /// The computers to manage, and who may manage this one.
+    var sampleComputers = [
+        Computer(id: "studio", name: "Studio", addr: "192.168.50.20:7446"),
+        Computer(id: "nas", name: "Home Server", addr: "homeserver.local:7446"),
+    ]
+    var controlView = DemoHelper.sampleControl()
 
     public init() {
         var c = ClientConfig()

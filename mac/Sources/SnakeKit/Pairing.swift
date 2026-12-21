@@ -103,11 +103,13 @@ extension Snakey {
     /// The address to give the helper from typed or pasted text: a
     /// "snakey-pair:" line as it is, else host or host:port. nil: nothing
     /// that could be an address.
-    public static func pairTarget(in text: String) -> String? {
+    public static func pairTarget(in text: String) -> String? { target(in: text, prefix: pairPrefix) }
+
+    static func target(in text: String, prefix: String) -> String? {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let r = t.range(of: pairPrefix) {
+        if let r = t.range(of: prefix) {
             let rest = t[r.upperBound...].prefix { !$0.isWhitespace }
-            return rest.isEmpty ? nil : pairPrefix + rest
+            return rest.isEmpty ? nil : prefix + rest
         }
         guard !t.isEmpty, !t.contains(where: { $0.isWhitespace || $0 == "/" }) else { return nil }
         return t

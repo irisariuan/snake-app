@@ -3,7 +3,7 @@ import Observation
 import SnakeKit
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview, policies, profiles, allApps, tunnels, router, server, activity, helper
+    case overview, policies, profiles, allApps, tunnels, router, server, computers, activity, helper
 
     var id: Self { self }
 
@@ -16,6 +16,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .tunnels: return "Tunnels"
         case .router: return "Routers"
         case .server: return "Server"
+        case .computers: return "Computers"
         case .activity: return "Activity"
         case .helper: return "Helper"
         }
@@ -30,6 +31,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .tunnels: return "lock.shield"
         case .router: return "wifi.router"
         case .server: return "server.rack"
+        case .computers: return "desktopcomputer"
         case .activity: return "list.bullet.rectangle"
         case .helper: return "gearshape.2"
         }
@@ -54,6 +56,23 @@ final class AppModel {
     var serverProblem: String?
     /// The VPN app's client just added (see addVPNClient).
     var newClient: NewClient?
+    /// The computers this Mac may manage, and who may manage this Mac,
+    /// read while the Computers page is open (ComputersModel.swift).
+    var computers: [Computer]?
+    var computersProblem: String?
+    var control: ControlView?
+    var controlProblem: String?
+    /// The pages open on the Computers page.
+    var computerPath: [ComputerPlace] = []
+    /// The computer this model is about (nil: this Mac), and its policies.
+    var computer: Computer?
+    var policySwitches: [PolicySwitch]?
+    /// Readings of the computer that failed since one came back.
+    @ObservationIgnored var misses = 0
+    /// The models of the computers opened so far, and theirs: this one,
+    /// which shows their alerts.
+    @ObservationIgnored var remotes: [String: AppModel] = [:]
+    @ObservationIgnored weak var parent: AppModel?
     /// Alerts waiting to be shown, oldest first: a second refusal does
     /// not replace the first.
     private(set) var notices: [Notice] = []
@@ -63,7 +82,7 @@ final class AppModel {
     var alert: String? {
         get { notice?.text }
         set {
-            if let newValue { notices.append(Notice(text: newValue)) } else { dismissNotice(notice?.id) }
+            if let newValue { put(Notice(text: newValue)) } else { dismissNotice(notice?.id) }
         }
     }
     /// An editor to open again with a refused draft ("Edit Again").
@@ -127,6 +146,7 @@ final class AppModel {
     }
 
     func refresh() async {
+        if computer != nil { return await refreshRemote() }
         var mark = statusLine.mark
         do {
             // Opening the app starts routing again after a quit. An
@@ -171,6 +191,29 @@ final class AppModel {
         }
     }
 
+    /// The same for a computer this Mac manages. It is on a network that
+    /// may lose a call: its state stays on screen until three in a row
+    /// did not come back.
+    private func refreshRemote() async {
+        let mark = statusLine.mark
+        do {
+            let s = try await helper.status()
+            statusLine.take(s, askedAt: mark)
+            guard statusLine.isNewestReading(mark) else { return }
+            problem = nil
+            misses = 0
+            try? await policyLine.refresh()
+        } catch {
+            guard statusLine.failed(mark) else { return }
+            misses += 1
+            problem = error.localizedDescription
+            if misses >= 3 {
+                status = nil
+                policySwitches = nil
+            }
+        }
+    }
+
     /// The helper's state read now, for a step away from the screen (a
     /// Shortcut). It goes on screen under the rule of StatusLine.
     func readStatus() async throws -> HelperStatus {
@@ -211,12 +254,22 @@ final class AppModel {
 
     /// A sheet's complaint, for where the sheet cannot show it.
     func sheetRefused(_ text: String, shown: SheetShown?) {
-        if shown?.isShown == false {
-            notices.append(Notice(text: text))
+        if let parent {
+            parent.sheetRefused(away(text), shown: shown)
+        } else if shown?.isShown == false {
+            put(Notice(text: text))
         } else if closing {
             closingRefusals.append(text)
         }
     }
+
+    /// Puts an alert in line; one about another computer says so.
+    private func put(_ notice: Notice) {
+        guard let parent, let computer else { return notices.append(notice) }
+        parent.put(Notice(text: away(notice.text), draft: notice.draft, computer: computer.id))
+    }
+
+    private func away(_ text: String) -> String { "On \(here): \(text)" }
 
     /// True while the app may close: a restart is under way, or the
     /// quit question is open (see `stayOpen`).
@@ -289,13 +342,13 @@ final class AppModel {
                 onSaved?()
             case .refused(let why, let later):
                 notSaved?(true)
-                self?.notices.append(Notice(text: undone + why + SaveLine.alsoUndone(later), draft: draft))
+                self?.put(Notice(text: undone + why + SaveLine.alsoUndone(later), draft: draft))
             case .undone:
                 notSaved?(false)
                 // The refusal before it already said so; an editor's
                 // draft gets its own alert, so it can be opened again.
                 guard draft != nil else { return }
-                self?.notices.append(Notice(
+                self?.put(Notice(
                     text: undone + SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier, draft: draft))
             }
         }
@@ -342,9 +395,27 @@ final class AppModel {
         remove: { [helper = self.helper] in try await helper.removeVPNClient($0, name: $1) },
         explain: { $0.localizedDescription })
 
+    /// The same for the lists of computers, the switch and the devices
+    /// that may manage this Mac, and a computer's policies.
+    @ObservationIgnored lazy var computersLine = EditLine<[Computer]>(
+        show: { [weak self] in self?.show(computers: $0) },
+        read: { [helper = self.helper] in try await helper.computers() })
+    @ObservationIgnored lazy var controlLine = EditLine<ControlView>(
+        show: { [weak self] in
+            guard let self, self.control != $0 else { return }
+            self.control = $0
+        },
+        read: { [helper = self.helper] in try await helper.control() })
+    @ObservationIgnored lazy var policyLine = EditLine<[PolicySwitch]>(
+        show: { [weak self] in
+            guard let self, self.policySwitches != $0 else { return }
+            self.policySwitches = $0
+        },
+        read: { [helper = self.helper] in try await helper.policies() })
+
     /// Puts an alert in line, with the draft it is about.
     func tell(_ text: String, draft: EditDraft? = nil) {
-        notices.append(Notice(text: text, draft: draft))
+        put(Notice(text: text, draft: draft))
     }
 
     /// Takes the alert on screen away. The next one waits a moment:
@@ -354,8 +425,13 @@ final class AppModel {
     func dismissNotice(_ id: UUID?, editAgain: Bool = false) {
         guard let first = notices.first, first.id == id, !holding else { return }
         if editAgain, let draft = first.draft {
-            page = draft.page
-            reopen = Reopen(draft: draft)
+            if let id = first.computer {
+                showServer(of: id)
+                remotes[id]?.reopen = Reopen(draft: draft)
+            } else {
+                page = draft.page
+                reopen = Reopen(draft: draft)
+            }
         }
         notices.removeFirst()
         holding = true
@@ -608,13 +684,13 @@ final class AppModel {
             // Again while something is left: an edit or a save made
             // while these were waited for. Not after the five seconds:
             // nobody would hear of a refusal then.
-            while waitsForRestart, defaultsDraft != nil || saves.waiting > 0 || serverEdits.waiting > 0 {
+            while waitsForRestart, defaultsDraft != nil || saves.waiting > 0 || othersWaiting {
                 if let d = takeDefaults() {
                     let new = config.withDefaults(of: d)
                     if new != config, let why = await save(new), complaint == nil { complaint = why }
                 }
                 await saves.last?.value
-                await serverEdits.last?.value
+                await waitForOthers()
             }
             if let complaint { return .refused(complaint) }
             return .done
@@ -645,9 +721,9 @@ final class AppModel {
     /// that save's configuration, and the changes made after it (the
     /// page's edit among them) are lost as they were without this call.
     func saveShownAndWait() -> QuitSave {
-        // Five seconds for both.
+        // Five seconds for all.
         let end = DispatchTime.now() + 5
-        return saveConfigAndWait(until: end).and(serverEdits.saveHeld(until: end, helper: helper))
+        return saveConfigAndWait(until: end).and(sendOthersHeld(until: end))
     }
 
     private func saveConfigAndWait(until end: DispatchTime) -> QuitSave {
@@ -712,6 +788,8 @@ struct Notice: Identifiable {
     let id = UUID()
     let text: String
     var draft: EditDraft?
+    /// The computer it is about (nil: this Mac).
+    var computer: String?
 }
 
 /// What an editor held when its save was refused.
