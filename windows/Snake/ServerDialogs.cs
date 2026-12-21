@@ -203,6 +203,7 @@ public static class ServerDialogs
                     {
                         dialog.PrimaryButtonText = "They match";
                         dialog.SecondaryButtonText = "They differ";
+                        dialog.DefaultButton = ContentDialogButton.Primary;
                     }
                     body.Children.Add(Ui.Note("Compare all seven, in this order, with the device's screen. If any differ, someone may be in between: press They differ and nothing is shared."));
                     break;
