@@ -2,8 +2,8 @@ import SnakeKit
 import SwiftUI
 
 /// This Mac as a server for other devices, as a router is: a snakey
-/// server, gateway mode for devices without an app, and an OpenVPN
-/// server. What the devices do goes through this Mac's policies.
+/// server, gateway mode for devices without an app, and an OpenVPN and a
+/// WireGuard server. What the devices do goes through this Mac's policies.
 struct ServerPage: View {
     @Environment(AppModel.self) private var model
     @State private var sheet: Sheet?
@@ -17,7 +17,7 @@ struct ServerPage: View {
         case pair
         case invite
         case gatewayDevice
-        case client
+        case client(ServerVPN)
 
         var id: String {
             switch self {
@@ -25,14 +25,14 @@ struct ServerPage: View {
             case .pair: "pair"
             case .invite: "invite"
             case .gatewayDevice: "gateway-device"
-            case .client: "client"
+            case .client(let vpn): "client-\(vpn.rawValue)"
             }
         }
     }
 
     enum Removing {
         case device(ServerDevice)
-        case client(OpenVPNClient)
+        case client(VPNClient)
 
         var name: String {
             switch self {
@@ -65,6 +65,7 @@ struct ServerPage: View {
                     devices(view)
                     gateway(view)
                     openVPN(view)
+                    if let status = view.wireGuard { wireGuard(status) }
                     serving(view)
                 }
                 .formStyle(.grouped)
@@ -105,7 +106,8 @@ struct ServerPage: View {
             case .pair: ServerPairSheet { next = .invite }
             case .invite: ServerInviteSheet()
             case .gatewayDevice: GatewayDeviceSheet()
-            case .client: OpenVPNClientSheet(host: model.serverConfig.host)
+            // A profile not saved yet comes first, also the other server's.
+            case .client(let vpn): VPNClientSheet(vpn: model.newClient?.vpn ?? vpn, host: model.serverConfig.host)
             }
         }
         .confirmationDialog(
@@ -116,7 +118,7 @@ struct ServerPage: View {
             Button("Remove", role: .destructive) {
                 switch r {
                 case .device(let d): model.removeServerDevice(d)
-                case .client(let c): model.removeOpenVPNClient(c)
+                case .client(let c): model.removeVPNClient(c)
                 }
             }
         } message: { r in
@@ -134,7 +136,7 @@ struct ServerPage: View {
         }
         .onChange(of: model.server != nil, initial: true) {
             // A new client's profile whose sheet went with the window.
-            if model.newClient != nil, sheet == nil { sheet = .client }
+            if let new = model.newClient, sheet == nil { sheet = .client(new.vpn) }
             openForTest()
         }
     }
@@ -152,7 +154,10 @@ struct ServerPage: View {
         case "server-settings": sheet = .settings(ServerSettings(model.serverConfig))
         case "server-pair", "server-icons": sheet = .pair
         case "server-invite": sheet = .invite
-        case "server-client": sheet = .client
+        case "server-client": sheet = .client(.openVPN)
+        case "server-wireguard":
+            model.newClient = NewClient(vpn: .wireGuard, profile: DemoHelper.sampleProfile(.wireGuard, name: "Tablet", host: "home.example.org"))
+            sheet = .client(.wireGuard)
         default: return
         }
         shownForTest = true
@@ -265,18 +270,26 @@ struct ServerPage: View {
         }
     }
 
-    // MARK: OpenVPN
+    // MARK: OpenVPN and WireGuard
 
-    @ViewBuilder private func openVPN(_ view: ServerView) -> some View {
+    private func openVPN(_ view: ServerView) -> some View {
         let c = model.serverConfig.openVPN
-        let s = view.openVPN
+        return vpnServer(.openVPN, on: c.on, port: c.portText, flag: flag(\.openVPN.on, "the OpenVPN server"), status: view.openVPN)
+    }
+
+    private func wireGuard(_ status: VPNServerStatus) -> some View {
+        let c = model.serverConfig.wireGuard
+        return vpnServer(.wireGuard, on: c.on, port: c.portText, flag: flag(\.wireGuard.on, "the WireGuard server"), status: status)
+    }
+
+    private func vpnServer(_ vpn: ServerVPN, on: Bool, port: String, flag: Binding<Bool>, status s: VPNServerStatus) -> some View {
         Section {
-            Toggle("Let OpenVPN Apps Connect", isOn: flag(\.openVPN.on, "the OpenVPN server"))
-            if c.on {
-                ServerState(on: c.on, statusOn: s.on, running: s.running, error: s.error)
-                LabeledContent("Port") { Text(c.portText).monospacedDigit() }
+            Toggle("Let \(vpn.name) Apps Connect", isOn: flag)
+            if on {
+                ServerState(on: on, statusOn: s.on, running: s.running, error: s.error)
+                LabeledContent("Port") { Text(port).monospacedDigit() }
             }
-            ForEach(c.clients) { client in
+            ForEach(model.serverConfig.clients(of: vpn)) { client in
                 LabeledContent {
                     Text(s.connected.contains { $0.name == client.name } ? "Connected" : "Not Connected")
                 } label: {
@@ -287,15 +300,15 @@ struct ServerPage: View {
                     Button("Remove…", role: .destructive) { removing = .client(client) }
                 }
             }
-            if c.on {
-                Button("Add a Client…") { sheet = .client }
+            if on {
+                Button("Add a Client…") { sheet = .client(vpn) }
             }
         } header: {
-            Text("OpenVPN Server")
+            Text("\(vpn.name) Server")
         } footer: {
-            Text(c.on
-                ? "Each client gets a profile file of its own for its OpenVPN app. From outside your home, forward \(c.portText) to this Mac on your router. Control-click a client to remove it."
-                : "For devices that have an OpenVPN app but not Snake.")
+            Text(on
+                ? "Each client gets a profile of its own for its \(vpn.name) app. From outside your home, forward \(port) to this Mac on your router. Control-click a client to remove it."
+                : "For devices that have \(vpn == .openVPN ? "an OpenVPN" : "a WireGuard") app but not Snake.")
         }
     }
 

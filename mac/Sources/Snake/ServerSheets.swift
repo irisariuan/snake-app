@@ -61,6 +61,18 @@ struct ServerSettingsSheet: View {
                         Text("The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again.")
                     }
                 }
+                if model.server?.wireGuard != nil {
+                    Section {
+                        TextField("Port (UDP)", text: $settings.wireGuardPort)
+                        TextField("Clients’ Network", text: $settings.wireGuardNetwork, prompt: Text(ServerWireGuard.defaultNetwork))
+                    } header: {
+                        Text("WireGuard Server")
+                    } footer: {
+                        if !model.serverConfig.wireGuard.clients.isEmpty {
+                            Text("The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.")
+                        }
+                    }
+                }
                 if let problem = settings.problem {
                     Section { ServerWarning(text: problem) }
                 }
@@ -171,7 +183,7 @@ struct ServerPairSheet: View {
     @ViewBuilder private func waiting(_ p: ServerPairing) -> some View {
         Section {
             HStack(alignment: .center, spacing: 20) {
-                if let qr = p.qr { QRCode(text: qr) }
+                if let qr = p.qr { QRCode(text: qr, label: "QR code with this Mac’s address") }
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
                         ProgressView().controlSize(.small)
@@ -299,6 +311,8 @@ struct ServerPairSheet: View {
 /// look at the pairing's state.
 private struct QRCode: View {
     let text: String
+    let label: String
+    var size: CGFloat = 180
 
     var body: some View {
         if let picture {
@@ -306,12 +320,12 @@ private struct QRCode: View {
             Image(decorative: picture, scale: 1)
                 .interpolation(.none)
                 .resizable()
-                .frame(width: 180, height: 180)
+                .frame(width: size, height: size)
                 .padding(8)
                 // A code is read dark on light, also in dark mode.
                 .background(.white, in: RoundedRectangle(cornerRadius: 8))
                 .accessibilityElement()
-                .accessibilityLabel("QR code with this Mac’s address")
+                .accessibilityLabel(label)
         }
     }
 
@@ -487,20 +501,24 @@ struct GatewayDeviceSheet: View {
     }
 }
 
-/// Adds an OpenVPN client and hands out its profile, which exists only
-/// here: the helper does not keep the client's key.
-struct OpenVPNClientSheet: View {
+/// Adds a client of the OpenVPN or the WireGuard server and hands out its
+/// profile, which exists only here: the helper does not keep the client's
+/// key.
+struct VPNClientSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    let vpn: ServerVPN
     @State var host: String
     @State private var name = ""
     @State private var complaint: String?
+    /// The code holds the device's key: shown only when asked for.
+    @State private var codeShown = ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "server-wireguard"
     @State private var leaving = false
     @State private var finished = false
     @State private var shown = SheetShown()
 
     /// Kept by the model: closing the window must not lose it.
-    private var made: OpenVPNProfile? { model.newClient?.profile }
+    private var made: VPNProfile? { model.newClient?.profile }
     private var saved: Bool { model.newClient?.saved == true }
     private var working: Bool { model.newClient != nil && made == nil }
 
@@ -514,7 +532,20 @@ struct OpenVPNClientSheet: View {
                         Label("“\(made.name)” was added.", systemImage: "checkmark.circle")
                         Button(saved ? "Save Again…" : "Save Profile…", systemImage: "square.and.arrow.down") { save(made) }
                     } footer: {
-                        Text("Open the file in the device’s OpenVPN app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now.")
+                        Text("Open the file in the device’s \(vpn.name) app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now.")
+                    }
+                    // The WireGuard phone apps scan a .conf as it is.
+                    if vpn == .wireGuard {
+                        Section {
+                            if codeShown {
+                                QRCode(text: made.profile, label: "QR code with the profile of “\(made.name)”", size: 260)
+                                    .frame(maxWidth: .infinity)
+                            } else {
+                                Button("Show QR Code", systemImage: "qrcode") { codeShown = true }
+                            }
+                        } footer: {
+                            Text("Or scan this in a phone’s WireGuard app. Whoever sees the code can connect as this device.")
+                        }
                     }
                 } else {
                     Section {
@@ -530,7 +561,7 @@ struct OpenVPNClientSheet: View {
             }
             .formStyle(.grouped)
             .autocorrectionDisabled()
-            .navigationTitle("Add an OpenVPN Client")
+            .navigationTitle(vpn == .openVPN ? "Add an OpenVPN Client" : "Add a WireGuard Client")
             .toolbar {
                 if made == nil {
                     ToolbarItem(placement: .cancellationAction) {
@@ -548,7 +579,7 @@ struct OpenVPNClientSheet: View {
                 }
             }
         }
-        .frame(minWidth: 480, minHeight: 300)
+        .frame(minWidth: 480, minHeight: codeShown ? 620 : 340)
         .interactiveDismissDisabled(working || (made != nil && !saved))
         .onDisappear {
             shown.isShown = false
@@ -559,7 +590,7 @@ struct OpenVPNClientSheet: View {
         .confirmationDialog("Close without saving the profile?", isPresented: $leaving) {
             Button("Close", role: .destructive) { finish() }
         } message: {
-            Text("The profile cannot be shown again. You would have to remove the client and add it again.")
+            Text((codeShown ? "Close it only if the device has scanned the code. " : "") + "The profile cannot be shown again. You would have to remove the client and add it again.")
         }
     }
 
@@ -572,7 +603,7 @@ struct OpenVPNClientSheet: View {
     private func add() {
         let who = trimmed(name), at = trimmed(host)
         complaint = nil
-        Task { complaint = await model.addOpenVPNClient(name: who, host: at, shown: shown) }
+        Task { complaint = await model.addVPNClient(vpn, name: who, host: at, shown: shown) }
     }
 
     private func finish() {
@@ -581,7 +612,7 @@ struct OpenVPNClientSheet: View {
         dismiss()
     }
 
-    private func save(_ p: OpenVPNProfile) {
+    private func save(_ p: VPNProfile) {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = p.fileName
         panel.canCreateDirectories = true

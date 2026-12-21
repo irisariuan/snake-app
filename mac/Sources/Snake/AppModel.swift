@@ -52,7 +52,7 @@ final class AppModel {
     var server: ServerView?
     /// Why it cannot be read.
     var serverProblem: String?
-    /// The OpenVPN client just added (see addOpenVPNClient).
+    /// The VPN app's client just added (see addVPNClient).
     var newClient: NewClient?
     /// Alerts waiting to be shown, oldest first: a second refusal does
     /// not replace the first.
@@ -339,7 +339,7 @@ final class AppModel {
         },
         read: { [helper = self.helper] in try await helper.server() },
         write: { [helper = self.helper] in try await helper.setServer($0) },
-        remove: { [helper = self.helper] in try await helper.removeOpenVPNClient(name: $0) },
+        remove: { [helper = self.helper] in try await helper.removeVPNClient($0, name: $1) },
         explain: { $0.localizedDescription })
 
     /// Puts an alert in line, with the draft it is about.

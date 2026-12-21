@@ -339,7 +339,7 @@ jobs:
             wait $pid 2>/dev/null || true
           done
           # The Server page's sheets.
-          for sheet in server-settings server-pair server-icons server-invite server-client; do
+          for sheet in server-settings server-pair server-icons server-invite server-client server-wireguard; do
             SNAKE_DEMO=1 SNAKE_PAGE=server SNAKE_TEST_EDIT=$sheet build/Snake.app/Contents/MacOS/Snake &
             pid=$!
             sleep 7

@@ -12,24 +12,27 @@ import Testing
         let config = try #require(view.config)
         let back = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(config)) as? [String: Any])
         let was = try #require((JSONSerialization.jsonObject(with: sent) as? [String: Any])?["config"] as? [String: Any])
-        for (key, value) in was where key != "gateway" && key != "openvpn" {
+        for (key, value) in was where !["gateway", "openvpn", "wireguard"].contains(key) {
             #expect((back[key] as? NSObject) == (value as? NSObject), "\(key)")
         }
-        for part in ["gateway", "openvpn"] {
+        for part in ["gateway", "openvpn", "wireguard"] {
             let b = try #require(back[part] as? [String: Any]), w = try #require(was[part] as? [String: Any])
-            // "revoked" is the helper's own: it keeps it whatever is sent.
-            for (key, value) in w where key != "revoked" {
+            // These are the helper's own: it keeps them whatever is sent.
+            for (key, value) in w where key != "revoked" && key != "last_address" {
                 #expect((b[key] as? NSObject) == (value as? NSObject), "\(part).\(key)")
             }
         }
         #expect(view.status.sessions.first?.text == "Connected over Mamba")
         #expect(view.gateway.dns == "198.18.0.2")
         #expect(view.serving.awake)
+        #expect(view.wireGuard?.connected.map(\.name) == ["Reader"])
+        #expect(config.clients(of: .wireGuard) == [VPNClient(vpn: .wireGuard, key: "PUB", name: "Reader", address: "10.96.0.2")])
+        #expect(config.nameTaken("reader"))
     }
 
     @Test func aHelperWithoutAServerAnswersNull() throws {
         let v = try JSONDecoder().decode(ServerView.self, from: Data(#"{"config":null,"status":{"on":false,"running":false,"sessions":null}}"#.utf8))
-        #expect(v.config == nil && v.status.sessions.isEmpty)
+        #expect(v.config == nil && v.status.sessions.isEmpty && v.wireGuard == nil)
         // It would start with Mamba and Viper.
         #expect(ServerConfig().protocols.map(\.portText) == ["UDP 7443", "UDP 4443"])
     }
@@ -38,15 +41,20 @@ import Testing
         #expect(ServerView.state(on: true, statusOn: false, running: false, error: nil) == "Starting…")
         #expect(ServerView.state(on: true, statusOn: true, running: false, error: "port in use") == "Port in use")
         #expect(ServerView.state(on: false, statusOn: true, running: true, error: nil) == "Off")
-        #expect(OpenVPNProfile(name: "../a:b", profile: "").fileName == "-a-b.ovpn")
-        #expect(OpenVPNProfile(name: " . ", profile: "").fileName == "client.ovpn")
+        #expect(VPNProfile(vpn: .openVPN, name: "../a:b", profile: "").fileName == "-a-b.ovpn")
+        #expect(VPNProfile(vpn: .openVPN, name: " . ", profile: "").fileName == "client.ovpn")
+        // As snake-core's tunnelName.
+        for (name, file) in ["Tab": "Tab", "Old TV": "Old-TV", "Johns-Android-Phone": "Johns-Android-P", "Müller": "M-ller",
+                             "電視": "client", "..a/b": "a-b", "Living room TV 2": "Living-room-TV"] {
+            #expect(VPNProfile(vpn: .wireGuard, name: name, profile: "").fileName == file + ".conf")
+        }
     }
 
     @Test func aProfileFileIsItsOwnersOnly() throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "snake-\(UUID().uuidString).ovpn")
         defer { try? FileManager.default.removeItem(at: url) }
         #expect(FileManager.default.createFile(atPath: url.path, contents: Data("a longer text from before".utf8), attributes: [.posixPermissions: 0o644]))
-        try OpenVPNProfile(name: "a", profile: "key").write(to: url)
+        try VPNProfile(vpn: .openVPN, name: "a", profile: "key").write(to: url)
         #expect(try String(contentsOf: url, encoding: .utf8) == "key")
         let mode = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber
         #expect(mode?.intValue == 0o600)
@@ -102,6 +110,24 @@ import Testing
         #expect(s.mamba && s.viper && !s.cobra && !s.boa && s.problem == nil)
         s.apply(to: &c)
         #expect(c.port == 4443 && c.mambaPort == 7443 && c.cobraPort == 0)
+    }
+
+    /// The port of a server that is off is free for another one.
+    @Test func portsOfServersThatAreOff() {
+        var c = ServerConfig()
+        c.wireGuard.port = ServerOpenVPN.defaultPort
+        c.mambaPort = ServerOpenVPN.defaultPort
+        #expect(ServerSettings(c).problem == nil)
+        c.wireGuard.on = true
+        #expect(ServerSettings(c).problem == nil)
+        c.on = true
+        #expect(ServerSettings(c).problem == "Mamba already uses UDP port 1194. Give WireGuard another.")
+        c.on = false
+        c.openVPN.on = true
+        #expect(ServerSettings(c).problem == "OpenVPN already uses UDP port 1194. Give WireGuard another.")
+        c.wireGuard.on = false
+        c.on = true
+        #expect(ServerSettings(c).problem == "Mamba already uses UDP port 1194. Give OpenVPN another.")
     }
 
     @Test func problems() {
@@ -163,9 +189,9 @@ private final class Far {
             if self.portTaken { throw Refusal(why: "port in use") }
             return ServerView(config: c)
         },
-        remove: { [unowned self] name in
+        remove: { [unowned self] vpn, name in
             await Task.yield()
-            self.config.openVPN.clients.removeAll { $0.name == name }
+            for c in self.config.clients(of: vpn) where c.name == name { self.config.remove(c) }
             return ServerView(config: self.config)
         },
         explain: { ($0 as? Refusal)?.why ?? "\($0)" })
@@ -243,8 +269,8 @@ private final class Far {
         #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .done)
         edits.add { $0.on = true }
         // The name is free only once the client is gone.
-        edits.removeClient(OpenVPNClient(name: "TV", cn: "c1", address: ""))
-        edits.removeClient(OpenVPNClient(name: "Gone", cn: "c2", address: ""))
+        edits.removeClient(VPNClient(vpn: .openVPN, key: "c1", name: "TV"))
+        edits.removeClient(VPNClient(vpn: .wireGuard, key: "c2", name: "Gone"))
         edits.add { $0.gateway.devices = [GatewayDevice(name: "TV", address: "192.168.1.5")] }
         #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .done)
         let has = await helper.config
@@ -258,7 +284,7 @@ private final class Far {
         await helper.takePort()
         let edits = helper.edits()
         edits.add { $0.on = true }
-        edits.removeClient(OpenVPNClient(name: "TV", cn: "c1", address: ""))
+        edits.removeClient(VPNClient(vpn: .openVPN, key: "c1", name: "TV"))
         #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .done)
         #expect(await helper.config.on)
         #expect(await helper.config.openVPN.clients.isEmpty)
@@ -273,7 +299,7 @@ private final class Far {
         let far = Far()
         far.config.openVPN.clients = [OpenVPNClient(name: "A", cn: "c1", address: "10.99.0.2")]
         try await far.edits.refresh()
-        far.edits.removeClient(far.config.openVPN.clients[0])
+        far.edits.removeClient(far.config.clients(of: .openVPN)[0])
         #expect(far.screen?.config?.openVPN.clients.isEmpty == true)
         await far.edits.last?.value
         #expect(far.writes == 0 && far.screen?.config?.openVPN.clients.isEmpty == true)
@@ -297,7 +323,7 @@ private actor StrictHelper: HelperAPI {
 
     @MainActor func edits() -> ServerEdits {
         ServerEdits(show: { _ in }, read: { try await self.server() }, write: { try await self.setServer($0) },
-                    remove: { try await self.removeOpenVPNClient(name: $0) }, explain: { $0.localizedDescription })
+                    remove: { try await self.removeVPNClient($0, name: $1) }, explain: { $0.localizedDescription })
     }
 
     func server() async throws -> ServerView {
@@ -319,11 +345,11 @@ private actor StrictHelper: HelperAPI {
         return ServerView(config: c)
     }
 
-    func removeOpenVPNClient(name: String) async throws -> ServerView {
-        guard config.openVPN.clients.contains(where: { $0.name == name }) else {
-            throw HelperError.refused("no OpenVPN client is called \"\(name)\"")
+    func removeVPNClient(_ vpn: ServerVPN, name: String) async throws -> ServerView {
+        guard let client = config.clients(of: vpn).first(where: { $0.name == name }) else {
+            throw HelperError.refused("no client is called \"\(name)\"")
         }
-        config.openVPN.clients.removeAll { $0.name == name }
+        config.remove(client)
         return ServerView(config: config)
     }
 

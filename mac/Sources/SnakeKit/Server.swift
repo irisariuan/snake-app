@@ -2,8 +2,9 @@ import Foundation
 
 // This computer as a server for other devices, as a router is: a snakey
 // server (devices connect to it), gateway mode (devices without an app
-// use it as their router) and an OpenVPN server. The helper runs them
-// and keeps them in a file of their own (snake-core daemon/server.go):
+// use it as their router), an OpenVPN and a WireGuard server. The helper
+// runs them and keeps them in a file of their own (snake-core
+// daemon/server.go):
 //
 //     GET /v1/server   what is set up, without private keys, and how it goes
 //     PUT /v1/server   a new setup; keys left out are kept
@@ -37,6 +38,7 @@ public struct ServerConfig: Codable, Equatable, Sendable {
     public var devices: [ServerDevice] = []
     public var gateway = ServerGateway()
     public var openVPN = ServerOpenVPN()
+    public var wireGuard = ServerWireGuard()
     /// The computer may sleep while it serves.
     public var allowSleep = false
 
@@ -47,6 +49,7 @@ public struct ServerConfig: Codable, Equatable, Sendable {
         case mambaPort = "mamba_port"
         case cobraPort = "cobra_port"
         case openVPN = "openvpn"
+        case wireGuard = "wireguard"
         case allowSleep = "allow_sleep"
     }
 
@@ -71,6 +74,7 @@ public struct ServerConfig: Codable, Equatable, Sendable {
         devices = try c.value(.devices, or: [])
         gateway = try c.value(.gateway, or: ServerGateway())
         openVPN = try c.value(.openVPN, or: ServerOpenVPN())
+        wireGuard = try c.value(.wireGuard, or: ServerWireGuard())
         allowSleep = try c.value(.allowSleep, or: false)
     }
 
@@ -81,12 +85,27 @@ public struct ServerConfig: Codable, Equatable, Sendable {
     }
 
     /// Something is switched on.
-    public var servesAny: Bool { on || gateway.on || openVPN.on }
+    public var servesAny: Bool { on || gateway.on || openVPN.on || wireGuard.on }
 
     /// Every name a device rule (device:NAME) can mean. They are one
     /// set: two devices may not share a name.
     public var deviceNames: [String] {
-        devices.map(\.name) + gateway.devices.map(\.name) + openVPN.clients.map(\.name)
+        devices.map(\.name) + gateway.devices.map(\.name) + openVPN.clients.map(\.name) + wireGuard.clients.map(\.name)
+    }
+
+    /// The clients of one of the servers for VPN apps.
+    public func clients(of vpn: ServerVPN) -> [VPNClient] {
+        switch vpn {
+        case .openVPN: openVPN.clients.map { VPNClient(vpn: vpn, key: $0.cn, name: $0.name, address: $0.address) }
+        case .wireGuard: wireGuard.clients.map { VPNClient(vpn: vpn, key: $0.publicKey, name: $0.name, address: $0.address) }
+        }
+    }
+
+    public mutating func remove(_ client: VPNClient) {
+        switch client.vpn {
+        case .openVPN: openVPN.clients.removeAll { $0.cn == client.key }
+        case .wireGuard: wireGuard.clients.removeAll { $0.publicKey == client.key }
+        }
     }
 
     /// Whether a device has this name already (capitals do not count).
@@ -198,6 +217,34 @@ public struct GatewayDevice: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+/// The servers for devices that have a VPN app but not Snake.
+public enum ServerVPN: String, Sendable {
+    /// As in the helper's paths.
+    case openVPN = "openvpn"
+    case wireGuard = "wireguard"
+
+    public var name: String { self == .openVPN ? "OpenVPN" : "WireGuard" }
+    /// Of its profiles.
+    public var fileExtension: String { self == .openVPN ? "ovpn" : "conf" }
+}
+
+/// A client of one of those servers, as the Server page lists it.
+public struct VPNClient: Equatable, Identifiable, Sendable {
+    public var vpn: ServerVPN
+    /// What tells it apart: its certificate's name, or its public key.
+    public var key: String
+    public var name: String
+    public var address: String
+    public var id: String { key }
+
+    public init(vpn: ServerVPN, key: String, name: String, address: String = "") {
+        self.vpn = vpn
+        self.key = key
+        self.name = name
+        self.address = address
+    }
+}
+
 /// The OpenVPN server.
 public struct ServerOpenVPN: Codable, Equatable, Sendable {
     public var on = false
@@ -248,13 +295,61 @@ public struct OpenVPNClient: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+/// The WireGuard server. Its private key never leaves the helper.
+public struct ServerWireGuard: Codable, Equatable, Sendable {
+    public var on = false
+    /// 0: 51820.
+    public var port = 0
+    /// The clients' network ("": the default).
+    public var network = ""
+    /// Changed only by adding and removing a client, never by a save.
+    public var clients: [WireGuardClient] = []
+
+    enum CodingKeys: String, CodingKey { case on, port, network, clients }
+
+    public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        on = try c.value(.on, or: false)
+        port = try c.value(.port, or: 0)
+        network = try c.value(.network, or: "")
+        clients = try c.value(.clients, or: [])
+    }
+
+    public static let defaultPort = 51820
+    public static let defaultNetwork = "10.97.0.0/24"
+
+    /// "UDP 51820".
+    public var portText: String { "UDP " + String(port == 0 ? Self.defaultPort : port) }
+}
+
+public struct WireGuardClient: Codable, Equatable, Sendable {
+    public var name: String
+    public var publicKey: String
+    public var address: String
+
+    enum CodingKeys: String, CodingKey {
+        case name, address
+        case publicKey = "public_key"
+    }
+
+    public init(name: String, publicKey: String, address: String) {
+        self.name = name
+        self.publicKey = publicKey
+        self.address = address
+    }
+}
+
 /// What GET /v1/server answers: the setup and how each part goes.
 public struct ServerView: Decodable, Equatable, Sendable {
     /// nil: nothing was ever set up.
     public var config: ServerConfig?
     public var status: ServerStatus
     public var gateway: GatewayStatus
-    public var openVPN: OpenVPNStatus
+    public var openVPN: VPNServerStatus
+    /// nil: a helper from before there was a WireGuard server.
+    public var wireGuard: VPNServerStatus?
     public var serving: ServingStatus
     /// The setup's file is damaged; the helper refuses changes.
     public var fileError: String?
@@ -262,6 +357,7 @@ public struct ServerView: Decodable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case config, status, gateway, serving
         case openVPN = "openvpn"
+        case wireGuard = "wireguard"
         case fileError = "file_error"
     }
 
@@ -269,7 +365,8 @@ public struct ServerView: Decodable, Equatable, Sendable {
         self.config = config
         status = ServerStatus()
         gateway = GatewayStatus()
-        openVPN = OpenVPNStatus()
+        openVPN = VPNServerStatus()
+        wireGuard = VPNServerStatus()
         serving = ServingStatus()
     }
 
@@ -278,7 +375,8 @@ public struct ServerView: Decodable, Equatable, Sendable {
         config = try c.decodeIfPresent(ServerConfig.self, forKey: .config)
         status = try c.value(.status, or: ServerStatus())
         gateway = try c.value(.gateway, or: GatewayStatus())
-        openVPN = try c.value(.openVPN, or: OpenVPNStatus())
+        openVPN = try c.value(.openVPN, or: VPNServerStatus())
+        wireGuard = try c.decodeIfPresent(VPNServerStatus.self, forKey: .wireGuard)
         serving = try c.value(.serving, or: ServingStatus())
         fileError = try c.decodeIfPresent(String.self, forKey: .fileError)
     }
@@ -368,7 +466,8 @@ public struct GatewayStatus: Decodable, Equatable, Sendable {
     }
 }
 
-public struct OpenVPNStatus: Decodable, Equatable, Sendable {
+/// The OpenVPN or the WireGuard server.
+public struct VPNServerStatus: Decodable, Equatable, Sendable {
     public struct Connected: Decodable, Equatable, Sendable {
         public var name: String
         public var from: String?
@@ -413,13 +512,19 @@ public struct ServingStatus: Decodable, Equatable, Sendable {
     }
 }
 
-/// A new OpenVPN client: its profile holds the client's private key,
-/// which the helper does not keep, so it is handed out once.
-public struct OpenVPNProfile: Decodable, Equatable, Sendable {
+/// A new client of the OpenVPN or the WireGuard server: its profile holds
+/// the client's private key, which the helper does not keep, so it is
+/// handed out once.
+public struct VPNProfile: Decodable, Equatable, Sendable {
+    /// Not in the helper's answer: what was asked for.
+    public var vpn = ServerVPN.openVPN
     public var name: String
     public var profile: String
 
-    public init(name: String, profile: String) {
+    enum CodingKeys: String, CodingKey { case name, profile }
+
+    public init(vpn: ServerVPN, name: String, profile: String) {
+        self.vpn = vpn
         self.name = name
         self.profile = profile
     }
@@ -427,10 +532,21 @@ public struct OpenVPNProfile: Decodable, Equatable, Sendable {
     /// A file name for it: the client's name without what a file name
     /// cannot hold.
     public var fileName: String {
+        if vpn == .wireGuard { return tunnelName + ".conf" }
         let bad = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters)
         let safe = name.components(separatedBy: bad).joined(separator: "-")
             .trimmingCharacters(in: CharacterSet(charactersIn: ". "))
         return (safe.isEmpty ? "client" : safe) + ".ovpn"
+    }
+
+    /// The WireGuard apps name the tunnel after the file, and Android's
+    /// and wg-quick take only 15 of these characters.
+    private var tunnelName: String {
+        let good = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_=+.-")
+        let ends = CharacterSet(charactersIn: ".-")
+        let safe = String(name.unicodeScalars.map { good.contains($0) ? Character($0) : "-" })
+        let start = String(safe.drop { $0 == "." || $0 == "-" }.prefix(15)).trimmingCharacters(in: ends)
+        return start.isEmpty ? "client" : start
     }
 
     /// Writes the profile to a file only its owner can read (it holds a

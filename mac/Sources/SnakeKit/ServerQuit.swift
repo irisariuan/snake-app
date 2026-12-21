@@ -11,11 +11,11 @@ extension ServerEdits {
         let clients = clientsToRemove
         let has: ServerConfig?
         switch Self.held(until: end, {
-            for name in clients {
+            for client in clients {
                 do {
-                    _ = try await helper.removeOpenVPNClient(name: name)
-                } catch HelperError.refused(let why) where why.contains("no OpenVPN client") {
-                    // Gone already.
+                    _ = try await helper.removeVPNClient(client.vpn, name: client.name)
+                } catch HelperError.refused(let why) where why.contains("no client is called") || why.contains("no OpenVPN client") {
+                    // Gone already (the second is what older helpers say).
                 }
             }
             return try await helper.server()

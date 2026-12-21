@@ -312,7 +312,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.runModal()
     }
 
-    /// An OpenVPN client's profile that was not saved is gone with the
+    /// A new VPN client's profile that was not saved is gone with the
     /// app: asks first. True when there is none, or it may go; else the
     /// Server page is shown, which opens the profile's sheet again.
     @MainActor private static func mayLoseProfile(then button: String) -> Bool {
@@ -321,10 +321,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate()
         let alert = NSAlert()
         if let profile = client.profile {
-            alert.messageText = "The OpenVPN Profile Is Not Saved"
+            alert.messageText = "The \(client.vpn.name) Profile Is Not Saved"
             alert.informativeText = "“\(profile.name)” was added, and its profile exists only here. Without it you would have to remove the client and add it again. Save it on the Server page first."
         } else {
-            alert.messageText = "An OpenVPN Client Is Still Being Added"
+            alert.messageText = "\(client.vpn == .openVPN ? "An OpenVPN" : "A WireGuard") Client Is Still Being Added"
             alert.informativeText = "Its profile comes in a moment and is given out only once. If you do not wait for it, you may have to remove the client and add it again."
         }
         alert.addButton(withTitle: "Go Back")

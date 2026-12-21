@@ -23,6 +23,11 @@ public struct ServerSettings: Equatable, Sendable {
     public var openVPNPort: String
     public var openVPNTCP: Bool
     public var openVPNNetwork: String
+    public var wireGuardPort: String
+    public var wireGuardNetwork: String
+    /// The servers that use their ports now.
+    private let on: Set<Server>
+    private enum Server { case snakey, openVPN, wireGuard }
 
     public init(_ c: ServerConfig) {
         host = c.host
@@ -43,6 +48,13 @@ public struct ServerSettings: Equatable, Sendable {
         openVPNPort = String(c.openVPN.port != 0 ? c.openVPN.port : ServerOpenVPN.defaultPort)
         openVPNTCP = c.openVPN.tcp
         openVPNNetwork = c.openVPN.network
+        wireGuardPort = String(c.wireGuard.port != 0 ? c.wireGuard.port : ServerWireGuard.defaultPort)
+        wireGuardNetwork = c.wireGuard.network
+        var on: Set<Server> = []
+        if c.on { on.insert(.snakey) }
+        if c.openVPN.on { on.insert(.openVPN) }
+        if c.wireGuard.on { on.insert(.wireGuard) }
+        self.on = on
     }
 
     public func apply(to c: inout ServerConfig) {
@@ -62,6 +74,9 @@ public struct ServerSettings: Equatable, Sendable {
         c.openVPN.port = ovpn == ServerOpenVPN.defaultPort && c.openVPN.port == 0 ? 0 : ovpn
         c.openVPN.tcp = openVPNTCP
         c.openVPN.network = Self.tidy(openVPNNetwork)
+        let wg = Self.number(wireGuardPort) ?? 0
+        c.wireGuard.port = wg == ServerWireGuard.defaultPort && c.wireGuard.port == 0 ? 0 : wg
+        c.wireGuard.network = Self.tidy(wireGuardNetwork)
     }
 
     var routeList: [String] {
@@ -73,15 +88,19 @@ public struct ServerSettings: Equatable, Sendable {
     public var problem: String? {
         if let p = Self.hostProblem(host) { return p }
         guard mamba || cobra || viper || boa else { return "Turn on at least one protocol." }
-        // Two programs cannot listen on one port of the same kind.
-        var udp: [Int: String] = [:]
-        var tcp: [Int: String] = [ServerConfig.pairPort: "Pairing"]
-        func take(_ name: String, _ text: String, _ used: inout [Int: String], _ kind: String) -> String? {
+        // Two programs cannot listen on one port of the same kind. A
+        // server that is off does not hold its ports against another.
+        typealias Used = [Int: [(name: String, by: Server)]]
+        var udp: Used = [:]
+        var tcp: Used = [ServerConfig.pairPort: [("Pairing", .snakey)]]
+        func take(_ name: String, _ text: String, _ used: inout Used, _ kind: String, for server: Server = .snakey) -> String? {
             guard let n = Self.number(text), (1...65535).contains(n) else {
                 return "\(name) needs a port from 1 to 65535."
             }
-            if let other = used[n] { return "\(other) already uses \(kind) port \(n). Give \(name) another." }
-            used[n] = name
+            if let other = used[n]?.first(where: { $0.by == server || on.isSuperset(of: [$0.by, server]) }) {
+                return "\(other.name) already uses \(kind) port \(n). Give \(name) another."
+            }
+            used[n, default: []].append((name, server))
             return nil
         }
         if mamba, let p = take("Mamba", mambaPort, &udp, "UDP") { return p }
@@ -89,10 +108,11 @@ public struct ServerSettings: Equatable, Sendable {
         if boa, let p = take("Boa", port, &tcp, "TCP") { return p }
         if cobra, let p = take("Cobra", cobraPort, &tcp, "TCP") { return p }
         if openVPNTCP {
-            if let p = take("OpenVPN", openVPNPort, &tcp, "TCP") { return p }
-        } else if let p = take("OpenVPN", openVPNPort, &udp, "UDP") {
+            if let p = take("OpenVPN", openVPNPort, &tcp, "TCP", for: .openVPN) { return p }
+        } else if let p = take("OpenVPN", openVPNPort, &udp, "UDP", for: .openVPN) {
             return p
         }
+        if let p = take("WireGuard", wireGuardPort, &udp, "UDP", for: .wireGuard) { return p }
         if !Self.tidy(mtu).isEmpty, !(576...1372).contains(Self.number(mtu) ?? 0) {
             return "The packet size (MTU) goes from 576 to 1372. Leave it empty for the default."
         }

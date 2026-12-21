@@ -38,8 +38,8 @@ it (macOS asks for an administrator password).
 
 The Server page makes the Mac, or the Windows computer, a server for
 other devices, as a router is: a snakey server (pair a device by icons),
-gateway mode for devices without an app, and an OpenVPN server that
-hands out profiles.
+gateway mode for devices without an app, and an OpenVPN and a WireGuard
+server that hand out profiles.
 
 ### Connected mode
 

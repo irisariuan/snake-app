@@ -57,6 +57,19 @@
     "cffff0000ffff0000"
    ]
   },
+  "wireguard": {
+   "on": true,
+   "port": 51821,
+   "network": "10.96.0.0/24",
+   "clients": [
+    {
+     "name": "Reader",
+     "public_key": "PUB",
+     "address": "10.96.0.2"
+    }
+   ],
+   "last_address": "10.96.0.3"
+  },
   "allow_sleep": true
  },
  "status": {
@@ -93,6 +106,22 @@
    {
     "name": "Tab",
     "from": "198.51.100.3:5000"
+   }
+  ]
+ },
+ "wireguard": {
+  "on": true,
+  "running": true,
+  "address": "10.96.0.1",
+  "port": 51821,
+  "public_key": "SRV",
+  "connected": [
+   {
+    "name": "Reader",
+    "from": "198.51.100.4:6000",
+    "handshake": "2026-12-21T20:00:00.123456789Z",
+    "rx": 1,
+    "tx": 2
    }
   ]
  },
