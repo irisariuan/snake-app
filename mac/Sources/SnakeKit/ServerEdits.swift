@@ -128,17 +128,14 @@ public final class ServerEdits {
         if case .failure(let error) = answer { throw error }
     }
 
-    /// For a quit, which holds the main thread, so no edit takes its turn
-    /// any more: every edit not answered yet, made on what the helper has
-    /// (the one under way too: made twice it is the same). `clients` are
-    /// the OpenVPN clients to remove, which a save does not do.
-    public func unsent(on has: ServerConfig?) -> (config: ServerConfig, clients: [String])? {
-        guard !pending.isEmpty else { return nil }
-        let was = has ?? ServerConfig()
-        var c = was
+    /// The OpenVPN clients the edits not answered yet remove.
+    var clientsToRemove: [String] { pending.compactMap(\.client) }
+
+    /// A setup with every edit not answered yet made on it.
+    func shown(on has: ServerConfig?) -> ServerConfig {
+        var c = has ?? ServerConfig()
         for p in pending { p.edit(&c) }
-        let there = Set(was.openVPN.clients.map(\.name))
-        return (c, pending.compactMap(\.client).filter(there.contains))
+        return c
     }
 
     private func finish(_ id: Int, _ answer: ServerView?) {
@@ -154,9 +151,7 @@ public final class ServerEdits {
             return
         }
         if !pending.isEmpty {
-            var c = v.config ?? ServerConfig()
-            for p in pending { p.edit(&c) }
-            v.config = c
+            v.config = shown(on: v.config)
         }
         show(v)
     }

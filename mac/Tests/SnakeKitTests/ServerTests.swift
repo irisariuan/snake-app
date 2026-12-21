@@ -236,21 +236,37 @@ private final class Far {
         #expect(far.screen == nil)
     }
 
-    /// A quit sends what waits by itself: every edit in one save, and
-    /// the clients to remove.
-    @Test func whatAQuitSends() async throws {
-        let far = Far()
-        far.config.openVPN.clients = [OpenVPNClient(name: "A", cn: "c1", address: "10.99.0.2")]
-        try await far.edits.refresh()
-        #expect(far.edits.unsent(on: far.config) == nil)
-        far.edits.add { $0.on = true }
-        far.edits.add { $0.host = "h" }
-        far.edits.removeClient(far.config.openVPN.clients[0])
-        let left = try #require(far.edits.unsent(on: far.config))
-        #expect(left.config.on && left.config.host == "h" && left.clients == ["A"])
-        // Removed meanwhile: not asked for again.
-        #expect(far.edits.unsent(on: nil)?.clients == [])
-        await far.edits.last?.value
+    /// A quit holds the main thread and sends what waits by itself.
+    @Test func aQuitSendsWhatWaits() async throws {
+        let helper = StrictHelper()
+        let edits = helper.edits()
+        #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .done)
+        edits.add { $0.on = true }
+        // The name is free only once the client is gone.
+        edits.removeClient(OpenVPNClient(name: "TV", cn: "c1", address: ""))
+        edits.removeClient(OpenVPNClient(name: "Gone", cn: "c2", address: ""))
+        edits.add { $0.gateway.devices = [GatewayDevice(name: "TV", address: "192.168.1.5")] }
+        #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .done)
+        let has = await helper.config
+        #expect(has.on && has.openVPN.clients.isEmpty && has.gateway.devices.map(\.name) == ["TV"])
+    }
+
+    /// The helper fills in what a new server lacks, saves it, and only
+    /// then cannot start: that is saved.
+    @Test func aQuitKnowsSavedFromRefused() async throws {
+        let helper = StrictHelper()
+        await helper.takePort()
+        let edits = helper.edits()
+        edits.add { $0.on = true }
+        edits.removeClient(OpenVPNClient(name: "TV", cn: "c1", address: ""))
+        #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .done)
+        #expect(await helper.config.on)
+        #expect(await helper.config.openVPN.clients.isEmpty)
+        await edits.last?.value
+        edits.add { $0.host = "bad" }
+        #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .refused("bad host"))
+        await helper.goSlow()
+        #expect(edits.saveHeld(until: .now() + 0.2, helper: helper) == .unanswered)
     }
 
     @Test func aCallOfItsOwn() async throws {
@@ -261,5 +277,65 @@ private final class Far {
         #expect(far.screen?.config?.openVPN.clients.isEmpty == true)
         await far.edits.last?.value
         #expect(far.writes == 0 && far.screen?.config?.openVPN.clients.isEmpty == true)
+    }
+}
+
+/// A helper that refuses what the real one refuses (daemon/server.go).
+private actor StrictHelper: HelperAPI {
+    var config: ServerConfig
+    private var portTaken = false
+    private var slow = false
+    private let demo = DemoHelper()
+
+    init() {
+        config = ServerConfig()
+        config.openVPN.clients = [OpenVPNClient(name: "TV", cn: "c1", address: "10.99.0.2")]
+    }
+
+    func takePort() { portTaken = true }
+    func goSlow() { slow = true }
+
+    @MainActor func edits() -> ServerEdits {
+        ServerEdits(show: { _ in }, read: { try await self.server() }, write: { try await self.setServer($0) },
+                    remove: { try await self.removeOpenVPNClient(name: $0) }, explain: { $0.localizedDescription })
+    }
+
+    func server() async throws -> ServerView {
+        if slow { try await Task.sleep(for: .seconds(1)) }
+        return ServerView(config: config)
+    }
+
+    func setServer(_ new: ServerConfig) async throws -> ServerView {
+        var c = new
+        c.openVPN.clients = config.openVPN.clients
+        if c.host == "bad" { throw HelperError.refused("bad host") }
+        guard Set(c.deviceNames).count == c.deviceNames.count else { throw HelperError.refused("a device is already called so") }
+        if c.on, c.cert.isEmpty {
+            c.cert = "new"
+            c.port = 4443
+        }
+        config = c
+        if portTaken { throw HelperError.refused("port in use") }
+        return ServerView(config: c)
+    }
+
+    func removeOpenVPNClient(name: String) async throws -> ServerView {
+        guard config.openVPN.clients.contains(where: { $0.name == name }) else {
+            throw HelperError.refused("no OpenVPN client is called \"\(name)\"")
+        }
+        config.openVPN.clients.removeAll { $0.name == name }
+        return ServerView(config: config)
+    }
+
+    func status() async throws -> HelperStatus { try await demo.status() }
+    func config() async throws -> ClientConfig { ClientConfig() }
+    func setConfig(_ config: ClientConfig) async throws -> HelperStatus { try await demo.status() }
+    func records() async throws -> [FlowRecord] { [] }
+    func test(appPath: String, name: String, address: String) async throws -> Verdict {
+        try await demo.test(appPath: appPath, name: name, address: address)
+    }
+    func checkHome() async throws -> HelperStatus { try await demo.status() }
+    func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport {
+        try await demo.importSnakey(invite: invite, deviceName: deviceName)
     }
 }

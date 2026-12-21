@@ -647,7 +647,7 @@ final class AppModel {
     func saveShownAndWait() -> QuitSave {
         // Five seconds for both.
         let end = DispatchTime.now() + 5
-        return saveConfigAndWait(until: end).and(saveServerAndWait(until: end))
+        return saveConfigAndWait(until: end).and(serverEdits.saveHeld(until: end, helper: helper))
     }
 
     private func saveConfigAndWait(until end: DispatchTime) -> QuitSave {

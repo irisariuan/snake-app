@@ -70,52 +70,6 @@ extension AppModel {
         await refreshServer()
         return nil
     }
-
-    /// The server's part of a quit (see `saveShownAndWait`): the edits
-    /// still waiting go out in one save. Holds the main thread.
-    func saveServerAndWait(until end: DispatchTime) -> QuitSave {
-        guard serverEdits.waiting > 0 else { return .done }
-        let helper = helper
-        let has: ServerConfig?
-        switch Self.held(until: end, { try await helper.server() }) {
-        case nil: return .unanswered
-        case .failure(HelperError.refused(let why)): return .refused(why)
-        case .failure: return .done // Not running or not readable: nothing to save to.
-        case .success(let view): has = view.config
-        }
-        guard let left = serverEdits.unsent(on: has) else { return .done }
-        let sent = Self.held(until: end) {
-            do {
-                _ = try await helper.setServer(left.config)
-            } catch HelperError.refused(let why) {
-                // Saved, though it could not start, is saved.
-                guard try await helper.server().config == left.config else { throw HelperError.refused(why) }
-            }
-            for name in left.clients { _ = try await helper.removeOpenVPNClient(name: name) }
-        }
-        switch sent {
-        case nil: return .unanswered
-        case .failure(HelperError.refused(let why)): return .refused(why)
-        default: return .done
-        }
-    }
-
-    /// Runs a call to the helper while this thread waits for it, at most
-    /// until `end` (nil then).
-    private nonisolated static func held<T: Sendable>(until end: DispatchTime, _ call: @escaping @Sendable () async throws -> T) -> Result<T, Error>? {
-        let done = DispatchSemaphore(value: 0)
-        let box = HeldBox<T>()
-        Task.detached {
-            do { box.end = .success(try await call()) } catch { box.end = .failure(error) }
-            done.signal()
-        }
-        // Read only after the task's signal, which comes after its write.
-        return done.wait(timeout: end) == .success ? box.end : nil
-    }
-}
-
-private final class HeldBox<T: Sendable>: @unchecked Sendable {
-    var end: Result<T, Error>?
 }
 
 /// An OpenVPN client being added (no profile yet), or its profile, until

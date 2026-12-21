@@ -241,12 +241,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Restart is asked for and quits the app itself in a moment.
         if AppDelegate.restarting { return .terminateCancel }
-        if !AppDelegate.mayLoseProfile(then: "Quit Anyway") {
-            // The profile's sheet: its window may be closed or closing.
-            AppModel.current?.page = .server
-            return .terminateCancel
-        }
-        let asks = !quitsWithWindow && QuitSetting.asks
+        // For this quit only: it can be called off below.
+        let withWindow = quitsWithWindow
+        quitsWithWindow = false
+        guard AppDelegate.mayLoseProfile(then: "Quit Anyway") else { return .terminateCancel }
+        let asks = !withWindow && QuitSetting.asks
         // A sheet's complaint that comes while the question is open is
         // kept for the alert below: the sheet closes with the window.
         if asks { AppModel.current?.beginClosing() }
@@ -314,17 +313,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// An OpenVPN client's profile that was not saved is gone with the
-    /// app: asks first. True when there is none, or it may go.
+    /// app: asks first. True when there is none, or it may go; else the
+    /// Server page is shown, which opens the profile's sheet again.
     @MainActor private static func mayLoseProfile(then button: String) -> Bool {
         guard let client = AppModel.current?.newClient, !client.saved else { return true }
         DockPresence.show()
         NSApp.activate()
         let alert = NSAlert()
-        alert.messageText = "The OpenVPN Profile Is Not Saved"
-        alert.informativeText = "\(client.profile.map { "“\($0.name)”" } ?? "The new client") was added, and its profile exists only here. Without it you would have to remove the client and add it again. Save it on the Server page first."
+        if let profile = client.profile {
+            alert.messageText = "The OpenVPN Profile Is Not Saved"
+            alert.informativeText = "“\(profile.name)” was added, and its profile exists only here. Without it you would have to remove the client and add it again. Save it on the Server page first."
+        } else {
+            alert.messageText = "An OpenVPN Client Is Still Being Added"
+            alert.informativeText = "Its profile comes in a moment and is given out only once. If you do not wait for it, you may have to remove the client and add it again."
+        }
         alert.addButton(withTitle: "Go Back")
         alert.addButton(withTitle: button)
-        return alert.runModal() == .alertSecondButtonReturn
+        if alert.runModal() == .alertSecondButtonReturn { return true }
+        AppModel.current?.page = .server
+        // The window may be closed. Opening the app that already runs is
+        // what a click in the Dock does (applicationShouldHandleReopen):
+        // SwiftUI then shows its window.
+        if !NSApp.windows.contains(where: { $0.isVisible && $0.styleMask.contains(.titled) }) {
+            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: NSWorkspace.OpenConfiguration())
+        }
+        return false
     }
 
     @MainActor private func askToQuit() -> QuitAnswer {
