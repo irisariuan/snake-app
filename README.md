@@ -30,8 +30,11 @@ A Swift package, no Xcode project needed.
   and the content stays plain.
 
 `SNAKED=/path/to/snaked sh scripts/bundle.sh` puts the helper inside the
-app; the Helper page then installs it (macOS asks for an administrator
-password).
+app, with the `snake` command and the `openvpn` program (for the
+helper's OpenVPN server; its licence goes in
+`Resources/openvpn-licence`) found next to it, as the core's
+`scripts/build-mac-helper.sh` makes them; the Helper page then installs
+it (macOS asks for an administrator password).
 
 ### Connected mode
 
@@ -60,9 +63,12 @@ on a Windows that has neither.
   WinUI controls (NavigationView, TitleBar, Mica, InfoBar, ContentDialog)
   and the system's theme colors, so it follows light and dark mode.
 
-`.\scripts\build.ps1 -Helper C:\path\snaked.exe` puts the helper and
-`wintun.dll` (downloaded from wintun.net, signature checked) in
-`build\Snake\helper`; the Helper page then installs it as a Windows
+`.\scripts\build.ps1 -Helper C:\path\snaked.exe` puts the helper,
+`wintun.dll` (downloaded from wintun.net, signature checked) and
+OpenVPN's own installer for the helper's OpenVPN server
+(`helper\openvpn\OpenVPN.msi`, OpenVPN 2.7.10 from
+swupdate.openvpn.org, signer and SHA-256 checked; `-NoOpenVPN` leaves it
+out) in `build\Snake\helper`; the Helper page then installs it as a Windows
 service after one administrator prompt. `-Arch arm64` builds for Arm.
 `-Cli C:\path\snake.exe` adds the `snake` command for terminals in
 `build\Snake\cli`. A helper with OpenVPN inside comes from the core's

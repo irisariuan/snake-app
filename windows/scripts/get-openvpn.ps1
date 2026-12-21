@@ -19,15 +19,30 @@ $hashes = @{
     'arm64' = '07C8AA83D9C0D682B23EC4E5B3E3AA1CA71759B17EEF54EA786B21BA95131926'
 }
 $name = if ($Arch -eq 'arm64') { "OpenVPN-$version-arm64.msi" } else { "OpenVPN-$version-amd64.msi" }
-$file = Join-Path $env:TEMP $name
-Invoke-WebRequest "https://swupdate.openvpn.org/community/releases/$name" -OutFile $file
-$signature = Get-AuthenticodeSignature $file
-if ($signature.Status -ne 'Valid') { throw "$name is not signed: $($signature.Status)" }
-if ($signature.SignerCertificate.Subject -notmatch 'O="?OpenVPN Inc\.?"?') {
-    throw "$name is signed by $($signature.SignerCertificate.Subject), not OpenVPN Inc."
+$ProgressPreference = 'SilentlyContinue' # Windows PowerShell 5.1 downloads slowly with it
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid())
+New-Item -ItemType Directory $tmp | Out-Null
+try {
+    $file = Join-Path $tmp $name
+    Invoke-WebRequest "https://swupdate.openvpn.org/community/releases/$name" -OutFile $file -UseBasicParsing
+    # The signer first: a new version's hash is taken from a run where
+    # only this check stood.
+    $signature = Get-AuthenticodeSignature $file
+    if ($signature.Status -ne 'Valid') { throw "$name is not signed: $($signature.Status)" }
+    $subject = $signature.SignerCertificate.Subject
+    if ($subject -cnotmatch '(^|,\s*)O=("OpenVPN Inc\.?"|OpenVPN Inc\.?)(,|$)') {
+        throw "$name is signed by $subject, not OpenVPN Inc."
+    }
+    $got = (Get-FileHash $file -Algorithm SHA256).Hash
+    if ($got -ne $hashes[$Arch]) { throw "$name is not the expected file (SHA-256 $got; signer $subject, $($signature.SignerCertificate.Thumbprint))" }
+    New-Item -ItemType Directory -Force (Split-Path -Parent $Out) | Out-Null
+    Move-Item -Force $file $Out
+    if ((Get-FileHash $Out -Algorithm SHA256).Hash -ne $hashes[$Arch]) {
+        Remove-Item -Force $Out
+        throw "$Out changed while it was moved"
+    }
+    Copy-Item (Join-Path $PSScriptRoot '..\..\third-party\openvpn\*') (Split-Path -Parent $Out)
+    Write-Host "$name -> $Out"
+} finally {
+    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 }
-$got = (Get-FileHash $file -Algorithm SHA256).Hash
-if ($got -ne $hashes[$Arch]) { throw "$name is not the expected file (SHA-256 $got)" }
-New-Item -ItemType Directory -Force (Split-Path -Parent $Out) | Out-Null
-Copy-Item $file $Out
-Write-Host "$name -> $Out"

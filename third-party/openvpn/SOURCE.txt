@@ -1,0 +1,15 @@
+The openvpn program (macOS) and OpenVPN's Windows installer that the
+Snake app carries for its helper's OpenVPN server are OpenVPN 2.7.10,
+by OpenVPN Inc, under the GNU General Public License version 2 with an
+exception for linking with OpenSSL (COPYING, COPYRIGHT.GPL).
+
+Source: https://github.com/OpenVPN/openvpn, tag v2.7.10
+(commit fa51f369c51806271a75be813169e368dc13885d).
+macOS build: snake-core scripts/build-mac-openvpn.sh (no changes to
+OpenVPN's source; OpenSSL 3 linked in, Apache License 2.0:
+OpenSSL-LICENSE.txt).
+Windows installer: OpenVPN-2.7.10-I001-amd64.msi / -arm64.msi as
+published by OpenVPN Inc (https://swupdate.openvpn.org/community/releases/),
+built with https://github.com/OpenVPN/openvpn-build.
+
+"OpenVPN" is a trademark of OpenVPN Inc.

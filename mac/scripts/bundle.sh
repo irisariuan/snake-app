@@ -76,8 +76,23 @@ if [ -n "${SNAKED:-}" ]; then
 	# scripts/build-mac-helper.sh; the helper copies it beside itself
 	# when installed. Without it the OpenVPN server says how to get it.
 	if [ -f "$(dirname "$SNAKED")/openvpn" ]; then
-		cp "$(dirname "$SNAKED")/openvpn" "$app/Contents/Resources/openvpn"
-		chmod 755 "$app/Contents/Resources/openvpn"
+		ovpn="$app/Contents/Resources/openvpn"
+		cp "$(dirname "$SNAKED")/openvpn" "$ovpn"
+		chmod 755 "$ovpn"
+		# Only the system's libraries (not Homebrew's openvpn, which
+		# would not run on another Mac), and the version the helper
+		# expects (snake-core scripts/build-mac-openvpn.sh).
+		if otool -L "$ovpn" | tail -n +2 | grep -vqE '^[[:space:]]+/(usr/lib|System)/'; then
+			otool -L "$ovpn" >&2
+			echo "$ovpn needs libraries outside the system: build it with snake-core's scripts/build-mac-openvpn.sh" >&2
+			exit 1
+		fi
+		case "$("$ovpn" --version | head -1)" in
+		"OpenVPN 2.7.10 "*) ;;
+		*) echo "$ovpn is not OpenVPN 2.7.10: $("$ovpn" --version | head -1)" >&2; exit 1 ;;
+		esac
+		mkdir -p "$app/Contents/Resources/openvpn-licence"
+		cp ../third-party/openvpn/* "$app/Contents/Resources/openvpn-licence/"
 	else
 		echo "note: no openvpn next to $SNAKED; the app is built without it (no OpenVPN server)" >&2
 	fi
