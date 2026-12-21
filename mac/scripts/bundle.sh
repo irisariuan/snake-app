@@ -4,7 +4,8 @@
 #   sh scripts/bundle.sh [output folder]
 #
 # SNAKED=/path/to/snaked puts the routing helper inside the app, so the
-# Helper page can install it. Without it the app still runs, and shows
+# Helper page can install it (with the openvpn program and the snake
+# command line tool found next to it). Without it the app still runs, and shows
 # sample data when started with SNAKE_DEMO=1.
 #
 # The app is signed ad hoc ("-"): it runs on the Mac that built it. A
@@ -70,6 +71,33 @@ if [ -n "${SNAKED:-}" ]; then
 	fi
 	cp "$SNAKED" "$app/Contents/Resources/snaked"
 	chmod 755 "$app/Contents/Resources/snaked"
+	# The openvpn program (OpenVPN 2, GPLv2) for the helper's OpenVPN
+	# server, built next to the helper by snake-core's
+	# scripts/build-mac-helper.sh; the helper copies it beside itself
+	# when installed. Without it the OpenVPN server says how to get it.
+	if [ -f "$(dirname "$SNAKED")/openvpn" ]; then
+		ovpn="$app/Contents/Resources/openvpn"
+		cp "$(dirname "$SNAKED")/openvpn" "$ovpn"
+		chmod 755 "$ovpn"
+		# Only the system's libraries (not Homebrew's openvpn, which
+		# would not run on another Mac), and the version the helper
+		# expects (snake-core scripts/build-mac-openvpn.sh).
+		if otool -L "$ovpn" | tail -n +2 | grep -vqE '^[[:space:]]+/(usr/lib|System)/'; then
+			otool -L "$ovpn" >&2
+			echo "$ovpn needs libraries outside the system: build it with snake-core's scripts/build-mac-openvpn.sh" >&2
+			exit 1
+		fi
+		case "$("$ovpn" --version | head -1)" in
+		"OpenVPN 2.7.10 "*) ;;
+		*) echo "$ovpn is not OpenVPN 2.7.10: $("$ovpn" --version | head -1)" >&2; exit 1 ;;
+		esac
+		mkdir -p "$app/Contents/Resources/openvpn-licence"
+		cp ../third-party/openvpn/* "$app/Contents/Resources/openvpn-licence/"
+		# Which OpenSSL is linked in ("library versions: OpenSSL 3.x.y").
+		"$ovpn" --version > "$app/Contents/Resources/openvpn-licence/VERSION.txt" || true
+	else
+		echo "note: no openvpn next to $SNAKED; the app is built without it (no OpenVPN server)" >&2
+	fi
 	# The command line tool, built next to the helper by snake-core's
 	# scripts/build-mac-helper.sh (or named with SNAKE_CLI=...).
 	SNAKE_CLI=${SNAKE_CLI:-$(dirname "$SNAKED")/snake}

@@ -488,6 +488,15 @@ jobs:
       - run: dotnet --version; (Get-CimInstance Win32_OperatingSystem).Caption; [Environment]::OSVersion.Version
       - run: dotnet test SnakeKit.Tests
       - run: ./scripts/build.ps1
+      - name: OpenVPN's installer downloads, pinned and signed
+        run: |
+          ./scripts/get-openvpn.ps1 -Arch arm64 -Out "$env:RUNNER_TEMP/openvpn-arm64.msi"
+          # build.ps1 -Helper puts it where the helper looks: helper\openvpn\OpenVPN.msi.
+          ./scripts/get-openvpn.ps1 -Arch x64 -Out build/Snake/helper/openvpn/OpenVPN.msi
+          foreach ($f in 'OpenVPN.msi', 'COPYING', 'SOURCE.txt') {
+            if (-not (Test-Path "build/Snake/helper/openvpn/$f")) { throw "missing helper/openvpn/$f" }
+          }
+          Remove-Item -Recurse build/Snake/helper
       - name: check the folder
         run: |
           Get-ChildItem build/Snake | Measure-Object -Property Length -Sum | ForEach-Object { "{0} files, {1:N0} MB" -f $_.Count, ($_.Sum / 1MB) }
