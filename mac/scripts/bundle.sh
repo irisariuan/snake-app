@@ -93,6 +93,8 @@ if [ -n "${SNAKED:-}" ]; then
 		esac
 		mkdir -p "$app/Contents/Resources/openvpn-licence"
 		cp ../third-party/openvpn/* "$app/Contents/Resources/openvpn-licence/"
+		# Which OpenSSL is linked in ("library versions: OpenSSL 3.x.y").
+		"$ovpn" --version > "$app/Contents/Resources/openvpn-licence/VERSION.txt" || true
 	else
 		echo "note: no openvpn next to $SNAKED; the app is built without it (no OpenVPN server)" >&2
 	fi
