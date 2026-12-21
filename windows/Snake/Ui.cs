@@ -245,11 +245,15 @@ public static class Ui
     private static readonly SemaphoreSlim turn = new(1, 1);
     private static ContentDialog? open;
 
+    /// Dialogs shown now or waiting for their turn.
+    public static int InLine { get; private set; }
+
     /// Shows a dialog once the one before it is closed: a window shows
     /// one ContentDialog at a time, and a second one would fail. Never
     /// call it from inside an open dialog and wait for it there.
     public static async Task<ContentDialogResult> InTurn(ContentDialog d, Func<bool>? still = null)
     {
+        InLine++;
         await turn.WaitAsync();
         try
         {
@@ -260,6 +264,7 @@ public static class Ui
         finally
         {
             open = null;
+            InLine--;
             turn.Release();
         }
     }

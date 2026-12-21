@@ -57,12 +57,12 @@ public sealed partial class AppModel
     {
         var end = await edit;
         if (end.Saved) return null;
-        ServerRefusals++;
+        refusals++;
         return end.Why;
     }
 
     /// Changes refused so far.
-    public int ServerRefusals { get; private set; }
+    private int refusals;
 
     /// A change of the server, or a profile, that would be lost if the app ended now.
     public bool ServerHolds => ProfileUnsaved || Edits.Waiting > 0;
@@ -73,9 +73,9 @@ public sealed partial class AppModel
     public async Task<bool> ServerSettled()
     {
         if (Edits.Waiting == 0) return true;
-        var before = ServerRefusals;
+        var before = refusals;
         await Task.WhenAny(Edits.Settled(), Task.Delay(TimeSpan.FromSeconds(10)));
-        return Edits.Waiting == 0 && ServerRefusals == before;
+        return Edits.Waiting == 0 && refusals == before;
     }
 
     /// The wait for a device to pair that the helper was asked for last.
