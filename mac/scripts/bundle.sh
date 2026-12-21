@@ -4,7 +4,8 @@
 #   sh scripts/bundle.sh [output folder]
 #
 # SNAKED=/path/to/snaked puts the routing helper inside the app, so the
-# Helper page can install it. Without it the app still runs, and shows
+# Helper page can install it (with the openvpn program and the snake
+# command line tool found next to it). Without it the app still runs, and shows
 # sample data when started with SNAKE_DEMO=1.
 #
 # The app is signed ad hoc ("-"): it runs on the Mac that built it. A
@@ -70,6 +71,16 @@ if [ -n "${SNAKED:-}" ]; then
 	fi
 	cp "$SNAKED" "$app/Contents/Resources/snaked"
 	chmod 755 "$app/Contents/Resources/snaked"
+	# The openvpn program (OpenVPN 2, GPLv2) for the helper's OpenVPN
+	# server, built next to the helper by snake-core's
+	# scripts/build-mac-helper.sh; the helper copies it beside itself
+	# when installed. Without it the OpenVPN server says how to get it.
+	if [ -f "$(dirname "$SNAKED")/openvpn" ]; then
+		cp "$(dirname "$SNAKED")/openvpn" "$app/Contents/Resources/openvpn"
+		chmod 755 "$app/Contents/Resources/openvpn"
+	else
+		echo "note: no openvpn next to $SNAKED; the app is built without it (no OpenVPN server)" >&2
+	fi
 	# The command line tool, built next to the helper by snake-core's
 	# scripts/build-mac-helper.sh (or named with SNAKE_CLI=...).
 	SNAKE_CLI=${SNAKE_CLI:-$(dirname "$SNAKED")/snake}

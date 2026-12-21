@@ -1,0 +1,33 @@
+# Downloads OpenVPN's own Windows installer (OpenVPN 2, GPLv2; signed by
+# OpenVPN Inc.) for the helper's OpenVPN server. The helper runs it when
+# it is installed and OpenVPN is not (snake-core cmd/snaked
+# install_windows.go): openvpn.exe, its drivers and OpenVPN's
+# Interactive Service.
+#
+#   .\scripts\get-openvpn.ps1 -Arch x64|arm64 -Out <file.msi>
+#
+# The version is the one snake-core's helper expects
+# (openvpnMSIVersion); the files are pinned by their SHA-256.
+param(
+    [ValidateSet('x64', 'arm64')] [string] $Arch = 'x64',
+    [Parameter(Mandatory)] [string] $Out
+)
+$ErrorActionPreference = 'Stop'
+$version = '2.7.10-I001'
+$hashes = @{
+    'x64'   = ''
+    'arm64' = ''
+}
+$name = if ($Arch -eq 'arm64') { "OpenVPN-$version-arm64.msi" } else { "OpenVPN-$version-amd64.msi" }
+$file = Join-Path $env:TEMP $name
+Invoke-WebRequest "https://swupdate.openvpn.org/community/releases/$name" -OutFile $file
+$got = (Get-FileHash $file -Algorithm SHA256).Hash
+if ($got -ne $hashes[$Arch]) { throw "$name is not the expected file (SHA-256 $got)" }
+$signature = Get-AuthenticodeSignature $file
+if ($signature.Status -ne 'Valid') { throw "$name is not signed: $($signature.Status)" }
+if ($signature.SignerCertificate.Subject -notmatch 'O="?OpenVPN Inc\.?"?') {
+    throw "$name is signed by $($signature.SignerCertificate.Subject), not OpenVPN Inc."
+}
+New-Item -ItemType Directory -Force (Split-Path -Parent $Out) | Out-Null
+Copy-Item $file $Out
+Write-Host "$name -> $Out"

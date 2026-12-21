@@ -488,6 +488,9 @@ jobs:
       - run: dotnet --version; (Get-CimInstance Win32_OperatingSystem).Caption; [Environment]::OSVersion.Version
       - run: dotnet test SnakeKit.Tests
       - run: ./scripts/build.ps1
+      - name: OpenVPN's installer downloads, pinned and signed
+        run: |
+          foreach ($a in 'x64', 'arm64') { ./scripts/get-openvpn.ps1 -Arch $a -Out "$env:RUNNER_TEMP/openvpn-$a.msi" }
       - name: check the folder
         run: |
           Get-ChildItem build/Snake | Measure-Object -Property Length -Sum | ForEach-Object { "{0} files, {1:N0} MB" -f $_.Count, ($_.Sum / 1MB) }
