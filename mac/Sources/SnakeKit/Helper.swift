@@ -376,8 +376,9 @@ public struct HelperClient: HelperAPI {
         }
     }
 
-    public func setControl(on: Bool) async throws -> ControlView {
-        try await call("PUT", "/v1/control", body: JSONEncoder().encode(["on": on]))
+    public func setControl(on: Bool, port: Int) async throws -> ControlView {
+        struct Q: Encodable { var on: Bool; var port: Int }
+        return try await call("PUT", "/v1/control", body: JSONEncoder().encode(Q(on: on, port: port)))
     }
 
     public func removeController(_ name: String) async throws -> ControlView {

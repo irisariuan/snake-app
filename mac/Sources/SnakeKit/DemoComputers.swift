@@ -62,7 +62,7 @@ extension DemoHelper {
 
     public func control() async throws -> ControlView { controlView }
 
-    public func setControl(on: Bool) async throws -> ControlView {
+    public func setControl(on: Bool, port: Int) async throws -> ControlView {
         controlView.on = on
         controlView.status.on = on
         controlView.status.running = on

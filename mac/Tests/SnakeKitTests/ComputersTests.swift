@@ -56,7 +56,11 @@ import Testing
     actor Far {
         var value = [1, 2, 3]
         var refuses = false
-        func refuse() { refuses = true }
+        func refuse(_ on: Bool = true) { refuses = on }
+        func read() throws -> [Int] {
+            if refuses { throw HelperError.refused("no") }
+            return value
+        }
         func remove(_ n: Int) throws -> [Int] {
             if refuses { throw HelperError.refused("no") }
             value.removeAll { $0 == n }
@@ -75,8 +79,8 @@ import Testing
         let far = Far(), screen = Screen(), l = line(far, screen)
         try await l.refresh()
         #expect(screen.value == [1, 2, 3])
-        l.add({ $0.removeAll { $0 == 1 } }, send: { try await far.remove(1) }, refused: { _ in Issue.record("refused") })
-        l.add({ $0.removeAll { $0 == 3 } }, send: { try await far.remove(3) }, refused: { _ in Issue.record("refused") })
+        l.add({ $0.removeAll { $0 == 1 } }, send: { try await far.remove(1) }, refused: { _, _ in Issue.record("refused") })
+        l.add({ $0.removeAll { $0 == 3 } }, send: { try await far.remove(3) }, refused: { _, _ in Issue.record("refused") })
         #expect(screen.value == [2] && l.waiting == 2)
         await l.last?.value
         #expect(screen.value == [2] && l.waiting == 0)
@@ -88,7 +92,7 @@ import Testing
         try await l.refresh()
         await far.refuse()
         var why: String?
-        l.add({ $0.removeAll { $0 == 1 } }, send: { try await far.remove(1) }, refused: { why = $0.localizedDescription })
+        l.add({ $0.removeAll { $0 == 1 } }, send: { try await far.remove(1) }, refused: { why = $1 ? $0.localizedDescription : nil })
         #expect(screen.value == [2, 3])
         await l.last?.value
         #expect(screen.value == [1, 2, 3] && why == "no")
@@ -120,18 +124,54 @@ import Testing
         #expect(screen.value == nil)
     }
 
+    /// Its answer was lost, but the change is there.
+    @Test func aChangeThatWasMadeIsNotRefused() async throws {
+        let far = Far(), screen = Screen(), l = line(far, screen)
+        try await l.refresh()
+        l.add({ $0.removeAll { $0 == 1 } }, send: {
+            _ = try await far.remove(1)
+            throw HelperError.refused("lost")
+        }, refused: { _, _ in Issue.record("refused") })
+        await l.last?.value
+        #expect(screen.value == [2, 3])
+    }
+
+    /// A few lost readings do not clear the screen of a computer.
+    @Test func patience() async throws {
+        let far = Far(), screen = Screen()
+        let l = EditLine<[Int]>(show: { screen.value = $0 }, read: { try await far.read() }, patience: 2)
+        await far.refuse()
+        await #expect(throws: (any Error).self) { try await l.refresh() }
+        await far.refuse(false)
+        try await l.refresh()
+        await far.refuse()
+        try await l.refresh()
+        try await l.refresh()
+        #expect(screen.value == [1, 2, 3])
+        await #expect(throws: (any Error).self) { try await l.refresh() }
+        #expect(screen.value == nil)
+    }
+
+    @Test func callsSentAgainAtAQuit() {
+        #expect(QuitSave.sending([], until: .now() + 5) == .done)
+        #expect(QuitSave.sending([{}, { throw HelperError.refused("a") }, { throw HelperError.refused("b") }], until: .now() + 5) == .refused("a"))
+        #expect(QuitSave.sending([{ try await Task.sleep(for: .seconds(2)) }], until: .now() + 0.05) == .unanswered)
+        #expect(QuitSave.done.at("“Studio”") == .done)
+        #expect(QuitSave.refused("no").at("“Studio”") == .told("On “Studio”: the last change was not made. no"))
+    }
+
     @Test func quittingSendsWhatWaits() async throws {
         let far = Far(), screen = Screen(), l = line(far, screen)
         try await l.refresh()
-        l.add({ $0.removeAll { $0 == 2 } }, send: { try await far.remove(2) }, refused: { _ in })
+        l.add({ $0.removeAll { $0 == 2 } }, send: { try await far.remove(2) }, refused: { _, _ in })
         #expect(l.sendHeld(until: .now() + 5) == .done)
         #expect(await far.value == [1, 3])
         await l.last?.value
         await far.refuse()
         // Refused, but it is as wanted already; then one that is not.
-        l.add({ $0.removeAll { $0 == 2 } }, send: { try await far.remove(2) }, refused: { _ in })
+        l.add({ $0.removeAll { $0 == 2 } }, send: { try await far.remove(2) }, refused: { _, _ in })
         #expect(l.sendHeld(until: .now() + 5) == .done)
-        l.add({ $0.removeAll { $0 == 3 } }, send: { try await far.remove(3) }, refused: { _ in })
+        l.add({ $0.removeAll { $0 == 3 } }, send: { try await far.remove(3) }, refused: { _, _ in })
         #expect(l.sendHeld(until: .now() + 5) == .refused("no"))
         await l.last?.value
     }

@@ -59,6 +59,9 @@ struct ComputersPage: View {
                         }
                     }
                     .environment(there)
+                    // Another computer's page is another page: its task
+                    // and its sheets are not this one's.
+                    .id(place)
                 }
             }
         }
@@ -256,7 +259,7 @@ private struct ComputerPage: View {
                     Button("Resume", systemImage: "play.circle") { model.resume() }
                         .help("Resume Routing There")
                 } else {
-                    Menu("Pause", systemImage: "pause.circle") { PauseChoices() }
+                    Menu("Pause", systemImage: "pause.circle") { PauseChoices().environment(model) }
                         .help("Pause Routing There")
                         .disabled(model.status == nil)
                 }

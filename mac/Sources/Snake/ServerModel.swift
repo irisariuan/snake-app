@@ -59,11 +59,22 @@ extension AppModel {
     /// go with the window. Returns the helper's complaint.
     func addVPNClient(_ vpn: ServerVPN, name: String, host: String, shown: SheetShown) async -> String? {
         newClient = NewClient(vpn: vpn, profile: nil)
+        func isThere(_ c: ServerConfig?) -> Bool {
+            c?.clients(of: vpn).contains { $0.name.caseInsensitiveCompare(name) == .orderedSame } ?? false
+        }
+        let was = isThere(serverConfig)
         do {
             newClient?.profile = try await helper.addVPNClient(vpn, name: name, host: host)
         } catch {
             newClient = nil
             let why = ServerView.sentence(error.localizedDescription)
+            // The answer got lost, and the profile with it.
+            if !was, isThere(try? await helper.server().config) {
+                await refreshServer()
+                let lost = "“\(name)” was added, but its profile did not arrive. Remove it and add it again. \(why)"
+                sheetRefused(lost, shown: shown)
+                return lost
+            }
             sheetRefused("“\(name)” was not added. \(why)", shown: shown)
             return why
         }

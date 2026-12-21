@@ -67,8 +67,13 @@ final class AppModel {
     /// The computer this model is about (nil: this Mac), and its policies.
     var computer: Computer?
     var policySwitches: [PolicySwitch]?
-    /// Readings of the computer that failed since one came back.
-    @ObservationIgnored var misses = 0
+    /// Readings of the computer that failed since one came back, and how
+    /// many may before its state goes off the screen. (This Mac's helper
+    /// is asked over a socket, which loses nothing.)
+    @ObservationIgnored private var misses = 0
+    @ObservationIgnored private var patience: Int { computer == nil ? 0 : 2 }
+    /// Pauses, resumes and tunnel restarts not answered yet.
+    @ObservationIgnored private(set) var actions: [(id: UUID, call: @Sendable () async throws -> Void, task: Task<Void, Never>)] = []
     /// The models of the computers opened so far, and theirs: this one,
     /// which shows their alerts.
     @ObservationIgnored var remotes: [String: AppModel] = [:]
@@ -192,8 +197,8 @@ final class AppModel {
     }
 
     /// The same for a computer this Mac manages. It is on a network that
-    /// may lose a call: its state stays on screen until three in a row
-    /// did not come back.
+    /// may lose a call: its state stays on screen while a few in a row
+    /// do not come back (`patience`).
     private func refreshRemote() async {
         let mark = statusLine.mark
         do {
@@ -207,7 +212,7 @@ final class AppModel {
             guard statusLine.failed(mark) else { return }
             misses += 1
             problem = error.localizedDescription
-            if misses >= 3 {
+            if misses > patience {
                 status = nil
                 policySwitches = nil
             }
@@ -269,7 +274,7 @@ final class AppModel {
         parent.put(Notice(text: away(notice.text), draft: notice.draft, computer: computer.id))
     }
 
-    private func away(_ text: String) -> String { "On \(here): \(text)" }
+    func away(_ text: String) -> String { "On \(here): \(text)" }
 
     /// True while the app may close: a restart is under way, or the
     /// quit question is open (see `stayOpen`).
@@ -393,7 +398,7 @@ final class AppModel {
         read: { [helper = self.helper] in try await helper.server() },
         write: { [helper = self.helper] in try await helper.setServer($0) },
         remove: { [helper = self.helper] in try await helper.removeVPNClient($0, name: $1) },
-        explain: { $0.localizedDescription })
+        explain: { $0.localizedDescription }, patience: patience)
 
     /// The same for the lists of computers, the switch and the devices
     /// that may manage this Mac, and a computer's policies.
@@ -411,7 +416,7 @@ final class AppModel {
             guard let self, self.policySwitches != $0 else { return }
             self.policySwitches = $0
         },
-        read: { [helper = self.helper] in try await helper.policies() })
+        read: { [helper = self.helper] in try await helper.policies() }, patience: patience)
 
     /// Puts an alert in line, with the draft it is about.
     func tell(_ text: String, draft: EditDraft? = nil) {
@@ -534,28 +539,28 @@ final class AppModel {
     func pause(minutes: Int) {
         let until = minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil
         let mark = statusLine.begin { $0.paused = PauseStatus(until: until) }
-        Task {
+        act(mark, failed: "Could not pause. ") { [helper] in try await helper.pause(minutes: minutes) }
+    }
+
+    /// Sends what `mark` shows already.
+    private func act(_ mark: StatusLine<HelperStatus>.Mark, failed: String, _ call: @escaping @Sendable () async throws -> HelperStatus) {
+        let id = UUID()
+        let task = Task {
             do {
-                let s = try await helper.pause(minutes: minutes)
+                let s = try await call()
                 statusLine.took(mark, s)
             } catch {
                 statusLine.refused(mark)
-                alert = "Could not pause. " + error.localizedDescription
+                alert = failed + error.localizedDescription
             }
+            actions.removeAll { $0.id == id }
         }
+        actions.append((id, { _ = try await call() }, task))
     }
 
     func resume() {
         let mark = statusLine.begin { $0.paused = nil }
-        Task {
-            do {
-                let s = try await helper.resume()
-                statusLine.took(mark, s)
-            } catch {
-                statusLine.refused(mark)
-                alert = "Could not resume. " + error.localizedDescription
-            }
-        }
+        act(mark, failed: "Could not resume. ") { [helper] in try await helper.resume() }
     }
 
     /// Turns routing on or off without quitting (Shortcuts actions).
@@ -575,15 +580,7 @@ final class AppModel {
                 s.tunnels[i].lastHandshake = nil
             }
         }
-        Task {
-            do {
-                let s = try await helper.restartTunnel(id: id)
-                statusLine.took(mark, s)
-            } catch {
-                statusLine.refused(mark)
-                alert = "Could not restart \(tunnelName(id)). " + error.localizedDescription
-            }
-        }
+        act(mark, failed: "Could not restart \(tunnelName(id)). ") { [helper] in try await helper.restartTunnel(id: id) }
     }
 
     func turnOn() {
@@ -677,7 +674,12 @@ final class AppModel {
     /// the main thread stays free here, so the saves in line still go
     /// out, and an older one would land on top of a direct save.
     func saveWaiting() async -> QuitSave {
-        guard haveConfig else { return .done }
+        guard haveConfig else {
+            return await within(seconds: 5, late: QuitSave.unanswered) { [self] in
+                await waitForOthers()
+                return .done
+            }
+        }
         waitsForRestart = true
         let end = await within(seconds: 5, late: QuitSave.unanswered) { [self] in
             var complaint: String?
@@ -766,7 +768,7 @@ final class AppModel {
     var atHome: Bool { status?.home?.state == HomeStatus.home }
 
     func tunnelName(_ id: String) -> String {
-        config.tunnels.first { $0.id == id }?.label ?? id
+        config.tunnels.first { $0.id == id }?.label ?? status?.tunnels.first { $0.id == id }?.label ?? id
     }
 }
 

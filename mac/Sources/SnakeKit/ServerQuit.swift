@@ -63,3 +63,39 @@ extension ServerEdits {
         var end: Result<T, Error>?
     }
 }
+
+extension QuitSave {
+    /// Makes calls again that a quit found without an answer, one after
+    /// another, while this thread waits at most until `end`. For calls
+    /// that may be made twice. The first refusal is told.
+    public static func sending(_ calls: [@Sendable () async throws -> Void], until end: DispatchTime) -> QuitSave {
+        guard !calls.isEmpty else { return .done }
+        let done = DispatchSemaphore(value: 0)
+        let box = Refusal()
+        Task.detached {
+            for call in calls {
+                do { try await call() } catch HelperError.refused(let why) {
+                    if box.why == nil { box.why = why }
+                } catch {
+                    // Not running or not readable: nothing to send to.
+                }
+            }
+            done.signal()
+        }
+        // Read only after the task's signal, which comes after its writes.
+        guard done.wait(timeout: end) == .success else { return .unanswered }
+        return box.why.map { .refused($0) } ?? .done
+    }
+
+    private final class Refusal: @unchecked Sendable { var why: String? }
+
+    /// The end of a computer's part of a quit, in words that name it.
+    public func at(_ computer: String) -> QuitSave {
+        switch self {
+        case .done: return .done
+        case .told(let words): return .told("On \(computer): " + words)
+        case .refused(let why): return .told("On \(computer): the last change was not made. " + why)
+        case .unanswered: return .told("\(computer) did not answer within five seconds. It may still take your last change.")
+        }
+    }
+}

@@ -13,6 +13,10 @@ public final class EditLine<Value: Equatable & Sendable> {
 
     private let show: (Value?) -> Void
     private let read: Send
+    /// Readings in a row that may fail before the screen forgets what
+    /// was there (a computer on a network that loses a call at times).
+    private let patience: Int
+    private var misses = 0
     private var base: Value?
     private var pending: [(id: Int, edit: Edit, send: Send)] = []
     private var ids = 0
@@ -25,14 +29,17 @@ public final class EditLine<Value: Equatable & Sendable> {
     public private(set) var last: Task<Void, Never>?
     public var waiting: Int { pending.count }
 
-    public init(show: @escaping (Value?) -> Void, read: @escaping Send) {
+    public init(show: @escaping (Value?) -> Void, read: @escaping Send, patience: Int = 0) {
+        self.patience = patience
         self.show = show
         self.read = read
     }
 
-    /// Makes a change. `refused` gets the helper's reason when it was
-    /// not made.
-    public func add(_ edit: @escaping Edit, send: @escaping Send, refused: @escaping (Error) -> Void) {
+    /// Makes a change. `refused` gets the reason when it was not made;
+    /// `known` is false when the helper could not be asked whether it
+    /// was. A change that the helper has after all (its answer was lost,
+    /// or it saved it and had trouble then) is not refused.
+    public func add(_ edit: @escaping Edit, send: @escaping Send, refused: @escaping (_ why: Error, _ known: Bool) -> Void) {
         ids += 1
         changes += 1
         let id = ids
@@ -44,8 +51,10 @@ public final class EditLine<Value: Equatable & Sendable> {
             do {
                 finish(id, try await send())
             } catch {
-                finish(id, try? await read())
-                refused(error)
+                let has = try? await read()
+                finish(id, has)
+                if let has, Self.holds(has, edit) { return }
+                refused(error, has != nil)
             }
         }
     }
@@ -69,6 +78,12 @@ public final class EditLine<Value: Equatable & Sendable> {
         do { answer = .success(try await read()) } catch { answer = .failure(error) }
         guard pending.isEmpty, changes == mark, ask > newestRead else { return }
         newestRead = ask
+        if case .failure = answer {
+            misses += 1
+            if misses <= patience, base != nil { return }
+        } else {
+            misses = 0
+        }
         base = try? answer.get()
         showNow()
         if case .failure(let error) = answer { throw error }
@@ -104,6 +119,13 @@ public final class EditLine<Value: Equatable & Sendable> {
     private final class Box: @unchecked Sendable {
         var refusal: String?
         var has: Value?
+    }
+
+    /// The value already is as the change wants it.
+    private static func holds(_ has: Value, _ edit: Edit) -> Bool {
+        var again = has
+        edit(&again)
+        return again == has
     }
 
     private func shown(on has: Value) -> Value {

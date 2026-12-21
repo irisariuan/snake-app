@@ -316,13 +316,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// app: asks first. True when there is none, or it may go; else the
     /// Server page is shown, which opens the profile's sheet again.
     @MainActor private static func mayLoseProfile(then button: String) -> Bool {
-        guard let holder = AppModel.current?.profileHolder, let client = holder.newClient else { return true }
+        (AppModel.current?.profileHolders ?? []).allSatisfy { mayLoseProfile(of: $0, then: button) }
+    }
+
+    @MainActor private static func mayLoseProfile(of holder: AppModel, then button: String) -> Bool {
+        guard let client = holder.newClient else { return true }
         DockPresence.show()
         NSApp.activate()
         let alert = NSAlert()
         if let profile = client.profile {
             alert.messageText = "The \(client.vpn.name) Profile Is Not Saved"
-            alert.informativeText = "“\(profile.name)” was added, and its profile exists only here. Without it you would have to remove the client and add it again. Save it on the Server page first."
+            alert.informativeText = "“\(profile.name)” was added, and its profile exists only here. Without it you would have to remove the client and add it again. Save it on the Server page\(holder.computer == nil ? "" : " of \(holder.here)") first."
         } else {
             alert.messageText = "\(client.vpn == .openVPN ? "An OpenVPN" : "A WireGuard") Client Is Still Being Added"
             alert.informativeText = "Its profile comes in a moment and is given out only once. If you do not wait for it, you may have to remove the client and add it again."

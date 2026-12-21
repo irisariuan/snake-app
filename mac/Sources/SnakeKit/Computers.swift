@@ -128,7 +128,7 @@ public protocol ComputersAPI: Sendable {
 
     /// Who may manage this computer.
     func control() async throws -> ControlView
-    func setControl(on: Bool) async throws -> ControlView
+    func setControl(on: Bool, port: Int) async throws -> ControlView
     func removeController(_ name: String) async throws -> ControlView
     /// Waits for one device to pair, as serverPairStart does.
     func controlPairStart() async throws -> ServerPairing
@@ -150,7 +150,7 @@ extension ComputersAPI {
     public func policies() async throws -> [PolicySwitch] { throw no }
     public func setPolicy(_ id: Int, on: Bool) async throws -> [PolicySwitch] { throw no }
     public func control() async throws -> ControlView { throw no }
-    public func setControl(on: Bool) async throws -> ControlView { throw no }
+    public func setControl(on: Bool, port: Int) async throws -> ControlView { throw no }
     public func removeController(_ name: String) async throws -> ControlView { throw no }
     public func controlPairStart() async throws -> ServerPairing { throw no }
     public func controlPairStatus() async throws -> ServerPairing { throw no }

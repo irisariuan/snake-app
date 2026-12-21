@@ -262,12 +262,15 @@ struct ServerPairSheet: View {
             return
         }
         var over = false
+        // Looks in a row that did not reach another computer.
+        var misses = 0
         if !Task.isCancelled { pairing = first }
         while !Task.isCancelled, !over, complaint == nil {
             try? await Task.sleep(for: .seconds(1))
             if Task.isCancelled || complaint != nil { break }
             do {
                 let p = try await calls.status()
+                misses = 0
                 if Task.isCancelled || complaint != nil { break }
                 guard p.id == first.id else {
                     over = true
@@ -282,6 +285,8 @@ struct ServerPairSheet: View {
                 }
             } catch {
                 if Task.isCancelled { break }
+                misses += 1
+                if model.computer != nil, misses <= 3 { continue }
                 stop(error.localizedDescription)
             }
         }

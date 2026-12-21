@@ -199,7 +199,7 @@ struct ServerPage: View {
             Text("Snakey Server")
         } footer: {
             Text(c.on
-                ? "To connect from outside your home, forward these ports to \(model.here) on your router: \(c.protocols.map(\.portText).joined(separator: ", ")). Quitting Snake stops the server."
+                ? "To connect from outside your home, forward these ports to \(model.here) on your router: \(c.protocols.map(\.portText).joined(separator: ", ")). Quitting Snake \(model.computer == nil ? "" : "there ")stops the server."
                 : "Devices with Snake connect to \(model.here) from anywhere, and their connections go through its policies.")
         }
     }

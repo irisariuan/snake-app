@@ -53,9 +53,11 @@ extension AppModel {
 
     /// The model of a computer in the list.
     func model(of id: String) -> AppModel? {
-        guard let computer = computers?.first(where: { $0.id == id }) else { return nil }
+        let computer = computers?.first { $0.id == id }
+        // A list that could not be read says nothing about it.
+        if computers != nil, computer == nil { return nil }
         if let m = remotes[id] { return m }
-        guard let there = helper.remote(id) else { return nil }
+        guard let computer, let there = helper.remote(id) else { return nil }
         let m = AppModel(helper: there, demo: demo)
         m.computer = computer
         m.parent = self
@@ -77,24 +79,25 @@ extension AppModel {
         computersLine.add({ list in
             if let i = list.firstIndex(where: { $0.id == c.id }) { list[i] = c }
         }, send: { [helper] in try await helper.changeComputer(c.id, name: c.name, addr: c.addr) },
-        refused: { [weak self] in self?.undone("Changing “\(c.name)”", $0) })
+        refused: { [weak self] in self?.undone("Changing “\(c.name)”", $0, $1) })
     }
 
     func remove(_ c: Computer) {
         computersLine.add({ $0.removeAll { $0.id == c.id } },
                           send: { [helper] in try await helper.removeComputer(c.id) },
-                          refused: { [weak self] in self?.undone("Removing “\(c.name)”", $0) })
+                          refused: { [weak self] in self?.undone("Removing “\(c.name)”", $0, $1) })
     }
 
     func setControl(_ on: Bool) {
-        controlLine.add({ $0.on = on }, send: { [helper] in try await helper.setControl(on: on) },
-                        refused: { [weak self] in self?.undone("Turning management \(on ? "on" : "off")", $0) })
+        let port = control?.port ?? 0
+        controlLine.add({ $0.on = on }, send: { [helper] in try await helper.setControl(on: on, port: port) },
+                        refused: { [weak self] in self?.undone("Turning management \(on ? "on" : "off")", $0, $1) })
     }
 
     func remove(_ c: ControlView.Controller) {
         controlLine.add({ $0.controllers.removeAll { $0.pin == c.pin } },
                         send: { [helper] in try await helper.removeController(c.name) },
-                        refused: { [weak self] in self?.undone("Removing “\(c.name)”", $0) })
+                        refused: { [weak self] in self?.undone("Removing “\(c.name)”", $0, $1) })
     }
 
     /// Switches a policy of the computer this model is about.
@@ -102,24 +105,34 @@ extension AppModel {
         policyLine.add({ list in
             if let i = list.firstIndex(where: { $0.id == p.id }) { list[i].on = on }
         }, send: { [helper] in try await helper.setPolicy(p.id, on: on) },
-        refused: { [weak self] in self?.undone("Turning “\(p.name)” \(on ? "on" : "off")", $0) })
+        refused: { [weak self] in self?.undone("Turning “\(p.name)” \(on ? "on" : "off")", $0, $1) })
     }
 
-    private func undone(_ what: String, _ error: Error) {
-        tell("\(what) was undone. \(ServerView.sentence(error.localizedDescription))")
+    private func undone(_ what: String, _ error: Error, _ known: Bool) {
+        tell("\(what) \(known ? "was undone" : "may not have worked"). \(ServerView.sentence(error.localizedDescription))")
     }
 
     // MARK: Quit and restart
 
-    /// This model, or a computer's, that holds a new client's profile
+    /// This model and the computers' that hold a new client's profile
     /// that is not saved yet.
-    var profileHolder: AppModel? {
-        ([self] + remotes.values).first { $0.newClient.map { !$0.saved } ?? false }
+    var profileHolders: [AppModel] {
+        ([self] + remotes.values).filter { $0.newClient.map { !$0.saved } ?? false }
     }
+
+    /// "Edit Again" makes sense: its computer is still on the list.
+    func canEditAgain(_ notice: Notice) -> Bool {
+        guard notice.draft != nil else { return false }
+        return notice.computer.map { model(of: $0) != nil } ?? true
+    }
+
+    /// Pauses and the like wait only on another computer: a quit stops
+    /// this Mac's routing anyway.
+    private var farActions: [@Sendable () async throws -> Void] { computer == nil ? [] : actions.map(\.call) }
 
     /// Changes besides the settings that no helper has answered yet.
     var othersWaiting: Bool {
-        serverEdits.waiting > 0 || computersLine.waiting > 0 || controlLine.waiting > 0 || policyLine.waiting > 0
+        serverEdits.waiting > 0 || computersLine.waiting > 0 || controlLine.waiting > 0 || policyLine.waiting > 0 || !farActions.isEmpty
             || remotes.values.contains { $0.othersWaiting }
     }
 
@@ -128,6 +141,7 @@ extension AppModel {
         await computersLine.last?.value
         await controlLine.last?.value
         await policyLine.last?.value
+        if computer != nil { for a in actions { await a.task.value } }
         for m in remotes.values { await m.waitForOthers() }
     }
 
@@ -137,7 +151,8 @@ extension AppModel {
             .and(controlLine.sendHeld(until: end))
             .and(computersLine.sendHeld(until: end))
             .and(policyLine.sendHeld(until: end))
-        for m in remotes.values { all = all.and(m.sendOthersHeld(until: end)) }
+            .and(.sending(farActions, until: end))
+        for m in remotes.values { all = all.and(m.sendOthersHeld(until: end).at(m.here)) }
         return all
     }
 }
