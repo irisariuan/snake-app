@@ -1,0 +1,102 @@
+{
+ "config": {
+  "on": true,
+  "host": "home.example.org",
+  "cert": "CERT",
+  "port": 4443,
+  "no_viper": true,
+  "ws": true,
+  "ws_path": "/p",
+  "mamba_port": 7443,
+  "cobra_port": 7444,
+  "passthrough": true,
+  "congestion": "bbr",
+  "mtu": 1300,
+  "address": "10.98.0.1/24",
+  "routes": [
+   "192.168.1.0/24"
+  ],
+  "devices": [
+   {
+    "name": "Phone",
+    "pin": "sha256:a",
+    "mamba_key": "k",
+    "address": "10.98.0.2"
+   }
+  ],
+  "gateway": {
+   "on": true,
+   "interface": "en0",
+   "devices": [
+    {
+     "name": "TV",
+     "address": "192.168.1.5"
+    }
+   ],
+   "home": {
+    "network": "192.168.1.0/24",
+    "router": "192.168.1.1",
+    "mac": "02:00:00:00:00:01"
+   }
+  },
+  "openvpn": {
+   "on": true,
+   "port": 1195,
+   "tcp": true,
+   "network": "10.97.0.0/24",
+   "ca": "CA",
+   "cert": "C",
+   "clients": [
+    {
+     "name": "Tab",
+     "cn": "c0123456789abcdef",
+     "address": "10.97.0.2"
+    }
+   ],
+   "revoked": [
+    "cffff0000ffff0000"
+   ]
+  },
+  "allow_sleep": true
+ },
+ "status": {
+  "on": true,
+  "running": true,
+  "invite": "snakey-invite:x",
+  "address": "10.98.0.1/24",
+  "port": 4443,
+  "ws": true,
+  "mamba_port": 7443,
+  "cobra_port": 7444,
+  "sessions": [
+   {
+    "device": "Phone",
+    "transport": "mamba",
+    "from": "198.51.100.2:4000",
+    "since": "2026-12-21T20:00:00.123456789Z"
+   }
+  ]
+ },
+ "gateway": {
+  "on": true,
+  "running": true,
+  "interface": "en0",
+  "address": "192.168.1.10",
+  "dns": "198.18.0.2",
+  "network": "192.168.1.0/24"
+ },
+ "openvpn": {
+  "on": true,
+  "running": true,
+  "interface": "utun9",
+  "connected": [
+   {
+    "name": "Tab",
+    "from": "198.51.100.3:5000"
+   }
+  ]
+ },
+ "serving": {
+  "awake": true
+ }
+}

@@ -1,0 +1,597 @@
+import AppKit
+import CoreImage.CIFilterBuiltins
+import SnakeKit
+import SwiftUI
+
+/// The server's address, protocols, ports and networks.
+struct ServerSettingsSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State var settings: ServerSettings
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Address", text: $settings.host, prompt: Text("home.example.org or 203.0.113.7"))
+                } header: {
+                    Text("For Devices Away from Home")
+                } footer: {
+                    Text("The name or public address devices reach this Mac at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses this Mac’s address there.")
+                }
+                Section {
+                    ProtocolSwitch(snake: .mamba, on: $settings.mamba)
+                    if settings.mamba { TextField("Mamba Port (UDP)", text: $settings.mambaPort) }
+                    ProtocolSwitch(snake: .quic, on: $settings.viper)
+                    ProtocolSwitch(snake: .ws, on: $settings.boa)
+                    if settings.viper || settings.boa {
+                        TextField(settings.boa ? (settings.viper ? "Viper (UDP) and Boa (TCP) Port" : "Boa Port (TCP)") : "Viper Port (UDP)",
+                                  text: $settings.port)
+                    }
+                    ProtocolSwitch(snake: .cobra, on: $settings.cobra)
+                    if settings.cobra { TextField("Cobra Port (TCP)", text: $settings.cobraPort) }
+                } header: {
+                    Text("Snakey Protocols")
+                }
+                Section {
+                    TextField("Networks", text: $settings.routes, prompt: Text("Everything"))
+                    TextField("Tunnel Network", text: $settings.address, prompt: Text(ServerConfig.defaultAddress))
+                    TextField("Packet Size (MTU)", text: $settings.mtu, prompt: Text("Default"))
+                    Toggle("Pace Viper with BBR", isOn: $settings.bbr)
+                    Toggle("Passthrough", isOn: $settings.passthrough)
+                } header: {
+                    Text("Snakey Traffic")
+                } footer: {
+                    Text("Networks: what devices send through this Mac. Empty: everything. Or some networks, separated by commas, such as 192.168.1.0/24.\n\n" + Tunnel.passthroughNote("Mac"))
+                }
+                Section("Gateway") {
+                    TextField("Network Interface", text: $settings.gatewayInterface, prompt: Text("Automatic"))
+                }
+                Section {
+                    Picker("Connects Over", selection: $settings.openVPNTCP) {
+                        Text("UDP").tag(false)
+                        Text("TCP").tag(true)
+                    }
+                    TextField("Port", text: $settings.openVPNPort)
+                    TextField("Clients’ Network", text: $settings.openVPNNetwork, prompt: Text(ServerOpenVPN.defaultNetwork))
+                } header: {
+                    Text("OpenVPN Server")
+                } footer: {
+                    if !model.serverConfig.openVPN.clients.isEmpty {
+                        Text("The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again.")
+                    }
+                }
+                if let problem = settings.problem {
+                    Section { ServerWarning(text: problem) }
+                }
+            }
+            .formStyle(.grouped)
+            .autocorrectionDisabled()
+            .navigationTitle("Server Settings")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }
+                        .disabled(settings.problem != nil)
+                }
+            }
+        }
+        .frame(minWidth: 520, minHeight: 560)
+    }
+
+    private func save() {
+        let s = settings
+        model.changeServer("Saving the server’s settings", draft: .server(s)) { s.apply(to: &$0) }
+        dismiss()
+    }
+}
+
+private struct ProtocolSwitch: View {
+    let snake: SnakeyProtocol
+    @Binding var on: Bool
+
+    var body: some View {
+        Toggle(isOn: $on) {
+            ProtocolLabel(snake: snake)
+            Text(snake.summary)
+        }
+    }
+}
+
+/// Waits for one device and compares the seven icons with it.
+struct ServerPairSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    /// "Other Ways…": the invite sheet.
+    let otherWay: () -> Void
+
+    @State private var pairing: ServerPairing?
+    @State private var complaint: String?
+    /// The person's answer, until the helper's state has it too.
+    @State private var matched = false
+    @State private var round = 0
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let complaint {
+                    Section {
+                        ServerWarning(text: complaint)
+                        Button("Try Again") { again() }
+                    }
+                } else if let p = pairing {
+                    switch p.state {
+                    case .waiting: waiting(p)
+                    case .icons: icons(p, answered: matched)
+                    case .other: icons(p, answered: true)
+                    case .done:
+                        Section {
+                            Label("“\(p.device ?? "The device")” can now connect to this Mac.", systemImage: "checkmark.circle")
+                        }
+                    case .failed, .canceled: EmptyView()
+                    }
+                } else {
+                    Section {
+                        HStack(spacing: 10) {
+                            ProgressView().controlSize(.small)
+                            Text("Getting ready…")
+                        }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Pair a Device")
+            .toolbar {
+                if pairing?.state == .done {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
+                } else {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                    }
+                    ToolbarItem(placement: .automatic) {
+                        Button("Other Ways…") {
+                            otherWay()
+                            dismiss()
+                        }
+                        .help("Use an invite line instead")
+                    }
+                }
+            }
+        }
+        .frame(minWidth: 560, minHeight: 480)
+        // Cancelled when the sheet closes, and started afresh by Try Again.
+        .task(id: round) { await wait() }
+    }
+
+    @ViewBuilder private func waiting(_ p: ServerPairing) -> some View {
+        Section {
+            HStack(alignment: .center, spacing: 20) {
+                if let qr = p.qr { QRCode(text: qr) }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 10) {
+                        ProgressView().controlSize(.small)
+                        Text("Waiting for a device…")
+                    }
+                    Text("On the other device, open Snake, add a snakey tunnel and choose to pair.")
+                    if p.nearby {
+                        Text("On this network it finds this Mac by itself. A phone can scan the code too.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .padding(.vertical, 8)
+        }
+        if !p.addresses.isEmpty {
+            Section("Or Enter This Address There") {
+                ForEach(p.addresses, id: \.self) { a in
+                    Text(a).font(.callout.monospaced()).textSelection(.enabled)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func icons(_ p: ServerPairing, answered: Bool) -> some View {
+        Section {
+            PairingIconRow(icons: p.icons)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+            if answered {
+                HStack(spacing: 10) {
+                    ProgressView().controlSize(.small)
+                    Text("They match here. Waiting for the device’s side…")
+                }
+            } else {
+                HStack {
+                    Button("They Differ", role: .destructive) { answer(p, match: false) }
+                    Spacer()
+                    Button("They Match") { answer(p, match: true) }
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.defaultAction)
+                }
+            }
+        } header: {
+            Text("Do these match the device’s icons?")
+        } footer: {
+            Text("Compare all seven, in this order, with the device’s screen. If any differ, someone may be in between: choose They Differ and nothing is shared.")
+        }
+    }
+
+    private func again() {
+        complaint = nil
+        pairing = nil
+        matched = false
+        round += 1
+    }
+
+    /// Starts waiting and follows it until it is over or the sheet
+    /// closes; then the helper stops waiting too, so the Mac is not left
+    /// open to pairing.
+    private func wait() async {
+        let helper = model.helper
+        // Not cancelled with the sheet: a wait that starts as it closes
+        // must be stopped again, which needs its id.
+        let started = await Task { () -> Result<ServerPairing, Error> in
+            do { return .success(try await helper.serverPairStart(name: "")) } catch { return .failure(error) }
+        }.value
+        guard case .success(let first) = started else {
+            if case .failure(let error) = started, !Task.isCancelled { stop(error.localizedDescription) }
+            return
+        }
+        var over = false
+        if !Task.isCancelled { pairing = first }
+        while !Task.isCancelled, !over, complaint == nil {
+            try? await Task.sleep(for: .seconds(1))
+            if Task.isCancelled || complaint != nil { break }
+            do {
+                let p = try await helper.serverPairStatus()
+                if Task.isCancelled || complaint != nil { break }
+                guard p.id == first.id else {
+                    over = true
+                    stop("Pairing was started somewhere else.")
+                    break
+                }
+                pairing = p
+                over = p.state.isOver
+                if p.state == .done { await model.refreshServer() }
+                if p.state == .failed || p.state == .canceled {
+                    stop(p.error ?? "Pairing was stopped.")
+                }
+            } catch {
+                if Task.isCancelled { break }
+                stop(error.localizedDescription)
+            }
+        }
+        if !over {
+            Task { try? await helper.serverPairCancel(id: first.id) }
+        }
+    }
+
+    private func stop(_ why: String) {
+        guard complaint == nil else { return }
+        complaint = "Not paired. " + ServerView.sentence(why)
+    }
+
+    private func answer(_ p: ServerPairing, match: Bool) {
+        let helper = model.helper, mine = round
+        if match {
+            // At once; the helper's state follows.
+            matched = true
+        } else {
+            stop("The icons differed, so nothing was shared.")
+        }
+        Task {
+            do {
+                _ = try await helper.serverPairAnswer(id: p.id, match: match)
+            } catch {
+                guard match, round == mine else { return }
+                stop(error.localizedDescription)
+            }
+        }
+    }
+}
+
+/// A QR code. A view of its own, so it is drawn once and not at every
+/// look at the pairing's state.
+private struct QRCode: View {
+    let text: String
+
+    var body: some View {
+        if let picture {
+            // One pixel per module, drawn larger without smoothing.
+            Image(decorative: picture, scale: 1)
+                .interpolation(.none)
+                .resizable()
+                .frame(width: 180, height: 180)
+                .padding(8)
+                // A code is read dark on light, also in dark mode.
+                .background(.white, in: RoundedRectangle(cornerRadius: 8))
+                .accessibilityElement()
+                .accessibilityLabel("QR code with this Mac’s address")
+        }
+    }
+
+    private var picture: CGImage? {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(text.utf8)
+        filter.correctionLevel = "M"
+        guard let output = filter.outputImage else { return nil }
+        return CIContext().createCGImage(output, from: output.extent)
+    }
+}
+
+/// Without icons: this Mac's invite goes to the device, and the device's
+/// code comes back.
+struct ServerInviteSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var code = ""
+    @State private var name = ""
+    @State private var working = false
+    @State private var complaint: String?
+    /// Off once the sheet is closed: a refused save then becomes an alert.
+    @State private var shown = SheetShown()
+
+    private var device: ServerDevice? { Snakey.device(in: code) }
+    private var chosenName: String {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return n.isEmpty ? device?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" : n
+    }
+    private var problem: String? {
+        guard !working, let device else { return nil }
+        if model.serverConfig.devices.contains(where: { $0.pin == device.pin }) { return "This device is on the list already." }
+        if model.serverConfig.nameTaken(chosenName) { return "Another device has this name. Choose another one." }
+        return nil
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    if let invite = model.server?.status.invite, !invite.isEmpty {
+                        Text(invite)
+                            .font(.caption.monospaced())
+                            .lineLimit(3)
+                            .truncationMode(.middle)
+                        Button("Copy Invite", systemImage: "doc.on.doc") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(invite, forType: .string)
+                        }
+                    } else {
+                        Text(model.serverConfig.host.isEmpty
+                            ? "An invite holds this Mac’s address. Enter it in Server Settings first."
+                            : ServerView.sentence(model.server?.status.inviteError ?? "The server is not running yet."))
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("1. Give the Device This Invite")
+                } footer: {
+                    Text("Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect.")
+                }
+                Section {
+                    TextField("Device Code", text: $code, prompt: Text("snakey-device:…"), axis: .vertical)
+                        .lineLimit(2...5)
+                        .font(.callout.monospaced())
+                    Button("Paste", systemImage: "doc.on.clipboard") {
+                        code = NSPasteboard.general.string(forType: .string) ?? code
+                    }
+                    TextField("Name", text: $name, prompt: Text(device.map { $0.name.isEmpty ? "Phone" : $0.name } ?? "Phone"))
+                } header: {
+                    Text("2. Add the Device")
+                } footer: {
+                    Text("The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba or Cobra.")
+                }
+                if let text = complaint ?? problem {
+                    Section { ServerWarning(text: text) }
+                }
+            }
+            .formStyle(.grouped)
+            .autocorrectionDisabled()
+            .navigationTitle("Add a Device by Code")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") { add() }
+                        .disabled(working || device == nil || chosenName.isEmpty || problem != nil)
+                }
+            }
+        }
+        .frame(minWidth: 520, minHeight: 500)
+        .onDisappear { shown.isShown = false }
+    }
+
+    private func add() {
+        guard var d = device else { return }
+        d.name = chosenName
+        let added = d
+        working = true
+        complaint = nil
+        Task {
+            if let why = await model.saveServer("Adding “\(added.name)”", shown: shown, {
+                if !$0.devices.contains(where: { $0.pin == added.pin }) { $0.devices.append(added) }
+            }) {
+                // Only here: a sheet that closes still shows itself.
+                working = false
+                complaint = why
+                return
+            }
+            dismiss()
+        }
+    }
+}
+
+/// Gives a device of gateway mode a name, by its address.
+struct GatewayDeviceSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var address = ""
+    @State private var working = false
+    @State private var complaint: String?
+    @State private var shown = SheetShown()
+
+    private func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: $name, prompt: Text("Living Room TV"))
+                    TextField("Address", text: $address, prompt: Text("192.168.1.31"))
+                } footer: {
+                    Text("The address the device has on this network; its network settings show it. Rules and the Activity page then use the name.")
+                }
+                if let text = complaint ?? (!working && model.serverConfig.nameTaken(name) ? "Another device has this name. Choose another one." : nil) {
+                    Section { ServerWarning(text: text) }
+                }
+            }
+            .formStyle(.grouped)
+            .autocorrectionDisabled()
+            .navigationTitle("Name a Device")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") { add() }
+                        .disabled(working || trimmed(name).isEmpty || trimmed(address).isEmpty || model.serverConfig.nameTaken(name))
+                }
+            }
+        }
+        .frame(minWidth: 440, minHeight: 260)
+        .onDisappear { shown.isShown = false }
+    }
+
+    private func add() {
+        let d = GatewayDevice(name: trimmed(name), address: trimmed(address))
+        working = true
+        complaint = nil
+        Task {
+            if let why = await model.saveServer("Naming “\(d.name)”", shown: shown, {
+                $0.gateway.devices.removeAll { $0.address == d.address }
+                $0.gateway.devices.append(d)
+            }) {
+                // Only here: a sheet that closes still shows itself.
+                working = false
+                complaint = why
+                return
+            }
+            dismiss()
+        }
+    }
+}
+
+/// Adds an OpenVPN client and hands out its profile, which exists only
+/// here: the helper does not keep the client's key.
+struct OpenVPNClientSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State var host: String
+    @State private var name = ""
+    @State private var complaint: String?
+    @State private var leaving = false
+    @State private var finished = false
+    @State private var shown = SheetShown()
+
+    /// Kept by the model: closing the window must not lose it.
+    private var made: OpenVPNProfile? { model.newClient?.profile }
+    private var saved: Bool { model.newClient?.saved == true }
+    private var working: Bool { model.newClient != nil && made == nil }
+
+    private func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let made {
+                    Section {
+                        Label("“\(made.name)” was added.", systemImage: "checkmark.circle")
+                        Button(saved ? "Save Again…" : "Save Profile…", systemImage: "square.and.arrow.down") { save(made) }
+                    } footer: {
+                        Text("Open the file in the device’s OpenVPN app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now.")
+                    }
+                } else {
+                    Section {
+                        TextField("Name", text: $name, prompt: Text("Tablet"))
+                        TextField("This Mac’s Address", text: $host, prompt: Text("home.example.org or 203.0.113.7"))
+                    } footer: {
+                        Text("The name or address the device reaches this Mac at. It is written into the profile.")
+                    }
+                }
+                if let text = complaint ?? problem {
+                    Section { ServerWarning(text: text) }
+                }
+            }
+            .formStyle(.grouped)
+            .autocorrectionDisabled()
+            .navigationTitle("Add an OpenVPN Client")
+            .toolbar {
+                if made == nil {
+                    ToolbarItem(placement: .cancellationAction) {
+                        // The answer holds the only copy of the profile.
+                        Button("Cancel") { dismiss() }.disabled(working)
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Add") { add() }
+                            .disabled(working || trimmed(name).isEmpty || trimmed(host).isEmpty || problem != nil)
+                    }
+                } else {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { if saved { finish() } else { leaving = true } }
+                    }
+                }
+            }
+        }
+        .frame(minWidth: 480, minHeight: 300)
+        .interactiveDismissDisabled(working || (made != nil && !saved))
+        .onDisappear {
+            shown.isShown = false
+            // An unsaved profile whose window closed stays: the page
+            // then shows it again (see ServerPage).
+            if saved || finished { model.newClient = nil }
+        }
+        .confirmationDialog("Close without saving the profile?", isPresented: $leaving) {
+            Button("Close", role: .destructive) { finish() }
+        } message: {
+            Text("The profile cannot be shown again. You would have to remove the client and add it again.")
+        }
+    }
+
+    private var problem: String? {
+        guard !working, made == nil else { return nil }
+        if model.serverConfig.nameTaken(name) { return "Another device has this name. Choose another one." }
+        return ServerSettings.hostProblem(host)
+    }
+
+    private func add() {
+        let who = trimmed(name), at = trimmed(host)
+        complaint = nil
+        Task { complaint = await model.addOpenVPNClient(name: who, host: at, shown: shown) }
+    }
+
+    private func finish() {
+        // The model lets go once the sheet is off the screen.
+        finished = true
+        dismiss()
+    }
+
+    private func save(_ p: OpenVPNProfile) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = p.fileName
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try p.write(to: url)
+            model.newClient?.saved = true
+            complaint = nil
+        } catch {
+            complaint = "Could not save the profile: \(error.localizedDescription)"
+        }
+    }
+}

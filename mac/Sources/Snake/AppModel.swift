@@ -3,7 +3,7 @@ import Observation
 import SnakeKit
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview, policies, profiles, allApps, tunnels, router, activity, helper
+    case overview, policies, profiles, allApps, tunnels, router, server, activity, helper
 
     var id: Self { self }
 
@@ -15,6 +15,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .allApps: return "Default"
         case .tunnels: return "Tunnels"
         case .router: return "Routers"
+        case .server: return "Server"
         case .activity: return "Activity"
         case .helper: return "Helper"
         }
@@ -28,6 +29,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .allApps: return "square.grid.2x2"
         case .tunnels: return "lock.shield"
         case .router: return "wifi.router"
+        case .server: return "server.rack"
         case .activity: return "list.bullet.rectangle"
         case .helper: return "gearshape.2"
         }
@@ -45,6 +47,13 @@ final class AppModel {
     var records: [FlowRecord] = []
     /// Why the helper cannot be reached.
     var problem: String?
+    /// This Mac as a server for other devices, read while the Server
+    /// page is open (ServerModel.swift). nil: not read yet, or not there.
+    var server: ServerView?
+    /// Why it cannot be read.
+    var serverProblem: String?
+    /// The OpenVPN client just added (see addOpenVPNClient).
+    var newClient: NewClient?
     /// Alerts waiting to be shown, oldest first: a second refusal does
     /// not replace the first.
     private(set) var notices: [Notice] = []
@@ -196,15 +205,17 @@ final class AppModel {
     /// quit question open) is kept for the closing alert too.
     func save(_ new: ClientConfig, sheet: String? = nil, shown: SheetShown? = nil) async -> String? {
         let why = await saves.save(new)
-        if let why, let sheet {
-            let text = "\(sheet) was undone. " + why
-            if shown?.isShown == false {
-                notices.append(Notice(text: text))
-            } else if closing {
-                closingRefusals.append(text)
-            }
-        }
+        if let why, let sheet { sheetRefused("\(sheet) was undone. " + why, shown: shown) }
         return why
+    }
+
+    /// A sheet's complaint, for where the sheet cannot show it.
+    func sheetRefused(_ text: String, shown: SheetShown?) {
+        if shown?.isShown == false {
+            notices.append(Notice(text: text))
+        } else if closing {
+            closingRefusals.append(text)
+        }
     }
 
     /// True while the app may close: a restart is under way, or the
@@ -319,6 +330,22 @@ final class AppModel {
         // The next reading takes the configuration from the helper again.
         unsure: { [weak self] in self?.haveConfig = false },
         explain: { [weak self] in $0.localizedDescription + (self?.olderHelperHint ?? "") })
+
+    /// The server's changes on screen and on their way (see ServerEdits).
+    @ObservationIgnored lazy var serverEdits = ServerEdits(
+        show: { [weak self] in
+            guard let self, self.server != $0 else { return }
+            self.server = $0
+        },
+        read: { [helper = self.helper] in try await helper.server() },
+        write: { [helper = self.helper] in try await helper.setServer($0) },
+        remove: { [helper = self.helper] in try await helper.removeOpenVPNClient(name: $0) },
+        explain: { $0.localizedDescription })
+
+    /// Puts an alert in line, with the draft it is about.
+    func tell(_ text: String, draft: EditDraft? = nil) {
+        notices.append(Notice(text: text, draft: draft))
+    }
 
     /// Takes the alert on screen away. The next one waits a moment:
     /// SwiftUI does not show an alert again while the last one closes.
@@ -581,12 +608,13 @@ final class AppModel {
             // Again while something is left: an edit or a save made
             // while these were waited for. Not after the five seconds:
             // nobody would hear of a refusal then.
-            while waitsForRestart, defaultsDraft != nil || saves.waiting > 0 {
+            while waitsForRestart, defaultsDraft != nil || saves.waiting > 0 || serverEdits.waiting > 0 {
                 if let d = takeDefaults() {
                     let new = config.withDefaults(of: d)
                     if new != config, let why = await save(new), complaint == nil { complaint = why }
                 }
                 await saves.last?.value
+                await serverEdits.last?.value
             }
             if let complaint { return .refused(complaint) }
             return .done
@@ -600,7 +628,8 @@ final class AppModel {
 
     /// Quitting: a change that is on screen but not at the helper yet
     /// goes there first. That is the Default page's edit of the last
-    /// 0.8 s, and a save that waits for its turn or for its answer.
+    /// 0.8 s, and a save (of the settings or of the server) that waits
+    /// for its turn or for its answer.
     /// Only for a quit: the main thread is held from here to the app's
     /// end, so the saves in line do not go out any more (they would
     /// land on top of this one otherwise).
@@ -616,6 +645,12 @@ final class AppModel {
     /// that save's configuration, and the changes made after it (the
     /// page's edit among them) are lost as they were without this call.
     func saveShownAndWait() -> QuitSave {
+        // Five seconds for both.
+        let end = DispatchTime.now() + 5
+        return saveConfigAndWait(until: end).and(serverEdits.saveHeld(until: end, helper: helper))
+    }
+
+    private func saveConfigAndWait(until end: DispatchTime) -> QuitSave {
         guard haveConfig,
               let new = DefaultPage.unsent(shown: config, draft: defaultsDraft, waiting: saves.waiting)
         else { return .done }
@@ -633,7 +668,7 @@ final class AppModel {
             done.signal()
         }
         // Read only after the task's signal, which comes after its write.
-        guard done.wait(timeout: .now() + 5) == .success else { return .unanswered }
+        guard done.wait(timeout: end) == .success else { return .unanswered }
         if let why = answer.refusal { return .refused(why + olderHelperHint) }
         return .done
     }
@@ -687,6 +722,7 @@ enum EditDraft {
     case tunnel(Tunnel)
     case router(RouterLink)
     case profile(Profile, isNew: Bool)
+    case server(ServerSettings)
 
     var page: Page {
         switch self {
@@ -694,6 +730,7 @@ enum EditDraft {
         case .tunnel: return .tunnels
         case .router: return .router
         case .profile: return .profiles
+        case .server: return .server
         }
     }
 }

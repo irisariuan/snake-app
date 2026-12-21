@@ -46,6 +46,21 @@ public protocol HelperAPI: Sendable {
     /// Ends the helper so the system starts it again (the app's Restart).
     /// Answers before it ends; routing and tunnels are down until it is back.
     func restartHelper() async throws
+    /// This computer as a server for other devices (Server.swift).
+    func server() async throws -> ServerView
+    /// Saves and applies the server's setup. A refusal can come after
+    /// the setup was saved, when the helper could not start with it.
+    func setServer(_ config: ServerConfig) async throws -> ServerView
+    /// Waits for one device to pair by icons; a wait under way ends.
+    /// name: what to call the device ("": its own name).
+    func serverPairStart(name: String) async throws -> ServerPairing
+    func serverPairStatus() async throws -> ServerPairing
+    func serverPairAnswer(id: String, match: Bool) async throws -> ServerPairing
+    func serverPairCancel(id: String) async throws
+    /// Adds an OpenVPN client. host: what its app dials ("": the server's).
+    func addOpenVPNClient(name: String, host: String) async throws -> OpenVPNProfile
+    /// Its certificate is refused from then on.
+    func removeOpenVPNClient(name: String) async throws -> ServerView
 }
 
 extension HelperAPI {
@@ -83,6 +98,30 @@ extension HelperAPI {
     }
     public func pairAnswer(id: String, match: Bool) async throws -> PairResult {
         throw HelperError.refused("pairing by icons is not available here yet")
+    }
+    public func server() async throws -> ServerView {
+        throw HelperError.refused("serving other devices is not available here")
+    }
+    public func setServer(_ config: ServerConfig) async throws -> ServerView {
+        throw HelperError.refused("serving other devices is not available here")
+    }
+    public func serverPairStart(name: String) async throws -> ServerPairing {
+        throw HelperError.refused("serving other devices is not available here")
+    }
+    public func serverPairStatus() async throws -> ServerPairing {
+        throw HelperError.refused("serving other devices is not available here")
+    }
+    public func serverPairAnswer(id: String, match: Bool) async throws -> ServerPairing {
+        throw HelperError.refused("serving other devices is not available here")
+    }
+    public func serverPairCancel(id: String) async throws {
+        throw HelperError.refused("serving other devices is not available here")
+    }
+    public func addOpenVPNClient(name: String, host: String) async throws -> OpenVPNProfile {
+        throw HelperError.refused("serving other devices is not available here")
+    }
+    public func removeOpenVPNClient(name: String) async throws -> ServerView {
+        throw HelperError.refused("serving other devices is not available here")
     }
 }
 
@@ -231,6 +270,51 @@ public struct HelperClient: HelperAPI {
             // A helper from before the rule check: check here.
             return RuleCheck.local(text, mode: mode, cursor: cursor)
         }
+    }
+
+    public func server() async throws -> ServerView {
+        do {
+            return try await call("GET", "/v1/server")
+        } catch HelperError.refused(let why) where why.contains("404") {
+            throw HelperError.refused("This helper is older and cannot serve other devices; update it on the Helper page.")
+        }
+    }
+
+    public func setServer(_ config: ServerConfig) async throws -> ServerView {
+        // Answered once the servers have started again.
+        try await call("PUT", "/v1/server", body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
+    }
+
+    public func serverPairStart(name: String) async throws -> ServerPairing {
+        try await call("POST", "/v1/server/pair", body: JSONEncoder().encode(["name": name]))
+    }
+
+    public func serverPairStatus() async throws -> ServerPairing {
+        try await call("GET", "/v1/server/pair")
+    }
+
+    public func serverPairAnswer(id: String, match: Bool) async throws -> ServerPairing {
+        try await call("POST", "/v1/server/pair/\(Self.segment(id))/answer", body: JSONEncoder().encode(["match": match]))
+    }
+
+    public func serverPairCancel(id: String) async throws {
+        let _: ServerPairing = try await call("POST", "/v1/server/pair/\(Self.segment(id))/cancel")
+    }
+
+    public func addOpenVPNClient(name: String, host: String) async throws -> OpenVPNProfile {
+        // The profile is handed out once, so its answer is waited for
+        // as long as a save's.
+        try await call("POST", "/v1/server/openvpn/clients", body: JSONEncoder().encode(["name": name, "host": host]),
+                       timeout: HelperClient.saveTimeout)
+    }
+
+    public func removeOpenVPNClient(name: String) async throws -> ServerView {
+        try await call("DELETE", "/v1/server/openvpn/clients/\(Self.segment(name))", timeout: HelperClient.saveTimeout)
+    }
+
+    /// Text as one part of a path.
+    private static func segment(_ text: String) -> String {
+        text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? text
     }
 
     private func call<T: Decodable & Sendable>(_ method: String, _ target: String, body: Data? = nil,

@@ -1,0 +1,557 @@
+import Foundation
+
+// This computer as a server for other devices, as a router is: a snakey
+// server (devices connect to it), gateway mode (devices without an app
+// use it as their router) and an OpenVPN server. The helper runs them
+// and keeps them in a file of their own (snake-core daemon/server.go):
+//
+//     GET /v1/server   what is set up, without private keys, and how it goes
+//     PUT /v1/server   a new setup; keys left out are kept
+
+/// The setup of the server (snake-core config.Server). Every field the
+/// helper sends is here, because a save replaces the whole setup: a
+/// field left out would be switched off.
+public struct ServerConfig: Codable, Equatable, Sendable {
+    public var on = false
+    /// The name or address devices dial.
+    public var host = ""
+    /// The server's certificate (public). Sent back as it came, so the
+    /// helper keeps the key that goes with it.
+    public var cert = ""
+    /// Viper's UDP port, and Boa's TCP port.
+    public var port = 0
+    public var noViper = false
+    /// Boa.
+    public var ws = false
+    public var wsPath = ""
+    /// 0: that protocol is off.
+    public var mambaPort = 0
+    public var cobraPort = 0
+    public var passthrough = false
+    public var congestion = ""
+    public var mtu = 0
+    /// The server's address in the tunnel network ("": the default).
+    public var address = ""
+    /// What devices send through the server (none: everything).
+    public var routes: [String] = []
+    public var devices: [ServerDevice] = []
+    public var gateway = ServerGateway()
+    public var openVPN = ServerOpenVPN()
+    /// The computer may sleep while it serves.
+    public var allowSleep = false
+
+    enum CodingKeys: String, CodingKey {
+        case on, host, cert, port, ws, passthrough, congestion, mtu, address, routes, devices, gateway
+        case noViper = "no_viper"
+        case wsPath = "ws_path"
+        case mambaPort = "mamba_port"
+        case cobraPort = "cobra_port"
+        case openVPN = "openvpn"
+        case allowSleep = "allow_sleep"
+    }
+
+    public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        on = try c.value(.on, or: false)
+        host = try c.value(.host, or: "")
+        cert = try c.value(.cert, or: "")
+        port = try c.value(.port, or: 0)
+        noViper = try c.value(.noViper, or: false)
+        ws = try c.value(.ws, or: false)
+        wsPath = try c.value(.wsPath, or: "")
+        mambaPort = try c.value(.mambaPort, or: 0)
+        cobraPort = try c.value(.cobraPort, or: 0)
+        passthrough = try c.value(.passthrough, or: false)
+        congestion = try c.value(.congestion, or: "")
+        mtu = try c.value(.mtu, or: 0)
+        address = try c.value(.address, or: "")
+        routes = try c.value(.routes, or: [])
+        devices = try c.value(.devices, or: [])
+        gateway = try c.value(.gateway, or: ServerGateway())
+        openVPN = try c.value(.openVPN, or: ServerOpenVPN())
+        allowSleep = try c.value(.allowSleep, or: false)
+    }
+
+    /// Never switched on and no port chosen: the helper then starts it
+    /// with its default ports (Viper and Mamba).
+    public var isNew: Bool {
+        cert.isEmpty && port == 0 && mambaPort == 0 && cobraPort == 0 && !noViper
+    }
+
+    /// Something is switched on.
+    public var servesAny: Bool { on || gateway.on || openVPN.on }
+
+    /// Every name a device rule (device:NAME) can mean. They are one
+    /// set: two devices may not share a name.
+    public var deviceNames: [String] {
+        devices.map(\.name) + gateway.devices.map(\.name) + openVPN.clients.map(\.name)
+    }
+
+    /// Whether a device has this name already (capitals do not count).
+    public func nameTaken(_ name: String) -> Bool {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return deviceNames.contains { $0.lowercased() == n }
+    }
+
+    /// The protocols that are on, with their ports.
+    public var protocols: [ServerProtocol] {
+        let port = port == 0 ? Self.defaultPort : port
+        var all: [ServerProtocol] = []
+        let mamba = isNew ? Self.defaultMambaPort : mambaPort
+        if mamba != 0 { all.append(.init(kind: .mamba, port: mamba)) }
+        if cobraPort != 0 { all.append(.init(kind: .cobra, port: cobraPort)) }
+        if !noViper { all.append(.init(kind: .quic, port: port)) }
+        if ws { all.append(.init(kind: .ws, port: port)) }
+        return all
+    }
+
+    public static let defaultPort = 4443
+    public static let defaultMambaPort = 7443
+    public static let defaultCobraPort = 7443
+    public static let defaultAddress = "10.98.0.1/24"
+    /// Where the server waits for a device to pair (TCP).
+    public static let pairPort = 7445
+}
+
+/// A protocol the server offers.
+public struct ServerProtocol: Equatable, Identifiable, Sendable {
+    public var kind: SnakeyProtocol
+    public var port: Int
+    public var id: String { kind.rawValue }
+    public var isUDP: Bool { kind == .mamba || kind == .quic }
+    /// "UDP 7443", as in a router's port forwarding.
+    public var portText: String { (isUDP ? "UDP " : "TCP ") + String(port) }
+}
+
+/// A device the snakey server lets in.
+public struct ServerDevice: Codable, Equatable, Identifiable, Sendable {
+    public var name: String
+    /// The device's key pin, which is what tells it apart.
+    public var pin: String
+    public var mambaKey: String
+    /// Its address in the tunnel network (given by the helper).
+    public var address: String
+    public var id: String { pin }
+
+    enum CodingKeys: String, CodingKey {
+        case name, pin, address
+        case mambaKey = "mamba_key"
+    }
+
+    public init(name: String, pin: String, mambaKey: String = "", address: String = "") {
+        self.name = name
+        self.pin = pin
+        self.mambaKey = mambaKey
+        self.address = address
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.value(.name, or: "")
+        pin = try c.value(.pin, or: "")
+        mambaKey = try c.value(.mambaKey, or: "")
+        address = try c.value(.address, or: "")
+    }
+}
+
+/// Gateway mode: devices without an app set this computer as their
+/// router.
+public struct ServerGateway: Codable, Equatable, Sendable {
+    public var on = false
+    /// The interface the devices are on ("": the real network's).
+    public var interface = ""
+    public var devices: [GatewayDevice] = []
+    /// The network it was switched on at. The helper sets it; kept here
+    /// only to show it.
+    public var home: GatewayHome?
+
+    enum CodingKeys: String, CodingKey { case on, interface, devices, home }
+
+    public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        on = try c.value(.on, or: false)
+        interface = try c.value(.interface, or: "")
+        devices = try c.value(.devices, or: [])
+        home = try c.decodeIfPresent(GatewayHome.self, forKey: .home)
+    }
+}
+
+public struct GatewayHome: Codable, Equatable, Sendable {
+    public var network: String
+    public var router: String
+    public var mac: String?
+}
+
+/// A name for a device of gateway mode, by its address.
+public struct GatewayDevice: Codable, Equatable, Identifiable, Sendable {
+    public var name: String
+    public var address: String
+    public var id: String { address }
+
+    public init(name: String, address: String) {
+        self.name = name
+        self.address = address
+    }
+}
+
+/// The OpenVPN server.
+public struct ServerOpenVPN: Codable, Equatable, Sendable {
+    public var on = false
+    /// 0: 1194.
+    public var port = 0
+    public var tcp = false
+    /// The clients' network ("": the default).
+    public var network = ""
+    /// Public certificates, sent back as they came (see ServerConfig.cert).
+    public var ca = ""
+    public var cert = ""
+    /// Changed only by adding and removing a client, never by a save.
+    public var clients: [OpenVPNClient] = []
+
+    enum CodingKeys: String, CodingKey { case on, port, tcp, network, ca, cert, clients }
+
+    public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        on = try c.value(.on, or: false)
+        port = try c.value(.port, or: 0)
+        tcp = try c.value(.tcp, or: false)
+        network = try c.value(.network, or: "")
+        ca = try c.value(.ca, or: "")
+        cert = try c.value(.cert, or: "")
+        clients = try c.value(.clients, or: [])
+    }
+
+    public static let defaultPort = 1194
+    public static let defaultNetwork = "10.99.0.0/24"
+
+    /// "UDP 1194".
+    public var portText: String { (tcp ? "TCP " : "UDP ") + String(port == 0 ? Self.defaultPort : port) }
+}
+
+public struct OpenVPNClient: Codable, Equatable, Identifiable, Sendable {
+    public var name: String
+    /// Its certificate's name.
+    public var cn: String
+    public var address: String
+    public var id: String { cn }
+
+    public init(name: String, cn: String, address: String) {
+        self.name = name
+        self.cn = cn
+        self.address = address
+    }
+}
+
+/// What GET /v1/server answers: the setup and how each part goes.
+public struct ServerView: Decodable, Equatable, Sendable {
+    /// nil: nothing was ever set up.
+    public var config: ServerConfig?
+    public var status: ServerStatus
+    public var gateway: GatewayStatus
+    public var openVPN: OpenVPNStatus
+    public var serving: ServingStatus
+    /// The setup's file is damaged; the helper refuses changes.
+    public var fileError: String?
+
+    enum CodingKeys: String, CodingKey {
+        case config, status, gateway, serving
+        case openVPN = "openvpn"
+        case fileError = "file_error"
+    }
+
+    public init(config: ServerConfig? = nil) {
+        self.config = config
+        status = ServerStatus()
+        gateway = GatewayStatus()
+        openVPN = OpenVPNStatus()
+        serving = ServingStatus()
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        config = try c.decodeIfPresent(ServerConfig.self, forKey: .config)
+        status = try c.value(.status, or: ServerStatus())
+        gateway = try c.value(.gateway, or: GatewayStatus())
+        openVPN = try c.value(.openVPN, or: OpenVPNStatus())
+        serving = try c.value(.serving, or: ServingStatus())
+        fileError = try c.decodeIfPresent(String.self, forKey: .fileError)
+    }
+
+    /// How a part goes, in a few words. `on` is the switch on screen,
+    /// which can be ahead of the helper's word for a moment.
+    public static func state(on: Bool, statusOn: Bool, running: Bool, error: String?) -> String {
+        guard on else { return "Off" }
+        guard statusOn else { return "Starting…" }
+        if let error, !error.isEmpty { return sentence(error) }
+        return running ? "On" : "Starting…"
+    }
+
+    /// The helper writes its reasons in lower case.
+    public static func sentence(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
+
+    /// A device's live connection to the snakey server.
+    public func session(of device: ServerDevice) -> ServerSession? {
+        status.sessions.last { $0.device == device.name }
+    }
+}
+
+public struct ServerStatus: Decodable, Equatable, Sendable {
+    public var on = false
+    public var running = false
+    public var error: String?
+    /// The line that sets a device up. It holds the server's knock key:
+    /// shown only when asked for.
+    public var invite: String?
+    public var inviteError: String?
+    public var sessions: [ServerSession] = []
+
+    enum CodingKeys: String, CodingKey {
+        case on, running, error, invite, sessions
+        case inviteError = "invite_error"
+    }
+
+    public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        on = try c.value(.on, or: false)
+        running = try c.value(.running, or: false)
+        error = try c.decodeIfPresent(String.self, forKey: .error)
+        invite = try c.decodeIfPresent(String.self, forKey: .invite)
+        inviteError = try c.decodeIfPresent(String.self, forKey: .inviteError)
+        sessions = try c.value(.sessions, or: [])
+    }
+}
+
+public struct ServerSession: Decodable, Equatable, Sendable {
+    public var device: String
+    /// "mamba", "cobra", "quic" or "ws".
+    public var transport: String
+    public var from: String?
+    public var since: Date?
+
+    /// "Connected over Mamba".
+    public var text: String {
+        "Connected over " + (SnakeyProtocol(name: transport)?.name ?? transport)
+    }
+}
+
+public struct GatewayStatus: Decodable, Equatable, Sendable {
+    public var on = false
+    public var running = false
+    public var error: String?
+    public var interface: String?
+    /// What devices set as their router, and as their DNS server.
+    public var address: String?
+    public var dns: String?
+    public var network: String?
+
+    enum CodingKeys: String, CodingKey { case on, running, error, interface, address, dns, network }
+
+    public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        on = try c.value(.on, or: false)
+        running = try c.value(.running, or: false)
+        error = try c.decodeIfPresent(String.self, forKey: .error)
+        interface = try c.decodeIfPresent(String.self, forKey: .interface)
+        address = try c.decodeIfPresent(String.self, forKey: .address)
+        dns = try c.decodeIfPresent(String.self, forKey: .dns)
+        network = try c.decodeIfPresent(String.self, forKey: .network)
+    }
+}
+
+public struct OpenVPNStatus: Decodable, Equatable, Sendable {
+    public struct Connected: Decodable, Equatable, Sendable {
+        public var name: String
+        public var from: String?
+    }
+
+    public var on = false
+    public var running = false
+    public var error: String?
+    public var connected: [Connected] = []
+
+    enum CodingKeys: String, CodingKey { case on, running, error, connected }
+
+    public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        on = try c.value(.on, or: false)
+        running = try c.value(.running, or: false)
+        error = try c.decodeIfPresent(String.self, forKey: .error)
+        connected = try c.value(.connected, or: [])
+    }
+}
+
+public struct ServingStatus: Decodable, Equatable, Sendable {
+    public var awake = false
+    public var awakeError: String?
+    public var firewallError: String?
+
+    enum CodingKeys: String, CodingKey {
+        case awake
+        case awakeError = "awake_error"
+        case firewallError = "firewall_error"
+    }
+
+    public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        awake = try c.value(.awake, or: false)
+        awakeError = try c.decodeIfPresent(String.self, forKey: .awakeError)
+        firewallError = try c.decodeIfPresent(String.self, forKey: .firewallError)
+    }
+}
+
+/// A new OpenVPN client: its profile holds the client's private key,
+/// which the helper does not keep, so it is handed out once.
+public struct OpenVPNProfile: Decodable, Equatable, Sendable {
+    public var name: String
+    public var profile: String
+
+    public init(name: String, profile: String) {
+        self.name = name
+        self.profile = profile
+    }
+
+    /// A file name for it: the client's name without what a file name
+    /// cannot hold.
+    public var fileName: String {
+        let bad = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters)
+        let safe = name.components(separatedBy: bad).joined(separator: "-")
+            .trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        return (safe.isEmpty ? "client" : safe) + ".ovpn"
+    }
+
+    /// Writes the profile to a file only its owner can read (it holds a
+    /// private key), also where a file was there before.
+    public func write(to url: URL) throws {
+        let files = FileManager.default
+        let path = url.path(percentEncoded: false)
+        let onlyOwner: [FileAttributeKey: Any] = [.posixPermissions: 0o600]
+        if !files.fileExists(atPath: path), !files.createFile(atPath: path, contents: nil, attributes: onlyOwner) {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        // Before the key goes in.
+        try files.setAttributes(onlyOwner, ofItemAtPath: path)
+        let file = try FileHandle(forWritingTo: url)
+        defer { try? file.close() }
+        try file.truncate(atOffset: 0)
+        try file.write(contentsOf: Data(profile.utf8))
+    }
+}
+
+/// The server waiting for one device to pair by icons
+/// (snake-core snakey/wait.go).
+public struct ServerPairing: Decodable, Equatable, Sendable {
+    public enum State: String, Decodable, Sendable {
+        /// No device yet.
+        case waiting
+        /// Icons shown; the person here has not answered.
+        case icons
+        /// Matched here; the device has not answered.
+        case other
+        case done, failed, canceled
+
+        public init(from decoder: Decoder) throws {
+            // A state this app does not know ends the wait.
+            self = State(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .failed
+        }
+
+        public var isOver: Bool { self == .done || self == .failed || self == .canceled }
+    }
+
+    public var id: String
+    public var state: State
+    public var icons: [PairJoin.Icon] = []
+    public var from: String?
+    /// The name the device was added under.
+    public var device: String?
+    public var error: String?
+    /// Where devices reach this computer, and the QR code's text.
+    public var addresses: [String] = []
+    public var qr: String?
+    /// Devices on this network can find the server by themselves.
+    public var nearby = false
+
+    enum CodingKeys: String, CodingKey { case id, state, icons, from, device, error, addresses, qr, nearby }
+
+    public init(id: String, state: State) {
+        self.id = id
+        self.state = state
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        state = try c.decode(State.self, forKey: .state)
+        icons = try c.value(.icons, or: [])
+        from = try c.decodeIfPresent(String.self, forKey: .from)
+        device = try c.decodeIfPresent(String.self, forKey: .device)
+        error = try c.decodeIfPresent(String.self, forKey: .error)
+        addresses = try c.value(.addresses, or: [])
+        qr = try c.decodeIfPresent(String.self, forKey: .qr)
+        nearby = try c.value(.nearby, or: false)
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// A value the helper leaves out when it is empty.
+    func value<T: Decodable>(_ key: Key, or empty: T) throws -> T {
+        try decodeIfPresent(T.self, forKey: key) ?? empty
+    }
+}
+
+extension Snakey {
+    /// How a device code starts: what a device that was set up with an
+    /// invite shows for the server's owner. Public keys only.
+    public static let devicePrefix = "snakey-device:"
+
+    /// The device in a pasted device code (snakey-protocol
+    /// cmd/snakey/devicecode.go) or in a pasted pin ("sha256:…"), named
+    /// as the code says; nil when the text holds neither.
+    public static func device(in text: String) -> ServerDevice? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let start = t.range(of: devicePrefix) else {
+            return isPin(t) ? ServerDevice(name: "", pin: t) : nil
+        }
+        struct Code: Decodable {
+            var v: Int
+            var name: String?
+            var pin: String
+            var mamba_key: String?
+        }
+        // Line breaks a mail program put in the middle are dropped.
+        let body = t[start.upperBound...].filter { !$0.isWhitespace }
+        guard let data = Data(base64URL: String(body)),
+              let code = try? JSONDecoder().decode(Code.self, from: data),
+              code.v == 1, isPin(code.pin) else { return nil }
+        return ServerDevice(name: code.name ?? "", pin: code.pin, mambaKey: code.mamba_key ?? "")
+    }
+
+    /// "sha256:" and 32 bytes as base64 without padding.
+    static func isPin(_ text: String) -> Bool {
+        guard text.hasPrefix("sha256:") else { return false }
+        let body = String(text.dropFirst(7))
+        return body.count == 43 && Data(base64Encoded: body + "=")?.count == 32
+    }
+}
+
+extension Data {
+    /// base64url without padding.
+    init?(base64URL text: String) {
+        var t = text.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while t.count % 4 != 0 { t += "=" }
+        self.init(base64Encoded: t)
+    }
+}
