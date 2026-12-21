@@ -1,0 +1,299 @@
+using System.Text.Json.Nodes;
+using SnakeKit;
+using Xunit;
+
+public class ServerTests
+{
+    /// Every field of the helper's answer comes back in a save: one that
+    /// is missing would be switched off (config.Server replaces it all).
+    [Fact]
+    public void ASaveSendsBackEverythingTheHelperSent()
+    {
+        var sent = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "server.json"));
+        var view = Json.Read<ServerView>(sent);
+        var back = JsonNode.Parse(Json.Write(view.Config!))!.AsObject();
+        var was = JsonNode.Parse(sent)!["config"]!.AsObject();
+        // What the helper leaves out when it is empty is sent as empty.
+        void Same(JsonObject w, JsonObject b, string at)
+        {
+            foreach (var (key, value) in w)
+            {
+                if (value is JsonObject o) Same(o, b[key]!.AsObject(), $"{at}{key}.");
+                else Assert.True(JsonNode.DeepEquals(value, b[key]), at + key);
+            }
+        }
+        Same(was, back, "");
+        Assert.Equal("Connected over Mamba", view.Status.Sessions[0].Text);
+        Assert.Equal("198.18.0.2", view.Gateway.Dns);
+        Assert.True(view.Serving.Awake);
+        Assert.Equal(Json.Write(view.Config!), Json.Write(view.Config!.Copy()));
+    }
+
+    [Fact]
+    public void AHelperWithoutAServerAnswersNull()
+    {
+        var v = Json.Read<ServerView>("""{"config":null,"status":{"on":false,"running":false,"sessions":null}}""");
+        Assert.Null(v.Config);
+        Assert.Empty(v.Status.Sessions);
+        // It would start with Mamba and Viper.
+        Assert.Equal(["UDP 7443", "UDP 4443"], new ServerConfig().Protocols.Select(p => p.PortText));
+    }
+
+    [Fact]
+    public void States()
+    {
+        Assert.Equal("Starting…", ServerView.State(true, new ServerStatus()));
+        Assert.Equal("Port in use", ServerView.State(true, new ServerStatus { On = true, Error = "port in use" }));
+        Assert.Equal("On", ServerView.State(true, new GatewayStatus { On = true, Running = true }));
+        Assert.Equal("Off", ServerView.State(false, new ServerStatus { On = true, Running = true }));
+    }
+
+    [Fact]
+    public void ProfileFiles()
+    {
+        Assert.Equal("-a-b.ovpn", new OpenVpnProfile { Name = "../a:b" }.FileName);
+        Assert.Equal("client.ovpn", new OpenVpnProfile { Name = " . " }.FileName);
+        var path = Path.Combine(Path.GetTempPath(), $"snake-{Guid.NewGuid()}.ovpn");
+        try
+        {
+            File.WriteAllText(path, "a longer text from before");
+            new OpenVpnProfile { Profile = "key" }.WriteTo(path);
+            Assert.Equal("key", File.ReadAllText(path));
+            if (OperatingSystem.IsWindows())
+            {
+                var rules = new FileInfo(path).GetAccessControl();
+                Assert.True(rules.AreAccessRulesProtected);
+                Assert.Equal(3, rules.GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier)).Count);
+            }
+            else Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void NamesAreOneSet()
+    {
+        var c = new ServerConfig { Gateway = new() { Devices = [new() { Name = "TV", Address = "192.168.1.5" }] } };
+        Assert.True(c.NameTaken(" tv "));
+        Assert.False(c.NameTaken("Phone"));
+    }
+
+    [Fact]
+    public void PairingStates()
+    {
+        var p = Json.Read<ServerPairing>("""{"id":"a","state":"icons","icons":[{"n":3,"name":"Sidewinder"}],"nearby":true,"until":1766300000000}""");
+        Assert.True(p is { IsOver: false, Nearby: true, Icons.Count: 1 });
+        Assert.True(Json.Read<ServerPairing>("""{"id":"a","state":"new"}""").IsOver);
+    }
+
+    [Fact]
+    public void DeviceCodes()
+    {
+        var pin = "sha256:" + Convert.ToBase64String(Enumerable.Repeat((byte)7, 32).ToArray()).TrimEnd('=');
+        string Code(string json) => Snakey.DevicePrefix + System.Buffers.Text.Base64Url.EncodeToString(System.Text.Encoding.UTF8.GetBytes(json));
+        var full = Code($$"""{"v":1,"name":"Phone??>","pin":"{{pin}}","mamba_key":"k"}""");
+        var d = Snakey.DeviceIn($"Here: {full[..30]}\n{full[30..]} ");
+        Assert.True(d is { Name: "Phone??>", MambaKey: "k" } && d.Pin == pin);
+        Assert.True(Snakey.DeviceIn(pin) is { Name: "" });
+        Assert.Null(Snakey.DeviceIn(Code($$"""{"v":2,"pin":"{{pin}}"}""")));
+        Assert.Null(Snakey.DeviceIn(Code("""{"v":1,"pin":"sha256:short"}""")));
+        Assert.Null(Snakey.DeviceIn(Snakey.DevicePrefix + "not base64!"));
+        Assert.Null(Snakey.DeviceIn("snakey-invite:abc"));
+    }
+
+    [Fact]
+    public void AnUntouchedFormChangesNothing()
+    {
+        var c = new ServerConfig { On = true, Cert = "x", Port = 4443, MambaPort = 7443, Congestion = "none", Routes = ["192.168.1.0/24", "10.0.0.0/8"] };
+        var after = c.Copy();
+        new ServerSettings(c).Apply(after);
+        Assert.Equal(Json.Write(c), Json.Write(after));
+        Assert.Null(new ServerSettings(c).Problem);
+    }
+
+    [Fact]
+    public void ANewServersFormShowsItsDefaults()
+    {
+        var c = new ServerConfig();
+        var s = new ServerSettings(c);
+        Assert.True(s is { Mamba: true, Viper: true, Cobra: false, Boa: false, Problem: null });
+        s.Apply(c);
+        Assert.True(c is { Port: 4443, MambaPort: 7443, CobraPort: 0 });
+    }
+
+    [Fact]
+    public void FormProblems()
+    {
+        var s = new ServerSettings(new ServerConfig()) { Port = "7443" };
+        Assert.Equal("Mamba already uses UDP port 7443. Give Viper another.", s.Problem);
+        s.Viper = false;
+        s.Boa = true; // TCP: no clash with Mamba
+        Assert.Null(s.Problem);
+        s.Cobra = true;
+        Assert.Equal("Boa already uses TCP port 7443. Give Cobra another.", s.Problem);
+        s.CobraPort = "7445";
+        Assert.Equal("Pairing already uses TCP port 7445. Give Cobra another.", s.Problem);
+        s.CobraPort = "+5";
+        Assert.Equal("Cobra needs a port from 1 to 65535.", s.Problem);
+        s.Cobra = false;
+        s.Mtu = "9000";
+        Assert.Contains("576", s.Problem);
+        s.Mtu = "";
+        s.Host = "home.example.org:7443";
+        Assert.NotNull(s.Problem);
+        s.Host = "2001:db8::1";
+        Assert.Null(s.Problem);
+        s.Mamba = s.Boa = false;
+        Assert.Equal("Turn on at least one protocol.", s.Problem);
+    }
+}
+
+public class ServerEditsTests
+{
+    /// Runs a test as on the app's UI thread: what follows an await comes
+    /// back to the same thread, in order.
+    private sealed class OneThread : SynchronizationContext
+    {
+        public readonly System.Collections.Concurrent.BlockingCollection<(SendOrPostCallback work, object? with)> Line = [];
+
+        public override void Post(SendOrPostCallback d, object? state) => Line.Add((d, state));
+    }
+
+    private static void OnOneThread(Func<Task> test)
+    {
+        var before = SynchronizationContext.Current;
+        var ui = new OneThread();
+        SynchronizationContext.SetSynchronizationContext(ui);
+        try
+        {
+            var run = test();
+            while (!run.IsCompleted)
+            {
+                Assert.True(ui.Line.TryTake(out var next, TimeSpan.FromSeconds(10)), "nothing happens any more");
+                next.work(next.with);
+            }
+            run.GetAwaiter().GetResult();
+        }
+        finally { SynchronizationContext.SetSynchronizationContext(before); }
+    }
+
+    /// A helper that refuses hosts called "bad".
+    private sealed class Far
+    {
+        public ServerConfig Config = new();
+        public ServerView? Screen;
+        public int Writes;
+        /// Saved, but it does not start.
+        public bool PortTaken;
+        public bool Down;
+        /// Runs once while the helper reads.
+        public Action? Meanwhile;
+        public readonly ServerEdits Edits;
+
+        public Far() => Edits = new ServerEdits(v => Screen = v, Read, Write, Remove, e => e.Message);
+
+        private async Task<ServerView> Read()
+        {
+            var v = View();
+            (var now, Meanwhile) = (Meanwhile, null);
+            now?.Invoke();
+            await Task.Yield();
+            return Down ? throw new HelperException("down") : v;
+        }
+
+        private async Task<ServerView> Write(ServerConfig c)
+        {
+            Writes++;
+            await Task.Yield();
+            if (Down) throw new HelperException("down");
+            if (c.Host == "bad") throw new HelperException("bad host");
+            Config = c.Copy();
+            return PortTaken ? throw new HelperException("port in use") : View();
+        }
+
+        private async Task<ServerView> Remove(string name)
+        {
+            await Task.Yield();
+            Config.OpenVpn.Clients.RemoveAll(c => c.Name == name);
+            return View();
+        }
+
+        private ServerView View() => new() { Config = Config.Copy() };
+    }
+
+    [Fact]
+    public void AChangeShowsAtOnceAndKeepsWhatTheHelperAdded() => OnOneThread(async () =>
+    {
+        var far = new Far();
+        await far.Edits.Refresh();
+        // Paired since the app last read.
+        far.Config.Devices = [new() { Name = "Phone", Pin = "p" }];
+        var saving = far.Edits.Add(c => c.On = true);
+        Assert.True(far.Screen!.Config!.On);
+        Assert.Equal(new(true, null), await saving);
+        Assert.True(far.Config is { On: true, Devices.Count: 1 });
+        Assert.Equal(Json.Write(far.Config), Json.Write(far.Screen!.Config!));
+        Assert.Equal(0, far.Edits.Waiting);
+    });
+
+    [Fact]
+    public void ARefusalTakesOnlyItsOwnChangeAway() => OnOneThread(async () =>
+    {
+        var far = new Far();
+        await far.Edits.Refresh();
+        var bad = far.Edits.Add(c => c.Host = "bad");
+        var good = far.Edits.Add(c => c.On = true);
+        Assert.Equal("bad", far.Screen!.Config!.Host);
+        await far.Edits.Settled();
+        Assert.Equal(new(false, "bad host"), await bad);
+        Assert.Equal(new(true, null), await good);
+        Assert.True(far.Screen!.Config is { Host: "", On: true } && far.Config.On);
+    });
+
+    [Fact]
+    public void SavedButNotStarted() => OnOneThread(async () =>
+    {
+        var far = new Far { PortTaken = true };
+        await far.Edits.Refresh();
+        Assert.Equal(new(true, "port in use"), await far.Edits.Add(c => c.On = true));
+        Assert.True(far.Screen!.Config!.On);
+    });
+
+    [Fact]
+    public void AReadingOlderThanAChangeIsNotShown() => OnOneThread(async () =>
+    {
+        var far = new Far();
+        await far.Edits.Refresh();
+        far.Meanwhile = () => _ = far.Edits.Add(c => c.On = true);
+        await far.Edits.Refresh();
+        Assert.True(far.Screen!.Config!.On);
+        await far.Edits.Settled();
+        Assert.True(far.Screen!.Config!.On);
+        Assert.Equal(1, far.Writes);
+    });
+
+    [Fact]
+    public void AHelperThatWentAway() => OnOneThread(async () =>
+    {
+        var far = new Far();
+        await far.Edits.Refresh();
+        far.Down = true;
+        Assert.Equal(new(false, "down"), await far.Edits.Add(c => c.On = true));
+        Assert.False(far.Screen!.Config!.On);
+        await Assert.ThrowsAsync<HelperException>(far.Edits.Refresh);
+        Assert.Null(far.Screen);
+    });
+
+    [Fact]
+    public void RemovingAClientIsACallOfItsOwn() => OnOneThread(async () =>
+    {
+        var far = new Far();
+        far.Config.OpenVpn.Clients = [new() { Name = "A", Cn = "c1" }];
+        await far.Edits.Refresh();
+        var going = far.Edits.RemoveClient(new() { Name = "A", Cn = "c1" });
+        Assert.Empty(far.Screen!.Config!.OpenVpn.Clients);
+        Assert.True((await going).Saved);
+        Assert.Equal(0, far.Writes);
+        Assert.Empty(far.Screen!.Config!.OpenVpn.Clients);
+    });
+}

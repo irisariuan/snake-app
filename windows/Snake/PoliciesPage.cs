@@ -440,7 +440,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 if (newFolder is not null && cfg.Folders.All(f => f.Name != newFolder)) cfg.Folders.Add(new Folder { Name = newFolder });
             });
         });
-        await dialog.ShowAsync();
+        await Ui.InTurn(dialog);
         Rebuild();
     }
 
@@ -519,7 +519,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 cfg.PutFolder(to, parent);
             });
         });
-        await dialog.ShowAsync();
+        await Ui.InTurn(dialog);
         Rebuild();
     }
 

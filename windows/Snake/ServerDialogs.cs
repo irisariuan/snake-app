@@ -1,0 +1,579 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Microsoft.Windows.Storage.Pickers;
+using SnakeKit;
+
+namespace Snake;
+
+/// The dialogs of the Server page.
+public static class ServerDialogs
+{
+    private static string Trimmed(TextBox box) => box.Text.Trim();
+
+    private static TextBox Box(string header, string text, string hint, Action<string>? typed = null)
+    {
+        var box = new TextBox { Header = header, Text = text, PlaceholderText = hint, IsSpellCheckEnabled = false };
+        if (typed is not null) box.TextChanged += (_, _) => typed(box.Text);
+        return box;
+    }
+
+    private static CheckBox Tick(string text, bool on, Action<bool> set)
+    {
+        var box = new CheckBox { Content = text, IsChecked = on };
+        box.Click += (_, _) => set(box.IsChecked == true);
+        return box;
+    }
+
+    private static UIElement Busy(string text) =>
+        Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(text));
+
+    private static void Say(InfoBar bar, string title, string? why)
+    {
+        bar.Title = title;
+        bar.Message = why ?? "";
+        bar.IsOpen = why is not null;
+    }
+
+    /// Saves with the dialog's main button. The dialog stays open with
+    /// the reason when the change is refused, and can be closed meanwhile:
+    /// a refusal then becomes a message of its own.
+    private static void SaveWith(ContentDialog dialog, InfoBar problem, XamlRoot root, Func<Task<string?>> save)
+    {
+        var closed = false;
+        var saving = false;
+        dialog.Closing += (_, _) => closed = true;
+        dialog.PrimaryButtonClick += async (sender, args) =>
+        {
+            // No deferral: it would keep the other buttons from working too.
+            args.Cancel = true;
+            if (saving) return;
+            saving = true;
+            dialog.IsPrimaryButtonEnabled = false;
+            var why = await save();
+            saving = false;
+            if (closed)
+            {
+                if (why is not null) await Ui.Tell(root, "Could not save", why);
+                return;
+            }
+            if (why is null)
+            {
+                dialog.Hide();
+                return;
+            }
+            Say(problem, "Could not save", why);
+            dialog.IsPrimaryButtonEnabled = true;
+        };
+    }
+
+    /// The server's address, protocols, ports and networks.
+    public static async Task Settings(AppModel model, XamlRoot root)
+    {
+        var s = new ServerSettings(model.ServerSetup);
+        var problem = Editors.Problem();
+        var mambaPort = Box("Mamba port (UDP)", s.MambaPort, "", v => s.MambaPort = v);
+        var sharedPort = Box("", s.Port, "", v => s.Port = v);
+        var cobraPort = Box("Cobra port (TCP)", s.CobraPort, "", v => s.CobraPort = v);
+        UIElement Protocol(SnakeyProtocol p, bool on, Action<bool> set)
+        {
+            var box = Tick("", on, set);
+            box.Content = Ui.WithProtocol(p, Ui.Label(p.Shown(), p.Summary()));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, p.Shown());
+            return box;
+        }
+
+        var over = new ComboBox { Header = "Connects over", HorizontalAlignment = HorizontalAlignment.Stretch };
+        over.Items.Add("UDP");
+        over.Items.Add("TCP");
+        over.SelectedIndex = s.OpenVpnTcp ? 1 : 0;
+        over.SelectionChanged += (_, _) => s.OpenVpnTcp = over.SelectedIndex == 1;
+
+        var form = Ui.Stack(12,
+            Box("Address for devices away from home", s.Host, "home.example.org or 203.0.113.7", v => s.Host = v),
+            Ui.Note("The name or public address devices reach this computer at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses this computer's address there."),
+            Ui.Heading("Snakey protocols"),
+            Protocol(SnakeyProtocol.Mamba, s.Mamba, v => s.Mamba = v), mambaPort,
+            Protocol(SnakeyProtocol.Viper, s.Viper, v => s.Viper = v),
+            Protocol(SnakeyProtocol.Boa, s.Boa, v => s.Boa = v), sharedPort,
+            Protocol(SnakeyProtocol.Cobra, s.Cobra, v => s.Cobra = v), cobraPort,
+            Ui.Heading("Snakey traffic"),
+            Box("Networks devices reach through this computer", s.Routes, "Everything", v => s.Routes = v),
+            Ui.Note("Empty: everything. Or some networks, separated by commas, such as 192.168.1.0/24."),
+            Box("Tunnel network", s.Address, ServerConfig.DefaultAddress, v => s.Address = v),
+            Box("Packet size (MTU)", s.Mtu, "Default", v => s.Mtu = v),
+            Tick("Pace Viper with BBR", s.Bbr, v => s.Bbr = v),
+            Tick("Passthrough", s.Passthrough, v => s.Passthrough = v),
+            Ui.Note(Snakey.PassthroughNote),
+            Ui.Heading("Gateway"),
+            Box("Network interface", s.GatewayInterface, "Automatic", v => s.GatewayInterface = v),
+            Ui.Heading("OpenVPN server"),
+            over,
+            Box("Port", s.OpenVpnPort, "", v => s.OpenVpnPort = v),
+            Box("Clients' network", s.OpenVpnNetwork, ServerOpenVpn.DefaultNetwork, v => s.OpenVpnNetwork = v));
+        if (model.ServerSetup.OpenVpn.Clients.Count > 0)
+            form.Children.Add(Ui.Note("The port and UDP or TCP are written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again."));
+
+        var dialog = Editors.Dialog(root, "Server settings", form);
+        // What is wrong stays in sight above the long form.
+        var scroll = (UIElement)dialog.Content;
+        dialog.Content = null;
+        var parts = new Grid { RowSpacing = 12 };
+        parts.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        parts.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        parts.Children.Add(problem);
+        Grid.SetRow((FrameworkElement)scroll, 1);
+        parts.Children.Add(scroll);
+        dialog.Content = parts;
+
+        void Check()
+        {
+            mambaPort.Visibility = s.Mamba ? Visibility.Visible : Visibility.Collapsed;
+            cobraPort.Visibility = s.Cobra ? Visibility.Visible : Visibility.Collapsed;
+            sharedPort.Visibility = s.Viper || s.Boa ? Visibility.Visible : Visibility.Collapsed;
+            sharedPort.Header = s.Boa ? s.Viper ? "Viper (UDP) and Boa (TCP) port" : "Boa port (TCP)" : "Viper port (UDP)";
+            Say(problem, "Check the settings", s.Problem);
+            dialog.IsPrimaryButtonEnabled = s.Problem is null;
+        }
+
+        foreach (var x in form.Children)
+        {
+            if (x is TextBox box) box.TextChanged += (_, _) => Check();
+            if (x is CheckBox tick) tick.Click += (_, _) => Check();
+        }
+        over.SelectionChanged += (_, _) => Check();
+        Check();
+        SaveWith(dialog, problem, root, () => model.ChangeServer(s.Copy().Apply));
+        await Ui.InTurn(dialog);
+    }
+
+    /// Waits for one device and compares the seven icons with it.
+    public static async Task Pair(AppModel model, XamlRoot root)
+    {
+        ServerPairing? pairing = null;
+        string? complaint = null;
+        // The person's answer, until the helper's state has it too.
+        var matched = false;
+        var closed = false;
+        var otherWay = false;
+        // Which wait is the current one (Try again starts another).
+        var round = 0;
+        string? drawn = null;
+
+        var body = new StackPanel { Spacing = 12 };
+        var dialog = Editors.Dialog(root, "Pair a device", body);
+
+        void Show()
+        {
+            // The helper is asked every second: only a change is drawn.
+            var now = Json.Write(new { pairing, complaint, matched });
+            if (now == drawn) return;
+            drawn = now;
+            body.Children.Clear();
+            dialog.PrimaryButtonText = "";
+            dialog.SecondaryButtonText = "Other ways…";
+            dialog.CloseButtonText = "Cancel";
+            if (complaint is not null)
+            {
+                body.Children.Add(Ui.Info(InfoBarSeverity.Error, "Not paired", complaint));
+                dialog.PrimaryButtonText = "Try again";
+                return;
+            }
+            switch (pairing?.State)
+            {
+                case ServerPairing.Waiting:
+                    var says = Ui.Stack(10, Busy("Waiting for a device…"), Ui.Text("On the other device, open Snake, add a snakey tunnel and choose to pair."));
+                    if (pairing.Nearby) says.Children.Add(Ui.Note("On this network it finds this computer by itself. A phone can scan the code too."));
+                    body.Children.Add(string.IsNullOrEmpty(pairing.Qr) ? says : Ui.Lead(QrCode(pairing.Qr), says));
+                    if (pairing.Addresses.Count > 0)
+                    {
+                        body.Children.Add(Ui.Heading("Or enter this address there"));
+                        foreach (var a in pairing.Addresses) body.Children.Add(new TextBlock { Text = a, IsTextSelectionEnabled = true });
+                    }
+                    break;
+                case ServerPairing.IconsShown or ServerPairing.Other:
+                    body.Children.Add(Ui.Heading("Do these match the device's icons?"));
+                    body.Children.Add(PairingDialog.IconRow(pairing.Icons));
+                    if (matched || pairing.State == ServerPairing.Other)
+                    {
+                        dialog.SecondaryButtonText = "";
+                        body.Children.Add(Busy("They match here. Waiting for the device's side…"));
+                    }
+                    else
+                    {
+                        dialog.PrimaryButtonText = "They match";
+                        dialog.SecondaryButtonText = "They differ";
+                        dialog.DefaultButton = ContentDialogButton.Primary;
+                    }
+                    body.Children.Add(Ui.Note("Compare all seven, in this order, with the device's screen. If any differ, someone may be in between: press They differ and nothing is shared."));
+                    break;
+                case ServerPairing.Done:
+                    dialog.SecondaryButtonText = "";
+                    dialog.CloseButtonText = "Done";
+                    body.Children.Add(Ui.Info(InfoBarSeverity.Success, "Paired", $"\u201c{pairing.Device ?? "The device"}\u201d can now connect to this computer."));
+                    break;
+                default:
+                    body.Children.Add(Busy("Getting ready…"));
+                    break;
+            }
+        }
+
+        void Stop(string why)
+        {
+            complaint ??= Format.Sentence(why);
+            Show();
+        }
+
+        // Starts waiting and follows it until it is over or the dialog
+        // closes; then the helper stops waiting too, so the computer is
+        // not left open to pairing.
+        async Task Wait(int mine)
+        {
+            bool Going() => !closed && mine == round && complaint is null;
+            ServerPairing first;
+            try { first = await model.StartPairing(); }
+            catch (Exception e)
+            {
+                if (Going()) Stop(e.Message);
+                return;
+            }
+            var over = false;
+            if (Going())
+            {
+                pairing = first;
+                Show();
+            }
+            while (Going() && !over)
+            {
+                await Task.Delay(1000);
+                if (!Going()) break;
+                try
+                {
+                    var p = await model.Helper.ServerPairStatusAsync();
+                    if (!Going()) break;
+                    over = p.IsOver || p.Id != first.Id;
+                    if (p.Id != first.Id) Stop("pairing was started somewhere else");
+                    else if (over && p.State != ServerPairing.Done) Stop(p.Error ?? "pairing was stopped");
+                    else
+                    {
+                        pairing = p;
+                        Show();
+                        if (over) _ = model.RefreshServer();
+                    }
+                }
+                catch (Exception e)
+                {
+                    if (Going()) Stop(e.Message);
+                }
+            }
+            if (over && mine == round) model.PairingOver();
+            // Closed: that has ended it already.
+            if (over || closed) return;
+            try { await model.Helper.ServerPairCancelAsync(first.Id); }
+            catch (Exception) { }
+        }
+
+        void Start()
+        {
+            (pairing, complaint, matched) = (null, null, false);
+            Show();
+            _ = Wait(++round);
+        }
+
+        async Task Answer(string id, bool match, int mine)
+        {
+            try { await model.Helper.ServerPairAnswerAsync(id, match); }
+            catch (Exception e)
+            {
+                if (match && !closed && mine == round) Stop(e.Message);
+            }
+        }
+
+        dialog.PrimaryButtonClick += (sender, args) =>
+        {
+            // The dialog stays open: it shows the next step.
+            args.Cancel = true;
+            if (complaint is not null) Start();
+            else if (pairing is { State: ServerPairing.IconsShown } p && !matched)
+            {
+                // At once; the helper's state follows.
+                matched = true;
+                Show();
+                _ = Answer(p.Id, true, round);
+            }
+        };
+        dialog.SecondaryButtonClick += (sender, args) =>
+        {
+            if (complaint is null && pairing is { State: ServerPairing.IconsShown } p)
+            {
+                args.Cancel = true;
+                if (matched) return;
+                _ = Answer(p.Id, false, round);
+                Stop("The icons differed, so nothing was shared.");
+                return;
+            }
+            otherWay = true;
+        };
+        dialog.Closed += (_, _) =>
+        {
+            closed = true;
+            _ = model.StopPairing();
+        };
+
+        Start();
+        await Ui.InTurn(dialog);
+        if (otherWay) await Invite(model, root);
+    }
+
+    /// A QR code: dark on light with its quiet zone, also in dark mode.
+    private static Image QrCode(string text)
+    {
+        using var maker = new QRCoder.QRCodeGenerator();
+        using var data = maker.CreateQrCode(text, QRCoder.QRCodeGenerator.ECCLevel.M);
+        using var png = new MemoryStream(new QRCoder.PngByteQRCode(data).GetGraphic(5));
+        var picture = new BitmapImage();
+        picture.SetSource(png.AsRandomAccessStream());
+        var image = new Image { Source = picture, Width = 200, Height = 200 };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(image, "QR code with this computer's address");
+        return image;
+    }
+
+    /// Without icons: this computer's invite goes to the device, and the
+    /// device's code comes back.
+    public static async Task Invite(AppModel model, XamlRoot root)
+    {
+        var problem = Editors.Problem();
+        var invite = new StackPanel { Spacing = 8 };
+        string? shownInvite = null;
+        void ShowInvite()
+        {
+            var view = model.Server;
+            var line = view?.Status.Invite;
+            var says = !string.IsNullOrEmpty(line) ? line
+                : model.ServerSetup.Host.Length == 0 ? "An invite holds this computer's address. Enter it in Server settings first."
+                : Format.Sentence(view?.Status.InviteError ?? "The server is not running yet.");
+            if (says == shownInvite) return;
+            shownInvite = says;
+            invite.Children.Clear();
+            if (string.IsNullOrEmpty(line))
+            {
+                invite.Children.Add(Ui.Note(says));
+                return;
+            }
+            invite.Children.Add(new TextBlock
+            {
+                Text = line, TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis,
+                FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas"),
+            });
+            invite.Children.Add(Ui.Button("Copy invite", null, () => Ui.CopyPrivately(line)));
+        }
+
+        var code = Box("Device code", "", "snakey-device:…");
+        code.TextWrapping = TextWrapping.Wrap;
+        code.MaxHeight = 120;
+        var name = Box("Name", "", "Phone");
+        var dialog = Editors.Dialog(root, "Add a device by code", Ui.Stack(12, problem,
+            Ui.Heading("1. Give the device this invite"), invite,
+            Ui.Note("Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect."),
+            Ui.Heading("2. Add the device"), code, name,
+            Ui.Note("The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba or Cobra.")));
+        dialog.PrimaryButtonText = "Add";
+        dialog.CloseButtonText = "Close";
+
+        ServerDevice? Device()
+        {
+            if (Snakey.DeviceIn(code.Text) is not { } d) return null;
+            d.Name = Trimmed(name).Length > 0 ? Trimmed(name) : d.Name.Trim();
+            return d;
+        }
+        void Check()
+        {
+            var d = Device();
+            var setup = model.ServerSetup;
+            var why = d is null ? null
+                : setup.Devices.Any(x => x.Pin == d.Pin) ? "This device is on the list already."
+                : setup.NameTaken(d.Name) ? "Another device has this name. Choose another one."
+                : null;
+            Say(problem, "Not added", why);
+            dialog.IsPrimaryButtonEnabled = why is null && d is { Name.Length: > 0 };
+        }
+
+        ShowInvite();
+        Check();
+        foreach (var box in new[] { code, name }) box.TextChanged += (_, _) => Check();
+        SaveWith(dialog, problem, root, () =>
+        {
+            var d = Device()!;
+            return model.ChangeServer(c =>
+            {
+                if (c.Devices.All(x => x.Pin != d.Pin)) c.Devices.Add(d);
+            });
+        });
+        model.Changed += ShowInvite;
+        try { await Ui.InTurn(dialog); }
+        finally { model.Changed -= ShowInvite; }
+    }
+
+    /// Gives a device of gateway mode a name, by its address.
+    public static async Task NameDevice(AppModel model, XamlRoot root)
+    {
+        var problem = Editors.Problem();
+        var name = Box("Name", "", "Living Room TV");
+        var address = Box("Address", "", "192.168.1.31");
+        var dialog = Editors.Dialog(root, "Name a device", Ui.Stack(12, problem, name, address,
+            Ui.Note("The address the device has on this network; its network settings show it. Rules and the Activity page then use the name.")));
+        dialog.PrimaryButtonText = "Add";
+        void Check()
+        {
+            var taken = model.ServerSetup.NameTaken(name.Text);
+            Say(problem, "Not added", taken ? "Another device has this name. Choose another one." : null);
+            dialog.IsPrimaryButtonEnabled = !taken && Trimmed(name).Length > 0 && Trimmed(address).Length > 0;
+        }
+        Check();
+        foreach (var box in new[] { name, address }) box.TextChanged += (_, _) => Check();
+        SaveWith(dialog, problem, root, () =>
+        {
+            var (called, at) = (Trimmed(name), Trimmed(address));
+            return model.ChangeServer(c =>
+            {
+                c.Gateway.Devices.RemoveAll(x => x.Address == at);
+                c.Gateway.Devices.Add(new GatewayDevice { Name = called, Address = at });
+            });
+        });
+        await Ui.InTurn(dialog);
+    }
+
+    /// Adds an OpenVPN client and hands out its profile, which exists
+    /// only here: the helper does not keep the client's key.
+    public static async Task AddClient(AppModel model, Window window)
+    {
+        OpenVpnProfile? made = null;
+        var working = false;
+        var saved = false;
+        // The person goes without the profile.
+        var leaving = false;
+        Button? discard = null;
+        var picking = false;
+
+        var problem = Editors.Problem();
+        var body = new StackPanel { Spacing = 12 };
+        var name = Box("Name", "", "Tablet");
+        var host = Box("This computer's address", model.ServerSetup.Host, "home.example.org or 203.0.113.7");
+        body.Children.Add(name);
+        body.Children.Add(host);
+        body.Children.Add(Ui.Note("The name or address the device reaches this computer at. It is written into the profile."));
+        var dialog = Editors.Dialog(window.Content.XamlRoot, "Add an OpenVPN client", Ui.Stack(12, problem, body));
+        dialog.PrimaryButtonText = "Add";
+
+        void Check()
+        {
+            if (working || made is not null) return;
+            var why = model.ServerSetup.NameTaken(name.Text) ? "Another device has this name. Choose another one." : ServerSettings.HostProblem(host.Text);
+            Say(problem, "Not added", why);
+            dialog.IsPrimaryButtonEnabled = why is null && Trimmed(name).Length > 0 && Trimmed(host).Length > 0;
+        }
+
+        // The profile would be lost: says so, and offers to go without it.
+        // A button in the text does that: a double click on Close, or a
+        // held Esc, does not.
+        void Warn()
+        {
+            if (working)
+            {
+                Say(problem, "Wait a moment", "The client is being added. Its profile is given out only once.");
+                return;
+            }
+            Say(problem, "The profile is not saved", "It cannot be shown again. Without it you would have to remove the client and add it again.");
+            if (discard is not null) return;
+            discard = Ui.Button("Close without saving", null, () =>
+            {
+                leaving = true;
+                dialog.Hide();
+            });
+            body.Children.Add(discard);
+        }
+
+        async Task Add()
+        {
+            working = model.ProfileUnsaved = true;
+            Say(problem, "", null);
+            dialog.IsPrimaryButtonEnabled = name.IsEnabled = host.IsEnabled = false;
+            try
+            {
+                made = await model.Helper.AddOpenVpnClientAsync(Trimmed(name), Trimmed(host));
+            }
+            catch (Exception e)
+            {
+                // The helper may have added it and answered too late.
+                await model.RefreshServer();
+                var there = model.ServerSetup.OpenVpn.Clients.Any(c => c.Name == Trimmed(name));
+                model.ProfileUnsaved = false;
+                if (there) Say(problem, "The profile was lost", "The client was added, but its profile did not arrive. Remove the client and add it again.");
+                else Say(problem, "Not added", Format.Sentence(e.Message));
+                name.IsEnabled = host.IsEnabled = dialog.IsPrimaryButtonEnabled = true;
+                return;
+            }
+            finally
+            {
+                working = false;
+            }
+            Say(problem, "", null);
+            body.Children.Clear();
+            body.Children.Add(Ui.Info(InfoBarSeverity.Success, "Added", $"\u201c{made.Name}\u201d can connect with its profile."));
+            body.Children.Add(Ui.Text("Open the file in the device's OpenVPN app. It holds the device's key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now."));
+            dialog.PrimaryButtonText = "Save profile…";
+            dialog.IsPrimaryButtonEnabled = true;
+            dialog.CloseButtonText = "Close";
+            _ = model.RefreshServer();
+        }
+
+        async Task Save(OpenVpnProfile p)
+        {
+            if (picking) return;
+            picking = true;
+            try
+            {
+                var picker = new FileSavePicker(window.AppWindow.Id) { SuggestedFileName = p.FileName, DefaultFileExtension = ".ovpn" };
+                picker.FileTypeChoices.Add("OpenVPN profile", new List<string> { ".ovpn" });
+                if (await picker.PickSaveFileAsync() is not { } picked) return;
+                p.WriteTo(picked.Path);
+                saved = true;
+                model.ProfileUnsaved = false;
+                Say(problem, "", null);
+                dialog.PrimaryButtonText = "Save again…";
+                dialog.CloseButtonText = "Done";
+                if (discard is not null) body.Children.Remove(discard);
+            }
+            catch (Exception e)
+            {
+                Say(problem, "Could not save the profile", e.Message);
+            }
+            finally
+            {
+                picking = false;
+            }
+        }
+
+        dialog.PrimaryButtonClick += (sender, args) =>
+        {
+            args.Cancel = true;
+            if (working) return;
+            _ = made is null ? Add() : Save(made);
+        };
+        dialog.Closing += (_, args) =>
+        {
+            if (!working && (made is null || saved || leaving)) return;
+            args.Cancel = true;
+            Warn();
+        };
+        model.ProfileWanted += Warn;
+        Check();
+        foreach (var box in new[] { name, host }) box.TextChanged += (_, _) => Check();
+        try { await Ui.InTurn(dialog); }
+        finally
+        {
+            model.ProfileWanted -= Warn;
+            model.ProfileUnsaved = false;
+        }
+    }
+}

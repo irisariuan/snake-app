@@ -1,0 +1,115 @@
+namespace SnakeKit;
+
+/// The server's settings as a form edits them: numbers and lists are
+/// text while they are typed. Apply changes only what the form shows,
+/// so devices added meanwhile stay.
+public sealed class ServerSettings
+{
+    public string Host { get; set; }
+    public bool Mamba { get; set; }
+    public string MambaPort { get; set; }
+    public bool Cobra { get; set; }
+    public string CobraPort { get; set; }
+    public bool Viper { get; set; }
+    public bool Boa { get; set; }
+    /// Viper's UDP and Boa's TCP port.
+    public string Port { get; set; }
+    public bool Passthrough { get; set; }
+    public bool Bbr { get; set; }
+    public string Address { get; set; }
+    /// Networks, separated by commas or spaces (none: everything).
+    public string Routes { get; set; }
+    public string Mtu { get; set; }
+    public string GatewayInterface { get; set; }
+    public string OpenVpnPort { get; set; }
+    public bool OpenVpnTcp { get; set; }
+    public string OpenVpnNetwork { get; set; }
+
+    public ServerSettings(ServerConfig c)
+    {
+        Host = c.Host;
+        // A server that was never switched on shows what it would start with.
+        Mamba = c.MambaPort != 0 || c.IsNew;
+        MambaPort = Shown(c.MambaPort, ServerConfig.DefaultMambaPort);
+        Cobra = c.CobraPort != 0;
+        CobraPort = Shown(c.CobraPort, ServerConfig.DefaultCobraPort);
+        Viper = !c.NoViper;
+        Boa = c.Ws;
+        Port = Shown(c.Port, ServerConfig.DefaultPort);
+        Passthrough = c.Passthrough;
+        Bbr = c.Congestion == "bbr";
+        Address = c.Address;
+        Routes = string.Join(", ", c.Routes);
+        Mtu = c.Mtu == 0 ? "" : c.Mtu.ToString();
+        GatewayInterface = c.Gateway.Interface;
+        OpenVpnPort = Shown(c.OpenVpn.Port, ServerOpenVpn.DefaultPort);
+        OpenVpnTcp = c.OpenVpn.Tcp;
+        OpenVpnNetwork = c.OpenVpn.Network;
+    }
+
+    /// The form as it is now, for a save that ends while it is edited on.
+    public ServerSettings Copy() => (ServerSettings)MemberwiseClone();
+
+    private static string Shown(int port, int normal) => (port != 0 ? port : normal).ToString();
+
+    public void Apply(ServerConfig c)
+    {
+        c.Host = Host.Trim();
+        c.MambaPort = Mamba ? Number(MambaPort) ?? 0 : 0;
+        c.CobraPort = Cobra ? Number(CobraPort) ?? 0 : 0;
+        c.NoViper = !Viper;
+        c.Ws = Boa;
+        c.Port = Number(Port) ?? ServerConfig.DefaultPort;
+        c.Passthrough = Passthrough;
+        c.Congestion = Bbr ? "bbr" : c.Congestion == "bbr" ? "" : c.Congestion;
+        c.Address = Address.Trim();
+        c.Routes = [.. Routes.Split([',', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)];
+        c.Mtu = Number(Mtu) ?? 0;
+        c.Gateway.Interface = GatewayInterface.Trim();
+        var port = Number(OpenVpnPort) ?? 0;
+        c.OpenVpn.Port = port == ServerOpenVpn.DefaultPort && c.OpenVpn.Port == 0 ? 0 : port;
+        c.OpenVpn.Tcp = OpenVpnTcp;
+        c.OpenVpn.Network = OpenVpnNetwork.Trim();
+    }
+
+    /// What is wrong with the form, or null. The helper checks the rest
+    /// (addresses that overlap a network, for example).
+    public string? Problem
+    {
+        get
+        {
+            if (HostProblem(Host) is { } host) return host;
+            if (!(Mamba || Cobra || Viper || Boa)) return "Turn on at least one protocol.";
+            // Two programs cannot listen on one port of the same kind.
+            var used = new Dictionary<(string kind, int port), string> { [("TCP", ServerConfig.PairPort)] = "Pairing" };
+            string? Take(string name, string text, string kind)
+            {
+                if (Number(text) is not { } n || n is < 1 or > 65535) return $"{name} needs a port from 1 to 65535.";
+                if (used.TryGetValue((kind, n), out var other)) return $"{other} already uses {kind} port {n}. Give {name} another.";
+                used[(kind, n)] = name;
+                return null;
+            }
+            var wrong = (Mamba ? Take("Mamba", MambaPort, "UDP") : null)
+                ?? (Viper ? Take("Viper", Port, "UDP") : null)
+                ?? (Boa ? Take("Boa", Port, "TCP") : null)
+                ?? (Cobra ? Take("Cobra", CobraPort, "TCP") : null)
+                ?? Take("OpenVPN", OpenVpnPort, OpenVpnTcp ? "TCP" : "UDP");
+            if (wrong is not null) return wrong;
+            if (Mtu.Trim().Length > 0 && Number(Mtu) is not (>= 576 and <= 1372))
+                return "The packet size (MTU) goes from 576 to 1372. Leave it empty for the default.";
+            return null;
+        }
+    }
+
+    /// A host as the helper takes it: a name or an address, no port.
+    public static string? HostProblem(string text)
+    {
+        var h = text.Trim();
+        return h.Any(c => c == '/' || char.IsWhiteSpace(c)) || h.StartsWith('[') || h.Count(c => c == ':') == 1
+            ? "Write the address without https:// and without a port."
+            : null;
+    }
+
+    private static int? Number(string text) =>
+        int.TryParse(text.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
+}

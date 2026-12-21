@@ -39,6 +39,7 @@ public sealed class MainWindow : Window
             ["policies"] = () => new PoliciesPage(model, this),
             ["tunnels"] = () => new TunnelsPage(model, this),
             ["router"] = () => new RouterPage(model),
+            ["server"] = () => new ServerPage(model, this),
             ["profiles"] = () => new ProfilesPage(model),
             ["activity"] = () => new ActivityPage(model),
             ["settings"] = () => new SettingsPage(model),
@@ -57,6 +58,7 @@ public sealed class MainWindow : Window
         nav.MenuItems.Add(Item("Tunnels", "tunnels", Ui.Glyph.Vpn));
         nav.MenuItems.Add(Item("Profiles", "profiles", "\uE77B"));
         nav.MenuItems.Add(Item("Routers", "router", Ui.Glyph.Network));
+        nav.MenuItems.Add(Item("Server", "server", Ui.Glyph.Server));
         nav.MenuItems.Add(Item("Activity", "activity", Ui.Glyph.History));
         nav.MenuItems.Add(Item("Default", "settings", "\uE713"));
         helperItem = Item("Helper", "helper", Ui.Glyph.Repair);
@@ -169,11 +171,20 @@ public sealed class MainWindow : Window
         Apply();
         Prefs.Changed += key => { if (key == "trayIcon") Apply(); };
         model.Changed += ShowState;
-        AppWindow.Closing += (_, e) =>
+        AppWindow.Closing += (sender, e) =>
         {
-            if (quitting || tray is null) return;
-            e.Cancel = true;
-            AppWindow.Hide();
+            if (quitting) return;
+            if (tray is not null)
+            {
+                e.Cancel = true;
+                AppWindow.Hide();
+            }
+            else if (model.ServerHolds || model.Pairing)
+            {
+                // Closing ends the app here: not before the helper has it all.
+                e.Cancel = true;
+                _ = Leave();
+            }
         };
         Closed += (_, _) => { tray?.Dispose(); tray = null; };
     }
@@ -240,31 +251,83 @@ public sealed class MainWindow : Window
         await Ui.Tell(Content.XamlRoot, title, problem);
     }
 
+    /// Whether nothing of the server is lost when the app ends now: its
+    /// changes reach the helper first, and an OpenVPN profile that exists
+    /// only here is saved first. When not, the window says why.
+    private async Task<bool> MayLeave()
+    {
+        if (model.ProfileUnsaved)
+        {
+            Bring();
+            // Its dialog is open, and offers to go without it too.
+            model.RemindOfProfile();
+            return false;
+        }
+        if (await model.ServerSettled()) return true;
+        Bring();
+        // A refused change has its own message.
+        if (model.ServerHolds)
+        {
+            Ui.AskToClose();
+            await Ui.Tell(Content.XamlRoot, "The server's changes are not saved yet", "The helper has not answered yet. Try again in a moment.", () => model.ServerHolds);
+        }
+        return false;
+    }
+
+    private async Task Leave()
+    {
+        if (asking) return;
+        asking = true;
+        try
+        {
+            if (!await MayLeave()) return;
+            await model.StopPairing();
+        }
+        finally
+        {
+            asking = false;
+        }
+        quitting = true;
+        Close();
+    }
+
     /// Quit: stop routing and close, or only close and keep routing.
     private async Task Quit()
     {
         if (asking) return;
-        // Nothing is routing: there is nothing to ask.
-        if (model.Status is null or { Stopped: true })
-        {
-            quitting = true;
-            Close();
-            return;
-        }
         asking = true;
-        var d = new ContentDialog
+        try
         {
-            XamlRoot = Content.XamlRoot, Title = "Quit Snake?",
-            Content = Ui.Text("Routing is done by the helper, which keeps working without this window. Stop routing too, and this computer's traffic goes out as if Snake were not installed, until you start it again."),
-            PrimaryButtonText = "Stop routing and quit", SecondaryButtonText = "Just close", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Secondary,
-        };
-        var answer = await d.ShowAsync();
-        asking = false;
-        if (answer == ContentDialogResult.None) return;
-        if (answer == ContentDialogResult.Primary && await model.SetRouting(false) is { } problem)
+            if (!await MayLeave()) return;
+            // Nothing is routing: there is nothing to ask.
+            if (model.Status is not (null or { Stopped: true }))
+            {
+                // Whether it serves other devices now, unless the helper is slow.
+                await Task.WhenAny(model.RefreshServer(), Task.Delay(TimeSpan.FromSeconds(1)));
+                Ui.AskToClose();
+                var d = new ContentDialog
+                {
+                    XamlRoot = Content.XamlRoot, Title = "Quit Snake?",
+                    Content = Ui.Text("Routing is done by the helper, which keeps working without this window. Stop routing too, and this computer's traffic goes out as if Snake were not installed, until you start it again."
+                        + (model.Server?.Config?.ServesAny == true ? " Devices that use this computer as their server are then cut off." : "")),
+                    PrimaryButtonText = "Stop routing and quit", SecondaryButtonText = "Just close", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Secondary,
+                };
+                var answer = await Ui.InTurn(d);
+                if (answer == ContentDialogResult.None) return;
+                // Changes made while the question waited for its turn, and
+                // messages that came meanwhile: they are shown next.
+                if (!await MayLeave() || Ui.InLine > 0) return;
+                if (answer == ContentDialogResult.Primary && await model.SetRouting(false) is { } problem)
+                {
+                    await Ui.Tell(Content.XamlRoot, "Routing could not stop", problem);
+                    return;
+                }
+            }
+            await model.StopPairing();
+        }
+        finally
         {
-            await Ui.Tell(Content.XamlRoot, "Routing could not stop", problem);
-            return;
+            asking = false;
         }
         quitting = true;
         Close();
@@ -292,6 +355,11 @@ public sealed class MainWindow : Window
     {
         if (restarting) return;
         restarting = true;
+        var may = false;
+        try { may = await MayLeave(); }
+        finally { restarting = may; }
+        if (!may) return;
+        await model.StopPairing();
         // At once: the window and the icon go; the new copy brings its own.
         // A process ended from outside leaves its icon behind otherwise.
         AppWindow.Hide();

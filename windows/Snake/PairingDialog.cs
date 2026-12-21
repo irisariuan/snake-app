@@ -85,7 +85,7 @@ public static class PairingDialog
                 case Step.Icons:
                 case Step.Confirming:
                     body.Children.Add(Ui.Heading("Do these match the server's icons?"));
-                    body.Children.Add(IconRow(join!));
+                    body.Children.Add(IconRow(join!.Icons));
                     if (step == Step.Confirming)
                     {
                         dialog.PrimaryButtonText = "";
@@ -227,17 +227,17 @@ public static class PairingDialog
         Show();
         _ = Look();
         if (connectAtOnce is not null) Connect(connectAtOnce);
-        await dialog.ShowAsync();
+        await Ui.InTurn(dialog);
         if (wantsInvite) await otherWay();
     }
 
     /// The 7 icons in order, each with its number and name under it.
-    private static UIElement IconRow(PairJoin j)
+    public static UIElement IconRow(List<PairJoin.Icon> icons)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center };
-        for (var i = 0; i < j.Icons.Count; i++)
+        for (var i = 0; i < icons.Count; i++)
         {
-            var icon = j.Icons[i];
+            var icon = icons[i];
             var cell = new StackPanel { Spacing = 4, Width = 66 };
             var drawn = Ui.PairingIcon(icon.N, 40);
             drawn.HorizontalAlignment = HorizontalAlignment.Center;
