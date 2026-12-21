@@ -16,7 +16,7 @@ $ErrorActionPreference = 'Stop'
 $version = '2.7.10-I001'
 $hashes = @{
     'x64'   = '77B20C83628280422CA04D8979FF61E5871592283231B258EEC63AFD1E8F3BC3'
-    'arm64' = ''
+    'arm64' = '07C8AA83D9C0D682B23EC4E5B3E3AA1CA71759B17EEF54EA786B21BA95131926'
 }
 $name = if ($Arch -eq 'arm64') { "OpenVPN-$version-arm64.msi" } else { "OpenVPN-$version-amd64.msi" }
 $file = Join-Path $env:TEMP $name
