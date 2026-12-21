@@ -20,7 +20,8 @@ public static class Ui
         public const string Search = "\uE721", Home = "\uE80F", Shield = "\uEA18", Vpn = "\uE705", Network = "\uE968", History = "\uE81C",
             Repair = "\uE90F", Add = "\uE710", Delete = "\uE74D", Edit = "\uE70F", Refresh = "\uE72C", OpenFile = "\uE8E5",
             Completed = "\uE930", Error = "\uE783", Warning = "\uE7BA", Blocked = "\uECE4", Globe = "\uE774", Link = "\uE71B",
-            Pause = "\uE769", Play = "\uE768", Skipped = "\uE711", Lock = "\uE72E";
+            Pause = "\uE769", Play = "\uE768", Skipped = "\uE711", Lock = "\uE72E",
+            Server = "\uEB77", Devices = "\uE772", Television = "\uE7F4";
     }
 
     public static FontIcon Icon(string glyph, double size = 16) => new() { Glyph = glyph, FontSize = size };
@@ -94,6 +95,16 @@ public static class Ui
         Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
     }
 
+    /// Puts text on the clipboard, but not in its history or on the
+    /// person's other devices.
+    public static void CopyPrivately(string text)
+    {
+        var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
+        data.SetText(text);
+        Windows.ApplicationModel.DataTransfer.Clipboard.SetContentWithOptions(data,
+            new Windows.ApplicationModel.DataTransfer.ClipboardContentOptions { IsAllowedInHistory = false, IsRoamable = false });
+    }
+
     /// A value shown in full, selectable, with a Copy button beside it.
     public static UIElement Copyable(string label, string value)
     {
@@ -110,7 +121,7 @@ public static class Ui
     }
 
     /// An icon with text beside it; the text wraps in the room that is left.
-    public static Grid Lead(FontIcon icon, FrameworkElement text)
+    public static Grid Lead(FrameworkElement icon, FrameworkElement text)
     {
         var g = new Grid { ColumnSpacing = 12 };
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -235,7 +246,7 @@ public static class Ui
     /// Shows a question or alert once the one before it is answered: a
     /// window shows one ContentDialog at a time, so a second refusal
     /// waits instead of pushing the first away.
-    private static async Task<ContentDialogResult> InTurn(ContentDialog d)
+    public static async Task<ContentDialogResult> InTurn(ContentDialog d)
     {
         await turn.WaitAsync();
         try { return await d.ShowAsync(); }

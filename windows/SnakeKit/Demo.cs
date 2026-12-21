@@ -2,7 +2,7 @@ namespace SnakeKit;
 
 /// A stand-in helper with sample data, for screenshots and for trying
 /// the app without the helper (SNAKE_DEMO=1).
-public sealed class DemoHelper : IHelperApi
+public sealed partial class DemoHelper : IHelperApi
 {
     /// A snakey tunnel's settings as the helper makes them from an invite
     /// (keys shortened).

@@ -5,7 +5,7 @@ namespace Snake;
 
 /// What the app knows, kept fresh from the helper. Pages listen to
 /// Changed and redraw.
-public sealed class AppModel
+public sealed partial class AppModel
 {
     public IHelperApi Helper { get; }
     public bool Demo { get; }

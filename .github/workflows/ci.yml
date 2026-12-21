@@ -512,7 +512,7 @@ jobs:
       - name: check the folder
         run: |
           Get-ChildItem build/Snake | Measure-Object -Property Length -Sum | ForEach-Object { "{0} files, {1:N0} MB" -f $_.Count, ($_.Sum / 1MB) }
-          foreach ($f in 'Snake.exe', 'Snake.pri', 'SnakeKit.dll', 'Assets/Snake.ico') {
+          foreach ($f in 'Snake.exe', 'Snake.pri', 'SnakeKit.dll', 'Assets/Snake.ico', 'Licences/QRCoder.txt') {
             if (-not (Test-Path "build/Snake/$f")) { throw "missing $f" }
           }
       - name: restart ends this copy and starts a new one
@@ -579,6 +579,7 @@ jobs:
             'policies=collapse=policies-collapsed', 'policies=policy:1:0=policy-rules', 'policies=policy:2:0:try=policy-rules-check', 'policies=policy:4:1=policy-away', 'policies=policy:1:2=policy-routers',
             'policies=policy:2:3=policy-leak', 'policies=folder:Work=folder', 'policies=folder:Meetings=folder-nested', 'policies=drag=policies-drag',
             'router=router=router-sheet', 'router=copy=router-copy', 'tunnels=tunnel:office=tunnel-edit', 'tunnels=invite=tunnel-invite', 'tunnels=pair=tunnel-pair', 'tunnels=pair-icons=tunnel-pair-icons', 'tunnels=tunnel:lab=tunnel-snakey', 'tunnels=tunnel:lab:protocols=tunnel-protocols', 'tunnels=added=snakey-added', 'tunnels=remove:home=tunnel-in-use',
+            'server', 'server=server-settings=server-settings', 'server=server-pair=server-pair', 'server=server-icons=server-icons', 'server=server-invite=server-invite', 'server=server-client=server-client',
             'activity=row=activity-row', 'activity=row-dns=activity-dns', 'overview=quit=quit', 'overview=close=closed', 'overview=tray=tray-menu',
             'policies=folder-arrows=policies-folder-moved'
           # This runner's part: every second picture.

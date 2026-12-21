@@ -43,6 +43,20 @@ public interface IHelperApi
     Task<RouterCopies> CopiesAsync(CancellationToken ct = default);
     /// Those of them, by name, as policies of this device (rules only). Nothing is saved.
     Task<List<Policy>> CopyAsync(List<string> names, CancellationToken ct = default);
+    /// This computer as a server for other devices (Server.cs).
+    Task<ServerView> ServerAsync(CancellationToken ct = default);
+    /// Saves and applies the server's setup. A refusal can come after
+    /// the save, when a part cannot start with it.
+    Task<ServerView> SetServerAsync(ServerConfig config, CancellationToken ct = default);
+    /// Waits for one device to pair by icons, and how that goes.
+    Task<ServerPairing> ServerPairStartAsync(CancellationToken ct = default);
+    Task<ServerPairing> ServerPairStatusAsync(CancellationToken ct = default);
+    Task<ServerPairing> ServerPairAnswerAsync(string id, bool match, CancellationToken ct = default);
+    Task ServerPairCancelAsync(string id, CancellationToken ct = default);
+    /// Adds an OpenVPN client (host: what its app dials). The answer holds
+    /// the only copy of its profile.
+    Task<OpenVpnProfile> AddOpenVpnClientAsync(string name, string host, CancellationToken ct = default);
+    Task<ServerView> RemoveOpenVpnClientAsync(string name, CancellationToken ct = default);
 }
 
 public sealed class SnakeyImport
@@ -195,6 +209,35 @@ public sealed class HelperClient : IHelperApi, IDisposable
 
     public async Task<List<Policy>> CopyAsync(List<string> names, CancellationToken ct = default) =>
         (await Call<CopiedPolicies>(HttpMethod.Post, "/v1/home/copies", Json.Write(new Dictionary<string, List<string>> { ["names"] = names }), 20, ct)).Policies;
+
+    public async Task<ServerView> ServerAsync(CancellationToken ct = default)
+    {
+        try { return await Call<ServerView>(HttpMethod.Get, "/v1/server", null, 15, ct); }
+        catch (HelperException e) when (!e.NotRunning && e.Message.Contains("404"))
+        {
+            throw new HelperException("This helper is older and cannot serve other devices; update it on the Helper page.");
+        }
+    }
+
+    /// Answered once the servers have started again.
+    public Task<ServerView> SetServerAsync(ServerConfig config, CancellationToken ct = default) =>
+        Call<ServerView>(HttpMethod.Put, "/v1/server", Json.Write(config), 90, ct);
+
+    public Task<ServerPairing> ServerPairStartAsync(CancellationToken ct = default) => Call<ServerPairing>(HttpMethod.Post, "/v1/server/pair", "{}", 15, ct);
+
+    public Task<ServerPairing> ServerPairStatusAsync(CancellationToken ct = default) => Call<ServerPairing>(HttpMethod.Get, "/v1/server/pair", null, 15, ct);
+
+    public Task<ServerPairing> ServerPairAnswerAsync(string id, bool match, CancellationToken ct = default) =>
+        Call<ServerPairing>(HttpMethod.Post, $"/v1/server/pair/{Uri.EscapeDataString(id)}/answer", Json.Write(new Dictionary<string, bool> { ["match"] = match }), 15, ct);
+
+    public Task ServerPairCancelAsync(string id, CancellationToken ct = default) =>
+        Send(HttpMethod.Post, $"/v1/server/pair/{Uri.EscapeDataString(id)}/cancel", null, 15, ct);
+
+    public Task<OpenVpnProfile> AddOpenVpnClientAsync(string name, string host, CancellationToken ct = default) =>
+        Call<OpenVpnProfile>(HttpMethod.Post, "/v1/server/openvpn/clients", Json.Write(new Dictionary<string, string> { ["name"] = name, ["host"] = host }), 90, ct);
+
+    public Task<ServerView> RemoveOpenVpnClientAsync(string name, CancellationToken ct = default) =>
+        Call<ServerView>(HttpMethod.Delete, "/v1/server/openvpn/clients/" + Uri.EscapeDataString(name), null, 90, ct);
 
     private async Task<T> Call<T>(HttpMethod method, string path, string? body, int seconds, CancellationToken ct) where T : class
     {

@@ -25,11 +25,14 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <!-- Draws the pairing QR code. MIT; its licence goes with the app. -->
+    <PackageReference Include="QRCoder" Version="1.10.0" />
     <ProjectReference Include="..\SnakeKit\SnakeKit.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Content Include="Assets\Snake.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\third-party\qrcoder\LICENSE.txt" Link="Licences\QRCoder.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\Tray-*.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
