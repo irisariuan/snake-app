@@ -36,11 +36,11 @@ helper's OpenVPN server; its licence goes in
 `scripts/build-mac-helper.sh` makes them; the Helper page then installs
 it (macOS asks for an administrator password).
 
-### Connected mode
-
 The Server page makes the Mac a server for other devices, as a router
 is: a snakey server (pair a device by icons), gateway mode for devices
 without an app, and an OpenVPN server that hands out profiles.
+
+### Connected mode
 
 The Router page switches between working alone and working with a snake
 router. With a router, on the home network the router carries the
