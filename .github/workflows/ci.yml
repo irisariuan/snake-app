@@ -116,7 +116,7 @@ jobs:
         run: |
           ext=build/xcode/Build/Products/Release/Snake.app/Contents/Library/SystemExtensions/com.ariuan.snake.proxy.systemextension
           test -x "$ext/Contents/MacOS/com.ariuan.snake.proxy"
-          test "$(plutil -extract NetworkExtension.NEProviderClasses.com\.apple\.networkextension\.app-proxy raw "$ext/Contents/Info.plist")" = SnakeProxy.TransparentProxy
+          test "$(plutil -extract 'NetworkExtension.NEProviderClasses.com\.apple\.networkextension\.app-proxy' raw "$ext/Contents/Info.plist")" = SnakeProxy.TransparentProxy
           test "$(plutil -extract CFBundlePackageType raw "$ext/Contents/Info.plist")" = SYSX
           test ! -e build/Snake.app/Contents/Library
       - name: the app carries its Shortcuts actions (App Intents metadata)

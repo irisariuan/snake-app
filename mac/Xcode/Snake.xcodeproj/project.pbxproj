@@ -338,6 +338,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
+				OTHER_LDFLAGS = "-lbsm";
 				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake.proxy;
 				PRODUCT_MODULE_NAME = SnakeProxy;
 				PRODUCT_NAME = "$(PRODUCT_BUNDLE_IDENTIFIER)";
@@ -361,6 +362,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
+				OTHER_LDFLAGS = "-lbsm";
 				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake.proxy;
 				PRODUCT_MODULE_NAME = SnakeProxy;
 				PRODUCT_NAME = "$(PRODUCT_BUNDLE_IDENTIFIER)";

@@ -34,12 +34,19 @@ final class SystemProxy: NSObject {
     /// Why the last change did not work.
     private(set) var problem: String?
 
-    /// What the person last chose here; answers to an older choice are
-    /// not acted on.
+    /// What the person last chose here. Answers of the system are acted
+    /// on for this, not for what was chosen when it was asked.
     @ObservationIgnored private var wanted = false
+    /// It was on when the app opened, and not touched since.
+    @ObservationIgnored private var resumed = false
     @ObservationIgnored private var manager: NETransparentProxyManager?
-    /// The request on its way: the system keeps no reference to it.
+    /// The request on its way (one at a time), and whether it waits for
+    /// the person's approval.
     @ObservationIgnored private var request: OSSystemExtensionRequest?
+    @ObservationIgnored private var unapproved = false
+    /// It was started, so that it stops is news.
+    @ObservationIgnored private var started = false
+    @ObservationIgnored private var restarted = Date.distantPast
     @ObservationIgnored private var watch: NSObjectProtocol?
 
     /// Was it on? Then it is started again, and replaced when the app
@@ -48,6 +55,8 @@ final class SystemProxy: NSObject {
         Task {
             guard let saved = try? await Self.saved(), saved.isEnabled, !wanted else { return }
             wanted = true
+            resumed = true
+            state = .turningOn
             follow(saved)
             activate()
         }
@@ -56,6 +65,8 @@ final class SystemProxy: NSObject {
     func set(on: Bool) {
         guard on != wanted else { return }
         wanted = on
+        resumed = false
+        started = false
         problem = nil
         if on {
             state = .turningOn
@@ -73,6 +84,11 @@ final class SystemProxy: NSObject {
     }
 
     private func activate() {
+        // One is still waiting, from before it was turned off again.
+        guard request == nil else {
+            state = unapproved ? .needsApproval : .turningOn
+            return
+        }
         let r = OSSystemExtensionRequest.activationRequest(forExtensionWithIdentifier: Self.identifier, queue: .main)
         r.delegate = self
         request = r
@@ -96,6 +112,7 @@ final class SystemProxy: NSObject {
             try await m.loadFromPreferences()
             guard wanted else { return await turnOff() }
             follow(m)
+            started = true
             if m.connection.status != .connected { try m.connection.startVPNTunnel() }
             show()
         } catch {
@@ -120,19 +137,39 @@ final class SystemProxy: NSObject {
     private func failed(_ why: String) {
         guard wanted else { return }
         wanted = false
+        started = false
         state = .off
         problem = why
-        // Not left half on: it would start with the app again.
-        Task { await turnOff() }
+        // Not left half on: it would start with the app again. But one
+        // that worked before is not taken away: this may be a second copy
+        // of the app, opened from another folder.
+        if !resumed { Task { await turnOff() } }
     }
 
     private func follow(_ m: NETransparentProxyManager) {
         if let watch { NotificationCenter.default.removeObserver(watch) }
         manager = m
         watch = NotificationCenter.default.addObserver(forName: .NEVPNStatusDidChange, object: m.connection, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.show() }
+            MainActor.assumeIsolated {
+                self?.show()
+                self?.startAgain()
+            }
         }
         show()
+    }
+
+    /// It stopped by itself: once more, unless that was just tried.
+    private func startAgain() {
+        guard wanted, started, let manager, manager.connection.status == .disconnected else { return }
+        guard restarted.timeIntervalSinceNow < -60 else {
+            return failed("It stopped by itself. Connections go through the helper as before.")
+        }
+        restarted = Date()
+        do {
+            try manager.connection.startVPNTunnel()
+        } catch {
+            failed("It was stopped: \(error.localizedDescription)")
+        }
     }
 
     private func show() {
@@ -154,6 +191,7 @@ extension SystemProxy: OSSystemExtensionRequestDelegate {
 
     nonisolated func requestNeedsUserApproval(_ request: OSSystemExtensionRequest) {
         MainActor.assumeIsolated {
+            unapproved = true
             if wanted { state = .needsApproval }
         }
     }
@@ -161,6 +199,7 @@ extension SystemProxy: OSSystemExtensionRequestDelegate {
     nonisolated func request(_ request: OSSystemExtensionRequest, didFinishWithResult result: OSSystemExtensionRequest.Result) {
         MainActor.assumeIsolated {
             self.request = nil
+            unapproved = false
             guard wanted else { return }
             if result == .willCompleteAfterReboot {
                 state = .turningOn
@@ -176,6 +215,7 @@ extension SystemProxy: OSSystemExtensionRequestDelegate {
         let why = Self.explain(error)
         MainActor.assumeIsolated {
             self.request = nil
+            unapproved = false
             failed(why)
         }
     }

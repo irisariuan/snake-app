@@ -64,7 +64,8 @@ public struct FlowSocket {
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         guard var line = try? JSONEncoder().encode(Message(pid: q.pid, host: q.host, dst: q.dst)) else { return .pass }
         line.append(10)
-        guard line.withUnsafeBytes({ write(fd, $0.baseAddress!, $0.count) }) == line.count else { return .pass }
+        let sent = line.withUnsafeBytes { write(fd, $0.baseAddress!, $0.count) }
+        guard sent == line.count else { return sent < 0 && errno == EAGAIN ? .late : .pass }
         var got = Data()
         var chunk = [UInt8](repeating: 0, count: 256)
         while true {

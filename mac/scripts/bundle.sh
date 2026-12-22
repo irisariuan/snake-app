@@ -41,6 +41,15 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 # actions. SWIFT_BUILD=1 picks that way on purpose.
 xcode_ok=""
 identity=-
+# Leaves out whatever may be a person's name: every quoted text but the
+# app's own ids, mail addresses, certificates, home folders.
+nameless() {
+	perl -CSD -Mutf8 -pe '
+		s/[\w.%+-]+\@[\w.-]+/<mail>/g;
+		s/(Apple Development|Developer ID Application|Mac Developer|Apple Distribution): .*/$1: <name>/g;
+		s/(["“\x27‘])(?!com\.(ariuan|apple)\.)[^"”\x27’]*(["”\x27’])/$1<left out>$3/g;
+		s{/Users/[^/\s]+}{~}g'
+}
 if [ -n "${TEAM:-}" ]; then
 	dd="$out/xcode-signed"
 	mkdir -p "$out"
@@ -50,10 +59,8 @@ if [ -n "${TEAM:-}" ]; then
 		-allowProvisioningUpdates -allowProvisioningDeviceRegistration \
 		DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" SNAKE_SIGNED=YES \
 		CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d.%H%M)" build > "$out/xcodebuild.log" 2>&1; then
-		# The log may name the account and its certificates: only the
-		# errors, without addresses and names.
-		grep -E "error:|BUILD|ld:" "$out/xcodebuild.log" | sort -u | head -40 \
-			| sed -E 's/[[:alnum:]._%+-]+@[[:alnum:].-]+/<email>/g; s/(Apple Development|Developer ID Application): [^"(]*/\1: <name> /g; s/([Tt]eam )["“][^"”]*["”]/\1<name>/g' >&2
+		# The log may name the account, its team and certificates.
+		grep -E "error:|BUILD|ld:" "$out/xcodebuild.log" | sort -u | head -40 | nameless >&2
 		echo "the signed build failed; the whole log is $out/xcodebuild.log" >&2
 		exit 1
 	fi
@@ -193,12 +200,16 @@ fi
 if [ "$identity" = - ]; then
 	codesign --force --deep --sign - "$app"
 else
-	for tool in snaked openvpn snake; do
-		[ ! -f "$app/Contents/Resources/$tool" ] || codesign --force --sign "$identity" "$app/Contents/Resources/$tool"
-	done
-	codesign --force --sign "$identity" --entitlements "$signing/entitlements.plist" "$app"
+	seal() {
+		for tool in snaked openvpn snake; do
+			[ ! -f "$app/Contents/Resources/$tool" ] \
+				|| codesign --force --sign "$identity" "$app/Contents/Resources/$tool" || return 1
+		done
+		codesign --force --sign "$identity" --entitlements "$signing/entitlements.plist" "$app" \
+			&& codesign --verify --deep --strict "$app"
+	}
+	seal > "$signing/log" 2>&1 || { nameless < "$signing/log" >&2; echo "signing the app failed" >&2; exit 1; }
 	rm -rf "$signing"
-	codesign --verify --deep --strict "$app"
 	echo "move it to /Applications, open it, and turn the extension on on the Helper page"
 fi
 echo "$app"
