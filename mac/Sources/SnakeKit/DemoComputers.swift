@@ -23,9 +23,9 @@ extension DemoHelper {
         try await pairJoin(where: `where`, deviceName: deviceName)
     }
 
-    public func computerPairAnswer(id: String, match: Bool) async throws -> ComputerPaired {
+    public func computerPairAnswer(id: String, _ answer: PairAnswer) async throws -> ComputerPaired {
         try await Task.sleep(for: .milliseconds(800))
-        guard match else { return ComputerPaired(error: "the icons differed, so nothing was paired") }
+        guard answer != .stop else { return ComputerPaired(error: "the icons differed, so nothing was paired") }
         let made = Computer(id: UUID().uuidString, name: "Living Room PC", addr: "192.168.50.33:7446")
         sampleComputers.append(made)
         return ComputerPaired(computer: made)
