@@ -48,6 +48,7 @@ import com.ariuan.snake.BLOCK_POLICY
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
 import com.ariuan.snake.Folder
+import com.ariuan.snake.Leak
 import com.ariuan.snake.Settings
 import com.ariuan.snake.removeFolder
 import com.ariuan.snake.PolicyRow
@@ -162,7 +163,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         ) { c = c.copy(global = c.global.copy(killSwitch = it)) }
 
         SectionTitle(tr("Leak protection"))
-        LeakFields(model, c, c.global.leak, null, "") { c = c.copy(global = c.global.copy(leak = it)) }
+        LeakFields(model, c, c.global.leak, base.global.leak, null, "") { c = c.copy(global = c.global.copy(leak = it)) }
 
         SectionTitle(tr("DNS lookups"))
         Text(tr("Other lookups go"), style = MaterialTheme.typography.titleMedium)
@@ -232,6 +233,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
     val original = editing.name?.let { config.folder(it) }
     // As in the policy editor.
     val base = rememberDraft(model.drafts, "folder.base") { original }
+    val saved = base.value?.settings?.leak ?: Leak()
     var f by rememberDraft(model.drafts, "folder") { original ?: Folder("") }
     var saving by remember { mutableStateOf(false) }
     val taken = config.folders.any { it.name == f.name.trim() && it.name != original?.name }
@@ -297,7 +299,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
         ) { f = f.copy(settings = f.settings.copy(killSwitch = it)) }
 
         SectionTitle(tr("Leak protection"))
-        LeakFields(model, config, f.settings.leak, base.leak, baseName) { f = f.copy(settings = f.settings.copy(leak = it)) }
+        LeakFields(model, config, f.settings.leak, saved, base.leak, baseName) { f = f.copy(settings = f.settings.copy(leak = it)) }
 
         if (original != null) {
             Spacer(Modifier.height(16.dp))

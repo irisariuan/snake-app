@@ -36,6 +36,7 @@ import com.ariuan.snake.LEAK_IPV6_TUNNEL
 import com.ariuan.snake.Leak
 import com.ariuan.snake.PLACE_ROUTER_DECIDES
 import com.ariuan.snake.PLACE_ROUTER_POLICY
+import com.ariuan.snake.RouterPolicy
 import com.ariuan.snake.Place
 import com.ariuan.snake.RouterLink
 import com.ariuan.snake.tr
@@ -58,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.graphics.drawable.toBitmap
 
 /** A heading over a group of rows. */
@@ -202,7 +204,17 @@ fun TriState(title: String, text: String, value: Boolean?, inherited: Boolean?, 
     }
 }
 
-/** What is said of a setting that model.knows says would be lost. */
+/**
+ * Whether what runs the policies keeps a setting (Status.knows), as it says now. This phone's own
+ * core came with the app.
+ */
+@Composable
+internal fun knows(model: AppModel, feature: String): Boolean {
+    val status by model.status.collectAsStateWithLifecycle()
+    return model.there == null || status.knows(feature)
+}
+
+/** What is said of a setting that would be lost (knows). */
 internal fun olderText(): String = tr("The Snake that runs the policies is older and would not keep this. Update it first.")
 
 /**
@@ -256,20 +268,19 @@ fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange
 }
 
 /**
- * Leak protection. base is what the level above gives (null: these are
+ * Leak protection. saved is what the settings hold, leak what is chosen so far. base is what the level above gives (null: these are
  * the global settings, where unset is off).
  */
 @Composable
-fun LeakFields(model: AppModel, config: Config, leak: Leak, inherited: Leak?, above: String, onChange: (Leak) -> Unit) {
+fun LeakFields(model: AppModel, config: Config, leak: Leak, saved: Leak, inherited: Leak?, above: String, onChange: (Leak) -> Unit) {
     val base = inherited?.let(config::withDeviceDns)
     // A value that a device-wide "for all" wins over shows as inherited, which is what it does.
     val shown = if (base == null) leak else config.chosen(leak)
     val own = leak.dnsServer.isNotEmpty() && leak.dnsServer != DNS_ANNOUNCED
     var custom by rememberSaveable { mutableStateOf(own) }
-    val knowsOwn = model.knows("own_dns")
+    val knowsOwn = knows(model, "own_dns")
     // Whether a value picked here counts: an older Snake lets a device-wide "for all" win over it.
     fun takes(mode: String) = base == null || knowsOwn || (mode != BLOCK_ALWAYS && mode != BLOCK_NEVER)
-    val opened = remember { leak }
     Column(Modifier.padding(top = 12.dp)) {
         Text(tr("DNS server"), style = MaterialTheme.typography.titleMedium)
         Text(
@@ -289,12 +300,12 @@ fun LeakFields(model: AppModel, config: Config, leak: Leak, inherited: Leak?, ab
         }
         Choice(options, if (custom) "custom" else leak.dnsServer) { pick ->
             custom = pick == "custom"
-            onChange(leak.choosingServer(if (pick == "custom") "" else pick, opened))
+            onChange(leak.choosingServer(if (pick == "custom") "" else pick, saved))
         }
         if (custom) {
             OutlinedTextField(
                 value = if (own) leak.dnsServer else "",
-                onValueChange = { onChange(leak.choosingServer(it.trim(), opened)) },
+                onValueChange = { onChange(leak.choosingServer(it.trim(), saved)) },
                 label = { Text(tr("Address")) },
                 placeholder = { Text("9.9.9.9") },
                 singleLine = true,
@@ -353,7 +364,9 @@ internal fun routersPage(model: AppModel): String = model.page(if (model.there =
 /** The words for a place's action, as lists and notes say it. here: the device it is about (AppModel.here). */
 fun placeText(pl: Place, config: Config, here: String): String = when (pl.action) {
     PLACE_ROUTER_DECIDES -> tr("the router decides")
-    PLACE_ROUTER_POLICY -> tr("the router's policy {0}", pl.routerPolicy)
+    PLACE_ROUTER_POLICY ->
+        if (pl.routerTunnel.isEmpty()) tr("the router's policy {0}", pl.routerPolicy)
+        else tr("the router's policy {0}, tunnel {1}", pl.routerPolicy, pl.routerTunnel)
     ACTION_VIA -> tr("through the router {0}", config.savedRouter(pl.via)?.label ?: tr("that is gone"))
     ACTION_DIRECT -> tr("direct")
     ACTION_BLOCK -> tr("blocked")
@@ -363,15 +376,20 @@ fun placeText(pl: Place, config: Config, here: String): String = when (pl.action
 
 /**
  * What a policy does at a saved router (at: that router; null: the
- * other saved routers). unset is the label of "no choice here".
+ * other saved routers). unset is the label of "no choice here". live
+ * are the router's policies when the device is on its network: they say
+ * which tunnels may be picked.
  */
 @Composable
-fun PlaceChooser(model: AppModel, config: Config, place: Place, at: RouterLink?, unset: String?, names: List<String>, onChange: (Place) -> Unit) {
+fun PlaceChooser(model: AppModel, config: Config, place: Place, at: RouterLink?, unset: String?, names: List<String>, live: List<RouterPolicy>, onChange: (Place) -> Unit) {
     val options = buildList {
         if (unset != null) add(Place() to unset)
         add(Place(PLACE_ROUTER_DECIDES) to tr("The router decides"))
         (names + listOfNotNull(place.routerPolicy.takeIf { place.action == PLACE_ROUTER_POLICY && it !in names })).forEach {
             add(Place(PLACE_ROUTER_POLICY, routerPolicy = it) to tr("Router's policy: {0}", it))
+            live.firstOrNull { p -> p.name == it }?.choices.orEmpty().forEach { c ->
+                add(Place(PLACE_ROUTER_POLICY, routerPolicy = it, routerTunnel = c.tunnel) to tr("Router's policy: {0}, tunnel {1}", it, c.name))
+            }
         }
         add(Place(ACTION_TUNNEL) to ownTunnels(model))
         config.routers.filter { it.key != at?.key }.forEach { add(Place(ACTION_VIA, via = it.key) to tr("Through {0}", it.label)) }
@@ -383,4 +401,12 @@ fun PlaceChooser(model: AppModel, config: Config, place: Place, at: RouterLink?,
     // A choice from another version that is none of the above stays visible.
     val all = if (options.none { it.first == known }) options + (known to placeText(place, config, model.here).replaceFirstChar { it.uppercase() }) else options
     Choice(all, known) { onChange(if (it == known) place else it) }
+    val policy = live.firstOrNull { it.name == place.routerPolicy }
+    if (place.action == PLACE_ROUTER_POLICY && place.routerTunnel.isNotEmpty() && policy != null) {
+        when (policy.choices.firstOrNull { it.tunnel == place.routerTunnel }?.usable) {
+            null -> Note(tr("The router does not offer this tunnel any more. Its policy chooses the tunnel."))
+            false -> Note(tr("This tunnel cannot be used now. The router's policy chooses another one until it works again."))
+            true -> {}
+        }
+    }
 }

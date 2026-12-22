@@ -86,6 +86,7 @@
 "Block" = "阻擋";
 "Block for All Apps" = "對所有 App 阻擋";
 "Blocked" = "已阻擋";
+"Blocked Connections Are" = "被阻擋的連線";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these." = "阻擋後，App 會退回普通 DNS，由 Snake 透過該名稱對應策略選擇的通道自行回應。「由各策略決定」會使用覆蓋該 App 的策略的防洩漏設定。在策略或資料夾中作出的選擇優先於這些設定。";
 "Build Snake again from the newest code to get them." = "用最新的程式碼重新建置 Snake 即可取得這些更改。";
 "Built from %@" = "建置自 %1$@";
@@ -193,6 +194,7 @@
 "For 30 Minutes" = "30 分鐘";
 "For 5 Minutes" = "5 分鐘";
 "For Devices Away from Home" = "供不在家的裝置使用";
+"For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "適用於 drop: 規則和執行阻擋的策略。選擇不予回應時，連線會開啟但一直沒有回應，App 不會得知自己被阻擋，只會等待。規則也可以單獨指定：drop[type=pretend]:ads.example.com 或 drop[type=reject]:ads.example.com。";
 "For example the commands run in a terminal, or the tools an editor runs." = "例如在終端機中執行的命令，或編輯器執行的工具。";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "用於沒有自行設定的策略和資料夾。策略自己的設定優先於所在資料夾，資料夾的設定優先於這裡。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "用於沒有自行選擇通道的策略。開啟斷網保護後，這些通道都不可用時，相應流量會被阻擋。";
@@ -241,6 +243,7 @@
 "Last checked %@" = "上次檢查：%1$@";
 "Last checked %lld" = "上次檢查：%1$lld";
 "Leak Protection" = "防洩漏";
+"Left Unanswered" = "不予回應";
 "Let %@ Apps Connect" = "允許 %1$@ App 連線";
 "Let %lld Apps Connect" = "允許 %1$lld App 連線";
 "Let Devices Connect to %@" = "允許裝置連線到%1$@";
@@ -383,6 +386,7 @@
 "Recognise Sites by Server Name" = "依伺服器名稱識別網站";
 "Records about the servers that know the names there. They do not answer the question." = "這些記錄說明哪些伺服器知道那裡的名稱，並不是對問題的回答。";
 "Refresh" = "重新整理";
+"Refused at Once" = "立即拒絕";
 "Remove" = "移除";
 "Remove Command Line Tool…" = "移除命令列工具…";
 "Remove Helper…" = "移除輔助程式…";
@@ -472,6 +476,7 @@
 "Test" = "測試";
 "Test a Connection" = "測試連線";
 "The Fastest" = "最快的通道";
+"The Snake that runs the policies is older and would not keep this. Update it first." = "執行策略的 Snake 版本較舊，不會保留此設定。請先更新它。";
 "The Top One" = "最上面的通道";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "裝置在此網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";

@@ -70,6 +70,7 @@ import com.ariuan.snake.Editing
 import com.ariuan.snake.FALLBACK_BLOCK
 import com.ariuan.snake.FALLBACK_TUNNELS
 import com.ariuan.snake.InstalledApp
+import com.ariuan.snake.Leak
 import com.ariuan.snake.Policy
 import com.ariuan.snake.Rule
 import com.ariuan.snake.RuleKind
@@ -193,7 +194,7 @@ fun PolicyEditor(
                     0 -> RulesTab(model, config, p, rules, inProfiles, { inProfiles = it }) { p = it }
                     1 -> AwayTab(model, config, p) { p = it }
                     2 -> RoutersTab(model, config, status, p, startRouter) { p = it }
-                    else -> LeakTab(model, config, p) { p = it }
+                    else -> LeakTab(model, config, p, base.value?.first?.leak ?: Leak()) { p = it }
                 }
                 if (tab == 0 && original != null) {
                     Spacer(Modifier.height(16.dp))
@@ -557,7 +558,7 @@ private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Polic
     if (r == null) {
         SectionTitle(tr("At other routers"))
         val names = config.routers.flatMap { it.offered }.distinct()
-        PlaceChooser(model, config, p.otherRouters, null, tr("Not chosen"), names) { set(p.copy(otherRouters = it)) }
+        PlaceChooser(model, config, p.otherRouters, null, tr("Not chosen"), names, if (home.state == "home") home.policies else emptyList()) { set(p.copy(otherRouters = it)) }
         Note(
             tr("Holds at saved routers that have no choice of their own here, and at routers you save later. ") +
                 if (p.otherRouters.isSet) {
@@ -586,20 +587,20 @@ private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Polic
         ) { Text(tr("Set up for this router")) }
         return
     }
-    PlaceChooser(model, config, place, r, null, names) { pl -> set(p.copy(atRouters = p.atRouters + (r.key to pl))) }
+    PlaceChooser(model, config, place, r, null, names, if (here) home.policies else emptyList()) { pl -> set(p.copy(atRouters = p.atRouters + (r.key to pl))) }
     if (names.isEmpty()) Note(tr("This router's policies show here once {0} has been on its network with Snake on.", model.here))
     TextButton(onClick = { set(p.copy(atRouters = p.atRouters - r.key)) }) { Text(tr("Do as for other routers instead")) }
 }
 
 /** Leak protection of this policy's traffic. */
 @Composable
-private fun LeakTab(model: AppModel, config: Config, p: Policy, set: (Policy) -> Unit) {
+private fun LeakTab(model: AppModel, config: Config, p: Policy, saved: Leak, set: (Policy) -> Unit) {
     val above = if (config.folder(p.folder) != null) tr("As the folder") else tr("As the Default page")
     Note(
         tr("Covers this policy's apps (every app when it names none) while the policy sends traffic through a tunnel."),
         Modifier.padding(bottom = 4.dp),
     )
-    LeakFields(model, config, p.leak, config.inherited(p).leak, above) { set(p.copy(leak = it)) }
+    LeakFields(model, config, p.leak, saved, config.inherited(p).leak, above) { set(p.copy(leak = it)) }
 }
 
 /** Every installed app with a tick box; apps the person can open come first. */
