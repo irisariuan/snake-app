@@ -17,11 +17,18 @@ struct ServerSettingsSheet: View {
                 } header: {
                     Text("For Devices Away from Home")
                 } footer: {
-                    Text("The name or public address devices reach \(model.here) at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of \(model.here) there.")
+                    Text("The name or public address devices reach \(model.here) at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of \(model.here) there.")
                 }
                 Section {
                     ProtocolSwitch(snake: .mamba, on: $settings.mamba)
                     if settings.mamba { TextField("Mamba Port (UDP)", text: $settings.mambaPort) }
+                    if model.server?.status.krait != nil {
+                        ProtocolSwitch(snake: .krait, on: $settings.krait)
+                        if settings.krait {
+                            TextField("Meeting Point", text: $settings.kraitMeet, prompt: Text("https://meet.example.org"))
+                            TextField("STUN Servers", text: $settings.kraitSTUN, prompt: Text("Default"))
+                        }
+                    }
                     ProtocolSwitch(snake: .quic, on: $settings.viper)
                     ProtocolSwitch(snake: .ws, on: $settings.boa)
                     if settings.viper || settings.boa {
@@ -32,6 +39,10 @@ struct ServerSettingsSheet: View {
                     if settings.cobra { TextField("Cobra Port (TCP)", text: $settings.cobraPort) }
                 } header: {
                     Text("Snakey Protocols")
+                } footer: {
+                    if settings.krait {
+                        Text("Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to \(model.here); it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols.")
+                    }
                 }
                 Section {
                     TextField("Networks", text: $settings.routes, prompt: Text("Everything"))
@@ -439,7 +450,7 @@ struct ServerInviteSheet: View {
                             NSPasteboard.general.setString(invite, forType: .string)
                         }
                     } else {
-                        Text(model.serverConfig.host.isEmpty
+                        Text(model.serverConfig.host.isEmpty && !model.serverConfig.krait
                             ? tr("An invite holds the address of \(model.here). Enter it in Server Settings first.")
                             : ServerView.sentence(model.server?.status.inviteError.map(said) ?? tr("The server is not running yet.")))
                             .foregroundStyle(.secondary)
@@ -460,7 +471,7 @@ struct ServerInviteSheet: View {
                 } header: {
                     Text("2. Add the Device")
                 } footer: {
-                    Text("The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba or Cobra.")
+                    Text("The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra.")
                 }
                 if let text = complaint ?? problem {
                     Section { ServerWarning(text: text) }

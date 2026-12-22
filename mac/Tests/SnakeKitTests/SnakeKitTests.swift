@@ -626,6 +626,10 @@ final class OneShotServer: @unchecked Sendable {
         // Cobra alone keeps the shared Mamba key.
         let cobraOnly = Tunnel(id: "c", name: "C", type: TunnelType.snakey, conf: #"{"cobra":{"addr":"a:1","pub":"CP"}}"#)
         #expect(cobraOnly.snakeyMambaKey == "CP" && cobraOnly.snakeyPassthrough == false)
+        // So does Krait.
+        let kraitOnly = Tunnel(id: "k", name: "K", type: TunnelType.snakey, conf: #"{"krait":{"meet":"https://m.example","room":"r","pub":"KP"},"transports":["krait"]}"#)
+        #expect(kraitOnly.snakeyProtocol == .krait && kraitOnly.snakeyMambaKey == "KP" && kraitOnly.snakeyPassthrough == false)
+        #expect(SnakeyProtocol(name: "Krait") == .krait && SnakeyProtocol.krait.name == "Krait")
         // Viper alone: no passthrough to set.
         var viper = Tunnel(id: "v", name: "V", type: TunnelType.snakey, conf: #"{"quic":{"addr":"a:1"}}"#)
         let set = viper.setSnakeyPassthrough(true)

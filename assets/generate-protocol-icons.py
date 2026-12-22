@@ -28,6 +28,7 @@ SVG = "{http://www.w3.org/2000/svg}"
 # quic and ws in the tunnel settings.
 PROTOCOLS = [
     ("mamba", "mamba", "Mamba"),
+    ("krait", "krait", "Krait"),
     ("cobra", "cobra", "Cobra"),
     ("viper", "quic", "Viper"),
     ("boa", "ws", "Boa"),

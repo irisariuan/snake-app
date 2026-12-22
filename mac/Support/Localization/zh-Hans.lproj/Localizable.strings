@@ -217,6 +217,8 @@
 "Key Fingerprint" = "密钥指纹";
 "Kill Switch" = "断网保护";
 "Kind" = "类型";
+"Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上开放端口。会合点是互联网上的一台小型服务器，用来让设备找到%1$@；它不传输流量，也无法读取任何流量。有些移动网络不允许直接的路径：那里的设备会使用其他协议。";
+"Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上开放端口。会合点是互联网上的一台小型服务器，用来让设备找到%1$lld；它不传输流量，也无法读取任何流量。有些移动网络不允许直接的路径：那里的设备会使用其他协议。";
 "Labels, separated by commas, for finding routers with the search field. They do not change where traffic goes." = "以逗号分隔的标签，便于用搜索栏查找路由器。它们不会改变流量的去向。";
 "Leak Protection" = "防泄漏";
 "Let %@ Apps Connect" = "允许 %1$@ App 连接";
@@ -231,6 +233,7 @@
 "Mamba Port (UDP)" = "Mamba 端口（UDP）";
 "Manage Snake on another Mac, a Windows PC or a Linux computer on the same network, as you manage a router. Control-click a computer to change or remove it." = "像管理路由器一样，管理同一网络中另一台 Mac、Windows PC 或 Linux 电脑上的 Snake。按住 Control 键点按电脑即可更改或移除。";
 "Matched Rule" = "匹配的规则";
+"Meeting Point" = "会合点";
 "Mode" = "模式";
 "Move Down" = "下移";
 "Move Up" = "上移";
@@ -355,6 +358,7 @@
 "Resume Routing" = "恢复路由";
 "Resume Routing There" = "恢复那里的路由";
 "Resume Snake" = "恢复 Snake";
+"Room at the Meeting Point" = "会合点中的房间";
 "Route All Traffic" = "路由所有流量";
 "Router" = "路由器";
 "Router (Gateway)" = "路由器（网关）";
@@ -369,6 +373,7 @@
 "Running Now" = "正在运行";
 "Runs on These Routers' Networks" = "在这些路由器的网络中运行";
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "在所有网络运行某一个方案，或选择“自动”：运行与当前路由器关联的方案，否则运行默认方案。";
+"STUN Servers" = "STUN 服务器";
 "Same as This App's" = "与此 App 的相同";
 "Sample data is shown. No helper is in use." = "当前显示的是示例数据。未使用辅助程序。";
 "Save" = "保存";
@@ -424,7 +429,7 @@
 "Test a Connection" = "测试连接";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "设备在此网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。";
 "The default profile runs away from the routers linked to a profile." = "不在关联了方案的路由器网络中时，运行默认方案。";
-"The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba or Cobra." = "设备接受邀请后，会显示它的代码或指纹（sha256:…）。只有指纹时，它无法使用 Mamba 或 Cobra。";
+"The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "设备接受邀请后，会显示它的代码或指纹（sha256:…）。只有指纹时，它无法使用 Mamba、Krait 或 Cobra。";
 "The helper makes a new key for this device. The key stays on %@; the %@ gets only its public part, once the icons are right." = "辅助程序会为此设备生成新密钥。密钥留在%1$@上；图标正确后，%2$@只会得到公钥部分。";
 "The helper makes a new key for this device. The key stays on %@; the %lld gets only its public part, once the icons are right." = "辅助程序会为此设备生成新密钥。密钥留在%1$@上；图标正确后，%2$lld只会得到公钥部分。";
 "The helper makes a new key for this device. The key stays on %@; the server’s owner gets only its pin, which the next step shows." = "辅助程序会为此设备生成新密钥。密钥保留在%1$@上；服务器的所有者只会得到它的指纹，下一步会显示。";
@@ -438,10 +443,10 @@
 "The name is only for this Mac. Change the address when the computer got another one on the network. Its name there, such as studio.local, keeps working." = "该名称仅在这台 Mac 上使用。如果电脑在网络中换了地址，请更改这里的地址。它在网络中的名称（例如 studio.local）会一直有效。";
 "The name or address the device reaches %@ at. It is written into the profile." = "设备用来连接%1$@的名称或地址。它会写入配置文件。";
 "The name or address the device reaches %lld at. It is written into the profile." = "设备用来连接%1$lld的名称或地址。它会写入配置文件。";
-"The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of %@ there." = "设备用来连接%1$@的名称或公网地址，不含端口。如果设备只在你自己的网络中连接，请留空：你配对的设备会使用%2$@在该网络中的地址。";
-"The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of %lld there." = "设备用来连接%1$@的名称或公网地址，不含端口。如果设备只在你自己的网络中连接，请留空：你配对的设备会使用%2$lld在该网络中的地址。";
-"The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of %@ there." = "设备用来连接%1$lld的名称或公网地址，不含端口。如果设备只在你自己的网络中连接，请留空：你配对的设备会使用%2$@在该网络中的地址。";
-"The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of %lld there." = "设备用来连接%1$lld的名称或公网地址，不含端口。如果设备只在你自己的网络中连接，请留空：你配对的设备会使用%2$lld在该网络中的地址。";
+"The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "设备用来连接%1$@的名称或公网地址，不含端口。如果设备只在你自己的网络中连接，或在外面只通过 Krait 连接，请留空：你配对的设备会使用%2$@在该网络中的地址。";
+"The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "设备用来连接%1$@的名称或公网地址，不含端口。如果设备只在你自己的网络中连接，或在外面只通过 Krait 连接，请留空：你配对的设备会使用%2$lld在该网络中的地址。";
+"The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "设备用来连接%1$lld的名称或公网地址，不含端口。如果设备只在你自己的网络中连接，或在外面只通过 Krait 连接，请留空：你配对的设备会使用%2$@在该网络中的地址。";
+"The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "设备用来连接%1$lld的名称或公网地址，不含端口。如果设备只在你自己的网络中连接，或在外面只通过 Krait 连接，请留空：你配对的设备会使用%2$lld在该网络中的地址。";
 "The policies keep the order of the Policies page: the first that matches a connection decides." = "策略保持“策略”页面中的顺序：第一个匹配连接的策略说了算。";
 "The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again." = "端口以及 UDP 或 TCP 会写入每个客户端的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些客户端并重新添加。";
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "端口会写入每个客户端的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些客户端并重新添加。只有在没有客户端时才能更改网络。";

@@ -181,13 +181,13 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                 }
                 if (t.SnakeyPassthrough() is { } pt)
                 {
-                    passthrough = new ToggleSwitch { Header = Tr.T("Passthrough on Mamba and Cobra"), IsOn = pt, OnContent = Tr.T("On: encrypts only the headers of already encrypted traffic"), OffContent = Tr.T("Off") };
+                    passthrough = new ToggleSwitch { Header = Tr.T("Passthrough on Mamba, Krait and Cobra"), IsOn = pt, OnContent = Tr.T("On: encrypts only the headers of already encrypted traffic"), OffContent = Tr.T("Off") };
                     var ptSwitch = passthrough;
                     var ptNote = Ui.Note(Snakey.PassthroughNote);
                     void ShowPassthrough()
                     {
                         var chosen = protocol.SelectedIndex > 0 ? offered[protocol.SelectedIndex - 1] : (SnakeyProtocol?)null;
-                        ptSwitch.Visibility = ptNote.Visibility = chosen is null or SnakeyProtocol.Mamba or SnakeyProtocol.Cobra ? Visibility.Visible : Visibility.Collapsed;
+                        ptSwitch.Visibility = ptNote.Visibility = chosen is null or SnakeyProtocol.Mamba or SnakeyProtocol.Krait or SnakeyProtocol.Cobra ? Visibility.Visible : Visibility.Collapsed;
                     }
                     protocol.SelectionChanged += (_, _) => ShowPassthrough();
                     ShowPassthrough();

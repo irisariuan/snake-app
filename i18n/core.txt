@@ -377,6 +377,12 @@ no valid knock key
 no valid Mamba key for the server
 mtu {0} is outside 576..1372
 turn on at least one protocol: Viper, Boa, Mamba or Cobra
+turn on at least one protocol: Viper, Boa, Mamba, Krait or Cobra
+Krait needs a meeting point: enter its address (https://…)
+bad meeting point URL: {0}
+the meeting point is a URL like https://meet.example.com
+the meeting point's URL must start with https://
+a STUN server is host:port, not "{0}"
 {0} port {1} is outside 1..65535
 Viper already uses UDP port {0}: give Mamba another port
 Boa already uses TCP port {0}: give Cobra another port
@@ -421,6 +427,17 @@ cobra has no address
 cobra server_key: {0}
 cobra key: {0}
 cobra pub does not belong to cobra key
+krait has no valid room
+krait server_key: {0}
+krait key: {0}
+krait pub does not belong to krait key
+this device has no network
+no direct path to the server: a network in between lets no such connection through
+meeting point: {0}
+the meeting point answered {0}
+the server is not at the meeting point: it is off, offline, or uses another one
+the server said no: it does not know this device, one of the two clocks is wrong, or it is busy
+the server did not answer at the meeting point: it may have lost its connection
 cobra lanes {0} is outside 0..{1}
 transport "{0}" is listed but not configured
 the configuration names no way to reach the server

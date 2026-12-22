@@ -630,6 +630,11 @@ public class ModelTests
         Assert.True(t.SnakeyPassthrough());
         Assert.True(t.SetSnakeyPassthrough(false));
         Assert.DoesNotContain("passthrough", t.Conf);
+        // So does Krait alone, and it knows passthrough.
+        var krait = new Tunnel { Type = TunnelType.Snakey, Conf = "{\"krait\":{\"meet\":\"https://m.example\",\"room\":\"r\",\"pub\":\"KP\"},\"transports\":[\"krait\"]}" };
+        Assert.Equal(SnakeyProtocol.Krait, krait.PinnedSnakeyProtocol());
+        Assert.Equal("KP", krait.SnakeyMambaKey());
+        Assert.False(krait.SnakeyPassthrough());
         // Cobra alone keeps the shared Mamba key; Viper alone has no passthrough.
         Assert.Equal("CP", new Tunnel { Type = TunnelType.Snakey, Conf = "{\"cobra\":{\"addr\":\"a:1\",\"pub\":\"CP\"}}" }.SnakeyMambaKey());
         var viper = new Tunnel { Type = TunnelType.Snakey, Conf = "{\"quic\":{\"addr\":\"a:1\"}}" };
