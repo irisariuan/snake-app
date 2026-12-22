@@ -605,6 +605,7 @@
 "The router does not offer some policies any more": "ルーターが一部のポリシーを公開しなくなりました",
 "The router's policies could not be read": "ルーターのポリシーを読み取れませんでした",
 "The router's policy \"{0}\"": "ルーターのポリシー「{0}」",
+"The router's policy \"{0}\", tunnel {1}": "ルーターのポリシー「{0}」、トンネル {1}",
 "The server is not available": "サーバーを利用できません",
 "The server is not running yet.": "サーバーはまだ動作していません。",
 "The server runs while Snake routes, also when its window is closed.": "サーバーは、ウインドウを閉じていても、Snake がルーティングしている間は動作します。",

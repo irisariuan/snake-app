@@ -605,6 +605,7 @@
 "The router does not offer some policies any more": "라우터가 일부 정책을 더 이상 제공하지 않음",
 "The router's policies could not be read": "라우터의 정책을 읽을 수 없음",
 "The router's policy \"{0}\"": "라우터의 정책 “{0}”",
+"The router's policy \"{0}\", tunnel {1}": "라우터의 정책 “{0}”, 터널 {1}",
 "The server is not available": "서버를 사용할 수 없음",
 "The server is not running yet.": "서버가 아직 실행 중이 아닙니다.",
 "The server runs while Snake routes, also when its window is closed.": "창을 닫아도 Snake가 라우팅하는 동안 서버가 실행됩니다.",

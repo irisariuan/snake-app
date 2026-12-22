@@ -708,4 +708,15 @@ public class ModelTests
         Assert.Null(new ClientConfig().ProfileAt(null).profile);
         Assert.Contains("\"profiles\":[{\"id\":2", Json.Write(c));
     }
+
+    [Fact]
+    public void PickedRouterTunnel()
+    {
+        var pl = Json.Read<Place>("""{"action":"router_policy","router_policy":"Tokyo","router_tunnel":"wgc3"}""");
+        Assert.Equal("wgc3", pl.RouterTunnel);
+        Assert.Contains("\"router_tunnel\":\"wgc3\"", Json.Write(pl));
+        var s = Json.Read<HelperStatus>("""{"version":"t","mode":"connected","interface":"Snake","tunnels":[],"stats":{},"home":{"state":"home","policies":[{"id":4,"name":"Tokyo","choices":[{"id":9,"tunnel":"wgc3","name":"Osaka"},{"id":10,"tunnel":"wgc4"}]},{"id":5,"name":"Old"}]}}""");
+        Assert.Equal(["Osaka", "wgc4"], s.Home!.Policies[0].Choices.Select(c => c.Shown));
+        Assert.Empty(s.Home.Policies[1].Choices);
+    }
 }

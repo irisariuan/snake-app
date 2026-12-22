@@ -80,16 +80,18 @@ private fun JSONObject.optBool(key: String): Boolean? = if (has(key) && !isNull(
 /**
  * What a policy does at one place (the core's config.Place). At a saved
  * router the action may also be PLACE_ROUTER_POLICY (that router's
- * policy routerPolicy carries the connections) or PLACE_ROUTER_DECIDES;
+ * policy routerPolicy carries the connections, over its tunnel
+ * routerTunnel when one was picked) or PLACE_ROUTER_DECIDES;
  * "" there means: as the policy says for other known routers.
  */
-data class Place(val action: String = "", val via: String = "", val routerPolicy: String = "") {
+data class Place(val action: String = "", val via: String = "", val routerPolicy: String = "", val routerTunnel: String = "") {
     val isSet: Boolean get() = action.isNotEmpty()
 
     fun toJson(): JSONObject = JSONObject().apply {
         if (action.isNotEmpty()) put("action", action)
         if (action == ACTION_VIA && via.isNotEmpty()) put("via", via)
         if (action == PLACE_ROUTER_POLICY && routerPolicy.isNotEmpty()) put("router_policy", routerPolicy)
+        if (action == PLACE_ROUTER_POLICY && routerTunnel.isNotEmpty()) put("router_tunnel", routerTunnel)
     }
 
     companion object {
@@ -100,6 +102,7 @@ data class Place(val action: String = "", val via: String = "", val routerPolicy
                 action,
                 if (action == ACTION_VIA) o.optString("via") else "",
                 if (action == PLACE_ROUTER_POLICY) o.optString("router_policy") else "",
+                if (action == PLACE_ROUTER_POLICY) o.optString("router_tunnel") else "",
             )
         }
     }
@@ -758,7 +761,18 @@ data class TunnelStatus(
         get() = if (protocol.isEmpty()) tr("Connected") else tr("Connected over {0}", protocol)
 }
 
-data class RouterPolicy(val id: Int, val name: String, val tag: Int, val tunnels: List<String>, val restricted: Boolean)
+/** A tunnel of a router's policy that a device may pick for its own connections. */
+data class RouterChoice(val tunnel: String, val name: String)
+
+data class RouterPolicy(
+    val id: Int,
+    val name: String,
+    val tag: Int,
+    val tunnels: List<String>,
+    val restricted: Boolean,
+    /** None from an older router. */
+    val choices: List<RouterChoice> = emptyList(),
+)
 
 data class HomeStatus(
     val state: String = "off",
@@ -864,7 +878,8 @@ data class Status(
                     fingerprint = h.optString("fingerprint"),
                     version = h.optString("version"),
                     policies = h.objects("policies").map {
-                        RouterPolicy(it.optInt("id"), it.optString("name"), it.optInt("tag"), it.strings("tunnels"), it.optBoolean("restricted"))
+                        RouterPolicy(it.optInt("id"), it.optString("name"), it.optInt("tag"), it.strings("tunnels"), it.optBoolean("restricted"),
+                            it.objects("choices").map { c -> RouterChoice(c.optString("tunnel"), c.optString("name").ifEmpty { c.optString("tunnel") }) })
                     },
                     marking = h.optString("marking"),
                     missing = h.strings("missing"),

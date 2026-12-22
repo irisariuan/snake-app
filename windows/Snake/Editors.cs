@@ -149,13 +149,21 @@ public static class Editors
             var offered = config.Routers.FirstOrDefault(r => r.Key == key)?.Offered?.ToList() ?? [];
             if (status?.Home?.Key == key) offered.AddRange(status.Home.Policies.Select(x => x.Name));
             if (now?.Action == Words.RouterPolicy && !string.IsNullOrEmpty(now.RouterPolicy)) offered.Add(now.RouterPolicy!);
-            foreach (var name in offered.Distinct()) Add(Tr.F($"The router's policy \"{name}\""), new Place { Action = Words.RouterPolicy, RouterPolicy = name });
+            foreach (var name in offered.Distinct())
+            {
+                Add(Tr.F($"The router's policy \"{name}\""), new Place { Action = Words.RouterPolicy, RouterPolicy = name });
+                // The tunnels the router lets devices pick, known on its network, and the one picked before.
+                var picks = status?.Home?.Key == key ? status.Home.Policies.FirstOrDefault(x => x.Name == name)?.Choices.ToList() ?? [] : [];
+                if (now?.Action == Words.RouterPolicy && now.RouterPolicy == name && !string.IsNullOrEmpty(now.RouterTunnel) && picks.All(x => x.Tunnel != now.RouterTunnel))
+                    picks.Add(new RouterChoice { Tunnel = now.RouterTunnel });
+                foreach (var t in picks) Add(Tr.F($"The router's policy \"{name}\", tunnel {t.Shown}"), new Place { Action = Words.RouterPolicy, RouterPolicy = name, RouterTunnel = t.Tunnel });
+            }
         }
         Add(Tr.T("My tunnels, as away"), new Place { Action = Words.Tunnel });
         foreach (var r in config.Routers.Where(r => r.Key != key)) Add(Tr.F($"Via the router {r.Shown}"), new Place { Action = Words.Via, Via = r.Key });
         Add(Tr.T("Go out directly"), new Place { Action = Words.Direct });
         Add(Tr.T("Block"), new Place { Action = Words.Block });
-        var at = places.FindIndex(x => (x?.Action ?? "") == (now?.Action ?? "") && (x?.Via ?? "") == (now?.Via ?? "") && (x?.RouterPolicy ?? "") == (now?.RouterPolicy ?? ""));
+        var at = places.FindIndex(x => (x?.Action ?? "") == (now?.Action ?? "") && (x?.Via ?? "") == (now?.Via ?? "") && (x?.RouterPolicy ?? "") == (now?.RouterPolicy ?? "") && (x?.RouterTunnel ?? "") == (now?.RouterTunnel ?? ""));
         if (at < 0 && now is { IsEmpty: false })
         {
             // A choice this list cannot offer (for example a router that was forgotten): keep it as it is.

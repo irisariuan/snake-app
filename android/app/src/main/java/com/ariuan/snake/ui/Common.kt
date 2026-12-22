@@ -36,6 +36,7 @@ import com.ariuan.snake.LEAK_IPV6_TUNNEL
 import com.ariuan.snake.Leak
 import com.ariuan.snake.PLACE_ROUTER_DECIDES
 import com.ariuan.snake.PLACE_ROUTER_POLICY
+import com.ariuan.snake.RouterPolicy
 import com.ariuan.snake.Place
 import com.ariuan.snake.RouterLink
 import com.ariuan.snake.tr
@@ -334,7 +335,9 @@ internal fun routersPage(model: AppModel): String = model.page(if (model.there =
 /** The words for a place's action, as lists and notes say it. here: the device it is about (AppModel.here). */
 fun placeText(pl: Place, config: Config, here: String): String = when (pl.action) {
     PLACE_ROUTER_DECIDES -> tr("the router decides")
-    PLACE_ROUTER_POLICY -> tr("the router's policy {0}", pl.routerPolicy)
+    PLACE_ROUTER_POLICY ->
+        if (pl.routerTunnel.isEmpty()) tr("the router's policy {0}", pl.routerPolicy)
+        else tr("the router's policy {0}, tunnel {1}", pl.routerPolicy, pl.routerTunnel)
     ACTION_VIA -> tr("through the router {0}", config.savedRouter(pl.via)?.label ?: tr("that is gone"))
     ACTION_DIRECT -> tr("direct")
     ACTION_BLOCK -> tr("blocked")
@@ -344,15 +347,20 @@ fun placeText(pl: Place, config: Config, here: String): String = when (pl.action
 
 /**
  * What a policy does at a saved router (at: that router; null: the
- * other saved routers). unset is the label of "no choice here".
+ * other saved routers). unset is the label of "no choice here". live
+ * are the router's policies when the device is on its network: they say
+ * which tunnels may be picked.
  */
 @Composable
-fun PlaceChooser(model: AppModel, config: Config, place: Place, at: RouterLink?, unset: String?, names: List<String>, onChange: (Place) -> Unit) {
+fun PlaceChooser(model: AppModel, config: Config, place: Place, at: RouterLink?, unset: String?, names: List<String>, live: List<RouterPolicy>, onChange: (Place) -> Unit) {
     val options = buildList {
         if (unset != null) add(Place() to unset)
         add(Place(PLACE_ROUTER_DECIDES) to tr("The router decides"))
         (names + listOfNotNull(place.routerPolicy.takeIf { place.action == PLACE_ROUTER_POLICY && it !in names })).forEach {
             add(Place(PLACE_ROUTER_POLICY, routerPolicy = it) to tr("Router's policy: {0}", it))
+            live.firstOrNull { p -> p.name == it }?.choices.orEmpty().forEach { c ->
+                add(Place(PLACE_ROUTER_POLICY, routerPolicy = it, routerTunnel = c.tunnel) to tr("Router's policy: {0}, tunnel {1}", it, c.name))
+            }
         }
         add(Place(ACTION_TUNNEL) to ownTunnels(model))
         config.routers.filter { it.key != at?.key }.forEach { add(Place(ACTION_VIA, via = it.key) to tr("Through {0}", it.label)) }

@@ -605,6 +605,7 @@
 "The router does not offer some policies any more": "路由器不再提供某些策略",
 "The router's policies could not be read": "無法讀取路由器的策略",
 "The router's policy \"{0}\"": "路由器的策略「{0}」",
+"The router's policy \"{0}\", tunnel {1}": "路由器的策略「{0}」，通道 {1}",
 "The server is not available": "伺服器不可用",
 "The server is not running yet.": "伺服器尚未執行。",
 "The server runs while Snake routes, also when its window is closed.": "Snake 進行路由時伺服器就會執行，即使視窗已關閉。",
