@@ -44,6 +44,16 @@ import Testing
         #expect(back == p && json.contains(#""expected_country":"JP""#))
     }
 
+    @Test func policyKeepsItsChoice() throws {
+        var p = Policy(id: 1, name: "p")
+        #expect(!p.fastest)
+        p.fastest = true
+        let back = try JSONDecoder().decode(Policy.self, from: JSONEncoder().encode(p))
+        #expect(back.selection == "latency" && back.fastest && back == p)
+        p.fastest = false
+        #expect(p == Policy(id: 1, name: "p"))
+    }
+
     @Test func demoChecks() async throws {
         let demo = DemoHelper()
         #expect(try await demo.status().knows("country"))

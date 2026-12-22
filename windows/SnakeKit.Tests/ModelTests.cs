@@ -709,4 +709,16 @@ public class ModelTests
         Assert.Null(new ClientConfig().ProfileAt(null).profile);
         Assert.Contains("\"profiles\":[{\"id\":2", Json.Write(c));
     }
+
+    [Fact]
+    public void WatchesRoutersAsTheHelperDoes()
+    {
+        Assert.False(new ClientConfig().WatchesRouters);
+        Assert.True(new ClientConfig { Mode = Mode.Connected }.WatchesRouters);
+        Assert.True(new ClientConfig { Policies = [new Policy { Kind = PolicyKind.Via }] }.WatchesRouters);
+        Assert.False(new ClientConfig { Profiles = [new Profile()] }.WatchesRouters);
+        var c = new ClientConfig { Profiles = [new Profile { Routers = ["key"] }] };
+        Assert.True(c.WatchesRouters);
+        Assert.DoesNotContain("atches", Json.Write(c));
+    }
 }

@@ -422,6 +422,8 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "%1$lldに表示された 7 つのアイコンを、同じ順番でタップしてください。同じアイコンが 2 回以上出ることもあります。";
 "Test" = "テスト";
 "Test a Connection" = "接続をテスト";
+"The Fastest" = "最も速いもの";
+"The Top One" = "一番上のもの";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "そのネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";
 "The answer has more than this." = "回答にはこれ以外の内容もあります。";
@@ -479,7 +481,6 @@
 "Time" = "時刻";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$@」のように、その名前をポリシーのアプリに追加します。デバイスをスワイプすると削除できます。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$lld」のように、その名前をポリシーのアプリに追加します。デバイスをスワイプすると削除できます。";
-"Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page." = "上から順に試し、使えない場合は次を使います。キルスイッチがオン：使えるトンネルがないとき、IPv6 と名前の検索を含めてこの通信をブロックします。オフ：直接通信します。このポリシーが「自分のトンネル」となっているルーターでも使います。空の場合：フォルダまたは「デフォルト」ページのトンネルを使います。";
 "Try Again" = "再試行";
 "Tunnel" = "トンネル";
 "Tunnel Name" = "トンネル名";
@@ -493,6 +494,7 @@
 "Undo" = "取り消す";
 "Until I Resume" = "再開するまで";
 "Until Resumed" = "再開するまで";
+"Use First" = "最初に使うトンネル";
 "Use My Tunnels Below" = "下の「自分のトンネル」を使う";
 "Use in a Policy" = "ポリシーで使用";
 "Used by" = "使用元";
