@@ -299,10 +299,17 @@ public static class PairingDialog
     {
         private const int Columns = 9;
         public Grid Keys { get; } = new() { ColumnSpacing = 4, RowSpacing = 4 };
-        public StackPanel Slots { get; } = new() { Orientation = Orientation.Horizontal, Spacing = 6 };
+        public StackPanel Slots { get; } = new() { Spacing = 6 };
+        private readonly StackPanel row = new() { Orientation = Orientation.Horizontal, Spacing = 6 };
+        /// Says the same in words. A screen reader reads each change of it:
+        /// a panel has no automation peer to name.
+        private readonly TextBlock said = Ui.Note("");
 
         public IconPad(Action<int> pressed)
         {
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetLiveSetting(said, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+            Slots.Children.Add(row);
+            Slots.Children.Add(said);
             for (var c = 0; c < Columns; c++) Keys.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             for (var n = 0; n < PairingIcons.All.Length; n++)
             {
@@ -324,11 +331,11 @@ public static class PairingDialog
 
         public void Show(PairEntry entry)
         {
-            Slots.Children.Clear();
+            row.Children.Clear();
             for (var i = 0; i < PairEntry.Count; i++)
             {
                 var filled = i < entry.Numbers.Count;
-                Slots.Children.Add(new Border
+                row.Children.Add(new Border
                 {
                     Width = 44, Height = 44, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
                     BorderBrush = Ui.Brush(i == entry.Numbers.Count ? "AccentFillColorDefaultBrush" : "ControlStrokeColorDefaultBrush"),
@@ -337,8 +344,12 @@ public static class PairingDialog
                         : new TextBlock { Text = $"{i + 1}", Foreground = Ui.Brush("TextFillColorSecondaryBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
                 });
             }
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Slots,
-                $"Entered {entry.Numbers.Count} of {PairEntry.Count}: " + string.Join(", ", entry.Numbers.Select(n => PairingIcons.All[n].Name)));
+            var text = $"Entered {entry.Numbers.Count} of {PairEntry.Count}" + (entry.Numbers.Count > 0 ? ": " + string.Join(", ", entry.Numbers.Select(n => PairingIcons.All[n].Name)) : "");
+            if (said.Text != text)
+            {
+                said.Text = text;
+                Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.FromElement(said)?.RaiseAutomationEvent(Microsoft.UI.Xaml.Automation.Peers.AutomationEvents.LiveRegionChanged);
+            }
             foreach (var key in Keys.Children) ((Button)key).IsEnabled = !entry.IsFull;
         }
     }

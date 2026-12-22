@@ -327,16 +327,11 @@ public static class ServerDialogs
         async Task Answer(string id, bool match, int mine)
         {
             try { await (toManage ? model.Helper.ControlPairAnswerAsync(id, match) : model.Helper.ServerPairAnswerAsync(id, match)); }
-            catch (Exception e)
+            catch (Exception)
             {
                 if (!match || closed || mine != round || pairing?.State == ServerPairing.Done) return;
-                if (model.Computer is null)
-                {
-                    Stop(e.Message);
-                    return;
-                }
-                // The answer may have arrived there all the same. The next
-                // look says so; until then it can be given again.
+                // The older device left, and the icons can still be entered;
+                // or the answer arrived all the same. The next look says so.
                 matched = false;
                 Show();
             }
