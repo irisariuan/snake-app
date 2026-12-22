@@ -639,6 +639,13 @@ data class Config(
         return "$base $n"
     }
 
+    /**
+     * Whether the device looks for its saved routers on each network, as the core decides it (WatchesRouters):
+     * in connected mode, and while a policy goes through a router or a profile is linked to one.
+     */
+    val watchesRouters: Boolean
+        get() = mode == MODE_CONNECTED || policies.any { it.action == ACTION_VIA } || profiles.any { it.routers.isNotEmpty() }
+
     fun savedRouter(key: String): RouterLink? = routers.firstOrNull { it.key == key }
 
     fun folder(name: String): Folder? = folders.firstOrNull { it.name == name && name.isNotEmpty() }

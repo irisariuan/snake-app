@@ -78,7 +78,7 @@ public sealed class SettingsPage : LivePage
         read = null;
         page.Children.Add(Ui.Title(Titled(Tr.T("Default"))));
         if (HelperProblem(page)) return;
-        page.Children.Add(Ui.Note(Tr.T("A policy's own setting wins, then its folder's, then the defaults here. Changes are saved as you make them.")));
+        page.Children.Add(Ui.Note(Tr.T("A policy's own setting wins, then its folder's, then the ones here. Changes are saved as you make them.")));
         // A new one each build: WinUI refuses an element still in the old page.
         status = new TextBlock { Foreground = Ui.Brush("SystemFillColorCriticalBrush"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
         page.Children.Add(status);

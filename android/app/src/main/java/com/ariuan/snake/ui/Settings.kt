@@ -281,12 +281,12 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
             Choice(listOf("" to tr("No folder")) + parents.map { it to config.folderPath(it) }, f.parent) { f = f.copy(parent = it) }
         }
 
-        Note(if (f.parent.isEmpty()) tr("What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from the global settings.") else tr("What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from \u201c{0}\u201d, then the folders it is in, then the global settings.", f.parent))
+        Note(if (f.parent.isEmpty()) tr("What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from the Default page.") else tr("What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from \u201c{0}\u201d, then the folders it is in, then the Default page.", f.parent))
         SectionTitle(tr("Tunnels for its policies that choose none"))
         TunnelOrder(model, config, f.settings.tunnels) { f = f.copy(settings = f.settings.copy(tunnels = it)) }
         // What is left open comes from the folder it is in (and outward), else the global settings.
         val base = config.inherited(Policy(id = 0, name = "", folder = f.parent))
-        val baseName = if (f.parent.isEmpty()) tr("As the global settings") else tr("As \u201c{0}\u201d", f.parent)
+        val baseName = if (f.parent.isEmpty()) tr("As the Default page") else tr("As \u201c{0}\u201d", f.parent)
         if (f.settings.tunnels.isEmpty() && base.tunnels.isNotEmpty()) {
             Note(tr("None chosen here, so these are used: {0}.", base.tunnels.joinToString(tr(", then ")) { config.tunnelName(it) }))
         }

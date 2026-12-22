@@ -92,7 +92,7 @@ struct ServerSettingsSheet: View {
                     Text("OpenVPN Server")
                 } footer: {
                     if !model.serverConfig.openVPN.clients.isEmpty {
-                        Text("The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again.")
+                        Text("The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.")
                     }
                 }
                 if model.server?.wireGuard != nil {

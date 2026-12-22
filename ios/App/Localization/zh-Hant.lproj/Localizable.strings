@@ -21,7 +21,7 @@
 "A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %@ to it; swipe to forget it." = "有這些路由器之一的網路會被視為家。打開路由器可為其命名，並選擇%1$@到它的通道；滑動可移除它。";
 "A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %lld to it; swipe to forget it." = "有這些路由器之一的網路會被視為家。打開路由器可為其命名，並選擇%1$lld到它的通道；滑動可移除它。";
 "A policy sends chosen sites or addresses through your tunnels, via one of your routers, directly, or blocks them. Everything else goes out directly." = "策略會讓所選的網站或位址透過你的通道、經由你的某台路由器或直接發出，或將其阻擋。其餘流量全部直接連線。";
-"A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the defaults." = "策略自己的設定優先於所在資料夾，內層資料夾優先於外層資料夾，資料夾優先於預設設定。";
+"A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the Default page." = "策略自己的設定優先於所在資料夾，內層資料夾優先於外層資料夾，資料夾優先於「預設」頁面。";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "一台路由器只能關聯一個方案。在這裡關聯會解除它與其他方案的關聯。";
 "A tunnel connects when a policy that is switched on uses it and Snake is on." = "Snake 開啟且有已開啟的策略使用通道時，通道就會連線。";
 "About" = "關於";
@@ -56,10 +56,12 @@
 "Answered In" = "回應用時";
 "Answers %@ with \"no such name\"." = "對%1$@回應「沒有這個名稱」。";
 "Answers %lld with \"no such name\"." = "對%1$lld回應「沒有這個名稱」。";
+"Any Country" = "任何國家/地區";
 "App" = "App";
 "App rules never match on %@." = "App 規則在%1$@上永遠不會符合。";
 "App rules never match on %lld." = "App 規則在%1$lld上永遠不會符合。";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "要求 Firefox 和 iCloud 專用代理使用普通 DNS";
+"Ask It" = "查詢方式";
 "Asking the router…" = "正在詢問路由器…";
 "Automatic" = "自動";
 "Automatically" = "自動";
@@ -75,6 +77,8 @@
 "Cancel" = "取消";
 "Cannot Reach %@" = "無法連線到%1$@";
 "Cannot Reach %lld" = "無法連線到%1$lld";
+"Certificate Name" = "憑證名稱";
+"Check Now" = "立即檢查";
 "Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies and folders; a folder moves with all in it. Dropped among a folder's rows, a row goes into that folder. To put one at the end of a folder, touch and hold it and choose Move To." = "從上到下檢查：第一個符合連線的策略說了算。點一下「編輯」可移動策略和資料夾；移動資料夾時，其中的內容會一起移動。拖放到資料夾的行之間時，該行會放入該資料夾。要放到資料夾的末尾，請按住它，然後選擇「移到」。";
 "Choose Profile" = "選取方案";
 "Choose a router to give it its own answer. Routers without one follow All Other Routers." = "選擇一台路由器，為它單獨設定。未單獨設定的路由器遵循「所有其他路由器」。";
@@ -221,6 +225,7 @@
 "Move Down" = "下移";
 "Move To" = "移到";
 "Move Up" = "上移";
+"Must Come Out In" = "出口必須在";
 "My Routers" = "我的路由器";
 "My Tunnels" = "我的通道";
 "Name" = "名稱";
@@ -281,6 +286,8 @@
 "Or scan this in a phone’s WireGuard app. Whoever sees the code can connect as this device." = "或在手機的 WireGuard App 中掃描它。任何看到 QR Code 的人都能以此裝置的身份連線。";
 "Other Lookups Go" = "其他查詢的去向";
 "Other Ways" = "其他方式";
+"Over HTTPS" = "透過 HTTPS";
+"Over TLS" = "透過 TLS";
 "Overview" = "概覽";
 "Pace Uploads with BBR" = "上傳使用 BBR 控速";
 "Pace Viper with BBR" = "Viper 使用 BBR 控速";
@@ -294,6 +301,7 @@
 "Paste a Configuration" = "貼上設定";
 "Paste a Snakey Invite" = "貼上 Snakey 邀請";
 "Paste a copied rule into a policy’s rules." = "將拷貝的規則貼上到某個策略的規則裡。";
+"Path" = "路徑";
 "Path of the app’s program on %@" = "%1$@上該 App 程式的路徑";
 "Path of the app’s program on %lld" = "%1$lld上該 App 程式的路徑";
 "Pause" = "暫停";
@@ -346,7 +354,7 @@
 "Rule" = "規則";
 "Rule Lists" = "規則列表";
 "Rules" = "規則";
-"Rules This Version Does Not Apply" = "此版本不會應用的規則";
+"Rules Not Applied" = "未應用的規則";
 "Running" = "正在執行";
 "Running Now" = "正在執行";
 "Runs on These Routers' Networks" = "在這些路由器的網路中執行";
@@ -419,6 +427,8 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "請按相同順序點一下%1$lld顯示的七個圖示。同一圖示可能出現多次。";
 "Test" = "測試";
 "Test a Connection" = "測試連線";
+"The Fastest" = "最快的通道";
+"The Top One" = "最上面的通道";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "裝置在那個網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";
 "The answer has more than this." = "回應中還有更多內容。";
@@ -436,14 +446,14 @@
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "裝置用來連線%1$lld的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，或在外面只透過 Krait 連線，請留空：你配對的裝置會使用%2$lld在該網路中的位址。";
 "The policies keep the order of the %@: the first that matches a connection decides." = "策略保持%1$@中的順序：第一個符合連線的策略說了算。";
 "The policies keep the order of the %lld: the first that matches a connection decides." = "策略保持%1$lld中的順序：第一個符合連線的策略說了算。";
-"The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again." = "連接埠以及 UDP 或 TCP 會寫入每個用戶端的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些用戶端並重新加入。";
+"The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "連接埠以及 UDP 或 TCP 會寫入每個用戶端的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些用戶端並重新加入。只有在沒有用戶端時才能更改網路。";
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "連接埠會寫入每個用戶端的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些用戶端並重新加入。只有在沒有用戶端時才能更改網路。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "路由器尚未提供策略。在路由器的 Snake 頁面編輯策略，並開啟「Offer to the snake app on devices」。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的規則就像寫在此策略裡一樣生效。要更改列表本身，請前往「規則列表」。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "伺服器只接受其所有者允許的裝置，所以請把此裝置代碼交給所有者。如果伺服器使用 snakey 程式，所有者執行「snakey device add」，並在提示時貼上代碼。如果是 snake 路由器或裝有 Snake 的電腦，所有者用代碼加入此裝置。在此之前，通道會自動不斷重試。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "匯入時的通道設定。它包含此通道的金鑰。儲存時核心會檢查它。";
-"These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the global settings say." = "此策略的流量透過通道時，這些設定會生效，與路由器的防洩漏相同。繼承：遵循資料夾設定，否則遵循全域設定。";
+"These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "此策略的流量透過通道時，這些設定會生效，與路由器的防洩漏相同。繼承：遵循資料夾設定，否則遵循「預設」頁面。";
 "They Differ" = "不一致";
 "They Match" = "一致";
 "They match here. Waiting for the %@’s side…" = "這邊一致。正在等待%1$@那邊…";
@@ -476,7 +486,6 @@
 "Time" = "時間";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$@」。滑動裝置即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$lld」。滑動裝置即可移除。";
-"Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels." = "從上到下依次嘗試：上一個不可用時使用下一個。斷網保護開啟：沒有可用通道時阻擋這些流量，包括 IPv6 和名稱查詢；關閉：直接發出。此策略設為「我的通道」的路由器上也會使用。留空：使用資料夾或全域的通道。";
 "Try Again" = "重試";
 "Tunnel" = "通道";
 "Tunnel Name" = "通道名稱";
@@ -488,8 +497,10 @@
 "Turn On Snake" = "開啟 Snake";
 "Type" = "類型";
 "Undo" = "還原";
+"Unencrypted" = "不加密";
 "Until I Resume" = "直到我手動恢復";
 "Until Resumed" = "直到手動恢復";
+"Use First" = "優先使用";
 "Use My Tunnels Below" = "使用下面的「我的通道」";
 "Use in a Policy" = "在策略中使用";
 "Used by" = "使用者";

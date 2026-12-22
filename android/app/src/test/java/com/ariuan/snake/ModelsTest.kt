@@ -1044,4 +1044,13 @@ class ModelsTest {
             assertEquals(x, x.stepRow(r, r.indexOf(row), up))
         }
     }
+
+    @Test
+    fun watchesRoutersAsTheCoreDoes() {
+        assertFalse(Config().watchesRouters)
+        assertTrue(Config(mode = MODE_CONNECTED).watchesRouters)
+        assertTrue(Config(policies = listOf(Policy(id = 1, name = "Work", action = ACTION_VIA))).watchesRouters)
+        assertFalse(Config(profiles = listOf(Profile(id = 1, name = "Home"))).watchesRouters)
+        assertTrue(Config(profiles = listOf(Profile(id = 1, name = "Home", routers = listOf("key")))).watchesRouters)
+    }
 }
