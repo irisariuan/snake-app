@@ -11,10 +11,17 @@ public enum HelperError: Error, LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .notRunning(let why): return "The helper is not running (\(why))."
-        case .refused(let why): return why
-        case .badReply(let why): return "The helper's answer could not be read: \(why)"
+        case .notRunning(let why): return tr("The helper is not running (\(said(why))).")
+        case .refused(let why): return said(why)
+        case .badReply(let why): return tr("The helper's answer could not be read: \(why)")
         }
+    }
+
+    /// The helper refused because it does not route now. Asked of its own
+    /// words: `localizedDescription` is in the person's language.
+    public static func notRouting(_ error: Error) -> Bool {
+        if case HelperError.refused(let why) = error { return why.contains("routing is stopped") }
+        return false
     }
 }
 

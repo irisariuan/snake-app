@@ -1,0 +1,3 @@
+// Written by i18n/phrases.py.
+"NSCameraUsageDescription" = "Snake は、snakey サーバーやコンピュータとペアリングするときに表示される QR コードを読み取ります。";
+"NSLocalNetworkUsageDescription" = "Snake は、このネットワークで自宅のルーター、ペアリング待ちの snakey サーバー、管理しているコンピュータを探します。";
