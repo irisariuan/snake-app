@@ -61,6 +61,7 @@
 "App rules never match on %@." = "アプリのルールは%1$@では一致しません。";
 "App rules never match on %lld." = "アプリのルールは%1$lldでは一致しません。";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "Firefox と iCloud プライベートリレーに通常の DNS を使わせる";
+"Ask It" = "問い合わせ方法";
 "Asking the router…" = "ルーターに問い合わせ中…";
 "Automatic" = "自動";
 "Automatically" = "自動";
@@ -76,6 +77,7 @@
 "Cancel" = "キャンセル";
 "Cannot Reach %@" = "%1$@に接続できません";
 "Cannot Reach %lld" = "%1$lldに接続できません";
+"Certificate Name" = "証明書の名前";
 "Check Now" = "今すぐ確認";
 "Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies and folders; a folder moves with all in it. Dropped among a folder's rows, a row goes into that folder. To put one at the end of a folder, touch and hold it and choose Move To." = "上から順に確認し、接続に最初に一致したポリシーが使われます。「編集」をタップするとポリシーとフォルダを移動できます。フォルダは中身ごと移動します。フォルダの行の間にドロップすると、そのフォルダに入ります。フォルダの最後に入れるには、長押しして「移動」を選んでください。";
 "Choose Profile" = "プロファイルを選択";
@@ -258,6 +260,8 @@
 "No tunnels yet. Import one on the Tunnels tab." = "トンネルはまだありません。「トンネル」タブで読み込んでください。";
 "None" = "なし";
 "None (Every Policy)" = "なし（すべてのポリシー）";
+"Not encrypted yet: enter the name on the certificate of %@." = "まだ暗号化されていません：%1$@ の証明書にある名前を入力してください。";
+"Not encrypted yet: enter the name on the certificate of %lld." = "まだ暗号化されていません：%1$lld の証明書にある名前を入力してください。";
 "Not on the List Any More" = "リストにもうありません";
 "Nothing yet." = "まだ何もありません。";
 "Now linked to %@" = "現在の関連付け：%1$@";
@@ -285,6 +289,8 @@
 "Or scan this in a phone’s WireGuard app. Whoever sees the code can connect as this device." = "または、スマートフォンの WireGuard アプリで読み取ってください。コードを見た人は誰でも、このデバイスとして接続できます。";
 "Other Lookups Go" = "その他の検索の経路";
 "Other Ways" = "ほかの方法";
+"Over HTTPS" = "HTTPS 経由";
+"Over TLS" = "TLS 経由";
 "Overview" = "概要";
 "Pace Uploads with BBR" = "アップロードの速度を BBR で調整";
 "Pace Viper with BBR" = "Viper の速度を BBR で調整";
@@ -298,6 +304,7 @@
 "Paste a Configuration" = "設定をペースト";
 "Paste a Snakey Invite" = "Snakey の招待をペースト";
 "Paste a copied rule into a policy’s rules." = "コピーしたルールを、ポリシーのルールにペーストしてください。";
+"Path" = "パス";
 "Path of the app’s program on %@" = "%1$@でのアプリのプログラムのパス";
 "Path of the app’s program on %lld" = "%1$lldでのアプリのプログラムのパス";
 "Pause" = "一時停止";
@@ -492,6 +499,7 @@
 "Turn On Snake" = "Snake をオンにする";
 "Type" = "種類";
 "Undo" = "取り消す";
+"Unencrypted" = "暗号化しない";
 "Until I Resume" = "再開するまで";
 "Until Resumed" = "再開するまで";
 "Use First" = "最初に使うトンネル";

@@ -74,6 +74,7 @@
 "Apps" = "App";
 "Ask Before Quitting" = "結束前詢問";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "要求 Firefox 和 iCloud 專用代理使用普通 DNS";
+"Ask It" = "查詢方式";
 "Asking the router…" = "正在詢問路由器…";
 "Automatic" = "自動";
 "Automatically" = "自動";
@@ -91,6 +92,7 @@
 "Cancel" = "取消";
 "Cannot Reach %@" = "無法連線到%1$@";
 "Cannot Reach %lld" = "無法連線到%1$lld";
+"Certificate Name" = "憑證名稱";
 "Check Now" = "立即檢查";
 "Choose Profile" = "選取方案";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "在「策略」頁面的策略中選擇其中一個。這樣，該策略的流量在此路由器的網路中就會遵循它。";
@@ -290,6 +292,8 @@
 "No tunnel is in use. Import one on the Tunnels page and choose it in a policy." = "沒有正在使用的通道。請在「通道」頁面匯入一個，然後在策略中選擇它。";
 "None" = "無";
 "None (Every Policy)" = "無（所有策略）";
+"Not encrypted yet: enter the name on the certificate of %@." = "尚未加密：請填寫 %1$@ 的憑證上的名稱。";
+"Not encrypted yet: enter the name on the certificate of %lld." = "尚未加密：請填寫 %1$lld 的憑證上的名稱。";
 "Nothing yet." = "尚無內容。";
 "Now linked to %@" = "當前關聯到%1$@";
 "Now linked to %lld" = "當前關聯到%1$lld";
@@ -323,6 +327,8 @@
 "Other Lookups Go" = "其他查詢的去向";
 "Other Routers" = "其他路由器";
 "Other Ways…" = "其他方式…";
+"Over HTTPS" = "透過 HTTPS";
+"Over TLS" = "透過 TLS";
 "Overview" = "概覽";
 "Pace Uploads with BBR" = "上傳使用 BBR 控速";
 "Pace Viper with BBR" = "Viper 使用 BBR 控速";
@@ -340,6 +346,7 @@
 "Paste Snakey Invite…" = "貼上 Snakey 邀請…";
 "Paste a copied rule into a policy’s rules on the Policies page." = "將拷貝的規則貼上到「策略」頁面中某個策略的規則裡。";
 "Paste the server’s invite line instead" = "改為貼上伺服器的邀請";
+"Path" = "路徑";
 "Pause" = "暫停";
 "Pause Length" = "暫停持續時間";
 "Pause Routing" = "暫停路由";
@@ -536,6 +543,7 @@
 "Turn On Snake" = "開啟 Snake";
 "Type" = "類型";
 "Undo" = "還原";
+"Unencrypted" = "不加密";
 "Until I Resume" = "直到我手動恢復";
 "Until Resumed" = "直到手動恢復";
 "Update" = "更新";

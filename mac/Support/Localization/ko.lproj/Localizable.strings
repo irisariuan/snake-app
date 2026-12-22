@@ -74,6 +74,7 @@
 "Apps" = "앱";
 "Ask Before Quitting" = "종료하기 전에 묻기";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "Firefox와 iCloud 비공개 릴레이에 일반 DNS를 사용하도록 요청";
+"Ask It" = "조회 방식";
 "Asking the router…" = "라우터에 요청하는 중…";
 "Automatic" = "자동";
 "Automatically" = "자동";
@@ -91,6 +92,7 @@
 "Cancel" = "취소";
 "Cannot Reach %@" = "%1$@에 연결할 수 없음";
 "Cannot Reach %lld" = "%1$lld에 연결할 수 없음";
+"Certificate Name" = "인증서 이름";
 "Check Now" = "지금 확인";
 "Choose Profile" = "프로필 선택";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "정책 페이지의 정책에서 이 중 하나를 선택하십시오. 그러면 이 라우터의 네트워크에서 해당 정책의 트래픽이 이를 따릅니다.";
@@ -290,6 +292,8 @@
 "No tunnel is in use. Import one on the Tunnels page and choose it in a policy." = "사용 중인 터널이 없습니다. 터널 페이지에서 가져온 다음 정책에서 선택하십시오.";
 "None" = "없음";
 "None (Every Policy)" = "없음(모든 정책)";
+"Not encrypted yet: enter the name on the certificate of %@." = "아직 암호화되지 않음: %1$@의 인증서에 있는 이름을 입력하십시오.";
+"Not encrypted yet: enter the name on the certificate of %lld." = "아직 암호화되지 않음: %1$lld의 인증서에 있는 이름을 입력하십시오.";
 "Nothing yet." = "아직 없습니다.";
 "Now linked to %@" = "현재 %1$@에 연결됨";
 "Now linked to %lld" = "현재 %1$lld에 연결됨";
@@ -323,6 +327,8 @@
 "Other Lookups Go" = "기타 조회 경로";
 "Other Routers" = "기타 라우터";
 "Other Ways…" = "다른 방법…";
+"Over HTTPS" = "HTTPS 사용";
+"Over TLS" = "TLS 사용";
 "Overview" = "개요";
 "Pace Uploads with BBR" = "BBR로 업로드 속도 조절";
 "Pace Viper with BBR" = "BBR로 Viper 속도 조절";
@@ -340,6 +346,7 @@
 "Paste Snakey Invite…" = "Snakey 초대 붙여넣기…";
 "Paste a copied rule into a policy’s rules on the Policies page." = "복사한 규칙을 정책 페이지에서 정책의 규칙에 붙여넣으십시오.";
 "Paste the server’s invite line instead" = "대신 서버의 초대 줄 붙여넣기";
+"Path" = "경로";
 "Pause" = "일시 정지";
 "Pause Length" = "일시 정지 시간";
 "Pause Routing" = "라우팅 일시 정지";
@@ -536,6 +543,7 @@
 "Turn On Snake" = "Snake 켜기";
 "Type" = "유형";
 "Undo" = "실행 취소";
+"Unencrypted" = "암호화 안 함";
 "Until I Resume" = "재개할 때까지";
 "Until Resumed" = "재개할 때까지";
 "Update" = "업데이트";
