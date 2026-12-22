@@ -384,14 +384,17 @@ public struct ServerView: Decodable, Equatable, Sendable {
     /// How a part goes, in a few words. `on` is the switch on screen,
     /// which can be ahead of the helper's word for a moment.
     public static func state(on: Bool, statusOn: Bool, running: Bool, error: String?) -> String {
-        guard on else { return "Off" }
-        guard statusOn else { return "Starting…" }
+        guard on else { return tr("Off") }
+        guard statusOn else { return tr("Starting…") }
         if let error, !error.isEmpty { return sentence(error) }
-        return running ? "On" : "Starting…"
+        return running ? tr("On") : tr("Starting…")
     }
 
     /// The helper writes its reasons in lower case.
-    public static func sentence(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
+    public static func sentence(_ text: String) -> String {
+        let text = said(text)
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
 
     /// A device's live connection to the snakey server.
     public func session(of device: ServerDevice) -> ServerSession? {
@@ -436,7 +439,7 @@ public struct ServerSession: Decodable, Equatable, Sendable {
 
     /// "Connected over Mamba".
     public var text: String {
-        "Connected over " + (SnakeyProtocol(name: transport)?.name ?? transport)
+        tr("Connected over \(SnakeyProtocol(name: transport)?.name ?? transport)")
     }
 }
 

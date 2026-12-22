@@ -4,6 +4,7 @@
 # contain 'iphone'", seen on the first TestFlight upload). Apple does not
 # publish the list of words; these are the ones developers report.
 # Fails when a line of App/Intents.swift that is not a comment has one.
+# i18n/phrases.py --check looks for them in the translations.
 #
 #   sh scripts/check-intents.sh
 set -eu

@@ -38,6 +38,7 @@ import com.ariuan.snake.PLACE_ROUTER_DECIDES
 import com.ariuan.snake.PLACE_ROUTER_POLICY
 import com.ariuan.snake.Place
 import com.ariuan.snake.RouterLink
+import com.ariuan.snake.tr
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -188,10 +189,10 @@ fun TriState(title: String, text: String, value: Boolean?, inherited: Boolean?, 
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (inherited == null) {
-            Choice(listOf(true to "On", false to "Off"), value ?: false) { onChange(if (it) true else null) }
+            Choice(listOf(true to tr("On"), false to tr("Off")), value ?: false) { onChange(if (it) true else null) }
         } else {
             Choice(
-                listOf<Pair<Boolean?, String>>(null to "$above (${if (inherited) "on" else "off"})", true to "On", false to "Off"),
+                listOf<Pair<Boolean?, String>>(null to "$above (${if (inherited) tr("on") else tr("off")})", true to tr("On"), false to tr("Off")),
                 value,
                 onChoose = onChange,
             )
@@ -206,7 +207,7 @@ fun TriState(title: String, text: String, value: Boolean?, inherited: Boolean?, 
 @Composable
 fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange: (List<String>) -> Unit) {
     if (config.tunnels.isEmpty()) {
-        Note("There is no tunnel yet. Add one on the ${model.page("Tunnels")}.")
+        Note(tr("There is no tunnel yet. Add one on the {0}.", model.page(tr("Tunnels"))))
         return
     }
     if (tunnels.isNotEmpty()) {
@@ -217,9 +218,9 @@ fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange
                     count = tunnels.size,
                     title = config.tunnelName(id),
                     supporting = when {
-                        config.tunnel(id) == null -> "This tunnel is gone"
-                        i == 0 -> "Tried first"
-                        else -> "Used when the ones above do not work"
+                        config.tunnel(id) == null -> tr("This tunnel is gone")
+                        i == 0 -> tr("Tried first")
+                        else -> tr("Used when the ones above do not work")
                     },
                     leading = { Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     trailing = {
@@ -227,12 +228,12 @@ fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange
                             IconButton(
                                 onClick = { onChange(tunnels.toMutableList().also { it.add(i - 1, it.removeAt(i)) }) },
                                 enabled = i > 0,
-                            ) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Try earlier") }
+                            ) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = tr("Try earlier")) }
                             IconButton(
                                 onClick = { onChange(tunnels.toMutableList().also { it.add(i + 1, it.removeAt(i)) }) },
                                 enabled = i < tunnels.size - 1,
-                            ) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Try later") }
-                            IconButton(onClick = { onChange(tunnels - id) }) { Icon(Icons.Filled.Close, contentDescription = "Remove") }
+                            ) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = tr("Try later")) }
+                            IconButton(onClick = { onChange(tunnels - id) }) { Icon(Icons.Filled.Close, contentDescription = tr("Remove")) }
                         }
                     },
                 )
@@ -243,7 +244,7 @@ fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange
     if (others.isNotEmpty()) {
         FlowRow(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             others.forEach { t ->
-                FilterChip(selected = false, onClick = { onChange(tunnels + t.id) }, label = { Text("Add ${t.label}") })
+                FilterChip(selected = false, onClick = { onChange(tunnels + t.id) }, label = { Text(tr("Add {0}", t.label)) })
             }
         }
     }
@@ -258,21 +259,21 @@ fun LeakFields(leak: Leak, base: Leak?, above: String, onChange: (Leak) -> Unit)
     val own = leak.dnsServer.isNotEmpty() && leak.dnsServer != DNS_ANNOUNCED
     var custom by rememberSaveable { mutableStateOf(own) }
     Column(Modifier.padding(top = 12.dp)) {
-        Text("DNS server", style = MaterialTheme.typography.titleMedium)
+        Text(tr("DNS server"), style = MaterialTheme.typography.titleMedium)
         Text(
-            "Asked through the tunnel for this traffic's names, in place of the one the tunnel's server announced.",
+            tr("Asked through the tunnel for this traffic's names, in place of the one the tunnel's server announced."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         val options = buildList {
             if (base != null) {
-                val gives = base.dnsServer.takeIf { it.isNotEmpty() && it != DNS_ANNOUNCED } ?: "the tunnel's own"
+                val gives = base.dnsServer.takeIf { it.isNotEmpty() && it != DNS_ANNOUNCED } ?: tr("the tunnel's own")
                 add("" to "$above ($gives)")
-                add(DNS_ANNOUNCED to "The tunnel's own")
+                add(DNS_ANNOUNCED to tr("The tunnel's own"))
             } else {
-                add("" to "The tunnel's own")
+                add("" to tr("The tunnel's own"))
             }
-            add("custom" to "Another server")
+            add("custom" to tr("Another server"))
         }
         Choice(options, if (custom) "custom" else leak.dnsServer) { pick ->
             custom = pick == "custom"
@@ -282,7 +283,7 @@ fun LeakFields(leak: Leak, base: Leak?, above: String, onChange: (Leak) -> Unit)
             OutlinedTextField(
                 value = if (own) leak.dnsServer else "",
                 onValueChange = { onChange(leak.copy(dnsServer = it.trim())) },
-                label = { Text("Address") },
+                label = { Text(tr("Address")) },
                 placeholder = { Text("9.9.9.9") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -290,55 +291,55 @@ fun LeakFields(leak: Leak, base: Leak?, above: String, onChange: (Leak) -> Unit)
         }
     }
     TriState(
-        "Refuse DNS over TLS",
-        "Port 853. Apps fall back to ordinary DNS, which Snake answers through the tunnel.",
+        tr("Refuse DNS over TLS"),
+        tr("Port 853. Apps fall back to ordinary DNS, which Snake answers through the tunnel."),
         leak.blockDot, base?.let { it.blockDot ?: false }, above,
     ) { onChange(leak.copy(blockDot = it)) }
     TriState(
-        "Refuse DNS over HTTPS",
-        "The well-known resolvers on port 443, so browsers do not look names up around Snake.",
+        tr("Refuse DNS over HTTPS"),
+        tr("The well-known resolvers on port 443, so browsers do not look names up around Snake."),
         leak.blockDoh, base?.let { it.blockDoh ?: false }, above,
     ) { onChange(leak.copy(blockDoh = it)) }
     TriState(
-        "Refuse QUIC",
-        "UDP port 443. Browsers fall back to TCP, where Snake can read the site's name.",
+        tr("Refuse QUIC"),
+        tr("UDP port 443. Browsers fall back to TCP, where Snake can read the site's name."),
         leak.blockQuic, base?.let { it.blockQuic ?: false }, above,
     ) { onChange(leak.copy(blockQuic = it)) }
     Column(Modifier.padding(top = 12.dp)) {
         Text("IPv6", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Through the tunnel where it can carry IPv6, or refuse every IPv6 connection.",
+            tr("Through the tunnel where it can carry IPv6, or refuse every IPv6 connection."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         val options = buildList {
             if (base != null) {
-                add("" to "$above (${if (base.ipv6 == LEAK_IPV6_BLOCK) "refuse" else "through the tunnel"})")
-                add(LEAK_IPV6_TUNNEL to "Through the tunnel")
+                add("" to "$above (${if (base.ipv6 == LEAK_IPV6_BLOCK) tr("refuse") else tr("through the tunnel")})")
+                add(LEAK_IPV6_TUNNEL to tr("Through the tunnel"))
             } else {
-                add("" to "Through the tunnel")
+                add("" to tr("Through the tunnel"))
             }
-            add(LEAK_IPV6_BLOCK to "Refuse")
+            add(LEAK_IPV6_BLOCK to tr("Refuse"))
         }
         Choice(options, if (base == null && leak.ipv6 == LEAK_IPV6_TUNNEL) "" else leak.ipv6) { onChange(leak.copy(ipv6 = it)) }
     }
 }
 
 /** What this phone's own tunnels, or a computer's, are called as a choice. */
-internal fun ownTunnels(model: AppModel): String = if (model.there == null) "My tunnels" else "Its tunnels"
+internal fun ownTunnels(model: AppModel): String = if (model.there == null) tr("My tunnels") else tr("Its tunnels")
 
 /** Where the saved routers are. */
-internal fun routersPage(model: AppModel): String = model.page(if (model.there == null) "Router" else "Routers")
+internal fun routersPage(model: AppModel): String = model.page(if (model.there == null) tr("Router") else tr("Routers"))
 
 /** The words for a place's action, as lists and notes say it. here: the device it is about (AppModel.here). */
 fun placeText(pl: Place, config: Config, here: String): String = when (pl.action) {
-    PLACE_ROUTER_DECIDES -> "the router decides"
-    PLACE_ROUTER_POLICY -> "the router's policy ${pl.routerPolicy}"
-    ACTION_VIA -> "through the router ${config.savedRouter(pl.via)?.label ?: "that is gone"}"
-    ACTION_DIRECT -> "direct"
-    ACTION_BLOCK -> "blocked"
-    ACTION_TUNNEL -> "the tunnels of $here"
-    else -> "not chosen"
+    PLACE_ROUTER_DECIDES -> tr("the router decides")
+    PLACE_ROUTER_POLICY -> tr("the router's policy {0}", pl.routerPolicy)
+    ACTION_VIA -> tr("through the router {0}", config.savedRouter(pl.via)?.label ?: tr("that is gone"))
+    ACTION_DIRECT -> tr("direct")
+    ACTION_BLOCK -> tr("blocked")
+    ACTION_TUNNEL -> tr("the tunnels of {0}", here)
+    else -> tr("not chosen")
 }
 
 /**
@@ -349,14 +350,14 @@ fun placeText(pl: Place, config: Config, here: String): String = when (pl.action
 fun PlaceChooser(model: AppModel, config: Config, place: Place, at: RouterLink?, unset: String?, names: List<String>, onChange: (Place) -> Unit) {
     val options = buildList {
         if (unset != null) add(Place() to unset)
-        add(Place(PLACE_ROUTER_DECIDES) to "The router decides")
+        add(Place(PLACE_ROUTER_DECIDES) to tr("The router decides"))
         (names + listOfNotNull(place.routerPolicy.takeIf { place.action == PLACE_ROUTER_POLICY && it !in names })).forEach {
-            add(Place(PLACE_ROUTER_POLICY, routerPolicy = it) to "Router's policy: $it")
+            add(Place(PLACE_ROUTER_POLICY, routerPolicy = it) to tr("Router's policy: {0}", it))
         }
         add(Place(ACTION_TUNNEL) to ownTunnels(model))
-        config.routers.filter { it.key != at?.key }.forEach { add(Place(ACTION_VIA, via = it.key) to "Through ${it.label}") }
-        add(Place(ACTION_DIRECT) to "Direct")
-        add(Place(ACTION_BLOCK) to "Block")
+        config.routers.filter { it.key != at?.key }.forEach { add(Place(ACTION_VIA, via = it.key) to tr("Through {0}", it.label)) }
+        add(Place(ACTION_DIRECT) to tr("Direct"))
+        add(Place(ACTION_BLOCK) to tr("Block"))
     }
     // A choice from another version that is none of the above stays visible.
     val all = if (options.none { it.first == place }) options + (place to placeText(place, config, model.here).replaceFirstChar { it.uppercase() }) else options

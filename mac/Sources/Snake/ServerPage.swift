@@ -61,7 +61,7 @@ struct ServerPage: View {
                 Form {
                     if let damaged = view.fileError {
                         Section {
-                            ServerWarning(text: "The server’s settings file cannot be read, so nothing can be changed here: \(damaged)")
+                            ServerWarning(text: tr("The server’s settings file cannot be read, so nothing can be changed here: \(said(damaged))"))
                         }
                     }
                     snakey(view)
@@ -170,7 +170,7 @@ struct ServerPage: View {
     /// A switch of the setup.
     private func flag(_ key: WritableKeyPath<ServerConfig, Bool> & Sendable, _ name: String) -> Binding<Bool> {
         Binding(get: { model.serverConfig[keyPath: key] },
-                set: { on in model.changeServer("Turning \(name) \(on ? "on" : "off")") { $0[keyPath: key] = on } })
+                set: { on in model.changeServer(tr("Turning \(name) \(on ? tr("on") : tr("off"))")) { $0[keyPath: key] = on } })
     }
 
     // MARK: The snakey server
@@ -178,7 +178,7 @@ struct ServerPage: View {
     @ViewBuilder private func snakey(_ view: ServerView) -> some View {
         let c = model.serverConfig
         Section {
-            Toggle("Let Devices Connect to \(model.hereFirst)", isOn: flag(\.on, "the snakey server"))
+            Toggle("Let Devices Connect to \(model.hereFirst)", isOn: flag(\.on, tr("the snakey server")))
             if c.on {
                 ServerState(on: c.on, statusOn: view.status.on, running: view.status.running, error: view.status.error)
                 LabeledContent("Address for Devices") {
@@ -200,8 +200,8 @@ struct ServerPage: View {
             Text("Snakey Server")
         } footer: {
             Text(c.on
-                ? "To connect from outside your home, forward these ports to \(model.here) on your router: \(c.protocols.map(\.portText).joined(separator: ", ")). \(model.computer == nil ? "Quitting Snake stops the server." : "The server runs while Snake routes there.")"
-                : "Devices with Snake connect to \(model.here) from anywhere, and their connections go through its policies.")
+                ? tr("To connect from outside your home, forward these ports to \(model.here) on your router: \(c.protocols.map(\.portText).joined(separator: ", ")). \(model.computer == nil ? tr("Quitting Snake stops the server.") : tr("The server runs while Snake routes there."))")
+                : tr("Devices with Snake connect to \(model.here) from anywhere, and their connections go through its policies."))
         }
     }
 
@@ -214,7 +214,7 @@ struct ServerPage: View {
                 }
                 ForEach(c.devices) { d in
                     LabeledContent {
-                        Text(view.session(of: d)?.text ?? "Not Connected")
+                        Text(view.session(of: d)?.text ?? tr("Not Connected"))
                     } label: {
                         Label(d.name, systemImage: "laptopcomputer.and.iphone")
                         if !d.address.isEmpty { Text(d.address) }
@@ -232,7 +232,7 @@ struct ServerPage: View {
             } header: {
                 Text("Devices")
             } footer: {
-                Text("To choose what one device does, add its name to a policy’s apps, such as “device:\(c.devices.first?.name ?? "Phone")”. Control-click a device to remove it.")
+                Text("To choose what one device does, add its name to a policy’s apps, such as “device:\(c.devices.first?.name ?? tr("Phone"))”. Control-click a device to remove it.")
             }
         }
     }
@@ -243,7 +243,7 @@ struct ServerPage: View {
         let c = model.serverConfig.gateway
         let s = view.gateway
         Section {
-            Toggle("Be the Router for Devices Without an App", isOn: flag(\.gateway.on, "gateway mode"))
+            Toggle("Be the Router for Devices Without an App", isOn: flag(\.gateway.on, tr("gateway mode")))
             if c.on {
                 ServerState(on: c.on, statusOn: s.on, running: s.running, error: s.error)
                 if s.on, let address = s.address, !address.isEmpty {
@@ -256,7 +256,7 @@ struct ServerPage: View {
                     LabeledContent(d.name) { Text(d.address).monospacedDigit() }
                         .contextMenu {
                             Button("Remove Name") {
-                                model.changeServer("Removing “\(d.name)”") { $0.gateway.devices.removeAll { $0.address == d.address } }
+                                model.changeServer(tr("Removing “\(d.name)”")) { $0.gateway.devices.removeAll { $0.address == d.address } }
                             }
                         }
                 }
@@ -266,11 +266,11 @@ struct ServerPage: View {
             Text("Gateway")
         } footer: {
             Text(c.on
-                ? "In the network settings of a TV or a games console, enter these two by hand. Any device on this network may use them. "
+                ? tr("In the network settings of a TV or a games console, enter these two by hand. Any device on this network may use them. ")
                     + (c.interface.isEmpty
-                        ? "On another network this pauses by itself."
-                        : "On another network this pauses only while “\(c.interface)” is the interface \(model.here) is online with.")
-                : "For a TV or a games console: it uses \(model.here) as its router, and its connections go through the policies there.")
+                        ? tr("On another network this pauses by itself.")
+                        : tr("On another network this pauses only while “\(c.interface)” is the interface \(model.here) is online with."))
+                : tr("For a TV or a games console: it uses \(model.here) as its router, and its connections go through the policies there."))
         }
     }
 
@@ -278,12 +278,12 @@ struct ServerPage: View {
 
     private func openVPN(_ view: ServerView) -> some View {
         let c = model.serverConfig.openVPN
-        return vpnServer(.openVPN, on: c.on, port: c.portText, flag: flag(\.openVPN.on, "the OpenVPN server"), status: view.openVPN)
+        return vpnServer(.openVPN, on: c.on, port: c.portText, flag: flag(\.openVPN.on, tr("the OpenVPN server")), status: view.openVPN)
     }
 
     private func wireGuard(_ status: VPNServerStatus) -> some View {
         let c = model.serverConfig.wireGuard
-        return vpnServer(.wireGuard, on: c.on, port: c.portText, flag: flag(\.wireGuard.on, "the WireGuard server"), status: status)
+        return vpnServer(.wireGuard, on: c.on, port: c.portText, flag: flag(\.wireGuard.on, tr("the WireGuard server")), status: status)
     }
 
     private func vpnServer(_ vpn: ServerVPN, on: Bool, port: String, flag: Binding<Bool>, status s: VPNServerStatus) -> some View {
@@ -295,7 +295,7 @@ struct ServerPage: View {
             }
             ForEach(model.serverConfig.clients(of: vpn)) { client in
                 LabeledContent {
-                    Text(s.connected.contains { $0.name == client.name } ? "Connected" : "Not Connected")
+                    Text(s.connected.contains { $0.name == client.name } ? tr("Connected") : tr("Not Connected"))
                 } label: {
                     Label(client.name, systemImage: "lock.shield")
                     Text(client.address)
@@ -311,8 +311,8 @@ struct ServerPage: View {
             Text("\(vpn.name) Server")
         } footer: {
             Text(on
-                ? "Each client gets a profile of its own for its \(vpn.name) app. From outside your home, forward \(port) to \(model.here) on your router. Control-click a client to remove it."
-                : "For devices that have \(vpn == .openVPN ? "an OpenVPN" : "a WireGuard") app but not Snake.")
+                ? tr("Each client gets a profile of its own for its \(vpn.name) app. From outside your home, forward \(port) to \(model.here) on your router. Control-click a client to remove it.")
+                : tr("For devices that have \(vpn == .openVPN ? tr("an OpenVPN") : tr("a WireGuard")) app but not Snake."))
         }
     }
 
@@ -324,10 +324,10 @@ struct ServerPage: View {
             Toggle("Keep \(model.hereFirst) Awake", isOn: Binding(
                 get: { !model.serverConfig.allowSleep },
                 set: { awake in
-                    model.changeServer("Turning “Keep \(model.hereFirst) Awake” \(awake ? "on" : "off")") { $0.allowSleep = !awake }
+                    model.changeServer(tr("Turning “Keep \(model.hereFirst) Awake” \(awake ? tr("on") : tr("off"))")) { $0.allowSleep = !awake }
                 }))
             if c.servesAny, !c.allowSleep, let why = view.serving.awakeError, !why.isEmpty {
-                ServerWarning(text: "\(model.hereFirst) may fall asleep: \(why)")
+                ServerWarning(text: tr("\(model.hereFirst) may fall asleep: \(said(why))"))
             }
             if let why = view.serving.firewallError, !why.isEmpty {
                 ServerWarning(text: ServerView.sentence(why))

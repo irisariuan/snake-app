@@ -42,7 +42,7 @@ public sealed class PolicySwitch
     /// Its second line. Just switched, the helper's words are about the
     /// other position.
     [JsonIgnore]
-    public string Detail => FolderOff ? "Its folder is off" : On == (Text != "Off") ? Text : On ? "Turning on…" : "Off";
+    public string Detail => FolderOff ? Tr.T("Its folder is off") : On == (Text != "Off") ? Tr.Said(Text) : On ? Tr.T("Turning on…") : Tr.T("Off");
 }
 
 /// A device that may manage this computer.
@@ -116,12 +116,12 @@ public sealed partial class HelperClient
         try { return await call; }
         catch (HelperException e) when (!e.NotRunning && e.Message.Contains("404"))
         {
-            throw new HelperException($"This helper is older and cannot {cannot}; update it on the Helper page.");
+            throw new HelperException(Tr.F($"This helper is older and cannot {cannot}; update it on the Helper page."));
         }
     }
 
     public Task<List<Computer>> ComputersAsync(CancellationToken ct = default) =>
-        Newer(Call<List<Computer>>(HttpMethod.Get, "/v1/computers", null, 15, ct), "manage other computers");
+        Newer(Call<List<Computer>>(HttpMethod.Get, "/v1/computers", null, 15, ct), Tr.T("manage other computers"));
 
     public Task<List<PairServer>> ComputersNearbyAsync(CancellationToken ct = default) =>
         Call<List<PairServer>>(HttpMethod.Get, "/v1/computers/nearby", null, 15, ct);
@@ -151,7 +151,7 @@ public sealed partial class HelperClient
         Call<List<PolicySwitch>>(HttpMethod.Post, $"/v1/policies/{id}", Json.Write(new Dictionary<string, bool> { ["on"] = on }), 90, ct);
 
     public Task<ControlView> ControlAsync(CancellationToken ct = default) =>
-        Newer(Call<ControlView>(HttpMethod.Get, "/v1/control", null, 15, ct), "be managed from other devices");
+        Newer(Call<ControlView>(HttpMethod.Get, "/v1/control", null, 15, ct), Tr.T("be managed from other devices"));
 
     public Task<ControlView> SetControlAsync(bool on, int port, CancellationToken ct = default) =>
         Call<ControlView>(HttpMethod.Put, "/v1/control", Json.Write(new { on, port }), 15, ct);
@@ -185,13 +185,13 @@ public sealed partial class DemoHelper
 {
     private readonly List<Computer> computers =
     [
-        new() { Id = "studio", Name = "Studio", Addr = "192.168.50.20:7446" },
+        new() { Id = "studio", Name = Tr.T("Studio"), Addr = "192.168.50.20:7446" },
         new() { Id = "nas", Name = "Home Server", Addr = "homeserver.local:7446" },
     ];
     private readonly ControlView control = new()
     {
         On = true, Port = 7446, Status = new ControlStatus { On = true, Running = true },
-        Controllers = [new() { Name = "Phone", Pin = "sha256:sample-phone" }],
+        Controllers = [new() { Name = Tr.T("Phone"), Pin = "sha256:sample-phone" }],
     };
 
     private static Task<T> Copy<T>(T value) where T : class => Task.FromResult(Json.Read<T>(Json.Write(value)));
@@ -206,7 +206,7 @@ public sealed partial class DemoHelper
     public async Task<ComputerPaired> ComputerPairAnswerAsync(string id, PairAnswer answer, CancellationToken ct = default)
     {
         await Task.Delay(300, ct);
-        if (answer == PairAnswer.Stop) return new() { Error = "the icons differed, so nothing was paired" };
+        if (answer == PairAnswer.Stop) return new() { Error = Tr.T("the icons differed, so nothing was paired") };
         var made = new Computer { Id = Guid.NewGuid().ToString(), Name = "Living Room PC", Addr = "192.168.50.33:7446" };
         computers.Add(made);
         return new() { Id = made.Id, Name = made.Name, Addr = made.Addr };
@@ -214,7 +214,7 @@ public sealed partial class DemoHelper
 
     public Task<List<Computer>> ChangeComputerAsync(string id, string name, string addr, CancellationToken ct = default)
     {
-        var c = computers.Find(c => c.Id == id) ?? throw new HelperException("no such computer");
+        var c = computers.Find(c => c.Id == id) ?? throw new HelperException(Tr.T("no such computer"));
         (c.Name, c.Addr) = (name, addr);
         return Copy(computers);
     }
@@ -275,7 +275,7 @@ public sealed partial class DemoHelper
         if (server.Devices.Count > devices)
         {
             server.Devices.RemoveAt(devices);
-            control.Controllers.Add(new() { Name = "Tablet", Pin = "sha256:sample-" + p.Id });
+            control.Controllers.Add(new() { Name = Tr.T("Tablet"), Pin = "sha256:sample-" + p.Id });
         }
         return p;
     }

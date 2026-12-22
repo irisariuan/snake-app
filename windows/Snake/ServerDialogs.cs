@@ -62,7 +62,7 @@ public static class ServerDialogs
                 dialog.Hide();
                 return;
             }
-            Say(problem, "Could not save", why);
+            Say(problem, Tr.T("Could not save"), why);
             dialog.IsPrimaryButtonEnabled = true;
         };
     }
@@ -72,9 +72,9 @@ public static class ServerDialogs
     {
         var s = new ServerSettings(model.ServerSetup);
         var problem = Editors.Problem();
-        var mambaPort = Box("Mamba port (UDP)", s.MambaPort, "", v => s.MambaPort = v);
+        var mambaPort = Box(Tr.T("Mamba port (UDP)"), s.MambaPort, "", v => s.MambaPort = v);
         var sharedPort = Box("", s.Port, "", v => s.Port = v);
-        var cobraPort = Box("Cobra port (TCP)", s.CobraPort, "", v => s.CobraPort = v);
+        var cobraPort = Box(Tr.T("Cobra port (TCP)"), s.CobraPort, "", v => s.CobraPort = v);
         UIElement Protocol(SnakeyProtocol p, bool on, Action<bool> set)
         {
             var box = Tick("", on, set);
@@ -83,46 +83,46 @@ public static class ServerDialogs
             return box;
         }
 
-        var over = new ComboBox { Header = "Connects over", HorizontalAlignment = HorizontalAlignment.Stretch };
+        var over = new ComboBox { Header = Tr.T("Connects over"), HorizontalAlignment = HorizontalAlignment.Stretch };
         over.Items.Add("UDP");
         over.Items.Add("TCP");
         over.SelectedIndex = s.OpenVpnTcp ? 1 : 0;
         over.SelectionChanged += (_, _) => s.OpenVpnTcp = over.SelectedIndex == 1;
 
         var form = Ui.Stack(12,
-            Box("Address for devices away from home", s.Host, "home.example.org or 203.0.113.7", v => s.Host = v),
-            Ui.Note($"The name or public address devices reach {model.Here} at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of {model.Here} there."),
-            Ui.Heading("Snakey protocols"),
+            Box(Tr.T("Address for devices away from home"), s.Host, Tr.T("home.example.org or 203.0.113.7"), v => s.Host = v),
+            Ui.Note(Tr.F($"The name or public address devices reach {model.Here} at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of {model.Here} there.")),
+            Ui.Heading(Tr.T("Snakey protocols")),
             Protocol(SnakeyProtocol.Mamba, s.Mamba, v => s.Mamba = v), mambaPort,
             Protocol(SnakeyProtocol.Viper, s.Viper, v => s.Viper = v),
             Protocol(SnakeyProtocol.Boa, s.Boa, v => s.Boa = v), sharedPort,
             Protocol(SnakeyProtocol.Cobra, s.Cobra, v => s.Cobra = v), cobraPort,
-            Ui.Heading("Snakey traffic"),
-            Box($"Networks devices reach through {model.Here}", s.Routes, "Everything", v => s.Routes = v),
-            Ui.Note("Empty: everything. Or some networks, separated by commas, such as 192.168.1.0/24."),
-            Box("Tunnel network", s.Address, ServerConfig.DefaultAddress, v => s.Address = v),
-            Box("Packet size (MTU)", s.Mtu, "Default", v => s.Mtu = v),
-            Tick("Pace Viper with BBR", s.Bbr, v => s.Bbr = v),
-            Tick("Passthrough", s.Passthrough, v => s.Passthrough = v),
+            Ui.Heading(Tr.T("Snakey traffic")),
+            Box(Tr.F($"Networks devices reach through {model.Here}"), s.Routes, Tr.T("Everything"), v => s.Routes = v),
+            Ui.Note(Tr.T("Empty: everything. Or some networks, separated by commas, such as 192.168.1.0/24.")),
+            Box(Tr.T("Tunnel network"), s.Address, ServerConfig.DefaultAddress, v => s.Address = v),
+            Box(Tr.T("Packet size (MTU)"), s.Mtu, Tr.T("Default"), v => s.Mtu = v),
+            Tick(Tr.T("Pace Viper with BBR"), s.Bbr, v => s.Bbr = v),
+            Tick(Tr.T("Passthrough"), s.Passthrough, v => s.Passthrough = v),
             Ui.Note(Snakey.PassthroughNote),
-            Ui.Heading("Gateway"),
-            Box("Network interface", s.GatewayInterface, "Automatic", v => s.GatewayInterface = v),
-            Ui.Heading("OpenVPN server"),
+            Ui.Heading(Tr.T("Gateway")),
+            Box(Tr.T("Network interface"), s.GatewayInterface, Tr.T("Automatic"), v => s.GatewayInterface = v),
+            Ui.Heading(Tr.T("OpenVPN server")),
             over,
-            Box("Port", s.OpenVpnPort, "", v => s.OpenVpnPort = v),
-            Box("Clients' network", s.OpenVpnNetwork, ServerOpenVpn.DefaultNetwork, v => s.OpenVpnNetwork = v));
+            Box(Tr.T("Port"), s.OpenVpnPort, "", v => s.OpenVpnPort = v),
+            Box(Tr.T("Clients' network"), s.OpenVpnNetwork, ServerOpenVpn.DefaultNetwork, v => s.OpenVpnNetwork = v));
         if (model.ServerSetup.OpenVpn.Clients.Count > 0)
-            form.Children.Add(Ui.Note("The port and UDP or TCP are written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again."));
+            form.Children.Add(Ui.Note(Tr.T("The port and UDP or TCP are written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again.")));
         if (model.Server?.WireGuard is not null)
         {
-            form.Children.Add(Ui.Heading("WireGuard server"));
-            form.Children.Add(Box("Port (UDP)", s.WireGuardPort, "", v => s.WireGuardPort = v));
-            form.Children.Add(Box("Clients' network", s.WireGuardNetwork, ServerWireGuard.DefaultNetwork, v => s.WireGuardNetwork = v));
+            form.Children.Add(Ui.Heading(Tr.T("WireGuard server")));
+            form.Children.Add(Box(Tr.T("Port (UDP)"), s.WireGuardPort, "", v => s.WireGuardPort = v));
+            form.Children.Add(Box(Tr.T("Clients' network"), s.WireGuardNetwork, ServerWireGuard.DefaultNetwork, v => s.WireGuardNetwork = v));
             if (model.ServerSetup.WireGuard.Clients.Count > 0)
-                form.Children.Add(Ui.Note("The port is written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients."));
+                form.Children.Add(Ui.Note(Tr.T("The port is written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.")));
         }
 
-        var dialog = Editors.Dialog(root, model.Computer is null ? "Server settings" : $"Server settings of {model.Here}", form);
+        var dialog = Editors.Dialog(root, model.Computer is null ? Tr.T("Server settings") : Tr.F($"Server settings of {model.Here}"), form);
         // What is wrong stays in sight above the long form.
         var scroll = (UIElement)dialog.Content;
         dialog.Content = null;
@@ -139,8 +139,8 @@ public static class ServerDialogs
             mambaPort.Visibility = s.Mamba ? Visibility.Visible : Visibility.Collapsed;
             cobraPort.Visibility = s.Cobra ? Visibility.Visible : Visibility.Collapsed;
             sharedPort.Visibility = s.Viper || s.Boa ? Visibility.Visible : Visibility.Collapsed;
-            sharedPort.Header = s.Boa ? s.Viper ? "Viper (UDP) and Boa (TCP) port" : "Boa port (TCP)" : "Viper port (UDP)";
-            Say(problem, "Check the settings", s.Problem);
+            sharedPort.Header = s.Boa ? s.Viper ? Tr.T("Viper (UDP) and Boa (TCP) port") : Tr.T("Boa port (TCP)") : Tr.T("Viper port (UDP)");
+            Say(problem, Tr.T("Check the settings"), s.Problem);
             dialog.IsPrimaryButtonEnabled = s.Problem is null;
         }
 
@@ -173,7 +173,7 @@ public static class ServerDialogs
         string? drawn = null;
 
         var body = new StackPanel { Spacing = 12 };
-        var dialog = Editors.Dialog(root, "Pair a device", body);
+        var dialog = Editors.Dialog(root, Tr.T("Pair a device"), body);
 
         // The icons to compare now, if any.
         List<PairJoin.Icon>? Compared() => pairing switch
@@ -191,12 +191,12 @@ public static class ServerDialogs
             drawn = now;
             body.Children.Clear();
             dialog.PrimaryButtonText = "";
-            dialog.SecondaryButtonText = toManage ? "" : "Other ways…";
-            dialog.CloseButtonText = "Cancel";
+            dialog.SecondaryButtonText = toManage ? "" : Tr.T("Other ways…");
+            dialog.CloseButtonText = Tr.T("Cancel");
             if (complaint is not null)
             {
-                body.Children.Add(Ui.Info(InfoBarSeverity.Error, "Not paired", complaint));
-                dialog.PrimaryButtonText = "Try again";
+                body.Children.Add(Ui.Info(InfoBarSeverity.Error, Tr.T("Not paired"), complaint));
+                dialog.PrimaryButtonText = Tr.T("Try again");
                 return;
             }
             switch (pairing?.State)
@@ -204,14 +204,14 @@ public static class ServerDialogs
                 case ServerPairing.Waiting when Compared() is null:
                     if (pairing.Enter.Count > 0)
                     {
-                        body.Children.Add(Ui.Heading("Enter these icons on the device"));
+                        body.Children.Add(Ui.Heading(Tr.T("Enter these icons on the device")));
                         body.Children.Add(PairingDialog.IconRow(pairing.Enter));
-                        body.Children.Add(Ui.Note("In this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed."));
+                        body.Children.Add(Ui.Note(Tr.T("In this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed.")));
                     }
                     if (pairing.Older is { } older)
                     {
-                        body.Children.Add(Ui.Info(InfoBarSeverity.Informational, "Older version", $"A device with an older version connected from {older.From}. It cannot take these icons, but you can compare its own."));
-                        body.Children.Add(Ui.Button("Compare icons instead", null, () =>
+                        body.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Older version"), Tr.F($"A device with an older version connected from {older.From}. It cannot take these icons, but you can compare its own.")));
+                        body.Children.Add(Ui.Button(Tr.T("Compare icons instead"), null, () =>
                         {
                             comparing = true;
                             Show();
@@ -219,46 +219,46 @@ public static class ServerDialogs
                     }
                     else if (comparing)
                     {
-                        body.Children.Add(Ui.Info(InfoBarSeverity.Warning, "Not compared", "The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again."));
-                        body.Children.Add(Ui.Button("Start again", null, Start));
+                        body.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.T("Not compared"), Tr.T("The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again.")));
+                        body.Children.Add(Ui.Button(Tr.T("Start again"), null, Start));
                     }
                     else if (pairing.OlderRefused)
                     {
-                        body.Children.Add(Ui.Info(InfoBarSeverity.Informational, "Older version", "A device with an older version tried to connect. To compare icons with it, start again."));
-                        body.Children.Add(Ui.Button("Start again", null, Start));
+                        body.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Older version"), Tr.T("A device with an older version tried to connect. To compare icons with it, start again.")));
+                        body.Children.Add(Ui.Button(Tr.T("Start again"), null, Start));
                     }
-                    var says = Ui.Stack(10, Busy("Waiting for a device…"), Ui.Text(toManage ? "On the other device, open Snake, go to Computers and choose Add a computer." : "On the other device, open Snake, add a snakey tunnel and choose to pair."));
-                    if (pairing.Nearby) says.Children.Add(Ui.Note($"On this network it finds {model.Here} by itself. A phone can scan the code too."));
-                    body.Children.Add(string.IsNullOrEmpty(pairing.Qr) ? says : Ui.Lead(QrCode(pairing.Qr, $"QR code with the address of {model.Here}"), says));
+                    var says = Ui.Stack(10, Busy(Tr.T("Waiting for a device…")), Ui.Text(toManage ? Tr.T("On the other device, open Snake, go to Computers and choose Add a computer.") : Tr.T("On the other device, open Snake, add a snakey tunnel and choose to pair.")));
+                    if (pairing.Nearby) says.Children.Add(Ui.Note(Tr.F($"On this network it finds {model.Here} by itself. A phone can scan the code too.")));
+                    body.Children.Add(string.IsNullOrEmpty(pairing.Qr) ? says : Ui.Lead(QrCode(pairing.Qr, Tr.F($"QR code with the address of {model.Here}")), says));
                     if (pairing.Addresses.Count > 0)
                     {
-                        body.Children.Add(Ui.Heading("Or enter this address there"));
+                        body.Children.Add(Ui.Heading(Tr.T("Or enter this address there")));
                         foreach (var a in pairing.Addresses) body.Children.Add(new TextBlock { Text = a, IsTextSelectionEnabled = true });
                     }
                     break;
                 case ServerPairing.Waiting or ServerPairing.IconsShown or ServerPairing.Other:
-                    body.Children.Add(Ui.Heading("Do these match the device's icons?"));
+                    body.Children.Add(Ui.Heading(Tr.T("Do these match the device's icons?")));
                     body.Children.Add(PairingDialog.IconRow(Compared()!));
                     if (matched || pairing.State == ServerPairing.Other)
                     {
                         dialog.SecondaryButtonText = "";
-                        body.Children.Add(Busy("They match here. Waiting for the device's side…"));
+                        body.Children.Add(Busy(Tr.T("They match here. Waiting for the device's side…")));
                     }
                     else
                     {
-                        dialog.PrimaryButtonText = "They match";
-                        dialog.SecondaryButtonText = "They differ";
+                        dialog.PrimaryButtonText = Tr.T("They match");
+                        dialog.SecondaryButtonText = Tr.T("They differ");
                         dialog.DefaultButton = ContentDialogButton.Primary;
                     }
-                    body.Children.Add(Ui.Note("Compare all seven, in this order, with the device's screen. If any differ, someone may be in between: press They differ and nothing is shared."));
+                    body.Children.Add(Ui.Note(Tr.T("Compare all seven, in this order, with the device's screen. If any differ, someone may be in between: press They differ and nothing is shared.")));
                     break;
                 case ServerPairing.Done:
                     dialog.SecondaryButtonText = "";
-                    dialog.CloseButtonText = "Done";
-                    body.Children.Add(Ui.Info(InfoBarSeverity.Success, "Paired", $"\u201c{pairing.Device ?? "The device"}\u201d can now {(toManage ? "manage" : "connect to")} {model.Here}."));
+                    dialog.CloseButtonText = Tr.T("Done");
+                    body.Children.Add(Ui.Info(InfoBarSeverity.Success, Tr.T("Paired"), Tr.F($"\u201c{pairing.Device ?? Tr.T("The device")}\u201d can now {(toManage ? Tr.T("manage") : Tr.T("connect to"))} {model.Here}.")));
                     break;
                 default:
-                    body.Children.Add(Busy("Getting ready…"));
+                    body.Children.Add(Busy(Tr.T("Getting ready…")));
                     break;
             }
         }
@@ -300,8 +300,8 @@ public static class ServerDialogs
                     misses = 0;
                     if (!Going()) break;
                     over = p.IsOver || p.Id != first.Id;
-                    if (p.Id != first.Id) Stop("pairing was started somewhere else");
-                    else if (over && p.State != ServerPairing.Done) Stop(p.Error ?? "pairing was stopped");
+                    if (p.Id != first.Id) Stop(Tr.T("pairing was started somewhere else"));
+                    else if (over && p.State != ServerPairing.Done) Stop(p.Error ?? Tr.T("pairing was stopped"));
                     else
                     {
                         pairing = p;
@@ -362,7 +362,7 @@ public static class ServerDialogs
                 args.Cancel = true;
                 if (matched) return;
                 _ = Answer(p.Id, false, round);
-                Stop("The icons differed, so nothing was shared.");
+                Stop(Tr.T("The icons differed, so nothing was shared."));
                 return;
             }
             otherWay = true;
@@ -403,8 +403,8 @@ public static class ServerDialogs
             var view = model.Server;
             var line = view?.Status.Invite;
             var says = !string.IsNullOrEmpty(line) ? line
-                : model.ServerSetup.Host.Length == 0 ? $"An invite holds the address of {model.Here}. Enter it in Server settings first."
-                : Format.Sentence(view?.Status.InviteError ?? "The server is not running yet.");
+                : model.ServerSetup.Host.Length == 0 ? Tr.F($"An invite holds the address of {model.Here}. Enter it in Server settings first.")
+                : Format.Sentence(view?.Status.InviteError ?? Tr.T("The server is not running yet."));
             if (says == shownInvite) return;
             shownInvite = says;
             invite.Children.Clear();
@@ -418,20 +418,20 @@ public static class ServerDialogs
                 Text = line, TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis,
                 FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas"),
             });
-            invite.Children.Add(Ui.Button("Copy invite", null, () => Ui.CopyPrivately(line)));
+            invite.Children.Add(Ui.Button(Tr.T("Copy invite"), null, () => Ui.CopyPrivately(line)));
         }
 
-        var code = Box("Device code", "", "snakey-device:…");
+        var code = Box(Tr.T("Device code"), "", Tr.T("snakey-device:…"));
         code.TextWrapping = TextWrapping.Wrap;
         code.MaxHeight = 120;
-        var name = Box("Name", "", "Phone");
-        var dialog = Editors.Dialog(root, "Add a device by code", Ui.Stack(12, problem,
-            Ui.Heading("1. Give the device this invite"), invite,
-            Ui.Note("Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect."),
-            Ui.Heading("2. Add the device"), code, name,
-            Ui.Note("The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba or Cobra.")));
-        dialog.PrimaryButtonText = "Add";
-        dialog.CloseButtonText = "Close";
+        var name = Box(Tr.T("Name"), "", Tr.T("Phone"));
+        var dialog = Editors.Dialog(root, Tr.T("Add a device by code"), Ui.Stack(12, problem,
+            Ui.Heading(Tr.T("1. Give the device this invite")), invite,
+            Ui.Note(Tr.T("Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect.")),
+            Ui.Heading(Tr.T("2. Add the device")), code, name,
+            Ui.Note(Tr.T("The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba or Cobra."))));
+        dialog.PrimaryButtonText = Tr.T("Add");
+        dialog.CloseButtonText = Tr.T("Close");
 
         ServerDevice? Device()
         {
@@ -444,10 +444,10 @@ public static class ServerDialogs
             var d = Device();
             var setup = model.ServerSetup;
             var why = d is null ? null
-                : setup.Devices.Any(x => x.Pin == d.Pin) ? "This device is on the list already."
-                : setup.NameTaken(d.Name) ? "Another device has this name. Choose another one."
+                : setup.Devices.Any(x => x.Pin == d.Pin) ? Tr.T("This device is on the list already.")
+                : setup.NameTaken(d.Name) ? Tr.T("Another device has this name. Choose another one.")
                 : null;
-            Say(problem, "Not added", why);
+            Say(problem, Tr.T("Not added"), why);
             dialog.IsPrimaryButtonEnabled = why is null && d is { Name.Length: > 0 };
         }
 
@@ -471,15 +471,15 @@ public static class ServerDialogs
     public static async Task NameDevice(AppModel model, XamlRoot root)
     {
         var problem = Editors.Problem();
-        var name = Box("Name", "", "Living Room TV");
-        var address = Box("Address", "", "192.168.1.31");
-        var dialog = Editors.Dialog(root, "Name a device", Ui.Stack(12, problem, name, address,
-            Ui.Note("The address the device has on this network; its network settings show it. Rules and the Activity page then use the name.")));
-        dialog.PrimaryButtonText = "Add";
+        var name = Box(Tr.T("Name"), "", Tr.T("Living Room TV"));
+        var address = Box(Tr.T("Address"), "", "192.168.1.31");
+        var dialog = Editors.Dialog(root, Tr.T("Name a device"), Ui.Stack(12, problem, name, address,
+            Ui.Note(Tr.T("The address the device has on this network; its network settings show it. Rules and the Activity page then use the name."))));
+        dialog.PrimaryButtonText = Tr.T("Add");
         void Check()
         {
             var taken = model.ServerSetup.NameTaken(name.Text);
-            Say(problem, "Not added", taken ? "Another device has this name. Choose another one." : null);
+            Say(problem, Tr.T("Not added"), taken ? Tr.T("Another device has this name. Choose another one.") : null);
             dialog.IsPrimaryButtonEnabled = !taken && Trimmed(name).Length > 0 && Trimmed(address).Length > 0;
         }
         Check();
@@ -511,19 +511,19 @@ public static class ServerDialogs
 
         var problem = Editors.Problem();
         var body = new StackPanel { Spacing = 12 };
-        var name = Box("Name", sample ? "Tablet" : "", "Tablet");
-        var host = Box(model.Computer is null ? "This computer's address" : $"Address of {model.Here}", model.ServerSetup.Host, "home.example.org or 203.0.113.7");
+        var name = Box(Tr.T("Name"), sample ? Tr.T("Tablet") : "", Tr.T("Tablet"));
+        var host = Box(model.Computer is null ? Tr.T("This computer's address") : Tr.F($"Address of {model.Here}"), model.ServerSetup.Host, Tr.T("home.example.org or 203.0.113.7"));
         body.Children.Add(name);
         body.Children.Add(host);
-        body.Children.Add(Ui.Note($"The name or address the device reaches {model.Here} at. It is written into the profile."));
-        var dialog = Editors.Dialog(window.Content.XamlRoot, $"Add {vpn.One()} client", Ui.Stack(12, problem, body));
-        dialog.PrimaryButtonText = "Add";
+        body.Children.Add(Ui.Note(Tr.F($"The name or address the device reaches {model.Here} at. It is written into the profile.")));
+        var dialog = Editors.Dialog(window.Content.XamlRoot, vpn == ServerVpn.OpenVpn ? Tr.T("Add an OpenVPN client") : Tr.T("Add a WireGuard client"), Ui.Stack(12, problem, body));
+        dialog.PrimaryButtonText = Tr.T("Add");
 
         void Check()
         {
             if (working || made is not null) return;
-            var why = model.ServerSetup.NameTaken(name.Text) ? "Another device has this name. Choose another one." : ServerSettings.HostProblem(host.Text);
-            Say(problem, "Not added", why);
+            var why = model.ServerSetup.NameTaken(name.Text) ? Tr.T("Another device has this name. Choose another one.") : ServerSettings.HostProblem(host.Text);
+            Say(problem, Tr.T("Not added"), why);
             dialog.IsPrimaryButtonEnabled = why is null && Trimmed(name).Length > 0 && Trimmed(host).Length > 0;
         }
 
@@ -534,12 +534,12 @@ public static class ServerDialogs
         {
             if (working)
             {
-                Say(problem, "Wait a moment", "The client is being added. Its profile is given out only once.");
+                Say(problem, Tr.T("Wait a moment"), Tr.T("The client is being added. Its profile is given out only once."));
                 return;
             }
-            Say(problem, "The profile is not saved", "It cannot be shown again. Without it you would have to remove the client and add it again.");
+            Say(problem, Tr.T("The profile is not saved"), Tr.T("It cannot be shown again. Without it you would have to remove the client and add it again."));
             if (discard is not null) return;
-            discard = Ui.Button("Close without saving", null, () =>
+            discard = Ui.Button(Tr.T("Close without saving"), null, () =>
             {
                 leaving = true;
                 dialog.Hide();
@@ -565,9 +565,9 @@ public static class ServerDialogs
                 await model.RefreshServer();
                 var there = now?.Config?.ClientsOf(vpn).Any(c => c.Name == Trimmed(name));
                 model.ProfileUnsaved = false;
-                if (there == true) Say(problem, "The profile was lost", "The client was added, but its profile did not arrive. Remove the client and add it again.");
-                else if (now is null) Say(problem, "The profile did not arrive", model.Said(e) + "\n\nThe client may have been added all the same. If it is on the list, remove it and add it again.");
-                else Say(problem, "Not added", model.Said(e));
+                if (there == true) Say(problem, Tr.T("The profile was lost"), Tr.T("The client was added, but its profile did not arrive. Remove the client and add it again."));
+                else if (now is null) Say(problem, Tr.T("The profile did not arrive"), model.Said(e) + Tr.T("\n\nThe client may have been added all the same. If it is on the list, remove it and add it again."));
+                else Say(problem, Tr.T("Not added"), model.Said(e));
                 name.IsEnabled = host.IsEnabled = dialog.IsPrimaryButtonEnabled = true;
                 return;
             }
@@ -577,12 +577,12 @@ public static class ServerDialogs
             }
             Say(problem, "", null);
             body.Children.Clear();
-            body.Children.Add(Ui.Info(InfoBarSeverity.Success, "Added", $"\u201c{made.Name}\u201d can connect with its profile."));
-            body.Children.Add(Ui.Text($"Open the file in the device's {vpn.Shown()} app. It holds the device's key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now."));
+            body.Children.Add(Ui.Info(InfoBarSeverity.Success, Tr.T("Added"), Tr.F($"\u201c{made.Name}\u201d can connect with its profile.")));
+            body.Children.Add(Ui.Text(Tr.F($"Open the file in the device's {vpn.Shown()} app. It holds the device's key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now.")));
             if (vpn == ServerVpn.WireGuard) body.Children.Add(Code(made));
-            dialog.PrimaryButtonText = "Save profile…";
+            dialog.PrimaryButtonText = Tr.T("Save profile…");
             dialog.IsPrimaryButtonEnabled = true;
-            dialog.CloseButtonText = "Close";
+            dialog.CloseButtonText = Tr.T("Close");
             _ = model.RefreshServer();
         }
 
@@ -594,10 +594,10 @@ public static class ServerDialogs
             void Reveal()
             {
                 code.Children.RemoveAt(0);
-                code.Children.Insert(0, QrCode(p.Profile, $"QR code with the profile of \u201c{p.Name}\u201d", 260));
+                code.Children.Insert(0, QrCode(p.Profile, Tr.F($"QR code with the profile of \u201c{p.Name}\u201d"), 260));
             }
-            code.Children.Add(Ui.Button("Show QR code", null, Reveal));
-            code.Children.Add(Ui.Note("Or scan this in a phone's WireGuard app. Whoever sees the code can connect as this device."));
+            code.Children.Add(Ui.Button(Tr.T("Show QR code"), null, Reveal));
+            code.Children.Add(Ui.Note(Tr.T("Or scan this in a phone's WireGuard app. Whoever sees the code can connect as this device.")));
             if (sample) Reveal();
             return code;
         }
@@ -609,19 +609,19 @@ public static class ServerDialogs
             try
             {
                 var picker = new FileSavePicker(window.AppWindow.Id) { SuggestedFileName = p.FileName, DefaultFileExtension = vpn.Extension() };
-                picker.FileTypeChoices.Add(vpn.Shown() + " profile", new List<string> { vpn.Extension() });
+                picker.FileTypeChoices.Add(vpn.Shown() + Tr.T(" profile"), new List<string> { vpn.Extension() });
                 if (await picker.PickSaveFileAsync() is not { } picked) return;
                 p.WriteTo(picked.Path);
                 saved = true;
                 model.ProfileUnsaved = false;
                 Say(problem, "", null);
-                dialog.PrimaryButtonText = "Save again…";
-                dialog.CloseButtonText = "Done";
+                dialog.PrimaryButtonText = Tr.T("Save again…");
+                dialog.CloseButtonText = Tr.T("Done");
                 if (discard is not null) body.Children.Remove(discard);
             }
             catch (Exception e)
             {
-                Say(problem, "Could not save the profile", e.Message);
+                Say(problem, Tr.T("Could not save the profile"), e.Message);
             }
             finally
             {

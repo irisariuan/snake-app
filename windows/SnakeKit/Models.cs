@@ -236,7 +236,7 @@ public sealed class RouterLink
     /// The names of the policies the router offered when it was last seen.
     [JsonPropertyName("offered")] public List<string>? Offered { get; set; }
 
-    [JsonIgnore] public string Shown => !string.IsNullOrEmpty(Name) ? Name! : !string.IsNullOrEmpty(Group) ? Group! : "Router " + (Key.Length > 8 ? Key[..8] : Key);
+    [JsonIgnore] public string Shown => !string.IsNullOrEmpty(Name) ? Name! : !string.IsNullOrEmpty(Group) ? Group! : Tr.T("Router ") + (Key.Length > 8 ? Key[..8] : Key);
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
 
@@ -308,8 +308,8 @@ public sealed class PauseStatus
 
     /// "Paused until 14:05" or "Paused until resumed", in local time.
     public string Text(DateTimeOffset now) => Until is { } u
-        ? "Paused until " + u.ToLocalTime().ToString(u.ToLocalTime().Date == now.ToLocalTime().Date ? "HH:mm" : "ddd HH:mm", System.Globalization.CultureInfo.CurrentCulture)
-        : "Paused until resumed";
+        ? Tr.F($"Paused until {u.ToLocalTime().ToString(u.ToLocalTime().Date == now.ToLocalTime().Date ? "HH:mm" : "ddd HH:mm", System.Globalization.CultureInfo.CurrentCulture)}")
+        : Tr.T("Paused until resumed");
 }
 
 public sealed class RouterPolicy
@@ -359,11 +359,14 @@ public sealed class TunnelStatus
     /// Running and not failing (restarting counts as connecting).
     [JsonIgnore] public bool Healthy => Running && (string.IsNullOrEmpty(Error) || IsRestarting);
 
+    /// ShortState is "Connected over Mamba".
+    [JsonIgnore] public bool SaysProtocol => string.IsNullOrEmpty(Error) && Running && !string.IsNullOrEmpty(Protocol);
+
     [JsonIgnore]
     public string ShortState =>
-        IsRestarting ? "Restarting" : !string.IsNullOrEmpty(Error) ? Error! : !Running ? "Off"
-        : !string.IsNullOrEmpty(Protocol) ? "Connected over " + Protocol
-        : LastHandshake is null ? "Waiting for the server" : "Connected";
+        IsRestarting ? Tr.T("Restarting") : !string.IsNullOrEmpty(Error) ? Tr.Said(Error) : !Running ? Tr.T("Off")
+        : !string.IsNullOrEmpty(Protocol) ? Tr.F($"Connected over {Protocol}")
+        : LastHandshake is null ? Tr.T("Waiting for the server") : Tr.T("Connected");
 }
 
 public sealed class Totals
@@ -405,10 +408,10 @@ public sealed class HelperStatus
     [JsonIgnore]
     public string ModeText => Home?.State switch
     {
-        HomeStatus.Home => "At " + (string.IsNullOrEmpty(Home.Name) ? "a saved router" : Home.Name),
-        HomeStatus.Found => "A snake router is here, not saved yet",
-        HomeStatus.Away => "Away from saved routers",
-        _ => "Not looking for routers",
+        HomeStatus.Home => Tr.T("At ") + (string.IsNullOrEmpty(Home.Name) ? Tr.T("a saved router") : Home.Name),
+        HomeStatus.Found => Tr.T("A snake router is here, not saved yet"),
+        HomeStatus.Away => Tr.T("Away from saved routers"),
+        _ => Tr.T("Not looking for routers"),
     };
 
     /// True when a tunnel the policies use is not working (and the
@@ -464,6 +467,29 @@ public sealed class Verdict
     [JsonPropertyName("via")] public string? Via { get; set; }
     /// Where it was decided: "away", else the saved router's name.
     [JsonPropertyName("place")] public string? Place { get; set; }
+
+    /// A test's answer in words.
+    public string Describe(ClientConfig config)
+    {
+        if (!Matched) return Tr.T("No policy matches it. It goes out directly.");
+        // The policy and what took the connection: "Policy “Work” (all traffic)".
+        var who = (string.IsNullOrEmpty(PolicyName) ? Tr.T("A policy") : Tr.F($"Policy \u201c{PolicyName}\u201d"))
+            + Rule switch { null or "" => "", "app" => Tr.T(" (the program itself)"), "all" => Tr.T(" (all traffic)"), var r => Tr.F($" (rule {r})") };
+        // For a saved router, the policy's own tunnels can follow the
+        // router's: they do not lead to it.
+        var router = string.IsNullOrEmpty(Via) ? null : Via;
+        var tunnels = string.Join(Tr.T(", then "), Tunnels.Select(config.TunnelLabel));
+        var fallback = KillSwitch == true ? Tr.T(" When no tunnel works, it is blocked.") : Tr.T(" When no tunnel works, it goes out directly.");
+        var what = Action switch
+        {
+            Words.Block => Tr.F($"{who} blocks it."),
+            Words.Direct => Tr.F($"{who} sends it out directly."),
+            "router" => string.IsNullOrEmpty(RouterPolicy) ? Tr.F($"{who} leaves it to the router.") : Tr.F($"{who} hands it to the router\u2019s policy \u201c{RouterPolicy}\u201d."),
+            _ when Tunnels.Count == 0 => router is null ? Tr.F($"{who} has no tunnel to send it through.") : Tr.F($"{who} is for the router \u201c{router}\u201d, but has no tunnel to it."),
+            _ => (router is null ? Tr.F($"{who} sends it through {tunnels}.") : Tr.F($"{who} is for the router \u201c{router}\u201d and tries {tunnels}.")) + fallback,
+        };
+        return what + (string.IsNullOrEmpty(Place) || Place == "away" ? "" : "\n" + Tr.F($"Decided for the network of \u201c{Place}\u201d."));
+    }
 }
 
 /// One decided connection.
@@ -524,13 +550,13 @@ public static class PolicyWays
     /// just turned on shows "Connecting" until the helper's next word.
     public static string? Line(Policy p, ClientConfig c, HelperStatus? s, int? profile)
     {
-        if (!c.FolderOn(p)) return "Off: its folder is off";
-        if (!c.SwitchOn(p.Id, profile)) return "Off";
+        if (!c.FolderOn(p)) return Tr.T("Off: its folder is off");
+        if (!c.SwitchOn(p.Id, profile)) return Tr.T("Off");
         if (s is null || s.Stopped == true) return null;
-        if (s.Paused is not null) return "Paused";
+        if (s.Paused is not null) return Tr.T("Paused");
         var way = s.Policies?.FirstOrDefault(w => w.Id == p.Id);
         if (way is null) return null;
-        return way.State == "off" ? "Connecting" : way.Text;
+        return way.State == "off" ? Tr.T("Connecting") : Tr.Said(way.Text);
     }
 
     /// The helper's phrase for the way a connection went; null for a

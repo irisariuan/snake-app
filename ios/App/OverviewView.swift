@@ -46,8 +46,8 @@ struct OverviewView: View {
                 }
             } footer: {
                 Text(model.routing
-                    ? "This \(deviceName)'s traffic follows your policies. Everything no policy covers goes out directly."
-                    : "Off: nothing is routed and no policy applies, kill switches included.")
+                    ? tr("This \(deviceName)'s traffic follows your policies. Everything no policy covers goes out directly.")
+                    : tr("Off: nothing is routed and no policy applies, kill switches included."))
             }
 
             if let s = model.status {
@@ -61,10 +61,10 @@ struct OverviewView: View {
                     }
                     ForEach(s.tunnels) { t in
                         LabeledContent {
-                            let state = model.routing ? t.shortState : "Off"
+                            let state = model.routing ? t.shortState : tr("Off")
                             HStack(spacing: 4) {
                                 // "Connected over Mamba": the protocol's icon in front.
-                                if state.hasPrefix("Connected over"), let snake = t.protocol.flatMap({ SnakeyProtocol(name: $0) }) {
+                                if let snake = t.protocol.flatMap({ SnakeyProtocol(name: $0) }), state == tr("Connected over \(t.protocol ?? "")") {
                                     snake.icon(size: 14)
                                 }
                                 Text(state)
@@ -87,7 +87,7 @@ struct OverviewView: View {
                 }
                 if !s.unsupported.isEmpty {
                     Section("Rules This Version Does Not Apply") {
-                        ForEach(s.unsupported, id: \.self) { Text($0).font(.callout.monospaced()) }
+                        ForEach(s.unsupported, id: \.self) { Text(said($0)).font(.callout.monospaced()) }
                     }
                 }
             } else {
@@ -130,14 +130,14 @@ struct OverviewView: View {
     private var stateLine: String {
         let words: String
         switch state {
-        case .routing: words = "On"
-        case .atHome: words = "On, the Router Routes at Home"
-        case .connecting: words = "On, Connecting a Tunnel"
-        case .trouble: words = "On, a Tunnel Has a Problem"
-        case .paused: words = "Paused"
-        case .off, .noHelper: words = model.demo ? "Off" : vpn.statusText
+        case .routing: words = tr("On")
+        case .atHome: words = tr("On, the Router Routes at Home")
+        case .connecting: words = tr("On, Connecting a Tunnel")
+        case .trouble: words = tr("On, a Tunnel Has a Problem")
+        case .paused: words = tr("Paused")
+        case .off, .noHelper: words = model.demo ? tr("Off") : vpn.statusText
         }
-        return model.demo ? words + " (Sample Data)" : words
+        return model.demo ? words + tr(" (Sample Data)") : words
     }
 
     static func stateSymbol(_ state: MenuSummary.State) -> String {

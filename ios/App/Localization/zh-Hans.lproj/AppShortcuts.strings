@@ -1,0 +1,12 @@
+// Written by i18n/phrases.py.
+"${applicationName} status" = "${applicationName}状态";
+"Is ${applicationName} on" = "${applicationName}开着吗";
+"Pause ${applicationName}" = "暂停${applicationName}";
+"Pause ${applicationName} for ${length}" = "暂停${applicationName}${length}";
+"Resume ${applicationName}" = "恢复${applicationName}";
+"Start ${applicationName}" = "启动${applicationName}";
+"Stop ${applicationName}" = "停止${applicationName}";
+"Switch ${applicationName} profile" = "切换${applicationName}方案";
+"Switch ${applicationName} to ${profile}" = "将${applicationName}切换到${profile}";
+"Turn off ${applicationName}" = "关闭${applicationName}";
+"Turn on ${applicationName}" = "开启${applicationName}";

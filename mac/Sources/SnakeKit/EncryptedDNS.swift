@@ -26,13 +26,13 @@ public enum EncryptedDNS {
     public static func summary(_ c: ClientConfig) -> String {
         func part(_ what: String, _ m: Mode) -> String {
             switch m {
-            case .policy: return "\(what) blocked by policy"
-            case .always: return "\(what) blocked for all apps"
-            case .never: return "\(what) allowed"
+            case .policy: return tr("\(what) blocked by policy")
+            case .always: return tr("\(what) blocked for all apps")
+            case .never: return tr("\(what) allowed")
             }
         }
         var parts = [part("DoT", Mode(c.blockDoT)), part("DoH", Mode(c.blockDoH))]
-        parts.append(c.dohCanary ?? true ? "Firefox and Private Relay told to use plain DNS" : "canary names answered")
+        parts.append(c.dohCanary ?? true ? tr("Firefox and Private Relay told to use plain DNS") : tr("canary names answered"))
         return parts.joined(separator: ", ")
     }
 }

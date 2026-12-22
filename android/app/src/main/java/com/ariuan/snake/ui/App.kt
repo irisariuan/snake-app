@@ -63,14 +63,18 @@ import com.ariuan.snake.Snake
 import com.ariuan.snake.SnakeVpnService
 import com.ariuan.snake.profile
 import com.ariuan.snake.shownProfile
+import com.ariuan.snake.tr
+import com.ariuan.snake.mark
 import kotlinx.coroutines.delay
 
-enum class Tab(val title: String, val icon: ImageVector) {
+enum class Tab(private val words: String, val icon: ImageVector) {
     Overview("Snake", Icons.Filled.Home),
-    Policies("Policies", Icons.Filled.CheckCircle),
-    Tunnels("Tunnels", Icons.Filled.Lock),
-    Activity("Activity", Icons.AutoMirrored.Filled.List),
-    Router("Router", Icons.Filled.Share),
+    Policies(mark("Policies"), Icons.Filled.CheckCircle),
+    Tunnels(mark("Tunnels"), Icons.Filled.Lock),
+    Activity(mark("Activity"), Icons.AutoMirrored.Filled.List),
+    Router(mark("Router"), Icons.Filled.Share);
+
+    val title: String get() = tr(words)
 }
 
 /**
@@ -158,7 +162,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             onDismissRequest = { model.dismissProblem() },
             title = { Text(p.title) },
             text = { Text(p.text) },
-            confirmButton = { TextButton(onClick = { model.dismissProblem() }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { model.dismissProblem() }) { Text(tr("OK")) } },
             dismissButton = if (again != null) {
                 {
                     TextButton(onClick = {
@@ -166,7 +170,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                         edit(again)
                         if (p.edit != null) model.drafts.restore(p.typed)
                         p.again?.invoke()
-                    }) { Text("Edit again") }
+                    }) { Text(tr("Edit again")) }
                 }
             } else null,
         )
@@ -231,7 +235,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 actions = {
                     ProfileSwitcher(model, config, status) { edit(Editing.OfProfiles) }
                     IconButton(onClick = { edit(Editing.OfSettings) }) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Default settings")
+                        Icon(Icons.Filled.Settings, contentDescription = tr("Default settings"))
                     }
                 },
                 scrollBehavior = scroll,
@@ -244,7 +248,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                         selected = tab == t,
                         onClick = { tab = t },
                         icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(if (t == Tab.Overview) "Overview" else t.title) },
+                        label = { Text(if (t == Tab.Overview) tr("Overview") else t.title) },
                     )
                 }
             }
@@ -252,13 +256,13 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
         floatingActionButton = {
             when (tab) {
                 Tab.Policies -> ExtendedFloatingActionButton(
-                    text = { Text("New policy") },
+                    text = { Text(tr("New policy")) },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                     onClick = { edit(Editing.OfPolicy(null)) },
                 )
 
                 Tab.Tunnels -> ExtendedFloatingActionButton(
-                    text = { Text("Add tunnel") },
+                    text = { Text(tr("Add tunnel")) },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                     onClick = { edit(Editing.OfTunnel(null)) },
                 )
@@ -303,6 +307,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     onEdit = { edit(Editing.OfPolicy(it)) },
                     onFolder = { edit(Editing.OfFolder(it, false)) },
                     startOrdering = open?.screen == "reorder",
+                    startTesting = open?.screen == "test",
                 )
 
                 Tab.Tunnels -> TunnelsScreen(
@@ -320,13 +325,13 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
 }
 
 private fun subtitle(tab: Tab, status: com.ariuan.snake.Status, config: com.ariuan.snake.Config, routing: Boolean, demo: Boolean): String {
-    val sample = if (demo) " · sample data" else ""
+    val sample = if (demo) tr(" · sample data") else ""
     return when (tab) {
-        Tab.Overview -> (if (routing) "Routing this device" else "Off") + sample
-        Tab.Policies -> config.shownProfile(status).let { shown -> "${config.policies.count { config.isOn(it, shown) }} of ${config.policies.size} on" }
-        Tab.Tunnels -> "${status.tunnels.count { it.running }} of ${config.tunnels.size} connected"
-        Tab.Activity -> "What went where"
-        Tab.Router -> if (config.mode == com.ariuan.snake.MODE_CONNECTED) "Working with a snake router" else "Working alone"
+        Tab.Overview -> (if (routing) tr("Routing this device") else tr("Off")) + sample
+        Tab.Policies -> config.shownProfile(status).let { shown -> tr("{0} of {1} on", config.policies.count { config.isOn(it, shown) }, config.policies.size) }
+        Tab.Tunnels -> tr("{0} of {1} connected", status.tunnels.count { it.running }, config.tunnels.size)
+        Tab.Activity -> tr("What went where")
+        Tab.Router -> if (config.mode == com.ariuan.snake.MODE_CONNECTED) tr("Working with a snake router") else tr("Working alone")
     }
 }
 
@@ -342,7 +347,7 @@ private fun rememberConnect(demo: Boolean): () -> Unit {
         if (result.resultCode == Activity.RESULT_OK) {
             SnakeVpnService.start(context)
         } else {
-            Snake.startError.value = "Android did not allow Snake to be the VPN."
+            Snake.startError.value = tr("Android did not allow Snake to be the VPN.")
         }
     }
     val start: () -> Unit = {

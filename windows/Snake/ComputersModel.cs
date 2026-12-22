@@ -11,14 +11,14 @@ public sealed partial class AppModel
     public Computer? Computer { get; private set; }
 
     /// That computer inside a sentence, and at its start.
-    public string Here => Computer is { } c ? $"\u201c{c.Name}\u201d" : "this computer";
-    public string HereFirst => Computer is null ? "This computer" : Here;
+    public string Here => Computer is { } c ? $"\u201c{c.Name}\u201d" : Tr.T("this computer");
+    public string HereFirst => Computer is null ? Tr.T("This computer") : Here;
 
     /// What a server calls it, until the person writes something else.
     public string DeviceName => Computer?.Name ?? Environment.MachineName;
 
     /// The title of a refusal.
-    public string NotSaved => Computer is null ? "Could not save" : $"Could not save on {Here}";
+    public string NotSaved => Computer is null ? Tr.T("Could not save") : Tr.F($"Could not save on {Here}");
 
     /// The settings and the activity can be reached: on another computer
     /// only a newer Snake lets this one do so.
