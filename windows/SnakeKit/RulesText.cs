@@ -106,6 +106,16 @@ public static class RulesText
         return t;
     }
 
+    /// The rule of a program's own line (app:, !app:, app[...]:), null for another line.
+    private static Rule? AppRule(string t)
+    {
+        if (t.StartsWith("!app[", StringComparison.OrdinalIgnoreCase)) return new Rule(RuleKind.NotProgram, t[4..]);
+        if (t.StartsWith("app[", StringComparison.OrdinalIgnoreCase)) return new Rule(RuleKind.Program, t[3..]);
+        if (t.StartsWith("!app:", StringComparison.OrdinalIgnoreCase)) return new Rule(RuleKind.NotProgram, t[5..].Trim());
+        if (t.StartsWith("app:", StringComparison.OrdinalIgnoreCase)) return new Rule(RuleKind.Program, t[4..].Trim());
+        return null;
+    }
+
     /// Reads both boxes into rules. Lines the check calls errors are
     /// refused before this, so what is left is taken as it is.
     public static List<Rule> Read(string apps, string sites)
@@ -113,14 +123,16 @@ public static class RulesText
         var rules = new List<Rule>();
         foreach (var line in apps.Split('\n'))
         {
-            if (Rule(line, app: true) is not { } t) continue;
-            if (t.StartsWith("!app[", StringComparison.OrdinalIgnoreCase)) rules.Add(new Rule(RuleKind.NotProgram, t[4..]));
-            else if (t.StartsWith("app[", StringComparison.OrdinalIgnoreCase)) rules.Add(new Rule(RuleKind.Program, t[3..]));
-            else if (t.StartsWith("!app:", StringComparison.OrdinalIgnoreCase)) rules.Add(new Rule(RuleKind.NotProgram, t[5..].Trim()));
-            else if (t.StartsWith("app:", StringComparison.OrdinalIgnoreCase)) rules.Add(new Rule(RuleKind.Program, t[4..].Trim()));
+            if (Rule(line, app: true) is { } t && AppRule(t) is { } r) rules.Add(r);
         }
         foreach (var line in sites.Split('\n'))
         {
+            // A program's own line in the wrong box (the check warns about it).
+            if (Rule(line, app: true) is { } own && !IsAppSite(own) && AppRule(own) is { } r)
+            {
+                rules.Add(r);
+                continue;
+            }
             if (Rule(line, app: false) is not { } t) continue;
             var lo = t.ToLowerInvariant();
             if (lo.StartsWith("asn:")) rules.Add(new Rule(RuleKind.Asn, t[4..].Trim()));
