@@ -30,8 +30,11 @@ object PairNearby {
     /** The DNS-SD type of a waiting server (snakey-protocol snakey/pair). */
     const val SERVICE_TYPE = "_snakey-pair._tcp"
 
+    /** Of a computer that waits for a device to manage it (snake-core control). */
+    const val CONTROL_TYPE = "_snake-control._tcp"
+
     /** Servers that answer within waitMs, each with an IPv4 address and port. */
-    suspend fun find(context: Context, waitMs: Long = 2500): List<PairServer> {
+    suspend fun find(context: Context, type: String = SERVICE_TYPE, waitMs: Long = 2500): List<PairServer> {
         val nsd = context.getSystemService(NsdManager::class.java) ?: return emptyList()
         val oldStack = SdkExtensions.getExtensionVersion(Build.VERSION_CODES.TIRAMISU) < 7
         val lock = if (oldStack) {
@@ -43,7 +46,7 @@ object PairNearby {
             null
         }
         try {
-            val found = browse(nsd, waitMs)
+            val found = browse(nsd, type, waitMs)
             val out = mutableListOf<PairServer>()
             // One resolve at a time: older systems refuse a second one while
             // the first runs.
@@ -57,7 +60,7 @@ object PairNearby {
         }
     }
 
-    private suspend fun browse(nsd: NsdManager, waitMs: Long): List<NsdServiceInfo> {
+    private suspend fun browse(nsd: NsdManager, type: String, waitMs: Long): List<NsdServiceInfo> {
         val found = java.util.Collections.synchronizedList(mutableListOf<NsdServiceInfo>())
         val failed = java.util.concurrent.atomic.AtomicReference<Int?>(null)
         val listener = object : NsdManager.DiscoveryListener {
@@ -74,7 +77,7 @@ object PairNearby {
             override fun onDiscoveryStopped(type: String) {}
             override fun onStopDiscoveryFailed(type: String, err: Int) {}
         }
-        nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
+        nsd.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener)
         try {
             delay(waitMs)
         } finally {

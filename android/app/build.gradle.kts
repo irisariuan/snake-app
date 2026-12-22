@@ -63,6 +63,9 @@ dependencies {
     // camera work in Google Play services, so the app needs no camera permission.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
+    // Draws the QR codes the pages of a managed computer show.
+    implementation("com.google.zxing:core:3.5.4")
+
     testImplementation("junit:junit:4.13.2")
     // The unit tests run on the JVM, where Android's org.json is a stub.
     testImplementation("org.json:json:20240303")

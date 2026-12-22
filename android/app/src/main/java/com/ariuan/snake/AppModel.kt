@@ -59,6 +59,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     val demo: Boolean get() = core.demo
 
+    /** Other computers with Snake that this phone manages. */
+    val computers = ComputersModel(CoreCalls({ core }), viewModelScope, ::report, drafts::clear)
+
     private val labels = ConcurrentHashMap<String, String>()
     private val icons = ConcurrentHashMap<String, Drawable>()
 
@@ -413,15 +416,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /**
      * Snakey servers on this network that wait for a device to pair: found
      * with the system's DNS-SD (PairNearby), the demo asks its sample core.
+     * toManage: computers that wait for a device to manage them.
      */
-    suspend fun pairNearby(): Result<List<PairServer>> = withContext(Dispatchers.IO) {
+    suspend fun pairNearby(toManage: Boolean = false): Result<List<PairServer>> = withContext(Dispatchers.IO) {
         try {
             if (demo) {
-                val r = core.call("GET", "/v1/snakey/pair/nearby")
+                val r = core.call("GET", if (toManage) "/v1/computers/nearby" else "/v1/snakey/pair/nearby")
                 val a = JSONArray(r.body)
                 Result.success((0 until a.length()).map { a.getJSONObject(it).let { o -> PairServer(o.optString("name"), o.optString("addr")) } })
             } else {
-                Result.success(PairNearby.find(getApplication()))
+                Result.success(PairNearby.find(getApplication(), if (toManage) PairNearby.CONTROL_TYPE else PairNearby.SERVICE_TYPE))
             }
         } catch (e: Throwable) {
             Result.failure(e)
