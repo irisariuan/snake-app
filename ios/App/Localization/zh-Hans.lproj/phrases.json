@@ -133,7 +133,7 @@
 "Folder {0}": "文件夹{0}",
 "For a TV or a games console: it uses {0} as its router, and its connections go through the policies there.": "适用于电视或游戏机：它将{0}用作路由器，其连接遵循那里的策略。",
 "For devices that have {0} app but not Snake.": "适用于装有 {0} App 但没有 Snake 的设备。",
-"For the names this policy takes, or its apps look up.": "对此策略匹配的名称或其 App 查询的名称生效。",
+"For the names this policy takes, or its apps look up, with or without a tunnel.": "对此策略匹配的名称或其 App 查询的名称生效，无论是否使用隧道。",
 "Google, Cloudflare, Quad9 and other public resolvers, as on the router.": "Google、Cloudflare、Quad9 等公共解析器，与路由器上相同。",
 "HTTP/3 over UDP": "基于 UDP 的 HTTP/3",
 "Helper Not Running": "辅助程序未运行",

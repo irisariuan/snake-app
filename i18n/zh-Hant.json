@@ -636,7 +636,7 @@
   "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these.": "用於沒有自行設定的策略和資料夾。策略自己的設定優先於所在資料夾，資料夾的設定優先於這裡。",
   "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works.": "用於沒有自行選擇通道的策略。開啟斷網保護後，這些通道都不可用時，相應流量會被阻擋。",
   "For policies that choose none.": "用於沒有選擇任何通道的策略。",
-  "For the names this policy takes, or its apps look up.": "對此策略符合的名稱或其 App 查詢的名稱生效。",
+  "For the names this policy takes, or its apps look up, with or without a tunnel.": "對此策略符合的名稱或其 App 查詢的名稱生效，無論是否使用通道。",
   "Forget": "移除",
   "Forget This Router": "移除此路由器",
   "Forget the router “{0}”?": "要移除路由器「{0}」嗎？",

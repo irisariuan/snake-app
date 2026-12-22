@@ -139,7 +139,7 @@ struct LeakEditor: View {
         TriPicker(title: tr("Block Known DNS over HTTPS"), detail: tr("Google, Cloudflare, Quad9 and other public resolvers, as on the router."),
                   value: doh, inherited: above?.doh)
         if let above {
-            TriPicker(title: tr("Ask Firefox and iCloud Private Relay to Use Plain DNS"), detail: tr("For the names this policy takes, or its apps look up."),
+            TriPicker(title: tr("Ask Firefox and iCloud Private Relay to Use Plain DNS"), detail: tr("For the names this policy takes, or its apps look up, with or without a tunnel."),
                       value: $leak.dohCanary, inherited: above.canary)
         }
         TriPicker(title: tr("Block QUIC"), detail: tr("UDP 443. Browsers fall back to ordinary HTTPS."), value: $leak.blockQUIC,
