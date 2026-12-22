@@ -47,6 +47,7 @@
 "Another %lld tunnel is already called “%@”. Choose another name." = "已有另一個名為「%2$@」的 %1$lld 通道。請換一個名稱。";
 "Another %lld tunnel is already called “%lld”. Choose another name." = "已有另一個名為「%2$lld」的 %1$lld 通道。請換一個名稱。";
 "Answer" = "回應";
+"Answered In" = "回應用時";
 "Answers %@ with \"no such name\"." = "對%1$@回應「沒有這個名稱」。";
 "Answers %lld with \"no such name\"." = "對%1$lld回應「沒有這個名稱」。";
 "App" = "App";
@@ -96,6 +97,8 @@
 "Copy Invite" = "拷貝邀請";
 "Copy Mamba Key" = "拷貝 Mamba 金鑰";
 "Copy Pin" = "拷貝指紋";
+"Copy Rule for %@" = "拷貝%1$@的規則";
+"Copy Rule for %lld" = "拷貝%1$lld的規則";
 "Copy from a Router" = "從路由器拷貝";
 "Could Not Add" = "無法新增";
 "Could Not Save" = "無法儲存";
@@ -178,6 +181,7 @@
 "Key Fingerprint" = "金鑰指紋";
 "Kill Switch" = "斷網保護";
 "Kind" = "類型";
+"Labels, separated by commas, to find routers with the search field. They do not change where traffic goes." = "用於在搜尋欄中查詢路由器的標籤，以逗號（,）分隔。它們不會改變流量的去向。";
 "Leak Protection" = "防洩漏";
 "Leaks" = "洩漏";
 "Let %@ Apps Connect" = "允許 %1$@ App 連線";
@@ -201,6 +205,7 @@
 "Name a Device" = "為裝置命名";
 "Name lookups that leave directly go to the resolvers of the network this %@ is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "直接發出的名稱查詢會發往這台%1$@所在網路的解析器。僅在 iOS 未告知是哪些解析器時才會使用這些，例如剛切換網路之後。";
 "Name lookups that leave directly go to the resolvers of the network this %lld is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "直接發出的名稱查詢會發往這台%1$lld所在網路的解析器。僅在 iOS 未告知是哪些解析器時才會使用這些，例如剛切換網路之後。";
+"Name, group or tag" = "名稱、群組或標籤";
 "New Folder" = "新建資料夾";
 "New Folder…" = "新建資料夾…";
 "New Profile" = "新建方案";
@@ -258,6 +263,7 @@
 "Password" = "密碼";
 "Paste a Configuration" = "貼上設定";
 "Paste a Snakey Invite" = "貼上 Snakey 邀請";
+"Paste a copied rule into a policy’s rules." = "將拷貝的規則貼上到某個策略的規則裡。";
 "Path of the app’s program on %@" = "%1$@上該 App 程式的路徑";
 "Path of the app’s program on %lld" = "%1$lld上該 App 程式的路徑";
 "Pause" = "暫停";
@@ -367,6 +373,7 @@
 "Switch Snake to ${profile}" = "將 Snake 切換到${profile}";
 "Switches Snake's VPN off. Nothing is routed or blocked until it is on again." = "關閉 Snake 的 VPN。再次開啟之前，不會路由或阻擋任何流量。";
 "Switches Snake's VPN on, so this device's traffic follows your policies." = "開啟 Snake 的 VPN，讓此裝置的流量遵循你的策略。";
+"Tags" = "標籤";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "將 Snake 從「設定」>「VPN」中移除。策略和通道保留在 App 中。";
 "Tap a profile to choose its policies and routers. A policy can be in several profiles." = "點一下方案即可選擇其策略和路由器。一個策略可以屬於多個方案。";
 "Test" = "測試";
@@ -433,6 +440,7 @@
 "Until I Resume" = "直到我手動恢復";
 "Until Resumed" = "直到手動恢復";
 "Use My Tunnels Below" = "使用下面的「我的通道」";
+"Use in a Policy" = "在策略中使用";
 "Used by" = "使用者";
 "Used by policies that choose no tunnels of their own." = "用於沒有自行選擇通道的策略。";
 "User Name" = "使用者名稱";
@@ -452,6 +460,7 @@
 "With My Router (Connected)" = "與我的路由器協作（連線）";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS 不允許 App 自行關閉並重新打開。此操作會停止 Snake 的路由並重新啟動，然後重新讀取所有內容。在此期間，App 會直接連線。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS 不會告知連線來自哪個 App，因此這裡不顯示。";
+"living room, Wi-Fi 7" = "客廳，Wi-Fi 7";
 "“%@” can now connect to %@." = "「%1$@」現在可以連線到%2$@。";
 "“%@” can now connect to %lld." = "「%1$@」現在可以連線到%2$lld。";
 "“%@” was added." = "已新增「%1$@」。";

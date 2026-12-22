@@ -115,6 +115,8 @@
 "Copy Mamba Key" = "拷貝 Mamba 金鑰";
 "Copy Pin" = "拷貝指紋";
 "Copy Policies from a Router" = "從路由器拷貝策略";
+"Copy Rule for %@" = "拷貝%1$@的規則";
+"Copy Rule for %lld" = "拷貝%1$lld的規則";
 "Could Not Save" = "無法儲存";
 "DNS Lookups" = "DNS 查詢";
 "DNS Server" = "DNS 伺服器";
@@ -296,6 +298,7 @@
 "Password" = "密碼";
 "Paste" = "貼上";
 "Paste Snakey Invite…" = "貼上 Snakey 邀請…";
+"Paste a copied rule into a policy’s rules on the Policies page." = "將拷貝的規則貼上到「策略」頁面中某個策略的規則裡。";
 "Paste the server’s invite line instead" = "改為貼上伺服器的邀請";
 "Pause" = "暫停";
 "Pause Length" = "暫停持續時間";
@@ -475,6 +478,7 @@
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "請更新那裡的 Snake，以便從這台 Mac 更改其策略和通道並檢視其活動。";
 "Use My Tunnels Below" = "使用下面的「我的通道」";
 "Use an invite line instead" = "改用邀請";
+"Use in a Policy" = "在策略中使用";
 "Use macOS’s Network Extension" = "使用 macOS 的網路延伸功能";
 "Use the Other Routers Setting Here" = "這裡使用「其他路由器」設定";
 "Used by policies that choose no tunnels of their own." = "用於沒有自行選擇通道的策略。";
