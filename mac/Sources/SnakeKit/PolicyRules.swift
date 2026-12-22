@@ -10,6 +10,14 @@ import Foundation
 ///     asn:13335                        a network number
 ///     cidr:203.0.113.0/24              an address range (a bare address or range works too)
 ///     # a comment
+///
+/// An app line may give the app a name (tag) that site lines use, so the
+/// policy takes only those sites of it; a site line may also name its
+/// app itself, in brackets:
+///
+///     app[tag=safari;route=false]:/Applications/Safari.app
+///     app[tag=safari]:youtube.com
+///     app:(name:curl):example.com
 public enum PolicyRules {
     public enum Kind: Equatable, Sendable {
         case app, leftOut, site, asn, address, comment, blank
@@ -28,19 +36,121 @@ public enum PolicyRules {
     public static let appPrefix = "app:"
     public static let leftOutPrefix = "!app:"
 
-    /// The text of a policy's rules.
-    public static func text(of p: Policy) -> String {
+    /// An app rule as an app line. Its options, if it has any, stand
+    /// right after the word app.
+    static func appLine(_ rule: String) -> String {
+        optionsEnd(rule) == nil ? appPrefix + rule : "app" + rule
+    }
+
+    /// The app rules of a policy: the Apps box.
+    public static func appsText(of p: Policy) -> String {
+        (p.apps.map(appLine) + p.excludeApps.map { leftOutPrefix + $0 }).joined(separator: "\n")
+    }
+
+    /// Its other rules: the Sites box.
+    public static func sitesText(of p: Policy) -> String {
+        var q = p
+        q.apps = []
+        q.excludeApps = []
+        return text(of: q, together: false)
+    }
+
+    /// The text of a policy's rules, apps and sites together.
+    public static func text(of p: Policy) -> String { text(of: p, together: true) }
+
+    private static func text(of p: Policy, together: Bool) -> String {
         var blocks: [[String]] = []
-        let apps = p.apps.map { appPrefix + $0 } + p.excludeApps.map { leftOutPrefix + $0 }
+        let apps = p.apps.map { appLine(together ? plainAppRule($0) : $0) } + p.excludeApps.map { leftOutPrefix + $0 }
         if !apps.isEmpty { blocks.append(apps) }
-        if !p.domains.isEmpty { blocks.append(p.domains) }
+        if !p.domains.isEmpty { blocks.append(together ? p.domains.map(plainAppSite) : p.domains) }
         if !p.asns.isEmpty { blocks.append(p.asns.map { "asn:\($0)" }) }
         if !p.cidrs.isEmpty { blocks.append(p.cidrs.map { "cidr:\($0)" }) }
         return blocks.map { $0.joined(separator: "\n") }.joined(separator: "\n\n")
     }
 
-    /// Reads the text line by line.
-    public static func parse(_ text: String) -> [Line] {
+    /// Where the options an app rule starts with ([tag=safari]:) end, or
+    /// nil when it has none (as config.OptionsEnd in the core).
+    static func optionsEnd(_ rule: String) -> String.Index? {
+        guard rule.hasPrefix("["), let close = rule.firstIndex(of: "]") else { return nil }
+        let after = rule.index(after: close)
+        guard after < rule.endIndex, rule[after] == ":" else { return nil }
+        return rule.index(after: after)
+    }
+
+    private static let appWords = ["children:", "folder:", "exact:", "where:", "name:", "id:", "pid:", "path:", "device:"]
+
+    private static func isPath(_ s: some StringProtocol) -> Bool {
+        if s.hasPrefix("/") || s.hasPrefix("\\\\") { return true }
+        let c = Array(s.prefix(3))
+        return c.count == 3 && c[1] == ":" && (c[2] == "\\" || c[2] == "/")
+    }
+
+    /// Whether a rule after options says by itself that it is an app's.
+    private static func saysApp(_ rule: String) -> Bool {
+        let r = rule.trimmingCharacters(in: .whitespaces).lowercased()
+        return isPath(r) || appWords.contains { r.hasPrefix($0) }
+    }
+
+    /// In one text for apps and sites, app[tag=x]:NAME reads as a site:
+    /// a bare name gets name: in front there.
+    private static func plainAppRule(_ rule: String) -> String {
+        guard let end = optionsEnd(rule), !saysApp(String(rule[end...])) else { return rule }
+        return rule[..<end] + "name:" + rule[end...].trimmingCharacters(in: .whitespaces)
+    }
+
+    /// And app[tag=x]:/regex/ reads as an app's path: written re:regex.
+    private static func plainAppSite(_ line: String) -> String {
+        let t = line.trimmingCharacters(in: .whitespaces)
+        guard t.lowercased().hasPrefix("app[") else { return line }
+        let rule = String(t.dropFirst(3))
+        guard let end = optionsEnd(rule) else { return line }
+        let site = rule[end...].trimmingCharacters(in: .whitespaces)
+        guard site.count > 2, site.hasPrefix("/"), site.hasSuffix("/") else { return line }
+        return "app" + rule[..<end] + "re:" + site.dropFirst().dropLast()
+    }
+
+    /// Whether a line is a site rule for one app: app[...]: or app:(...):
+    /// in the Sites box. In one text for both (.any), app[...]: is the
+    /// app's own line when it says route=, or a path or a word such as
+    /// name: follows (as config.AppText in the core).
+    static func isAppSite(_ line: String, mode: RuleCheck.Mode) -> Bool {
+        guard mode != .apps else { return false }
+        var t = line.trimmingCharacters(in: .whitespaces)
+        if t.hasPrefix("!") {
+            guard mode == .sites else { return false }
+            t.removeFirst()
+        }
+        let lower = t.lowercased()
+        if lower.hasPrefix("app[") {
+            if mode == .sites { return true }
+            let rule = String(t.dropFirst(3))
+            guard let end = optionsEnd(rule) else { return true }
+            let options = rule[..<end].dropFirst().dropLast(2).split(whereSeparator: { $0 == ";" || $0 == "," })
+            if options.contains(where: { $0.split(separator: "=").first?.trimmingCharacters(in: .whitespaces).lowercased() == "route" }) {
+                return false
+            }
+            return !saysApp(String(rule[end...]))
+        }
+        guard lower.hasPrefix(appPrefix) else { return false }
+        let rest = t.dropFirst(appPrefix.count).drop { $0 == " " || $0 == "\t" }
+        guard rest.hasPrefix("(") else { return false }
+        if mode == .sites { return true }
+        var depth = 0
+        for i in rest.indices {
+            if rest[i] == "(" { depth += 1 }
+            if rest[i] == ")" {
+                depth -= 1
+                if depth == 0 {
+                    let after = rest.index(after: i)
+                    return after < rest.endIndex && rest[after] == ":"
+                }
+            }
+        }
+        return false
+    }
+
+    /// Reads the text line by line. mode says which box it is.
+    public static func parse(_ text: String, mode: RuleCheck.Mode = .any) -> [Line] {
         text.components(separatedBy: "\n").enumerated().map { i, raw in
             let t = raw.trimmingCharacters(in: .whitespaces)
             var line = Line(number: i + 1, text: raw, kind: .site, problem: nil, value: t)
@@ -49,6 +159,14 @@ public enum PolicyRules {
                 line.kind = .blank
             } else if t.hasPrefix("#") {
                 line.kind = .comment
+            } else if isAppSite(t, mode: mode) {
+                line.kind = .site
+            } else if lower.hasPrefix("!app[") {
+                line.kind = .leftOut
+                line.value = String(t.dropFirst(4))
+            } else if lower.hasPrefix("app[") {
+                line.kind = .app
+                line.value = String(t.dropFirst(3))
             } else if lower.hasPrefix(leftOutPrefix) {
                 line.kind = .leftOut
                 line.value = String(t.dropFirst(leftOutPrefix.count)).trimmingCharacters(in: .whitespaces)
@@ -123,15 +241,14 @@ public enum PolicyRules {
 
     /// The app rules of the text, and the text with them replaced.
     public static func appRules(in text: String) -> [String] {
-        parse(text).filter { $0.kind == .app }.map(\.value)
+        parse(text, mode: .apps).filter { $0.kind == .app }.map(\.value)
     }
 
     public static func replacingAppRules(in text: String, with rules: [String]) -> String {
         var next = rules.makeIterator()
-        return text.components(separatedBy: "\n").map { raw in
-            let t = raw.trimmingCharacters(in: .whitespaces)
-            guard t.lowercased().hasPrefix(appPrefix), let r = next.next() else { return raw }
-            return appPrefix + r
+        return parse(text, mode: .apps).map { line in
+            guard line.kind == .app, let r = next.next() else { return line.text }
+            return appLine(r)
         }.joined(separator: "\n")
     }
 

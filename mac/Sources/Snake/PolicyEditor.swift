@@ -250,16 +250,15 @@ struct PolicyEditor: View {
     init(policy: Policy, isNew: Bool, tab: Tab = .rules) {
         self.isNew = isNew
         _policy = State(initialValue: policy)
-        let split = PolicyRules.splitApps(PolicyRules.text(of: policy))
-        _apps = State(initialValue: split.apps)
-        _rules = State(initialValue: split.rest)
+        _apps = State(initialValue: PolicyRules.appsText(of: policy))
+        _rules = State(initialValue: PolicyRules.sitesText(of: policy))
         _leak = State(initialValue: policy.leak ?? Leak())
         _tab = State(initialValue: tab)
         _routerShown = State(initialValue: policy.atRouters?.keys.sorted().first ?? "")
     }
 
-    private var lines: [PolicyRules.Line] { PolicyRules.parse(rules) }
-    private var appLines: [PolicyRules.Line] { PolicyRules.parse(apps) }
+    private var lines: [PolicyRules.Line] { PolicyRules.parse(rules, mode: .sites) }
+    private var appLines: [PolicyRules.Line] { PolicyRules.parse(apps, mode: .apps) }
 
     /// The policy as the level above leaves it: what unset fields come to.
     private var above: Policy {
@@ -376,14 +375,14 @@ struct PolicyEditor: View {
         appSections
         let parsed = lines
         Section {
-            RuleEditor(text: $rules, mode: .sites, label: "Rules", placeholder: "example.com")
+            RuleEditor(text: $rules, mode: .sites, apps: apps, label: "Rules", placeholder: "example.com")
             Text(PolicyRules.summary(parsed))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } header: {
             Text("Sites and Addresses")
         } footer: {
-            Text("One rule per line; words, sites and paths are suggested as you type (F5 shows them again), and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. With apps above, only these sites in those apps; with no rules here, everything those apps do.")
+            Text("One rule per line; words, sites and paths are suggested as you type (F5 shows them again), and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=safari]:example.com is a site for the apps with that tag only, app:(name:curl):example.com for one app that needs no line above.")
         }
     }
 
@@ -411,7 +410,7 @@ struct PolicyEditor: View {
         } header: {
             Text("Apps")
         } footer: {
-            Text("One app per line. app: an app this policy covers, !app: an app it leaves out, # a comment. After app: write a path (that file, or anything inside that app or folder), folder:/path (every program in that folder), exact:/path (that file only), where:/Users/*/Downloads/** (a pattern over the whole path: * within one folder, ** across folders; also where:~text and where:re:regex), name:Google Chrome* or name:~chrome or name:/regex/ (the program's name), or pid:4321. No apps: the policy covers every app.")
+            Text("One app per line. app: an app this policy covers, !app: an app it leaves out, # a comment. After app: write a path (that file, or anything inside that app or folder), folder:/path (every program in that folder), exact:/path (that file only), where:/Users/*/Downloads/** (a pattern over the whole path: * within one folder, ** across folders; also where:~text and where:re:regex), name:Google Chrome* or name:~chrome or name:/regex/ (the program's name), or pid:4321. app[tag=safari;route=false]:/Applications/Safari.app only gives Safari a name: then just the lines app[tag=safari]:… under Sites and Addresses are routed for it. Without route=false the app is covered as usual; apps with the same tag are a group. No apps: the policy covers every app.")
         }
         let appRules = PolicyRules.appRules(in: apps)
         Section {
@@ -540,7 +539,7 @@ struct PolicyEditor: View {
             tab = .rules
             return
         }
-        _ = PolicyRules.apply(PolicyRules.parse(apps + "\n" + rules), to: &p)
+        _ = PolicyRules.apply(appLines + lines, to: &p)
         p.leak = leak.isEmpty ? nil : leak
         var c = model.config
         if let f = p.folder, !c.folders.contains(where: { $0.name == f }) {

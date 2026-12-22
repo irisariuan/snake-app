@@ -73,6 +73,8 @@ fun RuleEditor(
     label: String,
     placeholder: String,
     onCheck: (RuleCheck?) -> Unit = {},
+    /** The apps box's text, for the sites box: its lines use the tags. */
+    appsText: String? = null,
     autoFocus: Boolean = false,
 ) {
     val reportCheck by rememberUpdatedState(onCheck)
@@ -93,14 +95,14 @@ fun RuleEditor(
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var dismissedAt by remember { mutableStateOf<TextFieldValue?>(null) }
     val apps by produceState(initialValue = emptyList<com.ariuan.snake.InstalledApp>(), mode) {
-        if (mode == com.ariuan.snake.RULES_APPS) this.value = model.installedApps()
+        this.value = model.installedApps()
     }
 
     val cursor = if (focused && value.selection.collapsed) value.selection.start else null
-    LaunchedEffect(value.text, cursor) {
+    LaunchedEffect(value.text, cursor, appsText) {
         delay(150)
         val t = value.text
-        val result = model.checkRules(t, mode, cursor)
+        val result = model.checkRules(t, mode, cursor, appsText)
         check = result
         checkedText = t
         reportCheck(result)
@@ -117,7 +119,7 @@ fun RuleEditor(
     val completion = if (cursor == null || current == null || dismissedAt == value) {
         null
     } else {
-        mergeCompletions(current.completion?.forAndroid(), packageCompletion(value.text, cursor, apps))
+        mergeCompletions(current.completion?.forAndroid(), packageCompletion(value.text, cursor, apps, mode))
     }
     val errors = current?.errors ?: 0
 
@@ -171,7 +173,7 @@ fun RuleEditor(
                         isError = errors > 0,
                         label = { Text(label) },
                         placeholder = { Text(placeholder, fontFamily = FontFamily.Monospace) },
-                        supportingText = { Text(RuleText.summary(RuleText.parse(value.text))) },
+                        supportingText = { Text(RuleText.summary(RuleText.parse(value.text, mode))) },
                     )
                 },
             )

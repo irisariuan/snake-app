@@ -38,8 +38,9 @@ public protocol HelperAPI: ComputersAPI {
     /// Those of them by name (none: all) as policies of this device, not saved.
     func copyPolicies(names: [String]) async throws -> [Policy]
     /// Checks rule text for the rule editor: colours, problems and, with
-    /// a cursor (UTF-16 offset), suggestions there.
-    func checkRules(_ text: String, mode: RuleCheck.Mode, cursor: Int?) async throws -> RuleCheck
+    /// a cursor (UTF-16 offset), suggestions there. apps is the Apps
+    /// box's text when text is the Sites box's: its lines use the tags.
+    func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck
     /// Closes one tunnel and opens it again with a new session. Answers
     /// at once; the tunnel's error is "restarting" until it is back.
     func restartTunnel(id: String) async throws -> HelperStatus
@@ -82,7 +83,7 @@ extension HelperAPI {
     public func copyPolicies(names: [String]) async throws -> [Policy] {
         throw HelperError.refused("copying a router's policies is not available here yet")
     }
-    public func checkRules(_ text: String, mode: RuleCheck.Mode, cursor: Int?) async throws -> RuleCheck {
+    public func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck {
         RuleCheck.local(text, mode: mode, cursor: cursor)
     }
     public func restartTunnel(id: String) async throws -> HelperStatus {
@@ -270,11 +271,11 @@ public struct HelperClient: HelperAPI {
         return a.policies
     }
 
-    public func checkRules(_ text: String, mode: RuleCheck.Mode, cursor: Int?) async throws -> RuleCheck {
-        struct Q: Encodable { var text: String; var mode: String; var cursor: Int? }
+    public func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck {
+        struct Q: Encodable { var text: String; var mode: String; var apps: String?; var cursor: Int? }
         do {
             return try await call("POST", "/v1/rules/check",
-                                  body: JSONEncoder().encode(Q(text: text, mode: mode.rawValue, cursor: cursor)), timeout: 5)
+                                  body: JSONEncoder().encode(Q(text: text, mode: mode.rawValue, apps: apps, cursor: cursor)), timeout: 5)
         } catch HelperError.refused(let why) where why.contains("404") || why.lowercased().contains("not found") {
             // A helper from before the rule check: check here.
             return RuleCheck.local(text, mode: mode, cursor: cursor)

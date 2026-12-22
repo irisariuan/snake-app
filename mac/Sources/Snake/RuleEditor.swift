@@ -22,13 +22,15 @@ struct RuleEditor: View {
     @Environment(AppModel.self) private var model
     @Binding var text: String
     let mode: RuleCheck.Mode
+    /// The Apps box's text, for the Sites box: its lines use the tags.
+    var apps: String?
     let label: String
     let placeholder: String
     @State private var check = RuleCheck()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            RuleTextViewRepresentable(text: $text, check: $check, mode: mode, label: label, placeholder: placeholder,
+            RuleTextViewRepresentable(text: $text, check: $check, mode: mode, apps: apps, label: label, placeholder: placeholder,
                                       helper: model.helper)
                 .frame(minHeight: 140)
             RuleProblems(check: check)
@@ -86,6 +88,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
     @Binding var text: String
     @Binding var check: RuleCheck
     let mode: RuleCheck.Mode
+    let apps: String?
     let label: String
     let placeholder: String
     let helper: any HelperAPI
@@ -165,11 +168,14 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
+        let tagsMayDiffer = context.coordinator.parent.apps != apps
         context.coordinator.parent = self
         guard let tv = context.coordinator.view else { return }
         if tv.string != text {
             // Changed from outside (Add App…, the children toggle).
             tv.string = text
+            context.coordinator.recheck(cursor: nil)
+        } else if tagsMayDiffer {
             context.coordinator.recheck(cursor: nil)
         }
     }
@@ -205,11 +211,12 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
             if cursor == nil { view?.suggestions.hide() }
             let text = view?.string ?? parent.text
             let mode = parent.mode
+            let apps = parent.apps
             let helper = parent.helper
             task = Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(cursor == nil ? 250 : 120))
                 guard !Task.isCancelled else { return }
-                guard let result = try? await helper.checkRules(text, mode: mode, cursor: cursor) else { return }
+                guard let result = try? await helper.checkRules(text, mode: mode, apps: apps, cursor: cursor) else { return }
                 guard !Task.isCancelled, let self, let tv = self.view, tv.string == text else { return }
                 self.apply(result, to: tv)
                 if let cursor, tv.selectedRange() == NSRange(location: cursor, length: 0) {

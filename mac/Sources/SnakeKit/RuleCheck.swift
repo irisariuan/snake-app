@@ -93,7 +93,7 @@ extension RuleCheck {
     /// problems PolicyRules finds, the rule words as suggestions.
     public static func local(_ text: String, mode: Mode, cursor: Int?) -> RuleCheck {
         var out = RuleCheck()
-        let lines = PolicyRules.parse(text)
+        let lines = PolicyRules.parse(text, mode: mode)
         for l in lines {
             let ns = l.text as NSString
             let lead = ns.length - (l.text.drop { $0 == " " || $0 == "\t" } as Substring).utf16.count
@@ -110,8 +110,17 @@ extension RuleCheck {
                     parts.append(RulePart(start: at, len: 1, kind: "negate"))
                     at += 1
                 }
-                parts.append(RulePart(start: at, len: 4, kind: "keyword"))
-                at += 4
+                // app: or app[options]:
+                let word = String(ns.substring(from: at + 3))
+                if let end = PolicyRules.optionsEnd(word) {
+                    let n = word[..<end].utf16.count
+                    parts.append(RulePart(start: at, len: 3, kind: "keyword"))
+                    parts.append(RulePart(start: at + 3, len: n, kind: "name"))
+                    at += 3 + n
+                } else {
+                    parts.append(RulePart(start: at, len: 4, kind: "keyword"))
+                    at += 4
+                }
                 let rest = ns.substring(from: at).lowercased()
                 var skip = 0
                 for k in ["children:", "folder:", "exact:", "where:", "name:", "id:", "pid:"] where rest.dropFirst(skip).hasPrefix(k) {

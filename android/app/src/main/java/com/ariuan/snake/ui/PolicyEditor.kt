@@ -132,7 +132,7 @@ fun PolicyEditor(
 
     val save: () -> Unit = save@{
         // A line saving would refuse: say which, and keep editing.
-        val problem = rulesProblem("Apps", appsText, appsCheck) ?: rulesProblem("Sites", sitesText, sitesCheck)
+        val problem = rulesProblem("Apps", RULES_APPS, appsText, appsCheck) ?: rulesProblem("Sites", RULES_SITES, sitesText, sitesCheck)
         if (problem != null) {
             model.report(Problem("Could not save", problem))
             tab = 0
@@ -228,9 +228,9 @@ internal class RuleBoxes(
 )
 
 /** Why the rules of a box cannot be saved ("Line 3 of Sites: …"), or null. */
-private fun rulesProblem(box: String, text: String, check: RuleCheck?): String? {
+private fun rulesProblem(box: String, mode: String, text: String, check: RuleCheck?): String? {
     check?.lines?.firstOrNull { it.error.isNotEmpty() }?.let { return "Line ${it.line} of $box: ${it.error}." }
-    return RuleText.parse(text).firstOrNull { it.problem != null }?.let { "Line ${it.number} of $box needs ${it.problem}." }
+    return RuleText.parse(text, mode).firstOrNull { it.problem != null }?.let { "Line ${it.number} of $box needs ${it.problem}." }
 }
 
 /** What the policy catches: apps and sites, each a box of rules, one per line. */
@@ -305,6 +305,8 @@ private fun RulesTab(
             "After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), " +
             "exact:/path/base.apk (that file) or where:pattern (** is any number of folders). " +
             "Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. " +
+            "app[tag=web;route=false]:id:com.android.chrome only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. " +
+            "Without route=false the app is covered as usual; apps with the same tag are a group. " +
             "No apps: the policy covers every app.",
     )
     // The apps named by package, with their icons, to see at a glance which they are.
@@ -315,7 +317,7 @@ private fun RulesTab(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                     AppIcon(model.icon(pkg), model.label(pkg))
                     Text(
-                        model.label(pkg) + if (appRule(pkg) in p.excludeApps) " (left out)" else "",
+                        model.label(pkg) + if (p.excludeApps.any { packageOfRule(it) == pkg }) " (left out)" else "",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(start = 6.dp),
                     )
@@ -333,12 +335,14 @@ private fun RulesTab(
         label = "Rules",
         placeholder = "example.com",
         onCheck = rules.checkedSites,
+        appsText = rules.apps,
     )
     Note(
         "One rule per line; words and sites seen lately are suggested as you type, and a wavy underline marks a line that needs fixing. " +
             "example.com is a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, " +
             "cidr:203.0.113.0/24 or a bare address a range, # a comment. " +
-            "With apps above, only these sites in those apps; with no rules here, everything those apps do.",
+            "With apps above, only these sites in those apps; with no rules here, everything those apps do. " +
+            "app[tag=web]:example.com is a site for the apps with that tag only, app:(id:com.android.chrome):example.com for one app that needs no line above.",
     )
     val lists = p.rules.filter { it.kind == RuleKind.RuleList }
     if (lists.isNotEmpty()) {
@@ -362,14 +366,7 @@ private fun RulesTab(
             chosen = current.mapNotNull { packageOfRule(it) }.toSet(),
             onDismiss = { picking = null },
             onChosen = { packages ->
-                // Rules in other forms (written by hand or on another device) are kept.
-                val before = current.filter { packageOfRule(it) != null }.toSet()
-                val now = packages.sorted().map { appRule(it) }
-                var text = RuleText.removingApps(rules.apps, before - now.toSet(), leftOut)
-                // An app moves between covered and left out.
-                text = RuleText.removingApps(text, now.toSet(), !leftOut)
-                text = RuleText.addingApps(text, now, leftOut)
-                rules.setApps(text)
+                rules.setApps(RuleText.choosing(rules.apps, packages, p, leftOut))
                 picking = null
             },
         )
