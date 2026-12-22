@@ -771,8 +771,8 @@ class ModelsTest {
         assertTrue(q.domains.isEmpty())
         // Lines with a problem are left out and named.
         val bad = "app:\nasn:x\ncidr:300.1.1.1"
-        assertEquals(listOf("line 1: an app rule after app:", "line 2: a network number, such as asn:13335", "line 3: an address or range, such as 203.0.113.0/24"), RuleText.problems(RuleText.parse(bad)))
-        assertEquals("2 apps · 1 app left out", RuleText.summary(RuleText.parse(apps)))
+        assertEquals(listOf("line 1: an app rule after app:", "line 2: a network number, such as asn:13335", "line 3: an address or range, such as 203.0.113.0/24"), RuleText.problems(RuleText.parse(bad, RULES_SITES)))
+        assertEquals("2 apps · 1 app left out", RuleText.summary(RuleText.parse(apps, RULES_APPS)))
         assertFalse(RuleText.isAddress("example.com"))
         assertFalse(RuleText.isAddress("10.0.0.0/33"))
         assertTrue(RuleText.isAddress("::1"))
@@ -785,6 +785,31 @@ class ModelsTest {
         t = RuleText.removingApps(t, setOf("id:a"))
         assertEquals("# browsers\napp:id:b", t)
         assertEquals("!app:folder:/vendor", RuleText.addingApps("", listOf("folder:/vendor"), leftOut = true))
+    }
+
+    @Test
+    fun appSitesRoundTrip() {
+        val p = Policy(1, "P").copy(
+            apps = listOf("[tag=web;route=false]:id:com.android.chrome", "[Cc]lock", "id:a.b"),
+            excludeApps = listOf("id:com.example.bank"),
+            domains = listOf("app[tag=web]:youtube.com", "app:(id:a.c):192.0.2.1", "app[tag=web]:cidr:192.0.2.0/24", "example.com"),
+        )
+        val apps = RuleText.appsText(p)
+        assertEquals("app[tag=web;route=false]:id:com.android.chrome\napp:[Cc]lock\napp:id:a.b\n!app:id:com.example.bank", apps)
+        val sites = RuleText.sitesText(p)
+        assertEquals(p, RuleText.apply(apps, sites, p.copy(apps = emptyList(), domains = emptyList())))
+        assertEquals("com.android.chrome", packageOfRule(p.apps[0]))
+        // The picker keeps the options of an app that stays, and moves one that is left out now.
+        assertEquals("$apps\napp:id:z", RuleText.choosing(apps, listOf("com.android.chrome", "a.b", "z"), p, leftOut = false))
+        assertEquals("app:[Cc]lock\napp:id:a.b\n!app:id:com.android.chrome", RuleText.choosing(apps, listOf("com.android.chrome"), p, leftOut = true))
+        assertEquals("app:[Cc]lock\n!app:id:com.example.bank", RuleText.choosing(apps, emptyList(), p, leftOut = false))
+        // Suggestions of installed apps after the options, and in brackets in the sites box.
+        val phone = listOf(InstalledApp("com.android.chrome", "Chrome", false))
+        fun offered(t: String, mode: String) = packageCompletion(t, t.length, phone, mode)?.let { it.start to it.items.single().text }
+        assertEquals(14 to "id:com.android.chrome", offered("app[tag=web]: chr", RULES_APPS))
+        assertEquals(5 to "id:com.android.chrome", offered("app:(chr", RULES_SITES))
+        assertNull(offered("app[tag=web]:chr", RULES_SITES))
+        assertEquals(apps, JSONObject(RuleCheck.body(sites, RULES_SITES, null, apps)).getString("apps"))
     }
 
     @Test

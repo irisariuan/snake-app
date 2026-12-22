@@ -12,6 +12,14 @@ import org.json.JSONObject
 //   cidr:203.0.113.0/24           an address range (a bare address works too)
 //   # a comment
 //
+// An app line may give the app a name (tag) that site lines use, so the
+// policy takes only those sites of it; a site line may also name its app
+// itself, in brackets:
+//
+//   app[tag=web;route=false]:id:com.android.chrome
+//   app[tag=web]:youtube.com
+//   app:(id:org.mozilla.firefox):example.com
+//
 // The editor shows apps and sites in two boxes. Comments and blank lines
 // help while editing; the policy keeps only the rules.
 
@@ -30,9 +38,26 @@ object RuleText {
     /** One line of rule text: what it is, its rule without prefix, and what is wrong with it (null when fine). */
     data class Line(val number: Int, val text: String, val kind: Kind, val value: String, val problem: String?)
 
+    /** An app rule as an app line: its options, if it has any, stand right after the word app. */
+    private fun appLine(rule: String): String = if (optionsEnd(rule) > 0) "app$rule" else APP + rule
+
+    /** How long the options are that an app rule starts with ([tag=web]:), 0 for none (as config.OptionsEnd in the core). */
+    fun optionsEnd(rule: String): Int {
+        if (!rule.startsWith("[")) return 0
+        val i = rule.indexOf(']')
+        return if (i >= 0 && rule.getOrNull(i + 1) == ':') i + 2 else 0
+    }
+
+    /** A line of the sites box that is for one app: app[...]:SITE or app:(APP RULE):SITE. */
+    private fun isAppSite(t: String): Boolean {
+        val s = t.removePrefix("!")
+        if (s.startsWith("app[", ignoreCase = true)) return true
+        return s.startsWith(APP, ignoreCase = true) && s.substring(APP.length).trimStart().startsWith("(")
+    }
+
     /** The apps box of a policy: covered apps, then apps left out. */
     fun appsText(p: Policy): String =
-        (p.apps.map { APP + it } + p.excludeApps.map { LEFT_OUT + it }).joinToString("\n")
+        (p.apps.map { appLine(it) } + p.excludeApps.map { LEFT_OUT + it }).joinToString("\n")
 
     /** The sites box: names, then networks, then address ranges, a blank line between. */
     fun sitesText(p: Policy): String = listOf(
@@ -41,13 +66,18 @@ object RuleText {
         p.cidrs.map { "cidr:$it" },
     ).filter { it.isNotEmpty() }.joinToString("\n\n") { it.joinToString("\n") }
 
-    fun parse(text: String): List<Line> = text.split("\n").mapIndexed { i, raw ->
+    /** Reads a box line by line; mode is which box (RULES_APPS, RULES_SITES). */
+    fun parse(text: String, mode: String): List<Line> = text.split("\n").mapIndexed { i, raw ->
         val t = raw.trim()
         val lower = t.lowercase()
         fun after(prefix: String) = t.substring(prefix.length).trim()
         when {
             t.isEmpty() -> Line(i + 1, raw, Kind.Blank, "", null)
             t.startsWith("#") -> Line(i + 1, raw, Kind.Comment, "", null)
+            mode == RULES_SITES && isAppSite(t) -> Line(i + 1, raw, Kind.Site, t, null)
+            // With options the rule starts at the bracket.
+            lower.startsWith("app[") -> Line(i + 1, raw, Kind.App, t.substring(3), null)
+            lower.startsWith("!app[") -> Line(i + 1, raw, Kind.LeftOut, t.substring(4), null)
             lower.startsWith(LEFT_OUT) -> after(LEFT_OUT).let { Line(i + 1, raw, Kind.LeftOut, it, if (it.isEmpty()) "an app rule after !app:" else null) }
             lower.startsWith(APP) -> after(APP).let { Line(i + 1, raw, Kind.App, it, if (it.isEmpty()) "an app rule after app:" else null) }
             lower.startsWith("asn:") -> {
@@ -72,7 +102,7 @@ object RuleText {
      * left out (saving refuses them anyway); rule lists are kept.
      */
     fun apply(apps: String, sites: String, p: Policy): Policy {
-        val lines = (parse(apps) + parse(sites)).filter { it.problem == null }
+        val lines = (parse(apps, RULES_APPS) + parse(sites, RULES_SITES)).filter { it.problem == null }
         fun of(k: Kind) = lines.filter { it.kind == k }.map { it.value }.distinct()
         return p.copy(
             apps = of(Kind.App),
@@ -103,8 +133,8 @@ object RuleText {
     fun addingApps(text: String, rules: List<String>, leftOut: Boolean = false): String {
         val prefix = if (leftOut) LEFT_OUT else APP
         val kind = if (leftOut) Kind.LeftOut else Kind.App
-        val have = parse(text).filter { it.kind == kind }.map { it.value }.toSet()
-        val added = rules.filter { it !in have }.distinct().joinToString("\n") { prefix + it }
+        val have = parse(text, RULES_APPS).filter { it.kind == kind }.map { it.value }.toSet()
+        val added = rules.filter { it !in have }.distinct().joinToString("\n") { if (leftOut) prefix + it else appLine(it) }
         if (added.isEmpty()) return text
         val t = text.trimEnd('\n')
         return if (t.isEmpty()) added else "$t\n$added"
@@ -113,8 +143,24 @@ object RuleText {
     /** The text without the app lines (of that kind) whose rule is one of these. */
     fun removingApps(text: String, rules: Set<String>, leftOut: Boolean = false): String {
         val kind = if (leftOut) Kind.LeftOut else Kind.App
-        val lines = parse(text)
+        val lines = parse(text, RULES_APPS)
         return lines.filterNot { it.kind == kind && it.value in rules }.joinToString("\n") { it.text }
+    }
+
+    /**
+     * The apps box after the app picker: the packages chosen, covered or
+     * left out. A line of an app that stays chosen is kept as it is, with
+     * its options, and so are rules in other forms (written by hand or on
+     * another device). A chosen app moves between covered and left out.
+     */
+    fun choosing(text: String, packages: Collection<String>, p: Policy, leftOut: Boolean): String {
+        val here = if (leftOut) p.excludeApps else p.apps
+        val there = if (leftOut) p.apps else p.excludeApps
+        val gone = here.filter { r -> packageOfRule(r).let { it != null && it !in packages } }.toSet()
+        val moved = there.filter { packageOfRule(it) in packages }.toSet()
+        val have = here.mapNotNull { packageOfRule(it) }.toSet()
+        val t = removingApps(removingApps(text, gone, leftOut), moved, !leftOut)
+        return addingApps(t, packages.filter { it !in have }.sorted().map { appRule(it) }, leftOut)
     }
 
     private val v4 = Regex("^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})$")
@@ -167,8 +213,10 @@ data class RuleCheck(
     val completion: RuleCompletion?,
 ) {
     companion object {
-        fun body(text: String, mode: String, cursor: Int?): String =
-            JSONObject().put("text", text).put("mode", mode).put("cursor", cursor ?: JSONObject.NULL).toString()
+        /** apps is the apps box's text when text is the sites box's: its lines use the tags. */
+        fun body(text: String, mode: String, cursor: Int?, apps: String? = null): String =
+            JSONObject().put("text", text).put("mode", mode).put("cursor", cursor ?: JSONObject.NULL)
+                .apply { if (apps != null) put("apps", apps) }.toString()
 
         private fun part(o: JSONObject?): RulePart? =
             o?.let { RulePart(it.optInt("start"), it.optInt("len"), it.optString("kind")) }
@@ -207,20 +255,24 @@ val notOnAndroid = setOf("pid:", "children:", "name:")
 /** The core's suggestions without the words Android cannot use. */
 fun RuleCompletion.forAndroid(): RuleCompletion? {
     val items = items.filterNot { it.kind == "keyword" && it.text in notOnAndroid }
+        .map { if (it.text == "app:(") it.copy(detail = "only for one app, such as app:(id:com.android.chrome):example.com") else it }
     return if (items.isEmpty()) null else copy(items = items)
 }
 
-private val appLineStart = Regex("^(\\s*!?app:\\s*)(id:)?([A-Za-z0-9_.]*)$", RegexOption.IGNORE_CASE)
+// Where an app rule starts in the apps box: after app:, !app: or
+// app[options]:, and in the sites box: after app:( only.
+private val appLineStart = Regex("^(\\s*(?:!?app|app\\[[^\\]]*]):\\s*)(id:)?([A-Za-z0-9_.]*)$", RegexOption.IGNORE_CASE)
+private val appSiteStart = Regex("^(\\s*app:\\s*\\(\\s*)(id:)?([A-Za-z0-9_.]*)$", RegexOption.IGNORE_CASE)
 
 /**
- * Installed apps to suggest after "app:" or "app:id:" at the cursor:
+ * Installed apps to suggest after "app:" or "app:id:" at the cursor (in the sites box, "app:("):
  * each suggestion is an id: rule. Matches the package name or the app's
  * label; at most [limit] apps.
  */
-fun packageCompletion(text: String, cursor: Int, apps: List<InstalledApp>, limit: Int = 8): RuleCompletion? {
+fun packageCompletion(text: String, cursor: Int, apps: List<InstalledApp>, mode: String = RULES_APPS, limit: Int = 8): RuleCompletion? {
     if (cursor < 0 || cursor > text.length) return null
     val lineStart = text.lastIndexOf('\n', cursor - 1) + 1
-    val m = appLineStart.matchEntire(text.substring(lineStart, cursor)) ?: return null
+    val m = (if (mode == RULES_SITES) appSiteStart else appLineStart).matchEntire(text.substring(lineStart, cursor)) ?: return null
     val typed = m.groupValues[3]
     // Bare "app:" with nothing typed: the core's words come first.
     if (m.groupValues[2].isEmpty() && typed.isEmpty()) return null

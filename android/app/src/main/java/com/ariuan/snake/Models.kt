@@ -1075,9 +1075,10 @@ fun asksForSignIn(conf: String): Boolean =
 /** App rule for an Android app: the core's `id:` form. */
 fun appRule(packageName: String): String = "id:$packageName"
 
-/** The package name of an `id:` rule, null for the other forms. */
+/** The package name of an `id:` rule, with or without options, null for the other forms. */
 fun packageOfRule(rule: String): String? {
-    val r = rule.trim()
+    val t = rule.trim()
+    val r = t.substring(RuleText.optionsEnd(t)).trim()
     return if (r.startsWith("id:", ignoreCase = true)) r.substring(3).trim() else null
 }
 

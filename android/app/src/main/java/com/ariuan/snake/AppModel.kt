@@ -656,9 +656,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
      * at the cursor (null: none). null when the core cannot check (an
      * older core): the editor then shows plain text.
      */
-    suspend fun checkRules(text: String, mode: String, cursor: Int?): RuleCheck? = withContext(Dispatchers.IO) {
+    suspend fun checkRules(text: String, mode: String, cursor: Int?, apps: String? = null): RuleCheck? = withContext(Dispatchers.IO) {
         try {
-            val r = calls.raw("POST", "/rules/check", RuleCheck.body(text, mode, cursor))
+            val r = calls.raw("POST", "/rules/check", RuleCheck.body(text, mode, cursor, apps))
             if (r.ok) RuleCheck.parse(r.body) else null
         } catch (e: Throwable) {
             null
