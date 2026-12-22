@@ -1363,6 +1363,12 @@ final class OneShotServer: @unchecked Sendable {
 }
 
 @Suite struct PastedTunnels {
+    @Test func otherTextIsRefused() {
+        #expect(TunnelProfile.looksRight("[Interface]\nPrivateKey = x"))
+        #expect(TunnelProfile.looksRight("client\n  remote vpn.example.com 1194"))
+        for other in ["hello world", "https://example.com/remote x", "remote", "# remote x"] { #expect(!TunnelProfile.looksRight(other)) }
+    }
+
     @Test func theTextSaysTheKind() {
         var c = ClientConfig()
         let wg = c.addTunnel(name: " Tokyo ", text: "# mine\r\n [Interface] \r\nPrivateKey = x\r\n\r\n[Peer]\r\n")

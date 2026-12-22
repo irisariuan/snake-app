@@ -438,6 +438,15 @@ public enum TunnelProfile {
         return sections.contains { $0.hasPrefix("[interface]") } ? TunnelType.wireGuard : TunnelType.openVPN
     }
 
+    /// Whether text can be a tunnel's: not something else that was on the
+    /// clipboard.
+    public static func looksRight(_ text: String) -> Bool {
+        type(of: text) == TunnelType.wireGuard || text.split(whereSeparator: \.isNewline).contains {
+            let words = $0.split(whereSeparator: \.isWhitespace)
+            return words.count > 1 && words[0].lowercased() == "remote"
+        }
+    }
+
     /// The text as it is saved: typographic quotes and dashes a text
     /// box may have put in are turned back, line ends are plain, and
     /// the text ends with one line break.

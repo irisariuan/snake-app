@@ -502,6 +502,10 @@ struct PasteSheet: View {
             complaint = "This is a snakey invite. Add it with Paste Snakey Invite in the Add Tunnel menu."
             return
         }
+        guard TunnelProfile.looksRight(text) else {
+            complaint = "This is not the text of a WireGuard or OpenVPN file: it has neither an [Interface] section nor a remote line."
+            return
+        }
         working = true
         complaint = nil
         Task {
@@ -512,6 +516,8 @@ struct PasteSheet: View {
                 complaint = refused
                 return
             }
+            // Closed meanwhile: nothing opens next.
+            guard shown.isShown else { return }
             added(tunnel)
             dismiss()
         }

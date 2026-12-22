@@ -480,8 +480,7 @@ struct PasteSheet: View {
                         add(name.trimmingCharacters(in: .whitespaces), text)
                         dismiss()
                     }
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty
-                        || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || !TunnelProfile.looksRight(text))
                 }
             }
         }
