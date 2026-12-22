@@ -48,6 +48,8 @@ struct TunnelsView: View {
                             .contextMenu {
                                 Button("Restart", systemImage: "arrow.clockwise") { model.restartTunnel(tunnel.id) }
                                     .disabled(!model.canRestart(tunnel.id))
+                                Button("Check Now", systemImage: "stethoscope") { model.checkTunnel(tunnel.id) }
+                                    .disabled(!model.canRestart(tunnel.id))
                                 Button("Edit", systemImage: "pencil") { editing = tunnel }
                                 Button("Delete", systemImage: "trash", role: .destructive) { deleting = tunnel }
                             }
@@ -199,6 +201,9 @@ struct TunnelRow: View {
                     }
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    if model.routing, let status, let health = model.healthText(status) {
+                        Text(health).font(.caption).foregroundStyle(status.health?.down == true ? .red : .secondary)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())

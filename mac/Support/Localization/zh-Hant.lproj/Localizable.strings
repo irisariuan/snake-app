@@ -30,6 +30,7 @@
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "一台路由器只能關聯一個方案。在這裡關聯會解除它與其他方案的關聯。";
 "A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "規則列表是一組網站和位址，可供多個策略共用，例如網路上的阻擋列表。";
 "A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device." = "有已開啟的策略使用通道時，通道就會連線。按兩下通道可以重新命名、編輯設定檔、設定使用者名稱和密碼，或檢視 snakey 裝置的指紋。";
+"A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used." = "已知出口在其他國家/地區的通道不會被此策略使用；沒有可用通道時，由斷網保護決定。Snake 會經由每條通道向 ipinfo.io 詢問其出口所在地；在得到第一次回答之前，該通道會照常使用。";
 "A tunnel of %@ that ends at this router, such as its snakey server. Policies set to \"Via %@\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$@上終點為此路由器的通道，例如連線其 snakey 伺服器的通道。設為「經由%2$@」的策略在離開此路由器的網路時會透過它傳送流量，由此路由器自己的規則決定去向。";
 "A tunnel of %@ that ends at this router, such as its snakey server. Policies set to \"Via %lld\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$@上終點為此路由器的通道，例如連線其 snakey 伺服器的通道。設為「經由%2$lld」的策略在離開此路由器的網路時會透過它傳送流量，由此路由器自己的規則決定去向。";
 "A tunnel of %lld that ends at this router, such as its snakey server. Policies set to \"Via %@\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$lld上終點為此路由器的通道，例如連線其 snakey 伺服器的通道。設為「經由%2$@」的策略在離開此路由器的網路時會透過它傳送流量，由此路由器自己的規則決定去向。";
@@ -68,6 +69,7 @@
 "Answered In" = "回應用時";
 "Answers %@ with \"no such name\"." = "對%1$@回應「沒有這個名稱」。";
 "Answers %lld with \"no such name\"." = "對%1$lld回應「沒有這個名稱」。";
+"Any Country" = "任何國家/地區";
 "App Path" = "App 路徑";
 "App, PID, site, policy or DNS" = "App、PID、網站、策略或 DNS";
 "Apps" = "App";
@@ -90,6 +92,7 @@
 "Cancel" = "取消";
 "Cannot Reach %@" = "無法連線到%1$@";
 "Cannot Reach %lld" = "無法連線到%1$lld";
+"Check Now" = "立即檢查";
 "Choose Profile" = "選取方案";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "在「策略」頁面的策略中選擇其中一個。這樣，該策略的流量在此路由器的網路中就會遵循它。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "在策略的編輯器中選擇它使用的列表。重新整理會從網址再次下載列表。下載是此 App 自己的連線，因此會遵循你的策略。";
@@ -252,6 +255,7 @@
 "More" = "更多";
 "Move Down" = "下移";
 "Move Up" = "上移";
+"Must Come Out In" = "出口必須在";
 "My Routers" = "我的路由器";
 "My Tunnels" = "我的通道";
 "Name" = "名稱";

@@ -303,7 +303,9 @@ public actor DemoHelper: HelperAPI {
             {"version":"demo","config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
-        return try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
+        var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
+        for i in status.tunnels.indices { status.tunnels[i].health = health[status.tunnels[i].id] }
+        return status
     }
 
     /// Sample live ways in the helper's phrases (snake-core daemon/way.go):

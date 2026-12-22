@@ -257,6 +257,7 @@ private struct ComputerPage: View {
                                 TunnelStatusRow(status: t)
                                     .contextMenu {
                                         Button("Restart") { model.restartTunnel(t.id) }
+                                        Button("Check Now") { model.checkTunnel(t.id) }.disabled(!t.running)
                                     }
                             }
                         }

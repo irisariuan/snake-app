@@ -51,6 +51,8 @@ struct TunnelsPage: View {
                                     // Only a tunnel that runs (a policy that is on uses it).
                                     Button("Restart") { model.restartTunnel(tunnel.id) }
                                         .disabled(model.status?.tunnels.contains { $0.id == tunnel.id } != true)
+                                    Button("Check Now") { model.checkTunnel(tunnel.id) }
+                                        .disabled(model.status?.tunnels.contains { $0.id == tunnel.id && $0.running } != true)
                                     Divider()
                                     Button("Delete…", role: .destructive) { deleting = tunnel }
                                 }
@@ -198,6 +200,9 @@ struct TunnelRow: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                if tunnel.enabled, let status, let health = model.healthText(status) {
+                    Text(health).font(.caption).foregroundStyle(status.health?.down == true ? .red : .secondary)
+                }
             }
         }
         .toggleStyle(.switch)

@@ -62,12 +62,19 @@ public enum Country {
         locale.localizedString(forRegionCode: code) ?? code
     }
 
-    /// All there are to choose from, by name; keeping has a place in it
-    /// even if the system does not know it.
-    public static func all(keeping: String? = nil, in locale: Locale = .current) -> [(code: String, name: String)] {
-        var codes = Set(Locale.Region.isoRegions.map(\.identifier).filter { $0.count == 2 && $0.allSatisfy { ("A"..."Z").contains($0) } })
-        if let keeping, !keeping.isEmpty { codes.insert(keeping) }
-        return codes.map { ($0, name($0, in: locale)) }
+    /// All there are to choose from, by name. keeping is in it even if the
+    /// system does not know it.
+    public static func all(keeping: String? = nil) -> [(code: String, name: String)] {
+        guard let keeping, !keeping.isEmpty, !known.contains(where: { $0.code == keeping }) else { return known }
+        return known + [(keeping, name(keeping))]
+    }
+
+    /// Sorting them takes a while: once.
+    private static let known = list(in: .current)
+
+    static func list(in locale: Locale) -> [(code: String, name: String)] {
+        Locale.Region.isoRegions.map(\.identifier).filter { $0.count == 2 && $0.allSatisfy { ("A"..."Z").contains($0) } }
+            .map { ($0, name($0, in: locale)) }
             .sorted { $0.1.compare($1.1, locale: locale) == .orderedAscending }
     }
 }

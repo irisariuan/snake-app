@@ -23,18 +23,21 @@ import Testing
     @Test func countries() {
         let en = Locale(identifier: "en")
         #expect(Country.name("JP", in: en) == "Japan" && Country.name("JP", in: Locale(identifier: "ko")) == "일본")
-        let all = Country.all(keeping: "QQ", in: en)
-        #expect(all.count > 200 && all.contains { $0.code == "JP" } && all.contains { $0.code == "QQ" })
+        let all = Country.list(in: en)
+        #expect(all.count > 200 && Country.all(keeping: "QQ").contains { $0.code == "QQ" })
+        #expect(Country.all(keeping: "JP").count == Country.all().count)
         #expect(Set(all.map(\.code)).count == all.count && all.allSatisfy { $0.code.count == 2 })
         #expect(all.firstIndex { $0.code == "DE" }! < all.firstIndex { $0.code == "JP" }!)
     }
 
     @Test func policyKeepsItsCountry() throws {
         var p = Policy(id: 1, name: "p")
-        #expect(!String(decoding: try JSONEncoder().encode(p), as: UTF8.self).contains("country"))
+        let plain = String(decoding: try JSONEncoder().encode(p), as: UTF8.self)
+        #expect(!plain.contains("country"))
         p.country = "JP"
         let back = try JSONDecoder().decode(Policy.self, from: JSONEncoder().encode(p))
-        #expect(back == p && String(decoding: try JSONEncoder().encode(p), as: UTF8.self).contains(#""expected_country":"JP""#))
+        let json = String(decoding: try JSONEncoder().encode(p), as: UTF8.self)
+        #expect(back == p && json.contains(#""expected_country":"JP""#))
     }
 
     @Test func demoChecks() async throws {
