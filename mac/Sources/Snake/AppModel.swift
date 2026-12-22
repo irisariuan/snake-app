@@ -92,6 +92,23 @@ final class AppModel {
     }
     /// An editor to open again with a refused draft ("Edit Again").
     var reopen: Reopen?
+    /// What that editor started from the first time.
+    @ObservationIgnored private var reopenBase: ClientConfig?
+
+    /// An editor opens: the configuration its draft was made from.
+    func editorBase() -> ClientConfig {
+        defer { reopenBase = nil }
+        return reopenBase ?? config
+    }
+
+    /// Before an editor saves: another app may have changed the same
+    /// `part` of the configuration while it was open. Then it says so
+    /// once, and saving again replaces that change.
+    func changedElsewhere(_ base: inout ClientConfig?, _ part: (ClientConfig) -> ClientConfig) -> String? {
+        guard let was = base, !part(was).same(as: part(config)) else { return nil }
+        base = config
+        return "Another app changed or removed this while it was open here. Save again to replace that change, or cancel to keep it."
+    }
 
     let helper: any HelperAPI
     let demo: Bool
@@ -109,6 +126,8 @@ final class AppModel {
 
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var haveConfig = false
+    /// The settings were read at least once.
+    private(set) var configRead = false
     /// Routing was started for this run of the app (Quit stops it).
     @ObservationIgnored private var routingStarted = false
 
@@ -190,6 +209,7 @@ final class AppModel {
         let old = s.configRevision != nil && s.configRevision != revisions.newest(config.revision)
         guard !haveConfig || old, try await saves.reread() else { return }
         haveConfig = true
+        if !configRead { configRead = true }
         // Profile names in spoken Shortcuts phrases.
         if computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
     }
@@ -200,7 +220,7 @@ final class AppModel {
         recordsAsked += 1
         let round = recordsAsked
         let r = try await helper.records()
-        guard round > recordsShown else { return }
+        guard round > recordsShown, computer == nil || shownPage == .activity else { return }
         recordsShown = round
         if records != r { records = r }
     }
@@ -212,10 +232,12 @@ final class AppModel {
         let mark = statusLine.mark
         do {
             let s = try await helper.status()
-            if s.configRevision != nil {
+            // Its keys and activity only for a page that shows them.
+            if s.configRevision != nil, let page = shownPage, page != .server {
                 try await readConfig(s)
-                if showsActivity { try await readRecords() }
+                if page == .activity { try await readRecords() }
             }
+            if shownPage != .activity, !records.isEmpty { records = [] }
             statusLine.take(s, askedAt: mark)
             guard statusLine.isNewestReading(mark) else { return }
             problem = nil
@@ -284,7 +306,7 @@ final class AppModel {
     /// Puts an alert in line; one about another computer says so.
     private func put(_ notice: Notice) {
         guard let parent, let computer else { return notices.append(notice) }
-        parent.put(Notice(text: away(notice.text), draft: notice.draft, computer: computer.id))
+        parent.put(Notice(text: away(notice.text), draft: notice.draft, base: notice.base, computer: computer.id))
     }
 
     func away(_ text: String) -> String { "On \(here): \(text)" }
@@ -349,10 +371,11 @@ final class AppModel {
     ///
     /// `draft` is what the person typed: a refusal offers "Edit Again",
     /// which opens the editor with it, so nothing typed is lost.
+    /// `base` is the configuration its editor started from.
     /// `onSaved` runs once the helper took the change. `notSaved` runs
     /// when it was undone: `refused` is true when the helper refused this
     /// change, false when it went with a refused one before it.
-    func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, onSaved: (() -> Void)? = nil,
+    func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, base: ClientConfig? = nil, onSaved: (() -> Void)? = nil,
                notSaved: ((_ refused: Bool) -> Void)? = nil) {
         saves.add(new) { [weak self] outcome in
             let undone = what.map { "\($0) was undone. " } ?? "That change was undone. "
@@ -361,14 +384,14 @@ final class AppModel {
                 onSaved?()
             case .refused(let why, let later):
                 notSaved?(true)
-                self?.put(Notice(text: undone + why + SaveLine.alsoUndone(later), draft: draft))
+                self?.put(Notice(text: undone + why + SaveLine.alsoUndone(later), draft: draft, base: base))
             case .undone:
                 notSaved?(false)
                 // The refusal before it already said so; an editor's
                 // draft gets its own alert, so it can be opened again.
                 guard draft != nil else { return }
                 self?.put(Notice(
-                    text: undone + SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier, draft: draft))
+                    text: undone + SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier, draft: draft, base: base))
             }
         }
     }
@@ -382,9 +405,11 @@ final class AppModel {
             // Saves go out one at a time, so one mark is enough.
             self?.saveSent = self?.statusLine.mark
             let c = self?.based($0) ?? $0
-            self?.saveUnderWay = c
+            // Not on the main thread, which a quit holds while it waits.
+            let answer = Task.detached { try await helper.setConfig(c) }
+            self?.saveUnderWay = (c, answer)
             defer { self?.saveUnderWay = nil }
-            let s = try await helper.setConfig(c)
+            let s = try await answer.value
             self?.revisions.saved(from: c.revision, made: s.revision)
             return s
         },
@@ -414,13 +439,13 @@ final class AppModel {
     /// Which settings this app's saves made (see Revisions).
     @ObservationIgnored private var revisions = Revisions()
     /// The configuration on its way to the helper now.
-    @ObservationIgnored private var saveUnderWay: ClientConfig?
+    @ObservationIgnored private var saveUnderWay: (config: ClientConfig, answer: Task<HelperStatus, Error>)?
 
     /// A configuration to save, with the revision it is saved on.
     private func based(_ c: ClientConfig) -> ClientConfig {
         var c = c
         // This Mac's helper has no revision while it routes nothing.
-        let none = computer == nil && status?.configRevision == nil
+        let none = computer == nil && status != nil && status?.configRevision == nil
         c.revision = none ? nil : revisions.newest(c.revision)
         return c
     }
@@ -469,9 +494,11 @@ final class AppModel {
             if let id = first.computer {
                 show(draft.page, of: id)
                 remotes[id]?.reopen = Reopen(draft: draft)
+                remotes[id]?.reopenBase = first.base
             } else {
                 page = draft.page
                 reopen = Reopen(draft: draft)
+                reopenBase = first.base
             }
         }
         notices.removeFirst()
@@ -609,6 +636,7 @@ final class AppModel {
     func setRouting(_ on: Bool) async throws {
         routingStarted = true
         _ = try await answer { on ? try await helper.startRouting() : try await helper.stopRouting() }
+        if on { await refresh() }
     }
 
     /// Closes a tunnel and opens it again. Shows "restarting" at once;
@@ -630,6 +658,8 @@ final class AppModel {
                 routingStarted = true
                 let s = try await helper.startRouting()
                 statusLine.took(mark, s)
+                // The settings have another revision since.
+                await refresh()
             } catch {
                 statusLine.refused(mark)
                 alert = "Could not turn Snake on. " + error.localizedDescription
@@ -769,7 +799,7 @@ final class AppModel {
     }
 
     func saveConfigAndWait(until end: DispatchTime) -> QuitSave {
-        guard haveConfig,
+        guard haveConfig || computer != nil && configRead,
               let shown = DefaultPage.unsent(shown: config, draft: defaultsDraft, waiting: saves.waiting)
         else { return .done }
         let helper = helper, new = based(shown), before = saveUnderWay
@@ -777,19 +807,19 @@ final class AppModel {
         let answer = QuitAnswerBox()
         Task.detached {
             do {
-                do {
-                    _ = try await helper.setConfig(new)
-                } catch HelperError.refused(let why) {
-                    // The save that was under way may have got there first:
-                    // the settings are other ones since then.
-                    let has = try await Self.settings(of: helper)
-                    if !has.same(as: new) {
-                        guard let before, has.same(as: before) else { throw HelperError.refused(why) }
-                        var again = new
-                        again.revision = has.revision
-                        _ = try await helper.setConfig(again)
+                var new = new, saved = false
+                // The save under way ends first: this one is made on it.
+                if let before {
+                    do {
+                        let s = try await before.answer.value
+                        saved = new.same(as: before.config)
+                        if new.revision != nil { new.revision = s.revision }
+                    } catch {
+                        if case HelperError.refused = error { throw error }
+                        // Its answer was lost: this one is sent all the same.
                     }
                 }
+                if !saved { _ = try await helper.setConfig(new) }
             } catch HelperError.refused(let why) {
                 answer.refusal = why
             } catch {
@@ -842,6 +872,8 @@ struct Notice: Identifiable {
     let id = UUID()
     let text: String
     var draft: EditDraft?
+    /// The configuration its editor started from.
+    var base: ClientConfig?
     /// The computer it is about (nil: this Mac).
     var computer: String?
 }

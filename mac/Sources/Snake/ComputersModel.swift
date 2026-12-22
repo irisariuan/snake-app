@@ -28,8 +28,11 @@ extension AppModel {
     /// The settings and activity can be reached: on another computer only
     /// a newer Snake lets this Mac do so.
     var fullAccess: Bool { computer == nil || status?.configRevision != nil }
-    /// Its Activity page is open (a computer's records are read only then).
-    var showsActivity: Bool { parent?.page == .computers && parent?.computerPath.last == computer.map { .page($0.id, .activity) } }
+    /// The page of this computer that is open, if any.
+    var shownPage: Page? {
+        guard let parent, parent.page == .computers, case .page(let id, let page)? = parent.computerPath.last, id == computer?.id else { return nil }
+        return page
+    }
 
     func refreshComputers() async {
         do {
@@ -57,6 +60,10 @@ extension AppModel {
         if computers != list { computers = list }
         guard let list else { return }
         for c in list where remotes[c.id]?.computer != c { remotes[c.id]?.computer = c }
+        // A removed computer's keys and activity are not kept.
+        for (id, m) in remotes where !list.contains(where: { $0.id == id }) && !m.othersWaiting && m.newClient == nil {
+            remotes[id] = nil
+        }
         if computerPath.contains(where: { p in !list.contains { $0.id == p.id } }) { computerPath = [] }
     }
 

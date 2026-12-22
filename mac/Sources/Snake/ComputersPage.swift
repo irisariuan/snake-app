@@ -55,7 +55,8 @@ struct ComputersPage: View {
                     Group {
                         switch place {
                         case .computer: ComputerPage()
-                        case .page(_, .policies): PoliciesPage()
+                        case .page(_, let page) where page != .server && !there.configRead: ComputerMissing()
+                        case .page(let id, .policies): PoliciesPage(of: id)
                         case .page(_, .profiles): ProfilesPage()
                         case .page(_, .allApps): AllAppsPage()
                         case .page(_, .tunnels): TunnelsPage()

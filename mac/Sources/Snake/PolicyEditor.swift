@@ -245,6 +245,8 @@ struct PolicyEditor: View {
     /// The profiles this policy is in (ids); read from the configuration on appear.
     @State private var inProfiles: Set<Int> = []
     @State private var profilesRead = false
+    /// The configuration the draft was made from.
+    @State private var base: ClientConfig?
     private let isNew: Bool
 
     init(policy: Policy, isNew: Bool, tab: Tab = .rules) {
@@ -318,6 +320,7 @@ struct PolicyEditor: View {
         .onAppear {
             guard !profilesRead else { return }
             profilesRead = true
+            base = model.editorBase()
             let c = model.config
             if isNew {
                 // A new policy joins the profile running now, so it works
@@ -545,7 +548,18 @@ struct PolicyEditor: View {
         }
         _ = PolicyRules.apply(PolicyRules.parse(apps + "\n" + rules), to: &p)
         p.leak = leak.isEmpty ? nil : leak
+        if !isNew, let changed = model.changedElsewhere(&base, { c in
+            var part = ClientConfig()
+            part.policies = c.policies.filter { $0.id == p.id }
+            part.profiles = c.profiles(using: p.id).sorted().map { Profile(id: $0, name: "") }
+            return part
+        }) {
+            complaint = changed
+            return
+        }
         var c = model.config
+        // The number may have been taken meanwhile, by another app.
+        if isNew { p.id = c.nextPolicyID }
         if let f = p.folder, !c.folders.contains(where: { $0.name == f }) {
             c.folders.append(Folder(name: f))
         }
@@ -557,7 +571,7 @@ struct PolicyEditor: View {
         c.setProfiles(inProfiles, for: p.id)
         c.groupFolders()
         // Shown at once; a refusal is undone with an alert (AppModel.apply).
-        model.apply(c, what: "Saving “\(p.name)”", draft: .policy(p, isNew: isNew))
+        model.apply(c, what: "Saving “\(p.name)”", draft: .policy(p, isNew: isNew), base: base)
         dismiss()
     }
 }
@@ -576,6 +590,8 @@ struct SettingsEditor: View {
     @State private var killSwitch: Bool?
     @State private var leak = Leak()
     @State private var complaint: String?
+    /// The configuration the draft was made from.
+    @State private var base: ClientConfig?
 
     var body: some View {
         NavigationStack {
@@ -638,6 +654,7 @@ struct SettingsEditor: View {
     }
 
     private func load() {
+        if base == nil { base = model.editorBase() }
         let s: PolicySettings
         if let draft {
             name = draft.name
@@ -661,6 +678,14 @@ struct SettingsEditor: View {
         s.tunnels = tunnels.isEmpty ? nil : tunnels
         s.killSwitch = killSwitch
         s.leak = leak.isEmpty ? nil : leak
+        if let changed = model.changedElsewhere(&base, { c in
+            var part = ClientConfig()
+            if folder == nil { part.global = c.global } else { part.folders = c.folders.filter { $0.name == folder } }
+            return part
+        }) {
+            complaint = changed
+            return
+        }
         var c = model.config
         if let folder {
             let newName = name.trimmingCharacters(in: .whitespaces)
@@ -687,7 +712,7 @@ struct SettingsEditor: View {
         typed.off = off ? true : nil
         typed.settings = s
         model.apply(c, what: folder.map { "Saving the folder “\($0)”" } ?? "Saving the global settings",
-                    draft: .settings(folder: folder, typed))
+                    draft: .settings(folder: folder, typed), base: base)
         dismiss()
     }
 
@@ -740,7 +765,7 @@ struct CopySheet: View {
                     } header: {
                         Text("Policies of \(copies.router ?? "the Router")")
                     } footer: {
-                        Text("Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of \(model.here) with the same names; a copy without one goes via the router when the router has a tunnel of this Mac, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied.")
+                        Text("Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of \(model.here) with the same names; a copy without one goes via the router when the router has a tunnel of \(model.here), else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied.")
                     }
                 } else if problem == nil {
                     ProgressView("Asking the router…")

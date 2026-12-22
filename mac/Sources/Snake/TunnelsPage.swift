@@ -226,6 +226,8 @@ struct TunnelEditor: View {
     @State private var saving = false
     @State private var complaint: String?
     @State private var showsProfile: Bool
+    /// The configuration the draft was made from.
+    @State private var base: ClientConfig?
 
     init(tunnel: Tunnel) {
         // SNAKE_TEST_PROFILE=1 starts with the profile open (for pictures).
@@ -366,6 +368,7 @@ struct TunnelEditor: View {
                 }
             }
         }
+        .onAppear { if base == nil { base = model.editorBase() } }
         .frame(minWidth: 460, minHeight: showsProfile ? 560 : (tunnel.isOpenVPN ? 420 : (tunnel.isSnakey ? 620 : 280)))
     }
 
@@ -401,13 +404,21 @@ struct TunnelEditor: View {
             t.username = username.isEmpty ? nil : username
             t.password = password.isEmpty ? nil : password
         }
-        var c = model.config
-        guard let i = c.tunnels.firstIndex(where: { $0.id == t.id }) else {
-            dismiss()
+        if let changed = model.changedElsewhere(&base, { c in
+            var part = ClientConfig()
+            part.tunnels = c.tunnels.filter { $0.id == t.id }
+            return part
+        }) {
+            complaint = changed
             return
         }
-        c.tunnels[i] = t
-        model.apply(c, what: "Saving “\(t.name)”", draft: .tunnel(t))
+        var c = model.config
+        if let i = c.tunnels.firstIndex(where: { $0.id == t.id }) {
+            c.tunnels[i] = t
+        } else {
+            c.tunnels.append(t)
+        }
+        model.apply(c, what: "Saving “\(t.name)”", draft: .tunnel(t), base: base)
         dismiss()
     }
 }

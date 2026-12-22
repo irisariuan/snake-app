@@ -159,6 +159,8 @@ struct ProfileEditor: View {
     @State private var loaded = false
     @State private var complaint: String?
     @State private var deleting = false
+    /// The configuration the draft was made from.
+    @State private var base: ClientConfig?
     private let isNew: Bool
 
     init(profile: Profile, isNew: Bool) {
@@ -243,6 +245,7 @@ struct ProfileEditor: View {
         .onAppear {
             guard !loaded else { return }
             loaded = true
+            base = model.editorBase()
             isDefault = profile.id != 0 && model.config.defaultProfile == profile.id
         }
     }
@@ -268,6 +271,15 @@ struct ProfileEditor: View {
     }
 
     private func save() {
+        if !isNew, let changed = model.changedElsewhere(&base, { c in
+            var part = ClientConfig()
+            part.profiles = c.profiles.filter { $0.id == profile.id }
+            part.defaultProfile = c.defaultProfile == profile.id ? profile.id : nil
+            return part
+        }) {
+            complaint = changed
+            return
+        }
         var c = model.config
         var p = profile
         p.name = p.name.trimmingCharacters(in: .whitespaces)
@@ -277,6 +289,8 @@ struct ProfileEditor: View {
         let routers = p.routers
         if let i = c.profiles.firstIndex(where: { $0.id == p.id }) {
             c.profiles[i] = p
+        } else {
+            c.profiles.append(p)
         }
         for key in routers { c.link(router: key, to: p.id) }
         if isDefault {
@@ -284,7 +298,7 @@ struct ProfileEditor: View {
         } else if c.defaultProfile == p.id {
             c.defaultProfile = nil
         }
-        model.apply(c, what: "Saving the profile “\(p.name)”", draft: .profile(profile, isNew: isNew))
+        model.apply(c, what: "Saving the profile “\(p.name)”", draft: .profile(profile, isNew: isNew), base: base)
         dismiss()
     }
 

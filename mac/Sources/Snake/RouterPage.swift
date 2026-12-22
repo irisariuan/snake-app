@@ -260,6 +260,8 @@ struct RouterEditor: View {
     @State private var tags: String
     @State private var saving = false
     @State private var complaint: String?
+    /// The configuration the draft was made from.
+    @State private var base: ClientConfig?
 
     init(router: RouterLink) {
         _router = State(initialValue: router)
@@ -345,6 +347,7 @@ struct RouterEditor: View {
             }
         }
         .frame(minWidth: 460, minHeight: 480)
+        .onAppear { if base == nil { base = model.editorBase() } }
     }
 
     /// The router is the one this Mac is on now: its offered policies are known live.
@@ -371,10 +374,18 @@ struct RouterEditor: View {
         var r = router
         r.tags = Tags.split(tags)
         if isHere { r.offered = liveOffered }
+        if let changed = model.changedElsewhere(&base, { c in
+            var part = ClientConfig()
+            part.routers = c.routers.filter { $0.key == r.key }
+            return part
+        }) {
+            complaint = changed
+            return
+        }
         var c = model.config
         c.saveRouter(r)
         // Looks at the network again once the helper has the router.
-        model.apply(c, what: "Saving the router", draft: .router(r), onSaved: { [model] in model.checkHome() })
+        model.apply(c, what: "Saving the router", draft: .router(r), base: base, onSaved: { [model] in model.checkHome() })
         dismiss()
     }
 }
