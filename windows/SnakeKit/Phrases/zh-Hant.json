@@ -565,6 +565,7 @@
 "Test": "測試",
 "Test a connection": "測試連線",
 "The DNS server is an address such as 1.1.1.1.": "DNS 伺服器應填寫位址，例如 1.1.1.1。",
+"The Snake that runs the policies is older and would not keep this. Update it first.": "執行策略的 Snake 版本較舊，不會保留此設定。請先更新它。",
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name.": "裝置在此網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。",
 "The client is being added. Its profile is given out only once.": "正在新增用戶端。它的設定檔只提供一次。",
 "The client was added, but its profile did not arrive. Remove the client and add it again.": "用戶端已新增，但沒有收到它的設定檔。請移除該用戶端並重新加入。",

@@ -29,6 +29,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** This phone's: what the screen's ViewModelProvider makes. */
     constructor(app: Application) : this(app, null)
 
+    /** Whether what runs the policies keeps a setting. This phone's own core came with the app. */
+    fun knows(feature: String): Boolean = there == null || status.value.knows(feature)
+
     /** Of a computer: with the process, as a change on its way there must arrive. */
     val scope: CoroutineScope = there?.scope ?: viewModelScope
     private val calls: CoreCalls = there?.calls ?: CoreCalls({ Snake.core(getApplication()) })

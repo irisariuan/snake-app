@@ -107,7 +107,7 @@ public sealed partial class DemoHelper : IHelperApi
 
     public Task<HelperStatus> StatusAsync(CancellationToken ct = default) => Task.FromResult(new HelperStatus
     {
-        Version = "demo", Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
+        Version = "demo", Features = ["country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
         Paused = stopped || paused?.Until < DateTimeOffset.Now ? null : paused,
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {

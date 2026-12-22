@@ -536,6 +536,7 @@
 "That QR code is not a snakey server's pairing code.": "該 QR Code 不是 snakey 伺服器的配對碼。",
 "That QR code is not the code of a computer waiting under Computers.": "該 QR Code 不是在「電腦」中等待配對的電腦的 QR Code。",
 "That file could not be read as a tunnel configuration.": "無法將該檔案作為通道設定讀取。",
+"The Snake that runs the policies is older and would not keep this. Update it first.": "執行策略的 Snake 版本較舊，不會保留此設定。請先更新它。",
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name.": "裝置在那個網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。",
 "The build of Snake there": "那裡的 Snake 組建",
 "The computer shows it under its QR code. Both must be on the same network.": "電腦會在 QR Code 下方顯示它。兩者必須在同一網路中。",

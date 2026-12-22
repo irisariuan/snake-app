@@ -162,7 +162,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         ) { c = c.copy(global = c.global.copy(killSwitch = it)) }
 
         SectionTitle(tr("Leak protection"))
-        LeakFields(c, c.global.leak, null, "") { c = c.copy(global = c.global.copy(leak = it)) }
+        LeakFields(model, c, c.global.leak, null, "") { c = c.copy(global = c.global.copy(leak = it)) }
 
         SectionTitle(tr("DNS lookups"))
         Text(tr("Other lookups go"), style = MaterialTheme.typography.titleMedium)
@@ -297,7 +297,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
         ) { f = f.copy(settings = f.settings.copy(killSwitch = it)) }
 
         SectionTitle(tr("Leak protection"))
-        LeakFields(config, f.settings.leak, base.leak, baseName) { f = f.copy(settings = f.settings.copy(leak = it)) }
+        LeakFields(model, config, f.settings.leak, base.leak, baseName) { f = f.copy(settings = f.settings.copy(leak = it)) }
 
         if (original != null) {
             Spacer(Modifier.height(16.dp))

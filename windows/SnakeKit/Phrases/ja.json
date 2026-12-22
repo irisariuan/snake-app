@@ -565,6 +565,7 @@
 "Test": "テスト",
 "Test a connection": "接続をテスト",
 "The DNS server is an address such as 1.1.1.1.": "DNS サーバーは 1.1.1.1 のようなアドレスで入力します。",
+"The Snake that runs the policies is older and would not keep this. Update it first.": "ポリシーを実行している Snake が古いため、この設定は保存されません。先にアップデートしてください。",
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name.": "このネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。",
 "The client is being added. Its profile is given out only once.": "クライアントを追加しています。プロファイルは一度しか渡されません。",
 "The client was added, but its profile did not arrive. Remove the client and add it again.": "クライアントは追加されましたが、プロファイルが届きませんでした。クライアントを削除して、追加し直してください。",
