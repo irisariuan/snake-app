@@ -180,6 +180,22 @@ public actor DemoHelper: HelperAPI {
         return RuleListImport(list: list)
     }
 
+    public func lookup(_ question: LookupQuestion) async throws -> LookupAnswer {
+        let q = question.trimmed
+        let tunnel = cfg.tunnels.first { $0.id == q.via }
+        return LookupAnswer(name: q.name, type: q.type, server: q.server.isEmpty ? (tunnel == nil ? "192.168.50.1:53" : "10.0.0.1:53") : q.server,
+                            via: q.via.isEmpty ? LookupQuestion.direct : q.via, rcode: "NOERROR", tookMs: 18,
+                            records: q.type == "A" ? [.init(name: q.name, type: "A", ttl: 300, data: "203.0.113.7")] : [])
+    }
+
+    public func logs(after seq: Int64) async throws -> [LogLine] {
+        let said = ["routing started through utun7 in 41ms (interface and routes 22ms); tunnels connect in the background",
+                    "tunnel home: ready after 312ms", "connected mode: home", "network changed: refreshing 2 tunnel(s)"]
+        let now = Date()
+        return said.enumerated().map { LogLine(seq: Int64($0.offset + 1), time: now.addingTimeInterval(Double($0.offset - 4) * 75), text: $0.element) }
+            .filter { $0.seq > seq }
+    }
+
     public func listText(_ list: RuleList) async throws -> String { "# snake rules v1\n@name \(list.name)\n\n\(list.text)\n" }
 
     public func startRouting() async throws -> HelperStatus {

@@ -150,6 +150,22 @@ public struct TransportHelper: HelperAPI {
         }
     }
 
+    public func lookup(_ question: LookupQuestion) async throws -> LookupAnswer {
+        do {
+            return try await call("POST", "/v1/lookup", body: JSONEncoder().encode(question), timeout: 60)
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(LookupAnswer.olderHelper)
+        }
+    }
+
+    public func logs(after seq: Int64) async throws -> [LogLine] {
+        do {
+            return try await call("GET", "/v1/logs?after=\(seq)")
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(HelperLog.olderHelper)
+        }
+    }
+
     public func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck {
         struct Q: Encodable { var text: String; var mode: String; var apps: String?; var cursor: Int? }
         do {
