@@ -289,8 +289,8 @@ struct GlobalSettingsView: View {
     @MainActor
     private static func tell(_ complaint: String, _ model: AppModel) {
         model.say(tr("Could Not Save"), complaint.hasPrefix(SaveLine.unsure)
-            ? tr("Your change to the defaults may not have been saved. ") + complaint.dropFirst(SaveLine.unsure.count)
-            : tr("Your change to the defaults was undone. ") + complaint.sentence)
+            ? tr("Your change to the Default page may not have been saved. ") + complaint.dropFirst(SaveLine.unsure.count)
+            : tr("Your change to the Default page was undone. ") + complaint.sentence)
     }
 
     private var current: ClientConfig { draft.map { model.config.withDefaults(of: $0) } ?? model.config }
@@ -614,7 +614,7 @@ struct RouterView: View {
             if home.marking == nil {
                 return tr("The router answers, but neither way of handing over connections works on this network.")
             }
-            return tr("This network is home. The tunnels of \(here) rest; the router carries the traffic.")
+            return tr("This router is saved: it carries the traffic here, unless a policy says otherwise in its Routers tab.")
         case HomeStatus.found:
             return saved
                 ? tr("This router is not one of the saved ones, so \(here) works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\") before you save it.")

@@ -319,6 +319,14 @@ extension Tunnel {
         return (part.name ?? "", pin)
     }
 
+    /// What this device hands to the server's owner: its name, its pin and
+    /// its Mamba key in one line. Public keys only. nil when the tunnel
+    /// is not snakey.
+    public var snakeyDeviceCode: String? {
+        guard let device = snakeyDevice else { return nil }
+        return Snakey.deviceCode(name: device.name, pin: device.pin, mambaKey: snakeyMambaKey)
+    }
+
     /// True when an OpenVPN profile asks for a user name and password:
     /// a line "auth-user-pass" with no file after it.
     public var asksForSignIn: Bool {

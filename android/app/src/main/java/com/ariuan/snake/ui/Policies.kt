@@ -207,7 +207,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
             }
         }
 
-        Note(tr("A setting a policy leaves open comes from its folder, then from the folders that folder is in, then from the global settings ({0}).", if (model.there == null) tr("the gear at the top") else tr("Default, above")))
+        Note(tr("A setting a policy leaves open comes from its folder, then from the folders that folder is in, then from the Default page ({0}).", if (model.there == null) tr("the gear at the top") else tr("Default, above")))
     }
 }
 

@@ -48,6 +48,10 @@ struct PolicyEditor: View {
         _leak = State(initialValue: policy.leak ?? Leak())
     }
 
+    /// An older helper would drop the country, and the policy would come out
+    /// anywhere.
+    private var knowsCountry: Bool { model.status?.knows("country") ?? true }
+
     private var lines: [PolicyRules.Line] { PolicyRules.parse(rules) }
 
     /// The policy as the level above leaves it: what unset fields come to.
@@ -164,7 +168,7 @@ struct PolicyEditor: View {
         } header: {
             Text("Rules")
         } footer: {
-            Text(tr("One rule per line; words are suggested above the keyboard as you type, and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. ") + (model.computer == nil
+            Text(tr("One rule per line; words are suggested above the keyboard as you type, and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). ") + (model.computer == nil
                 ? tr("A line that is struck through is not supported on this \(deviceName). It stays in the policy: app rules work on the computers that share it.")
                 : tr("app: and the path of a program on \(model.here) an app, !app: an app left out. app[tag=web;route=false]: and a path only gives that app a name: then just the lines app[tag=web]:example.com are routed for it.")))
         }
@@ -224,7 +228,18 @@ struct PolicyEditor: View {
         } header: {
             Text("My Tunnels")
         } footer: {
-            Text("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels.")
+            Text("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page.")
+        }
+        Section {
+            Picker("Must Come Out In", selection: Binding(get: { policy.country ?? "" },
+                                                          set: { policy.country = $0.isEmpty ? nil : $0 })) {
+                Text("Any Country").tag("")
+                ForEach(Country.all(keeping: policy.country), id: \.code) { Text($0.name).tag($0.code) }
+            }
+            .pickerStyle(.navigationLink)
+            .disabled(!knowsCountry)
+        } footer: {
+            Text(!knowsCountry ? tr("The Snake that runs the policies is older and would not keep this. Update it first.") : tr("A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used."))
         }
     }
 
@@ -308,7 +323,7 @@ struct PolicyEditor: View {
         } header: {
             Text("Leak Protection")
         } footer: {
-            Text("These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the global settings say.")
+            Text("These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says.")
         }
     }
 
@@ -416,7 +431,7 @@ struct SettingsEditor: View {
                     Text("Leak Protection")
                 }
                 Section {
-                    Text("A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the defaults.")
+                    Text("A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the Default page.")
                         .foregroundStyle(.secondary)
                 }
                 if folder != nil {
@@ -537,7 +552,7 @@ struct SettingsEditor: View {
             typed.settings = s
             model.apply(c, what: tr("Saving the folder “\(folder)”"), draft: .folder(folder, typed), base: base)
         } else {
-            model.apply(c, what: tr("Saving the defaults"))
+            model.apply(c, what: tr("Saving the Default page"))
         }
         dismiss()
     }

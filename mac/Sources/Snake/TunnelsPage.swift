@@ -51,6 +51,8 @@ struct TunnelsPage: View {
                                     // Only a tunnel that runs (a policy that is on uses it).
                                     Button("Restart") { model.restartTunnel(tunnel.id) }
                                         .disabled(model.status?.tunnels.contains { $0.id == tunnel.id } != true)
+                                    Button("Check Now") { model.checkTunnel(tunnel.id) }
+                                        .disabled(model.status?.tunnels.contains { $0.id == tunnel.id && $0.running } != true)
                                     Divider()
                                     Button("Delete…", role: .destructive) { deleting = tunnel }
                                 }
@@ -202,6 +204,9 @@ struct TunnelRow: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                if tunnel.enabled, let status, let health = model.healthText(status) {
+                    Text(health).font(.caption).foregroundStyle(status.health?.down == true && !model.checking.contains(status.id) ? .red : .secondary)
+                }
             }
         }
         .toggleStyle(.switch)
@@ -268,20 +273,29 @@ struct TunnelEditor: View {
                     }
                 }
                 if let device = tunnel.snakeyDevice {
-                    let shownName = device.name.isEmpty ? "mac" : device.name
                     Section {
                         if !device.name.isEmpty {
                             LabeledContent("Device Name", value: device.name)
+                        }
+                        if let code = tunnel.snakeyDeviceCode {
+                            LabeledContent("Device Code") {
+                                Text(code)
+                                    .font(.callout.monospaced())
+                                    .lineLimit(3)
+                                    .truncationMode(.middle)
+                                    .textSelection(.enabled)
+                                    .multilineTextAlignment(.trailing)
+                            }
+                            Button("Copy Device Code", systemImage: "doc.on.doc") {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(code, forType: .string)
+                            }
                         }
                         LabeledContent("Pin") {
                             Text(device.pin)
                                 .font(.callout.monospaced())
                                 .textSelection(.enabled)
                                 .multilineTextAlignment(.trailing)
-                        }
-                        Button("Copy Pin", systemImage: "doc.on.doc") {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(device.pin, forType: .string)
                         }
                         if let mambaKey = tunnel.snakeyMambaKey {
                             LabeledContent("Mamba Key") {
@@ -290,17 +304,11 @@ struct TunnelEditor: View {
                                     .textSelection(.enabled)
                                     .multilineTextAlignment(.trailing)
                             }
-                            Button("Copy Mamba Key", systemImage: "doc.on.doc") {
-                                NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString(mambaKey, forType: .string)
-                            }
                         }
                     } header: {
                         Text(model.computer == nil ? tr("This Device") : model.hereFirst)
                     } footer: {
-                        Text(tunnel.snakeyMambaKey == nil
-                             ? tr("The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.")
-                             : tr("The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin, then paste the Mamba key when it asks, and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself."))
+                        Text("The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself.")
                     }
                     let offered = tunnel.snakeyProtocols
                     if !offered.isEmpty {
@@ -563,7 +571,7 @@ struct SnakeyInviteSheet: View {
                     TextField("Tunnel Name", text: $name)
                     TextField(model.computer == nil ? tr("This Device’s Name") : tr("Name of \(model.here)"), text: Binding(get: { device }, set: { typedDevice = $0 }))
                 } footer: {
-                    Text("The helper makes a new key for this device. The key stays on \(model.here); the server’s owner gets only its pin, which the next step shows.")
+                    Text("The helper makes a new key for this device. The key stays on \(model.here); the server’s owner gets only its device code, which the next step shows.")
                 }
                 if let complaint {
                     Section {

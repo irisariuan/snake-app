@@ -291,7 +291,12 @@ private struct ComputerView: View {
     }
 
     private func tunnel(_ t: TunnelStatus) -> some View {
-        LabeledContent(t.label, value: t.shortState)
+        LabeledContent {
+            Text(t.shortState)
+        } label: {
+            Text(t.label)
+            if let health = model.pages.healthText(t) { Text(health) }
+        }
             .swipeActions {
                 if t.running {
                     Button("Restart", systemImage: "arrow.clockwise") { model.pages.restartTunnel(t.id) }.tint(.blue)
@@ -299,6 +304,8 @@ private struct ComputerView: View {
             }
             .contextMenu {
                 Button("Restart", systemImage: "arrow.clockwise") { model.pages.restartTunnel(t.id) }
+                    .disabled(!t.running)
+                Button("Check Now", systemImage: "stethoscope") { model.pages.checkTunnel(t.id) }
                     .disabled(!t.running)
             }
     }
