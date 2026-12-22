@@ -131,6 +131,7 @@ struct OverviewPage: View {
                             }
                         }
                     }
+                    if model.computer == nil, !model.demo { UpdateSection() }
                     if let p = s.paused {
                         Section {
                             LabeledContent {

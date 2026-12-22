@@ -87,6 +87,9 @@
 "Block for All Apps" = "모든 앱에서 차단";
 "Blocked" = "차단됨";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app." = "차단하면 앱이 일반 DNS로 전환되고, Snake가 이름에 해당하는 정책이 선택한 터널을 통해 직접 응답합니다. “정책별 설정”은 해당 앱에 적용되는 정책의 유출 방지 설정을 사용합니다.";
+"Build Snake again from the newest code to get them." = "이 변경을 받으려면 최신 코드로 Snake를 다시 빌드하십시오.";
+"Built from %@" = "빌드 기준: %1$@";
+"Built from %lld" = "빌드 기준: %1$lld";
 "By Name" = "이름으로";
 "By Process ID" = "프로세스 ID로";
 "Cancel" = "취소";
@@ -94,6 +97,7 @@
 "Cannot Reach %lld" = "%1$lld에 연결할 수 없음";
 "Certificate Name" = "인증서 이름";
 "Check Now" = "지금 확인";
+"Check for Updates…" = "업데이트 확인…";
 "Choose Profile" = "프로필 선택";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "정책 페이지의 정책에서 이 중 하나를 선택하십시오. 그러면 이 라우터의 네트워크에서 해당 정책의 트래픽이 이를 따릅니다.";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "정책에 쓸 목록은 정책 편집기에서 고르십시오. 새로 고치면 웹 주소에서 목록을 다시 다운로드합니다. 다운로드는 이 앱의 연결이므로 정책을 따릅니다.";
@@ -234,6 +238,8 @@
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait는 라우터에서 포트를 열 필요가 없습니다. 만남 지점은 기기에 %1$@을(를) 소개하는 인터넷상의 작은 서버입니다. 트래픽을 전달하지 않으며 읽을 수도 없습니다. 일부 모바일 네트워크는 직접 경로를 허용하지 않으며, 그곳의 기기는 다른 프로토콜을 사용합니다.";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait는 라우터에서 포트를 열 필요가 없습니다. 만남 지점은 기기에 %1$lld을(를) 소개하는 인터넷상의 작은 서버입니다. 트래픽을 전달하지 않으며 읽을 수도 없습니다. 일부 모바일 네트워크는 직접 경로를 허용하지 않으며, 그곳의 기기는 다른 프로토콜을 사용합니다.";
 "Labels, separated by commas, for finding routers with the search field. They do not change where traffic goes." = "검색 필드로 라우터를 찾기 위한 라벨이며 쉼표로 구분합니다. 트래픽의 목적지를 바꾸지 않습니다.";
+"Last checked %@" = "마지막 확인: %1$@";
+"Last checked %lld" = "마지막 확인: %1$lld";
 "Leak Protection" = "유출 방지";
 "Let %@ Apps Connect" = "%1$@ 앱의 연결 허용";
 "Let %lld Apps Connect" = "%1$lld 앱의 연결 허용";
@@ -245,6 +251,7 @@
 "Look Again" = "다시 찾기";
 "Look Up" = "조회";
 "Look Up a Name" = "이름 조회";
+"Look for a Newer Snake Every Day" = "매일 새 Snake 확인";
 "Make a policy on the Policies page first." = "먼저 정책 페이지에서 정책을 만드십시오.";
 "Mamba Key" = "Mamba 키";
 "Mamba Port (UDP)" = "Mamba 포트(UDP)";
@@ -415,6 +422,7 @@
 "Saved As" = "저장된 이름";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake가 켜져 있는지, 일시 정지되었는지, 어떤 프로필이 실행 중인지 알려 줍니다. 같은 내용을 텍스트로 반환합니다.";
 "Section" = "섹션";
+"See What Changed" = "변경 내용 보기";
 "Send It" = "보내는 길";
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "비공개로 보내십시오. 초대를 가진 사람은 여기에 응답하는 서버가 있음을 알 수 있지만, 아래에서 추가한 기기만 연결할 수 있습니다.";
 "Server Not Available" = "서버를 사용할 수 없음";
@@ -433,6 +441,7 @@
 "Sites and Addresses" = "사이트 및 주소";
 "Snake Is Off" = "Snake가 꺼져 있음";
 "Snake Version" = "Snake 버전";
+"Snake asks GitHub which code is the newest. GitHub sees your address and the version you have. Nothing is downloaded or installed." = "Snake가 최신 코드를 GitHub에 물어봅니다. GitHub에 내 주소와 사용 중인 버전이 보입니다. 아무것도 다운로드하거나 설치하지 않습니다.";
 "Snake follows your policies again." = "Snake가 다시 정책을 따릅니다.";
 "Snake is already off." = "Snake가 이미 꺼져 있습니다.";
 "Snake is already on." = "Snake가 이미 켜져 있습니다.";
@@ -504,6 +513,7 @@
 "This Mac Works" = "이 Mac의 작동 방식";
 "This Mac can no longer manage it, until you pair again. This Mac also stays on its list of devices: remove it there too." = "다시 페어링할 때까지 이 Mac에서 더 이상 관리할 수 없습니다. 이 Mac은 상대방의 기기 목록에도 남아 있으니 거기에서도 제거하십시오.";
 "This Network" = "이 네트워크";
+"This copy does not say which version it was built from, so it cannot be compared." = "이 사본에는 어느 버전으로 빌드했는지 기록이 없어 비교할 수 없습니다.";
 "This copy of the app was built without the command line tool." = "이 앱 사본은 명령어 라인 도구 없이 빌드되었습니다.";
 "This copy of the app was built without the helper, so it cannot install it." = "이 앱 사본은 도우미 없이 빌드되어 설치할 수 없습니다.";
 "This happens after the app was updated. Updating replaces the installed helper with this app's own and restarts it; connections are interrupted for a moment." = "앱이 업데이트된 후에 이런 일이 생깁니다. 업데이트하면 설치된 도우미가 이 앱의 도우미로 교체되고 재시동됩니다. 연결이 잠시 끊깁니다.";
@@ -548,6 +558,7 @@
 "Update" = "업데이트";
 "Update Helper…" = "도우미 업데이트…";
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "이 Mac에서 정책과 터널을 변경하고 활동을 보려면 그곳의 Snake를 업데이트하십시오.";
+"Updates" = "업데이트";
 "Use First" = "먼저 사용할 터널";
 "Use My Tunnels Below" = "아래의 내 터널 사용";
 "Use an invite line instead" = "대신 초대 줄 사용";
