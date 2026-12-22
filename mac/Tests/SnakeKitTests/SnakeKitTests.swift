@@ -265,7 +265,13 @@ func fixture(_ name: String) throws -> Data {
         var c = ClientConfig()
         #expect(c.dotMode == .policy && c.dohMode == .policy && c.canaryOn)
         var json = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
-        #expect(!json.contains("block_dot") && !json.contains("doh_canary"))
+        #expect(!json.contains("block_dot") && !json.contains("doh_canary") && !json.contains("sniff_sni"))
+        c.readsServerNames = true
+        json = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
+        #expect(json.contains("\"sniff_sni\":true"))
+        #expect(try JSONDecoder().decode(ClientConfig.self, from: Data(json.utf8)).readsServerNames)
+        c.readsServerNames = false
+        #expect(c.sniffSNI == nil)
         c.dotMode = .always
         c.dohMode = .never
         c.canaryOn = false

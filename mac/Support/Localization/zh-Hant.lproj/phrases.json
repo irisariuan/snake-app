@@ -143,6 +143,7 @@
 "Folder Settings…": "資料夾設定…",
 "Folder {0}": "資料夾{0}",
 "For a TV or a games console: it uses {0} as its router, and its connections go through the policies there.": "適用於電視或遊戲機：它將{0}用作路由器，其連線遵循那裡的策略。",
+"For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443). Sites that hide their name (ECH) are not recognised.": "適用於使用自帶加密 DNS 的 App：Snake 會在安全連線（連接埠 443）開始處讀取網站名稱。隱藏名稱（ECH）的網站無法識別。",
 "For devices that have {0} app but not Snake.": "適用於裝有 {0} App 但沒有 Snake 的裝置。",
 "For the names this policy takes, or its apps look up, with or without a tunnel.": "對此策略符合的名稱或其 App 查詢的名稱生效，無論是否使用通道。",
 "GitHub answered with an error ({0}).": "GitHub 傳回了錯誤（{0}）。",

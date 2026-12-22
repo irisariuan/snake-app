@@ -380,6 +380,7 @@
 "Quit Snake" = "結束 Snake";
 "Reading %@…" = "正在讀取 %1$@…";
 "Reading %lld…" = "正在讀取 %1$lld…";
+"Recognise Sites by Server Name" = "依伺服器名稱識別網站";
 "Records about the servers that know the names there. They do not answer the question." = "這些記錄說明哪些伺服器知道那裡的名稱，並不是對問題的回答。";
 "Refresh" = "重新整理";
 "Remove" = "移除";

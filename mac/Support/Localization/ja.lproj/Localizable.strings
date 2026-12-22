@@ -380,6 +380,7 @@
 "Quit Snake" = "Snake を終了";
 "Reading %@…" = "%1$@を読み込み中…";
 "Reading %lld…" = "%1$lldを読み込み中…";
+"Recognise Sites by Server Name" = "サーバー名でサイトを識別";
 "Records about the servers that know the names there. They do not answer the question." = "そこの名前を管理するサーバーについてのレコードです。質問への回答ではありません。";
 "Refresh" = "更新";
 "Remove" = "削除";

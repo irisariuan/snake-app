@@ -143,6 +143,7 @@
 "Folder Settings…": "폴더 설정…",
 "Folder {0}": "폴더 {0}",
 "For a TV or a games console: it uses {0} as its router, and its connections go through the policies there.": "TV나 게임 콘솔용: {0}을(를) 라우터로 사용하며, 연결에 그곳의 정책이 적용됩니다.",
+"For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443). Sites that hide their name (ECH) are not recognised.": "자체 암호화된 DNS를 사용하는 앱용: Snake가 보안 연결(포트 443)이 시작되는 부분에서 사이트 이름을 읽습니다. 이름을 숨기는 사이트(ECH)는 식별되지 않습니다.",
 "For devices that have {0} app but not Snake.": "Snake 없이 {0} 앱만 있는 기기용.",
 "For the names this policy takes, or its apps look up, with or without a tunnel.": "이 정책이 처리하는 이름이나 정책의 앱이 조회하는 이름에 적용되며, 터널 사용 여부와 관계없습니다.",
 "GitHub answered with an error ({0}).": "GitHub가 오류로 응답했습니다({0}).",
