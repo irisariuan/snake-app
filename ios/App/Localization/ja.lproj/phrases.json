@@ -388,6 +388,7 @@
 "Viper (UDP) and Boa (TCP) Port": "Viper（UDP）と Boa（TCP）のポート",
 "Viper Port (UDP)": "Viper ポート（UDP）",
 "Waiting for the Server": "サーバーを待っています",
+"WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.": "WebRTC。ポリシーのサイトで始めた通話やビデオチャットも同じ経路を通り、迂回しません。",
 "WebSocket over TLS, works through a CDN": "TLS 上の WebSocket、CDN 経由でも使用可",
 "What Snake did since the VPN was turned on, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses.": "VPNをオンにしてからのSnakeの動作です。新しいものから順に並びます。ログはメモリにだけ保存されます。共有する前に内容を確認してください。トンネル、サーバー、ポリシー、デバイスの名前やアドレスが含まれることがあります。",
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses.": "ヘルパーの最近の動作です。新しいものから順に並びます。ログはメモリにだけ保存されます。共有する前に内容を確認してください。トンネル、サーバー、ポリシー、デバイスの名前やアドレスが含まれることがあります。",

@@ -388,6 +388,7 @@
 "Viper (UDP) and Boa (TCP) Port": "Viper（UDP）和 Boa（TCP）端口",
 "Viper Port (UDP)": "Viper 端口（UDP）",
 "Waiting for the Server": "正在等待服务器",
+"WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.": "WebRTC。在策略的网站上发起的通话和视频聊天也走该策略的路径，不会绕过它。",
 "WebSocket over TLS, works through a CDN": "基于 TLS 的 WebSocket，可通过 CDN 使用",
 "What Snake did since the VPN was turned on, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses.": "VPN 打开以来 Snake 做了什么，最新的在最前。日志只保存在内存中。分享前请先看一遍：其中可能有你的隧道、服务器、策略和设备的名称以及地址。",
 "What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses.": "辅助程序最近做了什么，最新的在最前。日志只保存在内存中。分享前请先看一遍：其中可能有你的隧道、服务器、策略和设备的名称以及地址。",
