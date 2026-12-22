@@ -101,6 +101,9 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     public var allTraffic: Bool?
     /// Its folder in the list.
     public var folder: String?
+    /// The country (two letters) its connections must come out in: a tunnel
+    /// known to come out elsewhere is not used. Nil: any.
+    public var country: String?
 
     enum CodingKeys: String, CodingKey {
         case id, name, enabled, action, tunnels
@@ -115,6 +118,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case otherRouters = "other_routers"
         case allTraffic = "all_traffic"
         case folder
+        case country = "expected_country"
     }
 
     public init(id: Int, name: String, enabled: Bool = true) {
@@ -401,11 +405,13 @@ public struct TunnelStatus: Codable, Equatable, Identifiable, Sendable {
     public var lastHandshake: Date?
     public var rx: UInt64
     public var tx: UInt64
+    /// What the checks found (nil: none yet, or an older helper).
+    public var health: TunnelHealth?
 
     enum CodingKeys: String, CodingKey {
         case id, name, type, running, error, `protocol`
         case lastHandshake = "last_handshake"
-        case rx, tx
+        case rx, tx, health
     }
 
     /// Restarting: closed and opening again (POST /v1/tunnels/{id}/restart).

@@ -11,6 +11,8 @@ public actor DemoHelper: HelperAPI {
     private var pausedForever = false
     /// Tunnels being restarted, until when.
     private var restarting: [String: Date] = [:]
+    /// What the checks asked for found.
+    private var health: [String: TunnelHealth] = [:]
     /// The server's setup, and the pairing under way.
     var serverConfig = DemoHelper.sampleServer()
     var pairing: ServerPairing?
@@ -211,6 +213,14 @@ public actor DemoHelper: HelperAPI {
 
     /// Sample data: nothing to restart.
     public func restartHelper() async throws {}
+
+    public func checkTunnel(id: String) async throws -> TunnelHealth {
+        try await Task.sleep(for: .milliseconds(700))
+        var h = TunnelHealth()
+        (h.rttMs, h.exitIP, h.country) = (23, "203.0.113.9", "JP")
+        health[id] = h
+        return h
+    }
 
     public func restartTunnel(id: String) async throws -> HelperStatus {
         guard cfg.tunnels.contains(where: { $0.id == id }) else { throw HelperError.refused("no tunnel \"\(id)\"") }
