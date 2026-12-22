@@ -165,7 +165,8 @@ public sealed class ComputerPage : LivePage
             shown = true;
             while (shown)
             {
-                await Model.Refresh();
+                // Closed to the tray, nobody looks at the other computer.
+                if (window.AppWindow.IsVisible) await Model.Refresh();
                 await Task.Delay(2000);
             }
         };
@@ -174,7 +175,17 @@ public sealed class ComputerPage : LivePage
 
     private XamlRoot Root => window.Content.XamlRoot;
 
-    protected override string Key() => Json.Write(new { Model.Problem, Model.Computer, Model.Status, Model.PolicySwitches });
+    protected override string Key()
+    {
+        // Only what is drawn: the counters change at every look.
+        var s = Model.Status;
+        return Json.Write(new
+        {
+            Model.Problem, Model.Computer?.Name, Model.PolicySwitches, Known = s is not null,
+            Paused = s?.Paused?.Text(DateTimeOffset.Now), s?.Trouble, s?.ModeText, s?.Version,
+            Tunnels = s?.Tunnels.Select(t => new { t.Id, t.Label, t.ShortState, t.Running, t.Healthy, t.IsRestarting }),
+        });
+    }
 
     protected override void Build(StackPanel page)
     {

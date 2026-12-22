@@ -213,6 +213,8 @@ public sealed partial class AppModel
                 {
                     if (!ended) Line.Refused(mark);
                     ended = true;
+                    // The app waits for another computer's answer before it closes (see Settled).
+                    if (Computer is not null) refusals++;
                     return Why(e);
                 }
             });

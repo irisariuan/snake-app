@@ -78,6 +78,8 @@ public sealed class MainWindow : Window
         {
             if (e.InvokedItemContainer == quit) await Quit();
             if (e.InvokedItemContainer == restart) await Restart();
+            // From a computer's page back to the list: the item is selected already.
+            if (e.InvokedItemContainer is NavigationViewItem { Tag: "computers" } item && ReferenceEquals(nav.SelectedItem, item) && nav.Content is not ComputersPage) ShowComputer(null, false);
         };
         nav.SelectionChanged += (_, e) =>
         {

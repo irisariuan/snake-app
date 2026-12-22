@@ -25,9 +25,11 @@ public sealed class ServerPage : LivePage
             shown = true;
             while (shown)
             {
-                // This computer's state is read all the time.
-                if (Model.Computer is not null) await Model.Refresh();
-                if (Model.Status is { Stopped: not true }) await Model.RefreshServer();
+                // This computer's state is read all the time. Closed to
+                // the tray, nobody looks at another one.
+                var look = Model.Computer is null || window.AppWindow.IsVisible;
+                if (Model.Computer is not null && look) await Model.Refresh();
+                if (look && Model.Status is { Stopped: not true }) await Model.RefreshServer();
                 await Task.Delay(2000);
             }
         };

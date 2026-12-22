@@ -299,7 +299,16 @@ public static class ServerDialogs
             try { await (toManage ? model.Helper.ControlPairAnswerAsync(id, match) : model.Helper.ServerPairAnswerAsync(id, match)); }
             catch (Exception e)
             {
-                if (match && !closed && mine == round) Stop(e.Message);
+                if (!match || closed || mine != round || pairing?.State == ServerPairing.Done) return;
+                if (model.Computer is null)
+                {
+                    Stop(e.Message);
+                    return;
+                }
+                // The answer may have arrived there all the same. The next
+                // look says so; until then it can be given again.
+                matched = false;
+                Show();
             }
         }
 
