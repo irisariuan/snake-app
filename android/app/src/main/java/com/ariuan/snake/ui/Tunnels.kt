@@ -73,6 +73,7 @@ import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
 import com.ariuan.snake.Status
 import com.ariuan.snake.passthroughNote
+import com.ariuan.snake.readUpTo
 import com.ariuan.snake.SnakeyProtocol
 import com.ariuan.snake.TYPE_OPENVPN
 import com.ariuan.snake.TYPE_SNAKEY
@@ -437,7 +438,7 @@ fun TunnelEditor(
 /** The file's text; null when it is too big or not text. */
 private fun readText(context: Context, uri: Uri): String? = try {
     context.contentResolver.openInputStream(uri)?.use { input ->
-        val bytes = input.readNBytes(1 shl 20)
+        val bytes = input.readUpTo(1 shl 20)
         // A configuration is text: no zero bytes, and it ends within the limit.
         if (input.read() != -1 || bytes.any { it == 0.toByte() }) null else String(bytes)
     }
