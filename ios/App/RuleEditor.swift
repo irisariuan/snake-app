@@ -174,6 +174,13 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         }
 
         func textViewDidChangeSelection(_ tv: UITextView) {
+            // While typing (the text is newer than the binding) the strip
+            // stays until the next answer, so it does not blink at every
+            // key; a tap on it does nothing meanwhile.
+            if tv.text != parent.text {
+                completion = nil
+                return
+            }
             // Moving the cursor away from the suggested word drops them.
             if let c = completion, tv.selectedRange.location != c.end || tv.selectedRange.length != 0 {
                 show(nil)
@@ -191,8 +198,10 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
             task = Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(cursor == nil ? 250 : 120))
                 guard !Task.isCancelled else { return }
-                guard let result = try? await helper.checkRules(text, mode: mode, apps: nil, cursor: cursor) else { return }
-                guard !Task.isCancelled, let self, let tv = self.view, tv.text == text else { return }
+                let result = try? await helper.checkRules(text, mode: mode, apps: nil, cursor: cursor)
+                guard !Task.isCancelled else { return }
+                guard let result else { self?.show(nil); return }
+                guard let self, let tv = self.view, tv.text == text else { return }
                 self.apply(result, to: tv)
                 if let cursor, tv.isFirstResponder, tv.selectedRange == NSRange(location: cursor, length: 0) {
                     var c = result.completion
@@ -341,6 +350,9 @@ final class SuggestionBar: UIView {
         UIHostingConfiguration {
             SuggestionStrip(items: items) { [weak self] in self?.choose?($0) }
                 .id(shown)
+                // The bar's constraints keep it clear of the sides; a home
+                // indicator below must not squeeze the words.
+                .ignoresSafeArea()
         }
         .margins(.all, 0)
     }
