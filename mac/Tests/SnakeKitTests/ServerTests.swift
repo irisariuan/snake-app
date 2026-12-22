@@ -256,7 +256,7 @@ private final class Far {
         var end: ServerEdits.Outcome?
         far.edits.add({ $0.on = true }, done: { end = $0 })
         await far.edits.last?.value
-        #expect(end == .refused("down"))
+        #expect(end == .unknown("down"))
         #expect(far.screen?.config?.on == false)
         await #expect(throws: Far.Refusal.self) { try await far.edits.refresh() }
         #expect(far.screen == nil)

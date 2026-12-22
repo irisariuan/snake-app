@@ -23,6 +23,8 @@ public final class ServerEdits {
         case trouble(String)
         /// Not saved; the screen shows the helper's setup again.
         case refused(String)
+        /// Perhaps saved: no answer, and the helper could not be asked.
+        case unknown(String)
     }
 
     private let show: (ServerView?) -> Void
@@ -110,7 +112,7 @@ public final class ServerEdits {
                 if let c = has?.config, Self.holds(c, edit) {
                     outcome = .trouble(why)
                 } else {
-                    outcome = .refused(why)
+                    outcome = has == nil ? .unknown(why) : .refused(why)
                 }
             }
             done(outcome)

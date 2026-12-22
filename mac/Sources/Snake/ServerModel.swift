@@ -30,8 +30,16 @@ extension AppModel {
     }
 
     private func serverEnded(_ what: String, _ outcome: ServerEdits.Outcome, draft: EditDraft? = nil) {
-        guard case .refused(let why) = outcome else { return }
-        tell("\(what) was undone. \(ServerView.sentence(why))", draft: draft)
+        guard let why = Self.complaint(what, outcome) else { return }
+        tell(why, draft: draft)
+    }
+
+    private static func complaint(_ what: String, _ outcome: ServerEdits.Outcome) -> String? {
+        switch outcome {
+        case .saved, .trouble: nil
+        case .refused(let why): "\(what) was undone. \(ServerView.sentence(why))"
+        case .unknown(let why): "\(what) may not have worked. \(ServerView.sentence(why))"
+        }
     }
 
     /// The same for a sheet that stays open until the change is saved:
@@ -41,9 +49,10 @@ extension AppModel {
         let outcome = await withCheckedContinuation { answer in
             serverEdits.add(edit, done: { answer.resume(returning: $0) })
         }
-        guard case .refused(let why) = outcome else { return nil }
-        sheetRefused("\(what) was undone. \(ServerView.sentence(why))", shown: shown)
-        return ServerView.sentence(why)
+        guard let told = Self.complaint(what, outcome) else { return nil }
+        sheetRefused(told, shown: shown)
+        if case .refused(let why) = outcome { return ServerView.sentence(why) }
+        return told
     }
 
     func removeServerDevice(_ d: ServerDevice) {
@@ -66,17 +75,21 @@ extension AppModel {
         do {
             newClient?.profile = try await helper.addVPNClient(vpn, name: name, host: host)
         } catch {
-            newClient = nil
+            // Its answer may be what got lost, and the profile with it.
             let why = ServerView.sentence(error.localizedDescription)
-            // The answer got lost, and the profile with it.
-            if !was, isThere(try? await helper.server().config) {
-                await refreshServer()
-                let lost = "“\(name)” was added, but its profile did not arrive. Remove it and add it again. \(why)"
-                sheetRefused(lost, shown: shown)
-                return lost
+            let now = try? await helper.server()
+            let told: String
+            let refused = was || (now != nil && !isThere(now?.config))
+            if refused {
+                told = "“\(name)” was not added. \(why)"
+            } else if now != nil {
+                told = "“\(name)” was added, but its profile did not arrive. Remove it and add it again. \(why)"
+            } else {
+                told = "“\(name)” may have been added, but its profile did not arrive. If it is on the list, remove it and add it again. \(why)"
             }
-            sheetRefused("“\(name)” was not added. \(why)", shown: shown)
-            return why
+            newClient = nil
+            sheetRefused(told, shown: shown)
+            return refused ? why : told
         }
         await refreshServer()
         return nil

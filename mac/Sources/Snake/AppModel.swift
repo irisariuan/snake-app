@@ -545,7 +545,11 @@ final class AppModel {
     /// Sends what `mark` shows already.
     private func act(_ mark: StatusLine<HelperStatus>.Mark, failed: String, _ call: @escaping @Sendable () async throws -> HelperStatus) {
         let id = UUID()
+        // One after another at another computer: a slow pause must not
+        // land after the resume, nor be all that a quit sends again.
+        let previous = computer == nil ? nil : actions.last?.task
         let task = Task {
+            await previous?.value
             do {
                 let s = try await call()
                 statusLine.took(mark, s)
