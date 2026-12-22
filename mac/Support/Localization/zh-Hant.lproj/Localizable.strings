@@ -85,11 +85,15 @@
 "Block for All Apps" = "對所有 App 阻擋";
 "Blocked" = "已阻擋";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app." = "阻擋後，App 會退回普通 DNS，由 Snake 透過該名稱對應策略選擇的通道自行回應。「由各策略決定」會使用覆蓋該 App 的策略的防洩漏設定。";
+"Build Snake again from the newest code to get them." = "用最新的程式碼重新建置 Snake 即可取得這些更改。";
+"Built from %@" = "建置自 %1$@";
+"Built from %lld" = "建置自 %1$lld";
 "By Name" = "按名稱";
 "By Process ID" = "按程序 ID";
 "Cancel" = "取消";
 "Cannot Reach %@" = "無法連線到%1$@";
 "Cannot Reach %lld" = "無法連線到%1$lld";
+"Check for Updates…" = "檢查更新…";
 "Choose Profile" = "選取方案";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "在「策略」頁面的策略中選擇其中一個。這樣，該策略的流量在此路由器的網路中就會遵循它。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "在策略的編輯器中選擇它使用的列表。重新整理會從網址再次下載列表。下載是此 App 自己的連線，因此會遵循你的策略。";
@@ -242,6 +246,7 @@
 "Look Again" = "重新尋找";
 "Look Up" = "查詢";
 "Look Up a Name" = "查詢網域名稱";
+"Look for a Newer Snake Every Day" = "每天檢查是否有新版 Snake";
 "Make a policy on the Policies page first." = "請先在「策略」頁面建立策略。";
 "Mamba Key" = "Mamba 金鑰";
 "Mamba Port (UDP)" = "Mamba 連接埠（UDP）";
@@ -407,6 +412,7 @@
 "Saved As" = "儲存名稱";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "告訴你 Snake 是開啟還是暫停，以及正在執行哪個方案。同時以文字形式返回。";
 "Section" = "部分";
+"See What Changed" = "查看更改內容";
 "Send It" = "傳送方式";
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "請私下發送：拿到它的人能看出這裡有伺服器回應，但只有你在下面新增的裝置才能連線。";
 "Server Not Available" = "伺服器不可用";
@@ -425,6 +431,7 @@
 "Sites and Addresses" = "網站和位址";
 "Snake Is Off" = "Snake 已關閉";
 "Snake Version" = "Snake 版本";
+"Snake asks GitHub which code is the newest. GitHub sees your address, as with any site. Nothing is downloaded or installed." = "Snake 會向 GitHub 詢問最新的程式碼。與造訪任何網站一樣，GitHub 會看到你的位址。不會下載或安裝任何內容。";
 "Snake follows your policies again." = "Snake 重新遵循你的策略。";
 "Snake is already off." = "Snake 已經關閉。";
 "Snake is already on." = "Snake 已經開啟。";
@@ -493,6 +500,7 @@
 "This Mac Works" = "這台 Mac 的工作方式";
 "This Mac can no longer manage it, until you pair again. This Mac also stays on its list of devices: remove it there too." = "重新配對之前，這台 Mac 無法再管理它。這台 Mac 也仍在它的裝置列表中，請在那邊一併移除。";
 "This Network" = "此網路";
+"This copy does not say which version it was built from, so it cannot be compared." = "此副本沒有註明由哪個版本建置，因此無法比較。";
 "This copy of the app was built without the command line tool." = "此 App 副本組建時未包含命令列工具。";
 "This copy of the app was built without the helper, so it cannot install it." = "此 App 副本組建時未包含輔助程式，因此無法安裝。";
 "This happens after the app was updated. Updating replaces the installed helper with this app's own and restarts it; connections are interrupted for a moment." = "App 更新後會出現這種情況。更新會用此 App 自帶的輔助程式替換已安裝的並重新啟動它；連線會短暫中斷。";
@@ -537,6 +545,7 @@
 "Update" = "更新";
 "Update Helper…" = "更新輔助程式…";
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "請更新那裡的 Snake，以便從這台 Mac 更改其策略和通道並檢視其活動。";
+"Updates" = "更新";
 "Use My Tunnels Below" = "使用下面的「我的通道」";
 "Use an invite line instead" = "改用邀請";
 "Use in a Policy" = "在策略中使用";

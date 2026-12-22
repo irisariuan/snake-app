@@ -85,11 +85,15 @@
 "Block for All Apps" = "すべてのアプリでブロック";
 "Blocked" = "ブロック";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app." = "ブロックすると、アプリは通常の DNS に切り替わり、Snake がその名前のポリシーで選ばれたトンネルを通して応答します。「各ポリシーで設定」では、そのアプリを対象とするポリシーの漏洩防止設定を使います。";
+"Build Snake again from the newest code to get them." = "これらを取り込むには、最新のコードから Snake をもう一度ビルドしてください。";
+"Built from %@" = "ビルド元：%1$@";
+"Built from %lld" = "ビルド元：%1$lld";
 "By Name" = "名前で";
 "By Process ID" = "プロセス ID で";
 "Cancel" = "キャンセル";
 "Cannot Reach %@" = "%1$@に接続できません";
 "Cannot Reach %lld" = "%1$lldに接続できません";
+"Check for Updates…" = "アップデートを確認…";
 "Choose Profile" = "プロファイルを選択";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "「ポリシー」ページで、ポリシーの中からこれらを選んでください。すると、このルーターのネットワークでは、そのポリシーの通信がそれに従います。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "ポリシーで使うリストは、ポリシーの編集画面で選びます。更新すると、ウェブアドレスからリストをもう一度ダウンロードします。ダウンロードはこのアプリの接続なので、あなたのポリシーに従います。";
@@ -242,6 +246,7 @@
 "Look Again" = "もう一度探す";
 "Look Up" = "検索";
 "Look Up a Name" = "名前を検索";
+"Look for a Newer Snake Every Day" = "新しい Snake を毎日確認";
 "Make a policy on the Policies page first." = "先に「ポリシー」ページでポリシーを作ってください。";
 "Mamba Key" = "Mamba の鍵";
 "Mamba Port (UDP)" = "Mamba ポート（UDP）";
@@ -407,6 +412,7 @@
 "Saved As" = "保存名";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake がオンか一時停止中か、どのプロファイルが実行中かを伝えます。同じ内容をテキストで返します。";
 "Section" = "セクション";
+"See What Changed" = "変更内容を見る";
 "Send It" = "送信方法";
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "非公開で送ってください。これを持つ人にはここにサーバーがあることがわかりますが、接続できるのは下で追加したデバイスだけです。";
 "Server Not Available" = "サーバーを利用できません";
@@ -425,6 +431,7 @@
 "Sites and Addresses" = "サイトとアドレス";
 "Snake Is Off" = "Snake はオフです";
 "Snake Version" = "Snake のバージョン";
+"Snake asks GitHub which code is the newest. GitHub sees your address, as with any site. Nothing is downloaded or installed." = "Snake は最新のコードを GitHub に問い合わせます。ほかのサイトと同じく、GitHub にはあなたのアドレスが見えます。ダウンロードやインストールは行いません。";
 "Snake follows your policies again." = "Snake は再びポリシーに従います。";
 "Snake is already off." = "Snake はすでにオフです。";
 "Snake is already on." = "Snake はすでにオンです。";
@@ -493,6 +500,7 @@
 "This Mac Works" = "この Mac の動作";
 "This Mac can no longer manage it, until you pair again. This Mac also stays on its list of devices: remove it there too." = "もう一度ペアリングするまで、この Mac からは管理できなくなります。相手のデバイスリストにもこの Mac が残っています。そちらでも削除してください。";
 "This Network" = "このネットワーク";
+"This copy does not say which version it was built from, so it cannot be compared." = "このコピーにはどのバージョンからビルドされたかの記録がないため、比較できません。";
 "This copy of the app was built without the command line tool." = "この App はコマンドラインツールなしでビルドされています。";
 "This copy of the app was built without the helper, so it cannot install it." = "この App はヘルパーなしでビルドされているため、インストールできません。";
 "This happens after the app was updated. Updating replaces the installed helper with this app's own and restarts it; connections are interrupted for a moment." = "App のアップデート後に起こります。アップデートすると、インストール済みのヘルパーがこの App のものに置き換わって再起動します。接続は少しの間途切れます。";
@@ -537,6 +545,7 @@
 "Update" = "アップデート";
 "Update Helper…" = "ヘルパーをアップデート…";
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "相手の Snake をアップデートすると、この Mac からポリシーとトンネルを変更したりアクティビティを見たりできます。";
+"Updates" = "アップデート";
 "Use My Tunnels Below" = "下の「自分のトンネル」を使う";
 "Use an invite line instead" = "代わりに招待を使う";
 "Use in a Policy" = "ポリシーで使用";
