@@ -89,7 +89,7 @@ struct OverviewView: View {
                     LabeledContent("Name Lookups", value: s.stats.dns.formatted())
                 }
                 if !s.unsupported.isEmpty {
-                    Section("Rules This Version Does Not Apply") {
+                    Section("Rules Not Applied") {
                         ForEach(s.unsupported, id: \.self) { Text(said($0)).font(.callout.monospaced()) }
                     }
                 }
