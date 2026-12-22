@@ -271,11 +271,11 @@ public static class Editors
     /// refuses it, a message says why and offers "Edit again", which shows
     /// this same dialog again with everything typed in it.
     public static void OnSave(ContentDialog dialog, InfoBar problem, Func<Task<Saved>> save) =>
-        dialog.PrimaryButtonClick += (_, args) => _ = Run(dialog, problem, args, save);
+        dialog.PrimaryButtonClick += (sender, args) => _ = Run(dialog, problem, args, save);
 
     /// The same for the dialog's second button (Delete, Remove folder).
     public static void OnSecond(ContentDialog dialog, InfoBar problem, Func<Saved> save) =>
-        dialog.SecondaryButtonClick += (_, args) => _ = Run(dialog, problem, args, () => Task.FromResult(save()));
+        dialog.SecondaryButtonClick += (sender, args) => _ = Run(dialog, problem, args, () => Task.FromResult(save()));
 
     private static async Task Run(ContentDialog dialog, InfoBar problem, ContentDialogButtonClickEventArgs args, Func<Task<Saved>> save)
     {
