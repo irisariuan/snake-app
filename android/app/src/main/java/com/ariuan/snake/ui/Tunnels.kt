@@ -104,7 +104,7 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
             .padding(bottom = 96.dp),
     ) {
         if (config.tunnels.isEmpty()) {
-            Note(tr("Tunnels are the own connections of {0}: WireGuard or OpenVPN from a .conf or .ovpn file, or snakey by pairing with a server (matching icons) or from its invite. They are used when a policy names them. The home router never gives its tunnels to {1}.", model.here, model.here))
+            Note(tr("Tunnels are the own connections of {0}: WireGuard or OpenVPN from a .conf or .ovpn file, or snakey by pairing with a server (its icons) or from its invite. They are used when a policy names them. The home router never gives its tunnels to {1}.", model.here, model.here))
             return@Column
         }
         val thisVersion = if (model.there == null) tr("This version of the app") else tr("The version of Snake there")
