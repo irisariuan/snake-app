@@ -175,16 +175,39 @@ struct PlacePicker: View {
         }
         if place.kind == .routerPolicy, let router {
             Picker("Router's Policy", selection: Binding(get: { place.routerPolicy ?? "" },
-                                                         set: { place.routerPolicy = $0.isEmpty ? nil : $0 })) {
+                                                         set: { place.choose(routerPolicy: $0.isEmpty ? nil : $0) })) {
                 Text("Choose…").tag("")
                 ForEach(offered(router, keeping: place.routerPolicy), id: \.self) { Text($0).tag($0) }
             }
+            tunnelPicker(model.status?.home?.offered(place, at: router.key))
         }
         if place.kind == .via, let key = place.via, model.config.savedRouter(key: key)?.tunnel == nil {
             Label("This router has no tunnel of \(model.here) yet: choose one for it under \(model.computer == nil ? tr("Settings, ") : "")Routers.",
                   systemImage: "exclamationmark.triangle")
                 .foregroundStyle(.orange)
                 .font(.caption)
+        }
+    }
+
+    /// The tunnel of the router's policy, when the router lets devices pick.
+    /// here: that policy now, nil away from the router.
+    @ViewBuilder private func tunnelPicker(_ here: RouterPolicy?) -> some View {
+        let choices = here?.choices ?? []
+        if !choices.isEmpty || place.routerTunnel != nil {
+            let picked = here?.choice(place.routerTunnel)
+            Picker("Tunnel", selection: Binding(get: { place.routerTunnel ?? "" },
+                                                set: { place.routerTunnel = $0.isEmpty ? nil : $0 })) {
+                Text(verbatim: here?.activeName.map { tr("Automatic (now \($0))") } ?? tr("Automatic")).tag("")
+                ForEach(choices) { Text(verbatim: $0.shown).tag($0.tunnel) }
+                if let t = place.routerTunnel, picked == nil { Text(verbatim: t).tag(t) }
+            }
+            if place.routerTunnel != nil, here != nil, picked?.usable != true {
+                Label(picked == nil ? tr("The router does not offer this tunnel any more. Its policy chooses the tunnel.")
+                    : tr("This tunnel cannot be used now. The router's policy chooses another one until it works again."),
+                      systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+                    .font(.caption)
+            }
         }
     }
 
@@ -200,7 +223,8 @@ struct PlacePicker: View {
         if tag.isEmpty { return Place() }
         if tag.hasPrefix("via:") { return Place(action: .via, via: String(tag.dropFirst(4))) }
         let kind = PlaceAction(rawValue: tag) ?? .tunnel
-        return Place(action: kind, routerPolicy: kind == .routerPolicy ? place.routerPolicy : nil)
+        guard kind == .routerPolicy else { return Place(action: kind) }
+        return Place(action: kind, routerPolicy: place.routerPolicy, routerTunnel: place.routerTunnel)
     }
 
     /// The router's policies: live when this device is on its network, else as last seen.
