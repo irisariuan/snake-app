@@ -136,7 +136,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
                 guard let tv else { return }
                 tv.becomeFirstResponder()
                 tv.selectedRange = NSRange(location: (tv.text as NSString).length, length: 0)
-                tv.insertText("\nbad site.com\nas")
+                tv.insertText("\nbad site.com\na")
             }
         }
         return tv
@@ -274,7 +274,7 @@ final class RuleTextView: UITextView {
     var suggestions: [RuleItem] = [] { didSet { if suggestions != oldValue { bar.show(suggestions) } } }
 
     private lazy var bar: SuggestionBar = {
-        let b = SuggestionBar(frame: CGRect(x: 0, y: 0, width: 320, height: 44))
+        let b = SuggestionBar(frame: CGRect(x: 0, y: 0, width: 320, height: SuggestionBar.height))
         b.choose = { [weak self] in self?.choose?($0) }
         return b
     }()
@@ -294,62 +294,115 @@ final class RuleTextView: UITextView {
     }
 }
 
-/// A row of suggestion buttons; empty, it says what it is for.
+/// The suggestions above the keyboard: one strip of Liquid Glass, which
+/// blurs the page behind it so the words on it stay readable
+/// (https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views).
+/// Nothing shows, and taps reach the page, while there is nothing to suggest.
 final class SuggestionBar: UIView {
+    /// The strip and the gaps around it. The text sizes stop growing
+    /// where the strip would no longer hold them.
+    static let height: CGFloat = 60
     var choose: (@MainActor (RuleItem) -> Void)?
-    private let scroll = UIScrollView()
-    private let stack = UIStackView()
-    private let hint = UILabel()
+    /// Counts the lists shown, so each one starts scrolled to its beginning.
+    private var shown = 0
+    private lazy var strip: UIView & UIContentView = content([]).makeContentView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         autoresizingMask = .flexibleWidth
         backgroundColor = .clear
-        scroll.showsHorizontalScrollIndicator = false
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        stack.axis = .horizontal
-        stack.spacing = 8
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        hint.text = "Suggestions show here as you type"
-        hint.font = .preferredFont(forTextStyle: .footnote)
-        hint.textColor = .secondaryLabel
-        hint.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(hint)
-        addSubview(scroll)
-        scroll.addSubview(stack)
+        strip.backgroundColor = .clear
+        strip.isHidden = true
+        strip.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(strip)
         NSLayoutConstraint.activate([
-            scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
-            stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 12),
-            stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -12),
-            stack.centerYAnchor.constraint(equalTo: scroll.centerYAnchor),
-            hint.centerXAnchor.constraint(equalTo: centerXAnchor),
-            hint.centerYAnchor.constraint(equalTo: centerYAnchor),
+            strip.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 8),
+            strip.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -8),
+            strip.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            strip.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
         ])
-        isAccessibilityElement = false
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        return hit === self ? nil : hit
+    }
+
     func show(_ items: [RuleItem]) {
-        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        hint.isHidden = !items.isEmpty
-        for item in items.prefix(30) {
-            var config = UIButton.Configuration.gray()
-            config.cornerStyle = .capsule
-            config.title = item.text
-            config.subtitle = item.detail
-            config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { a in
-                var a = a
-                a.font = UIFont.monospacedSystemFont(ofSize: 15, weight: .medium)
-                return a
-            }
-            let b = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in self?.choose?(item) })
-            b.accessibilityLabel = "Suggestion \(item.text)"
-            stack.addArrangedSubview(b)
+        strip.isHidden = items.isEmpty
+        // The old words go too: they must not flash when the strip returns.
+        shown += 1
+        strip.configuration = content(Array(items.prefix(30)))
+    }
+
+    private func content(_ items: [RuleItem]) -> any UIContentConfiguration {
+        UIHostingConfiguration {
+            SuggestionStrip(items: items) { [weak self] in self?.choose?($0) }
+                .id(shown)
         }
-        scroll.contentOffset = .zero
+        .margins(.all, 0)
+    }
+}
+
+struct SuggestionStrip: View {
+    let items: [RuleItem]
+    let choose: @MainActor (RuleItem) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.offset) { i, item in
+                    if i > 0 { Divider().padding(.vertical, 12) }
+                    Button { choose(item) } label: { label(item) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Suggestion \(item.text)")
+                        .accessibilityValue(item.detail ?? "")
+                }
+            }
+            .padding(.horizontal, 6)
+        }
+        .scrollIndicators(.hidden)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipShape(.capsule)
+        .glassEffect(.regular, in: .capsule)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func label(_ item: RuleItem) -> some View {
+        AtMost(width: 260) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: item.text)
+                    .font(.system(.subheadline, design: .monospaced, weight: .medium))
+                    .truncationMode(.middle)
+                if let detail = item.detail {
+                    // The examples are for the wider lists on a computer.
+                    Text(verbatim: detail.components(separatedBy: ", such as ")[0])
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .lineLimit(1)
+        }
+        .padding(.horizontal, 12)
+        .frame(maxHeight: .infinity)
+        .contentShape(.rect)
+    }
+}
+
+/// Its content's own width, up to a limit. (A frame's maxWidth does not
+/// limit what is in a horizontal scroll view, which proposes no width.)
+struct AtMost: Layout {
+    let width: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let v = subviews.first else { return .zero }
+        let ideal = v.sizeThatFits(.unspecified)
+        return ideal.width <= width ? ideal : v.sizeThatFits(ProposedViewSize(width: width, height: nil))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
