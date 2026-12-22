@@ -251,17 +251,16 @@ fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange
 }
 
 /**
- * Leak protection. base is what the level above gives (null: these are
+ * Leak protection. saved is what the settings hold, leak what is chosen so far. base is what the level above gives (null: these are
  * the global settings, where unset is off).
  */
 @Composable
-fun LeakFields(config: Config, leak: Leak, inherited: Leak?, above: String, onChange: (Leak) -> Unit) {
+fun LeakFields(config: Config, leak: Leak, saved: Leak, inherited: Leak?, above: String, onChange: (Leak) -> Unit) {
     val base = inherited?.let(config::withDeviceDns)
     // A value that a device-wide "for all" wins over shows as inherited, which is what it does.
     val shown = if (base == null) leak else config.chosen(leak)
     val own = leak.dnsServer.isNotEmpty() && leak.dnsServer != DNS_ANNOUNCED
     var custom by rememberSaveable { mutableStateOf(own) }
-    val opened = remember { leak }
     Column(Modifier.padding(top = 12.dp)) {
         Text(tr("DNS server"), style = MaterialTheme.typography.titleMedium)
         Text(
@@ -281,12 +280,12 @@ fun LeakFields(config: Config, leak: Leak, inherited: Leak?, above: String, onCh
         }
         Choice(options, if (custom) "custom" else leak.dnsServer) { pick ->
             custom = pick == "custom"
-            onChange(leak.choosingServer(if (pick == "custom") "" else pick, opened))
+            onChange(leak.choosingServer(if (pick == "custom") "" else pick, saved))
         }
         if (custom) {
             OutlinedTextField(
                 value = if (own) leak.dnsServer else "",
-                onValueChange = { onChange(leak.choosingServer(it.trim(), opened)) },
+                onValueChange = { onChange(leak.choosingServer(it.trim(), saved)) },
                 label = { Text(tr("Address")) },
                 placeholder = { Text("9.9.9.9") },
                 singleLine = true,

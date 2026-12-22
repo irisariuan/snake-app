@@ -140,10 +140,10 @@ data class Leak(
 
     /**
      * With another DNS server. How a server is asked (encrypted, by which name) is about that one
-     * only: it goes with it, and is back when the server is the one that was there (opened) again.
+     * only: it goes with it, and is back when the server is the one of the settings (saved) again.
      */
-    fun choosingServer(server: String, opened: Leak): Leak {
-        val from = if (server == opened.dnsServer) opened else Leak()
+    fun choosingServer(server: String, saved: Leak): Leak {
+        val from = if (server == saved.dnsServer) saved else Leak()
         return copy(dnsServer = server, rest = rest - serverKeys + from.rest.filterKeys { it in serverKeys })
     }
 
