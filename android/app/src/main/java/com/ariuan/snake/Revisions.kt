@@ -108,6 +108,6 @@ private fun lacks(known: Any?, there: Any?): Boolean = when (there) {
 /** The rest of an earlier choice, which says nothing beside the action chosen now: this app leaves it out. */
 private fun isLeftOver(name: String, of: JSONObject): Boolean = when (name) {
     "via", "via_fallback" -> of.optString("action") != ACTION_VIA
-    "router_policy" -> of.has("action") && of.optString("action") != PLACE_ROUTER_POLICY
+    "router_policy", "router_tunnel" -> of.has("action") && of.optString("action") != PLACE_ROUTER_POLICY
     else -> false
 }

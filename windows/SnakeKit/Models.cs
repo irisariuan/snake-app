@@ -56,6 +56,8 @@ public sealed class Place
     [JsonPropertyName("action")] public string? Action { get; set; }
     [JsonPropertyName("via")] public string? Via { get; set; }
     [JsonPropertyName("router_policy")] public string? RouterPolicy { get; set; }
+    /// The tunnel picked in that policy, by its id at the router.
+    [JsonPropertyName("router_tunnel")] public string? RouterTunnel { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     [JsonIgnore] public bool IsEmpty => string.IsNullOrEmpty(Action);
@@ -336,6 +338,21 @@ public sealed class RouterPolicy
     [JsonPropertyName("tag")] public int Tag { get; set; }
     [JsonPropertyName("tunnels")] public List<string> Tunnels { get; set => field = value ?? []; } = [];
     [JsonPropertyName("restricted")] public bool? Restricted { get; set; }
+    /// The tunnels a device may pick for its own connections (none from an older router).
+    [JsonPropertyName("choices")] public List<RouterChoice> Choices { get; set => field = value ?? []; } = [];
+}
+
+/// A tunnel of a router's policy that a device may pick.
+public sealed class RouterChoice
+{
+    [JsonPropertyName("tunnel")] public string Tunnel { get; set; } = "";
+    [JsonPropertyName("name")] public string? Name { get; set; }
+
+    /// The tunnel that carries this pick now: another one while the picked one cannot be used.
+    [JsonPropertyName("active")] public string? Active { get; set; }
+
+    [JsonIgnore] public string Shown => string.IsNullOrEmpty(Name) ? Tunnel : Name;
+    [JsonIgnore] public bool Usable => Active == Tunnel;
 }
 
 public sealed class HomeStatus
