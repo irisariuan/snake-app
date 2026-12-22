@@ -1605,10 +1605,10 @@ data class StateSummary(val state: SnakeState, val title: String, val text: Stri
 fun Status.summary(routing: Boolean): StateSummary {
     if (!routing) return StateSummary(SnakeState.OFF, tr("Snake is off"), "")
     paused?.let { return StateSummary(SnakeState.PAUSED, it.text(), tr("{0}. Tunnels stay connected.", PAUSE_MEANS)) }
-    // At home the router carries the traffic, so a resting tunnel of this
-    // device is no trouble there. Tunnels no policy uses are not running:
+    // In connected mode the router carries the traffic at home, so a resting
+    // tunnel of this device is no trouble there. Tunnels no policy uses are not running:
     // no trouble either (on the Mac every listed tunnel is in use).
-    val atHome = home.state == "home"
+    val atHome = mode == MODE_CONNECTED && home.state == "home"
     val broken = if (atHome) emptyList() else tunnels.filter { !it.isRestarting && it.error.isNotEmpty() }
     val waiting = if (atHome) emptyList() else tunnels.filter { it.isRestarting || (it.running && it.lastHandshake.isEmpty()) }
     return when {

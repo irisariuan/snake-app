@@ -68,6 +68,10 @@ func fixture(_ name: String) throws -> Data {
         // The state the menu bar icon shows.
         #expect(none.state == .noHelper && m.state == .trouble && MenuSummary(status: ok).state == .routing)
         #expect(MenuSummary(status: stopped).state == .off && MenuSummary(status: home).state == .atHome)
+        // Alone, the Mac's own tunnels work at a saved router too.
+        var alone = home
+        alone.mode = Mode.isolated
+        #expect(MenuSummary(status: alone).state != .atHome)
         var waiting = ok
         waiting.tunnels[0].lastHandshake = nil
         #expect(MenuSummary(status: waiting).state == .connecting)

@@ -901,7 +901,10 @@ class ModelsTest {
         val bad = Status(tunnels = listOf(up.copy(running = false, error = "no answer within 10s"))).summary(true)
         assertEquals(SnakeState.TROUBLE, bad.state)
         assertEquals("No answer within 10s", bad.text)
-        assertEquals(SnakeState.AT_HOME, Status(home = HomeStatus(state = "home"), tunnels = listOf(up.copy(error = "x"))).summary(true).state)
+        val home = Status(mode = MODE_CONNECTED, home = HomeStatus(state = "home"), tunnels = listOf(up.copy(error = "x")))
+        assertEquals(SnakeState.AT_HOME, home.summary(true).state)
+        // Alone, the device's own tunnels work at a saved router too.
+        assertEquals(SnakeState.TROUBLE, home.copy(mode = MODE_ISOLATED).summary(true).state)
         assertEquals(SnakeState.PAUSED, Status(paused = Paused(""), tunnels = listOf(up)).summary(true).state)
     }
 

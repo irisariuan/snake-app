@@ -202,7 +202,7 @@ struct GlobalSettingsView: View {
             } header: {
                 Text("DNS Lookups")
             } footer: {
-                Text("A lookup of a name a policy covers goes through that policy's tunnel. \(model.computer == nil ? tr("iOS does not say which app asked for a name, so lookups are matched by name only. ") : "")Lookups no policy takes go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly.")
+                Text("A lookup of a name a policy covers goes through that policy's tunnel. \(model.computer == nil ? tr("iOS does not say which app asked for a name, so lookups are matched by name only. ") : "")Lookups no policy takes go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly.")
             }
             Section {
                 dnsPicker(tr("DNS over TLS"), \.dotMode)

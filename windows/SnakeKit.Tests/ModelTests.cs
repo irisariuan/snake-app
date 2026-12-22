@@ -384,6 +384,9 @@ public class ModelTests
         ok.Error = "no answer";
         Assert.Equal(TraySummary.State.Trouble, new TraySummary(s, now).Now);
         s.Home = new HomeStatus { State = HomeStatus.Home, Name = "Home router" };
+        // Alone, the computer's own tunnels work at a saved router too.
+        Assert.Equal(TraySummary.State.Trouble, new TraySummary(s, now).Now);
+        s.Mode = Mode.Connected;
         Assert.Equal(TraySummary.State.AtHome, new TraySummary(s, now).Now);
         s.Paused = new PauseStatus();
         Assert.Equal(TraySummary.State.Paused, new TraySummary(s, now).Now);
