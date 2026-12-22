@@ -244,7 +244,8 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             } catch (e: Throwable) {
                 e.message ?: e.toString()
             }
-            if (why == null) refresh()
+            // A computer's own round: it reads no more than the page on screen shows.
+            if (why == null) there?.refresh() ?: refresh()
             checking.value = checking.value - id
             if (why != null) report(Problem(tr("Could not check \u201c{0}\u201d", name), sentence(why)))
         }

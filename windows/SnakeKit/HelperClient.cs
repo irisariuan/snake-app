@@ -96,11 +96,15 @@ internal sealed class CopiedPolicies
 }
 
 /// The helper is not there, or it said no.
-public sealed class HelperException(string message, bool notRunning = false) : Exception(message)
+public sealed class HelperException(string message, bool notRunning = false, bool older = false) : Exception(message)
 {
     /// True when nothing answers on the helper's pipe: it is not
     /// installed, or not running.
     public bool NotRunning { get; } = notRunning;
+
+    /// True when the helper does not know the call: a 404 without words
+    /// of its own, from a helper that is older than it.
+    public bool Older { get; } = older;
 }
 
 /// The helper's local API: HTTP over the named pipe \\.\pipe\snake,
@@ -184,7 +188,7 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
     public async Task<TunnelHealth> CheckTunnelAsync(string id, CancellationToken ct = default)
     {
         try { return await Call<TunnelHealth>(HttpMethod.Post, $"/v1/tunnels/{Uri.EscapeDataString(id)}/check", null, 60, ct); }
-        catch (HelperException e) when (!e.NotRunning && e.Message.Contains("404"))
+        catch (HelperException e) when (e.Older)
         {
             throw new HelperException(Tr.T("the running helper is older and cannot check a tunnel; update Snake there"));
         }
@@ -310,7 +314,7 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
             string? said = null;
             try { said = JsonSerializer.Deserialize<Said>(text)?.Error; }
             catch (JsonException) { }
-            throw new HelperException(said ?? Tr.F($"The helper answered {(int)resp.StatusCode}."));
+            throw new HelperException(said ?? Tr.F($"The helper answered {(int)resp.StatusCode}."), older: said is null && resp.StatusCode == System.Net.HttpStatusCode.NotFound);
         }
     }
 
