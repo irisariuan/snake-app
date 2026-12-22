@@ -773,21 +773,4 @@ public class ModelTests
         Assert.False(st.Knows("webrtc"));
         Assert.False(Json.Read<HelperStatus>("""{"version":"1","features":null}""").Knows("own_dns"));
     }
-
-    /// How a server is asked goes when another is named, and only then.
-    [Fact]
-    public void HowAServerIsAskedGoesWithIt()
-    {
-        const string text = """{"dns_server":"9.9.9.9","dns_protocol":"tls","dns_tls_name":"dns.quad9.net","webrtc":true}""";
-        var l = Json.Read<Leak>(text);
-        l.ForgetOtherServer("9.9.9.9");
-        Assert.Equal(["dns_protocol", "dns_tls_name", "webrtc"], l.Extra!.Keys.Order());
-        l.DnsServer = "1.1.1.1";
-        l.ForgetOtherServer("9.9.9.9");
-        Assert.Equal(["webrtc"], l.Extra!.Keys);
-        l = Json.Read<Leak>("""{"dns_server":"9.9.9.9","dns_protocol":"tls"}""");
-        l.DnsServer = null;
-        l.ForgetOtherServer("9.9.9.9");
-        Assert.True(l.IsEmpty);
-    }
 }

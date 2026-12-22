@@ -22,8 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.ariuan.snake.ACTION_BLOCK
 import com.ariuan.snake.ACTION_DIRECT
 import com.ariuan.snake.ACTION_TUNNEL
@@ -33,6 +31,8 @@ import com.ariuan.snake.BLOCK_ALWAYS
 import com.ariuan.snake.BLOCK_NEVER
 import com.ariuan.snake.Config
 import com.ariuan.snake.DNS_ANNOUNCED
+import com.ariuan.snake.DnsChoice
+import com.ariuan.snake.DnsDraft
 import com.ariuan.snake.LEAK_IPV6_BLOCK
 import com.ariuan.snake.LEAK_IPV6_TUNNEL
 import com.ariuan.snake.Leak
@@ -55,7 +55,6 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -269,17 +268,58 @@ fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange
     }
 }
 
+/** How a DNS server of one's own is asked. known: what runs the policies keeps it. */
+@Composable
+private fun Encryption(dns: DnsChoice, known: Boolean, type: (DnsChoice) -> Unit) {
+    Text(tr("Ask it"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+    Text(
+        if (known) tr("Through the tunnel either way. Encrypted, the tunnel's server cannot read or change the lookups.") else olderText(),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Choice(listOf("" to tr("Unencrypted"), DnsChoice.TLS to tr("Over TLS"), DnsChoice.HTTPS to tr("Over HTTPS")), dns.over, enabled = known) {
+        type(dns.copy(over = it))
+    }
+    if (dns.over.isEmpty()) return
+    OutlinedTextField(
+        value = dns.name,
+        onValueChange = { type(dns.copy(name = it.trim())) },
+        label = { Text(tr("Certificate name")) },
+        placeholder = { Text(dns.usualName ?: "dns.example.org") },
+        supportingText = dns.missing?.let { { Text(it) } },
+        isError = dns.nameMissing,
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (dns.over == DnsChoice.HTTPS) {
+        OutlinedTextField(
+            value = dns.path,
+            onValueChange = { type(dns.copy(path = it.trim())) },
+            label = { Text(tr("Path")) },
+            placeholder = { Text("/dns-query") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
 /**
- * Leak protection. saved is what the settings hold, leak what is chosen so far. base is what the level above gives (null: these are
- * the global settings, where unset is off).
+ * Leak protection. base is what the level above gives (null: these are
+ * the global settings, where unset is off). draft lives with the page's
+ * other drafts: half a choice outlives a change of tab, and the page does
+ * not save while something of it is missing.
  */
 @Composable
-fun LeakFields(model: AppModel, config: Config, leak: Leak, saved: Leak, inherited: Leak?, above: String, onChange: (Leak) -> Unit) {
+fun LeakFields(model: AppModel, config: Config, leak: Leak, inherited: Leak?, above: String, draft: DnsDraft, onDraft: (DnsDraft) -> Unit, onChange: (Leak) -> Unit) {
     val base = inherited?.let(config::withDeviceDns)
     // A value that a device-wide "for all" wins over shows as inherited, which is what it does.
     val shown = if (base == null) leak else config.chosen(leak)
-    val own = leak.dnsServer.isNotEmpty() && leak.dnsServer != DNS_ANNOUNCED
-    var custom by rememberSaveable { mutableStateOf(own) }
+    val dns = draft.shown(leak)
+    fun type(c: DnsChoice) {
+        val next = c.putInto(leak)
+        onDraft(DnsDraft(c, DnsChoice.of(next)))
+        onChange(next)
+    }
     val knowsOwn = knows(model, "own_dns")
     // Whether a value picked here counts: an older Snake lets a device-wide "for all" win over it.
     fun takes(mode: String) = base == null || knowsOwn || (mode != BLOCK_ALWAYS && mode != BLOCK_NEVER)
@@ -292,27 +332,28 @@ fun LeakFields(model: AppModel, config: Config, leak: Leak, saved: Leak, inherit
         )
         val options = buildList {
             if (base != null) {
-                val gives = base.dnsServer.takeIf { it.isNotEmpty() && it != DNS_ANNOUNCED } ?: tr("the tunnel's own")
-                add("" to "$above ($gives)")
+                add("" to "$above (${DnsChoice.of(base).text})")
                 add(DNS_ANNOUNCED to tr("The tunnel's own"))
             } else {
                 add("" to tr("The tunnel's own"))
             }
             add("custom" to tr("Another server"))
         }
-        Choice(options, if (custom) "custom" else leak.dnsServer) { pick ->
-            custom = pick == "custom"
-            onChange(leak.choosingServer(if (pick == "custom") "" else pick, saved))
+        Choice(options, if (dns.own) "custom" else dns.server) { pick ->
+            if (pick != "custom") type(DnsChoice(pick)) else if (!dns.own) type(DnsChoice(own = true))
         }
-        if (custom) {
+        if (dns.own) {
             OutlinedTextField(
-                value = if (own) leak.dnsServer else "",
-                onValueChange = { onChange(leak.choosingServer(it.trim(), saved)) },
+                value = dns.server,
+                onValueChange = { type(dns.copy(server = it.trim())) },
                 label = { Text(tr("Address")) },
                 placeholder = { Text("9.9.9.9") },
+                supportingText = dns.missing?.takeIf { !dns.nameMissing }?.let { { Text(it) } },
+                isError = dns.incomplete && !dns.nameMissing,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (dns.hasServer) Encryption(dns, knows(model, "dns_protocol")) { type(it) }
         }
     }
     TriState(
