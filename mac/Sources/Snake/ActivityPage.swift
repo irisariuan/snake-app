@@ -296,8 +296,14 @@ private struct ActivityDetail: View {
                 }
             }
             Section("Decision") {
+                let action = switch record.verdict.action {
+                case "direct": tr("Direct")
+                case "block": tr("Block")
+                case "tunnel": tr("Tunnel")
+                default: record.verdict.action.capitalized
+                }
                 LabeledContent("Policy", value: record.verdict.policyName ?? tr("None"))
-                LabeledContent("Action", value: record.verdict.action.capitalized)
+                LabeledContent("Action", value: action)
                 if let rule = record.verdict.rule, !rule.isEmpty { LabeledContent("Matched Rule", value: rule) }
                 if !tunnels.isEmpty { LabeledContent("Tunnels, in Order", value: tunnels.joined(separator: ", ")) }
                 if let kill = record.verdict.killSwitch { LabeledContent("Kill Switch", value: kill ? tr("On") : tr("Off")) }

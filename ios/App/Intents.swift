@@ -213,9 +213,10 @@ struct SwitchProfile: AppIntent {
         } catch {
             throw SnakeIntentError(reason: error.localizedDescription.sentence)
         }
-        return .result(dialog: profile.id == 0
+        let text = profile.id == 0
             ? tr("Snake picks the profile automatically.")
-            : tr("Snake runs the profile “\(profile.name)”."))
+            : tr("Snake runs the profile “\(profile.name)”.")
+        return .result(dialog: "\(text)")
     }
 }
 
