@@ -59,6 +59,8 @@ internal fun EditorOf(
 
             is Editing.OfList -> key(e) { RuleListEditor(model, config, e.name, snackbar, onDone = back) }
 
+            Editing.OfDiagnostics -> DiagnosticsPage(model, config, snackbar, onDone = back)
+
             Editing.OfSettings -> SettingsEditor(model, config, snackbar, onFolder = { open(Editing.OfFolder(it, true)) }, onDone = back)
 
             is Editing.OfFolder -> key(e) { FolderEditor(model, config, e, snackbar, onDone = back) }

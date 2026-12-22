@@ -175,6 +175,19 @@ public sealed partial class DemoHelper : IHelperApi
         return health[id] = new TunnelHealth { Ok = true, RttMs = 23, ExitIp = "203.0.113.9", Country = "JP" };
     }
 
+    public Task<List<LogLine>> LogsAsync(long after, CancellationToken ct = default)
+    {
+        string[] said = ["routing started through Snake in 41ms (interface and routes 22ms); tunnels connect in the background", "tunnel home: ready after 312ms", "connected mode: home", "network changed: refreshing 2 tunnel(s)"];
+        return Task.FromResult(said.Select((text, i) => new LogLine { Seq = i + 1, Time = DateTimeOffset.Now.AddSeconds((i - 4) * 75), Text = text }).Where(l => l.Seq > after).ToList());
+    }
+
+    public Task<LookupAnswer> LookupAsync(LookupQuestion q, CancellationToken ct = default) => Task.FromResult(new LookupAnswer
+    {
+        Server = q.Server.Length > 0 ? q.Server : cfg.Tunnels.Any(t => t.Id == q.Via) ? "10.0.0.1:53" : "192.168.50.1:53",
+        Via = q.Via.Length > 0 ? q.Via : LookupQuestion.Direct, Rcode = "NOERROR", TookMs = 18,
+        Records = q.Type == "A" ? [new() { Section = "answer", Name = q.Name, Type = "A", Ttl = 300, Data = "203.0.113.7" }] : [],
+    });
+
     /// Reads .rules files and simple AdBlock lines.
     public Task<RuleListImport> ReadListAsync(string text, CancellationToken ct = default)
     {
