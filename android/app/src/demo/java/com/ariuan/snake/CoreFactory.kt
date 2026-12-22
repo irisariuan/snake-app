@@ -89,6 +89,7 @@ private class DemoCore : CoreApi {
             Thread.sleep(if (restartSlow) 60_000 else 1_500)
             ApiResult(200, status())
         }
+        method == "POST" && path == "/v1/test" -> ApiResult(200, """{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"rule":"corp.example.com","matched":true,"place":"away"}""")
         method == "POST" && path == "/v1/rules/check" -> ApiResult(200, DemoRules.check(body ?: "{}"))
         method == "POST" && path == "/v1/snakey/import" -> {
             val q = JSONObject(body ?: "{}")

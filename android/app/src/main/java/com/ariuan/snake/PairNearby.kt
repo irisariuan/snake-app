@@ -88,7 +88,7 @@ object PairNearby {
                 }
             }
         }
-        failed.get()?.let { throw IllegalStateException("Looking on this network failed (error $it).") }
+        failed.get()?.let { throw IllegalStateException(tr("Looking on this network failed (error {0}).", it)) }
         return synchronized(found) { found.toList() }
     }
 

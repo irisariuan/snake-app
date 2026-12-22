@@ -33,7 +33,7 @@ public sealed class MainWindow : Window
         if (Environment.GetEnvironmentVariable("SNAKE_WINDOW")?.Split(',') is { Length: 4 } at && at.All(v => int.TryParse(v, out _)))
             AppWindow.MoveAndResize(new RectInt32(int.Parse(at[0]), int.Parse(at[1]), int.Parse(at[2]), int.Parse(at[3])));
 
-        var titleBar = new TitleBar { Title = "Snake", Subtitle = model.Demo ? "Sample data" : "" };
+        var titleBar = new TitleBar { Title = "Snake", Subtitle = model.Demo ? Tr.T("Sample data") : "" };
         if (File.Exists(icon)) titleBar.IconSource = new ImageIconSource { ImageSource = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(icon)) };
         SetTitleBar(titleBar);
 
@@ -58,22 +58,22 @@ public sealed class MainWindow : Window
             OpenPaneLength = 220,
             IsPaneToggleButtonVisible = false,
         };
-        nav.MenuItems.Add(Item("Overview", "overview", Ui.Glyph.Home));
-        nav.MenuItems.Add(Item("Policies", "policies", Ui.Glyph.Shield));
-        nav.MenuItems.Add(Item("Tunnels", "tunnels", Ui.Glyph.Vpn));
-        nav.MenuItems.Add(Item("Profiles", "profiles", "\uE77B"));
-        nav.MenuItems.Add(Item("Routers", "router", Ui.Glyph.Network));
-        nav.MenuItems.Add(Item("Server", "server", Ui.Glyph.Server));
-        nav.MenuItems.Add(Item("Computers", "computers", Ui.Glyph.Computer));
-        nav.MenuItems.Add(Item("Activity", "activity", Ui.Glyph.History));
-        nav.MenuItems.Add(Item("Default", "settings", "\uE713"));
-        helperItem = Item("Helper", "helper", Ui.Glyph.Repair);
+        nav.MenuItems.Add(Item(Tr.T("Overview"), "overview", Ui.Glyph.Home));
+        nav.MenuItems.Add(Item(Tr.T("Policies"), "policies", Ui.Glyph.Shield));
+        nav.MenuItems.Add(Item(Tr.T("Tunnels"), "tunnels", Ui.Glyph.Vpn));
+        nav.MenuItems.Add(Item(Tr.T("Profiles"), "profiles", "\uE77B"));
+        nav.MenuItems.Add(Item(Tr.T("Routers"), "router", Ui.Glyph.Network));
+        nav.MenuItems.Add(Item(Tr.T("Server"), "server", Ui.Glyph.Server));
+        nav.MenuItems.Add(Item(Tr.T("Computers"), "computers", Ui.Glyph.Computer));
+        nav.MenuItems.Add(Item(Tr.T("Activity"), "activity", Ui.Glyph.History));
+        nav.MenuItems.Add(Item(Tr.T("Default"), "settings", "\uE713"));
+        helperItem = Item(Tr.T("Helper"), "helper", Ui.Glyph.Repair);
         nav.FooterMenuItems.Add(helperItem);
         // Closing the window keeps routing (the helper is a service of its
         // own). Quit asks whether routing should stop too.
-        var restart = new NavigationViewItem { Content = "Restart", Tag = "restart", Icon = Ui.Icon("\uE72C"), SelectsOnInvoked = false };
+        var restart = new NavigationViewItem { Content = Tr.T("Restart"), Tag = "restart", Icon = Ui.Icon("\uE72C"), SelectsOnInvoked = false };
         nav.FooterMenuItems.Add(restart);
-        var quit = new NavigationViewItem { Content = "Quit…", Tag = "quit", Icon = Ui.Icon("\uE7E8"), SelectsOnInvoked = false };
+        var quit = new NavigationViewItem { Content = Tr.T("Quit…"), Tag = "quit", Icon = Ui.Icon("\uE7E8"), SelectsOnInvoked = false };
         nav.FooterMenuItems.Add(quit);
         // The profile switcher, like an account switcher, at the bottom
         // of the pane (see ProfileSwitcher).
@@ -106,8 +106,8 @@ public sealed class MainWindow : Window
             helperItem.InfoBadge = needs ? helperBadge : null;
             // A pause shows in the title bar and the taskbar, on every page.
             var paused = model.Status?.Paused?.Text(DateTimeOffset.Now);
-            titleBar.Subtitle = paused ?? (model.Demo ? "Sample data" : "");
-            Title = paused is null ? "Snake" : "Snake, " + paused.ToLowerInvariant();
+            titleBar.Subtitle = paused ?? (model.Demo ? Tr.T("Sample data") : "");
+            Title = paused is null ? "Snake" : Tr.T("Snake, ") + paused.ToLowerInvariant();
         };
         model.Start();
         SetUpTray();
@@ -231,23 +231,23 @@ public sealed class MainWindow : Window
         var items = new List<TrayIcon.Item> { new(sum.Title, Enabled: false) };
         items.AddRange(sum.Tunnels.Select(t => new TrayIcon.Item(t, Enabled: false)));
         if (s is { Stopped: not true, Tunnels.Count: > 0 })
-            items.Add(new("Restart tunnel", Sub: s.Tunnels.Select(t =>
-                new TrayIcon.Item(t.Label, () => _ = FromTray("Could not restart \u201c" + t.Label + "\u201d", model.RestartTunnel(t.Id)), Enabled: t.Running && !t.IsRestarting)).ToList()));
+            items.Add(new(Tr.T("Restart tunnel"), Sub: s.Tunnels.Select(t =>
+                new TrayIcon.Item(t.Label, () => _ = FromTray(Tr.F($"Could not restart \u201c{t.Label}\u201d"), model.RestartTunnel(t.Id)), Enabled: t.Running && !t.IsRestarting)).ToList()));
         items.Add(TrayIcon.Item.Line);
-        if (s?.Stopped == true) items.Add(new("Start routing", () => _ = FromTray("Routing could not start", model.SetRouting(true))));
-        else if (s?.Paused is not null) items.Add(new("Resume", () => _ = FromTray("Routing could not resume", model.SetPause(null))));
-        else items.Add(new("Pause", Enabled: s is not null, Sub:
-            [.. new[] { ("For 5 minutes", 5), ("For 30 minutes", 30), ("For 1 hour", 60), ("Until I resume", 0) }
-                .Select(m => new TrayIcon.Item(m.Item1, () => _ = FromTray("Routing could not pause", model.SetPause(m.Item2))))]));
+        if (s?.Stopped == true) items.Add(new(Tr.T("Start routing"), () => _ = FromTray(Tr.T("Routing could not start"), model.SetRouting(true))));
+        else if (s?.Paused is not null) items.Add(new(Tr.T("Resume"), () => _ = FromTray(Tr.T("Routing could not resume"), model.SetPause(null))));
+        else items.Add(new(Tr.T("Pause"), Enabled: s is not null, Sub:
+            [.. new[] { (Tr.T("For 5 minutes"), 5), (Tr.T("For 30 minutes"), 30), (Tr.T("For 1 hour"), 60), (Tr.T("Until I resume"), 0) }
+                .Select(m => new TrayIcon.Item(m.Item1, () => _ = FromTray(Tr.T("Routing could not pause"), model.SetPause(m.Item2))))]));
         if (model.Loaded && model.Config.Policies.Count > 0)
-            items.Add(new("Policies", Sub: model.Config.Policies.Select(p => new TrayIcon.Item(
-                p.Name.Length > 0 ? p.Name : $"Policy {p.Id}",
-                () => _ = FromTray("Could not save", model.SetPolicy(p.Id, !model.Config.SwitchOn(p.Id, model.Config.ShownProfile(model.Status)))),
+            items.Add(new(Tr.T("Policies"), Sub: model.Config.Policies.Select(p => new TrayIcon.Item(
+                p.Name.Length > 0 ? p.Name : Tr.F($"Policy {p.Id}"),
+                () => _ = FromTray(Tr.T("Could not save"), model.SetPolicy(p.Id, !model.Config.SwitchOn(p.Id, model.Config.ShownProfile(model.Status)))),
                 Checked: model.Config.SwitchOn(p.Id, model.Config.ShownProfile(s)))).ToList()));
         items.Add(TrayIcon.Item.Line);
-        items.Add(new("Open Snake", Bring, Default: true));
-        items.Add(new("Restart Snake", () => _ = Restart()));
-        items.Add(new("Quit Snake\u2026", () => { Bring(); _ = Quit(); }));
+        items.Add(new(Tr.T("Open Snake"), Bring, Default: true));
+        items.Add(new(Tr.T("Restart Snake"), () => _ = Restart()));
+        items.Add(new(Tr.T("Quit Snake\u2026"), () => { Bring(); _ = Quit(); }));
         return items;
     }
 
@@ -276,7 +276,7 @@ public sealed class MainWindow : Window
         if (model.Holds)
         {
             Ui.AskToClose();
-            await Ui.Tell(Content.XamlRoot, "The last changes are not saved yet", "There is no answer yet. Try again in a moment.", () => model.Holds);
+            await Ui.Tell(Content.XamlRoot, Tr.T("The last changes are not saved yet"), Tr.T("There is no answer yet. Try again in a moment."), () => model.Holds);
         }
         return false;
     }
@@ -314,10 +314,10 @@ public sealed class MainWindow : Window
                 Ui.AskToClose();
                 var d = new ContentDialog
                 {
-                    XamlRoot = Content.XamlRoot, Title = "Quit Snake?",
-                    Content = Ui.Text("Routing is done by the helper, which keeps working without this window. Stop routing too, and this computer's traffic goes out as if Snake were not installed, until you start it again."
-                        + (model.Server?.Config?.ServesAny == true ? " Devices that use this computer as their server are then cut off." : "")),
-                    PrimaryButtonText = "Stop routing and quit", SecondaryButtonText = "Just close", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Secondary,
+                    XamlRoot = Content.XamlRoot, Title = Tr.T("Quit Snake?"),
+                    Content = Ui.Text(Tr.T("Routing is done by the helper, which keeps working without this window. Stop routing too, and this computer's traffic goes out as if Snake were not installed, until you start it again.")
+                        + (model.Server?.Config?.ServesAny == true ? Tr.T(" Devices that use this computer as their server are then cut off.") : "")),
+                    PrimaryButtonText = Tr.T("Stop routing and quit"), SecondaryButtonText = Tr.T("Just close"), CloseButtonText = Tr.T("Cancel"), DefaultButton = ContentDialogButton.Secondary,
                 };
                 var answer = await Ui.InTurn(d);
                 if (answer == ContentDialogResult.None) return;
@@ -326,7 +326,7 @@ public sealed class MainWindow : Window
                 if (!await MayLeave() || Ui.InLine > 0) return;
                 if (answer == ContentDialogResult.Primary && await model.SetRouting(false) is { } problem)
                 {
-                    await Ui.Tell(Content.XamlRoot, "Routing could not stop", problem);
+                    await Ui.Tell(Content.XamlRoot, Tr.T("Routing could not stop"), problem);
                     return;
                 }
             }
@@ -379,7 +379,7 @@ public sealed class MainWindow : Window
             catch (HelperException e) when (e.NotRunning) { }
             catch (Exception e)
             {
-                args += " " + NotePrefix + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("Snake restarted, but its helper did not. " + e.Message));
+                args += " " + NotePrefix + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(Tr.F($"Snake restarted, but its helper did not. {Format.Sentence(e.Message)}")));
             }
         }
         var failure = await Task.Run(() =>
@@ -391,11 +391,11 @@ public sealed class MainWindow : Window
         restarting = false;
         if (TrayWanted && tray is null) AddTray();
         Bring();
-        await Ui.Tell(Content.XamlRoot, "Snake could not restart", failure switch
+        await Ui.Tell(Content.XamlRoot, Tr.T("Snake could not restart"), failure switch
         {
-            "RestartPending" => "Another restart is already under way.",
-            "InvalidUser" => "The signed-in user could not be used to start Snake again.",
-            _ => "Windows did not start Snake again (" + failure + ").",
+            "RestartPending" => Tr.T("Another restart is already under way."),
+            "InvalidUser" => Tr.T("The signed-in user could not be used to start Snake again."),
+            _ => Tr.F($"Windows did not start Snake again ({failure})."),
         });
     }
 
@@ -410,7 +410,7 @@ public sealed class MainWindow : Window
         string note;
         try { note = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(arg[NotePrefix.Length..])); }
         catch (FormatException) { return; }
-        await Ui.Tell(Content.XamlRoot, "Helper not restarted", note);
+        await Ui.Tell(Content.XamlRoot, Tr.T("Helper not restarted"), note);
     }
 
     /// Shows the notification area icon.

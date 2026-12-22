@@ -82,7 +82,7 @@ final class RuleSuggestions {
         p.hidesOnDeactivate = true
         p.isReleasedWhenClosed = false
         p.setAccessibilityRole(.list)
-        p.setAccessibilityLabel("Suggestions")
+        p.setAccessibilityLabel(tr("Suggestions"))
         let glass = NSGlassEffectView()
         glass.cornerRadius = 12
         glass.contentView = FirstClickHostingView(rootView: SuggestionView(list: list) { [weak self] item in
@@ -146,7 +146,7 @@ struct SuggestionRow: View {
                 .truncationMode(.head)
             Spacer(minLength: 8)
             if let detail = item.detail {
-                Text(detail)
+                Text(said(detail))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

@@ -53,8 +53,8 @@ final class AppModel {
     func say(_ title: String, _ text: String, draft: EditDraft? = nil, base: ClientConfig? = nil) {
         guard let parent else { return notices.append(Notice(title: title, text: text, draft: draft, base: base)) }
         // The title names the computer.
-        let what = ["Snake", "Could Not Save"].contains(title) ? "" : title.lowercased().sentence + ". "
-        parent.notices.append(Notice(title: "On \(here)", text: what + text.sentence, draft: draft, base: base, there: self))
+        let what = ["Snake", tr("Could Not Save")].contains(title) ? "" : title.lowercased().sentence + ". "
+        parent.notices.append(Notice(title: tr("On \(here)"), text: what + text.sentence, draft: draft, base: base, there: self))
     }
 
     /// An editor opens: the configuration its draft was made from.
@@ -69,7 +69,7 @@ final class AppModel {
     func changedElsewhere(_ base: inout ClientConfig?, _ part: (ClientConfig) -> ClientConfig) -> String? {
         guard let was = base, !part(was).same(as: part(config)) else { return nil }
         base = config
-        return "This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it."
+        return tr("This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it.")
     }
 
     /// Takes the alert on screen away. The next one waits a moment, so
@@ -319,22 +319,22 @@ final class AppModel {
     func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, base: ClientConfig? = nil, onSaved: (() -> Void)? = nil,
                notSaved: ((_ refused: Bool) -> Void)? = nil) {
         saves.add(new) { [weak self] outcome in
-            let undone = what.map { "\($0) was undone. " } ?? "That change was undone. "
+            let undone = what.map { tr("\($0) was undone. ") } ?? tr("That change was undone. ")
             switch outcome {
             case .saved:
                 onSaved?()
             case .refused(let why, let later):
                 notSaved?(true)
-                self?.say("Could Not Save", undone + why.sentence + SaveLine.alsoUndone(later), draft: draft, base: base)
+                self?.say(tr("Could Not Save"), undone + why.sentence + SaveLine.alsoUndone(later), draft: draft, base: base)
             case .unknown(let why, let later):
                 notSaved?(true)
-                self?.say("Could Not Save", "\(what ?? "That change") may not have worked. " + why.sentence + SaveLine.alsoUndone(later), draft: draft, base: base)
+                self?.say(tr("Could Not Save"), tr("\(what ?? tr("That change")) may not have worked. ") + why.sentence + SaveLine.alsoUndone(later), draft: draft, base: base)
             case .undone:
                 notSaved?(false)
                 // The refusal before it already said so; an editor's
                 // draft gets its own alert, so it can be opened again.
                 guard draft != nil else { return }
-                self?.say("Could Not Save", undone + SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier, draft: draft, base: base)
+                self?.say(tr("Could Not Save"), undone + SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier, draft: draft, base: base)
             }
         }
         if computer != nil { finishInBackground(saves.last) }
@@ -437,7 +437,7 @@ final class AppModel {
     func setPolicy(_ policy: Policy, on: Bool) {
         var c = config
         c.setOn(on, policy: policy.id, in: shownProfile)
-        apply(c, what: (on ? "Switching on “" : "Switching off “") + policy.name + "”")
+        apply(c, what: on ? tr("Switching on “\(policy.name)”") : tr("Switching off “\(policy.name)”"))
     }
 
     /// Switches profile at once (nil: automatically, by router); the
@@ -456,7 +456,7 @@ final class AppModel {
         }
         let mark = statusLine.begin { $0.profile = shown }
         let name = id.flatMap { i in c.profiles.first { $0.id == i }?.name }
-        apply(c, what: name.map { "Switching to “\($0)”" } ?? "Switching profiles automatically",
+        apply(c, what: name.map { tr("Switching to “\($0)”") } ?? tr("Switching profiles automatically"),
               onSaved: { [weak self] in
                   // The core's state came with the save's answer.
                   guard let self else { return }
@@ -484,13 +484,13 @@ final class AppModel {
     /// directly, kill switches included; tunnels stay connected.
     func pause(minutes: Int) {
         let until = minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil
-        optimistic({ $0.paused = PauseStatus(until: until) }, title: "Could Not Pause") { [helper] in
+        optimistic({ $0.paused = PauseStatus(until: until) }, title: tr("Could Not Pause")) { [helper] in
             try await helper.pause(minutes: minutes)
         }
     }
 
     func resume() {
-        optimistic({ $0.paused = nil }, title: "Could Not Resume") { [helper] in
+        optimistic({ $0.paused = nil }, title: tr("Could Not Resume")) { [helper] in
             try await helper.resume()
         }
     }
@@ -502,7 +502,7 @@ final class AppModel {
                 s.tunnels[i].error = "restarting"
                 s.tunnels[i].lastHandshake = nil
             }
-        }, title: "Could Not Restart the Tunnel") { [helper] in
+        }, title: tr("Could Not Restart the Tunnel")) { [helper] in
             try await helper.restartTunnel(id: id)
         }
     }
@@ -529,7 +529,7 @@ final class AppModel {
         guard !demo, line.flip(on) else { return }
         Task {
             if case .refused(let on, let why) = await line.follow() {
-                say(on ? "Could Not Turn On Snake" : "Could Not Turn Off Snake", why)
+                say(on ? tr("Could Not Turn On Snake") : tr("Could Not Turn Off Snake"), why)
             }
             // The core moves between the extension and the app (also
             // when the last wish was refused after an earlier one went
@@ -573,9 +573,9 @@ final class AppModel {
                     await vpn.restart()
                     return vpn.problem
                 }
-                if let problem = result.problem { say("Could Not Restart Snake", problem) }
+                if let problem = result.problem { say(tr("Could Not Restart Snake"), problem) }
                 if case .refused(let on, let why) = result.after {
-                    say(on ? "Could Not Turn On Snake" : "Could Not Turn Off Snake", why)
+                    say(on ? tr("Could Not Turn On Snake") : tr("Could Not Turn Off Snake"), why)
                 }
             }
             restarting = false

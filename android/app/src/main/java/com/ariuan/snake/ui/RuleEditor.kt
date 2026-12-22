@@ -55,6 +55,8 @@ import com.ariuan.snake.applySuggestion
 import com.ariuan.snake.forAndroid
 import com.ariuan.snake.mergeCompletions
 import com.ariuan.snake.packageCompletion
+import com.ariuan.snake.tr
+import com.ariuan.snake.said
 import kotlinx.coroutines.delay
 
 // A sites line that names an app rule in brackets: app:(...
@@ -196,7 +198,7 @@ fun RuleEditor(
                                 Text(item.text, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (item.detail.isNotEmpty()) {
                                     Text(
-                                        item.detail,
+                                        said(item.detail),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -218,7 +220,7 @@ fun RuleEditor(
         current?.lines?.filter { it.error.isNotEmpty() || it.warning.isNotEmpty() }?.take(4)?.forEach { l ->
             val err = l.error.isNotEmpty()
             Text(
-                "Line ${l.line}: " + (if (err) l.error else l.warning),
+                tr("Line {0}: ", l.line) + said(if (err) l.error else l.warning),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (err) colors.error else colors.warning,
                 modifier = Modifier.padding(start = 16.dp, top = 4.dp),

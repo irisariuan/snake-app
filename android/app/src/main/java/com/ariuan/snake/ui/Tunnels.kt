@@ -68,7 +68,7 @@ import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
 import com.ariuan.snake.Status
-import com.ariuan.snake.PASSTHROUGH_NOTE
+import com.ariuan.snake.passthroughNote
 import com.ariuan.snake.SnakeyProtocol
 import com.ariuan.snake.TYPE_OPENVPN
 import com.ariuan.snake.TYPE_SNAKEY
@@ -92,6 +92,7 @@ import com.ariuan.snake.tunnelTypeOf
 import com.ariuan.snake.typeLabel
 import com.ariuan.snake.tunnelUsers
 import com.ariuan.snake.deleteProblem
+import com.ariuan.snake.tr
 
 @Composable
 fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (String) -> Unit) {
@@ -103,17 +104,17 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
             .padding(bottom = 96.dp),
     ) {
         if (config.tunnels.isEmpty()) {
-            Note("Tunnels are the own connections of ${model.here}: WireGuard or OpenVPN from a .conf or .ovpn file, or snakey by pairing with a server (its icons) or from its invite. They are used when a policy names them. The home router never gives its tunnels to ${model.here}.")
+            Note(tr("Tunnels are the own connections of {0}: WireGuard or OpenVPN from a .conf or .ovpn file, or snakey by pairing with a server (its icons) or from its invite. They are used when a policy names them. The home router never gives its tunnels to {1}.", model.here, model.here))
             return@Column
         }
-        val thisVersion = if (model.there == null) "This version of the app" else "The version of Snake there"
+        val thisVersion = if (model.there == null) tr("This version of the app") else tr("The version of Snake there")
         Group {
             config.tunnels.forEachIndexed { i, t ->
                 val st = status.tunnels.firstOrNull { it.id == t.id }
                 val state = when {
-                    !t.enabled -> "Switched off"
-                    t.type == TYPE_SNAKEY && status.version.isNotEmpty() && !status.snakey -> "$thisVersion cannot run snakey tunnels"
-                    st == null || !status.running -> "Starts with Snake"
+                    !t.enabled -> tr("Switched off")
+                    t.type == TYPE_SNAKEY && status.version.isNotEmpty() && !status.snakey -> tr("{0} cannot run snakey tunnels", thisVersion)
+                    st == null || !status.running -> tr("Starts with Snake")
                     else -> st.stateText(t.id in restarting)
                 }
                 val canRestart = t.enabled && st != null && status.running && st.canRestart
@@ -139,8 +140,8 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
             }
         }
         Note(
-            if (model.there == null) "Tunnel keys stay on this device, in the app's private storage."
-            else "Tunnel keys are kept on ${model.here}. This phone reads them to show and change its tunnels, and does not store them.",
+            if (model.there == null) tr("Tunnel keys stay on this device, in the app's private storage.")
+            else tr("Tunnel keys are kept on {0}. This phone reads them to show and change its tunnels, and does not store them.", model.here),
         )
     }
 }
@@ -188,7 +189,7 @@ fun TunnelEditor(
         if (uri != null) {
             val text = readText(context, uri)
             if (text == null) {
-                model.message.value = "That file could not be read as a tunnel configuration."
+                model.message.value = tr("That file could not be read as a tunnel configuration.")
             } else {
                 conf = text
                 if (name.isBlank()) name = config.freeTunnelName(fileName(context, uri).substringBeforeLast('.'), tunnelTypeOf(text))
@@ -218,13 +219,13 @@ fun TunnelEditor(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (original == null) "Add tunnel" else "Tunnel") },
+                title = { Text(if (original == null) tr("Add tunnel") else tr("Tunnel")) },
                 navigationIcon = {
-                    IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back")) }
                 },
                 actions = {
                     if (!fromInvite) {
-                        TextButton(onClick = save, enabled = !saving && name.isNotBlank() && conf.isNotBlank() && !taken) { Text("Save") }
+                        TextButton(onClick = save, enabled = !saving && name.isNotBlank() && conf.isNotBlank() && !taken) { Text(tr("Save")) }
                     }
                 },
             )
@@ -240,7 +241,7 @@ fun TunnelEditor(
                 .padding(bottom = 32.dp),
         ) {
             if (original == null && !pairBusy) {
-                Choice(listOf("file" to "From a file", "pair" to "Pair with a snakey server", "invite" to "From a snakey invite"), from) { from = it }
+                Choice(listOf("file" to tr("From a file"), "pair" to tr("Pair with a snakey server"), "invite" to tr("From a snakey invite")), from) { from = it }
                 Spacer(Modifier.height(8.dp))
             }
             if (from == "pair") {
@@ -254,11 +255,11 @@ fun TunnelEditor(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Name") },
+                label = { Text(tr("Name")) },
                 singleLine = true,
                 isError = taken,
                 supportingText = if (taken) {
-                    { Text("Another ${typeLabel(type)} tunnel is called ${name.trim()}. Give this one another name.") }
+                    { Text(tr("Another {0} tunnel is called {1}. Give this one another name.", typeLabel(type), name.trim())) }
                 } else {
                     null
                 },
@@ -268,24 +269,24 @@ fun TunnelEditor(
             if (snakey) {
                 val now = original!!.copy(conf = conf)
                 if (!status.snakey && status.version.isNotEmpty()) {
-                    Warning("${if (model.there == null) "This version of the app" else "The version of Snake there"} cannot run snakey tunnels: the tunnel can be saved, but it will not connect.")
+                    Warning(tr("{0} cannot run snakey tunnels: the tunnel can be saved, but it will not connect.", if (model.there == null) tr("This version of the app") else tr("The version of Snake there")))
                 }
                 now.snakeyDevice?.let { (_, pin) ->
-                    SectionTitle(if (model.there == null) "This device" else "What ${model.here} is known by")
-                    CopyRow("Pin", pin)
+                    SectionTitle(if (model.there == null) tr("This device") else tr("What {0} is known by", model.here))
+                    CopyRow(tr("Pin"), pin)
                     val mamba = now.snakeyMambaKey
-                    if (mamba.isNotEmpty()) CopyRow("Mamba key", mamba)
+                    if (mamba.isNotEmpty()) CopyRow(tr("Mamba key"), mamba)
                     val shown = now.snakeyDevice?.first?.ifEmpty { null } ?: deviceName(model, context)
                     Note(
-                        if (mamba.isEmpty()) "The server lets in only devices its owner allowed. On the server, run \"snakey device add -name $shown\", paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself."
-                        else "The server lets in only devices its owner allowed. On the server, run \"snakey device add -name $shown\", paste this pin, then paste the Mamba key when it asks, and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.",
+                        if (mamba.isEmpty()) tr("The server lets in only devices its owner allowed. On the server, run \"snakey device add -name {0}\", paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.", shown)
+                        else tr("The server lets in only devices its owner allowed. On the server, run \"snakey device add -name {0}\", paste this pin, then paste the Mamba key when it asks, and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.", shown),
                     )
                 }
                 val offered = now.snakeyProtocols
                 if (offered.isNotEmpty()) {
-                    SectionTitle("Connection")
+                    SectionTitle(tr("Connection"))
                     Choice(
-                        listOf<Pair<SnakeyProtocol?, String>>(null to "Automatic") + offered.map { it to it.title },
+                        listOf<Pair<SnakeyProtocol?, String>>(null to tr("Automatic")) + offered.map { it to it.title },
                         now.snakeyProtocol,
                         icon = { protocolIconSlot(it) },
                     ) { conf = now.withSnakeyProtocol(it).conf }
@@ -294,45 +295,45 @@ fun TunnelEditor(
                     val bbr = now.snakeyUsesBbr
                     if (bbr != null && (chosen ?: SnakeyProtocol.VIPER) == SnakeyProtocol.VIPER) {
                         ListItem(
-                            headlineContent = { Text("Pace uploads with BBR") },
+                            headlineContent = { Text(tr("Pace uploads with BBR")) },
                             trailingContent = { Switch(checked = bbr, onCheckedChange = { conf = now.withSnakeyBbr(it).conf }) },
                         )
                     }
                     val offload = now.snakeyOffload
                     if (offload != null && (chosen ?: SnakeyProtocol.MAMBA) == SnakeyProtocol.MAMBA) {
                         ListItem(
-                            headlineContent = { Text("Kernel UDP offload") },
+                            headlineContent = { Text(tr("Kernel UDP offload")) },
                             trailingContent = { Switch(checked = offload, onCheckedChange = { conf = now.withSnakeyOffload(it).conf }) },
                         )
                     }
                     val passthrough = now.snakeyPassthrough
                     if (passthrough != null && chosen.let { it == null || it == SnakeyProtocol.MAMBA || it == SnakeyProtocol.COBRA }) {
                         ListItem(
-                            headlineContent = { Text("Passthrough") },
+                            headlineContent = { Text(tr("Passthrough")) },
                             trailingContent = { Switch(checked = passthrough, onCheckedChange = { conf = now.withSnakeyPassthrough(it).conf }) },
                         )
                     }
                     Note(
-                        "Automatic tries " + offered.joinToString(", then ") { it.title } + ", and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed." +
-                            (if (bbr != null) "\n\nPace uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what ${model.here} sends over Viper." else "") +
-                            (if (offload != null) "\n\nKernel UDP offload: on by default. Mamba hands the system several packets at once, which is faster. Turn it off if Mamba is slow or stalls on ${model.here}." else "") +
-                            (if (passthrough != null) "\n\n" + PASSTHROUGH_NOTE.replace("this phone", model.here) else ""),
+                        tr("Automatic tries ") + offered.joinToString(tr(", then ")) { it.title } + tr(", and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed.") +
+                            (if (bbr != null) tr("\n\nPace uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what {0} sends over Viper.", model.here) else "") +
+                            (if (offload != null) tr("\n\nKernel UDP offload: on by default. Mamba hands the system several packets at once, which is faster. Turn it off if Mamba is slow or stalls on {0}.", model.here) else "") +
+                            (if (passthrough != null) "\n\n" + passthroughNote(model.here) else ""),
                     )
                 }
             }
 
             if (original == null) {
-                SectionTitle("Configuration")
-                FilledTonalButton(onClick = { pick.launch(arrayOf("*/*")) }) { Text("Choose a .conf or .ovpn file") }
+                SectionTitle(tr("Configuration"))
+                FilledTonalButton(onClick = { pick.launch(arrayOf("*/*")) }) { Text(tr("Choose a .conf or .ovpn file")) }
                 Spacer(Modifier.height(8.dp))
             } else {
                 Spacer(Modifier.height(8.dp))
                 ListItem(
-                    headlineContent = { Text("Profile") },
+                    headlineContent = { Text(tr("VPN profile")) },
                     trailingContent = {
                         Icon(
                             if (showProfile) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                            contentDescription = if (showProfile) "Hide" else "Show",
+                            contentDescription = if (showProfile) tr("Hide") else tr("Show"),
                         )
                     },
                     modifier = Modifier.clickable { showProfile = !showProfile },
@@ -342,7 +343,7 @@ fun TunnelEditor(
                 OutlinedTextField(
                     value = conf,
                     onValueChange = { conf = it },
-                    placeholder = { Text("…or paste the file's text here") },
+                    placeholder = { Text(tr("…or paste the file's text here")) },
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                     minLines = 8,
                     maxLines = 16,
@@ -350,24 +351,24 @@ fun TunnelEditor(
                 )
                 Note(
                     when {
-                        original != null -> "It holds this tunnel's keys, so open it only where nobody else can see the screen. A change takes effect when you save."
+                        original != null -> tr("It holds this tunnel's keys, so open it only where nobody else can see the screen. A change takes effect when you save.")
                         conf.isBlank() -> ""
-                        type == TYPE_WIREGUARD -> "This is a WireGuard configuration."
-                        else -> "This is read as an OpenVPN profile."
+                        type == TYPE_WIREGUARD -> tr("This is a WireGuard configuration.")
+                        else -> tr("This is read as an OpenVPN profile.")
                     },
                 )
             }
 
             if (conf.isNotBlank() && type == TYPE_OPENVPN) {
                 if (!status.openvpn) {
-                    Warning("${if (model.there == null) "This build of the app" else "The build of Snake there"} has no OpenVPN yet: the tunnel can be saved, but it will not connect.")
+                    Warning(tr("{0} has no OpenVPN yet: the tunnel can be saved, but it will not connect.", if (model.there == null) tr("This build of the app") else tr("The build of Snake there")))
                 }
                 if (asksForSignIn(conf) || username.isNotEmpty()) {
-                    SectionTitle("Sign-in")
+                    SectionTitle(tr("Sign-in"))
                     OutlinedTextField(
                         value = username,
                         onValueChange = { username = it },
-                        label = { Text("User name") },
+                        label = { Text(tr("User name")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -375,7 +376,7 @@ fun TunnelEditor(
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text("Password") },
+                        label = { Text(tr("Password")) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -394,8 +395,8 @@ fun TunnelEditor(
                     FilledTonalButton(
                         onClick = { model.restartTunnel(original.id, original.label) },
                         enabled = !busy,
-                    ) { Text(if (busy) "Restarting…" else "Restart tunnel") }
-                    Note("Drops this tunnel's connection and makes it again. Connections through it start over.")
+                    ) { Text(if (busy) tr("Restarting…") else tr("Restart tunnel")) }
+                    Note(tr("Drops this tunnel's connection and makes it again. Connections through it start over."))
                 }
                 Spacer(Modifier.height(24.dp))
                 OutlinedButton(
@@ -412,9 +413,9 @@ fun TunnelEditor(
                         onDone()
                     },
                     enabled = !saving,
-                ) { Text("Delete tunnel", color = MaterialTheme.colorScheme.error) }
+                ) { Text(tr("Delete tunnel"), color = MaterialTheme.colorScheme.error) }
                 if (users.isNotEmpty()) {
-                    Note("In use by " + users.joinToString(", ") { it.name.ifEmpty { "Policy ${it.id}" } } + ". Take it out of " + (if (users.size == 1) "that policy" else "those policies") + " before deleting it.")
+                    Note(tr("In use by ") + users.joinToString(", ") { it.name.ifEmpty { tr("Policy {0}", it.id) } } + tr(". Take it out of ") + (if (users.size == 1) tr("that policy") else tr("those policies")) + tr(" before deleting it."))
                 }
             }
         }
@@ -461,7 +462,7 @@ private fun CopyRow(title: String, value: String) {
         overlineContent = { Text(title) },
         headlineContent = { Text(value, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium) },
         trailingContent = {
-            TextButton(onClick = { copy(context, title, value) }) { Text("Copy") }
+            TextButton(onClick = { copy(context, title, value) }) { Text(tr("Copy")) }
         },
     )
 }
@@ -476,7 +477,7 @@ private fun copy(context: Context, label: String, text: String) {
     val clip = ClipData.newPlainText(label, text)
     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
     if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
-        android.widget.Toast.makeText(context, "$label copied", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(context, tr("{0} copied", label), android.widget.Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -487,7 +488,7 @@ private fun pasteText(context: Context): String? =
 internal fun deviceName(model: AppModel, context: Context): String = model.there?.computer?.value?.name
     ?: Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
-internal fun nameLabel(model: AppModel): String = if (model.there == null) "This device's name" else "Name of ${model.here}"
+internal fun nameLabel(model: AppModel): String = if (model.there == null) tr("This device's name") else tr("Name of {0}", model.here)
 
 /** Makes a snakey tunnel from a server's invite, saves it and opens its page (which shows the pin). */
 @Composable
@@ -514,7 +515,7 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
                 model.inviteComplaint.value = null
                 model.invited.value?.let {
                     model.invited.value = null
-                    model.message.value = "Added the tunnel. Its page shows the pin for the server's owner."
+                    model.message.value = tr("Added the tunnel. Its page shows the pin for the server's owner.")
                 }
             }
         }
@@ -530,26 +531,26 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
     OutlinedTextField(
         value = invite,
         onValueChange = { invite = it; model.inviteComplaint.value = null },
-        label = { Text("Invite") },
+        label = { Text(tr("Invite")) },
         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
         minLines = 3,
         maxLines = 6,
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(8.dp))
-    FilledTonalButton(onClick = { pasteText(context)?.let { invite = it; model.inviteComplaint.value = null } }) { Text("Paste") }
-    Note("The line that starts with \"snakey-invite:\". The server's owner gets it from \"snakey device invite\" on the server.")
-    if (invite.isNotBlank() && line == null) Note("This text holds no snakey invite.")
+    FilledTonalButton(onClick = { pasteText(context)?.let { invite = it; model.inviteComplaint.value = null } }) { Text(tr("Paste")) }
+    Note(tr("The line that starts with \"snakey-invite:\". The server's owner gets it from \"snakey device invite\" on the server."))
+    if (invite.isNotBlank() && line == null) Note(tr("This text holds no snakey invite."))
 
-    SectionTitle("Names")
+    SectionTitle(tr("Names"))
     OutlinedTextField(
         value = name,
         onValueChange = { name = it },
-        label = { Text("Tunnel name") },
+        label = { Text(tr("Tunnel name")) },
         singleLine = true,
         isError = taken,
         supportingText = if (taken) {
-            { Text("Another Snakey tunnel is called ${name.trim()}.") }
+            { Text(tr("Another Snakey tunnel is called {0}.", name.trim())) }
         } else {
             null
         },
@@ -557,19 +558,19 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
     )
     Spacer(Modifier.height(8.dp))
     OutlinedTextField(value = device, onValueChange = { device = it }, label = { Text(nameLabel(model)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    Note("Snake makes a new key for ${model.here}. The key stays there; the server's owner gets only its pin, which the next page shows.")
+    Note(tr("Snake makes a new key for {0}. The key stays there; the server's owner gets only its pin, which the next page shows.", model.here))
     complaint?.let { Warning(it) }
     Spacer(Modifier.height(16.dp))
     FilledTonalButton(
         enabled = !working && line != null && name.isNotBlank() && device.isNotBlank() && !taken,
         onClick = { model.addSnakey(line!!, device.trim(), name.trim()) },
-    ) { Text(if (working) "Adding…" else "Add tunnel") }
+    ) { Text(if (working) tr("Adding…") else tr("Add tunnel")) }
 }
 
 /** Restarts a tunnel: its connection is dropped and made again. Turns while the restart runs. */
 @Composable
 internal fun RestartButton(label: String, busy: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = !busy) {
-        Icon(Icons.Filled.Refresh, contentDescription = "Restart $label")
+        Icon(Icons.Filled.Refresh, contentDescription = tr("Restart {0}", label))
     }
 }

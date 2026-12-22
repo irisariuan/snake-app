@@ -62,7 +62,7 @@ struct PolicyOutline: NSViewRepresentable {
         outline.delegate = context.coordinator
         outline.target = context.coordinator
         outline.doubleAction = #selector(Coordinator.doubleClicked(_:))
-        outline.setAccessibilityLabel("Policies")
+        outline.setAccessibilityLabel(tr("Policies"))
         outline.menuForRow = { [weak coordinator = context.coordinator] row in coordinator?.menu(forRow: row) }
         outline.dragLeft = { [weak coordinator = context.coordinator] in coordinator?.hideLine() }
         context.coordinator.outline = outline
@@ -397,9 +397,9 @@ struct PolicyOutline: NSViewRepresentable {
                 return nil
             }
             func moveMenu(allowed: [String]) -> NSMenuItem {
-                let item = NSMenuItem(title: "Move to Folder", action: nil, keyEquivalent: "")
+                let item = NSMenuItem(title: tr("Move to Folder"), action: nil, keyEquivalent: "")
                 let sub = NSMenu()
-                sub.addItem(ActionItem("None") { [weak self] in self?.move(row, toEndOf: nil) })
+                sub.addItem(ActionItem(tr("None")) { [weak self] in self?.move(row, toEndOf: nil) })
                 for f in allowed {
                     sub.addItem(ActionItem(f) { [weak self] in self?.move(row, toEndOf: f) })
                 }
@@ -408,11 +408,11 @@ struct PolicyOutline: NSViewRepresentable {
             }
             switch row {
             case .policy(let id):
-                menu.addItem(ActionItem("Edit…") { [weak self] in
+                menu.addItem(ActionItem(tr("Edit…")) { [weak self] in
                     if let p = self?.config.policies.first(where: { $0.id == id }) { self?.parent.editPolicy(p) }
                 })
                 menu.addItem(moveMenu(allowed: folders))
-                menu.addItem(ActionItem("Delete") { [weak self] in
+                menu.addItem(ActionItem(tr("Delete")) { [weak self] in
                     guard let self else { return }
                     var c = self.config
                     c.policies.removeAll { $0.id == id }
@@ -421,7 +421,7 @@ struct PolicyOutline: NSViewRepresentable {
                 })
             case .folder(let name):
                 menu.addItem(moveMenu(allowed: folders.filter { $0 != name && !tree.isInside(.folder($0), folder: name) }))
-                menu.addItem(ActionItem("Folder Settings…") { [weak self] in self?.parent.editFolder(name) })
+                menu.addItem(ActionItem(tr("Folder Settings…")) { [weak self] in self?.parent.editFolder(name) })
             }
             return menu
         }
@@ -660,13 +660,13 @@ final class FolderCell: NSTableCellView {
         toggle.controlSize = .mini
         toggle.target = self
         toggle.action = #selector(flip)
-        settings.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: "Folder Settings")
+        settings.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: tr("Folder Settings"))
         settings.isBordered = false
         settings.imagePosition = .imageOnly
-        settings.toolTip = "Folder Settings"
+        settings.toolTip = tr("Folder Settings")
         settings.target = self
         settings.action = #selector(open)
-        settings.setAccessibilityLabel("Folder Settings")
+        settings.setAccessibilityLabel(tr("Folder Settings"))
         for view in [icon, name, count, toggle, settings] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
@@ -698,7 +698,7 @@ final class FolderCell: NSTableCellView {
     /// Closed, the header says how many policies are inside.
     func showOpen(_ isOpen: Bool) {
         icon.image = NSImage(systemSymbolName: isOpen ? "folder" : "folder.fill", accessibilityDescription: nil)
-        count.stringValue = isOpen ? "" : (policies == 1 ? "1 policy" : "\(policies) policies")
+        count.stringValue = isOpen ? "" : (policies == 1 ? tr("1 policy") : tr("\(policies) policies"))
     }
 
     @objc private func flip() { toggled?(toggle.state == .on) }

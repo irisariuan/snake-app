@@ -14,7 +14,7 @@ public sealed class EditLine<T>(Action<T?> show, Func<Task<T>> read, Func<Except
 {
     /// Added to a reason when the helper could not be asked whether the
     /// change was made all the same.
-    public const string Unsure = "It may have been made all the same: there was no answer.";
+    public static string Unsure => Tr.T("It may have been made all the same: there was no answer.");
 
     private T? has;
     private readonly List<Action<T>> pending = [];

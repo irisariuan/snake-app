@@ -1,3 +1,4 @@
+import AppKit
 import SnakeKit
 import SwiftUI
 
@@ -63,6 +64,7 @@ struct ActivityPage: View {
                 List(selection: $selected) {
                     ForEach(rows) { row in
                         ActivityRowView(record: row.record, went: went(row.record), symbol: symbol(row.record))
+                            .contextMenu { CopyRuleButtons(record: row.record) }
                     }
                 }
                 // No stripes: macOS draws them on to the bottom of the
@@ -115,20 +117,20 @@ struct ActivityPage: View {
         .toolbar {
             ToolbarItem {
                 Toggle("Show DNS Lookups", systemImage: "text.magnifyingglass", isOn: $showsLookups)
-                    .help(showsLookups ? "Hide DNS lookups" : "Show DNS lookups")
+                    .help(showsLookups ? tr("Hide DNS lookups") : tr("Show DNS lookups"))
             }
             ToolbarItem {
                 Toggle("Show Details", systemImage: "sidebar.trailing", isOn: $showsDetails)
-                    .help(showsDetails ? "Hide the details of the selected connection" : "Show the details of the selected connection")
+                    .help(showsDetails ? tr("Hide the details of the selected connection") : tr("Show the details of the selected connection"))
             }
         }
     }
 
     private func went(_ r: FlowRecord) -> String {
-        if let error = r.error, !error.isEmpty { return "Failed: \(error)" }
+        if let error = r.error, !error.isEmpty { return tr("Failed: \(said(error))") }
         // Apps try several addresses at once and drop the slower tries
         // (Happy Eyeballs, RFC 8305): not a failure.
-        if r.isAbandoned { return "Not Used: the App Connected Another Way" }
+        if r.isAbandoned { return tr("Not Used: the App Connected Another Way") }
         if r.isLookup {
             switch r.via {
             case "direct":
@@ -138,27 +140,27 @@ struct ActivityPage: View {
                 case "router":
                     // The lookup goes out as usual; the router carries the
                     // app's connections through its policy's tunnel.
-                    let carrier = r.verdict.routerPolicy.map { "the Router’s “\($0)”" } ?? "the Router"
-                    return "Asked Directly · App Protected by \(carrier)"
-                case "block": return "Asked Directly, Connections Blocked"
-                default: return "Asked Directly"
+                    let carrier = r.verdict.routerPolicy.map { tr("the Router’s “\($0)”") } ?? tr("the Router")
+                    return tr("Asked Directly · App Protected by \(carrier)")
+                case "block": return tr("Asked Directly, Connections Blocked")
+                default: return tr("Asked Directly")
                 }
-            case "block": return "Answered \"No Such Name\""
-            default: return "Asked Through \(model.tunnelName(r.via))"
+            case "block": return tr("Answered \"No Such Name\"")
+            default: return tr("Asked Through \(model.tunnelName(r.via))")
             }
         }
         // Opened, asked, and nothing came back: said first, with the way
         // it went, because a row that only names its way reads as "worked".
-        let silent = r.hasNoAnswer ? "No Answer · " : ""
+        let silent = r.hasNoAnswer ? tr("No Answer · ") : ""
         // The helper's phrase, the same as the policy list's.
         if let way = PolicyWayText.went(r) { return r.via == "block" ? way : silent + way }
         switch r.via {
-        case "direct": return silent + "Directly"
-        case "block": return "Blocked"
+        case "direct": return silent + tr("Directly")
+        case "block": return tr("Blocked")
         default:
             // At home: handed to a policy of the router ("router:<name>").
-            if r.via.hasPrefix("router:") { return silent + "By the Router's \(r.via.dropFirst(7))" }
-            return silent + "Through \(model.tunnelName(r.via))"
+            if r.via.hasPrefix("router:") { return silent + tr("By the Router's \(r.via.dropFirst(7))") }
+            return silent + tr("Through \(model.tunnelName(r.via))")
         }
     }
 
@@ -205,14 +207,14 @@ private struct ActivityRowView: View {
                 Text(verbatim: record.app.pid.map { "PID \($0)" } ?? "PID –")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .help(record.app.parentPIDs.isEmpty ? "Process ID"
-                        : "Process ID; started by " + record.app.parentPIDs.map(String.init).joined(separator: ", then "))
+                    .help(record.app.parentPIDs.isEmpty ? tr("Process ID")
+                        : tr("Process ID; started by ") + record.app.parentPIDs.map(String.init).joined(separator: tr(", then ")))
             }
             .monospacedDigit()
             .frame(width: 84, alignment: .trailing)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(record.app.shownName.isEmpty ? "Unknown" : record.app.shownName)
+                    Text(record.app.shownName.isEmpty ? tr("Unknown") : record.app.shownName)
                         .fontWeight(.medium)
                     if let detail = record.app.shownDetail {
                         Text(detail)
@@ -220,8 +222,8 @@ private struct ActivityRowView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .help((([record.app.path ?? ""] + record.app.parents).joined(separator: "\nstarted by ")
-                    + record.app.owners.map { "\nworking for \($0)" }.joined()))
+                .help((([record.app.path ?? ""] + record.app.parents).joined(separator: tr("\nstarted by "))
+                    + record.app.owners.map { tr("\nworking for \($0)") }.joined()))
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     if record.isLookup {
                         Text("DNS")
@@ -236,11 +238,11 @@ private struct ActivityRowView: View {
                             .foregroundStyle(.tertiary)
                     }
                 }
-                .help(record.isLookup ? "Lookup asked of \(record.dst) over \(record.network.uppercased())" : "\(record.network) \(record.dst)")
+                .help(record.isLookup ? tr("Lookup asked of \(record.dst) over \(record.network.uppercased())") : "\(record.network) \(record.dst)")
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Label(went, systemImage: symbol)
                     Text("·").foregroundStyle(.tertiary)
-                    Text(record.verdict.policyName ?? "No Policy")
+                    Text(record.verdict.policyName ?? tr("No Policy"))
                         .foregroundStyle(record.verdict.matched ? .primary : .secondary)
                     if let took = record.tookText {
                         Text("·").foregroundStyle(.tertiary)
@@ -257,6 +259,22 @@ private struct ActivityRowView: View {
     }
 }
 
+/// "Copy Rule for Safari", "… for github.com": what a policy needs to
+/// take connections like this one.
+private struct CopyRuleButtons: View {
+    let record: FlowRecord
+
+    var body: some View {
+        ForEach(record.rules) { rule in
+            Button("Copy Rule for \(rule.subject)", systemImage: "doc.on.doc") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(rule.text, forType: .string)
+            }
+            .help(rule.text)
+        }
+    }
+}
+
 /// Everything the helper knows about one connection.
 private struct ActivityDetail: View {
     let record: FlowRecord
@@ -266,44 +284,62 @@ private struct ActivityDetail: View {
 
     var body: some View {
         Form {
-            Section(record.isLookup ? "Lookup" : "Connection") {
+            Section(record.isLookup ? tr("Lookup") : tr("Connection")) {
                 LabeledContent("Time") {
                     Text(record.time, format: .dateTime.year().month().day().hour().minute().second())
                 }
                 LabeledContent("Protocol", value: record.network.uppercased())
                 if let name = record.name { LabeledContent("Name", value: name) }
-                LabeledContent(record.isLookup ? "Server Asked" : "Address", value: record.dst)
+                LabeledContent(record.isLookup ? tr("Server Asked") : tr("Address"), value: record.dst)
                 if let answers = record.answers, !answers.isEmpty {
                     LabeledContent("Answer", value: answers.joined(separator: "\n"))
                 }
                 LabeledContent("Went") { Label(went, systemImage: symbol) }
                 if let took = record.tookText { LabeledContent("Answered In", value: took) }
                 if let error = record.error, !error.isEmpty {
-                    LabeledContent("Problem", value: error)
+                    LabeledContent("Problem", value: said(error))
                 }
             }
             Section("Program") {
-                LabeledContent("Name", value: record.app.shownName.isEmpty ? "Unknown" : record.app.shownName)
-                LabeledContent("Process ID", value: record.app.pid.map(String.init) ?? "Unknown")
+                LabeledContent("Name", value: record.app.shownName.isEmpty ? tr("Unknown") : record.app.shownName)
+                LabeledContent("Process ID", value: record.app.pid.map(String.init) ?? tr("Unknown"))
                 if let path = record.app.path, !path.isEmpty { LabeledContent("Program", value: path) }
                 if let id = record.app.id, !id.isEmpty { LabeledContent("Identifier", value: id) }
                 ForEach(Array(record.app.parents.enumerated()), id: \.offset) { i, parent in
                     let pid = i < record.app.parentPIDs.count ? " (\(record.app.parentPIDs[i]))" : ""
-                    LabeledContent(i == 0 ? "Started By" : "Then By", value: parent + pid)
+                    LabeledContent(i == 0 ? tr("Started By") : tr("Then By"), value: parent + pid)
                 }
                 ForEach(record.app.owners, id: \.self) { owner in
                     LabeledContent("Works For", value: owner)
                 }
             }
             Section("Decision") {
-                LabeledContent("Policy", value: record.verdict.policyName ?? "None")
-                LabeledContent("Action", value: record.verdict.action.capitalized)
+                LabeledContent("Policy", value: record.verdict.policyName ?? tr("None"))
+                LabeledContent("Action", value: action(record.verdict.action))
                 if let rule = record.verdict.rule, !rule.isEmpty { LabeledContent("Matched Rule", value: rule) }
                 if !tunnels.isEmpty { LabeledContent("Tunnels, in Order", value: tunnels.joined(separator: ", ")) }
-                if let kill = record.verdict.killSwitch { LabeledContent("Kill Switch", value: kill ? "On" : "Off") }
+                if let kill = record.verdict.killSwitch { LabeledContent("Kill Switch", value: kill ? tr("On") : tr("Off")) }
+            }
+            if !record.rules.isEmpty {
+                Section {
+                    CopyRuleButtons(record: record)
+                } header: {
+                    Text("Use in a Policy")
+                } footer: {
+                    Text("Paste a copied rule into a policy’s rules on the Policies page.")
+                }
             }
         }
         .formStyle(.grouped)
         .textSelection(.enabled)
+    }
+
+    private func action(_ a: String) -> String {
+        switch a {
+        case "direct": tr("Direct")
+        case "block": tr("Block")
+        case "tunnel": tr("Tunnel")
+        default: a.capitalized
+        }
     }
 }

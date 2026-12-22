@@ -55,7 +55,7 @@ struct PoliciesPage: View {
         .navigationTitle(model.title(.policies))
         // Whose switches the list shows: the running profile's.
         .navigationSubtitle(model.shownProfile.flatMap { id in model.config.profiles.first { $0.id == id } }
-            .map { "Switches of “\($0.name)”" } ?? "")
+            .map { tr("Switches of “\($0.name)”") } ?? "")
         .toolbar {
             ToolbarItem {
                 Button("Test a Connection", systemImage: "questionmark.circle") { testing = true }
@@ -172,14 +172,14 @@ enum PolicySummary {
     static func text(_ policy: Policy, model: AppModel) -> String {
         var what: [String] = []
         if policy.allTraffic == true {
-            what.append(policy.apps.isEmpty ? "all traffic" : "all traffic of " + (policy.apps.count == 1 ? "1 app" : "\(policy.apps.count) apps"))
+            what.append(policy.apps.isEmpty ? tr("all traffic") : tr("all traffic of ") + (policy.apps.count == 1 ? tr("1 app") : tr("\(policy.apps.count) apps")))
         } else if !policy.apps.isEmpty {
-            what.append(policy.apps.count == 1 ? "1 app" : "\(policy.apps.count) apps")
+            what.append(policy.apps.count == 1 ? tr("1 app") : tr("\(policy.apps.count) apps"))
         }
         let places = policy.domains.count + policy.cidrs.count + policy.asns.count
-        if places > 0 { what.append(places == 1 ? "1 site or address" : "\(places) sites or addresses") }
-        if what.isEmpty { what.append("nothing chosen yet") }
-        var line = what.joined(separator: " and ")
+        if places > 0 { what.append(places == 1 ? tr("1 site or address") : tr("\(places) sites or addresses")) }
+        if what.isEmpty { what.append(tr("nothing chosen yet")) }
+        var line = what.joined(separator: tr(" and "))
         line = line.prefix(1).uppercased() + line.dropFirst()
         guard let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return line }
         return line + " · " + way
@@ -201,6 +201,8 @@ struct TestSheet: View {
     @State private var address = ""
     @State private var answer: String?
     @State private var complaint: String?
+    /// Counts the questions: only the newest one's answer is shown.
+    @State private var asked = 0
 
     var body: some View {
         NavigationStack {
@@ -234,35 +236,30 @@ struct TestSheet: View {
             }
         }
         .frame(minWidth: 460, minHeight: 320)
+        // An answer is about what was asked.
+        .onChange(of: [app, name, address]) {
+            asked += 1
+            (answer, complaint) = (nil, nil)
+        }
     }
 
     private func run() {
+        asked += 1
+        let question = asked
         Task {
             do {
                 let v = try await model.helper.test(
                     appPath: app.trimmingCharacters(in: .whitespaces),
                     name: name.trimmingCharacters(in: .whitespaces),
                     address: address.trimmingCharacters(in: .whitespaces))
+                guard question == asked else { return }
                 complaint = nil
-                answer = describe(v)
+                answer = v.describe(tunnelName: model.tunnelName)
             } catch {
+                guard question == asked else { return }
                 answer = nil
                 complaint = error.localizedDescription
             }
-        }
-    }
-
-    private func describe(_ v: Verdict) -> String {
-        guard v.matched else { return "No policy covers it. It goes out directly." }
-        let policy = v.policyName ?? "a policy"
-        let rule = v.rule.map { $0 == "app" ? " (the app itself)" : " (rule \($0))" } ?? ""
-        switch Action(rawValue: v.action) ?? .tunnel {
-        case .tunnel:
-            return "Policy “\(policy)”\(rule) sends it through \(v.tunnels.map(model.tunnelName).joined(separator: ", then "))."
-        case .direct:
-            return "Policy “\(policy)”\(rule) sends it out directly."
-        case .block:
-            return "Policy “\(policy)”\(rule) blocks it."
         }
     }
 }

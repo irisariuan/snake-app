@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Tr = SnakeKit.Tr;
 
 namespace Snake;
 
@@ -54,7 +55,7 @@ public abstract class LivePage : UserControl
     protected static XamlRoot Root => MainWindow.Main.Content.XamlRoot;
 
     /// The page's title, with the computer it is about.
-    protected string Titled(string title) => Model.Computer is null ? title : $"{title} on {Model.Here}";
+    protected string Titled(string title) => Model.Computer is null ? title : Tr.F($"{title} on {Model.Here}");
 
     /// A button that starts a change: only once the settings it is made on
     /// are on screen.
@@ -84,7 +85,7 @@ public abstract class LivePage : UserControl
         if (key == shown) return;
         shown = key;
         body.Children.Clear();
-        if (Back is { } back) body.Children.Add(Ui.Button("Back", "\uE72B", back));
+        if (Back is { } back) body.Children.Add(Ui.Button(Tr.T("Back"), "\uE72B", back));
         Build(body);
         // SNAKE_OPEN opens one of the page's dialogs once its data is there (used for screenshots).
         if (!opened && Model.Loaded && Environment.GetEnvironmentVariable("SNAKE_OPEN") is { Length: > 0 } what)
@@ -113,18 +114,18 @@ public abstract class LivePage : UserControl
         {
             if (Model.Computer is null || !NeedsSettings || Model.ConfigRead) return false;
             page.Children.Add(Model.Status is not null && !Model.FullAccess
-                ? Ui.Info(InfoBarSeverity.Warning, $"{Model.Here} has an older Snake", "Update Snake there to change its settings from this computer.")
-                : Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text($"Connecting to {Model.Here}…")));
+                ? Ui.Info(InfoBarSeverity.Warning, Tr.F($"{Model.Here} has an older Snake"), Tr.T("Update Snake there to change its settings from this computer."))
+                : Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(Tr.F($"Connecting to {Model.Here}…"))));
             return true;
         }
         if (Model.Computer is not null)
         {
-            page.Children.Add(Ui.Info(InfoBarSeverity.Warning, $"{Model.Here} cannot be reached", Model.Problem));
+            page.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.F($"{Model.Here} cannot be reached"), Model.Problem));
             return true;
         }
-        var title = Model.HelperMissing ? "The helper is not running" : "The helper cannot be asked";
-        var message = Model.HelperMissing ? "Snake routes through a small background service. Install or start it on the Helper page." : Model.Problem;
-        page.Children.Add(Ui.Info(InfoBarSeverity.Warning, title, message, show is null ? null : Ui.Button("Open Helper", null, () => show("helper"))));
+        var title = Model.HelperMissing ? Tr.T("The helper is not running") : Tr.T("The helper cannot be asked");
+        var message = Model.HelperMissing ? Tr.T("Snake routes through a small background service. Install or start it on the Helper page.") : Model.Problem;
+        page.Children.Add(Ui.Info(InfoBarSeverity.Warning, title, message, show is null ? null : Ui.Button(Tr.T("Open Helper"), null, () => show("helper"))));
         return true;
     }
 }

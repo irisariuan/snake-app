@@ -184,7 +184,7 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
         catch (HelperException e) when (!e.NotRunning && (e.Message.Contains("404") || e.Message.Contains("POST /v1/start")))
         {
             // A helper from before this call (404 while routing, 503 "start it first" while stopped).
-            throw new HelperException("This helper is older and cannot restart itself; update it on the Helper page.");
+            throw new HelperException(Tr.T("This helper is older and cannot restart itself; update it on the Helper page."));
         }
     }
 
@@ -198,7 +198,7 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
         try { return await Call<List<PairServer>>(HttpMethod.Get, "/v1/snakey/pair/nearby", null, 15, ct); }
         catch (HelperException e) when (!e.NotRunning && e.Message.Contains("404"))
         {
-            throw new HelperException("This helper is older and cannot pair by icons; update it on the Helper page.");
+            throw new HelperException(Tr.T("This helper is older and cannot pair by icons; update it on the Helper page."));
         }
     }
 
@@ -220,7 +220,7 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
         try { return await Call<ServerView>(HttpMethod.Get, "/v1/server", null, 15, ct); }
         catch (HelperException e) when (!e.NotRunning && e.Message.Contains("404"))
         {
-            throw new HelperException("This helper is older and cannot serve other devices; update it on the Helper page.");
+            throw new HelperException(Tr.T("This helper is older and cannot serve other devices; update it on the Helper page."));
         }
     }
 
@@ -257,7 +257,7 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
         }
         catch (JsonException e)
         {
-            throw new HelperException("The helper's answer could not be read: " + e.Message);
+            throw new HelperException(Tr.T("The helper's answer could not be read: ") + e.Message);
         }
     }
 
@@ -279,17 +279,17 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new HelperException($"The helper did not answer within {seconds} seconds.");
+            throw new HelperException(Tr.F($"The helper did not answer within {seconds} seconds."));
         }
         catch (HttpRequestException e) when (e.InnerException is TimeoutException or IOException or UnauthorizedAccessException)
         {
             if (e.InnerException is UnauthorizedAccessException)
-                throw new HelperException("The helper runs for another user of this computer. Install it again from this account.");
-            throw new HelperException("The helper is not running.", notRunning: true);
+                throw new HelperException(Tr.T("The helper runs for another user of this computer. Install it again from this account."));
+            throw new HelperException(Tr.T("The helper is not running."), notRunning: true);
         }
         catch (HttpRequestException e)
         {
-            throw new HelperException("The helper could not be reached: " + e.Message, notRunning: true);
+            throw new HelperException(Tr.T("The helper could not be reached: ") + e.Message, notRunning: true);
         }
         using (resp)
         {
@@ -298,7 +298,7 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
             string? said = null;
             try { said = JsonSerializer.Deserialize<Said>(text)?.Error; }
             catch (JsonException) { }
-            throw new HelperException(said ?? $"The helper answered {(int)resp.StatusCode}.");
+            throw new HelperException(said ?? Tr.F($"The helper answered {(int)resp.StatusCode}."));
         }
     }
 

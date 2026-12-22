@@ -100,8 +100,8 @@ public sealed class PolicyListView : Grid
             Width = 28, Height = 28, Padding = new Thickness(0), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
             BorderThickness = new Thickness(0), VerticalAlignment = VerticalAlignment.Center, Tag = "arrow",
         };
-        ToolTipService.SetToolTip(arrow, isOpen(name) ? "Close the folder" : "Open the folder");
-        AutomationProperties(arrow, isOpen(name) ? $"Close {name}" : $"Open {name}");
+        ToolTipService.SetToolTip(arrow, isOpen(name) ? Tr.T("Close the folder") : Tr.T("Open the folder"));
+        AutomationProperties(arrow, isOpen(name) ? Tr.F($"Close {name}") : Tr.F($"Open {name}"));
         arrow.Click += (_, _) => Toggle(name);
         g.Children.Add(arrow);
         var rest = content(row);
@@ -132,8 +132,8 @@ public sealed class PolicyListView : Grid
             if (row.IsFolder && row.Folder == name && card.Child is Grid g && g.Children[0] is Button b)
             {
                 ((FontIcon)b.Content).Glyph = open ? "" : "";
-                ToolTipService.SetToolTip(b, open ? "Close the folder" : "Open the folder");
-                AutomationProperties(b, open ? $"Close {name}" : $"Open {name}");
+                ToolTipService.SetToolTip(b, open ? Tr.T("Close the folder") : Tr.T("Open the folder"));
+                AutomationProperties(b, open ? Tr.F($"Close {name}") : Tr.F($"Open {name}"));
             }
         ShowOpen();
     }

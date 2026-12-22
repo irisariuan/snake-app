@@ -59,6 +59,8 @@ import com.ariuan.snake.MODE_CONNECTED
 import com.ariuan.snake.R
 import com.ariuan.snake.Status
 import com.ariuan.snake.bytesText
+import com.ariuan.snake.tr
+import com.ariuan.snake.said
 
 @Composable
 fun OverviewScreen(
@@ -89,10 +91,10 @@ fun OverviewScreen(
         Spacer(Modifier.height(16.dp))
         Text(
             text = when {
-                starting -> "Starting…"
-                routing && status.paused != null -> "Paused"
-                routing -> "Routing"
-                else -> "Off"
+                starting -> tr("Starting…")
+                routing && status.paused != null -> tr("Paused")
+                routing -> tr("Routing")
+                else -> tr("Off")
             },
             style = MaterialTheme.typography.headlineLargeEmphasized,
         )
@@ -116,17 +118,17 @@ fun OverviewScreen(
                     Column(Modifier.padding(16.dp)) {
                         Text(paused.text(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
                         Text(
-                            "$PAUSE_MEANS. Tunnels stay connected, so Resume is instant.",
+                            tr("{0}. Tunnels stay connected, so Resume is instant.", PAUSE_MEANS),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
-                        FilledTonalButton(onClick = onResume, modifier = Modifier.padding(top = 8.dp)) { Text("Resume") }
+                        FilledTonalButton(onClick = onResume, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Resume")) }
                     }
                 }
             } else {
                 var menu by remember { mutableStateOf(false) }
                 Box(Modifier.padding(top = 12.dp)) {
-                    OutlinedButton(onClick = { menu = true }) { Text("Pause") }
+                    OutlinedButton(onClick = { menu = true }) { Text(tr("Pause")) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         Text(
                             PAUSE_MEANS,
@@ -153,7 +155,7 @@ fun OverviewScreen(
                     .padding(top = 16.dp),
             ) {
                 Text(
-                    text = "Could not start: $startError",
+                    text = tr("Could not start: {0}", said(startError)),
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.padding(16.dp),
                 )
@@ -167,18 +169,18 @@ fun OverviewScreen(
                     .padding(top = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Count("Direct", status.stats.direct, Modifier.weight(1f))
-                Count("Tunnel", status.stats.tunnel, Modifier.weight(1f))
-                Count("Blocked", status.stats.blocked, Modifier.weight(1f))
-                Count("Lookups", status.stats.dns, Modifier.weight(1f))
+                Count(tr("Direct"), status.stats.direct, Modifier.weight(1f))
+                Count(tr("Tunnel"), status.stats.tunnel, Modifier.weight(1f))
+                Count(tr("Blocked"), status.stats.blocked, Modifier.weight(1f))
+                Count(tr("Lookups"), status.stats.dns, Modifier.weight(1f))
             }
         }
 
         if (status.tunnels.isNotEmpty()) {
-            SectionTitle("Tunnels", Modifier.fillMaxWidth())
+            SectionTitle(tr("Tunnels"), Modifier.fillMaxWidth())
             Group {
                 status.tunnels.forEachIndexed { i, t ->
-                    val state = if (!routing) "Off" else t.stateText(t.id in restarting)
+                    val state = if (!routing) tr("Off") else t.stateText(t.id in restarting)
                     GroupItem(
                         index = i,
                         count = status.tunnels.size,
@@ -193,44 +195,44 @@ fun OverviewScreen(
             }
         }
 
-        SectionTitle("When Snake is off", Modifier.fillMaxWidth())
+        SectionTitle(tr("When Snake is off"), Modifier.fillMaxWidth())
         Group {
             GroupItem(
                 index = 0,
                 count = 1,
                 title = when {
-                    lockdown -> "Android blocks everything outside Snake"
-                    alwaysOn -> "Android keeps Snake always on"
-                    else -> "Kill switch for the whole device"
+                    lockdown -> tr("Android blocks everything outside Snake")
+                    alwaysOn -> tr("Android keeps Snake always on")
+                    else -> tr("Kill switch for the whole device")
                 },
                 supporting = when {
-                    lockdown -> "Always-on VPN with \"Block connections without VPN\" is on."
-                    alwaysOn -> "Snake starts with the phone. Turn on \"Block connections without VPN\" to stop traffic whenever Snake is not running."
-                    else -> "Each policy's kill switch works while Snake routes. To stop all traffic when Snake is off, turn on Always-on VPN and \"Block connections without VPN\" for Snake in Android's settings."
+                    lockdown -> tr("Always-on VPN with \"Block connections without VPN\" is on.")
+                    alwaysOn -> tr("Snake starts with the phone. Turn on \"Block connections without VPN\" to stop traffic whenever Snake is not running.")
+                    else -> tr("Each policy's kill switch works while Snake routes. To stop all traffic when Snake is off, turn on Always-on VPN and \"Block connections without VPN\" for Snake in Android's settings.")
                 },
             )
         }
         FilledTonalButton(onClick = onVpnSettings, modifier = Modifier.padding(top = 12.dp)) {
-            Text("Open Android's VPN settings")
+            Text(tr("Open Android's VPN settings"))
         }
 
         if (status.unsupported.isNotEmpty()) {
-            SectionTitle("Rules this app cannot apply yet", Modifier.fillMaxWidth())
-            Note(status.unsupported.joinToString("\n"), Modifier.fillMaxWidth())
+            SectionTitle(tr("Rules this app cannot apply yet"), Modifier.fillMaxWidth())
+            Note(status.unsupported.joinToString("\n") { said(it) }, Modifier.fillMaxWidth())
         }
         if (demo) {
-            Note("This is the demo build: it shows sample data and routes nothing.", Modifier.fillMaxWidth())
+            Note(tr("This is the demo build: it shows sample data and routes nothing."), Modifier.fillMaxWidth())
         }
     }
 }
 
 private fun stateLine(status: Status, config: Config, routing: Boolean): String = when {
-    !routing && config.policies.isEmpty() -> "Add a tunnel and a policy, then switch on."
-    !routing -> "Traffic goes out as usual."
-    config.mode != MODE_CONNECTED -> "Working alone, with this device's own tunnels."
-    status.home.state == "home" -> "At home: the router carries the traffic."
-    status.home.state == "found" -> "A snake router is here, but it is not your home router."
-    else -> "Away from home: using this device's own tunnels."
+    !routing && config.policies.isEmpty() -> tr("Add a tunnel and a policy, then switch on.")
+    !routing -> tr("Traffic goes out as usual.")
+    config.mode != MODE_CONNECTED -> tr("Working alone, with this device's own tunnels.")
+    status.home.state == "home" -> tr("At home: the router carries the traffic.")
+    status.home.state == "found" -> tr("A snake router is here, but it is not your home router.")
+    else -> tr("Away from home: using this device's own tunnels.")
 }
 
 /**
@@ -260,7 +262,7 @@ private fun PowerButton(routing: Boolean, starting: Boolean, onClick: () -> Unit
             .size(208.dp)
             .clip(CircleShape)
             .clickable(
-                onClickLabel = if (routing) "Turn off" else "Turn on",
+                onClickLabel = if (routing) tr("Turn off") else tr("Turn on"),
                 role = Role.Switch,
                 onClick = onClick,
             ),
@@ -278,7 +280,7 @@ private fun PowerButton(routing: Boolean, starting: Boolean, onClick: () -> Unit
         } else {
             Icon(
                 painter = painterResource(R.drawable.ic_notification),
-                contentDescription = if (routing) "Snake is on" else "Snake is off",
+                contentDescription = if (routing) tr("Snake is on") else tr("Snake is off"),
                 tint = content,
                 modifier = Modifier.size(104.dp),
             )

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by i18n/phrases.py. -->
+<resources>
+    <string name="pause_tile">Snake を一時停止</string>
+</resources>
