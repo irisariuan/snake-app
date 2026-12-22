@@ -12,7 +12,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.net.Inet4Address
 import kotlin.coroutines.resume
 
-// Finding snakey servers that wait for a device (pairing by matching icons)
+// Finding snakey servers that wait for a device (pairing by icons)
 // with Android's own DNS-SD (NsdManager) instead of the core's Multicast
 // DNS query: the core's sockets sit behind the VPN while Snake routes, and
 // the system service does the same job outside it.

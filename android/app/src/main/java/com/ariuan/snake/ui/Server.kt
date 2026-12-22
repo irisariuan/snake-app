@@ -340,12 +340,13 @@ internal fun ServerSettingsPage(model: AppModel, there: ComputerModel, place: Co
 @Composable
 private fun PortField(label: String, value: String, placeholder: String = "", onChange: (String) -> Unit) = Field(label, value, placeholder, KeyboardType.Number, onChange = onChange)
 
-/** Waits for one device and compares the seven icons with it. */
+/** Shows seven icons and waits for the device they are entered on. */
 @Composable
 internal fun ServerPairPage(computers: ComputersModel, there: ComputerModel, snackbar: SnackbarHostState, onBack: () -> Unit) {
     val wait = there.pairing
     val state by wait.state.collectAsStateWithLifecycle()
     val complaint by wait.complaint.collectAsStateWithLifecycle()
+    val comparing by wait.comparing.collectAsStateWithLifecycle()
     val matched by wait.matched.collectAsStateWithLifecycle()
     val here = there.here
     val activity = LocalContext.current as? Activity
@@ -357,6 +358,7 @@ internal fun ServerPairPage(computers: ComputersModel, there: ComputerModel, sna
     EditorPage("Pair a device", snackbar, canSave = false, onSave = null, onBack = onBack) {
         val p = state
         val why = complaint
+        val compared = p?.compared(comparing)
         when {
             why != null -> {
                 WarningLine(why)
@@ -367,7 +369,21 @@ internal fun ServerPairPage(computers: ComputersModel, there: ComputerModel, sna
                 Text("\u201c${p.device.ifEmpty { "The device" }}\u201d can now connect to $here.", modifier = Modifier.padding(16.dp))
                 Button(onClick = onBack) { Text("Done") }
             }
-            p.state == ServerPairing.WAITING -> {
+            compared == null -> {
+                if (p.enter.isNotEmpty()) {
+                    SectionTitle("Enter these icons on the device")
+                    Spacer(Modifier.height(8.dp))
+                    PairingIconGrid(p.enter)
+                    Note("In this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed.")
+                }
+                val older = p.older
+                if (older != null) {
+                    WarningLine("A device with an older version connected from ${older.from}. It cannot take these icons, but you can compare its own.")
+                    FilledTonalButton(onClick = { wait.comparing.value = true }) { Text("Compare icons instead") }
+                } else if (p.olderRefused) {
+                    WarningLine("A device with an older version tried to connect. To compare icons with it, start again.")
+                    FilledTonalButton(onClick = { wait.again() }) { Text("Start again") }
+                }
                 Waiting("Waiting for a device\u2026")
                 if (p.qr.isNotEmpty()) QrCode(p.qr, "QR code with the address of $here", 200.dp)
                 Note(
@@ -386,7 +402,7 @@ internal fun ServerPairPage(computers: ComputersModel, there: ComputerModel, sna
             else -> {
                 SectionTitle("Do these match the device's icons?")
                 Spacer(Modifier.height(8.dp))
-                PairingIconGrid(p.icons)
+                PairingIconGrid(compared)
                 Spacer(Modifier.height(16.dp))
                 if (matched || p.state == ServerPairing.OTHER) {
                     Waiting("They match here. Waiting for the device's side\u2026")

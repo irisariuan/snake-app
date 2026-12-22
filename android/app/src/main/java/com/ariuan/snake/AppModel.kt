@@ -567,10 +567,10 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
     }
 
-    /** Connects to a waiting server (address or "snakey-pair:" line); answers the 7 icons to compare. */
+    /** Connects to a waiting server (address or "snakey-pair:" line); then the person enters its 7 icons, or compares them. */
     suspend fun pairJoin(where: String, deviceName: String): Result<PairJoin> = withContext(Dispatchers.IO) {
         try {
-            val r = calls.raw("POST", "/snakey/pair/join", JSONObject().put("where", where).put("name", deviceName).toString())
+            val r = calls.raw("POST", "/snakey/pair/join", PairJoin.request(where, deviceName).toString())
             if (r.ok) Result.success(PairJoin.parse(r.body)) else Result.failure(Exception(apiError(r.body)))
         } catch (e: Throwable) {
             Result.failure(e)
@@ -578,13 +578,13 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     }
 
     /**
-     * The person's answer to the icons. On a match on both sides the result
-     * is the tunnel to add (nothing is saved); otherwise why not. The call
-     * waits for the server's owner to answer too.
+     * The person's answer to a pairing. With the right icons the result is
+     * the tunnel to add (nothing is saved); otherwise why not. When icons
+     * are compared, the call waits for the server's owner to answer too.
      */
-    suspend fun pairAnswer(id: String, match: Boolean): Result<SnakeyImport> = withContext(Dispatchers.IO) {
+    suspend fun pairAnswer(id: String, answer: PairAnswer): Result<SnakeyImport> = withContext(Dispatchers.IO) {
         try {
-            val r = calls.raw("POST", "/snakey/pair/join/${android.net.Uri.encode(id)}/answer", JSONObject().put("match", match).toString())
+            val r = calls.raw("POST", "/snakey/pair/join/${android.net.Uri.encode(id)}/answer", answer.json().toString())
             val o = JSONObject(r.body)
             when {
                 !r.ok -> Result.failure(Exception(apiError(r.body)))

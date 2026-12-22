@@ -112,8 +112,10 @@ private class DemoCore : CoreApi {
             val where = JSONObject(body ?: "{}").optString("where")
             if (where.contains("unreachable")) {
                 ApiResult(400, """{"error":"cannot reach the server (does it wait for a device?)"}""")
+            } else if (!where.contains("older")) {
+                ApiResult(200, """{"id":"demo","enter":true,"icons":[]}""")
             } else {
-                // Always the same icons, so pictures match from run to run (as on the Mac).
+                // An older server compares. Always the same icons, so pictures match from run to run (as on the Mac).
                 val picks = listOf(0 to "Fork", 9 to "Relay", 21 to "Globe", 28 to "Vault", 37 to "Tower", 48 to "Bolt", 62 to "Umbrella")
                 val icons = JSONArray()
                 picks.forEach { (n, name) -> icons.put(JSONObject().put("n", n).put("name", name)) }
@@ -122,7 +124,9 @@ private class DemoCore : CoreApi {
         }
         method == "POST" && path.startsWith("/v1/snakey/pair/join/") && path.endsWith("/answer") -> {
             Thread.sleep(800)
-            if (!JSONObject(body ?: "{}").optBoolean("match")) {
+            // Any seven icons are right.
+            val answer = JSONObject(body ?: "{}")
+            if (!answer.optBoolean("match") && !answer.has("icons")) {
                 ApiResult(200, """{"error":"the icons differ, so someone may be in between: stopped"}""")
             } else {
                 val conf = sampleSnakey("Pixel")

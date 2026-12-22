@@ -238,14 +238,14 @@ class ComputersModel(
         complaintOf(outcome, what)?.let { report(Problem("Could not save", it)) }
     }
 
-    /** Connects to a waiting computer (address or "snake-control:" line); answers the 7 icons to compare. */
+    /** Connects to a waiting computer (address or "snake-control:" line); then the person enters its 7 icons, or compares them. */
     suspend fun join(where: String, deviceName: String): Result<PairJoin> = outcomeOf {
-        PairJoin.parse(calls.call("POST", "/computers/pair", JSONObject().put("where", where).put("name", deviceName)))
+        PairJoin.parse(calls.call("POST", "/computers/pair", PairJoin.request(where, deviceName)))
     }
 
-    /** The person's answer to the icons: the computer, or why it was not paired. */
-    suspend fun answer(id: String, match: Boolean): Result<Computer> = outcomeOf {
-        val o = JSONObject(calls.call("POST", "/computers/pair/${pathPart(id)}/answer", JSONObject().put("match", match)))
+    /** The person's answer to a pairing: the computer, or why it was not paired. */
+    suspend fun answer(id: String, answer: PairAnswer): Result<Computer> = outcomeOf {
+        val o = JSONObject(calls.call("POST", "/computers/pair/${pathPart(id)}/answer", answer.json()))
         if (o.has("error")) throw Exception(o.optString("error"))
         Computer.from(o)
     }
@@ -459,7 +459,10 @@ class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, 
     val state = MutableStateFlow<ServerPairing?>(null)
     val complaint = MutableStateFlow<String?>(null)
 
-    /** The person's answer, until the computer's state has it too. */
+    /** The person chose to compare the icons of an older device. */
+    val comparing = MutableStateFlow(false)
+
+    /** Those icons match, until the computer's state says so too. */
     val matched = MutableStateFlow(false)
 
     /** The wait that counts (0: none); an older one ends itself. */
@@ -474,6 +477,7 @@ class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, 
     fun again() {
         state.value = null
         complaint.value = null
+        comparing.value = false
         matched.value = false
         round = ++rounds
         val mine = round
@@ -489,7 +493,7 @@ class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, 
         fun going() = round == mine && complaint.value == null
         // Also when the page closes meanwhile: a wait that starts then must
         // be stopped again, which needs its id.
-        val first = outcomeOf { ServerPairing.parse(calls.call("POST", "/server/pair", JSONObject().put("name", ""))) }.getOrElse {
+        val first = outcomeOf { ServerPairing.parse(calls.call("POST", "/server/pair", JSONObject().put("name", "").put("enter", true))) }.getOrElse {
             if (going()) stop(it.reason)
             return
         }
@@ -523,13 +527,14 @@ class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, 
         if (complaint.value == null) complaint.value = "Not paired. " + sentence(why)
     }
 
+    /** The answer to icons that are compared; entered ones need none here. */
     fun answer(match: Boolean) {
         val p = state.value ?: return
         val mine = round
         // At once; the computer's state follows.
         if (match) matched.value = true else stop("The icons differed, so nothing was shared.")
         scope.launch {
-            outcomeOf { calls.call("POST", "/server/pair/${pathPart(p.id)}/answer", JSONObject().put("match", match)) }
+            outcomeOf { calls.call("POST", "/server/pair/${pathPart(p.id)}/answer", (if (match) PairAnswer.Match else PairAnswer.Stop).json()) }
                 // It may have arrived there all the same: the next look says
                 // so, and until then it can be given again.
                 .onFailure { if (match && round == mine) matched.value = false }

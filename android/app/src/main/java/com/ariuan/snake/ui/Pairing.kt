@@ -3,7 +3,10 @@
 package com.ariuan.snake.ui
 
 import android.app.Activity
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -13,6 +16,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -23,6 +30,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
@@ -42,17 +51,25 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
+import com.ariuan.snake.PairAnswer
+import com.ariuan.snake.PairEntry
 import com.ariuan.snake.PairJoin
 import com.ariuan.snake.PairServer
 import com.ariuan.snake.SNAKEY_PAIR_PREFIX
@@ -69,11 +86,12 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.launch
 
-// Pairing with a snakey server by matching icons, as on the Mac: find the
-// server that waits for a device, compare 7 of the person's 64 icons with
-// the server's screen, tap "They match" on both. The core does the
-// handshake (POST /v1/snakey/pair/join, .../answer); the app shows the
-// icons and adds the tunnel, as after an invite.
+// Pairing with a snakey server by icons, as on the Mac: find the server that
+// waits for a device and tap the 7 of the person's 64 icons on its screen.
+// Wrong icons end the server's wait. With an older server or helper both
+// show 7 icons, and the person says on both whether they match. The core
+// does the handshake (POST /v1/snakey/pair/join, .../answer); the app takes
+// the icons and adds the tunnel, as after an invite.
 
 /** How a shape of a pairing icon is painted. */
 enum class PairPaint { EVEN_ODD, NON_ZERO, STROKE }
@@ -136,6 +154,79 @@ fun PairingIconGrid(icons: List<PairJoin.Icon>, size: Dp = 44.dp) {
     }
 }
 
+/**
+ * Takes the seven icons the other side shows: the ones tapped so far, and
+ * below them all 64 to tap, which scroll by themselves so that the others
+ * stay in sight. sent: waiting for the other side.
+ */
+@Composable
+private fun PairingEntry(other: String, entry: PairEntry, sent: Boolean, onChange: (PairEntry) -> Unit, onPair: () -> Unit) {
+    Note("Tap the seven icons the $other shows, in the same order. The same icon can come more than once.")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .clearAndSetSemantics {
+                contentDescription = "Entered ${entry.numbers.size} of ${PairEntry.COUNT}: " + entry.numbers.joinToString(", ") { PAIRING_ICONS[it].name }
+                liveRegion = LiveRegionMode.Polite
+            },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        repeat(PairEntry.COUNT) { i ->
+            val next = i == entry.numbers.size
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(if (next) 2.dp else 1.dp, if (next) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.weight(1f, fill = false).widthIn(max = 48.dp).fillMaxWidth().height(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    val icon = entry.numbers.getOrNull(i)?.let(PairingIcon::number)
+                    if (icon != null) {
+                        Icon(icon.vector, contentDescription = null, modifier = Modifier.size(30.dp))
+                    } else {
+                        Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+    if (sent) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(48.dp)) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(10.dp))
+            Text("Pairing…")
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = { onChange(entry.undo()) }, enabled = entry.numbers.isNotEmpty()) { Text("Undo") }
+            Button(onClick = onPair, enabled = entry.isFull) { Text("Pair") }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    val open = !sent && !entry.isFull
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(56.dp),
+        // What the rest of the page leaves; on a low screen the page scrolls too.
+        modifier = Modifier
+            .fillMaxWidth()
+            .height((LocalConfiguration.current.screenHeightDp - 360).coerceAtLeast(200).dp)
+            .alpha(if (open) 1f else 0.5f),
+    ) {
+        items(PAIRING_ICONS.size) { n ->
+            val icon = PAIRING_ICONS[n]
+            Column(
+                Modifier
+                    .clickable(enabled = open, role = Role.Button) { onChange(entry.add(n)) }
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(icon.vector, contentDescription = null, modifier = Modifier.size(32.dp))
+                Text(icon.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
 /** Which join is the current one, and whether the form is gone. */
 private class Attempts {
     @Volatile var current = 0
@@ -145,9 +236,11 @@ private class Attempts {
 private sealed interface PairStep {
     data object Choose : PairStep
     data class Connecting(val where: String) : PairStep
+
+    /** The person enters the icons, or compares them (PairJoin.enter). */
     data class Icons(val join: PairJoin) : PairStep
 
-    /** The person said they match; waiting for the server's side. */
+    /** The person has answered; waiting for the server's side. */
     data class Confirming(val join: PairJoin) : PairStep
 }
 
@@ -180,6 +273,7 @@ internal fun SnakeyPairForm(
     var address by rememberDraft(model.drafts, "pair.address") { "" }
     var nearby by remember { mutableStateOf<List<PairServer>>(emptyList()) }
     var looking by remember { mutableStateOf(false) }
+    var entry by rememberDraft(model.drafts, "pair.entry") { PairEntry() }
     var complaint by rememberDraft<String?>(model.drafts, "pair.complaint") { null }
     var done by rememberDraft(model.drafts, "pair.done") { false }
     // Outlives the form: a join that comes back after the person moved on
@@ -203,7 +297,7 @@ internal fun SnakeyPairForm(
 
     // Not in the screen's scope: a late "no" must still go out.
     fun refuse(join: PairJoin) {
-        Snake.scope.launch { if (toManage) model.computers.answer(join.id, false) else model.pairAnswer(join.id, false) }
+        Snake.scope.launch { if (toManage) model.computers.answer(join.id, PairAnswer.Stop) else model.pairAnswer(join.id, PairAnswer.Stop) }
     }
 
     fun look() {
@@ -230,7 +324,12 @@ internal fun SnakeyPairForm(
             val current = !attempts.gone && attempts.current == mine && step is PairStep.Connecting
             result.fold(
                 onSuccess = { join ->
-                    if (current) step = PairStep.Icons(join) else refuse(join)
+                    if (current) {
+                        entry = PairEntry()
+                        step = PairStep.Icons(join)
+                    } else {
+                        refuse(join)
+                    }
                 },
                 onFailure = {
                     if (current) {
@@ -242,8 +341,8 @@ internal fun SnakeyPairForm(
         }
     }
 
-    fun answer(join: PairJoin, match: Boolean) {
-        if (!match) {
+    fun answer(join: PairJoin, answer: PairAnswer) {
+        if (answer == PairAnswer.Stop) {
             // At once: nothing is shared, back to the start.
             step = PairStep.Choose
             complaint = "Stopped: the icons differed, so nothing was shared. Start pairing again on the $other."
@@ -254,7 +353,7 @@ internal fun SnakeyPairForm(
         val called = name.trim()
         if (toManage) {
             Snake.scope.launch {
-                model.computers.answer(join.id, true).fold(
+                model.computers.answer(join.id, answer).fold(
                     onSuccess = { made ->
                         done = true
                         // On the list also when the page was left meanwhile.
@@ -272,7 +371,7 @@ internal fun SnakeyPairForm(
         // In the model's scope: once the server has added this device, the
         // tunnel is saved even if the page is left meanwhile.
         model.scope.launch {
-            model.pairAnswer(join.id, true).fold(
+            model.pairAnswer(join.id, answer).fold(
                 onSuccess = { made ->
                     // The configuration as it is now: the answer can take minutes.
                     model.readBeforeAdding()
@@ -328,10 +427,14 @@ internal fun SnakeyPairForm(
             if (!done && s is PairStep.Icons) refuse(s.join)
             // Coming back to pairing starts afresh; a late result writes
             // into the old states, which nothing shows any more.
-            listOf("pair.step", "pair.complaint", "pair.done", "pair.attempts", "pair.added").forEach(model.drafts::remove)
+            listOf("pair.step", "pair.entry", "pair.complaint", "pair.done", "pair.attempts", "pair.added").forEach(model.drafts::remove)
         }
     }
 
+    // First, so that it is in sight.
+    complaint?.let {
+        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp))
+    }
     when (val s = step) {
         PairStep.Choose -> {
             SectionTitle(if (toManage) "Computers waiting nearby" else "Servers waiting nearby")
@@ -405,7 +508,7 @@ internal fun SnakeyPairForm(
             )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = device, onValueChange = { device = it }, label = { Text(nameLabel(model)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Note("Snake makes a new key for ${model.here}. The key stays there; the $other gets only its public part, after both sides say the icons match.")
+            Note("Snake makes a new key for ${model.here}. The key stays there; the $other gets only its public part, once the icons are right.")
         }
         is PairStep.Connecting -> {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 16.dp)) {
@@ -419,6 +522,10 @@ internal fun SnakeyPairForm(
         }
         is PairStep.Icons, is PairStep.Confirming -> {
             val join = if (s is PairStep.Icons) s.join else (s as PairStep.Confirming).join
+            if (join.enter) {
+                PairingEntry(other, entry, sent = s is PairStep.Confirming, onChange = { entry = it }) { answer(join, PairAnswer.Icons(entry.numbers)) }
+                return
+            }
             SectionTitle("Do these match the $other's icons?")
             Spacer(Modifier.height(8.dp))
             PairingIconGrid(join.icons)
@@ -431,15 +538,12 @@ internal fun SnakeyPairForm(
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { answer(join, false) }) { Text("They differ") }
-                    Button(onClick = { answer(join, true) }) { Text("They match") }
+                    OutlinedButton(onClick = { answer(join, PairAnswer.Stop) }) { Text("They differ") }
+                    Button(onClick = { answer(join, PairAnswer.Match) }) { Text("They match") }
                 }
             }
             Note("Compare all seven, in this order, with the $other's screen. If any differ, someone may be in between: tap \"They differ\" and nothing is shared.")
+            Note("One side runs an older version, so the icons are compared and not entered. If the $other shows icons to enter, first choose there to compare them instead.")
         }
-    }
-    complaint?.let {
-        Spacer(Modifier.height(8.dp))
-        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
     }
 }
