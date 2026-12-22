@@ -112,7 +112,7 @@ private struct ProtocolSwitch: View {
     }
 }
 
-/// Waits for one device and compares the seven icons with it.
+/// Shows seven icons and waits for the device they are entered on.
 struct ServerPairSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -125,7 +125,9 @@ struct ServerPairSheet: View {
 
     @State private var pairing: ServerPairing?
     @State private var complaint: String?
-    /// The person's answer, until the helper's state has it too.
+    /// The person compares the icons of an older device instead.
+    @State private var comparing = false
+    /// The person's answer to those, until the helper's state has it too.
     @State private var matched = false
     @State private var round = 0
 
@@ -139,9 +141,14 @@ struct ServerPairSheet: View {
                     }
                 } else if let p = pairing {
                     switch p.state {
-                    case .waiting: waiting(p)
-                    case .icons: icons(p, answered: matched)
-                    case .other: icons(p, answered: true)
+                    case .waiting:
+                        if comparing, let older = p.older {
+                            icons(p, older.icons, answered: matched)
+                        } else {
+                            waiting(p)
+                        }
+                    case .icons: icons(p, p.icons, answered: matched)
+                    case .other: icons(p, p.icons, answered: true)
                     case .done:
                         Section {
                             Label("“\(p.device ?? tr("The device"))” can now \(toManage ? tr("manage") : tr("connect to")) \(model.here).", systemImage: "checkmark.circle")
@@ -180,12 +187,39 @@ struct ServerPairSheet: View {
                 }
             }
         }
-        .frame(minWidth: 560, minHeight: 480)
+        .frame(minWidth: 560, minHeight: 600)
         // Cancelled when the sheet closes, and started afresh by Try Again.
         .task(id: round) { await wait() }
     }
 
     @ViewBuilder private func waiting(_ p: ServerPairing) -> some View {
+        if !p.enter.isEmpty {
+            Section {
+                PairingIconRow(icons: p.enter)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+            } header: {
+                Text("Enter These Icons on the Device")
+            } footer: {
+                Text("In this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed.")
+            }
+        }
+        if let older = p.older {
+            Section {
+                Text("A device with an older version connected from \(older.from). It cannot take these icons, but you can compare its own.")
+                Button("Compare Icons Instead") { comparing = true }
+            }
+        } else if comparing {
+            Section {
+                ServerWarning(text: tr("The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again."))
+                Button("Start Again") { again() }
+            }
+        } else if p.olderRefused {
+            Section {
+                Text("A device with an older version tried to connect. To compare icons with it, start again.")
+                Button("Start Again") { again() }
+            }
+        }
         Section {
             HStack(alignment: .center, spacing: 20) {
                 if let qr = p.qr { QRCode(text: qr, label: tr("QR code with the address of \(model.here)")) }
@@ -214,9 +248,9 @@ struct ServerPairSheet: View {
         }
     }
 
-    @ViewBuilder private func icons(_ p: ServerPairing, answered: Bool) -> some View {
+    @ViewBuilder private func icons(_ p: ServerPairing, _ shown: [PairJoin.Icon], answered: Bool) -> some View {
         Section {
-            PairingIconRow(icons: p.icons)
+            PairingIconRow(icons: shown)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
             if answered {
@@ -244,6 +278,7 @@ struct ServerPairSheet: View {
         complaint = nil
         pairing = nil
         matched = false
+        comparing = false
         round += 1
     }
 
