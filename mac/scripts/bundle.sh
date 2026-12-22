@@ -11,6 +11,13 @@
 # The app is signed ad hoc ("-"): it runs on the Mac that built it. A
 # copy downloaded from elsewhere is stopped by Gatekeeper, which needs
 # a Developer ID signature from the paid Apple developer program.
+#
+# TEAM=ABCDE12345 (the id of a paid Apple developer team whose account is
+# in Xcode) signs the app with that team instead, for this Mac, and puts
+# the network extension (Extension/) inside, which macOS loads only from
+# an app signed so and kept in the Applications folder. Xcode registers
+# the app's ids and this Mac with the team by itself. Without TEAM the
+# app has no extension and works as it did without one.
 set -eu
 # Paths given relative to where the script was started from.
 if [ -n "${SNAKED:-}" ]; then
@@ -33,7 +40,53 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 # Command Line Tools), swift build makes the same app without those
 # actions. SWIFT_BUILD=1 picks that way on purpose.
 xcode_ok=""
-if [ -z "${SWIFT_BUILD:-}" ] && xcodebuild -version >/dev/null 2>&1; then
+identity=-
+# Says why a signed build failed. What Xcode and codesign write can name
+# the person, their account, team and certificates, so none of it is
+# repeated: only errors in this project's own files, and what is known.
+explain_signing() {
+	grep -oE "/mac/(Sources|Extension)/[A-Za-z/]+\.swift:[0-9]+:[0-9]+: error: [^\"]*" "$1" | sed "s|/Users/[^/]*|~|g" | sort -u | head -20
+	while read -r line; do
+		! grep -qiE "${line%|*}" "$1" || echo "- ${line##*|}"
+	done <<-'EOF'
+		do not support the|Personal development team|this team cannot sign a network extension: it needs the paid developer program
+		No Account for Team|Xcode has no account for this team id: Xcode > Settings > Accounts
+		No profiles for|Xcode could not make a provisioning profile
+		No signing certificate|there is no development certificate: Xcode > Settings > Accounts > Manage Certificates
+		license agreement|PLA Update|the developer program's agreement waits to be accepted on developer.apple.com
+		Undefined symbol|the linker misses something
+		errSecInternalComponent|User interaction is not allowed|the keychain is locked, or not allowed to be used here: run this in Terminal
+		ambiguous .matches|the certificate is in the keychain more than once
+	EOF
+}
+if [ -n "${TEAM:-}" ]; then
+	dd="$out/xcode-signed"
+	mkdir -p "$out"
+	# The number tells macOS that an extension is newer than the one it has.
+	if ! xcodebuild -project Xcode/Snake.xcodeproj -scheme Snake -configuration Release \
+		-destination "platform=macOS" -derivedDataPath "$dd" -skipPackagePluginValidation \
+		-allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+		DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" SNAKE_SIGNED=YES \
+		CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d.%H%M)" build > "$out/xcodebuild.log" 2>&1; then
+		explain_signing "$out/xcodebuild.log" >&2
+		echo "the signed build failed; the whole log is $out/xcodebuild.log (it may name your account)" >&2
+		exit 1
+	fi
+	rm -rf "$app"
+	cp -R "$dd/Build/Products/Release/Snake.app" "$app"
+	mkdir -p "$app/Contents/Resources"
+	[ -d "$app/Contents/Library/SystemExtensions/com.ariuan.snake.proxy.systemextension" ] \
+		|| { echo "the network extension is not in the app" >&2; exit 1; }
+	# Signed again below with the same certificate and entitlements, once
+	# the helper is inside. The certificate goes by its hash, not its name.
+	signing=$(mktemp -d)
+	codesign -d --extract-certificates="$signing/cert" "$app" 2>/dev/null
+	identity=$(shasum -a 1 "$signing/cert0" | cut -d' ' -f1)
+	codesign -d --entitlements "$signing/entitlements.plist" --xml "$app" 2>/dev/null
+	plutil -lint "$signing/entitlements.plist" >/dev/null
+	xcode_ok=1
+	echo "built with Xcode, signed with team $TEAM, with the network extension"
+elif [ -z "${SWIFT_BUILD:-}" ] && xcodebuild -version >/dev/null 2>&1; then
 	dd="$out/xcode"
 	mkdir -p "$out"
 	if xcodebuild -project Xcode/Snake.xcodeproj -scheme Snake -configuration Release \
@@ -64,7 +117,7 @@ if [ -n "${SNAKED:-}" ]; then
 	# snake-core's scripts/build-mac-helper.sh, or set ALLOW_NO_OPENVPN=1.
 	if command -v go >/dev/null 2>&1 && [ -z "${ALLOW_NO_OPENVPN:-}" ] \
 		&& ! go version -m "$SNAKED" | grep -q 'tags=.*openvpn3'; then
-		echo "$SNAKED was built without OpenVPN." >&2
+		echo "$(basename "$SNAKED") was built without OpenVPN." >&2
 		echo "Build it in snake-core with:  sh scripts/build-mac-helper.sh" >&2
 		echo "(or set ALLOW_NO_OPENVPN=1 to bundle it anyway)" >&2
 		exit 1
@@ -96,7 +149,7 @@ if [ -n "${SNAKED:-}" ]; then
 		# Which OpenSSL is linked in ("library versions: OpenSSL 3.x.y").
 		"$ovpn" --version > "$app/Contents/Resources/openvpn-licence/VERSION.txt" || true
 	else
-		echo "note: no openvpn next to $SNAKED; the app is built without it (no OpenVPN server)" >&2
+		echo "note: no openvpn next to $(basename "$SNAKED"); the app is built without it (no OpenVPN server)" >&2
 	fi
 	# The command line tool, built next to the helper by snake-core's
 	# scripts/build-mac-helper.sh (or named with SNAKE_CLI=...).
@@ -106,7 +159,7 @@ if [ -n "${SNAKE_CLI:-}" ] && [ -f "$SNAKE_CLI" ]; then
 	cp "$SNAKE_CLI" "$app/Contents/Resources/snake"
 	chmod 755 "$app/Contents/Resources/snake"
 elif [ -n "${SNAKED:-}" ]; then
-	echo "note: no command line tool at $SNAKE_CLI; the app is built without it" >&2
+	echo "note: no command line tool $(basename "$SNAKE_CLI"); the app is built without it" >&2
 fi
 # The app icon is an Icon Composer file (Support/Snake.icon, made by the
 # project's owner; the original is in the snake repository). Xcode's
@@ -145,12 +198,32 @@ if xcrun --find actool >/dev/null 2>&1; then
 		/usr/libexec/PlistBuddy -c "Merge $work/icon.plist" "$app/Contents/Info.plist"
 		echo "icon ($how): $(ls "$work/out" | tr '\n' ' ')"
 	else
-		cat "$work/log" >&2
+		sed "s|/Users/[^/]*|~|g" "$work/log" >&2
 		echo "warning: the app icon could not be compiled; the app gets the default icon" >&2
 	fi
 	rm -rf "$work"
 else
 	echo "warning: actool not found (needs Xcode); the app gets the default icon" >&2
 fi
-codesign --force --deep --sign - "$app"
+if [ "$identity" = - ]; then
+	codesign --force --deep --sign - "$app"
+else
+	seal() {
+		for tool in snaked openvpn snake; do
+			[ ! -f "$app/Contents/Resources/$tool" ] \
+				|| codesign --force --sign "$identity" "$app/Contents/Resources/$tool" || return 1
+		done
+		codesign --force --sign "$identity" --entitlements "$signing/entitlements.plist" "$app" \
+			&& codesign --verify --deep --strict "$app"
+	}
+	seal > "$signing/log" 2>&1 || {
+		cp "$signing/log" "$out/codesign.log"
+		rm -rf "$signing"
+		explain_signing "$out/codesign.log" >&2
+		echo "signing the app failed; the log is $out/codesign.log (it may name your account)" >&2
+		exit 1
+	}
+	rm -rf "$signing"
+	echo "move it to /Applications, open it, and turn the extension on on the Helper page"
+fi
 echo "$app"
