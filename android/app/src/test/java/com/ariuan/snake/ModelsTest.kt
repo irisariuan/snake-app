@@ -492,6 +492,16 @@ class ModelsTest {
     }
 
     @Test
+    fun whatAnOlderHelperWouldDrop() {
+        val st = Status.parse("""{"version":"1","features":["own_dns"]}""")
+        assertTrue(st.knows("own_dns"))
+        assertFalse(st.knows("webrtc"))
+        assertFalse(Status.parse("""{"version":"1"}""").knows("own_dns"))
+        // Nothing read yet.
+        assertTrue(Status().knows("own_dns"))
+    }
+
+    @Test
     fun howAServerIsAskedGoesWithIt() {
         val opened = Leak.from(JSONObject("""{"dns_server":"9.9.9.9","dns_protocol":"tls","dns_tls_name":"dns.quad9.net","webrtc":true}"""))
         val other = opened.choosingServer("1.1.1.1", opened)

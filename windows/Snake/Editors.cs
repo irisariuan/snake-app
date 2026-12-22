@@ -79,11 +79,19 @@ public static class Editors
         return (view, () => order.Where(picked.Contains).ToList());
     }
 
+    /// The note under a setting the helper would drop; hidden when known.
+    public static TextBlock Older(bool known)
+    {
+        var note = Ui.Note(Tr.T("The Snake that runs the policies is older and would not keep this. Update it first."));
+        note.Visibility = known ? Visibility.Collapsed : Visibility.Visible;
+        return note;
+    }
+
     private static string OnOff(bool? b) => b == true ? Tr.T("on") : Tr.T("off");
 
     /// Leak protection. above is what counts when a field is left
     /// alone (null at the top level, where "left alone" means off).
-    public static (StackPanel view, Func<(Leak leak, string? problem)> read) LeakEditor(ClientConfig config, Leak? own, Leak? above, bool top)
+    public static (StackPanel view, Func<(Leak leak, string? problem)> read) LeakEditor(ClientConfig config, HelperStatus? status, Leak? own, Leak? above, bool top)
     {
         own ??= new Leak();
         // A value that a device-wide "for all" wins over shows as left
@@ -112,7 +120,13 @@ public static class Editors
         dot.SelectionChanged += (_, _) => dotPicked = true;
         doh.SelectionChanged += (_, _) => dohPicked = true;
         var (canary, readCanary) = Tri(Tr.T("Ask browsers to turn their own encrypted DNS off"), own.DohCanary, As(now.canary ? Tr.T("on") : Tr.T("off")));
+        var knowsOwn = status?.Knows("own_dns") ?? true;
         ToolTipService.SetToolTip(canary, Tr.T("Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up, with or without a tunnel."));
+        // An older helper lets a device-wide "for all" win over a choice here.
+        dot.IsEnabled = top || knowsOwn || config.BlockDot is not (Words.Always or Words.Never);
+        doh.IsEnabled = top || knowsOwn || config.BlockDoh is not (Words.Always or Words.Never);
+        canary.IsEnabled = knowsOwn;
+        var older = Older(top || knowsOwn);
         canary.Visibility = top ? Visibility.Collapsed : Visibility.Visible;
         var (quic, readQuic) = Tri(Tr.T("QUIC (UDP port 443)"), own.BlockQuic, As(above?.BlockQuic == true ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse: browsers use TCP instead"), Tr.T("Allow"));
         var v6 = new ComboBox { Header = "IPv6", HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -124,7 +138,7 @@ public static class Editors
 
         var view = Ui.Stack(12,
             Ui.Note(Tr.T("Leak protection applies while a policy sends its connections through a tunnel. Refused encrypted DNS makes programs fall back to ordinary lookups, which follow the policy.")),
-            dns, server, dot, doh, canary, quic, v6);
+            dns, server, dot, doh, canary, older, quic, v6);
         return (view, () =>
         {
             var l = new Leak { BlockDot = readDot(), BlockDoh = readDoh(), BlockQuic = readQuic(), Extra = own.Extra };

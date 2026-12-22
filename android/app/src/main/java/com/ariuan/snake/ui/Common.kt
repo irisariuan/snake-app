@@ -29,6 +29,8 @@ import com.ariuan.snake.ACTION_DIRECT
 import com.ariuan.snake.ACTION_TUNNEL
 import com.ariuan.snake.ACTION_VIA
 import com.ariuan.snake.AppModel
+import com.ariuan.snake.BLOCK_ALWAYS
+import com.ariuan.snake.BLOCK_NEVER
 import com.ariuan.snake.Config
 import com.ariuan.snake.DNS_ANNOUNCED
 import com.ariuan.snake.LEAK_IPV6_BLOCK
@@ -59,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.graphics.drawable.toBitmap
 
 /** A heading over a group of rows. */
@@ -171,11 +174,12 @@ fun <T> Choice(
     chosen: T,
     modifier: Modifier = Modifier,
     icon: ((T) -> (@Composable () -> Unit)?)? = null,
+    enabled: Boolean = true,
     onChoose: (T) -> Unit,
 ) {
     FlowRow(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (value, label) ->
-            FilterChip(selected = value == chosen, onClick = { onChoose(value) }, label = { Text(label) }, leadingIcon = icon?.invoke(value))
+            FilterChip(selected = value == chosen, onClick = { onChoose(value) }, label = { Text(label) }, enabled = enabled, leadingIcon = icon?.invoke(value))
         }
     }
 }
@@ -185,21 +189,35 @@ fun <T> Choice(
  * level gives (null: there is no level above, so it is only on or off).
  */
 @Composable
-fun TriState(title: String, text: String, value: Boolean?, inherited: Boolean?, above: String, onChange: (Boolean?) -> Unit) {
+fun TriState(title: String, text: String, value: Boolean?, inherited: Boolean?, above: String, enabled: Boolean = true, onChange: (Boolean?) -> Unit) {
     Column(Modifier.padding(top = 12.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (inherited == null) {
-            Choice(listOf(true to tr("On"), false to tr("Off")), value ?: false) { onChange(if (it) true else null) }
+            Choice(listOf(true to tr("On"), false to tr("Off")), value ?: false, enabled = enabled) { onChange(if (it) true else null) }
         } else {
             Choice(
                 listOf<Pair<Boolean?, String>>(null to "$above (${if (inherited) tr("on") else tr("off")})", true to tr("On"), false to tr("Off")),
                 value,
+                enabled = enabled,
                 onChoose = onChange,
             )
         }
     }
 }
+
+/**
+ * Whether what runs the policies keeps a setting (Status.knows), as it says now. This phone's own
+ * core came with the app.
+ */
+@Composable
+internal fun knows(model: AppModel, feature: String): Boolean {
+    val status by model.status.collectAsStateWithLifecycle()
+    return model.there == null || status.knows(feature)
+}
+
+/** What is said of a setting that would be lost (knows). */
+internal fun olderText(): String = tr("The Snake that runs the policies is older and would not keep this. Update it first.")
 
 /**
  * Tunnels in the order they are tried: the chosen ones as rows that
@@ -256,12 +274,15 @@ fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange
  * the global settings, where unset is off).
  */
 @Composable
-fun LeakFields(config: Config, leak: Leak, saved: Leak, inherited: Leak?, above: String, onChange: (Leak) -> Unit) {
+fun LeakFields(model: AppModel, config: Config, leak: Leak, saved: Leak, inherited: Leak?, above: String, onChange: (Leak) -> Unit) {
     val base = inherited?.let(config::withDeviceDns)
     // A value that a device-wide "for all" wins over shows as inherited, which is what it does.
     val shown = if (base == null) leak else config.chosen(leak)
     val own = leak.dnsServer.isNotEmpty() && leak.dnsServer != DNS_ANNOUNCED
     var custom by rememberSaveable { mutableStateOf(own) }
+    val knowsOwn = knows(model, "own_dns")
+    // Whether a value picked here counts: an older Snake lets a device-wide "for all" win over it.
+    fun takes(mode: String) = base == null || knowsOwn || (mode != BLOCK_ALWAYS && mode != BLOCK_NEVER)
     Column(Modifier.padding(top = 12.dp)) {
         Text(tr("DNS server"), style = MaterialTheme.typography.titleMedium)
         Text(
@@ -297,18 +318,18 @@ fun LeakFields(config: Config, leak: Leak, saved: Leak, inherited: Leak?, above:
     TriState(
         tr("Refuse DNS over TLS"),
         tr("Port 853. Apps fall back to ordinary DNS, which Snake answers through the tunnel."),
-        shown.blockDot, base?.let { it.blockDot ?: false }, above,
+        shown.blockDot, base?.let { it.blockDot ?: false }, above, enabled = takes(config.blockDot),
     ) { onChange(if (base == null) leak.copy(blockDot = it) else leak.choosingDot(it)) }
     TriState(
         tr("Refuse DNS over HTTPS"),
         tr("The well-known resolvers on port 443, so browsers do not look names up around Snake."),
-        shown.blockDoh, base?.let { it.blockDoh ?: false }, above,
+        shown.blockDoh, base?.let { it.blockDoh ?: false }, above, enabled = takes(config.blockDoh),
     ) { onChange(if (base == null) leak.copy(blockDoh = it) else leak.choosingDoh(it)) }
     if (base != null) {
         TriState(
             tr("Ask browsers to use ordinary DNS"),
-            tr("Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up, with or without a tunnel."),
-            leak.dohCanary, base.dohCanary ?: true, above,
+            if (knowsOwn) tr("Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up, with or without a tunnel.") else olderText(),
+            leak.dohCanary, base.dohCanary ?: true, above, enabled = knowsOwn,
         ) { onChange(leak.copy(dohCanary = it)) }
     }
     TriState(

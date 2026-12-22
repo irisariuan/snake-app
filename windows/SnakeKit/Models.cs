@@ -447,6 +447,11 @@ public sealed class HelperStatus
     [JsonPropertyName("config_revision")] public string? ConfigRevision { get; set; }
     /// In the answer to a save: the revision that save made.
     [JsonPropertyName("revision")] public string? Revision { get; set; }
+    /// The settings it knows that older ones drop without a word.
+    [JsonPropertyName("features")] public List<string> Features { get; set => field = value ?? []; } = [];
+
+    /// Whether it keeps and applies a setting (snake-core daemon.features).
+    public bool Knows(string feature) => Features.Contains(feature);
 
     [JsonIgnore]
     public string ModeText => Home?.State switch

@@ -932,7 +932,12 @@ data class Status(
     val configRevision: String? = null,
     /** The answer to a save: the revision it made. */
     val revision: String? = null,
+    /** The settings it knows that older ones drop without a word. */
+    val features: List<String> = emptyList(),
 ) {
+    /** Whether it keeps and applies a setting (snake-core daemon.features). Before its first answer nothing is held against it. */
+    fun knows(feature: String): Boolean = version.isEmpty() || feature in features
+
     /** The live way of a policy, when the core says. */
     fun way(id: Int): PolicyWay? = policies.firstOrNull { it.id == id }
 
@@ -945,6 +950,7 @@ data class Status(
                 version = o.optString("version"),
                 configRevision = o.optString("config_revision").ifEmpty { null },
                 revision = o.optString("revision").ifEmpty { null },
+                features = o.strings("features"),
                 // A helper from before "running" existed is always running.
                 running = o.optBoolean("running", true),
                 mode = o.optString("mode", MODE_ISOLATED),

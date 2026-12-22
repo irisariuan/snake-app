@@ -765,6 +765,15 @@ public class ModelTests
         Assert.DoesNotContain("atches", Json.Write(c));
     }
 
+    [Fact]
+    public void WhatAnOlderHelperWouldDrop()
+    {
+        var st = Json.Read<HelperStatus>("""{"version":"1","features":["own_dns"]}""");
+        Assert.True(st.Knows("own_dns"));
+        Assert.False(st.Knows("webrtc"));
+        Assert.False(Json.Read<HelperStatus>("""{"version":"1","features":null}""").Knows("own_dns"));
+    }
+
     /// How a server is asked goes when another is named, and only then.
     [Fact]
     public void HowAServerIsAskedGoesWithIt()
