@@ -67,6 +67,8 @@ struct TunnelListEditor: View {
     @Binding var tunnels: [String]
     /// Shown while the list is empty and something above gives tunnels.
     var inherited: [String] = []
+    /// False: they are used by speed, so the top one is not the first choice.
+    var ordered = true
 
     var body: some View {
         if model.config.tunnels.isEmpty {
@@ -84,7 +86,7 @@ struct TunnelListEditor: View {
                     .foregroundStyle(.secondary)
                 VStack(alignment: .leading) {
                     Text(model.tunnelName(id))
-                    if index == 0 {
+                    if index == 0, ordered {
                         Text("First Choice")
                             .font(.caption)
                             .foregroundStyle(.secondary)

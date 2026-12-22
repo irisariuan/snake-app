@@ -456,6 +456,8 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "請按相同順序點一下%1$lld顯示的七個圖示。同一圖示可能出現多次。";
 "Test" = "測試";
 "Test a Connection" = "測試連線";
+"The Fastest" = "最快的通道";
+"The Top One" = "最上面的通道";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "裝置在此網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";
 "The answer has more than this." = "回應中還有更多內容。";
@@ -522,7 +524,6 @@
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$lld」。按住 Control 鍵點一下裝置即可移除。";
 "Tokyo" = "東京";
 "Trackers" = "追蹤器";
-"Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page." = "從上到下依次嘗試：上一個不可用時使用下一個。斷網保護開啟：沒有可用通道時阻擋這些流量，包括 IPv6 和名稱查詢；關閉：直接發出。此策略設為「我的通道」的路由器上也會使用。留空：使用資料夾或「預設」頁面的通道。";
 "Try Again" = "重試";
 "Tunnel Name" = "通道名稱";
 "Tunnel Network" = "通道網路";
@@ -540,6 +541,7 @@
 "Update" = "更新";
 "Update Helper…" = "更新輔助程式…";
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "請更新那裡的 Snake，以便從這台 Mac 更改其策略和通道並檢視其活動。";
+"Use First" = "優先使用";
 "Use My Tunnels Below" = "使用下面的「我的通道」";
 "Use an invite line instead" = "改用邀請";
 "Use in a Policy" = "在策略中使用";
