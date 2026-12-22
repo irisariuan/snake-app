@@ -1626,7 +1626,7 @@
   "The router decides by its own rules": "ルーターが自身のルールで決める",
   "The router did not answer": "ルーターが応答しませんでした",
   "The router does not offer some policies any more": "ルーターが一部のポリシーを公開しなくなりました",
-  "The router does not offer this tunnel any more. Its policy chooses the tunnel.": "ルーターはこのトンネルをもう提供していません。ルーターのポリシーがトンネルを選びます。",
+  "The router does not offer this tunnel any more. Its policy chooses the tunnel.": "ルーターはこのトンネルをもう公開していません。ルーターのポリシーがトンネルを選びます。",
   "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\".": "ルーターが公開しているポリシーはまだありません。ルーターの Snake ページでポリシーを編集し、「Offer to the snake app on devices」をオンにしてください。",
   "The router's policies could not be read": "ルーターのポリシーを読み取れませんでした",
   "The router's policy \"{0}\"": "ルーターのポリシー「{0}」",

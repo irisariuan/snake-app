@@ -1095,7 +1095,10 @@ final class OneShotServer: @unchecked Sendable {
             "choices":[{"id":9,"tunnel":"wgc3","name":"Osaka","active":"wgc1"}]},{"id":5,"name":"Old","tag":25,"tunnels":["wgc1"]}]}
             """#.utf8))
         let rp = try #require(home.offered(pl, at: "K"))
-        #expect(rp.activeName == "wgc1" && rp.choice("wgc3")?.shown == "Osaka" && rp.choice("wgc3")?.usable == false)
+        #expect(rp.activeName == nil && rp.choice("wgc3")?.shown == "Osaka" && rp.choice("wgc3")?.usable == false)
+        var inUse = rp
+        inUse.active = "wgc3"
+        #expect(inUse.activeName == "Osaka")
         #expect(home.offered(pl, at: "") == rp && home.offered(pl, at: "other") == nil)
         #expect(home.policies[1].choices.isEmpty && home.policies[1].activeName == nil)
 
