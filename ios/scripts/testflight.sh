@@ -5,8 +5,10 @@
 #   TEAM=ABCDE12345 sh scripts/testflight.sh archive   build and sign only
 #   TEAM=ABCDE12345 sh scripts/testflight.sh upload    send that build
 #
-# Needs: Xcode with the paid account added (Settings > Accounts), the
-# routing core (scripts/build-core.sh), and for "upload" an app record
+# Needs: Xcode 27 or later (older ones refuse the icon file) with the
+# paid account added (Settings > Accounts; its team must not be a
+# "Personal Team"), an iPhone registered with that team if Xcode says it
+# has no devices (connect it and run Snake on it once), the routing core (scripts/build-core.sh), and for "upload" an app record
 # for com.ariuan.snake in App Store Connect. Xcode registers the ids,
 # the app group and the signing files in the account by itself
 # (-allowProvisioningUpdates).

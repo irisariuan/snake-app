@@ -60,6 +60,9 @@ TEAM=<team id> sh scripts/testflight.sh archive   # builds, signs, registers the
 TEAM=<team id> sh scripts/testflight.sh upload
 ```
 
+This needs Xcode 27 or later with the paid account's team. If Xcode says
+the team has no devices, connect an iPhone and run Snake on it once.
+
 Before the first upload, make the app's record in App Store Connect
 (Apps > + > New App, bundle ID `com.ariuan.snake`; the id is in the list
 after the first `archive`). Builds are marked TestFlight Internal Only:
