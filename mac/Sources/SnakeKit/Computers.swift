@@ -63,9 +63,9 @@ public struct PolicySwitch: Codable, Equatable, Identifiable, Sendable {
     /// Its second line: how its connections go. Just switched, the
     /// helper's words are about the other position.
     public var detail: String {
-        if folderOff == true { return "Its folder is off" }
-        if on == (text != "Off") { return text }
-        return on ? "Turning on…" : "Off"
+        if folderOff == true { return tr("Its folder is off") }
+        if on == (text != "Off") { return said(text) }
+        return on ? tr("Turning on…") : tr("Off")
     }
 }
 
@@ -138,7 +138,7 @@ public protocol ComputersAPI: Sendable {
 }
 
 extension ComputersAPI {
-    private var no: HelperError { .refused("managing computers is not available here") }
+    private var no: HelperError { .refused(tr("managing computers is not available here")) }
 
     public func computers() async throws -> [Computer] { throw no }
     public func computersNearby() async throws -> [PairServer] { throw no }

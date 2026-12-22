@@ -22,7 +22,7 @@ struct SnakeMenu: View {
         Text(summary.title)
         ForEach(summary.tunnels, id: \.self) { line in
             // "Home: Connected over Mamba" gets the protocol's icon.
-            if let snake = SnakeyProtocol.allCases.first(where: { line.hasSuffix("over \($0.name)") }) {
+            if let snake = SnakeyProtocol.allCases.first(where: { line.hasSuffix(tr("Connected over \($0.name)")) }) {
                 Label { Text(line) } icon: { snake.icon() }
             } else {
                 Text(line)
@@ -166,7 +166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// (NSWorkspace.OpenConfiguration.createsNewApplicationInstance).
     /// If the launch fails, this copy stays open and says why.
     @MainActor static func restart() {
-        guard !restarting, mayLoseProfile(then: "Restart Anyway") else { return }
+        guard !restarting, mayLoseProfile(then: tr("Restart Anyway")) else { return }
         restarting = true
         Task { @MainActor in
             // A change of the last moment goes to the helper before it
@@ -177,7 +177,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AppModel.current?.beginClosing()
             if let model = AppModel.current {
                 // With what the window has not told yet: it is about to close.
-                tellNotSaved((await model.saveWaiting()).adding(model.untold()), then: "Restart")
+                tellNotSaved((await model.saveWaiting()).adding(model.untold()), then: tr("Restart"))
             }
             if let model = AppModel.current, !model.demo {
                 do {
@@ -185,12 +185,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 } catch HelperError.notRunning {
                     // Nothing to restart; the new copy shows the Helper page's state.
                 } catch {
-                    UserDefaults.standard.set("Snake restarted, but its helper did not. " + error.localizedDescription,
+                    UserDefaults.standard.set(tr("Snake restarted, but its helper did not. ") + error.localizedDescription,
                                               forKey: restartNoteKey)
                 }
             }
             // A refusal that came during the alert or the helper's restart.
-            if let words = AppModel.current?.untold() { tellNotSaved(.told(words), then: "Restart") }
+            if let words = AppModel.current?.untold() { tellNotSaved(.told(words), then: tr("Restart")) }
             let config = NSWorkspace.OpenConfiguration()
             config.createsNewApplicationInstance = true
             // Not inherited by itself: "The default value of this property
@@ -207,7 +207,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         // The window is still there (the restart closes nothing before the launch).
                         AppModel.current?.stayOpen(windowGone: false)
                         UserDefaults.standard.removeObject(forKey: restartNoteKey)
-                        AppModel.current?.alert = "Could not restart Snake. " + error.localizedDescription
+                        AppModel.current?.alert = tr("Could not restart Snake. ") + error.localizedDescription
                         return
                     }
                     restartQuits = true
@@ -244,7 +244,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // For this quit only: it can be called off below.
         let withWindow = quitsWithWindow
         quitsWithWindow = false
-        guard AppDelegate.mayLoseProfile(then: "Quit Anyway") else { return .terminateCancel }
+        guard AppDelegate.mayLoseProfile(then: tr("Quit Anyway")) else { return .terminateCancel }
         let asks = !withWindow && QuitSetting.asks
         // A sheet's complaint that comes while the question is open is
         // kept for the alert below: the sheet closes with the window.
@@ -261,9 +261,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // came while the question was open, or an alert that waits
             // for a window that was closed).
             if let model = AppModel.current {
-                AppDelegate.tellNotSaved(model.saveShownAndWait().adding(model.untold()), then: "Quit")
+                AppDelegate.tellNotSaved(model.saveShownAndWait().adding(model.untold()), then: tr("Quit"))
                 // A refusal that came while that alert was open.
-                if let words = model.untold() { AppDelegate.tellNotSaved(.told(words), then: "Quit") }
+                if let words = model.untold() { AppDelegate.tellNotSaved(.told(words), then: tr("Quit")) }
             }
             AppModel.current?.stopRoutingAndWait()
             return .terminateNow
@@ -293,13 +293,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .done:
             return
         case .refused(let why):
-            title = "Your Last Change Was Not Saved"
-            text = "The helper keeps the settings it had before that change. Its reason: " + why
+            title = tr("Your Last Change Was Not Saved")
+            text = tr("The helper keeps the settings it had before that change. Its reason: ") + why
         case .unanswered:
-            title = "Your Last Change May Not Be Saved"
+            title = tr("Your Last Change May Not Be Saved")
             text = QuitSave.mayStillSave
         case .told(let words):
-            title = "A Change Was Not Saved"
+            title = tr("A Change Was Not Saved")
             text = words
         }
         DockPresence.show()
@@ -325,13 +325,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate()
         let alert = NSAlert()
         if let profile = client.profile {
-            alert.messageText = "The \(client.vpn.name) Profile Is Not Saved"
-            alert.informativeText = "“\(profile.name)” was added, and its profile exists only here. Without it you would have to remove the client and add it again. Save it on the Server page\(holder.computer == nil ? "" : " of \(holder.here)") first."
+            alert.messageText = tr("The \(client.vpn.name) Profile Is Not Saved")
+            alert.informativeText = tr("“\(profile.name)” was added, and its profile exists only here. Without it you would have to remove the client and add it again. Save it on the Server page\(holder.computer == nil ? "" : tr(" of \(holder.here)")) first.")
         } else {
-            alert.messageText = "\(client.vpn == .openVPN ? "An OpenVPN" : "A WireGuard") Client Is Still Being Added"
-            alert.informativeText = "Its profile comes in a moment and is given out only once. If you do not wait for it, you may have to remove the client and add it again."
+            alert.messageText = client.vpn == .openVPN
+                ? tr("An OpenVPN Client Is Still Being Added") : tr("A WireGuard Client Is Still Being Added")
+            alert.informativeText = tr("Its profile comes in a moment and is given out only once. If you do not wait for it, you may have to remove the client and add it again.")
         }
-        alert.addButton(withTitle: "Go Back")
+        alert.addButton(withTitle: tr("Go Back"))
         alert.addButton(withTitle: button)
         if alert.runModal() == .alertSecondButtonReturn { return true }
         if let id = holder.computer?.id { AppModel.current?.show(.server, of: id) } else { AppModel.current?.page = .server }
@@ -348,11 +349,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DockPresence.show()
         NSApp.activate()
         let alert = NSAlert()
-        alert.messageText = "Quit Snake and Stop Routing?"
-        alert.informativeText = "Quitting closes the tunnels and stops routing until you open Snake again: apps connect directly and kill switches no longer block anything. Close Window keeps routing in the background, with Snake in the menu bar."
-        alert.addButton(withTitle: "Quit and Stop Routing")
-        alert.addButton(withTitle: "Close Window")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = tr("Quit Snake and Stop Routing?")
+        alert.informativeText = tr("Quitting closes the tunnels and stops routing until you open Snake again: apps connect directly and kill switches no longer block anything. Close Window keeps routing in the background, with Snake in the menu bar.")
+        alert.addButton(withTitle: tr("Quit and Stop Routing"))
+        alert.addButton(withTitle: tr("Close Window"))
+        alert.addButton(withTitle: tr("Cancel"))
         alert.showsSuppressionButton = true
         let answer = alert.runModal()
         if alert.suppressionButton?.state == .on, answer == .alertFirstButtonReturn {

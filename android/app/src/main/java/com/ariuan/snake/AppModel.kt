@@ -33,13 +33,13 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     private val calls: CoreCalls = there?.calls ?: CoreCalls({ Snake.core(getApplication()) })
 
     /** The device this is about, inside a sentence. */
-    val here: String get() = there?.here ?: "this device"
+    val here: String get() = there?.here ?: tr("this device")
 
     /** The title of one of its pages. */
-    fun title(page: String): String = there?.let { "$page on ${it.computer.value.name}" } ?: page
+    fun title(page: String): String = there?.let { tr("{0} on {1}", page, it.computer.value.name) } ?: page
 
     /** Where a page of it is. */
-    fun page(name: String): String = there?.let { "$name page of ${it.here}" } ?: "$name page"
+    fun page(name: String): String = there?.let { tr("{0} page of {1}", name, it.here) } ?: tr("{0} page", name)
 
     val status = MutableStateFlow(Status())
     val config = MutableStateFlow(Config())
@@ -66,7 +66,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     fun report(p: Problem) {
         if (there != null) {
             val again = p.edit?.let { e -> { there.owner.reopen(there, e, p.typed) } }
-            return there.tell(p.title + ". " + p.text, again)
+            return there.tell(tr("{0}. {1}", p.title, p.text), again)
         }
         synchronized(waitingProblems) {
             if (problem.value == null) problem.value = p else waitingProblems.add(p)
@@ -201,10 +201,10 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                         null
                     } else if (r.status == 409) {
                         // Not running: no policy uses it, it is switched off, or Snake is stopping.
-                        apiError(r.body).trim().ifEmpty { "this tunnel is not running" }
+                        apiError(r.body).trim().ifEmpty { tr("this tunnel is not running") }
                     } else if (r.status == 404 && !r.body.trimStart().startsWith("{")) {
                         // A plain "404 page not found": the route does not exist in this core.
-                        "this version of ${if (there == null) "the app's core" else "Snake there"} cannot restart a tunnel yet"
+                        tr("this version of {0} cannot restart a tunnel yet", if (there == null) tr("the app's core") else tr("Snake there"))
                     } else {
                         apiError(r.body)
                     }
@@ -213,7 +213,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                 }
             }
             restarting.value = restarting.value - id
-            if (why != null) report(Problem("Could not restart \u201c$name\u201d", sentence(why)))
+            if (why != null) report(Problem(tr("Could not restart \u201c{0}\u201d", name), sentence(why)))
         }
     }
 
@@ -329,7 +329,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     private fun saveThen(new: Config, edit: Editing?, ended: (SaveQueue.Outcome, Status?) -> Unit) {
         val typed = if (edit != null) drafts.copy() else emptyMap()
         if (new.newer) {
-            report(Problem("Could not save", "The settings of $here hold something this version of Snake does not know and would remove. Update Snake on this phone.", edit, typed))
+            report(Problem(tr("Could not save"), tr("The settings of {0} hold something this version of Snake does not know and would remove. Update Snake on this phone.", here), edit, typed))
             return ended(SaveQueue.Outcome.Undone, null)
         }
         val ticket = saves.add(new)
@@ -345,18 +345,18 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                 is SaveQueue.Outcome.Saved -> Unit
                 is SaveQueue.Outcome.Refused -> report(
                     Problem(
-                        "Could not save",
-                        sentence(outcome.why) + " The change was undone." + SaveQueue.alsoUndone(outcome.later),
+                        tr("Could not save"),
+                        sentence(outcome.why) + tr(" The change was undone.") + SaveQueue.alsoUndone(outcome.later),
                         edit, typed,
                     ),
                 )
                 is SaveQueue.Outcome.Unknown -> report(
-                    Problem("This may not have been saved", sentence(outcome.why) + SaveQueue.alsoUndone(outcome.later), edit, typed),
+                    Problem(tr("This may not have been saved"), sentence(outcome.why) + SaveQueue.alsoUndone(outcome.later), edit, typed),
                 )
                 // The refusal before it already said so; an editor's
                 // draft gets its own dialog, so it can be opened again.
                 is SaveQueue.Outcome.Undone -> if (edit != null) {
-                    report(Problem("Could not save", SaveQueue.UNDONE_WITH_EARLIER, edit, typed))
+                    report(Problem(tr("Could not save"), SaveQueue.UNDONE_WITH_EARLIER, edit, typed))
                 }
             }
             ended(outcome, answer)
@@ -404,7 +404,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     fun <T> unchanged(base: MutableState<T>, now: T): Boolean {
         if (base.value == now) return true
         base.value = now
-        report(Problem("Not saved yet", "This was changed or removed while it was open here. Save again to replace that change, or go back to keep it."))
+        report(Problem(tr("Not saved yet"), tr("This was changed or removed while it was open here. Save again to replace that change, or go back to keep it.")))
         return false
     }
 
@@ -412,7 +412,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     fun isNewName(known: MutableState<Set<String>>, now: List<String>, name: String): Boolean {
         if (name in known.value || name !in now) return true
         known.value += name
-        report(Problem("Not saved yet", "\u201c$name\u201d is on the list already. Save again to add another one, or go back to keep that one."))
+        report(Problem(tr("Not saved yet"), tr("\u201c{0}\u201d is on the list already. Save again to add another one, or go back to keep that one.", name)))
         return false
     }
 
@@ -425,7 +425,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                     val r = calls.raw("POST", "/home/check")
                     if (r.ok) statusLine.answer(sent, Status.parse(r.body))
                 } catch (e: Throwable) {
-                    message.value = e.message ?: e.toString()
+                    message.value = said(e.message ?: e.toString())
                 }
             }
         }
@@ -449,10 +449,10 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** Pauses routing for this many minutes (0: until resumed): everything goes out directly. */
     fun pause(minutes: Int) = pauseOrResume(
         shown = Paused(if (minutes == 0) "" else java.time.Instant.now().plusSeconds(minutes * 60L).toString()),
-        failed = "Could not pause",
+        failed = tr("Could not pause"),
     ) { if (there == null) Pause.pause(getApplication(), minutes) else pauseThere("/pause", pauseBody(minutes)) }
 
-    fun resume() = pauseOrResume(shown = null, failed = "Could not resume") {
+    fun resume() = pauseOrResume(shown = null, failed = tr("Could not resume")) {
         if (there == null) Pause.resume(getApplication()) else pauseThere("/resume", null)
     }
 
@@ -532,15 +532,15 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                         inviting.value = false
                         if (ok) {
                             if (inviteForms > 0) invited.value = t.id
-                            else message.value = "Added \u201c${t.name}\u201d. Its page shows the pin for the server's owner."
+                            else message.value = tr("Added \u201c{0}\u201d. Its page shows the pin for the server's owner.", t.name)
                         }
                     }
                 },
                 onFailure = {
                     inviting.value = false
                     val why = it.message ?: it.toString()
-                    if (inviteForms > 0) inviteComplaint.value = why
-                    else report(Problem("Could not add the tunnel", sentence(why)))
+                    if (inviteForms > 0) inviteComplaint.value = said(why)
+                    else report(Problem(tr("Could not add the tunnel"), sentence(why)))
                 },
             )
         }
@@ -589,7 +589,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             when {
                 !r.ok -> Result.failure(Exception(apiError(r.body)))
                 o.has("error") -> Result.failure(Exception(o.optString("error")))
-                o.optString("conf").isEmpty() -> Result.failure(Exception("the server did not answer"))
+                o.optString("conf").isEmpty() -> Result.failure(Exception(tr("the server did not answer")))
                 else -> Result.success(SnakeyImport.parse(r.body))
             }
         } catch (e: Throwable) {
@@ -606,11 +606,11 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                     if (r.ok) {
                         JSONObject(r.body).objects("policies").map(Policy::from)
                     } else {
-                        message.value = apiError(r.body)
+                        message.value = said(apiError(r.body))
                         null
                     }
                 } catch (e: Throwable) {
-                    message.value = e.message ?: e.toString()
+                    message.value = said(e.message ?: e.toString())
                     null
                 }
             }
@@ -628,7 +628,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
 
     /** The name the person knows an app by; the package name when it is not installed. */
     fun label(packageName: String): String {
-        if (packageName.isEmpty()) return "Unknown app"
+        if (packageName.isEmpty()) return tr("Unknown app")
         if (there != null) return packageName
         return labels.getOrPut(packageName) {
             val pm = getApplication<Application>().packageManager
@@ -641,7 +641,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     }
 
     /** The app of a connection, as label. */
-    fun label(r: Record): String = if (there == null) label(r.app) else r.programName.ifEmpty { "Unknown app" }
+    fun label(r: Record): String = if (there == null) label(r.app) else r.programName.ifEmpty { tr("Unknown app") }
 
     fun icon(packageName: String): Drawable? {
         if (packageName.isEmpty() || there != null) return null
@@ -664,6 +664,17 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             if (r.ok) RuleCheck.parse(r.body) else null
         } catch (e: Throwable) {
             null
+        }
+    }
+
+    /** Where a connection would go. app: the package name here, the program's path on a computer. */
+    suspend fun test(app: String, name: String, address: String): Result<Verdict> = withContext(Dispatchers.IO) {
+        try {
+            val q = JSONObject().put(if (there == null) "id" else "app", app.trim()).put("name", name.trim()).put("dst", address.trim())
+            val r = calls.raw("POST", "/test", q.toString())
+            if (r.ok) Result.success(Verdict.parse(r.body)) else Result.failure(Exception(sentence(apiError(r.body))))
+        } catch (e: Throwable) {
+            Result.failure(Exception(sentence(e.message ?: e.toString())))
         }
     }
 

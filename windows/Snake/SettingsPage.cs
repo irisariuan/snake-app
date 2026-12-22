@@ -51,7 +51,7 @@ public sealed class SettingsPage : LivePage
     {
         if (read is null || saving) return;
         var (form, apply, problem) = read();
-        status.Text = problem is null ? "" : "Not saved yet: " + problem;
+        status.Text = problem is null ? "" : Tr.T("Not saved yet: ") + problem;
         status.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
         if (form != seen) { seen = form; seenAt = DateTime.UtcNow; return; }
         if (form is null || apply is null || form == saved || DateTime.UtcNow - seenAt < TimeSpan.FromMilliseconds(800)) return;
@@ -76,49 +76,49 @@ public sealed class SettingsPage : LivePage
     protected override void Build(StackPanel page)
     {
         read = null;
-        page.Children.Add(Ui.Title(Titled("Default")));
+        page.Children.Add(Ui.Title(Titled(Tr.T("Default"))));
         if (HelperProblem(page)) return;
-        page.Children.Add(Ui.Note("A policy's own setting wins, then its folder's, then the defaults here. Changes are saved as you make them."));
+        page.Children.Add(Ui.Note(Tr.T("A policy's own setting wins, then its folder's, then the defaults here. Changes are saved as you make them.")));
         // A new one each build: WinUI refuses an element still in the old page.
         status = new TextBlock { Foreground = Ui.Brush("SystemFillColorCriticalBrush"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
         page.Children.Add(status);
         var c = Model.Config;
         var g = c.Copy().Global ?? new Settings();
-        var (tunnels, readTunnels) = Editors.TunnelOrder(c, g.Tunnels ?? [], "None ticked: each policy chooses its own tunnels.");
+        var (tunnels, readTunnels) = Editors.TunnelOrder(c, g.Tunnels ?? [], Tr.T("None ticked: each policy chooses its own tunnels."));
         var kill = new ToggleSwitch
         {
-            Header = "Kill switch: when no tunnel works", IsOn = g.KillSwitch == true,
-            OnContent = "Refuse the connections", OffContent = "Let them go out directly",
+            Header = Tr.T("Kill switch: when no tunnel works"), IsOn = g.KillSwitch == true,
+            OnContent = Tr.T("Refuse the connections"), OffContent = Tr.T("Let them go out directly"),
         };
         var (leak, readLeak) = Editors.LeakEditor(g.Leak, null, top: true);
         ComboBox Wide(string header, string? value)
         {
             var b = new ComboBox { Header = header, HorizontalAlignment = HorizontalAlignment.Stretch };
-            b.Items.Add("Set by each policy");
-            b.Items.Add("Block for all");
-            b.Items.Add("Allow for all");
+            b.Items.Add(Tr.T("Set by each policy"));
+            b.Items.Add(Tr.T("Block for all"));
+            b.Items.Add(Tr.T("Allow for all"));
             b.SelectedIndex = value switch { Words.Always => 1, Words.Never => 2, _ => 0 };
             return b;
         }
         string? Word(ComboBox b) => b.SelectedIndex switch { 1 => Words.Always, 2 => Words.Never, _ => null };
-        var dot = Wide("DNS over TLS (port 853)", c.BlockDot);
-        var doh = Wide("Well-known DNS over HTTPS servers", c.BlockDoh);
+        var dot = Wide(Tr.T("DNS over TLS (port 853)"), c.BlockDot);
+        var doh = Wide(Tr.T("Well-known DNS over HTTPS servers"), c.BlockDoh);
         var canary = new ToggleSwitch
         {
-            Header = "Ask browsers to turn their own encrypted DNS off", IsOn = c.DohCanary != false,
-            OnContent = "On: the names Firefox and iCloud Private Relay check are answered \"no such name\"", OffContent = "Off",
+            Header = Tr.T("Ask browsers to turn their own encrypted DNS off"), IsOn = c.DohCanary != false,
+            OnContent = Tr.T("On: the names Firefox and iCloud Private Relay check are answered \"no such name\""), OffContent = Tr.T("Off"),
         };
-        var otherDns = new ComboBox { Header = "Other lookups go", HorizontalAlignment = HorizontalAlignment.Stretch };
-        otherDns.Items.Add("Directly");
-        foreach (var t in c.Tunnels) otherDns.Items.Add("Through " + t.Label);
+        var otherDns = new ComboBox { Header = Tr.T("Other lookups go"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        otherDns.Items.Add(Tr.T("Directly"));
+        foreach (var t in c.Tunnels) otherDns.Items.Add(Tr.F($"Through {t.Label}"));
         otherDns.SelectedIndex = Math.Max(0, c.Tunnels.FindIndex(t => t.Id == c.OtherDns) + 1);
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Tunnels"), Ui.Note("For policies that choose none."), tunnels, kill)));
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Leak protection"), leak)));
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Encrypted DNS"), Ui.Note($"On {Model.Here}, whatever policies say, or left to each policy's leak protection."), dot, doh, canary)));
-        var lookups = Ui.Stack(14, Ui.Heading("DNS lookups"), otherDns,
-            Ui.Note("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, away from saved routers; if that tunnel can't answer, they go out directly."));
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Tunnels")), Ui.Note(Tr.T("For policies that choose none.")), tunnels, kill)));
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Leak protection")), leak)));
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Encrypted DNS")), Ui.Note(Tr.F($"On {Model.Here}, whatever policies say, or left to each policy's leak protection.")), dot, doh, canary)));
+        var lookups = Ui.Stack(14, Ui.Heading(Tr.T("DNS lookups")), otherDns,
+            Ui.Note(Tr.T("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, away from saved routers; if that tunnel can't answer, they go out directly.")));
         if (Model.Computer is null)
-            lookups.Children.Add(Ui.Note("On Windows most programs don't ask themselves: they hand names to the system's DNS Client service, which runs as svchost.exe, so their lookups count as the system's and follow this choice. Programs that ask a DNS server directly, such as a browser with its own DNS, follow their policy."));
+            lookups.Children.Add(Ui.Note(Tr.T("On Windows most programs don't ask themselves: they hand names to the system's DNS Client service, which runs as svchost.exe, so their lookups count as the system's and follow this choice. Programs that ask a DNS server directly, such as a browser with its own DNS, follow their policy.")));
         page.Children.Add(Ui.Card(lookups));
         if (Model.Computer is null) ThisApp(page);
         read = () =>
@@ -151,9 +151,9 @@ public sealed class SettingsPage : LivePage
     private static void ThisApp(StackPanel page)
     {
         // This app's own choice, kept on this computer (not the helper's).
-        var tray = new ToggleSwitch { Header = "Show Snake in the notification area", IsOn = MainWindow.TrayWanted };
+        var tray = new ToggleSwitch { Header = Tr.T("Show Snake in the notification area"), IsOn = MainWindow.TrayWanted };
         tray.Toggled += (_, _) => MainWindow.TrayWanted = tray.IsOn;
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("This app"), tray,
-            Ui.Note("With the icon shown, closing the window leaves Snake in the notification area; click the icon to open it again. Without it, closing the window closes Snake. Routing goes on either way: the helper does it. Quit\u2026 asks whether to stop routing too."))));
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("This app")), tray,
+            Ui.Note(Tr.T("With the icon shown, closing the window leaves Snake in the notification area; click the icon to open it again. Without it, closing the window closes Snake. Routing goes on either way: the helper does it. Quit\u2026 asks whether to stop routing too.")))));
     }
 }

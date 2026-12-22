@@ -24,7 +24,7 @@ struct SettingsView: View {
                     NavigationLink {
                         RouterView()
                     } label: {
-                        LabeledContent("Routers", value: model.status?.home.map(RouterView.state) ?? "Unknown")
+                        LabeledContent("Routers", value: model.status?.home.map(RouterView.state) ?? tr("Unknown"))
                     }
                 }
             } header: {
@@ -79,7 +79,7 @@ struct SettingsView: View {
             }
 
             Section {
-                Button(model.restarting ? "Restarting\u{2026}" : "Restart Snake") { model.restart() }
+                Button(model.restarting ? tr("Restarting\u{2026}") : tr("Restart Snake")) { model.restart() }
                     .disabled(model.restarting)
             } footer: {
                 Text("iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly.")
@@ -110,8 +110,8 @@ struct SettingsView: View {
             Button("Remove", role: .destructive) {
                 Task {
                     if let why = await vpn.remove() {
-                        model.say("Could Not Remove the VPN Configuration",
-                                  (vpn.installed ? "It is back in Settings > VPN. " : "") + why)
+                        model.say(tr("Could Not Remove the VPN Configuration"),
+                                  (vpn.installed ? tr("It is back in Settings > VPN. ") : "") + why)
                     }
                 }
             }
@@ -119,8 +119,8 @@ struct SettingsView: View {
     }
 
     private var coreText: String {
-        if model.demo { return "Sample Data" }
-        return TunnelCore.available ? (model.status?.version ?? TunnelCore.version) : "Not Built In"
+        if model.demo { return tr("Sample Data") }
+        return TunnelCore.available ? (model.status?.version ?? TunnelCore.version) : tr("Not Built In")
     }
 
     private var mode: Binding<String> {
@@ -135,7 +135,7 @@ struct SettingsView: View {
 
     private func saveResolvers() {
         guard let list = FallbackResolvers.parse(resolvers) else {
-            model.alert = "Resolvers are addresses such as 1.1.1.1, separated by commas."
+            model.alert = tr("Resolvers are addresses such as 1.1.1.1, separated by commas.")
             return
         }
         vpn.fallbackResolvers = list.isEmpty ? FallbackResolvers.standard : list
@@ -163,7 +163,7 @@ struct GlobalSettingsView: View {
         Form {
             Section {
                 TunnelListEditor(tunnels: setting(\.tunnels, empty: []), inherited: [])
-                TriPicker(title: "Kill Switch", value: global(\.killSwitch), inherited: nil)
+                TriPicker(title: tr("Kill Switch"), value: global(\.killSwitch), inherited: nil)
             } header: {
                 Text("Tunnels")
             } footer: {
@@ -188,11 +188,11 @@ struct GlobalSettingsView: View {
             } header: {
                 Text("DNS Lookups")
             } footer: {
-                Text("A lookup of a name a policy covers goes through that policy's tunnel. \(model.computer == nil ? "iOS does not say which app asked for a name, so lookups are matched by name only. " : "")Lookups no policy takes go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly.")
+                Text("A lookup of a name a policy covers goes through that policy's tunnel. \(model.computer == nil ? tr("iOS does not say which app asked for a name, so lookups are matched by name only. ") : "")Lookups no policy takes go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly.")
             }
             Section {
-                dnsPicker("DNS over TLS", \.dotMode)
-                dnsPicker("Known DNS over HTTPS", \.dohMode)
+                dnsPicker(tr("DNS over TLS"), \.dotMode)
+                dnsPicker(tr("Known DNS over HTTPS"), \.dohMode)
                 Toggle(isOn: config(\.canaryOn)) {
                     Text("Ask Firefox and iCloud Private Relay to Use Plain DNS")
                     Text("Answers \(EncryptedDNS.canaryNames.joined(separator: ", ")) with \"no such name\".")
@@ -205,7 +205,7 @@ struct GlobalSettingsView: View {
         }
         .disabled(!model.ready)
         .overlay { if model.computer != nil, !model.ready { CoreMissing().frame(maxWidth: .infinity, maxHeight: .infinity).background(.background) } }
-        .navigationTitle(model.title("Default"))
+        .navigationTitle(model.title(tr("Default")))
         .reads(.settings, of: model)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: draft) {
@@ -274,9 +274,9 @@ struct GlobalSettingsView: View {
 
     @MainActor
     private static func tell(_ complaint: String, _ model: AppModel) {
-        model.say("Could Not Save", complaint.hasPrefix(SaveLine.unsure)
-            ? "Your change to the defaults may not have been saved. " + complaint.dropFirst(SaveLine.unsure.count)
-            : "Your change to the defaults was undone. " + complaint.sentence)
+        model.say(tr("Could Not Save"), complaint.hasPrefix(SaveLine.unsure)
+            ? tr("Your change to the defaults may not have been saved. ") + complaint.dropFirst(SaveLine.unsure.count)
+            : tr("Your change to the defaults was undone. ") + complaint.sentence)
     }
 
     private var current: ClientConfig { draft.map { model.config.withDefaults(of: $0) } ?? model.config }
@@ -326,6 +326,7 @@ struct RouterDetail: View {
     @State private var name = ""
     @State private var group = ""
     @State private var tunnel = ""
+    @State private var tags = ""
     @State private var loaded = false
 
     var body: some View {
@@ -344,6 +345,13 @@ struct RouterDetail: View {
                 }
             } footer: {
                 Text("One of the tunnels of \(model.here) that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when \(model.here) is away, and the router's own policies route it from there.")
+            }
+            Section {
+                TextField("Tags", text: $tags, prompt: Text("living room, Wi-Fi 7"))
+            } header: {
+                Text("Tags")
+            } footer: {
+                Text("Labels, separated by commas, to find routers with the search field. They do not change where traffic goes.")
             }
             if let complaint {
                 Section("Could Not Save") {
@@ -374,6 +382,7 @@ struct RouterDetail: View {
             name = r.name ?? ""
             group = r.group ?? ""
             tunnel = r.tunnel ?? ""
+            tags = Tags.join(r.tags)
         }
     }
 
@@ -393,8 +402,9 @@ struct RouterDetail: View {
         r.name = name
         r.group = group
         r.tunnel = tunnel.isEmpty ? nil : tunnel
+        r.tags = Tags.split(tags)
         c.saveRouter(r)
-        model.apply(c, what: "Saving the router", draft: .router(r), base: base)
+        model.apply(c, what: tr("Saving the router"), draft: .router(r), base: base)
         dismiss()
     }
 }
@@ -404,17 +414,20 @@ struct RouterDetail: View {
 /// follows. The router never gives its tunnel keys to the device.
 struct RouterView: View {
     @Environment(AppModel.self) private var model
+    @State private var search = ""
+    /// While something is typed, only the saved routers it finds show.
+    private var searching: Bool { model.config.mode == Mode.connected && !search.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         Form {
-            if model.computer != nil, model.ready {
+            if model.computer != nil, model.ready, !searching {
                 Section {
                     Picker("\(model.computer?.name ?? "") Works", selection: Binding(
                         get: { model.config.mode == Mode.connected ? Mode.connected : Mode.isolated },
                         set: { new in
                             var c = model.config
                             c.mode = new
-                            model.apply(c, what: "Changing the mode")
+                            model.apply(c, what: tr("Changing the mode"))
                         })) {
                         Text("Alone (Isolated)").tag(Mode.isolated)
                         Text("With My Router (Connected)").tag(Mode.connected)
@@ -426,18 +439,21 @@ struct RouterView: View {
             if model.computer != nil, model.ready, model.config.mode != Mode.connected {
                 EmptyView()
             } else if model.ready, let home = model.status?.home {
-                if !model.routing {
+                if !model.routing, !searching {
                     Section {
                         Label("Snake is off. Switch it on to look for the router on this network.", systemImage: "info.circle")
                             .foregroundStyle(.secondary)
                     }
                 }
-                router(home)
+                if !searching { network(home) }
+                myRouters
+                if !searching { offered(home) }
             } else {
                 Section { CoreMissing() }
             }
         }
-        .navigationTitle(model.title("Routers"))
+        .navigationTitle(model.title(tr("Routers")))
+        .searchable(text: $search, prompt: "Name, group or tag")
         .reads(.settings, of: model)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -456,7 +472,7 @@ struct RouterView: View {
     }
 
     @ViewBuilder
-    private func router(_ home: HomeStatus) -> some View {
+    private func network(_ home: HomeStatus) -> some View {
         Section {
             LabeledContent("State", value: Self.state(home))
             if let address = home.router {
@@ -477,7 +493,7 @@ struct RouterView: View {
                     c.moveOldRouter()
                     c.saveRouter(RouterLink(key: key, group: c.routerGroups.first ?? oldRouterGroup))
                     // Looks at the network again once the core has the router.
-                    model.apply(c, what: "Saving the router", onSaved: { [model] in model.checkHome() })
+                    model.apply(c, what: tr("Saving the router"), onSaved: { [model] in model.checkHome() })
                 }
             }
         } header: {
@@ -485,9 +501,16 @@ struct RouterView: View {
         } footer: {
             Text(Self.advice(home, saved: !saved.isEmpty, here: model.here))
         }
-        if !saved.isEmpty {
+    }
+
+    @ViewBuilder
+    private var myRouters: some View {
+        let saved = self.saved, shown = saved.filter { $0.matches(search) }
+        if searching, shown.isEmpty {
+            ContentUnavailableView.search(text: search)
+        } else if !saved.isEmpty {
             Section {
-                ForEach(saved) { r in
+                ForEach(shown) { r in
                     NavigationLink {
                         RouterDetail(key: r.key).environment(model)
                     } label: {
@@ -498,6 +521,10 @@ struct RouterView: View {
                                 Text(PlaceText.title(r))
                                 Text(RouterLink.fingerprint(of: r.key) ?? "").font(.caption).monospaced()
                                     .foregroundStyle(.secondary)
+                                if !r.tags.isEmpty {
+                                    Text(r.tags.joined(separator: " · ")).font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }
@@ -516,6 +543,10 @@ struct RouterView: View {
                 Text("A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of \(model.here) to it; swipe to forget it.")
             }
         }
+    }
+
+    @ViewBuilder
+    private func offered(_ home: HomeStatus) -> some View {
         if home.state != HomeStatus.away, home.state != HomeStatus.off {
             Section {
                 if home.policies.isEmpty {
@@ -524,7 +555,7 @@ struct RouterView: View {
                 }
                 ForEach(home.policies) { p in
                     LabeledContent {
-                        Text(p.tunnels.isEmpty ? "No tunnel" : p.tunnels.joined(separator: ", then "))
+                        Text(p.tunnels.isEmpty ? tr("No tunnel") : p.tunnels.joined(separator: tr(", then ")))
                     } label: {
                         Label(p.name, systemImage: p.restricted == true ? "lock" : "arrow.triangle.branch")
                     }
@@ -532,7 +563,7 @@ struct RouterView: View {
             } header: {
                 Text("Offered by the Router")
             } footer: {
-                Text("Choose one of these in a policy on the \(model.page("Policies")). The traffic of that policy then follows it at home.")
+                Text("Choose one of these in a policy on the \(model.page(tr("Policies"))). The traffic of that policy then follows it at home.")
             }
         }
         if !home.missing.isEmpty {
@@ -548,18 +579,18 @@ struct RouterView: View {
 
     static func state(_ home: HomeStatus) -> String {
         switch home.state {
-        case HomeStatus.home: return "At Home"
-        case HomeStatus.found: return "A Snake Router Is Here"
-        case HomeStatus.away: return "Away from Home"
-        default: return "Off"
+        case HomeStatus.home: return tr("At Home")
+        case HomeStatus.found: return tr("A Snake Router Is Here")
+        case HomeStatus.away: return tr("Away from Home")
+        default: return tr("Off")
         }
     }
 
     static func marking(_ marking: String?) -> String {
         switch marking {
-        case "tag": return "By a Tag on the Packets"
-        case "register": return "By Telling the Router"
-        default: return "Not Possible Here"
+        case "tag": return tr("By a Tag on the Packets")
+        case "register": return tr("By Telling the Router")
+        default: return tr("Not Possible Here")
         }
     }
 
@@ -567,16 +598,16 @@ struct RouterView: View {
         switch home.state {
         case HomeStatus.home:
             if home.marking == nil {
-                return "The router answers, but neither way of handing over connections works on this network."
+                return tr("The router answers, but neither way of handing over connections works on this network.")
             }
-            return "This network is home. The tunnels of \(here) rest; the router carries the traffic."
+            return tr("This network is home. The tunnels of \(here) rest; the router carries the traffic.")
         case HomeStatus.found:
             return saved
-                ? "This router is not one of the saved ones, so \(here) works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\") before you save it."
-                : "Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair."
+                ? tr("This router is not one of the saved ones, so \(here) works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\") before you save it.")
+                : tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair.")
         default:
-            let why = home.error.map { " (\($0))" } ?? ""
-            return "No home router on this network\(why). \(here.sentence) uses its own tunnels."
+            let why = home.error.map { " (\(said($0)))" } ?? ""
+            return tr("No home router on this network\(why). \(here.sentence) uses its own tunnels.")
         }
     }
 }

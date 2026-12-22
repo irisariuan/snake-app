@@ -69,7 +69,7 @@ public struct TransportHelper: HelperAPI {
 
     public func setConfig(_ config: ClientConfig) async throws -> HelperStatus {
         guard !config.newer else {
-            throw HelperError.refused("the settings hold something this version of Snake does not know and would remove; update Snake on this device")
+            throw HelperError.refused(tr("the settings hold something this version of Snake does not know and would remove; update Snake on this device"))
         }
         let path = "/v1/config" + (config.revision.map { "?revision=" + pathSegment($0) } ?? "")
         return try await call("PUT", path, body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
@@ -240,7 +240,7 @@ public struct TransportHelper: HelperAPI {
         let reply = try await transport.call(CoreRequest(method: method, path: path, body: body), timeout: timeout)
         guard (200..<300).contains(reply.status) else {
             let said = try? JSONDecoder().decode(HelperSaid.self, from: reply.body)
-            throw HelperError.refused(said?.error ?? "The core answered \(reply.status).")
+            throw HelperError.refused(said?.error ?? tr("The core answered \(reply.status)."))
         }
         return reply.body
     }

@@ -236,7 +236,7 @@ struct SnakeyPairSheet: View {
                     .formStyle(.grouped)
                 }
             }
-            .navigationTitle(toManage ? "Add a Computer" : "Pair with a Snakey Server")
+            .navigationTitle(toManage ? tr("Add a Computer") : tr("Pair with a Snakey Server"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     // Once the icons are sent, the server may already have
@@ -285,10 +285,10 @@ struct SnakeyPairSheet: View {
                 if looking {
                     HStack(spacing: 10) {
                         ProgressView().controlSize(.small)
-                        Text(model.computer == nil ? "Looking on this network…" : "Looking on the network of \(model.here)…").foregroundStyle(.secondary)
+                        Text(model.computer == nil ? tr("Looking on this network…") : tr("Looking on the network of \(model.here)…")).foregroundStyle(.secondary)
                     }
                 } else {
-                    Text(toManage ? "No computer is waiting on this network." : (model.computer == nil ? "No server is waiting on this network." : "No server is waiting on the network of \(model.here).")).foregroundStyle(.secondary)
+                    Text(toManage ? tr("No computer is waiting on this network.") : (model.computer == nil ? tr("No server is waiting on this network.") : tr("No server is waiting on the network of \(model.here)."))).foregroundStyle(.secondary)
                 }
             }
             ForEach(nearby) { server in
@@ -309,15 +309,15 @@ struct SnakeyPairSheet: View {
             Button("Look Again", systemImage: "arrow.clockwise") { Task { await look() } }
                 .disabled(looking)
         } header: {
-            Text(toManage ? "Computers Waiting Nearby" : "Servers Waiting Nearby")
+            Text(toManage ? tr("Computers Waiting Nearby") : tr("Servers Waiting Nearby"))
         } footer: {
             Text(toManage
-                ? "On the other computer, first open Computers in Snake, switch on Let Other Devices Manage and choose Pair a Device. On Linux: “snake control on”, then “snake control pair”."
-                : "On the server, start pairing first: “Pair a device” on the router’s snakey server, or “snakey device pair” on a computer.")
+                ? tr("On the other computer, first open Computers in Snake, switch on Let Other Devices Manage and choose Pair a Device. On Linux: “snake control on”, then “snake control pair”.")
+                : tr("On the server, start pairing first: “Pair a device” on the router’s snakey server, or “snakey device pair” on a computer."))
         }
         Section {
             HStack {
-                TextField("Address", text: $address, prompt: Text(toManage ? "192.168.1.20" : "example.com or 203.0.113.7"))
+                TextField("Address", text: $address, prompt: Text(toManage ? "192.168.1.20" : tr("example.com or 203.0.113.7")))
                     .font(.callout.monospaced())
                     .onSubmit { connectTyped() }
                 Button("Paste", systemImage: "doc.on.clipboard") {
@@ -332,12 +332,12 @@ struct SnakeyPairSheet: View {
             Text("Or Enter Its Address")
         } footer: {
             Text(toManage
-                ? "The other computer shows it under its QR code. Both must be on the same network."
-                : "Away from the server’s network: its public address or name. The server shows it under its QR code; a “snakey-pair:” line works too.")
+                ? tr("The other computer shows it under its QR code. Both must be on the same network.")
+                : tr("Away from the server’s network: its public address or name. The server shows it under its QR code; a “snakey-pair:” line works too."))
         }
         Section {
             if !toManage { TextField("Tunnel Name", text: $name) }
-            TextField(model.computer == nil ? "This Device’s Name" : "Name of \(model.here)", text: Binding(get: { device }, set: { typedDevice = $0 }))
+            TextField(model.computer == nil ? tr("This Device’s Name") : tr("Name of \(model.here)"), text: Binding(get: { device }, set: { typedDevice = $0 }))
         } footer: {
             Text("The helper makes a new key for this device. The key stays on \(model.here); the \(other) gets only its public part, once the icons are right.")
         }
@@ -365,7 +365,7 @@ struct SnakeyPairSheet: View {
         } header: {
             Text("Do these match the \(other)’s icons?")
         } footer: {
-            Text("Compare all seven, in this order, with the \(other)’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared.\n\nOne side runs an older version, so the icons are compared and not entered. If the \(other) shows icons to enter, first choose there to compare them instead.")
+            Text(tr("Compare all seven, in this order, with the \(other)’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared.") + "\n\n" + tr("One side runs an older version, so the icons are compared and not entered. If the \(other) shows icons to enter, first choose there to compare them instead."))
         }
     }
 
@@ -381,7 +381,7 @@ struct SnakeyPairSheet: View {
 
     private var namesOK: Bool { (toManage || !trimmed(name).isEmpty) && !trimmed(device).isEmpty }
 
-    private var other: String { toManage ? "computer" : "server" }
+    private var other: String { toManage ? tr("computer") : tr("server") }
     private var target: String? { toManage ? Snakey.controlTarget(in: address) : Snakey.pairTarget(in: address) }
 
     private func look() async {
@@ -402,7 +402,7 @@ struct SnakeyPairSheet: View {
     private func connect(_ target: String) {
         // At once: the sheet moves on; it comes back with a message if this fails.
         complaint = nil
-        step = .connecting(target.hasPrefix(Snakey.pairPrefix) || target.hasPrefix(Snakey.controlPrefix) ? "the \(other)" : target)
+        step = .connecting(target.hasPrefix(Snakey.pairPrefix) || target.hasPrefix(Snakey.controlPrefix) ? tr("the \(other)") : target)
         let who = trimmed(device)
         attempts.current += 1
         let mine = attempts.current, box = attempts, helper = model.helper, toManage = toManage
@@ -419,7 +419,7 @@ struct SnakeyPairSheet: View {
             } catch {
                 guard !box.gone, box.current == mine, case .connecting = step else { return }
                 step = .choose
-                complaint = "Could not pair: \(error.localizedDescription)"
+                complaint = tr("Could not pair: \(error.localizedDescription)")
             }
         }
     }
@@ -428,7 +428,7 @@ struct SnakeyPairSheet: View {
         if answer == .stop {
             // At once: nothing is shared, back to the start.
             step = .choose
-            complaint = "Stopped: the icons differed, so nothing was shared. Start pairing again on the \(other)."
+            complaint = tr("Stopped: the icons differed, so nothing was shared. Start pairing again on the \(other).")
             decline(join)
             return
         }
@@ -439,7 +439,7 @@ struct SnakeyPairSheet: View {
                     let result = try await model.helper.computerPairAnswer(id: join.id, answer)
                     guard let made = result.computer else {
                         step = .choose
-                        complaint = "Not paired: \(result.error ?? "the computer did not answer")."
+                        complaint = tr("Not paired: \(result.error.map(said) ?? tr("the computer did not answer")).")
                         return
                     }
                     done = true
@@ -450,12 +450,12 @@ struct SnakeyPairSheet: View {
                 let result = try await model.helper.pairAnswer(id: join.id, answer)
                 guard let made = result.made else {
                     step = .choose
-                    complaint = "Not paired: \(result.error ?? "the server did not answer")."
+                    complaint = tr("Not paired: \(result.error.map(said) ?? tr("the server did not answer")).")
                     return
                 }
                 var c = model.config
                 let tunnel = c.addSnakey(name: trimmed(name), made: made)
-                if let refused = await model.save(c, sheet: "Adding the paired tunnel", shown: shown) {
+                if let refused = await model.save(c, sheet: tr("Adding the paired tunnel"), shown: shown) {
                     step = .choose
                     complaint = refused
                     return
@@ -465,7 +465,7 @@ struct SnakeyPairSheet: View {
                 dismiss()
             } catch {
                 step = .choose
-                complaint = "Not paired: \(error.localizedDescription)"
+                complaint = tr("Not paired: \(error.localizedDescription)")
             }
         }
     }

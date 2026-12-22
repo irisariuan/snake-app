@@ -93,9 +93,9 @@ extension QuitSave {
     public func at(_ computer: String) -> QuitSave {
         switch self {
         case .done: return .done
-        case .told(let words): return .told("On \(computer): " + words)
-        case .refused(let why): return .told("On \(computer): the last change was not made. " + why)
-        case .unanswered: return .told("\(computer) did not answer within five seconds. It may still take your last change.")
+        case .told(let words): return .told(tr("On \(computer): ") + words)
+        case .refused(let why): return .told(tr("On \(computer): the last change was not made. ") + why)
+        case .unanswered: return .told(tr("\(computer) did not answer within five seconds. It may still take your last change."))
         }
     }
 }

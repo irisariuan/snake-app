@@ -166,16 +166,16 @@ class SaveQueue<C>(
 
     companion object {
         /** What a change hears that was made before the screen showed a configuration read from the core. */
-        const val NOT_READ_YET = "Snake has not loaded its settings yet. Try again in a moment."
+        val NOT_READ_YET get() = tr("Snake has not loaded its settings yet. Try again in a moment.")
 
         /** What a change says that was undone before its turn. */
-        const val UNDONE_WITH_EARLIER = "A change made before it was refused, so this one was not saved."
+        val UNDONE_WITH_EARLIER get() = tr("A change made before it was refused, so this one was not saved.")
 
         /** The words for a refusal that took later changes with it ("" for none). */
         fun alsoUndone(later: Int): String = when {
             later < 1 -> ""
-            later == 1 -> " The change made after it was undone too."
-            else -> " The $later changes made after it were undone too."
+            later == 1 -> tr(" The change made after it was undone too.")
+            else -> tr(" The {0} changes made after it were undone too.", later)
         }
     }
 }
