@@ -518,8 +518,8 @@ private fun AwayTab(model: AppModel, config: Config, p: Policy, set: (Policy) ->
     }
 
     if (usesTunnels) {
-        SectionTitle(tr("Tunnels, in the order they are tried"))
-        TunnelOrder(model, config, p.tunnels) { set(p.copy(tunnels = it)) }
+        SectionTitle(if (p.fastest) tr("Tunnels") else tr("Tunnels, in the order they are tried"))
+        TunnelOrder(model, config, p.tunnels, ordered = !p.fastest) { set(p.copy(tunnels = it)) }
         if (p.tunnels.isEmpty() && config.tunnels.isNotEmpty()) {
             Note(
                 if (inherited.tunnels.isEmpty()) tr("No tunnel is chosen, here or in the settings above this policy.")
@@ -529,6 +529,16 @@ private fun AwayTab(model: AppModel, config: Config, p: Policy, set: (Policy) ->
                 },
             )
         }
+        val knowsSelection = knows(model, "selection")
+        Text(tr("Use first"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+        Choice(listOf(false to tr("The top one"), true to tr("The fastest")), p.fastest, enabled = knowsSelection) { set(p.choosingFastest(it)) }
+        Note(
+            when {
+                !knowsSelection -> olderText()
+                p.fastest -> tr("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
+                else -> tr("The tunnels are tried in the order above.")
+            },
+        )
         TriState(
             tr("Kill switch"),
             tr("When none of the tunnels works, block these connections instead of letting them out directly."),

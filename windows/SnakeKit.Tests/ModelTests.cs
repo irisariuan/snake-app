@@ -783,6 +783,16 @@ public class ModelTests
     }
 
     [Fact]
+    public void TheFastestTunnelFirst()
+    {
+        var p = new Policy { Fastest = true };
+        Assert.Contains("\"selection\":\"latency\"", Json.Write(p));
+        Assert.True(Json.Read<Policy>(Json.Write(p)).Fastest);
+        p.Fastest = false;
+        Assert.DoesNotContain("selection", Json.Write(p));
+    }
+
+    [Fact]
     public void BlockedConnectionsStaySilent()
     {
         var p = new Policy { Pretends = true };

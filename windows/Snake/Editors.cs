@@ -37,12 +37,14 @@ public static class Editors
 
     /// The tunnels in priority order: ticked ones are used, the first
     /// that works carries the connection.
-    public static (StackPanel view, Func<List<string>> read) TunnelOrder(ClientConfig config, IEnumerable<string> chosen, string emptyNote)
+    public static (StackPanel view, Func<List<string>> read) TunnelOrder(ClientConfig config, IEnumerable<string> chosen, string emptyNote, RadioButtons? first = null)
     {
         var order = chosen.Where(id => config.Tunnels.Any(t => t.Id == id)).ToList();
         var picked = order.ToHashSet();
         order.AddRange(config.Tunnels.Select(t => t.Id).Where(id => !picked.Contains(id)));
         var view = new StackPanel { Spacing = 4 };
+        // The second choice of first: the fastest goes first, not number 1.
+        bool Fastest() => first?.SelectedIndex == 1;
         void Draw()
         {
             view.Children.Clear();
@@ -73,9 +75,10 @@ public static class Editors
                 down.IsEnabled = isOn && at + 1 < order.Count && picked.Contains(order[at + 1]);
                 view.Children.Add(Ui.Row(box, Ui.Across(4, up, down)));
             }
-            view.Children.Add(Ui.Note(picked.Count == 0 ? emptyNote : picked.Count == 1 ? Tr.T("This tunnel carries the connections.") : Tr.T("Number 1 is used; the next one takes over while it does not work.")));
+            view.Children.Add(Ui.Note(picked.Count == 0 ? emptyNote : picked.Count == 1 ? Tr.T("This tunnel carries the connections.") : Fastest() ? Tr.T("The fastest one is used; the others take over from the top while it does not work.") : Tr.T("Number 1 is used; the next one takes over while it does not work.")));
         }
         Draw();
+        if (first is not null) first.SelectionChanged += (_, _) => Draw();
         return (view, () => order.Where(picked.Contains).ToList());
     }
 

@@ -214,6 +214,9 @@ public sealed class Policy
     /// What blocked connections see: null or "reject" (refused at once) or
     /// "pretend" (opened, never answered).
     [JsonPropertyName("drop_mode")] public string? DropMode { get; set; }
+    /// How it chooses among its tunnels: null in their order, "latency" the
+    /// one that answers fastest.
+    [JsonPropertyName("selection")] public string? Selection { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     /// Blocked connections stay silent.
@@ -222,6 +225,14 @@ public sealed class Policy
     {
         get => DropMode == "pretend";
         set { if (value != Pretends) DropMode = value ? "pretend" : null; }
+    }
+
+    /// The tunnel that answers fastest goes first.
+    [JsonIgnore]
+    public bool Fastest
+    {
+        get => Selection == "latency";
+        set { if (value != Fastest) Selection = value ? "latency" : null; }
     }
 
     /// What the policy does; no action in the file means "tunnel".

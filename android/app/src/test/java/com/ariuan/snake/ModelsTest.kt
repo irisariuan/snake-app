@@ -519,6 +519,14 @@ class ModelsTest {
     }
 
     @Test
+    fun theFastestTunnelFirst() {
+        val p = Policy(1, "P").choosingFastest(true)
+        assertEquals("latency", p.toJson().getString("selection"))
+        assertTrue(Policy.from(p.toJson()).fastest)
+        assertFalse(p.choosingFastest(false).toJson().has("selection"))
+    }
+
+    @Test
     fun whatAnOlderHelperWouldDrop() {
         val st = Status.parse("""{"version":"1","features":["own_dns"]}""")
         assertTrue(st.knows("own_dns"))
