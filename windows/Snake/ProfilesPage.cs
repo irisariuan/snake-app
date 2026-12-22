@@ -33,7 +33,7 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
 
     protected override void Build(StackPanel page)
     {
-        page.Children.Add(Ui.Row(Ui.Title("Profiles"), Ui.Button("New profile", Ui.Glyph.Add, () => _ = Edit(null), accent: true)));
+        page.Children.Add(Ui.Row(Ui.Title(Titled("Profiles")), Editing(Ui.Button("New profile", Ui.Glyph.Add, () => _ = Edit(null), accent: true))));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note("A profile is a set of your policies; one policy can be in several. One profile runs at a time: the one you choose here, " +
             "else the one linked to the saved router of the network you are on, else the default. Without profiles every policy runs."));
@@ -91,6 +91,9 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
         var c = Model.Config;
         var p = id is null ? new Profile { Id = c.NextProfileId() } : c.Copy().Profiles.FirstOrDefault(x => x.Id == id);
         if (p is null) return;
+        // A deleted policy may still be on its list.
+        var changed = id is null ? null : Model.Watch(x => x.Profiles.Find(y => y.Id == id) is { } y
+            ? new { y.Name, y.Routers, on = y.Policies.Where(n => x.Policies.Any(z => z.Id == n)), first = x.DefaultProfile == id } : null);
         var name = new TextBox { Header = "Name", Text = p.Name, PlaceholderText = "Home, Travel, Work…" };
         var isDefault = new CheckBox { Content = "Default profile: runs where no other is linked or chosen", IsChecked = c.DefaultProfile == p.Id || (id is null && c.Profiles.Count == 0) };
         var problem = Editors.Problem();
@@ -119,18 +122,21 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
             form.Children.Add(also.Count == 0 ? box : Ui.Stack(0, box, Ui.Note("Also in " + string.Join(", ", also))));
         }
 
-        var dialog = Editors.Dialog(XamlRoot, id is null ? "New profile" : "Edit profile", form);
+        var dialog = Editors.Dialog(Root, id is null ? "New profile" : "Edit profile", form);
         Editors.OnSave(dialog, problem, async () =>
         {
             var n = name.Text.Trim();
             if (n.Length == 0) return "Give the profile a name.";
-            if (c.Profiles.Any(x => x.Id != p.Id && string.Equals(x.Name, n, StringComparison.OrdinalIgnoreCase))) return $"Another profile is called {n}.";
+            if (Model.Config.Profiles.Any(x => (id is null || x.Id != p.Id) && string.Equals(x.Name, n, StringComparison.OrdinalIgnoreCase))) return $"Another profile is called {n}.";
+            if (changed?.Invoke() is { } elsewhere) return elsewhere;
             p.Name = n;
             p.Policies = policyBoxes.Where(b => b.box.IsChecked == true).Select(b => b.id).ToList();
             var linked = routerBoxes.Where(b => b.box.IsChecked == true).Select(b => b.key).ToList();
             p.Routers = null;
             return await Model.Save(cfg =>
             {
+                // The number may have been taken meanwhile, by another app.
+                if (id is null) p.Id = cfg.NextProfileId();
                 var at = cfg.Profiles.FindIndex(x => x.Id == p.Id);
                 if (at >= 0) cfg.Profiles[at] = p;
                 else cfg.Profiles.Add(p);
@@ -159,7 +165,7 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
     private async Task Report(string? problem)
     {
         // Undone with a refused change before it: that one's message already said so.
-        if (problem is not null && problem != AppModel.UndoneWithEarlier) await Ui.Tell(XamlRoot, "Could not save", problem);
+        if (problem is not null && problem != AppModel.UndoneWithEarlier) await Ui.Tell(Root, Model.NotSaved, problem);
         Rebuild();
     }
 }

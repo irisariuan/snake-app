@@ -14,8 +14,31 @@ public sealed partial class AppModel
     public string Here => Computer is { } c ? $"\u201c{c.Name}\u201d" : "this computer";
     public string HereFirst => Computer is null ? "This computer" : Here;
 
+    /// What a server calls it, until the person writes something else.
+    public string DeviceName => Computer?.Name ?? Environment.MachineName;
+
     /// The title of a refusal.
     public string NotSaved => Computer is null ? "Could not save" : $"Could not save on {Here}";
+
+    /// The settings and the activity can be reached: on another computer
+    /// only a newer Snake lets this one do so.
+    public bool FullAccess => Computer is null || Status?.ConfigRevision is not null;
+
+    /// The settings on screen were read from the helper.
+    public bool ConfigRead => Computer is null ? Loaded : remoteRead;
+    private bool remoteRead;
+
+    /// The page of another computer that is open; its tunnels' keys and its
+    /// activity are read only for a page that shows them.
+    public LivePage? Shown
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value is not { NeedsActivity: true }) Records = [];
+        }
+    }
 
     /// Calls in a row that a network may lose before what is known of
     /// another computer goes off the screen.
@@ -36,6 +59,10 @@ public sealed partial class AppModel
         Computers = list;
         foreach (var c in list ?? [])
             if (remotes.TryGetValue(c.Id, out var there)) there.Computer = c;
+        // A removed computer's keys and activity are not kept.
+        if (list is not null)
+            foreach (var (id, there) in remotes.ToList())
+                if (list.All(c => c.Id != id) && there is { Shown: null, Unanswered: 0, ProfileUnsaved: false }) remotes.Remove(id);
         Changed?.Invoke();
     }, () => Helper.ComputersAsync(), Why);
     private EditLine<List<Computer>>? computersLine;
@@ -102,11 +129,23 @@ public sealed partial class AppModel
         {
             var status = await Helper.StatusAsync();
             if (!Line.Take(status, mark)) return;
+            if (status.ConfigRevision is null)
+            {
+                try { await PolicyLine.Refresh(); }
+                catch (Exception) { }
+            }
+            else if (Shown is { NeedsSettings: true })
+            {
+                if ((!remoteRead || rereadConfig || Outdated(status)) && await Saves.Reread()) (remoteRead, rereadConfig) = (true, false);
+                if (Shown is { NeedsActivity: true })
+                {
+                    var records = await Helper.RecordsAsync();
+                    if (Shown is { NeedsActivity: true }) Records = records;
+                }
+            }
             misses = 0;
             Problem = null;
             Loaded = true;
-            try { await PolicyLine.Refresh(); }
-            catch (Exception) { }
         }
         catch (Exception) when (!Line.IsFresh(mark))
         {

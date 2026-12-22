@@ -23,13 +23,13 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             case "policy": _ = Edit(int.Parse(what[1]), what.Length > 2 ? int.Parse(what[2]) : 0, tryRules: what.Length > 3 && what[3] == "try"); break;
             case "folder": _ = EditFolder(what[1]); break;
             // For screenshots: the Work folder collapsed.
-            case "collapse": Prefs.Set("folderOpen:Work", false); Rebuild(); break;
+            case "collapse": Prefs.Set(Folded("Work"), false); Rebuild(); break;
             // For screenshots: the Work folder moved up one block with its arrows.
             // For screenshots: "Browsers" dragged into the Meetings folder, held under its policy.
             case "drag":
                 // Folders open (an earlier picture may have closed one).
-                Prefs.Set("folderOpen:Work", true);
-                Prefs.Set("folderOpen:Meetings", true);
+                Prefs.Set(Folded("Work"), true);
+                Prefs.Set(Folded("Meetings"), true);
                 Rebuild();
                 DispatcherQueue.TryEnqueue(async () =>
                 {
@@ -37,15 +37,15 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                     FindList()?.ShowDragForPicture(ListRow.OfPolicy(1), ListRow.OfPolicy(4), 0.7);
                 });
                 break;
-            case "folder-arrows": Prefs.Set("folderOpen:Work", true); _ = Step(ListRow.OfFolder("Work"), -1); break;
+            case "folder-arrows": Prefs.Set(Folded("Work"), true); _ = Step(ListRow.OfFolder("Work"), -1); break;
         }
     }
 
     protected override void Build(StackPanel page)
     {
-        page.Children.Add(Ui.Row(Ui.Title("Policies"), Ui.Across(8,
-            Ui.Button("New folder", null, () => _ = EditFolder(null)),
-            Ui.Button("New policy", Ui.Glyph.Add, () => _ = Edit(null), accent: true))));
+        page.Children.Add(Ui.Row(Ui.Title(Titled("Policies")), Ui.Across(8,
+            Editing(Ui.Button("New folder", null, () => _ = EditFolder(null))),
+            Editing(Ui.Button("New policy", Ui.Glyph.Add, () => _ = Edit(null), accent: true)))));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note("A connection follows the first policy in this list that matches it; the numbers show the order. A connection no policy matches goes out directly. " +
             "A setting a policy leaves alone comes from its folder, then the folders that one is in, then from the Default page."));
@@ -65,8 +65,14 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 ? FolderHeader(row.Folder!, c.Policies.Count(p => c.IsIn(p.Folder, row.Folder!)), tree.Rows(row.Folder).Count(r => r.IsFolder))
                 : PolicyRow(c, c.Policies.First(p => p.Id == row.Policy), numberWidth, shown),
             IsOpen,
-            (name, open) => Prefs.Set("folderOpen:" + name, open),
-            async (row, folder, index) => await Report(await Model.Save(cfg => cfg.Move(row, folder, index))),
+            (name, open) => Prefs.Set(Folded(name), open),
+            async (row, folder, index) =>
+            {
+                // Another app changed the list during the drag: the place is no
+                // longer the one that was shown.
+                if (Order(c) == Order(Model.Config)) await Report(await Model.Save(cfg => cfg.Move(row, folder, index)));
+                else Rebuild();
+            },
             on => HoldRedraw = on,
             row =>
             {
@@ -77,6 +83,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (c.Folders.Count > 0 && list.Count > 0)
             page.Children.Add(Ui.Note("Drag a policy or a folder to move it, or use its arrows. A drop line's indent shows how deep it lands."));
     }
+
+    private static string Order(ClientConfig c) => Json.Write(new { p = c.Policies.Select(p => new { p.Id, p.Folder }), f = c.Folders.Select(f => new { f.Name, f.Parent, f.At }) });
 
     private Grid PolicyRow(ClientConfig c, Policy p, double numberWidth, int? shown)
     {
@@ -123,7 +131,10 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     }
 
     /// Whether the person left a folder open (the default) or closed.
-    private static bool IsOpen(string folder) => Prefs.Get("folderOpen:" + folder, true);
+    private bool IsOpen(string folder) => Prefs.Get(Folded(folder), true);
+
+    /// Where that is kept: apart for each computer.
+    private string Folded(string folder) => "folderOpen:" + (Model.Computer is { } c ? c.Id + ":" : "") + folder;
 
     private Grid FolderHeader(string name, int count, int folders)
     {
@@ -171,7 +182,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     {
         var p = Model.Config.Policies.FirstOrDefault(x => x.Id == id);
         if (p is null) return;
-        if (!await Ui.Confirm(XamlRoot, $"Remove \"{p.Name}\"?", "Its connections then follow the next policy that matches, or go out directly.", "Remove")) return;
+        if (!await Ui.Confirm(Root, $"Remove \"{p.Name}\"?", "Its connections then follow the next policy that matches, or go out directly.", "Remove")) return;
         await Report(await Model.Save(cfg => cfg.Policies.RemoveAll(x => x.Id == id)));
     }
 
@@ -219,6 +230,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var c = Model.Config;
         var p = id is null ? c.NewPolicy() : c.Copy().Policies.FirstOrDefault(x => x.Id == id);
         if (p is null) return;
+        var changed = id is null ? null : Model.Watch(x => new { p = x.Policies.Find(y => y.Id == id), on = x.Profiles.Where(y => y.Policies.Contains(id.Value)).Select(y => y.Id).Order() });
+        var known = c.Policies.Select(x => x.Id).ToHashSet();
 
         // Rules
         var name = new TextBox { Header = "Name", Text = p.Name, PlaceholderText = "Work, Streaming, Games…" };
@@ -226,8 +239,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         foreach (var f in c.FolderNames()) folder.Items.Add(f);
         folder.Text = p.Folder ?? "";
         var all = new CheckBox { Content = "Route all traffic", IsChecked = p.AllTraffic == true };
-        var apps = new RuleEditor(Model.Helper, RulesText.ModeApps, "Apps", RulesText.Apps(p), @"app:C:\Program Files\App\app.exe");
-        var sites = new RuleEditor(Model.Helper, RulesText.ModeSites, "Sites", RulesText.Sites(p), "example.com") { Apps = apps };
+        var apps = new RuleEditor(Model.Helper, RulesText.ModeApps, "Apps", RulesText.Apps(p), @"app:C:\Program Files\App\app.exe", filesHere: Model.Computer is null);
+        var sites = new RuleEditor(Model.Helper, RulesText.ModeSites, "Sites", RulesText.Sites(p), "example.com", filesHere: Model.Computer is null) { Apps = apps };
         var pick = Ui.Button("Add app…", Ui.Glyph.OpenFile, () => { });
         pick.Click += async (_, _) =>
         {
@@ -271,7 +284,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                     Ui.Note(@"By location: app:folder:C:\Tools takes every program in that folder and the folders inside it, app:exact:C:\Tools\a.exe that one file, and app:where: a pattern over the whole path, ignoring case. In a pattern * ? [a-z] stay inside one folder name and ** spans folders (where:C:\Users\*\Downloads\**), where:~text means the path contains the text, and where:re: starts a regular expression."),
                     Ui.Note(@"Only some sites of a program: app[tag=web;route=false]:C:\Program Files\App\app.exe gives the program a name, and lines such as app[tag=web]:example.com under Sites say what is routed for it. Without route=false the program is covered as usual. Programs with the same tag are a group.")),
             },
-            apps.View, Ui.Across(8, pick, running, pickFolder),
+            // They look on this computer.
+            apps.View, Model.Computer is null ? Ui.Across(8, pick, running, pickFolder) : Ui.Across(8),
             Ui.Heading("Sites"),
             Ui.Note("Names (example.com, *.example.org), networks (asn:13335) and address ranges (cidr:203.0.113.0/24). app[tag=web]:example.com is for the programs with that tag only, app:(name:curl):example.com for one program that needs no line above."),
             sites.View);
@@ -310,7 +324,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         fallback.Items.Add("Block these connections");
         fallback.SelectedIndex = p.ViaFallback == Words.FallbackBlock ? 1 : 0;
         var viaPart = Ui.Stack(12, via,
-            Ui.Note("On that router's own network the connections go out as they are. Elsewhere they travel through this computer's tunnel to the router, which you choose on the Routers page."),
+            Ui.Note($"On that router's own network the connections go out as they are. Elsewhere they travel through the tunnel of {Model.Here} to the router, which you choose on the Routers page."),
             fallback);
         var awayTab = Ui.Stack(12, kind, viaPart, tunnelPart);
         void ShowParts()
@@ -364,7 +378,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         which.SelectedIndex = homeAt >= 0 ? homeAt : 0;
         ShowRouter();
         var routersTab = Ui.Stack(12, which, places);
-        if (c.Routers.Count == 0) routersTab.Children.Add(Ui.Note("No saved routers yet. Save your snake router on the Routers page while this computer is on its network."));
+        if (c.Routers.Count == 0) routersTab.Children.Add(Ui.Note($"No saved routers yet. Save your snake router on the Routers page while {Model.Here} is on its network."));
 
         // Leak protection
         var (leak, readLeak) = Editors.LeakEditor(p.Leak, inherited.leak, top: false);
@@ -387,7 +401,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         ShowTab();
 
         var problem = Editors.Problem();
-        var dialog = Editors.Dialog(XamlRoot, id is null ? "New policy" : "Edit policy", Ui.Stack(14, problem, tabs, body), 640);
+        var dialog = Editors.Dialog(Root, id is null ? "New policy" : "Edit policy", Ui.Stack(14, problem, tabs, body), 640);
         // For screenshots (SNAKE_OPEN=policy:<id>:0:try): a few typed lines, a problem and suggestions.
         if (tryRules)
             dialog.Opened += async (_, _) =>
@@ -431,11 +445,21 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             p.Leak = l;
             p.RouterPolicy = null;
             p.Tidy();
+            if (changed?.Invoke() is { } elsewhere) return elsewhere;
+            // One of this name came while the dialog was open: also when this
+            // one was saved before and only the answer was lost.
+            if (id is null && Model.Config.Policies.Any(x => x.Name == p.Name && !known.Contains(x.Id)))
+            {
+                known.UnionWith(Model.Config.Policies.Select(x => x.Id));
+                return $"\u201c{p.Name}\u201d is on the list already. Save again to add another one, or cancel to keep that one.";
+            }
             var newFolder = p.Folder;
             var inProfiles = profileBoxes.Where(b => b.box.IsChecked == true).Select(b => b.Id).ToList();
             if (profileBoxes.Count > 0) p.Enabled = ownSwitch.IsChecked == true;
             return await Model.Save(cfg =>
             {
+                // The number may have been taken meanwhile, by another app.
+                if (id is null) p.Id = cfg.NextPolicyId();
                 cfg.Put(p);
                 if (cfg.Profiles.Count > 0) cfg.SetProfilesOf(p.Id, inProfiles);
                 if (newFolder is not null && cfg.Folders.All(f => f.Name != newFolder)) cfg.Folders.Add(new Folder { Name = newFolder });
@@ -451,6 +475,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     {
         var c = Model.Config;
         var f = existing is null ? new Folder() : c.Copy().Folders.FirstOrDefault(x => x.Name == existing) ?? new Folder { Name = existing };
+        var changed = existing is null ? null : Model.Watch(x => x.Folders.Find(y => y.Name == existing));
         var name = new TextBox { Header = "Name", Text = f.Name, PlaceholderText = "Work, Games, Family…" };
         var off = new ToggleSwitch { Header = "Policies in this folder", IsOn = f.Off != true, OnContent = "Work as each one is set", OffContent = "All turned off" };
         // Folders can be in folders: settings come from the innermost out.
@@ -472,7 +497,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var form = Ui.Stack(14, problem, name, inFolder, off,
             Ui.Note("A folder only organises the list and gives its policies settings; the order of the list still decides which policy a connection follows."),
             Ui.Heading("Tunnels for policies that choose none"), tunnels, kill, Ui.Heading("Leak protection"), leak);
-        var dialog = Editors.Dialog(XamlRoot, existing is null ? "New folder" : "Folder settings", form);
+        var dialog = Editors.Dialog(Root, existing is null ? "New folder" : "Folder settings", form);
         if (existing is not null)
         {
             dialog.SecondaryButtonText = "Remove folder";
@@ -489,7 +514,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             var to = name.Text.Trim();
             if (to.Length == 0) return "Give the folder a name.";
-            if (to != existing && c.FolderNames().Contains(to)) return $"There is a folder \"{to}\" already.";
+            if (to != existing && Model.Config.FolderNames().Contains(to)) return $"There is a folder \"{to}\" already.";
             var (l, leakProblem) = readLeak();
             if (leakProblem is not null) return leakProblem;
             f.Off = off.IsOn ? null : true;
@@ -499,6 +524,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             f.Tidy();
             var parent = inFolder.SelectedIndex > 0 ? choices[inFolder.SelectedIndex - 1] : null;
             if (parent == to) return "A folder cannot be inside itself.";
+            if (changed?.Invoke() is { } elsewhere) return elsewhere;
             return await Model.Save(cfg =>
             {
                 if (existing is not null && existing != to) cfg.RenameFolder(existing, to);
@@ -527,7 +553,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     private async Task Report(string? problem)
     {
         // Undone with a refused change before it: that one's message already said so.
-        if (problem is not null && problem != AppModel.UndoneWithEarlier) await Ui.Tell(XamlRoot, "Could not save", problem);
+        if (problem is not null && problem != AppModel.UndoneWithEarlier) await Ui.Tell(Root, Model.NotSaved, problem);
         Rebuild();
     }
 }

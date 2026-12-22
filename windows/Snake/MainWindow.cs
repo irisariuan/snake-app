@@ -16,8 +16,12 @@ public sealed class MainWindow : Window
     private readonly NavigationViewItem helperItem;
     private readonly InfoBadge helperBadge = new() { Value = 1 };
 
+    /// The app's one window.
+    public static MainWindow Main { get; private set; } = null!;
+
     public MainWindow(AppModel model)
     {
+        Main = this;
         this.model = model;
         Title = "Snake";
         SystemBackdrop = new MicaBackdrop();
@@ -40,7 +44,7 @@ public sealed class MainWindow : Window
             ["tunnels"] = () => new TunnelsPage(model, this),
             ["router"] = () => new RouterPage(model),
             ["server"] = () => new ServerPage(model, this),
-            ["computers"] = () => new ComputersPage(model, this, (there, server) => ShowComputer(there, server)),
+            ["computers"] = () => new ComputersPage(model, ShowComputer),
             ["profiles"] = () => new ProfilesPage(model),
             ["activity"] = () => new ActivityPage(model),
             ["settings"] = () => new SettingsPage(model),
@@ -79,7 +83,7 @@ public sealed class MainWindow : Window
             if (e.InvokedItemContainer == quit) await Quit();
             if (e.InvokedItemContainer == restart) await Restart();
             // From a computer's page back to the list: the item is selected already.
-            if (e.InvokedItemContainer is NavigationViewItem { Tag: "computers" } item && ReferenceEquals(nav.SelectedItem, item) && nav.Content is not ComputersPage) ShowComputer(null, false);
+            if (e.InvokedItemContainer is NavigationViewItem { Tag: "computers" } item && ReferenceEquals(nav.SelectedItem, item) && nav.Content is not ComputersPage) nav.Content = pages["computers"]();
         };
         nav.SelectionChanged += (_, e) =>
         {
@@ -418,12 +422,22 @@ public sealed class MainWindow : Window
         ShowState();
     }
 
-    /// Shows a computer this one manages, or its Server page; null: the
-    /// Computers page again.
-    private void ShowComputer(AppModel? there, bool server) =>
-        nav.Content = there is null ? pages["computers"]()
-            : server ? new ServerPage(there, this, () => ShowComputer(there, false))
-            : new ComputerPage(there, this, ShowComputer);
+    /// Shows a computer this one manages, or one of its pages.
+    private void ShowComputer(AppModel there, string? page)
+    {
+        void Back() => ShowComputer(there, null);
+        nav.Content = page switch
+        {
+            "policies" => new PoliciesPage(there, this) { Back = Back },
+            "tunnels" => new TunnelsPage(there, this) { Back = Back },
+            "profiles" => new ProfilesPage(there) { Back = Back },
+            "router" => new RouterPage(there) { Back = Back },
+            "server" => new ServerPage(there, this) { Back = Back },
+            "activity" => new ActivityPage(there) { Back = Back },
+            "settings" => new SettingsPage(there) { Back = Back },
+            _ => new ComputerPage(there, p => ShowComputer(there, p)) { Back = () => nav.Content = pages["computers"]() },
+        };
+    }
 
     private static NavigationViewItem Item(string text, string tag, string glyph) =>
         new() { Content = text, Tag = tag, Icon = Ui.Icon(glyph) };

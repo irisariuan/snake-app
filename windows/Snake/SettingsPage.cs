@@ -23,7 +23,20 @@ public sealed class SettingsPage : LivePage
         timer.Interval = TimeSpan.FromMilliseconds(200);
         timer.Tick += (_, _) => _ = Tick();
         Loaded += (_, _) => timer.Start();
-        Unloaded += (_, _) => timer.Stop();
+        Unloaded += (_, _) =>
+        {
+            timer.Stop();
+            // The last edit is not lost with the page.
+            if (read?.Invoke() is { form: { } form, apply: { } apply } && form != (sending ?? saved)) _ = SaveLeft(apply);
+        };
+    }
+
+    /// The form whose save is under way.
+    private string? sending;
+
+    private async Task SaveLeft(Action<ClientConfig> apply)
+    {
+        if (await Model.Save(apply) is { } refused && refused != AppModel.UndoneWithEarlier) await Ui.Tell(Root, Model.NotSaved, refused);
     }
 
     protected override string Key() => Json.Write(new
@@ -46,10 +59,13 @@ public sealed class SettingsPage : LivePage
         // The page already shows what is being saved: no redraw, so the
         // field being typed in keeps its place.
         HoldRedraw = true;
+        sending = form;
         var refused = await Model.Save(apply);
+        sending = null;
         HoldRedraw = false;
+        if (refused == AppModel.UndoneWithEarlier) { Rebuild(); saving = false; return; }
         if (refused is null) { saved = form; KeepAsShown(); saving = false; return; }
-        await Ui.Tell(XamlRoot, "Could not save", refused);
+        await Ui.Tell(Root, Model.NotSaved, refused);
         // Back to the settings the helper has.
         Rebuild();
         saving = false;
@@ -60,7 +76,7 @@ public sealed class SettingsPage : LivePage
     protected override void Build(StackPanel page)
     {
         read = null;
-        page.Children.Add(Ui.Title("Default"));
+        page.Children.Add(Ui.Title(Titled("Default")));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note("A policy's own setting wins, then its folder's, then the defaults here. Changes are saved as you make them."));
         // A new one each build: WinUI refuses an element still in the old page.
@@ -98,15 +114,13 @@ public sealed class SettingsPage : LivePage
         otherDns.SelectedIndex = Math.Max(0, c.Tunnels.FindIndex(t => t.Id == c.OtherDns) + 1);
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Tunnels"), Ui.Note("For policies that choose none."), tunnels, kill)));
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Leak protection"), leak)));
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Encrypted DNS"), Ui.Note("On this computer, whatever policies say, or left to each policy's leak protection."), dot, doh, canary)));
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("DNS lookups"), otherDns,
-            Ui.Note("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, away from saved routers; if that tunnel can't answer, they go out directly."),
-            Ui.Note("On Windows most programs don't ask themselves: they hand names to the system's DNS Client service, which runs as svchost.exe, so their lookups count as the system's and follow this choice. Programs that ask a DNS server directly, such as a browser with its own DNS, follow their policy."))));
-        // This app's own choice, kept on this computer (not the helper's).
-        var tray = new ToggleSwitch { Header = "Show Snake in the notification area", IsOn = MainWindow.TrayWanted };
-        tray.Toggled += (_, _) => MainWindow.TrayWanted = tray.IsOn;
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("This app"), tray,
-            Ui.Note("With the icon shown, closing the window leaves Snake in the notification area; click the icon to open it again. Without it, closing the window closes Snake. Routing goes on either way: the helper does it. Quit\u2026 asks whether to stop routing too."))));
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("Encrypted DNS"), Ui.Note($"On {Model.Here}, whatever policies say, or left to each policy's leak protection."), dot, doh, canary)));
+        var lookups = Ui.Stack(14, Ui.Heading("DNS lookups"), otherDns,
+            Ui.Note("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, away from saved routers; if that tunnel can't answer, they go out directly."));
+        if (Model.Computer is null)
+            lookups.Children.Add(Ui.Note("On Windows most programs don't ask themselves: they hand names to the system's DNS Client service, which runs as svchost.exe, so their lookups count as the system's and follow this choice. Programs that ask a DNS server directly, such as a browser with its own DNS, follow their policy."));
+        page.Children.Add(Ui.Card(lookups));
+        if (Model.Computer is null) ThisApp(page);
         read = () =>
         {
             var (l, problem) = readLeak();
@@ -132,5 +146,14 @@ public sealed class SettingsPage : LivePage
             }, null);
         };
         saved = seen = read().form;
+    }
+
+    private static void ThisApp(StackPanel page)
+    {
+        // This app's own choice, kept on this computer (not the helper's).
+        var tray = new ToggleSwitch { Header = "Show Snake in the notification area", IsOn = MainWindow.TrayWanted };
+        tray.Toggled += (_, _) => MainWindow.TrayWanted = tray.IsOn;
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading("This app"), tray,
+            Ui.Note("With the icon shown, closing the window leaves Snake in the notification area; click the icon to open it again. Without it, closing the window closes Snake. Routing goes on either way: the helper does it. Quit\u2026 asks whether to stop routing too."))));
     }
 }
