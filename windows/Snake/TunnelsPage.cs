@@ -64,21 +64,9 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                     Ui.Label(t.Label, $"{pinned}{state}. " + (used.Count == 0 ? Tr.T("No policy uses it.") : Tr.T("Used by ") + string.Join(", ", used) + "."), shownProtocol,
                         t.Enabled && live is not null ? Model.HealthText(live) : null, live?.Health?.Down == true)),
                 Ui.Across(8, on, Check(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !Model.Checking.Contains(id)),
-                    Restart(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !restarting),
+                    RestartButton(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !restarting),
                     Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id)), Ui.Button(Tr.T("Remove"), Ui.Glyph.Delete, () => _ = Remove(id))))));
         }
-    }
-
-    /// Restarts a tunnel: closes its connection and opens it again (after
-    /// a network change, or when the server stopped answering).
-    private Button Restart(string id, bool can)
-    {
-        var b = Ui.Button("", null, () => _ = DoRestart(id));
-        b.Content = Ui.Icon(Ui.Glyph.Refresh, 14);
-        b.IsEnabled = can;
-        ToolTipService.SetToolTip(b, can ? Tr.T("Restart this tunnel") : Tr.T("Only a running tunnel can be restarted (one a policy uses)"));
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, Tr.T("Restart tunnel"));
-        return b;
     }
 
     /// Asks through a tunnel whether it answers and where it comes out.
@@ -96,13 +84,6 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     {
         var label = Model.Config.TunnelLabel(id);
         if (await Model.CheckTunnel(id) is { } problem) await Ui.Tell(Root, Tr.F($"Could not check \u201c{label}\u201d"), problem);
-    }
-
-    private async Task DoRestart(string id)
-    {
-        var label = Model.Config.TunnelLabel(id);
-        if (await Model.RestartTunnel(id) is { } problem) await Ui.Tell(Root, Tr.F($"Could not restart \u201c{label}\u201d"), problem);
-        Rebuild();
     }
 
     private async Task Import()

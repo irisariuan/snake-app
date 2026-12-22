@@ -152,6 +152,14 @@ public sealed class MainWindow : Window
     private TrayIcon? tray;
     private string? trayShown;
 
+    /// Whether Quit asks first (on unless turned off). Off: Quit stops
+    /// routing and closes, unless other devices use this computer.
+    public static bool AsksBeforeQuitting
+    {
+        get => Prefs.Get("askBeforeQuitting", true);
+        set => Prefs.Set("askBeforeQuitting", value);
+    }
+
     /// Whether the person wants the notification area icon (on unless turned off).
     public static bool TrayWanted
     {
@@ -239,6 +247,15 @@ public sealed class MainWindow : Window
         else items.Add(new(Tr.T("Pause"), Enabled: s is not null, Sub:
             [.. new[] { (Tr.T("For 5 minutes"), 5), (Tr.T("For 30 minutes"), 30), (Tr.T("For 1 hour"), 60), (Tr.T("Until I resume"), 0) }
                 .Select(m => new TrayIcon.Item(m.Item1, () => _ = FromTray(Tr.T("Routing could not pause"), model.SetPause(m.Item2))))]));
+        if (model.Loaded)
+        {
+            var connected = model.Config.Mode == Mode.Connected;
+            items.Add(new(Tr.T("How this computer works"), Sub:
+            [
+                new(Tr.T("Alone (isolated)"), () => _ = FromTray(Tr.T("Could not save"), model.Save(c => c.Mode = Mode.Isolated)), Checked: !connected),
+                new(Tr.T("With my router (connected)"), () => _ = FromTray(Tr.T("Could not save"), model.Save(c => c.Mode = Mode.Connected)), Checked: connected),
+            ]));
+        }
         if (model.Loaded && model.Config.Policies.Count > 0)
             items.Add(new(Tr.T("Policies"), Sub: model.Config.Policies.Select(p => new TrayIcon.Item(
                 p.Name.Length > 0 ? p.Name : Tr.F($"Policy {p.Id}"),
@@ -311,16 +328,26 @@ public sealed class MainWindow : Window
             {
                 // Whether it serves other devices now, unless the helper is slow.
                 await Task.WhenAny(model.RefreshServer(), Task.Delay(TimeSpan.FromSeconds(1)));
-                Ui.AskToClose();
-                var d = new ContentDialog
+                var serves = model.Server?.Config?.ServesAny == true;
+                var answer = ContentDialogResult.Primary;
+                // Not known (no answer in time): ask too.
+                var alone = model.Server?.Config is { ServesAny: false };
+                if (AsksBeforeQuitting || !alone)
                 {
-                    XamlRoot = Content.XamlRoot, Title = Tr.T("Quit Snake?"),
-                    Content = Ui.Text(Tr.T("Routing is done by the helper, which keeps working without this window. Stop routing too, and this computer's traffic goes out as if Snake were not installed, until you start it again.")
-                        + (model.Server?.Config?.ServesAny == true ? Tr.T(" Devices that use this computer as their server are then cut off.") : "")),
-                    PrimaryButtonText = Tr.T("Stop routing and quit"), SecondaryButtonText = Tr.T("Just close"), CloseButtonText = Tr.T("Cancel"), DefaultButton = ContentDialogButton.Secondary,
-                };
-                var answer = await Ui.InTurn(d);
-                if (answer == ContentDialogResult.None) return;
+                    Ui.AskToClose();
+                    // Counts only with "Stop routing and quit": that is what happens then.
+                    var never = new CheckBox { Content = Tr.T("Do not ask again"), Visibility = AsksBeforeQuitting && alone ? Visibility.Visible : Visibility.Collapsed };
+                    var d = new ContentDialog
+                    {
+                        XamlRoot = Content.XamlRoot, Title = Tr.T("Quit Snake?"),
+                        Content = Ui.Stack(12, Ui.Text(Tr.T("Routing is done by the helper, which keeps working without this window. Stop routing too, and this computer's traffic goes out as if Snake were not installed, until you start it again.")
+                            + (serves ? Tr.T(" Devices that use this computer as their server are then cut off.") : "")), never),
+                        PrimaryButtonText = Tr.T("Stop routing and quit"), SecondaryButtonText = Tr.T("Just close"), CloseButtonText = Tr.T("Cancel"), DefaultButton = ContentDialogButton.Secondary,
+                    };
+                    answer = await Ui.InTurn(d);
+                    if (answer == ContentDialogResult.None) return;
+                    if (answer == ContentDialogResult.Primary && never.IsChecked == true) AsksBeforeQuitting = false;
+                }
                 // Changes made while the question waited for its turn, and
                 // messages that came meanwhile: they are shown next.
                 if (!await MayLeave() || Ui.InLine > 0) return;
