@@ -1,3 +1,4 @@
+import AppKit
 import SnakeKit
 import SwiftUI
 
@@ -63,6 +64,7 @@ struct ActivityPage: View {
                 List(selection: $selected) {
                     ForEach(rows) { row in
                         ActivityRowView(record: row.record, went: went(row.record), symbol: symbol(row.record))
+                            .contextMenu { CopyRuleButtons(record: row.record) }
                     }
                 }
                 // No stripes: macOS draws them on to the bottom of the
@@ -257,6 +259,22 @@ private struct ActivityRowView: View {
     }
 }
 
+/// "Copy Rule for Safari", "… for github.com": what a policy needs to
+/// take connections like this one.
+private struct CopyRuleButtons: View {
+    let record: FlowRecord
+
+    var body: some View {
+        ForEach(record.rules) { rule in
+            Button("Copy Rule for \(rule.subject)", systemImage: "doc.on.doc") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(rule.text, forType: .string)
+            }
+            .help(rule.text)
+        }
+    }
+}
+
 /// Everything the helper knows about one connection.
 private struct ActivityDetail: View {
     let record: FlowRecord
@@ -301,6 +319,15 @@ private struct ActivityDetail: View {
                 if let rule = record.verdict.rule, !rule.isEmpty { LabeledContent("Matched Rule", value: rule) }
                 if !tunnels.isEmpty { LabeledContent("Tunnels, in Order", value: tunnels.joined(separator: ", ")) }
                 if let kill = record.verdict.killSwitch { LabeledContent("Kill Switch", value: kill ? "On" : "Off") }
+            }
+            if !record.rules.isEmpty {
+                Section {
+                    CopyRuleButtons(record: record)
+                } header: {
+                    Text("Use in a Policy")
+                } footer: {
+                    Text("Paste a copied rule into a policy’s rules on the Policies page.")
+                }
             }
         }
         .formStyle(.grouped)

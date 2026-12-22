@@ -208,6 +208,19 @@ struct RecordDetail: View {
                         Text(error).foregroundStyle(.red)
                     }
                 }
+                if !record.rules.isEmpty {
+                    Section {
+                        ForEach(record.rules) { rule in
+                            Button("Copy Rule for \(rule.subject)", systemImage: "doc.on.doc") {
+                                UIPasteboard.general.string = rule.text
+                            }
+                        }
+                    } header: {
+                        Text("Use in a Policy")
+                    } footer: {
+                        Text("Paste a copied rule into a policy’s rules.")
+                    }
+                }
                 if model.computer == nil {
                     Section {
                         Text("iOS does not tell which app made a connection, so none is shown.")
