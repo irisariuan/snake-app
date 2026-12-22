@@ -20,6 +20,10 @@ import Testing
         #expect(try status(#"{"checked":"2026-12-22T20:00:00Z","ok":true,"error":"no answer within 4s","country":"JP"}"#).healthText == "No answer to the last check: no answer within 4s")
     }
 
+    @Test func aNetworkOfItsOwnIsNoFault() throws {
+        #expect(try status(#"{"checked":"2026-12-22T20:00:00Z","ok":false,"error":"the tunnel does not lead to the internet"}"#).healthText == "The tunnel does not lead to the internet")
+    }
+
     @Test func countries() {
         let en = Locale(identifier: "en")
         #expect(Country.name("JP", in: en) == "Japan" && Country.name("JP", in: Locale(identifier: "ko")) == "일본")

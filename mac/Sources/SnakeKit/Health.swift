@@ -33,6 +33,8 @@ public struct TunnelHealth: Codable, Equatable, Sendable {
     /// One line for the tunnel's row.
     public var text: String {
         if let error, !error.isEmpty {
+            // No fault: it leads to its server's own network alone.
+            if error == "the tunnel does not lead to the internet" { return ServerView.sentence(error) }
             return down == true ? tr("Nothing answers through it: \(said(error))") : tr("No answer to the last check: \(said(error))")
         }
         var parts: [String] = []
