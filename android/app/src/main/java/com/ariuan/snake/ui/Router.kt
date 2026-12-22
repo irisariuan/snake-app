@@ -54,7 +54,7 @@ import com.ariuan.snake.RouterLink
 import com.ariuan.snake.Status
 
 @Composable
-fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppModel, onRouter: (String) -> Unit) {
+fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppModel, onRouter: (String) -> Unit, onComputers: () -> Unit) {
     val connected = config.mode == MODE_CONNECTED
     val home = status.home
     Column(
@@ -89,6 +89,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
         )
         if (!connected) {
             SavedRouters(config, home, onRouter)
+            ComputersRow(onComputers)
             return@Column
         }
 
@@ -158,6 +159,16 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
         if (home.missing.isNotEmpty()) {
             Note("Not offered by the router any more: " + home.missing.joinToString(", ") + ". Those policies follow their kill switch at home.")
         }
+        ComputersRow(onComputers)
+    }
+}
+
+/** The way to the computers this phone manages. */
+@Composable
+private fun ComputersRow(onClick: () -> Unit) {
+    SectionTitle("Computers")
+    Group {
+        GroupItem(index = 0, count = 1, title = "Manage your computers", supporting = "Snake on a Mac, a Windows PC or a Linux computer on this network", onClick = onClick)
     }
 }
 

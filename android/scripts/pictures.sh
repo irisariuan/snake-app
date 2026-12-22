@@ -66,6 +66,13 @@ shot tunnel-snakey --es page tunnels --ez on true --es tunnel home-vps
 shot tunnel-invite --es page tunnels --ez on true --es screen invite
 shot tunnel-pair --es page tunnels --ez on true --es screen pair
 shot tunnel-pair-icons --es page tunnels --ez on true --es screen pair-icons
+shot computers --es page router --es screen computers
+shot computers-computer --es page router --es screen computers-computer
+shot computers-server --es page router --es screen computers-server
+shot computers-settings --es page router --es screen computers-settings
+shot computers-add --es page router --es screen computers-add
+shot computers-pair --es page router --es screen computers-pair
+shot computers-client --es page router --es screen computers-client
 shot overview-paused --es page overview --ez on true --ei pause 30
 shot profiles --es page policies --ez on true --es screen profiles
 shot profile --es page policies --ez on true --es screen profile

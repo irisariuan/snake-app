@@ -102,6 +102,9 @@ private sealed interface Editing {
 
     /** id null: a new profile. */
     data class OfProfile(val id: Int?) : Editing
+
+    /** Other computers with Snake (which page: ComputersModel.pages). */
+    data object OfComputers : Editing
 }
 
 @Composable
@@ -125,7 +128,10 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
 
     /** Opens another editor (null: none), with nothing typed in it yet. */
     fun edit(e: Editing?) {
-        if (e != editing) model.drafts.clear()
+        if (e != editing) {
+            model.drafts.clear()
+            model.computers.show(emptyList())
+        }
         editing = e
     }
     val loaded by model.loaded.collectAsStateWithLifecycle()
@@ -144,6 +150,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
         edit(when {
             open.policy != 0 -> Editing.OfPolicy(open.policy)
             open.folder.isNotEmpty() -> Editing.OfFolder(open.folder, false)
+            open.screen.startsWith("computers") -> Editing.OfComputers
             open.screen == "settings" -> Editing.OfSettings
             open.screen == "router" -> config.routers.firstOrNull()?.let { Editing.OfRouter(it.key) }
             open.screen == "invite" -> Editing.OfTunnel(null, from = "invite")
@@ -174,7 +181,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
     LaunchedEffect(editing) { if (editing == null) model.refused.value = null }
     val problem by model.problem.collectAsStateWithLifecycle()
     problem?.let { p ->
-        val again = p.draft?.let { d -> p.edit?.let { editorFor(it, d) } }
+        val again = p.draft?.let { d -> p.edit?.let { editorFor(it, d) } } ?: p.again?.let { Editing.OfComputers }
         AlertDialog(
             onDismissRequest = { model.dismissProblem() },
             title = { Text(p.title) },
@@ -186,6 +193,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                         model.dismissProblem()
                         model.refused.value = p.draft
                         edit(again)
+                        p.again?.invoke()
                     }) { Text("Edit again") }
                 }
             } else null,
@@ -239,6 +247,11 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
 
         is Editing.OfProfile -> {
             key(e) { ProfileEditor(model, ec, e.id, snackbar, onDone = { edit(Editing.OfProfiles) }) }
+            return
+        }
+
+        Editing.OfComputers -> {
+            ComputersPages(model, ec, snackbar, sample = open?.screen?.takeIf { model.demo } ?: "", onDone = { edit(null) })
             return
         }
 
@@ -376,7 +389,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 )
 
                 Tab.Activity -> ActivityScreen(records = records, routing = routing, model = model)
-                Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model, onRouter = { edit(Editing.OfRouter(it)) })
+                Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model, onRouter = { edit(Editing.OfRouter(it)) }, onComputers = { edit(Editing.OfComputers) })
             }
         }
     }
@@ -435,6 +448,7 @@ private val EditingSaver = listSaver<Editing?, String>(
             is Editing.OfFolder -> listOfNotNull("folder", e.fromSettings.toString(), e.name)
             is Editing.OfRouter -> listOf("router", e.key)
             Editing.OfProfiles -> listOf("profiles")
+            Editing.OfComputers -> listOf("computers")
             is Editing.OfProfile -> listOfNotNull("profile", e.id?.toString())
         }
     },
@@ -446,6 +460,7 @@ private val EditingSaver = listSaver<Editing?, String>(
             "folder" -> Editing.OfFolder(l.getOrNull(2), fromSettings = l.getOrNull(1) == "true")
             "router" -> l.getOrNull(1)?.let { Editing.OfRouter(it) }
             "profiles" -> Editing.OfProfiles
+            "computers" -> Editing.OfComputers
             "profile" -> Editing.OfProfile(l.getOrNull(1)?.toIntOrNull())
             else -> null
         }
@@ -456,7 +471,7 @@ private val EditingSaver = listSaver<Editing?, String>(
 private fun Editing.existsIn(config: Config): Boolean = when (this) {
     is Editing.OfPolicy -> id == null || config.policies.any { it.id == id }
     is Editing.OfTunnel -> id == null || config.tunnel(id) != null
-    Editing.OfSettings, Editing.OfProfiles -> true
+    Editing.OfSettings, Editing.OfProfiles, Editing.OfComputers -> true
     is Editing.OfFolder -> name == null || config.folder(name) != null
     is Editing.OfRouter -> config.savedRouter(key) != null
     is Editing.OfProfile -> id == null || config.profile(id) != null

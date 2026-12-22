@@ -59,7 +59,11 @@ import com.ariuan.snake.Config
 import com.ariuan.snake.PairJoin
 import com.ariuan.snake.PairServer
 import com.ariuan.snake.SNAKEY_PAIR_PREFIX
+import com.ariuan.snake.SNAKE_CONTROL_PREFIX
+import com.ariuan.snake.Snake
 import com.ariuan.snake.TYPE_SNAKEY
+import com.ariuan.snake.reason
+import com.ariuan.snake.snakeControlTarget
 import com.ariuan.snake.snakeyPairTarget
 import com.ariuan.snake.withSnakey
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -156,7 +160,8 @@ private fun phoneName(context: Context): String =
 /**
  * Makes a snakey tunnel by pairing with a server that waits for a device,
  * saves it and opens its page. connectAtOnce: connect to this address at
- * once (pictures in CI).
+ * once (pictures in CI). toManage: the same with a computer whose Snake
+ * this phone then manages.
  */
 @Composable
 internal fun SnakeyPairForm(
@@ -166,14 +171,17 @@ internal fun SnakeyPairForm(
     onAdded: (String) -> Unit,
     /** True while a pairing runs (the page should not offer to switch away). */
     onBusy: (Boolean) -> Unit = {},
+    /** Not a tunnel: a computer this phone may then manage. onAdded gets its id. */
+    toManage: Boolean = false,
 ) {
+    val other = if (toManage) "computer" else "server"
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // The pairing itself lives in model.drafts: a rotation keeps it going
     // (the join id and icons stay out of the saved-instance Bundle).
     var step by rememberDraft<PairStep>(model.drafts, "pair.step") { PairStep.Choose }
     var name by rememberDraft(model.drafts, "pair.name") { config.freeTunnelName("Snakey", TYPE_SNAKEY) }
-    val taken = config.tunnelNameTaken(name, TYPE_SNAKEY)
+    val taken = !toManage && config.tunnelNameTaken(name, TYPE_SNAKEY)
     var device by rememberDraft(model.drafts, "pair.device") { phoneName(context) }
     var address by rememberDraft(model.drafts, "pair.address") { "" }
     var nearby by remember { mutableStateOf<List<PairServer>>(emptyList()) }
@@ -195,12 +203,19 @@ internal fun SnakeyPairForm(
     }
     val activity = context as? Activity
     LaunchedEffect(step) { onBusy(step !is PairStep.Choose) }
-    val namesOk = name.isNotBlank() && device.isNotBlank() && !taken
+    val namesOk = (toManage || name.isNotBlank()) && device.isNotBlank() && !taken
+    val prefix = if (toManage) SNAKE_CONTROL_PREFIX else SNAKEY_PAIR_PREFIX
+    fun targetOf(text: String) = if (toManage) snakeControlTarget(text) else snakeyPairTarget(text)
+
+    // Not in the screen's scope: a late "no" must still go out.
+    fun refuse(join: PairJoin) {
+        Snake.scope.launch { if (toManage) model.computers.answer(join.id, false) else model.pairAnswer(join.id, false) }
+    }
 
     fun look() {
         looking = true
         scope.launch {
-            model.pairNearby().fold(
+            model.pairNearby(toManage).fold(
                 onSuccess = { nearby = it },
                 onFailure = { if (step is PairStep.Choose) complaint = it.message ?: it.toString() },
             )
@@ -211,17 +226,17 @@ internal fun SnakeyPairForm(
     fun connect(target: String) {
         // At once: the page moves on; it comes back with a message if this fails.
         complaint = null
-        step = PairStep.Connecting(if (target.startsWith(SNAKEY_PAIR_PREFIX)) "the server" else target)
+        step = PairStep.Connecting(if (target.startsWith(prefix)) "the $other" else target)
         val mine = ++attempts.current
         val who = device.trim()
-        // In the model's scope: the answer to a late join must still go out
+        // Not in the screen's scope: the answer to a late join must still go out
         // after the page is gone.
-        model.viewModelScope.launch {
-            val result = model.pairJoin(target, who)
+        Snake.scope.launch {
+            val result = if (toManage) model.computers.join(target, who) else model.pairJoin(target, who)
             val current = !attempts.gone && attempts.current == mine && step is PairStep.Connecting
             result.fold(
                 onSuccess = { join ->
-                    if (current) step = PairStep.Icons(join) else model.pairAnswer(join.id, false)
+                    if (current) step = PairStep.Icons(join) else refuse(join)
                 },
                 onFailure = {
                     if (current) {
@@ -237,12 +252,29 @@ internal fun SnakeyPairForm(
         if (!match) {
             // At once: nothing is shared, back to the start.
             step = PairStep.Choose
-            complaint = "Stopped: the icons differed, so nothing was shared. Start pairing again on the server."
-            model.viewModelScope.launch { model.pairAnswer(join.id, false) }
+            complaint = "Stopped: the icons differed, so nothing was shared. Start pairing again on the $other."
+            refuse(join)
             return
         }
         step = PairStep.Confirming(join)
         val called = name.trim()
+        if (toManage) {
+            Snake.scope.launch {
+                model.computers.answer(join.id, true).fold(
+                    onSuccess = { made ->
+                        done = true
+                        // On the list also when the page was left meanwhile.
+                        model.computers.added(made)
+                        if (!attempts.gone) addedId = made.id
+                    },
+                    onFailure = {
+                        step = PairStep.Choose
+                        complaint = "Not paired. ${it.reason}"
+                    },
+                )
+            }
+            return
+        }
         // In the model's scope: once the server has added this device, the
         // tunnel is saved even if the page is left meanwhile.
         model.viewModelScope.launch {
@@ -275,8 +307,12 @@ internal fun SnakeyPairForm(
         val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
         GmsBarcodeScanning.getClient(context, options).startScan()
             .addOnSuccessListener { code ->
-                val target = code.rawValue?.let(::snakeyPairTarget)
-                if (target != null && target.startsWith(SNAKEY_PAIR_PREFIX)) connect(target) else complaint = "That QR code is not a snakey server's pairing code."
+                val target = code.rawValue?.let(::targetOf)
+                if (target != null && target.startsWith(prefix)) {
+                    connect(target)
+                } else {
+                    complaint = if (toManage) "That QR code is not the code of a computer waiting under Computers." else "That QR code is not a snakey server's pairing code."
+                }
             }
             .addOnFailureListener { complaint = "Could not scan: ${it.message ?: it}" }
     }
@@ -294,7 +330,7 @@ internal fun SnakeyPairForm(
             if (activity?.isChangingConfigurations == true) return@onDispose
             attempts.gone = true
             val s = step
-            if (!done && s is PairStep.Icons) model.viewModelScope.launch { model.pairAnswer(s.join.id, false) }
+            if (!done && s is PairStep.Icons) refuse(s.join)
             // Coming back to pairing starts afresh; a late result writes
             // into the old states, which nothing shows any more.
             listOf("pair.step", "pair.complaint", "pair.done", "pair.attempts", "pair.added").forEach(model.drafts::remove)
@@ -303,7 +339,7 @@ internal fun SnakeyPairForm(
 
     when (val s = step) {
         PairStep.Choose -> {
-            SectionTitle("Servers waiting nearby")
+            SectionTitle(if (toManage) "Computers waiting nearby" else "Servers waiting nearby")
             if (nearby.isEmpty()) {
                 if (looking) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
@@ -312,7 +348,7 @@ internal fun SnakeyPairForm(
                         Text("Looking on this network…", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
-                    Note("No server is waiting on this network.")
+                    Note("No $other is waiting on this network.")
                 }
             }
             nearby.forEach { server ->
@@ -325,29 +361,41 @@ internal fun SnakeyPairForm(
                 )
             }
             OutlinedButton(onClick = { look() }, enabled = !looking) { Text("Look again") }
-            Note("On the server, start pairing first: \"Pair a device\" on the router's snakey server, or \"snakey device pair\" on a computer.")
+            Note(
+                if (toManage) {
+                    "On the computer, first open Computers in Snake, switch on that other devices may manage it and choose Pair a Device. On Linux: \"snake control on\", then \"snake control pair\"."
+                } else {
+                    "On the server, start pairing first: \"Pair a device\" on the router's snakey server, or \"snakey device pair\" on a computer."
+                },
+            )
 
             SectionTitle("Or scan its QR code")
-            FilledTonalButton(onClick = { scan() }, enabled = namesOk) { Text("Scan the server's QR code") }
+            FilledTonalButton(onClick = { scan() }, enabled = namesOk) { Text("Scan the $other's QR code") }
 
             SectionTitle("Or enter its address")
             OutlinedTextField(
                 value = address,
                 onValueChange = { address = it; complaint = null },
                 label = { Text("Address") },
-                placeholder = { Text("example.com or 203.0.113.7") },
+                placeholder = { Text(if (toManage) "192.168.1.20" else "example.com or 203.0.113.7") },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { snakeyPairTarget(address)?.takeIf { namesOk }?.let(::connect) }),
+                keyboardActions = KeyboardActions(onGo = { targetOf(address)?.takeIf { namesOk }?.let(::connect) }),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
-            FilledTonalButton(onClick = { snakeyPairTarget(address)?.let(::connect) }, enabled = snakeyPairTarget(address) != null && namesOk) { Text("Connect") }
-            Note("Away from the server's network: its public address or name. The server shows it under its QR code; a \"snakey-pair:\" line works too.")
+            FilledTonalButton(onClick = { targetOf(address)?.let(::connect) }, enabled = targetOf(address) != null && namesOk) { Text("Connect") }
+            Note(
+                if (toManage) {
+                    "The computer shows it under its QR code. Both must be on the same network."
+                } else {
+                    "Away from the server's network: its public address or name. The server shows it under its QR code; a \"snakey-pair:\" line works too."
+                },
+            )
 
             SectionTitle("Names")
-            OutlinedTextField(
+            if (!toManage) OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
                 label = { Text("Tunnel name") },
@@ -362,7 +410,7 @@ internal fun SnakeyPairForm(
             )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = device, onValueChange = { device = it }, label = { Text("This device's name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Note("The app makes a new key for this device. The key stays on this phone; the server gets only its public part, after both sides say the icons match.")
+            Note("The app makes a new key for this device. The key stays on this phone; the $other gets only its public part, after both sides say the icons match.")
         }
         is PairStep.Connecting -> {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 16.dp)) {
@@ -376,7 +424,7 @@ internal fun SnakeyPairForm(
         }
         is PairStep.Icons, is PairStep.Confirming -> {
             val join = if (s is PairStep.Icons) s.join else (s as PairStep.Confirming).join
-            SectionTitle("Do these match the server's icons?")
+            SectionTitle("Do these match the $other's icons?")
             Spacer(Modifier.height(8.dp))
             PairingIconGrid(join.icons)
             Spacer(Modifier.height(16.dp))
@@ -384,7 +432,7 @@ internal fun SnakeyPairForm(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text("They match here. Waiting for the server's side…")
+                    Text("They match here. Waiting for the $other's side…")
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -392,7 +440,7 @@ internal fun SnakeyPairForm(
                     Button(onClick = { answer(join, true) }) { Text("They match") }
                 }
             }
-            Note("Compare all seven, in this order, with the server's screen. If any differ, someone may be in between: tap \"They differ\" and nothing is shared.")
+            Note("Compare all seven, in this order, with the $other's screen. If any differ, someone may be in between: tap \"They differ\" and nothing is shared.")
         }
     }
     complaint?.let {

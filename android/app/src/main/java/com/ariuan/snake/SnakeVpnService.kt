@@ -309,7 +309,7 @@ class SnakeVpnService : VpnService() {
             // Metered only when the real network is.
             .setMetered(false)
             .setConfigureIntent(
-                PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
+                openApp(),
             )
         network?.let { builder.setUnderlyingNetworks(arrayOf(it)) }
         val pfd = builder.establish()
@@ -433,8 +433,18 @@ class SnakeVpnService : VpnService() {
         }
     }
 
+    /**
+     * Brings the app to the front as its icon does. An intent without the
+     * launcher's action and category would open a second screen on top.
+     */
+    private fun openApp(): PendingIntent = PendingIntent.getActivity(
+        this, 0,
+        packageManager.getLaunchIntentForPackage(packageName) ?: Intent(this, MainActivity::class.java),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
     private fun notification(summary: StateSummary): Notification {
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val open = openApp()
         val stop = PendingIntent.getService(
             this, 1, Intent(this, SnakeVpnService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE,
         )

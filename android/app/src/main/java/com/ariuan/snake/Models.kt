@@ -969,6 +969,8 @@ data class Problem(
     val edit: String? = null,
     /** And the configuration as it was typed, for that editor to show again. */
     val draft: Config? = null,
+    /** A refused save on a computer's page: opens that page with what was typed. */
+    val again: (() -> Unit)? = null,
 )
 
 /** The text as a sentence: capital first letter, full stop at the end. */
@@ -1100,12 +1102,15 @@ const val SNAKEY_PAIR_PREFIX = "snakey-pair:"
  * "snakey-pair:" line as it is, else host or host:port. null: nothing that
  * could be an address (same rule as the Mac app's Snakey.pairTarget).
  */
-fun snakeyPairTarget(text: String): String? {
+fun snakeyPairTarget(text: String): String? = pairTarget(text, SNAKEY_PAIR_PREFIX)
+
+/** The same for any prefix. */
+internal fun pairTarget(text: String, prefix: String): String? {
     val t = text.trim()
-    val at = t.indexOf(SNAKEY_PAIR_PREFIX)
+    val at = t.indexOf(prefix)
     if (at >= 0) {
-        val rest = t.substring(at + SNAKEY_PAIR_PREFIX.length).takeWhile { !it.isWhitespace() }
-        return if (rest.isEmpty()) null else SNAKEY_PAIR_PREFIX + rest
+        val rest = t.substring(at + prefix.length).takeWhile { !it.isWhitespace() }
+        return if (rest.isEmpty()) null else prefix + rest
     }
     if (t.isEmpty() || t.any { it.isWhitespace() || it == '/' }) return null
     return t

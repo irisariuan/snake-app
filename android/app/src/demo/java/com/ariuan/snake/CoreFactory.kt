@@ -66,7 +66,10 @@ private class DemoCore : CoreApi {
     /** Set by the demo's `--es restart <id>` start argument. */
     var restartSlow = false
 
+    private val computers = DemoComputers()
+
     override fun call(method: String, path: String, body: String?): ApiResult = when {
+        path.startsWith("/v1/computers") || path.startsWith("/v1/remote/") -> computers.call(method, path, JSONObject(body ?: "{}"))
         method == "GET" && path == "/v1/config" -> ApiResult(200, config)
         method == "POST" && path == "/v1/pause" -> {
             val minutes = JSONObject(body ?: "{}").optInt("minutes")
