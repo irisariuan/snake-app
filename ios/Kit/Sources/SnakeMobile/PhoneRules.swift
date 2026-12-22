@@ -1,8 +1,8 @@
 import Foundation
 import SnakeKit
 
-/// The rules of a policy that do nothing on this iPhone or iPad. The
-/// policy keeps them: the same policy works on computers.
+/// The rules of a policy that iPhone and iPad do not support. The policy
+/// keeps them: app rules work on the computers that share it.
 ///
 /// iOS tells a VPN app which app a connection is from only on managed
 /// devices (https://developer.apple.com/documentation/technotes/tn3134-network-extension-provider-deployment),
@@ -16,17 +16,19 @@ public struct PhoneRules: Equatable, Sendable {
         case leftOut
         /// app[tag=…]:SITE or app:(…):SITE, a site for one app.
         case appSite
-        /// if: and route: rules, which need a router.
+        /// if: and route: rules, which only a router applies in full. The
+        /// core still takes the sites in the if: part as plain ones.
         case conditional
     }
 
-    /// Why a line does nothing by itself, by line number (from 1).
+    /// The lines that are not (fully) supported, by number (from 1).
     public private(set) var lines: [Int: Why] = [:]
     /// The lines that limit the policy to apps (app: without route=false).
     /// With one of them the policy covers nothing at all here, not even
     /// its sites.
     public private(set) var limiting: [Int] = []
-    /// Every rule of a limited policy, else the ones in `lines`.
+    /// The lines that do nothing: every rule of a limited policy, else
+    /// the app rules.
     public private(set) var idle: Set<Int> = []
 
     public init(_ text: String) {
@@ -35,13 +37,13 @@ public struct PhoneRules: Equatable, Sendable {
         for l in parsed {
             let t = l.text.trimmingCharacters(in: .whitespaces)
             let lower = t.lowercased()
+            let appSite = l.kind == .site && (lower.hasPrefix("app[") || lower.hasPrefix("app:"))
             // Such a rule may go on over several lines (match.Group in the
-            // router's code).
-            if let o = open {
+            // router's code). Only the plain site lines count: the others
+            // are saved apart from them.
+            if l.kind == .site, !appSite, let o = open {
                 let rule = Self.withoutComment(t)
-                if rule.isEmpty {
-                    if o.depth > 0 { continue }
-                } else if o.depth > 0 || o.more || [";", "then:", "else:", "finally:"].contains(where: lower.hasPrefix) {
+                if o.depth > 0 || o.more || [";", "then:", "else:", "finally:"].contains(where: lower.hasPrefix) {
                     lines[l.number] = .conditional
                     open = Self.after(rule, depth: o.depth)
                     continue
@@ -54,7 +56,7 @@ public struct PhoneRules: Equatable, Sendable {
                 if !Self.onlyNamed(l.value) { limiting.append(l.number) }
             case .leftOut:
                 lines[l.number] = .leftOut
-            case .site where lower.hasPrefix("app[") || lower.hasPrefix("app:"):
+            case .site where appSite:
                 lines[l.number] = .appSite
             case .site where lower.hasPrefix("if:") || lower.hasPrefix("route:") || lower.hasPrefix("route["):
                 lines[l.number] = .conditional
@@ -63,7 +65,7 @@ public struct PhoneRules: Equatable, Sendable {
                 break
             }
         }
-        idle = limiting.isEmpty ? Set(lines.keys)
+        idle = limiting.isEmpty ? Set(lines.filter { $0.value != .conditional }.keys)
             : Set(parsed.filter { $0.kind != .blank && $0.kind != .comment }.map(\.number))
     }
 
@@ -117,7 +119,6 @@ public struct PhoneRules: Equatable, Sendable {
     }
 
     private static func withoutComment(_ t: String) -> String {
-        if t.hasPrefix("#") { return "" }
         guard let r = t.range(of: " #") else { return t }
         return t[..<r.lowerBound].trimmingCharacters(in: .whitespaces)
     }

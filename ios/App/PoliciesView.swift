@@ -311,8 +311,8 @@ struct PolicyRow: View {
             let phone = PhoneRules(PolicyRules.text(of: policy))
             if !phone.limiting.isEmpty {
                 what += " (only for apps: does nothing on this \(deviceName))"
-            } else if !phone.lines.isEmpty {
-                what += " (\(phone.lines.count) not supported on this \(deviceName))"
+            } else if !phone.idle.isEmpty {
+                what += " (\(phone.idle.count) not supported on this \(deviceName))"
             }
         }
         guard let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return what }
