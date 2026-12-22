@@ -621,6 +621,10 @@ public struct Verdict: Codable, Equatable, Sendable {
     public var matched: Bool
     /// The router's policy that carries the connection (action "router").
     public var routerPolicy: String?
+    /// The saved router it is handed to, by name.
+    public var via: String?
+    /// "away", or the name of the saved router the device is at.
+    public var place: String?
 
     enum CodingKeys: String, CodingKey {
         case action, policy
@@ -629,6 +633,31 @@ public struct Verdict: Codable, Equatable, Sendable {
         case killSwitch = "kill_switch"
         case rule, matched
         case routerPolicy = "router_policy"
+        case via, place
+    }
+
+    /// A test's answer in words (the same as on Android and Windows).
+    public func describe(tunnelName: (String) -> String) -> String {
+        guard matched else { return "No policy matches it. It goes out directly." }
+        func given(_ s: String?) -> String? { s.flatMap { $0.isEmpty ? nil : $0 } }
+        let policy = given(policyName).map { "Policy “\($0)”" } ?? "A policy"
+        let by = switch rule {
+        case nil, "": ""
+        case "app": " (the app itself)"
+        case "all": " (all traffic)"
+        case let rule?: " (rule \(rule))"
+        }
+        let to = given(via).map { " to the router “\($0)”" } ?? ""
+        let what = switch action {
+        case "block": "blocks it."
+        case "direct": "sends it out directly."
+        case "router": given(routerPolicy).map { "hands it to the router’s policy “\($0)”." } ?? "leaves it to the router."
+        default:
+            tunnels.isEmpty ? "has no tunnel to send it through\(to)."
+                : "sends it\(to) through \(tunnels.map(tunnelName).joined(separator: ", then ")). When no tunnel works, it \(killSwitch == true ? "is blocked" : "goes out directly")."
+        }
+        let at = given(place).map { $0 == "away" ? "" : "\nDecided for the network of “\($0)”." } ?? ""
+        return "\(policy)\(by) \(what)\(at)"
     }
 }
 

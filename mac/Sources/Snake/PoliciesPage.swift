@@ -244,25 +244,11 @@ struct TestSheet: View {
                     name: name.trimmingCharacters(in: .whitespaces),
                     address: address.trimmingCharacters(in: .whitespaces))
                 complaint = nil
-                answer = describe(v)
+                answer = v.describe(tunnelName: model.tunnelName)
             } catch {
                 answer = nil
                 complaint = error.localizedDescription
             }
-        }
-    }
-
-    private func describe(_ v: Verdict) -> String {
-        guard v.matched else { return "No policy covers it. It goes out directly." }
-        let policy = v.policyName ?? "a policy"
-        let rule = v.rule.map { $0 == "app" ? " (the app itself)" : " (rule \($0))" } ?? ""
-        switch Action(rawValue: v.action) ?? .tunnel {
-        case .tunnel:
-            return "Policy “\(policy)”\(rule) sends it through \(v.tunnels.map(model.tunnelName).joined(separator: ", then "))."
-        case .direct:
-            return "Policy “\(policy)”\(rule) sends it out directly."
-        case .block:
-            return "Policy “\(policy)”\(rule) blocks it."
         }
     }
 }
