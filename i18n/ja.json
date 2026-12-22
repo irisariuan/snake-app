@@ -2213,6 +2213,7 @@
   "{0} was undone. ": "取り消しました：{0}。",
   "{0} was undone. {1}": "取り消しました：{0}。{1}",
   "{0} with exactly this file": "このファイルそのものの{0}",
+  "{0} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.": "{0}は単独で動作しています。保存したルーターを探すのは、ルーターを経由するポリシー、またはルーターに関連付けられたプロファイルがあるためです。",
   "{0} · process {1}": "{0} · プロセス {1}",
   "{0}, by policy \"{1}\"": "{0}、ポリシー「{1}」による",
   "{0}, heard from the server {1}": "{0}、サーバーからの最後の受信：{1}",

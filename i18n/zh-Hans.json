@@ -2213,6 +2213,7 @@
   "{0} was undone. ": "已撤销：{0}。",
   "{0} was undone. {1}": "已撤销：{0}。{1}",
   "{0} with exactly this file": "正好使用此文件的{0}",
+  "{0} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.": "{0}单独工作。它会查找已保存的路由器，因为有策略通过其中一台，或有方案与其中一台关联。",
   "{0} · process {1}": "{0} · 进程 {1}",
   "{0}, by policy \"{1}\"": "{0}，由策略“{1}”决定",
   "{0}, heard from the server {1}": "{0}，上次收到服务器数据：{1}",

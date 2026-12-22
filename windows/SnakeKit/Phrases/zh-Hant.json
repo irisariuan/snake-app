@@ -827,6 +827,7 @@
 "{0} sites": "{0} 個網站",
 "{0} tells the router about each connection.": "{0}會把每個連線告知路由器。",
 "{0} then treats its network like any other network.": "之後，{0}會像對待其他網路一樣對待它的網路。",
+"{0} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.": "{0}單獨運作。它會尋找已儲存的路由器，因為有策略透過其中一台，或有方案與其中一台關聯。",
 "{0}, by policy \"{1}\"": "{0}，由策略「{1}」決定",
 "{0}, heard from the server {1}": "{0}，上次收到伺服器資料：{1}",
 "{0}, no policy matched": "{0}，沒有符合的策略",

@@ -516,6 +516,10 @@ struct SettingsEditor: View {
         var c = model.config
         if let folder {
             let newName = name.trimmingCharacters(in: .whitespaces)
+            if newName != folder, c.folders.contains(where: { $0.name == newName }) {
+                complaint = tr("There is a folder \"\(newName)\" already.")
+                return
+            }
             var f = c.folders.first(where: { $0.name == folder }) ?? Folder(name: folder)
             let oldParent = f.parent ?? ""
             f.name = newName
