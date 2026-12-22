@@ -56,13 +56,6 @@ internal fun TestConnection(model: AppModel, config: Config, sample: Boolean = f
         }
     }
     LaunchedEffect(Unit) { if (sample) ask() }
-    if (picking) {
-        AppPicker(model, "Choose an app", emptySet(), onDismiss = { picking = false }, single = true) {
-            app = it.first()
-            changed()
-            picking = false
-        }
-    }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("Test a connection") },
@@ -88,6 +81,14 @@ internal fun TestConnection(model: AppModel, config: Config, sample: Boolean = f
         },
         dismissButton = { TextButton(onClick = onClose) { Text("Close") } },
     )
+    // Last, so that it is on top also when the activity is made again.
+    if (picking) {
+        AppPicker(model, "Choose an app", emptySet(), onDismiss = { picking = false }, single = true) {
+            app = it.first()
+            changed()
+            picking = false
+        }
+    }
 }
 
 @Composable

@@ -1020,9 +1020,11 @@ data class Verdict(
             ACTION_DIRECT -> "sends it out directly."
             ACTION_ROUTER -> if (routerPolicy.isEmpty()) "leaves it to the router." else "hands it to the router\u2019s policy \u201c$routerPolicy\u201d."
             else -> {
-                val to = if (via.isEmpty()) "" else " to the router \u201c$via\u201d"
-                if (tunnels.isEmpty()) "has no tunnel to send it through$to."
-                else "sends it$to through " + tunnels.joinToString(", then ") { config.tunnelName(it) } +
+                // For a saved router, the policy's own tunnels can follow
+                // the router's: they do not lead to it.
+                val router = if (via.isEmpty()) "" else "is for the router \u201c$via\u201d"
+                if (tunnels.isEmpty()) if (via.isEmpty()) "has no tunnel to send it through." else "$router, but has no tunnel to it."
+                else (if (via.isEmpty()) "sends it through " else "$router and tries ") + tunnels.joinToString(", then ") { config.tunnelName(it) } +
                     ". When no tunnel works, it " + (if (killSwitch) "is blocked." else "goes out directly.")
             }
         }

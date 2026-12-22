@@ -37,7 +37,7 @@ public static class TestDialog
             var (severity, title, text) = (InfoBarSeverity.Informational, "Result", "");
             try
             {
-                var v = await model.Helper.TestAsync(app.Text.Trim(), site.Text.Trim(), address.Text.Trim());
+                var v = await model.Helper.TestAsync(app.Text.Trim().Trim('"'), site.Text.Trim(), address.Text.Trim());
                 text = v.Describe(model.Config);
             }
             catch (Exception e)

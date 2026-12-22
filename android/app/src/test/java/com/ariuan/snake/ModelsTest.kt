@@ -40,7 +40,8 @@ class ModelsTest {
         assertEquals("Policy \u201cBank\u201d (the app itself) sends it out directly.", say("""{"action":"direct","policy_name":"Bank","rule":"app","matched":true}"""))
         val both = say("""{"action":"tunnel","policy_name":"Work","tunnels":["a","b"],"kill_switch":true,"rule":"all","matched":true}""")
         assertEquals("Policy \u201cWork\u201d (all traffic) sends it through ${c.tunnelName("a")}, then ${c.tunnelName("b")}. When no tunnel works, it is blocked.", both)
-        assertTrue(say("""{"action":"tunnel","policy_name":"W","tunnels":["a"],"via":"Home","matched":true}""").startsWith("Policy \u201cW\u201d sends it to the router \u201cHome\u201d through "))
+        assertEquals("Policy \u201cW\u201d is for the router \u201cHome\u201d and tries ${c.tunnelName("a")}, then ${c.tunnelName("b")}. When no tunnel works, it goes out directly.", say("""{"action":"tunnel","policy_name":"W","tunnels":["a","b"],"via":"Home","matched":true}"""))
+        assertEquals("Policy \u201cW\u201d is for the router \u201cHome\u201d, but has no tunnel to it.", say("""{"action":"tunnel","policy_name":"W","via":"Home","matched":true}"""))
         assertEquals("Policy \u201cW\u201d has no tunnel to send it through.", say("""{"action":"tunnel","policy_name":"W","tunnels":null,"matched":true}"""))
         assertEquals("Policy \u201cW\u201d hands it to the router\u2019s policy \u201cTV\u201d.\nDecided for the network of \u201cHome\u201d.", say("""{"action":"router","policy_name":"W","router_policy":"TV","matched":true,"place":"Home"}"""))
     }

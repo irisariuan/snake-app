@@ -46,7 +46,9 @@ public class ModelTests
         Assert.Equal("Policy \u201cBank\u201d (the program itself) sends it out directly.", Say("""{"action":"direct","policy_name":"Bank","rule":"app","matched":true}"""));
         Assert.Equal($"Policy \u201cWork\u201d (all traffic) sends it through {c.TunnelLabel("a")}, then {c.TunnelLabel("b")}. When no tunnel works, it is blocked.",
             Say("""{"action":"tunnel","policy_name":"Work","tunnels":["a","b"],"kill_switch":true,"rule":"all","matched":true}"""));
-        Assert.StartsWith("Policy \u201cW\u201d sends it to the router \u201cHome\u201d through ", Say("""{"action":"tunnel","policy_name":"W","tunnels":["a"],"via":"Home","matched":true}"""));
+        Assert.Equal($"Policy \u201cW\u201d is for the router \u201cHome\u201d and tries {c.TunnelLabel("a")}, then {c.TunnelLabel("b")}. When no tunnel works, it goes out directly.",
+            Say("""{"action":"tunnel","policy_name":"W","tunnels":["a","b"],"via":"Home","matched":true}"""));
+        Assert.Equal("Policy \u201cW\u201d is for the router \u201cHome\u201d, but has no tunnel to it.", Say("""{"action":"tunnel","policy_name":"W","via":"Home","matched":true}"""));
         Assert.Equal("Policy \u201cW\u201d has no tunnel to send it through.", Say("""{"action":"tunnel","policy_name":"W","tunnels":null,"matched":true}"""));
         Assert.Equal("Policy \u201cW\u201d hands it to the router\u2019s policy \u201cTV\u201d.\nDecided for the network of \u201cHome\u201d.",
             Say("""{"action":"router","policy_name":"W","router_policy":"TV","matched":true,"place":"Home"}"""));
