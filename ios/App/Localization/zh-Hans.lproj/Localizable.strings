@@ -72,8 +72,12 @@
 "Block" = "拦截";
 "Block for All Apps" = "对所有 App 拦截";
 "Blocked" = "已拦截";
+<<<<<<< HEAD
 "Blocked Connections Are" = "被拦截的连接";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches." = "拦截后，App 会退回普通 DNS，由 Snake 通过该名称对应策略选择的隧道自行应答。“由各策略决定”会使用匹配策略的防泄漏设置。";
+=======
+"Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches. A choice made in a policy or folder wins over these." = "拦截后，App 会退回普通 DNS，由 Snake 通过该名称对应策略选择的隧道自行应答。“由各策略决定”会使用匹配策略的防泄漏设置。在策略或文件夹中作出的选择优先于这些设置。";
+>>>>>>> claude/project-thread-bu711m-names
 "Camera Not Allowed" = "未允许使用相机";
 "Cancel" = "取消";
 "Cannot Reach %@" = "无法连接到%1$@";
