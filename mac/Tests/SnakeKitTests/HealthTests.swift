@@ -50,6 +50,12 @@ import Testing
         p.fastest = true
         let back = try JSONDecoder().decode(Policy.self, from: JSONEncoder().encode(p))
         #expect(back.selection == "latency" && back.fastest && back == p)
+        #expect(!p.pretends)
+        p.pretends = true
+        let silent = try JSONDecoder().decode(Policy.self, from: JSONEncoder().encode(p))
+        #expect(silent.dropMode == "pretend" && silent == p)
+        p.pretends = false
+        #expect(p.dropMode == nil)
         p.fastest = false
         #expect(p == Policy(id: 1, name: "p"))
     }

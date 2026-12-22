@@ -108,6 +108,16 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     /// one that answers fastest.
     public var selection: String?
 
+    /// What an app sees of a connection this policy blocks: nil refused at
+    /// once, "pretend" opened and never answered.
+    public var dropMode: String?
+
+    /// Blocked connections stay silent (dropMode).
+    public var pretends: Bool {
+        get { dropMode == "pretend" }
+        set { dropMode = newValue ? "pretend" : nil }
+    }
+
     /// It goes by speed (selection).
     public var fastest: Bool {
         get { selection == "latency" }
@@ -128,6 +138,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case allTraffic = "all_traffic"
         case folder
         case country = "expected_country"
+        case dropMode = "drop_mode"
     }
 
     public init(id: Int, name: String, enabled: Bool = true) {
