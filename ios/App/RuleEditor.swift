@@ -382,7 +382,12 @@ struct SuggestionStrip: View {
         .clipShape(.capsule)
         // Solid, not Liquid Glass: page text right behind glass still
         // showed through the words (seen in the Simulator).
-        .background(Color(uiColor: .tertiarySystemBackground), in: .capsule)
+        // The shadow sets it off from the rules card, which has its colour.
+        .background {
+            Capsule()
+                .fill(Color(uiColor: .tertiarySystemBackground))
+                .shadow(color: .black.opacity(0.25), radius: 5, y: 1)
+        }
         .overlay { Capsule().strokeBorder(Color(uiColor: .separator)) }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
