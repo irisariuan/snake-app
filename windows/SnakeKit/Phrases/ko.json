@@ -222,7 +222,7 @@
 "Everything goes out directly, kill switches too": "모든 트래픽이 직접 나감(킬 스위치도 작동하지 않음)",
 "Everything there goes out directly, as if Snake were off: no policies, no kill switches.": "Snake가 꺼진 것처럼 그곳의 모든 트래픽이 직접 나갑니다. 정책도 킬 스위치도 적용되지 않습니다.",
 "Failed": "실패",
-"Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up.": "Firefox와 iCloud 비공개 릴레이가 대상입니다. 이 정책이 처리하는 이름이나 정책의 앱이 조회하는 이름에 적용됩니다.",
+"Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up, with or without a tunnel.": "Firefox와 iCloud 비공개 릴레이가 대상입니다. 이 정책이 처리하는 이름이나 정책의 앱이 조회하는 이름에 적용되며, 터널 사용 여부와 관계없습니다.",
 "Firewall": "방화벽",
 "Folder": "폴더",
 "Folder settings": "폴더 설정",

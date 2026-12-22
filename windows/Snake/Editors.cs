@@ -108,8 +108,11 @@ public static class Editors
 
         var (dot, readDot) = Tri(Tr.T("DNS over TLS (port 853)"), shown.BlockDot, As(now.dot ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse"), Tr.T("Allow"));
         var (doh, readDoh) = Tri(Tr.T("Well-known DNS over HTTPS servers"), shown.BlockDoh, As(now.doh ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse"), Tr.T("Allow"));
+        bool dotPicked = false, dohPicked = false;
+        dot.SelectionChanged += (_, _) => dotPicked = true;
+        doh.SelectionChanged += (_, _) => dohPicked = true;
         var (canary, readCanary) = Tri(Tr.T("Ask browsers to turn their own encrypted DNS off"), own.DohCanary, As(now.canary ? Tr.T("on") : Tr.T("off")));
-        ToolTipService.SetToolTip(canary, Tr.T("Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up."));
+        ToolTipService.SetToolTip(canary, Tr.T("Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up, with or without a tunnel."));
         canary.Visibility = top ? Visibility.Collapsed : Visibility.Visible;
         var (quic, readQuic) = Tri(Tr.T("QUIC (UDP port 443)"), own.BlockQuic, As(above?.BlockQuic == true ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse: browsers use TCP instead"), Tr.T("Allow"));
         var v6 = new ComboBox { Header = "IPv6", HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -129,9 +132,9 @@ public static class Editors
             else
             {
                 // Untouched: as saved, also when something else shows.
-                if (l.BlockDot == shown.BlockDot) (l.BlockDot, l.OwnDot) = (own.BlockDot, own.OwnDot);
+                if (!dotPicked) (l.BlockDot, l.OwnDot) = (own.BlockDot, own.OwnDot);
                 else l.OwnDot = l.BlockDot is null ? null : true;
-                if (l.BlockDoh == shown.BlockDoh) (l.BlockDoh, l.OwnDoh) = (own.BlockDoh, own.OwnDoh);
+                if (!dohPicked) (l.BlockDoh, l.OwnDoh) = (own.BlockDoh, own.OwnDoh);
                 else l.OwnDoh = l.BlockDoh is null ? null : true;
                 l.DohCanary = readCanary();
             }

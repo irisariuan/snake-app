@@ -222,7 +222,7 @@
 "Everything goes out directly, kill switches too": "所有流量直接連線，斷網保護也不起作用",
 "Everything there goes out directly, as if Snake were off: no policies, no kill switches.": "那裡的所有流量都會直接連線，如同 Snake 已關閉：策略和斷網保護都不起作用。",
 "Failed": "失敗",
-"Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up.": "Firefox 和 iCloud 專用代理。對此策略符合的名稱或其應用查詢的名稱生效。",
+"Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up, with or without a tunnel.": "Firefox 和 iCloud 專用代理。對此策略符合的名稱或其應用查詢的名稱生效，無論是否使用通道。",
 "Firewall": "防火牆",
 "Folder": "資料夾",
 "Folder settings": "資料夾設定",

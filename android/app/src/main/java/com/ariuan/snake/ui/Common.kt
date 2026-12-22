@@ -306,7 +306,7 @@ fun LeakFields(config: Config, leak: Leak, inherited: Leak?, above: String, onCh
     if (base != null) {
         TriState(
             tr("Ask browsers to use ordinary DNS"),
-            tr("Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up."),
+            tr("Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up, with or without a tunnel."),
             leak.dohCanary, base.dohCanary ?: true, above,
         ) { onChange(leak.copy(dohCanary = it)) }
     }

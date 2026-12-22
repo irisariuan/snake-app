@@ -6,7 +6,7 @@ namespace Snake;
 
 /// Settings that are not one policy's: the defaults every policy and
 /// folder falls back to, and what this computer does about encrypted
-/// DNS whatever the policies say. One form, no dialogs: a change is
+/// DNS where no policy or folder chose for itself. One form, no dialogs: a change is
 /// saved 0.8 s after the last edit; when the helper refuses it, the page
 /// says why and goes back to the saved settings.
 public sealed class SettingsPage : LivePage

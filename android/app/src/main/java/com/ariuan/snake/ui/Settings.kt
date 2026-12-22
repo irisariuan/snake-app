@@ -180,7 +180,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         Choice(modes, c.blockDot.ifEmpty { BLOCK_POLICY }) { c = c.copy(blockDot = if (it == BLOCK_POLICY) "" else it) }
         Text(tr("DNS over HTTPS"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
         Choice(modes, c.blockDoh.ifEmpty { BLOCK_POLICY }) { c = c.copy(blockDoh = if (it == BLOCK_POLICY) "" else it) }
-        Note(tr("Block for all: for every app, with or without a policy. Allow for all: for none. A choice made in a policy or folder wins over these. Blocked, apps fall back to ordinary DNS, which Snake answers."))
+        Note(tr("Block for all: for every app, with or without a policy. Allow for all: blocked for no app. A choice made in a policy or folder wins over these. Blocked, apps fall back to ordinary DNS, which Snake answers."))
         SwitchRow(
             tr("Ask browsers to use ordinary DNS"),
             tr("Answers the names Firefox and iCloud Private Relay check with \"no such name\", so they turn their own encrypted DNS off."),

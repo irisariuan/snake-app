@@ -183,7 +183,7 @@ class ModelsTest {
           {"id":4,"name":"D","enabled":true,"tunnels":["tokyo"]}],
          "rule_lists":[],"block_dot":"always","doh_canary":false,"other_dns":"tokyo",
          "global":{"tunnels":["tokyo"],"kill_switch":true,"leak":{"block_dot":true,"dns_server":"9.9.9.9"}},
-         "folders":[{"name":"Office","off":true,"tunnels":["office"],"leak":{"dns_server":"announced","block_dot":false}},{"name":"Empty"}],
+         "folders":[{"name":"Office","off":true,"tunnels":["office"],"leak":{"dns_server":"announced","block_dot":false,"own_dot":true}},{"name":"Empty"}],
          "routers":[{"key":"$key","name":"Flat","group":"Home","tunnel":"tokyo","offered":["Tokyo apps"],"policies":{"4":"Old"}}]}
     """
 
