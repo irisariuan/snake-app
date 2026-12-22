@@ -49,7 +49,7 @@ public static class TestDialog
             dialog.IsPrimaryButtonEnabled = true;
         }
         // The button asks; only Close closes.
-        dialog.PrimaryButtonClick += (_, args) =>
+        dialog.PrimaryButtonClick += (sender, args) =>
         {
             args.Cancel = true;
             _ = Ask();
