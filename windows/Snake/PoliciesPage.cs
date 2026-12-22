@@ -313,8 +313,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var inherited = c.Inherited(p.Folder);
         var inheritedNames = inherited.tunnels.Select(c.TunnelLabel).ToList();
         var (tunnels, readTunnels) = Editors.TunnelOrder(c, p.Tunnels,
-            inheritedNames.Count > 0 ? Tr.F($"None ticked: the folder's or the defaults' tunnels are used ({string.Join(Tr.T(", then "), inheritedNames)}).") : Tr.T("Tick at least one tunnel."));
-        var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), p.KillSwitch, Tr.F($"As the folder or the defaults say (now: {(inherited.kill ? Tr.T("refuse") : Tr.T("go out directly"))})"),
+            inheritedNames.Count > 0 ? Tr.F($"None ticked: the tunnels of the folder, or of the Default page, are used ({string.Join(Tr.T(", then "), inheritedNames)}).") : Tr.T("Tick at least one tunnel."));
+        var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), p.KillSwitch, Tr.F($"As the folder or the Default page says (now: {(inherited.kill ? Tr.T("refuse") : Tr.T("go out directly"))})"),
             Tr.T("Refuse these connections"), Tr.T("Let them go out directly"));
         var tunnelPart = Ui.Stack(12, Ui.Heading(Tr.T("Tunnels, in priority order")), tunnels, kill);
         var via = new ComboBox { Header = Tr.T("Router"), HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = c.Routers.Count == 0 ? Tr.T("No saved routers yet") : Tr.T("Choose a router") };
@@ -485,13 +485,16 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var choices = c.ParentChoices(existing);
         foreach (var n in choices) inFolder.Items.Add(n);
         inFolder.SelectedIndex = string.IsNullOrEmpty(f.Parent) ? 0 : Math.Max(0, choices.IndexOf(f.Parent) + 1);
-        // What this folder gets from above: the folder it is in (and so on out), then the defaults.
+        // What this folder gets from above: the folder it is in (and so on out), then the Default page.
         var above = c.Inherited(string.IsNullOrEmpty(f.Parent) ? null : f.Parent);
-        var from = string.IsNullOrEmpty(f.Parent) ? Tr.T("the defaults") : Tr.T("the folders above");
-        var aboveNames = above.tunnels.Select(c.TunnelLabel).ToList();
+        var outermost = string.IsNullOrEmpty(f.Parent);
+        var aboveNames = string.Join(Tr.T(", then "), above.tunnels.Select(c.TunnelLabel));
+        var aboveKill = above.kill ? Tr.T("refuse") : Tr.T("go out directly");
         var (tunnels, readTunnels) = Editors.TunnelOrder(c, f.Tunnels ?? [],
-            aboveNames.Count > 0 ? Tr.F($"None ticked: {from}' tunnels are used ({string.Join(Tr.T(", then "), aboveNames)}).") : Tr.T("None ticked: each policy chooses its own tunnels."));
-        var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), f.KillSwitch, Tr.F($"As {from} say (now: {(above.kill ? Tr.T("refuse") : Tr.T("go out directly"))})"),
+            aboveNames.Length == 0 ? Tr.T("None ticked: each policy chooses its own tunnels.")
+            : outermost ? Tr.F($"None ticked: the tunnels of the Default page are used ({aboveNames}).") : Tr.F($"None ticked: the tunnels of the folders above are used ({aboveNames})."));
+        var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), f.KillSwitch,
+            outermost ? Tr.F($"As the Default page says (now: {aboveKill})") : Tr.F($"As the folders above say (now: {aboveKill})"),
             Tr.T("Refuse the connections"), Tr.T("Let them go out directly"));
         var (leak, readLeak) = Editors.LeakEditor(f.Leak, above.leak, top: false);
         var problem = Editors.Problem();

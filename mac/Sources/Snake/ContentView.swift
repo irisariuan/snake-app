@@ -166,7 +166,7 @@ struct OverviewPage: View {
                         }
                     }
                     if !s.unsupported.isEmpty {
-                        Section("Rules Not Applied Yet") {
+                        Section("Rules Not Applied") {
                             ForEach(s.unsupported, id: \.self) { rule in
                                 Text(said(rule)).monospaced()
                             }

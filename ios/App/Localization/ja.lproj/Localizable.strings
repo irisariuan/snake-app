@@ -21,7 +21,7 @@
 "A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %@ to it; swipe to forget it." = "これらのルーターがあるネットワークは自宅として扱われます。ルーターを開くと、名前を付けたり、%1$@からのトンネルを選んだりできます。スワイプすると登録を解除できます。";
 "A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %lld to it; swipe to forget it." = "これらのルーターがあるネットワークは自宅として扱われます。ルーターを開くと、名前を付けたり、%1$lldからのトンネルを選んだりできます。スワイプすると登録を解除できます。";
 "A policy sends chosen sites or addresses through your tunnels, via one of your routers, directly, or blocks them. Everything else goes out directly." = "ポリシーは、選んだサイトやアドレスをトンネル経由、ルーター経由、または直接で通信させるか、ブロックします。それ以外はすべて直接通信します。";
-"A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the defaults." = "ポリシー自身の設定はフォルダより、内側のフォルダは外側のフォルダより、フォルダはデフォルトより優先されます。";
+"A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the Default page." = "ポリシー自身の設定はフォルダより、内側のフォルダは外側のフォルダより、フォルダは「デフォルト」ページより優先されます。";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "1 台のルーターに関連付けられるプロファイルは 1 つです。ここで関連付けると、ほかのプロファイルとの関連付けは解除されます。";
 "A tunnel connects when a policy that is switched on uses it and Snake is on." = "Snake がオンで、オンになっているポリシーが使うと、トンネルは接続します。";
 "About" = "情報";
@@ -338,7 +338,7 @@
 "Rule" = "ルール";
 "Rule Lists" = "ルールリスト";
 "Rules" = "ルール";
-"Rules This Version Does Not Apply" = "このバージョンでは適用されないルール";
+"Rules Not Applied" = "適用されていないルール";
 "Running" = "実行中";
 "Running Now" = "実行中";
 "Runs on These Routers' Networks" = "これらのルーターのネットワークで実行";
@@ -425,13 +425,13 @@
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "デバイスが%1$lldに接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合や、外からは Krait だけで接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$lldのアドレスを使います。";
 "The policies keep the order of the %@: the first that matches a connection decides." = "ポリシーの順番は%1$@と同じです。接続に最初に一致したものが使われます。";
 "The policies keep the order of the %lld: the first that matches a connection decides." = "ポリシーの順番は%1$lldと同じです。接続に最初に一致したものが使われます。";
-"The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again." = "ポートと UDP／TCP の別は、各クライアントのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのクライアントを削除して追加し直してください。";
+"The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "ポートと UDP／TCP の別は、各クライアントのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのクライアントを削除して追加し直してください。ネットワークを変更できるのは、クライアントがないときだけです。";
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "ポートは各クライアントのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのクライアントを削除して追加し直してください。ネットワークを変更できるのは、クライアントがないときだけです。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "ルーターが公開しているポリシーはまだありません。ルーターの Snake ページでポリシーを編集し、「Offer to the snake app on devices」をオンにしてください。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "リストのルールは、このポリシーに書かれているのと同じように働きます。リスト自体は「ルールリスト」で変更します。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "読み込んだときのトンネル設定です。このトンネルの鍵が含まれます。保存時にコアが確認します。";
-"These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the global settings say." = "このポリシーの通信がトンネルを通っている間に適用されます。ルーターの漏洩防止と同じです。継承：フォルダの設定、なければ全体設定に従います。";
+"These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "このポリシーの通信がトンネルを通っている間に適用されます。ルーターの漏洩防止と同じです。継承：フォルダの設定、なければ「デフォルト」ページに従います。";
 "They Differ" = "違う";
 "They Match" = "一致する";
 "They match here. Waiting for the %@’s side…" = "こちらは一致しています。%1$@側を待っています…";
@@ -462,7 +462,7 @@
 "Time" = "時刻";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$@」のように、その名前をポリシーのアプリに追加します。デバイスをスワイプすると削除できます。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$lld」のように、その名前をポリシーのアプリに追加します。デバイスをスワイプすると削除できます。";
-"Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels." = "上から順に試し、使えない場合は次を使います。キルスイッチがオン：使えるトンネルがないとき、IPv6 と名前の検索を含めてこの通信をブロックします。オフ：直接通信します。このポリシーが「自分のトンネル」となっているルーターでも使います。空の場合：フォルダまたは全体設定のトンネルを使います。";
+"Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page." = "上から順に試し、使えない場合は次を使います。キルスイッチがオン：使えるトンネルがないとき、IPv6 と名前の検索を含めてこの通信をブロックします。オフ：直接通信します。このポリシーが「自分のトンネル」となっているルーターでも使います。空の場合：フォルダまたは「デフォルト」ページのトンネルを使います。";
 "Try Again" = "再試行";
 "Tunnel" = "トンネル";
 "Tunnel Name" = "トンネル名";
