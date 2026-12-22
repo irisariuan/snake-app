@@ -339,6 +339,7 @@ private struct ActivityDetail: View {
         case "direct": tr("Direct")
         case "block": tr("Block")
         case "tunnel": tr("Tunnel")
+        case "router": tr("Router")
         default: a.capitalized
         }
     }
