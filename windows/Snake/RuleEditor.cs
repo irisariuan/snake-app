@@ -121,7 +121,7 @@ public sealed class RuleEditor
     {
         try
         {
-            return await helper.CheckRulesAsync(text, mode, appsChecked = Apps?.Text(), cursor);
+            return await helper.CheckRulesAsync(text, mode, Apps?.Text(), cursor);
         }
         catch (Exception)
         {
@@ -134,6 +134,7 @@ public sealed class RuleEditor
     {
         var text = Text();
         var mine = ++version;
+        appsChecked = Apps?.Text();
         var cursor = typed || wantList ? edit.Document.Selection.StartPosition : (int?)null;
         var r = await Ask(text, cursor);
         if (mine != version || text != Text()) return; // typed on meanwhile: a newer check follows
@@ -271,7 +272,7 @@ public sealed class RuleEditor
         edit.Document.Selection.SetRange(completion.Start + it.Text.Length, completion.Start + it.Text.Length);
         edit.Focus(FocusState.Programmatic);
         // A rule word or a folder usually goes on: offer what comes next.
-        if (it.Text.EndsWith(':') || it.Text.EndsWith('\\') || it.Text.EndsWith('.')) wantList = true;
+        if (it.Text.EndsWith(':') || it.Text.EndsWith('=') || it.Text.EndsWith('(') || it.Text.EndsWith('\\') || it.Text.EndsWith('.')) wantList = true;
     }
 
     private void KeyDown(object sender, KeyRoutedEventArgs e)

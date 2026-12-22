@@ -296,7 +296,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
             tv.inserting = true
             tv.insertText(item.text, replacementRange: NSRange(location: range.location, length: end - range.location))
             tv.inserting = false
-            if item.text.hasSuffix(":") || item.text.hasSuffix("/") {
+            if [":", "/", "=", "("].contains(where: { item.text.hasSuffix($0) }) {
                 recheck(cursor: tv.selectedRange().location)
             }
         }

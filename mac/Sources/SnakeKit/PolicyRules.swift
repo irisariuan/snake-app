@@ -94,6 +94,8 @@ public enum PolicyRules {
     /// In one text for apps and sites, app[tag=x]:NAME reads as a site:
     /// a bare name gets name: in front there.
     private static func plainAppRule(_ rule: String) -> String {
+        // So does app:(NAME):MORE.
+        if rule.hasPrefix("(") { return "name:" + rule }
         guard let end = optionsEnd(rule), !saysApp(String(rule[end...])) else { return rule }
         return rule[..<end] + "name:" + rule[end...].trimmingCharacters(in: .whitespaces)
     }
@@ -175,6 +177,9 @@ public enum PolicyRules {
                 line.kind = .app
                 line.value = String(t.dropFirst(appPrefix.count)).trimmingCharacters(in: .whitespaces)
                 if line.value.isEmpty { line.problem = "an app rule after app:" }
+                // As an app it would match nothing, and the site would
+                // go out directly.
+                if mode == .apps, isAppSite(t, mode: .any) { line.problem = "a site for one app goes in the Sites box" }
             } else if lower.hasPrefix("asn:") {
                 line.kind = .asn
                 var n = String(t.dropFirst(4)).trimmingCharacters(in: .whitespaces).uppercased()

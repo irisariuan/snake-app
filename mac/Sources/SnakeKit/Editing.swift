@@ -408,6 +408,8 @@ public enum AppRules {
     public static func setChildren(_ rules: [String], _ on: Bool) -> [String] {
         rules.map { rule in
             let parts = split(rule)
+            // Options without their ]: are an error to fix first.
+            if parts.options.isEmpty, parts.rest.hasPrefix("["), parts.rest.contains("=") { return rule }
             var bare = parts.rest
             if hasChildren(bare) {
                 bare = String(bare.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)

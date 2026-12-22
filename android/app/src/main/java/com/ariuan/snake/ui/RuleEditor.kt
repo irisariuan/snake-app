@@ -94,8 +94,10 @@ fun RuleEditor(
     var checkedText by remember { mutableStateOf<String?>(null) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var dismissedAt by remember { mutableStateOf<TextFieldValue?>(null) }
-    val apps by produceState(initialValue = emptyList<com.ariuan.snake.InstalledApp>(), mode) {
-        this.value = model.installedApps()
+    // The sites box needs the installed apps only for app:( lines.
+    val needsApps = mode == com.ariuan.snake.RULES_APPS || value.text.contains("app:(", ignoreCase = true)
+    val apps by produceState(initialValue = emptyList<com.ariuan.snake.InstalledApp>(), needsApps) {
+        if (needsApps && this.value.isEmpty()) this.value = model.installedApps()
     }
 
     val cursor = if (focused && value.selection.collapsed) value.selection.start else null

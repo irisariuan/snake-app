@@ -294,6 +294,14 @@ func fixture(_ name: String) throws -> Data {
         #expect(PolicyRules.parse("app[Tag=a]:name:x", mode: .sites)[0].kind == .site)
         #expect(PolicyRules.parse("app:name:x", mode: .sites)[0].kind == .app)
 
+        // A site line in the Apps box would match nothing: refused.
+        #expect(PolicyRules.parse("app:(name:curl):example.com", mode: .apps)[0].problem != nil)
+        #expect(PolicyRules.parse("app:(old) tool", mode: .apps)[0].problem == nil)
+        var odd = Policy(id: 1, name: "p")
+        odd.apps = ["(old):tool.com"]
+        #expect(PolicyRules.parse(PolicyRules.text(of: odd))[0].kind == .app)
+        #expect(AppRules.setChildren(["[tag=a]curl", "[Cc]url"], true) == ["[tag=a]curl", "children:[Cc]url"])
+
         // The children switch leaves the options in front.
         let rules = PolicyRules.appRules(in: apps)
         let on = AppRules.setChildren(rules, true)
