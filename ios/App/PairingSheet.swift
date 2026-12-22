@@ -91,7 +91,7 @@ struct PairingEntryView: View {
                     ForEach(PairingIcon.all.indices, id: \.self) { n in
                         Button {
                             entry.add(n)
-                            AccessibilityNotification.Announcement("\(PairingIcon.all[n].name), \(entry.numbers.count) of \(PairEntry.count)").post()
+                            AccessibilityNotification.Announcement("\(PairingIcon.all[n].name). " + tr("Entered \(entry.numbers.count) of \(PairEntry.count)")).post()
                         } label: {
                             VStack(spacing: 3) {
                                 PairingIcon.all[n].image(size: 30)

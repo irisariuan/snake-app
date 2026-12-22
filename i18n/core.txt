@@ -427,6 +427,11 @@ the {0} did not answer in time
 the server sent a bad invite: {0}
 this pairing is over: start again
 the icons differ, so someone may be in between: stopped
+the device did not confirm in time
+the device sent a bad pin
+could not add the device: {0}
+the device went away before it got the invite: nothing was added
+bad pin
 the icons differ from those of the {0}: start again there and enter its new ones. If it still shows the same icons, something else answered in its place: pair on a network you trust
 the connection to the {0} ended: connect again, and if it no longer waits, start again there
 a device sent wrong icons, by mistake or as a guess: start again for new ones
