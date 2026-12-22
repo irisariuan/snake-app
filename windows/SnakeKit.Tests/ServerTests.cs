@@ -316,7 +316,7 @@ public class ServerEditsTests
         var far = new Far();
         await far.Edits.Refresh();
         far.Down = true;
-        Assert.Equal(new(false, "down"), await far.Edits.Add(c => c.On = true));
+        Assert.Equal(new(false, "down\n\n" + EditLine<ServerView>.Unsure), await far.Edits.Add(c => c.On = true));
         Assert.False(far.Screen!.Config!.On);
         await Assert.ThrowsAsync<HelperException>(far.Edits.Refresh);
         Assert.Null(far.Screen);

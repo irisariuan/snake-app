@@ -76,14 +76,16 @@ public static partial class Snakey
     /// The address to give the helper from typed or pasted text: a
     /// "snakey-pair:" line as it is, else host or host:port. null: nothing
     /// that could be an address (same rule as the Mac app).
-    public static string? PairTarget(string? text)
+    public static string? PairTarget(string? text) => Target(text, PairPrefix);
+
+    private static string? Target(string? text, string prefix)
     {
         var t = (text ?? "").Trim();
-        var at = t.IndexOf(PairPrefix, StringComparison.Ordinal);
+        var at = t.IndexOf(prefix, StringComparison.Ordinal);
         if (at >= 0)
         {
-            var rest = new string(t[(at + PairPrefix.Length)..].TakeWhile(c => !char.IsWhiteSpace(c)).ToArray());
-            return rest.Length == 0 ? null : PairPrefix + rest;
+            var rest = new string(t[(at + prefix.Length)..].TakeWhile(c => !char.IsWhiteSpace(c)).ToArray());
+            return rest.Length == 0 ? null : prefix + rest;
         }
         if (t.Length == 0 || t.Any(c => char.IsWhiteSpace(c) || c == '/')) return null;
         return t;

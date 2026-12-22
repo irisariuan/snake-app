@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace SnakeKit;
 
 /// What the app needs from the helper.
-public interface IHelperApi
+public partial interface IHelperApi
 {
     Task<HelperStatus> StatusAsync(CancellationToken ct = default);
     Task<ClientConfig> ConfigAsync(CancellationToken ct = default);
@@ -102,7 +102,7 @@ public sealed class HelperException(string message, bool notRunning = false) : E
 /// The helper's local API: HTTP over the named pipe \\.\pipe\snake,
 /// which only the system, administrators and the user who installed
 /// the helper can open.
-public sealed class HelperClient : IHelperApi, IDisposable
+public sealed partial class HelperClient : IHelperApi, IDisposable
 {
     public const string DefaultPipe = "snake";
 
@@ -258,6 +258,7 @@ public sealed class HelperClient : IHelperApi, IDisposable
 
     private async Task<string> Send(HttpMethod method, string path, string? body, int seconds, CancellationToken ct)
     {
+        (path, seconds) = Route(path, seconds, computer);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(TimeSpan.FromSeconds(seconds));
         using var req = new HttpRequestMessage(method, path);
@@ -290,9 +291,15 @@ public sealed class HelperClient : IHelperApi, IDisposable
             var text = await resp.Content.ReadAsStringAsync(limit.Token);
             if (resp.IsSuccessStatusCode) return text;
             string? said = null;
-            try { said = JsonSerializer.Deserialize<Dictionary<string, string>>(text)?.GetValueOrDefault("error"); }
+            try { said = JsonSerializer.Deserialize<Said>(text)?.Error; }
             catch (JsonException) { }
             throw new HelperException(said ?? $"The helper answered {(int)resp.StatusCode}.");
         }
+    }
+
+    /// An error answer: {"error": "..."}, with other keys beside it at times.
+    private sealed class Said
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("error")] public string? Error { get; set; }
     }
 }

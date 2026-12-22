@@ -33,7 +33,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
     }
 
     /// "Pause" with a menu of how long. Kill switches pause too.
-    private UIElement PauseMenu()
+    public static UIElement PauseMenu(Action<int> pause)
     {
         var menu = new MenuFlyout();
         menu.Items.Add(new MenuFlyoutItem { Text = "Everything goes out directly, kill switches too", IsEnabled = false });
@@ -41,7 +41,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
         foreach (var (text, minutes) in new[] { ("For 5 minutes", 5), ("For 30 minutes", 30), ("For 1 hour", 60), ("Until I resume", 0) })
         {
             var item = new MenuFlyoutItem { Text = text };
-            item.Click += (_, _) => _ = SetPause(minutes);
+            item.Click += (_, _) => pause(minutes);
             menu.Items.Add(item);
         }
         return new DropDownButton { Content = Ui.Lead(Ui.Icon(Ui.Glyph.Pause), Ui.Text("Pause")), Flyout = menu };
@@ -85,7 +85,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
         }
         var state = s.Trouble ? "A tunnel is not working" : s.Home?.State == HomeStatus.Home ? "Your router is routing" : "Routing";
         page.Children.Add(Ui.Card(
-            Ui.Row(Ui.Lead(Ui.Icon(s.Trouble ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(state), Ui.Note(s.ModeText))), new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { PauseMenu(), Switch(false) } }),
+            Ui.Row(Ui.Lead(Ui.Icon(s.Trouble ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(state), Ui.Note(s.ModeText))), new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { PauseMenu(m => _ = SetPause(m)), Switch(false) } }),
             Ui.Note($"{Model.Config.Policies.Count(p => Model.Config.IsOn(p, Model.Config.ShownProfile(s)))} policies on. Network adapter: {s.Interface}. Helper {s.Version}. Closing this window keeps routing.")));
 
         var totals = new Grid { ColumnSpacing = 12 };

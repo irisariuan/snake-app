@@ -581,6 +581,7 @@ jobs:
             'policies=policy:2:3=policy-leak', 'policies=folder:Work=folder', 'policies=folder:Meetings=folder-nested', 'policies=drag=policies-drag',
             'router=router=router-sheet', 'router=copy=router-copy', 'tunnels=tunnel:office=tunnel-edit', 'tunnels=invite=tunnel-invite', 'tunnels=pair=tunnel-pair', 'tunnels=pair-icons=tunnel-pair-icons', 'tunnels=tunnel:lab=tunnel-snakey', 'tunnels=tunnel:lab:protocols=tunnel-protocols', 'tunnels=added=snakey-added', 'tunnels=remove:home=tunnel-in-use',
             'server', 'server=server-settings=server-settings', 'server=server-pair=server-pair', 'server=server-icons=server-icons', 'server=server-invite=server-invite', 'server=server-client=server-client', 'server=server-wireguard=server-wireguard',
+            'computers', 'computers=computers-computer=computers-computer', 'computers=computers-server=computers-server', 'computers=computers-add=computers-add', 'computers=computers-pair=computers-pair',
             'activity=row=activity-row', 'activity=row-dns=activity-dns', 'overview=quit=quit', 'overview=close=closed', 'overview=tray=tray-menu',
             'policies=folder-arrows=policies-folder-moved'
           # This runner's part: every second picture.

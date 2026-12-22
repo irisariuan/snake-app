@@ -40,6 +40,7 @@ public sealed class MainWindow : Window
             ["tunnels"] = () => new TunnelsPage(model, this),
             ["router"] = () => new RouterPage(model),
             ["server"] = () => new ServerPage(model, this),
+            ["computers"] = () => new ComputersPage(model, this, (there, server) => ShowComputer(there, server)),
             ["profiles"] = () => new ProfilesPage(model),
             ["activity"] = () => new ActivityPage(model),
             ["settings"] = () => new SettingsPage(model),
@@ -59,6 +60,7 @@ public sealed class MainWindow : Window
         nav.MenuItems.Add(Item("Profiles", "profiles", "\uE77B"));
         nav.MenuItems.Add(Item("Routers", "router", Ui.Glyph.Network));
         nav.MenuItems.Add(Item("Server", "server", Ui.Glyph.Server));
+        nav.MenuItems.Add(Item("Computers", "computers", Ui.Glyph.Computer));
         nav.MenuItems.Add(Item("Activity", "activity", Ui.Glyph.History));
         nav.MenuItems.Add(Item("Default", "settings", "\uE713"));
         helperItem = Item("Helper", "helper", Ui.Glyph.Repair);
@@ -76,6 +78,8 @@ public sealed class MainWindow : Window
         {
             if (e.InvokedItemContainer == quit) await Quit();
             if (e.InvokedItemContainer == restart) await Restart();
+            // From a computer's page back to the list: the item is selected already.
+            if (e.InvokedItemContainer is NavigationViewItem { Tag: "computers" } item && ReferenceEquals(nav.SelectedItem, item) && nav.Content is not ComputersPage) ShowComputer(null, false);
         };
         nav.SelectionChanged += (_, e) =>
         {
@@ -179,7 +183,7 @@ public sealed class MainWindow : Window
                 e.Cancel = true;
                 AppWindow.Hide();
             }
-            else if (model.ServerHolds || model.Pairing)
+            else if (model.Holds || model.Pairing)
             {
                 // Closing ends the app here: not before the helper has it all.
                 e.Cancel = true;
@@ -251,25 +255,24 @@ public sealed class MainWindow : Window
         await Ui.Tell(Content.XamlRoot, title, problem);
     }
 
-    /// Whether nothing of the server is lost when the app ends now: its
-    /// changes reach the helper first, and a client's profile that exists
+    /// Whether nothing is lost when the app ends now: the server's changes
+    /// and those on other computers reach their helper first, and a client's profile that exists
     /// only here is saved first. When not, the window says why.
     private async Task<bool> MayLeave()
     {
-        if (model.ProfileUnsaved)
+        // Its dialog is open, and offers to go without it too.
+        if (model.RemindOfProfile())
         {
             Bring();
-            // Its dialog is open, and offers to go without it too.
-            model.RemindOfProfile();
             return false;
         }
-        if (await model.ServerSettled()) return true;
+        if (await model.Settled()) return true;
         Bring();
         // A refused change has its own message.
-        if (model.ServerHolds)
+        if (model.Holds)
         {
             Ui.AskToClose();
-            await Ui.Tell(Content.XamlRoot, "The server's changes are not saved yet", "The helper has not answered yet. Try again in a moment.", () => model.ServerHolds);
+            await Ui.Tell(Content.XamlRoot, "The last changes are not saved yet", "There is no answer yet. Try again in a moment.", () => model.Holds);
         }
         return false;
     }
@@ -414,6 +417,13 @@ public sealed class MainWindow : Window
         trayShown = null;
         ShowState();
     }
+
+    /// Shows a computer this one manages, or its Server page; null: the
+    /// Computers page again.
+    private void ShowComputer(AppModel? there, bool server) =>
+        nav.Content = there is null ? pages["computers"]()
+            : server ? new ServerPage(there, this, () => ShowComputer(there, false))
+            : new ComputerPage(there, this, ShowComputer);
 
     private static NavigationViewItem Item(string text, string tag, string glyph) =>
         new() { Content = text, Tag = tag, Icon = Ui.Icon(glyph) };
