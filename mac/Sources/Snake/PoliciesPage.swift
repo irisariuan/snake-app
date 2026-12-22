@@ -234,6 +234,8 @@ struct TestSheet: View {
             }
         }
         .frame(minWidth: 460, minHeight: 320)
+        // An answer is about what was asked.
+        .onChange(of: [app, name, address]) { (answer, complaint) = (nil, nil) }
     }
 
     private func run() {

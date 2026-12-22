@@ -1373,9 +1373,10 @@ final class OneShotServer: @unchecked Sendable {
         #expect(try say(#"{"action":"direct","policy_name":"Bank","rule":"app","matched":true}"#) == "Policy “Bank” (the app itself) sends it out directly.")
         #expect(try say(#"{"action":"tunnel","policy_name":"Work","tunnels":["a","b"],"kill_switch":true,"rule":"all","matched":true}"#)
             == "Policy “Work” (all traffic) sends it through Tokyo, then Office. When no tunnel works, it is blocked.")
-        #expect(try say(#"{"action":"tunnel","policy_name":"W","tunnels":["a"],"via":"Home","matched":true}"#)
-            == "Policy “W” sends it to the router “Home” through Tokyo. When no tunnel works, it goes out directly.")
+        #expect(try say(#"{"action":"tunnel","policy_name":"W","tunnels":["a","b"],"via":"Home","matched":true}"#)
+            == "Policy “W” is for the router “Home” and tries Tokyo, then Office. When no tunnel works, it goes out directly.")
         #expect(try say(#"{"action":"tunnel","policy_name":"W","tunnels":null,"matched":true}"#) == "Policy “W” has no tunnel to send it through.")
+        #expect(try say(#"{"action":"tunnel","policy_name":"W","tunnels":null,"via":"Home","matched":true}"#) == "Policy “W” is for the router “Home”, but has no tunnel to it.")
     }
 
     @Test func atARouter() throws {

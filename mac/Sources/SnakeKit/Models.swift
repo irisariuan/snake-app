@@ -647,14 +647,16 @@ public struct Verdict: Codable, Equatable, Sendable {
         case "all": " (all traffic)"
         case let rule?: " (rule \(rule))"
         }
-        let to = given(via).map { " to the router “\($0)”" } ?? ""
         let what = switch action {
         case "block": "blocks it."
         case "direct": "sends it out directly."
         case "router": given(routerPolicy).map { "hands it to the router’s policy “\($0)”." } ?? "leaves it to the router."
         default:
-            tunnels.isEmpty ? "has no tunnel to send it through\(to)."
-                : "sends it\(to) through \(tunnels.map(tunnelName).joined(separator: ", then ")). When no tunnel works, it \(killSwitch == true ? "is blocked" : "goes out directly")."
+            // For a saved router, the policy's own tunnels can follow the
+            // router's: they do not lead to it.
+            tunnels.isEmpty ? (given(via).map { "is for the router “\($0)”, but has no tunnel to it." } ?? "has no tunnel to send it through.")
+                : (given(via).map { "is for the router “\($0)” and tries " } ?? "sends it through ")
+                + "\(tunnels.map(tunnelName).joined(separator: ", then ")). When no tunnel works, it \(killSwitch == true ? "is blocked" : "goes out directly")."
         }
         let at = given(place).map { $0 == "away" ? "" : "\nDecided for the network of “\($0)”." } ?? ""
         return "\(policy)\(by) \(what)\(at)"

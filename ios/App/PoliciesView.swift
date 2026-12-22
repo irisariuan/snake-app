@@ -372,6 +372,8 @@ struct TestSheet: View {
         }
         .presentationDetents([.medium, .large])
         .holdsNotices()
+        // An answer is about what was asked.
+        .onChange(of: [program, name, address]) { (answer, complaint) = (nil, nil) }
     }
 
     private func run() {
