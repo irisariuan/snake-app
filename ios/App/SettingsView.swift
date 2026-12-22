@@ -169,6 +169,8 @@ struct GlobalSettingsView: View {
     @State private var draft: ClientConfig?
     /// The newest copy handed to a save that has not answered yet.
     @State private var sending: ClientConfig?
+    /// What is typed about the DNS server: saved once it is a whole setting.
+    @State private var dnsDraft = DNSDraft()
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -182,7 +184,7 @@ struct GlobalSettingsView: View {
                 Text("For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works.")
             }
             Section {
-                LeakEditor(leak: setting(\.leak, empty: Leak()), inherited: nil)
+                LeakEditor(leak: setting(\.leak, empty: Leak()), inherited: nil, draft: $dnsDraft)
             } header: {
                 Text("Leak Protection")
             } footer: {

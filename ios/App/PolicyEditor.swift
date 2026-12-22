@@ -22,6 +22,7 @@ struct PolicyEditor: View {
     @State private var policy: Policy
     @State private var rules: String
     @State private var leak: Leak
+    @State private var dnsDraft = DNSDraft()
     @State private var tab: Tab
     /// The router shown on the Routers tab ("": all the others).
     @State private var router = ""
@@ -335,7 +336,7 @@ struct PolicyEditor: View {
 
     @ViewBuilder private var leakTab: some View {
         Section {
-            LeakEditor(leak: $leak, inherited: above.leak ?? Leak())
+            LeakEditor(leak: $leak, inherited: above.leak ?? Leak(), draft: $dnsDraft)
         } header: {
             Text("Leak Protection")
         } footer: {
@@ -350,6 +351,11 @@ struct PolicyEditor: View {
         guard PolicyRules.apply(parsed, to: &p) else {
             complaint = PolicyRules.problems(parsed).first
             tab = .rules
+            return
+        }
+        if let missing = dnsDraft.shown(leak).missing {
+            complaint = missing
+            tab = .leak
             return
         }
         p.leak = leak.isEmpty ? nil : leak
@@ -413,6 +419,7 @@ struct SettingsEditor: View {
     @State private var tunnels: [String] = []
     @State private var killSwitch: Bool?
     @State private var leak = Leak()
+    @State private var dnsDraft = DNSDraft()
     @State private var complaint: String?
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
@@ -442,7 +449,7 @@ struct SettingsEditor: View {
                     Text("Used by policies that choose no tunnels of their own.")
                 }
                 Section {
-                    LeakEditor(leak: $leak, inherited: folder == nil ? nil : (fromAbove.leak ?? Leak()))
+                    LeakEditor(leak: $leak, inherited: folder == nil ? nil : (fromAbove.leak ?? Leak()), draft: $dnsDraft)
                 } header: {
                     Text("Leak Protection")
                 }
@@ -517,6 +524,10 @@ struct SettingsEditor: View {
     }
 
     private func save() {
+        if let missing = dnsDraft.shown(leak).missing {
+            complaint = missing
+            return
+        }
         var s = PolicySettings()
         s.tunnels = tunnels.isEmpty ? nil : tunnels
         s.killSwitch = killSwitch

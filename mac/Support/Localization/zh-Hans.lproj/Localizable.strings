@@ -292,8 +292,6 @@
 "No tunnel is in use. Import one on the Tunnels page and choose it in a policy." = "没有正在使用的隧道。请在“隧道”页面导入一个，然后在策略中选择它。";
 "None" = "无";
 "None (Every Policy)" = "无（所有策略）";
-"Not encrypted yet: enter the name on the certificate of %@." = "尚未加密：请填写 %1$@ 的证书上的名称。";
-"Not encrypted yet: enter the name on the certificate of %lld." = "尚未加密：请填写 %1$lld 的证书上的名称。";
 "Nothing yet." = "暂无内容。";
 "Now linked to %@" = "当前关联到%1$@";
 "Now linked to %lld" = "当前关联到%1$lld";

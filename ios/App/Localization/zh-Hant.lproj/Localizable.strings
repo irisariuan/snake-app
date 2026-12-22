@@ -260,8 +260,6 @@
 "No tunnels yet. Import one on the Tunnels tab." = "還沒有通道。請在「通道」分頁中匯入一個。";
 "None" = "無";
 "None (Every Policy)" = "無（所有策略）";
-"Not encrypted yet: enter the name on the certificate of %@." = "尚未加密：請填寫 %1$@ 的憑證上的名稱。";
-"Not encrypted yet: enter the name on the certificate of %lld." = "尚未加密：請填寫 %1$lld 的憑證上的名稱。";
 "Not on the List Any More" = "已不在列表中";
 "Nothing yet." = "尚無內容。";
 "Now linked to %@" = "當前關聯到%1$@";

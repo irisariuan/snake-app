@@ -126,6 +126,7 @@
 "Each policy says what it does here in its Routers tab.": "각 정책이 여기에서 하는 일은 라우터 탭에 있습니다.",
 "Edit Policy": "정책 편집",
 "Edit…": "편집…",
+"Enter the name on the certificate of {0} first: until then the DNS server stays as it was.": "먼저 {0}의 인증서에 있는 이름을 입력하십시오. 그때까지 DNS 서버는 그대로 유지됩니다.",
 "Entered {0} of {1}": "{1}개 중 {0}개 입력함",
 "Every Policy": "모든 정책",
 "Every Policy (no profile applies)": "모든 정책(적용되는 프로필 없음)",

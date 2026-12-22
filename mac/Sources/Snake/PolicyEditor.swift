@@ -129,18 +129,18 @@ struct LeakEditor: View {
     @Binding var leak: Leak
     /// What the level above gives (nil: nothing is above).
     let inherited: Leak?
+    /// What is typed about the DNS server. Kept by the page, which does not
+    /// save while it is half a setting.
+    @Binding var draft: DNSDraft
     @Environment(AppModel.self) private var model
-    /// What is typed about the DNS server, whole or not yet.
-    @State private var draft: DNSChoice?
 
-    private var dns: DNSChoice { .shown(draft: draft, leak) }
+    private var dns: DNSChoice { draft.shown(leak) }
 
     private func part<T>(_ field: WritableKeyPath<DNSChoice, T>) -> Binding<T> {
         Binding(get: { dns[keyPath: field] }, set: {
             var c = dns
             c[keyPath: field] = $0
-            draft = c
-            c.put(into: &leak)
+            draft.type(c, into: &leak)
         })
     }
 
@@ -162,8 +162,8 @@ struct LeakEditor: View {
             if dns.over == .https {
                 TextField("Path", text: part(\.path), prompt: Text(verbatim: "/dns-query"))
             }
-            if dns.incomplete {
-                Label("Not encrypted yet: enter the name on the certificate of \(dns.server).", systemImage: "exclamationmark.triangle")
+            if let missing = dns.missing {
+                Label(missing, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
                     .font(.caption)
             }
@@ -285,6 +285,7 @@ struct PolicyEditor: View {
     /// app: and !app: lines.
     @State private var apps: String
     @State private var leak: Leak
+    @State private var dnsDraft = DNSDraft()
     @State private var tab: Tab = .rules
     /// The router the Routers tab shows: a saved router's key, or "" for
     /// every other router.
@@ -639,7 +640,7 @@ struct PolicyEditor: View {
 
     @ViewBuilder private var leakTab: some View {
         Section {
-            LeakEditor(leak: $leak, inherited: above.leak ?? Leak())
+            LeakEditor(leak: $leak, inherited: above.leak ?? Leak(), draft: $dnsDraft)
         } footer: {
             Text("These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the global settings say.")
         }
@@ -659,6 +660,11 @@ struct PolicyEditor: View {
             return
         }
         _ = PolicyRules.apply(appLines + lines, to: &p)
+        if let missing = dnsDraft.shown(leak).missing {
+            complaint = missing
+            tab = .leak
+            return
+        }
         p.leak = leak.isEmpty ? nil : leak
         if !isNew, let changed = model.changedElsewhere(&base, { c in
             var part = ClientConfig()
@@ -710,6 +716,7 @@ struct SettingsEditor: View {
     @State private var tunnels: [String] = []
     @State private var killSwitch: Bool?
     @State private var leak = Leak()
+    @State private var dnsDraft = DNSDraft()
     @State private var complaint: String?
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
@@ -733,7 +740,7 @@ struct SettingsEditor: View {
                     Text("Used by policies that choose no tunnels of their own.")
                 }
                 Section {
-                    LeakEditor(leak: $leak, inherited: folder == nil ? nil : (fromAbove.leak ?? Leak()))
+                    LeakEditor(leak: $leak, inherited: folder == nil ? nil : (fromAbove.leak ?? Leak()), draft: $dnsDraft)
                 } header: {
                     Text("Leak Protection")
                 }
@@ -795,6 +802,10 @@ struct SettingsEditor: View {
     }
 
     private func save() {
+        if let missing = dnsDraft.shown(leak).missing {
+            complaint = missing
+            return
+        }
         var s = PolicySettings()
         s.tunnels = tunnels.isEmpty ? nil : tunnels
         s.killSwitch = killSwitch

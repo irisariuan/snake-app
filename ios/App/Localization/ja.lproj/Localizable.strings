@@ -260,8 +260,6 @@
 "No tunnels yet. Import one on the Tunnels tab." = "トンネルはまだありません。「トンネル」タブで読み込んでください。";
 "None" = "なし";
 "None (Every Policy)" = "なし（すべてのポリシー）";
-"Not encrypted yet: enter the name on the certificate of %@." = "まだ暗号化されていません：%1$@ の証明書にある名前を入力してください。";
-"Not encrypted yet: enter the name on the certificate of %lld." = "まだ暗号化されていません：%1$lld の証明書にある名前を入力してください。";
 "Not on the List Any More" = "リストにもうありません";
 "Nothing yet." = "まだ何もありません。";
 "Now linked to %@" = "現在の関連付け：%1$@";

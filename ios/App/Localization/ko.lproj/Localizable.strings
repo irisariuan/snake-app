@@ -260,8 +260,6 @@
 "No tunnels yet. Import one on the Tunnels tab." = "아직 터널이 없습니다. 터널 탭에서 가져오십시오.";
 "None" = "없음";
 "None (Every Policy)" = "없음(모든 정책)";
-"Not encrypted yet: enter the name on the certificate of %@." = "아직 암호화되지 않음: %1$@의 인증서에 있는 이름을 입력하십시오.";
-"Not encrypted yet: enter the name on the certificate of %lld." = "아직 암호화되지 않음: %1$lld의 인증서에 있는 이름을 입력하십시오.";
 "Not on the List Any More" = "더 이상 목록에 없음";
 "Nothing yet." = "아직 없습니다.";
 "Now linked to %@" = "현재 %1$@에 연결됨";

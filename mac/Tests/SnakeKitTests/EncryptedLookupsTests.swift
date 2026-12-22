@@ -24,31 +24,37 @@ import Testing
 
     @Test func typedPartByPart() {
         var leak = Leak()
-        var draft: DNSChoice?
+        var draft = DNSDraft()
         func type(_ change: (inout DNSChoice) -> Void) {
-            var c = DNSChoice.shown(draft: draft, leak)
+            var c = draft.shown(leak)
             change(&c)
-            draft = c
-            c.put(into: &leak)
+            draft.type(c, into: &leak)
         }
         type { $0.server = "9.9.9.9" }
         type { $0.over = .tls }
         #expect(leak.dnsProtocol == "dot" && leak.dnsTLSName == nil)
-        // A server whose certificate is not known: not encrypted yet, but
-        // still chosen.
+        // A server whose certificate is not known: the old one stays, and
+        // stays encrypted, until the name is typed.
+        let whole = leak
         type { $0.server = "192.0.2.53" }
-        #expect(leak.dnsServer == "192.0.2.53" && leak.dnsProtocol == nil)
-        #expect(DNSChoice.shown(draft: draft, leak).incomplete)
+        #expect(leak == whole)
+        #expect(draft.shown(leak).server == "192.0.2.53" && draft.shown(leak).missing != nil)
         type { $0.name = "dns.example" }
         type { $0.path = "/q" }
-        #expect(leak.dnsProtocol == "dot" && leak.dnsTLSName == "dns.example" && leak.dnsDoHPath == nil)
+        #expect(leak.dnsServer == "192.0.2.53" && leak.dnsProtocol == "dot" && leak.dnsTLSName == "dns.example" && leak.dnsDoHPath == nil)
         type { $0.over = .https }
         #expect(leak.dnsDoHPath == "/q")
+        // Without encryption it needs no name.
+        type { $0.name = "" }
+        type { $0.over = .plain }
+        #expect(leak.dnsServer == "192.0.2.53" && leak.dnsProtocol == nil && draft.shown(leak).missing == nil)
         type { $0.server = "" }
         #expect(leak.isEmpty)
-        // The settings changed otherwise: what was typed is gone.
+        // The settings changed otherwise: what was typed is gone, also
+        // when it was half a setting.
+        type { ($0.server, $0.over) = ("192.0.2.53", .tls) }
         leak.dnsServer = "1.1.1.1"
-        #expect(DNSChoice.shown(draft: draft, leak) == DNSChoice(leak))
+        #expect(draft.shown(leak) == DNSChoice(leak))
     }
 
     @Test func words() {

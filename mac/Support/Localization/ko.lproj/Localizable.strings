@@ -292,8 +292,6 @@
 "No tunnel is in use. Import one on the Tunnels page and choose it in a policy." = "사용 중인 터널이 없습니다. 터널 페이지에서 가져온 다음 정책에서 선택하십시오.";
 "None" = "없음";
 "None (Every Policy)" = "없음(모든 정책)";
-"Not encrypted yet: enter the name on the certificate of %@." = "아직 암호화되지 않음: %1$@의 인증서에 있는 이름을 입력하십시오.";
-"Not encrypted yet: enter the name on the certificate of %lld." = "아직 암호화되지 않음: %1$lld의 인증서에 있는 이름을 입력하십시오.";
 "Nothing yet." = "아직 없습니다.";
 "Now linked to %@" = "현재 %1$@에 연결됨";
 "Now linked to %lld" = "현재 %1$lld에 연결됨";

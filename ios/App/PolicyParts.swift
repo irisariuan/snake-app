@@ -126,18 +126,18 @@ struct LeakEditor: View {
     @Binding var leak: Leak
     /// What the level above gives (nil: nothing is above).
     let inherited: Leak?
+    /// What is typed about the DNS server. Kept by the page, which does not
+    /// save while it is half a setting.
+    @Binding var draft: DNSDraft
     @Environment(AppModel.self) private var model
-    /// What is typed about the DNS server, whole or not yet.
-    @State private var draft: DNSChoice?
 
-    private var dns: DNSChoice { .shown(draft: draft, leak) }
+    private var dns: DNSChoice { draft.shown(leak) }
 
     private func part<T>(_ field: WritableKeyPath<DNSChoice, T>) -> Binding<T> {
         Binding(get: { dns[keyPath: field] }, set: {
             var c = dns
             c[keyPath: field] = $0
-            draft = c
-            c.put(into: &leak)
+            draft.type(c, into: &leak)
         })
     }
 
@@ -170,8 +170,8 @@ struct LeakEditor: View {
                         .autocorrectionDisabled()
                 }
             }
-            if dns.incomplete {
-                Label("Not encrypted yet: enter the name on the certificate of \(dns.server).", systemImage: "exclamationmark.triangle")
+            if let missing = dns.missing {
+                Label(missing, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
                     .font(.caption)
             }

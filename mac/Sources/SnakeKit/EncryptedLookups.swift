@@ -42,23 +42,21 @@ public struct DNSChoice: Equatable, Sendable {
     /// Encrypted is chosen, but its name is still to be typed.
     public var incomplete: Bool { hasServer && over != .plain && name.isEmpty && usualName == nil }
 
-    /// Writes it into l, unencrypted while it is incomplete: a helper
-    /// refuses half a setting.
+    /// Why it is not taken yet, for the person.
+    public var missing: String? {
+        incomplete ? tr("Enter the name on the certificate of \(server) first: until then the DNS server stays as it was.") : nil
+    }
+
+    /// Writes it into l. While it is incomplete, l keeps what it has: a
+    /// server that was asked encrypted does not become another one that is
+    /// not, only because the new one's name is still to be typed.
     public func put(into l: inout Leak) {
+        guard !incomplete else { return }
         l.dnsServer = server.isEmpty ? nil : server
-        let whole = hasServer && over != .plain && !incomplete
+        let whole = hasServer && over != .plain
         l.dnsProtocol = whole ? over.rawValue : nil
         l.dnsTLSName = whole && !name.isEmpty ? name : nil
         l.dnsDoHPath = whole && over == .https && !path.isEmpty ? path : nil
-    }
-
-    /// What an editor shows for l: draft, unless l changed otherwise since
-    /// (another copy was loaded, or a refused save undone).
-    public static func shown(draft: DNSChoice?, _ l: Leak) -> DNSChoice {
-        guard let draft else { return DNSChoice(l) }
-        var with = l
-        draft.put(into: &with)
-        return with == l ? draft : DNSChoice(l)
     }
 
     /// "9.9.9.9 over TLS".
@@ -69,5 +67,26 @@ public struct DNSChoice: Equatable, Sendable {
         case .tls: tr("\(server) over TLS")
         case .https: tr("\(server) over HTTPS")
         }
+    }
+}
+
+/// What is typed in an editor, whole or not yet.
+public struct DNSDraft: Equatable, Sendable {
+    private var typed: DNSChoice?
+    /// What the settings held after it was typed.
+    private var kept = DNSChoice()
+
+    public init() {}
+
+    /// What the editor shows for l: what was typed, unless l changed
+    /// otherwise since (another copy was loaded, or a refused save undone).
+    public func shown(_ l: Leak) -> DNSChoice {
+        guard let typed, kept == DNSChoice(l) else { return DNSChoice(l) }
+        return typed
+    }
+
+    public mutating func type(_ c: DNSChoice, into l: inout Leak) {
+        c.put(into: &l)
+        (typed, kept) = (c, DNSChoice(l))
     }
 }

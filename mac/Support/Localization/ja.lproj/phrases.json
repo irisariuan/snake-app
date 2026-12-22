@@ -126,6 +126,7 @@
 "Each policy says what it does here in its Routers tab.": "各ポリシーのここでの動作は、「ルーター」タブで設定します。",
 "Edit Policy": "ポリシーを編集",
 "Edit…": "編集…",
+"Enter the name on the certificate of {0} first: until then the DNS server stays as it was.": "先に {0} の証明書にある名前を入力してください：それまで DNS サーバーは元のままです。",
 "Entered {0} of {1}": "{1} 個中 {0} 個を入力済み",
 "Every Policy": "すべてのポリシー",
 "Every Policy (no profile applies)": "すべてのポリシー（該当するプロファイルなし）",

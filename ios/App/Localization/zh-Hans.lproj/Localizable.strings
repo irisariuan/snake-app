@@ -260,8 +260,6 @@
 "No tunnels yet. Import one on the Tunnels tab." = "还没有隧道。请在“隧道”标签页中导入一个。";
 "None" = "无";
 "None (Every Policy)" = "无（所有策略）";
-"Not encrypted yet: enter the name on the certificate of %@." = "尚未加密：请填写 %1$@ 的证书上的名称。";
-"Not encrypted yet: enter the name on the certificate of %lld." = "尚未加密：请填写 %1$lld 的证书上的名称。";
 "Not on the List Any More" = "已不在列表中";
 "Nothing yet." = "暂无内容。";
 "Now linked to %@" = "当前关联到%1$@";

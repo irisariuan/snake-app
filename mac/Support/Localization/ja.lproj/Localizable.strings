@@ -292,8 +292,6 @@
 "No tunnel is in use. Import one on the Tunnels page and choose it in a policy." = "使用中のトンネルはありません。「トンネル」ページで読み込み、ポリシーで選んでください。";
 "None" = "なし";
 "None (Every Policy)" = "なし（すべてのポリシー）";
-"Not encrypted yet: enter the name on the certificate of %@." = "まだ暗号化されていません：%1$@ の証明書にある名前を入力してください。";
-"Not encrypted yet: enter the name on the certificate of %lld." = "まだ暗号化されていません：%1$lld の証明書にある名前を入力してください。";
 "Nothing yet." = "まだ何もありません。";
 "Now linked to %@" = "現在の関連付け：%1$@";
 "Now linked to %lld" = "現在の関連付け：%1$lld";

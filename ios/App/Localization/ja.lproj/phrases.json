@@ -127,6 +127,7 @@
 "Diagnostics": "診断",
 "Directly": "直接",
 "Each client gets a profile of its own for its {0} app. From outside your home, forward {1} to {2} on your router. Swipe a client to remove it.": "クライアントごとに、{0} アプリ用の専用プロファイルが渡されます。自宅の外から接続するには、ルーターで {1} を{2}に転送してください。クライアントをスワイプすると削除できます。",
+"Enter the name on the certificate of {0} first: until then the DNS server stays as it was.": "先に {0} の証明書にある名前を入力してください：それまで DNS サーバーは元のままです。",
 "Entered {0} of {1}": "{1} 個中 {0} 個を入力済み",
 "Every Policy": "すべてのポリシー",
 "Every Policy (no profile applies)": "すべてのポリシー（該当するプロファイルなし）",

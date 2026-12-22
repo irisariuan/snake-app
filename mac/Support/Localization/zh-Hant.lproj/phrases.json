@@ -126,6 +126,7 @@
 "Each policy says what it does here in its Routers tab.": "每個策略在「路由器」分頁中說明它在這裡的行為。",
 "Edit Policy": "編輯策略",
 "Edit…": "編輯…",
+"Enter the name on the certificate of {0} first: until then the DNS server stays as it was.": "請先填寫 {0} 的憑證上的名稱：在此之前，DNS 伺服器保持原樣。",
 "Entered {0} of {1}": "已輸入 {0}/{1}",
 "Every Policy": "所有策略",
 "Every Policy (no profile applies)": "所有策略（沒有適用的方案）",
