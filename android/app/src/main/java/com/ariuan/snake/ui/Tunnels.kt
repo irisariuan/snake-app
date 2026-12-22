@@ -210,6 +210,7 @@ fun TunnelEditor(
             conf = conf,
             username = if (type == TYPE_OPENVPN) username.trim() else "",
             password = if (type == TYPE_OPENVPN) password else "",
+            rest = has?.let { now.tunnel(it.id)?.rest } ?: emptyMap(),
         )
         val tunnels = if (has == null) now.tunnels + t else now.tunnels.map { if (it.id == t.id) t else it }
         // Shown at once; a refusal undoes it with a message (AppModel.save).

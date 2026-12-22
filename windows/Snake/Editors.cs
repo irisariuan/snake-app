@@ -145,6 +145,7 @@ public static class Editors
                 l.DnsServer = text;
             }
             else if (dns.SelectedIndex == 1 && !top) l.DnsServer = Words.DnsAnnounced;
+            l.ForgetOtherServer(own.DnsServer);
             if (v6.SelectedIndex == v6.Items.Count - 1) l.Ipv6 = Words.Ipv6Block;
             else if (v6.SelectedIndex == 1 && !top) l.Ipv6 = Words.Ipv6Tunnel;
             return (l, null);
@@ -190,6 +191,8 @@ public static class Editors
             Add(Tr.T("Keep what the file says"), now);
             at = places.Count - 1;
         }
+        // The same choice keeps what this app does not show of it.
+        else if (at > 0) places[at] = now;
         // Says when the router does not use the picked tunnel (known on its network).
         void Explain()
         {

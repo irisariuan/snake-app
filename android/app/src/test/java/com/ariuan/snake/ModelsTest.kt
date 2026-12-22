@@ -457,12 +457,48 @@ class ModelsTest {
         assertNull(c.revision)
         assertEquals("r1", Config.answer("""{"version":1,"revision":"r1"}""").revision)
         assertFalse(c.copy(revision = "r1").toJson().has("revision"))
-        // Something this app would remove; one that is off counts, an empty one does not.
-        assertTrue(Config.answer("""{"tunnels":[{"id":"a","mtu":0}]}""").newer)
-        assertTrue(Config.answer("""{"global":{"leak":{"block_new":false}}}""").newer)
+        // Something this app would remove; what it only does not know, it keeps.
+        assertTrue(Config.answer("""{"tunnels":[{"id":"a"},5]}""").newer)
+        assertFalse(Config.answer("""{"tunnels":[{"id":"a","mtu":0}],"global":{"leak":{"block_new":false}}}""").newer)
         assertFalse(Config.answer("""{"tunnels":[{"id":"a","routes":[],"extra":null}],"new":{"x":1}}""").newer)
         // What an earlier choice left behind says nothing.
         assertFalse(Config.answer("""{"policies":[{"id":1,"action":"block","via":"k","at_routers":{"k":{"action":"direct","router_policy":"A"}}}]}""").newer)
+    }
+
+    /** What this app does not know yet, at every level. Lost, a server that is asked encrypted would be asked in plain. */
+    @Test
+    fun unknownSettingsAreKept() {
+        val asked = """"dns_server":"9.9.9.9","dns_protocol":"tls","dns_tls_name":"dns.quad9.net","dns_doh_path":"/q""""
+        val text = """{"tunnels":[{"id":"a","new":1}],
+            "global":{"new":1,"leak":{$asked,"webrtc":true}},
+            "folders":[{"name":"F","new":1,"leak":{$asked}}],
+            "policies":[{"id":1,"name":"P","new":1,"leak":{$asked,"webrtc":false},"at_routers":{"k":{"action":"router_policy","router_policy":"A","router_tunnel":"2","new":1}},"other_routers":{"action":"direct","new":1}}],
+            "routers":[{"key":"k","new":1}],"profiles":[{"id":1,"name":"H","new":1}],"new":1}"""
+        fun check(there: Any?, kept: Any?, at: String) {
+            when (there) {
+                is JSONObject -> there.keys().forEach { check(there.get(it), (kept as JSONObject).opt(it), "$at.$it") }
+                is org.json.JSONArray -> for (i in 0 until there.length()) check(there.get(i), (kept as org.json.JSONArray).opt(i), "$at[$i]")
+                else -> assertEquals(at, there, kept)
+            }
+        }
+        val c = Config.parse(text)
+        check(JSONObject(text), c.toJson(), "")
+        // Also when an editor saves something else.
+        val edited = c.withSettingsFrom(c.copy(global = c.global.copy(killSwitch = true)), c).replaceFolder("F", c.folders[0].copy(name = "G"))
+        assertEquals(true, edited.global.killSwitch)
+        assertEquals(c.global.leak, edited.global.leak)
+        assertEquals(c.global.rest, edited.global.rest)
+        assertEquals(c.folders[0].settings, edited.folders[0].settings)
+    }
+
+    @Test
+    fun howAServerIsAskedGoesWithIt() {
+        val opened = Leak.from(JSONObject("""{"dns_server":"9.9.9.9","dns_protocol":"tls","dns_tls_name":"dns.quad9.net","webrtc":true}"""))
+        val other = opened.choosingServer("1.1.1.1", opened)
+        assertEquals("1.1.1.1", other.dnsServer)
+        assertEquals(setOf("webrtc"), other.rest.keys)
+        assertEquals(opened, other.choosingServer("9.9.9.9", opened))
+        assertEquals(setOf("webrtc"), opened.choosingServer("", opened).rest.keys)
     }
 
     @Test

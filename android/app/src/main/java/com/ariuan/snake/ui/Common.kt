@@ -252,11 +252,11 @@ fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange
 }
 
 /**
- * Leak protection. base is what the level above gives (null: these are
+ * Leak protection. saved is what the settings hold, leak what is chosen so far. base is what the level above gives (null: these are
  * the global settings, where unset is off).
  */
 @Composable
-fun LeakFields(config: Config, leak: Leak, inherited: Leak?, above: String, onChange: (Leak) -> Unit) {
+fun LeakFields(config: Config, leak: Leak, saved: Leak, inherited: Leak?, above: String, onChange: (Leak) -> Unit) {
     val base = inherited?.let(config::withDeviceDns)
     // A value that a device-wide "for all" wins over shows as inherited, which is what it does.
     val shown = if (base == null) leak else config.chosen(leak)
@@ -281,12 +281,12 @@ fun LeakFields(config: Config, leak: Leak, inherited: Leak?, above: String, onCh
         }
         Choice(options, if (custom) "custom" else leak.dnsServer) { pick ->
             custom = pick == "custom"
-            onChange(leak.copy(dnsServer = if (pick == "custom") "" else pick))
+            onChange(leak.choosingServer(if (pick == "custom") "" else pick, saved))
         }
         if (custom) {
             OutlinedTextField(
                 value = if (own) leak.dnsServer else "",
-                onValueChange = { onChange(leak.copy(dnsServer = it.trim())) },
+                onValueChange = { onChange(leak.choosingServer(it.trim(), saved)) },
                 label = { Text(tr("Address")) },
                 placeholder = { Text("9.9.9.9") },
                 singleLine = true,
@@ -377,9 +377,11 @@ fun PlaceChooser(model: AppModel, config: Config, place: Place, at: RouterLink?,
         add(Place(ACTION_DIRECT) to tr("Direct"))
         add(Place(ACTION_BLOCK) to tr("Block"))
     }
+    // What this app does not know of the place stays with it, until another is chosen.
+    val known = place.copy(rest = emptyMap())
     // A choice from another version that is none of the above stays visible.
-    val all = if (options.none { it.first == place }) options + (place to placeText(place, config, model.here).replaceFirstChar { it.uppercase() }) else options
-    Choice(all, place, onChoose = onChange)
+    val all = if (options.none { it.first == known }) options + (known to placeText(place, config, model.here).replaceFirstChar { it.uppercase() }) else options
+    Choice(all, known) { onChange(if (it == known) place else it) }
     val policy = live.firstOrNull { it.name == place.routerPolicy }
     if (place.action == PLACE_ROUTER_POLICY && place.routerTunnel.isNotEmpty() && policy != null) {
         when (policy.choices.firstOrNull { it.tunnel == place.routerTunnel }?.usable) {

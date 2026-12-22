@@ -314,13 +314,28 @@ class ComputersTest {
     @Test
     fun settingsOfANewerSnakeAreNotCutShort() {
         val helper = Helper()
-        helper.config.getJSONArray("policies").getJSONObject(0).put("leak", JSONObject().put("block_new", false))
+        helper.config.put("tunnels", JSONArray().put(5))
         run(helper.core) { _, there, problems ->
             there.refresh(settings = true)
             there.pages.save(there.pages.config.value.named(1, "C"))
             assertTrue(problems.single().text.contains("Update Snake on this phone"))
             assertEquals(listOf("A", "B"), there.pages.names)
             assertTrue(helper.sent.isEmpty())
+        }
+    }
+
+    @Test
+    fun settingsThisAppDoesNotKnowComeBackWhole() {
+        val helper = Helper()
+        helper.config.getJSONArray("policies").getJSONObject(0).put("leak", JSONObject().put("block_new", false))
+        run(helper.core) { _, there, problems ->
+            there.refresh(settings = true)
+            there.pages.save(there.pages.config.value.named(1, "C"))
+            until { !there.isWaiting }
+            assertTrue(problems.isEmpty())
+            val saved = helper.config.getJSONArray("policies").getJSONObject(0)
+            assertEquals("C", saved.getString("name"))
+            assertFalse(saved.getJSONObject("leak").getBoolean("block_new"))
         }
     }
 
