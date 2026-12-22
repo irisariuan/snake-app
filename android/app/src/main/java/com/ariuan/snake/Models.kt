@@ -28,8 +28,10 @@ data class Tunnel(
     val conf: String = "",
     val username: String = "",
     val password: String = "",
+    val rest: Map<String, String> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
+        putRest(rest)
         put("id", id)
         put("name", name)
         put("type", type)
@@ -40,6 +42,8 @@ data class Tunnel(
     }
 
     companion object {
+        private val known = setOf("id", "name", "type", "enabled", "conf", "username", "password")
+
         fun from(o: JSONObject) = Tunnel(
             id = o.optString("id"),
             name = o.optString("name"),
@@ -48,6 +52,7 @@ data class Tunnel(
             conf = o.optString("conf"),
             username = o.optString("username"),
             password = o.optString("password"),
+            rest = o.rest(known),
         )
     }
 }
@@ -83,16 +88,19 @@ private fun JSONObject.optBool(key: String): Boolean? = if (has(key) && !isNull(
  * policy routerPolicy carries the connections) or PLACE_ROUTER_DECIDES;
  * "" there means: as the policy says for other known routers.
  */
-data class Place(val action: String = "", val via: String = "", val routerPolicy: String = "") {
+data class Place(val action: String = "", val via: String = "", val routerPolicy: String = "", val rest: Map<String, String> = emptyMap()) {
     val isSet: Boolean get() = action.isNotEmpty()
 
     fun toJson(): JSONObject = JSONObject().apply {
+        putRest(rest)
         if (action.isNotEmpty()) put("action", action)
         if (action == ACTION_VIA && via.isNotEmpty()) put("via", via)
         if (action == PLACE_ROUTER_POLICY && routerPolicy.isNotEmpty()) put("router_policy", routerPolicy)
     }
 
     companion object {
+        private val known = setOf("action", "via", "router_policy")
+
         fun from(o: JSONObject?): Place {
             if (o == null) return Place()
             val action = o.optString("action")
@@ -100,6 +108,7 @@ data class Place(val action: String = "", val via: String = "", val routerPolicy
                 action,
                 if (action == ACTION_VIA) o.optString("via") else "",
                 if (action == PLACE_ROUTER_POLICY) o.optString("router_policy") else "",
+                o.rest(known),
             )
         }
     }
@@ -125,8 +134,18 @@ data class Leak(
     val ownDoh: Boolean = false,
     /** Whether browsers are asked to use ordinary DNS, for this policy's lookups; null: as the level above. */
     val dohCanary: Boolean? = null,
+    val rest: Map<String, String> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = this == Leak()
+
+    /**
+     * With another DNS server. How a server is asked (encrypted, by which name) is about that one
+     * only: it goes with it, and is back when the server is the one that was there (opened) again.
+     */
+    fun choosingServer(server: String, opened: Leak): Leak {
+        val from = if (server == opened.dnsServer) opened else Leak()
+        return copy(dnsServer = server, rest = rest - serverKeys + from.rest.filterKeys { it in serverKeys })
+    }
 
     /** The person's choice for this policy or folder: it wins over the device-wide setting. */
     fun choosingDot(on: Boolean?) = copy(blockDot = on, ownDot = on != null)
@@ -134,6 +153,7 @@ data class Leak(
     fun choosingDoh(on: Boolean?) = copy(blockDoh = on, ownDoh = on != null)
 
     fun toJson(): JSONObject = JSONObject().apply {
+        putRest(rest)
         if (dnsServer.isNotEmpty()) put("dns_server", dnsServer)
         blockDot?.let { put("block_dot", it) }
         blockDoh?.let { put("block_doh", it) }
@@ -157,9 +177,14 @@ data class Leak(
     )
 
     companion object {
+        private val known = setOf("dns_server", "block_dot", "block_doh", "block_quic", "ipv6", "own_dot", "own_doh", "doh_canary")
+
+        /** How the DNS server is asked. */
+        private val serverKeys = setOf("dns_protocol", "dns_tls_name", "dns_doh_path")
+
         fun from(o: JSONObject?) = if (o == null) Leak() else Leak(
             o.optString("dns_server"), o.optBool("block_dot"), o.optBool("block_doh"), o.optBool("block_quic"), o.optString("ipv6"),
-            o.optBoolean("own_dot"), o.optBoolean("own_doh"), o.optBool("doh_canary"),
+            o.optBoolean("own_dot"), o.optBoolean("own_doh"), o.optBool("doh_canary"), o.rest(known),
         )
     }
 }
@@ -169,8 +194,10 @@ data class Settings(
     val tunnels: List<String> = emptyList(),
     val killSwitch: Boolean? = null,
     val leak: Leak = Leak(),
+    val rest: Map<String, String> = emptyMap(),
 ) {
     fun writeTo(o: JSONObject) {
+        o.putRest(rest)
         if (tunnels.isNotEmpty()) o.put("tunnels", JSONArray(tunnels))
         killSwitch?.let { o.put("kill_switch", it) }
         if (!leak.isEmpty) o.put("leak", leak.toJson())
@@ -179,7 +206,11 @@ data class Settings(
     val isEmpty: Boolean get() = this == Settings()
 
     companion object {
-        fun from(o: JSONObject?) = if (o == null) Settings() else Settings(o.strings("tunnels"), o.optBool("kill_switch"), Leak.from(o.optJSONObject("leak")))
+        private val known = setOf("tunnels", "kill_switch", "leak")
+
+        /** others: what else o holds that is known. */
+        fun from(o: JSONObject?, others: Set<String> = emptySet()) =
+            if (o == null) Settings() else Settings(o.strings("tunnels"), o.optBool("kill_switch"), Leak.from(o.optJSONObject("leak")), o.rest(known + others))
     }
 }
 
@@ -194,16 +225,18 @@ data class Folder(
     val at: Int? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
+        settings.writeTo(this)
         put("name", name)
         if (off) put("off", true)
         if (parent.isNotEmpty()) put("parent", parent)
         at?.let { put("at", it) }
-        settings.writeTo(this)
     }
 
     companion object {
+        private val known = setOf("name", "off", "parent", "at")
+
         fun from(o: JSONObject) = Folder(
-            o.optString("name"), o.optBoolean("off"), Settings.from(o),
+            o.optString("name"), o.optBoolean("off"), Settings.from(o, known),
             parent = if (o.isNull("parent")) "" else o.optString("parent"),
             at = if (o.has("at") && !o.isNull("at")) o.optInt("at") else null,
         )
@@ -468,7 +501,7 @@ fun Config.withRouterFrom(draft: Config, key: String): Config {
 fun Config.withSettingsFrom(draft: Config, base: Config): Config {
     fun <T> pick(of: (Config) -> T): T = if (of(draft) != of(base)) of(draft) else of(this)
     return copy(
-        global = Settings(pick { it.global.tunnels }, pick { it.global.killSwitch }, pick { it.global.leak }),
+        global = global.copy(tunnels = pick { it.global.tunnels }, killSwitch = pick { it.global.killSwitch }, leak = pick { it.global.leak }),
         otherDns = pick { it.otherDns },
         blockDot = pick { it.blockDot },
         blockDoh = pick { it.blockDoh },

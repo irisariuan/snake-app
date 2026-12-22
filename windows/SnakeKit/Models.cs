@@ -83,6 +83,15 @@ public sealed class Leak
     [JsonIgnore]
     public bool IsEmpty => string.IsNullOrEmpty(DnsServer) && BlockDot is null && BlockDoh is null && OwnDot is null && OwnDoh is null && DohCanary is null && BlockQuic is null && string.IsNullOrEmpty(Ipv6) && Extra is null;
 
+    /// How a DNS server is asked (encrypted, by which name) is about that
+    /// one only: with another than before it goes.
+    public void ForgetOtherServer(string? before)
+    {
+        if (Extra is null || (DnsServer ?? "") == (before ?? "")) return;
+        var left = Extra.Where(e => e.Key is not ("dns_protocol" or "dns_tls_name" or "dns_doh_path")).ToDictionary();
+        Extra = left.Count > 0 ? left : null;
+    }
+
     /// This on top of a base: the fields set here win.
     public Leak Over(Leak? b) => new()
     {

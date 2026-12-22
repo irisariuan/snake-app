@@ -261,6 +261,7 @@ fun LeakFields(config: Config, leak: Leak, inherited: Leak?, above: String, onCh
     val shown = if (base == null) leak else config.chosen(leak)
     val own = leak.dnsServer.isNotEmpty() && leak.dnsServer != DNS_ANNOUNCED
     var custom by rememberSaveable { mutableStateOf(own) }
+    val opened = remember { leak }
     Column(Modifier.padding(top = 12.dp)) {
         Text(tr("DNS server"), style = MaterialTheme.typography.titleMedium)
         Text(
@@ -280,12 +281,12 @@ fun LeakFields(config: Config, leak: Leak, inherited: Leak?, above: String, onCh
         }
         Choice(options, if (custom) "custom" else leak.dnsServer) { pick ->
             custom = pick == "custom"
-            onChange(leak.copy(dnsServer = if (pick == "custom") "" else pick))
+            onChange(leak.choosingServer(if (pick == "custom") "" else pick, opened))
         }
         if (custom) {
             OutlinedTextField(
                 value = if (own) leak.dnsServer else "",
-                onValueChange = { onChange(leak.copy(dnsServer = it.trim())) },
+                onValueChange = { onChange(leak.choosingServer(it.trim(), opened)) },
                 label = { Text(tr("Address")) },
                 placeholder = { Text("9.9.9.9") },
                 singleLine = true,
@@ -369,7 +370,9 @@ fun PlaceChooser(model: AppModel, config: Config, place: Place, at: RouterLink?,
         add(Place(ACTION_DIRECT) to tr("Direct"))
         add(Place(ACTION_BLOCK) to tr("Block"))
     }
+    // What this app does not know of the place stays with it, until another is chosen.
+    val known = place.copy(rest = emptyMap())
     // A choice from another version that is none of the above stays visible.
-    val all = if (options.none { it.first == place }) options + (place to placeText(place, config, model.here).replaceFirstChar { it.uppercase() }) else options
-    Choice(all, place, onChoose = onChange)
+    val all = if (options.none { it.first == known }) options + (known to placeText(place, config, model.here).replaceFirstChar { it.uppercase() }) else options
+    Choice(all, known) { onChange(if (it == known) place else it) }
 }
