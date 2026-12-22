@@ -172,8 +172,12 @@ class ComputersModel(
         ComputerModel(c, calls.remote(id), scope, report).also { remotes[id] = it }
     }
 
-    /** The screen is gone for good: no computer is left open to pairing. */
-    fun closed() = remotes.values.forEach { it.pairing.close() }
+    /** The screen is gone for good: no computer is left open to pairing, and an answer on its way is told by the next screen. */
+    fun closed() {
+        remotes.values.forEach { it.pairing.close() }
+        visit++
+        working.value = false
+    }
 
     /** Just paired: on the list at once. */
     fun added(c: Computer) = line.took(list.value.orEmpty().filter { it.id != c.id } + c)

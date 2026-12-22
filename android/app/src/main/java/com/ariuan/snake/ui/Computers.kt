@@ -177,8 +177,8 @@ private fun ComputersList(computers: ComputersModel, snackbar: SnackbarHostState
 @Composable
 private fun ComputerEditor(model: AppModel, computer: Computer, snackbar: SnackbarHostState, onBack: () -> Unit) {
     val computers = model.computers
-    var name by rememberDraft(model.drafts, "computer.name") { computer.name }
-    var addr by rememberDraft(model.drafts, "computer.addr") { computer.addr }
+    var name by rememberDraft(model.drafts, "computer.name.${computer.id}") { computer.name }
+    var addr by rememberDraft(model.drafts, "computer.addr.${computer.id}") { computer.addr }
     var removing by rememberSaveable { mutableStateOf(false) }
     val next = computer.copy(name = name.trim(), addr = addr.trim())
     EditorPage(

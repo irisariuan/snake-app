@@ -7,6 +7,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,6 +57,13 @@ class ComputersTest {
 
     private fun view(c: ServerConfig) = ApiResult(200, JSONObject().put("config", c.toJson()).toString())
 
+    /** JSON as maps and lists, which can be compared (Android's org.json has no such thing). */
+    private fun plain(v: Any): Any = when (v) {
+        is JSONObject -> v.keys().asSequence().associateWith { plain(v.get(it)) }
+        is JSONArray -> (0 until v.length()).map { plain(v.get(it)) }
+        else -> v
+    }
+
     @Test
     fun serverConfigKeepsEveryField() {
         val text = """{"on":true,"host":"h","cert":"c","port":1,"no_viper":true,"ws":true,"ws_path":"/p","mamba_port":2,"cobra_port":3,
@@ -64,7 +72,7 @@ class ComputersTest {
             "gateway":{"on":true,"interface":"en0","devices":[{"name":"tv","address":"192.0.2.9"}],"home":{"network":"n","router":"r","mac":"m"}},
             "openvpn":{"on":true,"port":4,"tcp":true,"network":"n","ca":"a","cert":"b","clients":[{"name":"x","cn":"y","address":"z"}]},
             "wireguard":{"on":true,"port":5,"network":"w","clients":[{"name":"q","public_key":"k","address":"v"}]},"allow_sleep":true}"""
-        assertTrue(JSONObject(text).similar(ServerConfig.from(JSONObject(text)).toJson()))
+        assertEquals(plain(JSONObject(text)), plain(ServerConfig.from(JSONObject(text)).toJson()))
     }
 
     @Test
@@ -189,6 +197,10 @@ class ComputersTest {
             until { problems.isNotEmpty() }
             assertNull(computers.complaint.value)
             assertFalse(there.server.value!!.config!!.on)
+            // The whole screen is gone: the next one tells it.
+            computers.saveFromPage(there, "Naming") { it.copy(on = true) }
+            computers.closed()
+            until { problems.size == 2 }
         }
     }
 

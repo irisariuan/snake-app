@@ -275,7 +275,7 @@ private fun Entry(index: Int, count: Int, name: String, text: String, enabled: B
 @Composable
 internal fun ServerSettingsPage(model: AppModel, there: ComputerModel, place: ComputerPlace.Settings, snackbar: SnackbarHostState, onBack: () -> Unit) {
     val server by there.server.collectAsStateWithLifecycle()
-    var s by rememberDraft(model.drafts, "server.settings") { place.draft }
+    var s by rememberDraft(model.drafts, "server.settings.${there.computer.value.id}") { place.draft }
     val here = there.here
     val problem = s.problem
     EditorPage(
@@ -434,8 +434,8 @@ internal fun ServerInvitePage(model: AppModel, there: ComputerModel, snackbar: S
     val config = view.config ?: ServerConfig()
     val working by model.computers.working.collectAsStateWithLifecycle()
     val complaint by model.computers.complaint.collectAsStateWithLifecycle()
-    var code by rememberDraft(model.drafts, "invite.code") { "" }
-    var name by rememberDraft(model.drafts, "invite.name") { "" }
+    var code by rememberDraft(model.drafts, "invite.code.${there.computer.value.id}") { "" }
+    var name by rememberDraft(model.drafts, "invite.name.${there.computer.value.id}") { "" }
     val device = remember(code) { serverDeviceIn(code) }
     val chosen = name.trim().ifEmpty { device?.name?.trim() ?: "" }
     val problem = when {
@@ -496,8 +496,8 @@ internal fun GatewayDevicePage(model: AppModel, there: ComputerModel, snackbar: 
     val config = there.server.collectAsStateWithLifecycle().value?.config ?: ServerConfig()
     val working by model.computers.working.collectAsStateWithLifecycle()
     val complaint by model.computers.complaint.collectAsStateWithLifecycle()
-    var name by rememberDraft(model.drafts, "gateway.name") { "" }
-    var address by rememberDraft(model.drafts, "gateway.address") { "" }
+    var name by rememberDraft(model.drafts, "gateway.name.${there.computer.value.id}") { "" }
+    var address by rememberDraft(model.drafts, "gateway.address.${there.computer.value.id}") { "" }
     val taken = !working && config.nameTaken(name)
     EditorPage("Name a device", snackbar, canSave = false, onSave = null, onBack = onBack) {
         Field("Name", name, "Living Room TV", enabled = !working) { name = it }
@@ -531,11 +531,11 @@ internal fun VpnClientPage(model: AppModel, there: ComputerModel, asked: ServerV
     val vpn = new?.vpn ?: asked
     val made = new?.profile
     val working = new != null && made == null
-    var name by rememberDraft(model.drafts, "client.name") { "" }
-    var host by rememberDraft(model.drafts, "client.host") { config.host }
-    var saveTrouble by rememberDraft<String?>(model.drafts, "client.trouble") { null }
+    var name by rememberDraft(model.drafts, "client.name.${there.computer.value.id}") { "" }
+    var host by rememberDraft(model.drafts, "client.host.${there.computer.value.id}") { config.host }
+    var saveTrouble by rememberDraft<String?>(model.drafts, "client.trouble.${there.computer.value.id}") { null }
     // The code holds the device's key: shown only when asked for.
-    var codeShown by rememberDraft(model.drafts, "client.code") { false }
+    var codeShown by rememberDraft(model.drafts, "client.code.${there.computer.value.id}") { false }
     var leaving by rememberSaveable { mutableStateOf(false) }
 
     fun finish() {
