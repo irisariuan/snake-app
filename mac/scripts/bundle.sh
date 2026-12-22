@@ -112,6 +112,11 @@ if [ -z "$xcode_ok" ]; then
 	cp "$bin/Snake" "$app/Contents/MacOS/Snake"
 fi
 cp Support/Info.plist "$app/Contents/Info.plist"
+# The commit it is built from, for the notice that GitHub has a newer one
+# (AppUpdate.swift). A copy without git has none.
+if commit=$(git rev-parse HEAD 2>/dev/null); then
+	plutil -insert SnakeCommit -string "$commit" "$app/Contents/Info.plist"
+fi
 # The translations (written by i18n/phrases.py). macOS offers the app in
 # the languages whose folders are here.
 cp -R Support/Localization/*.lproj "$app/Contents/Resources/"

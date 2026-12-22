@@ -70,6 +70,8 @@ struct TunnelListEditor: View {
     @Binding var tunnels: [String]
     /// Shown while the list is empty and something above gives tunnels.
     var inherited: [String] = []
+    /// False: they are used by speed, so the top one is not the first choice.
+    var ordered = true
 
     var body: some View {
         if model.config.tunnels.isEmpty {
@@ -87,7 +89,7 @@ struct TunnelListEditor: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 22, alignment: .trailing)
                 Text(model.tunnelName(id))
-                if index == 0 {
+                if index == 0, ordered {
                     Text("First Choice")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -127,10 +129,51 @@ struct LeakEditor: View {
     @Binding var leak: Leak
     /// What the level above gives (nil: nothing is above).
     let inherited: Leak?
+    /// What is typed about the DNS server. Kept by the page, which does not
+    /// save while it is half a setting.
+    @Binding var draft: DNSDraft
+    @Environment(AppModel.self) private var model
+
+    private var dns: DNSChoice { draft.shown(leak) }
+
+    private func part<T>(_ field: WritableKeyPath<DNSChoice, T>) -> Binding<T> {
+        Binding(get: { dns[keyPath: field] }, set: {
+            var c = dns
+            c[keyPath: field] = $0
+            draft.type(c, into: &leak)
+        })
+    }
+
+    /// How a server of one's own is asked.
+    @ViewBuilder private var encryption: some View {
+        let known = model.status?.knows("dns_protocol") ?? true
+        Picker(selection: part(\.over)) {
+            Text("Unencrypted").tag(DNSChoice.Over.plain)
+            Text("Over TLS").tag(DNSChoice.Over.tls)
+            Text("Over HTTPS").tag(DNSChoice.Over.https)
+        } label: {
+            Text("Ask It")
+            Text(known ? tr("Through the tunnel either way. Encrypted, the tunnel's server cannot read or change the lookups.")
+                 : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+        }
+        .disabled(!known)
+        if dns.over != .plain {
+            TextField("Certificate Name", text: part(\.name), prompt: Text(verbatim: dns.usualName ?? "dns.example.org"))
+            if dns.over == .https {
+                TextField("Path", text: part(\.path), prompt: Text(verbatim: "/dns-query"))
+            }
+            if let missing = dns.missing {
+                Label(missing, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+                    .font(.caption)
+            }
+        }
+    }
 
     var body: some View {
-        TextField("DNS Server", text: Binding(get: { leak.dnsServer ?? "" }, set: { leak.dnsServer = $0.isEmpty ? nil : $0 }),
-                  prompt: Text(inherited?.dnsServer.map { tr("Inherit (\($0 == "announced" ? tr("the tunnel's own") : $0))") } ?? tr("The tunnel's own")))
+        TextField("DNS Server", text: part(\.server),
+                  prompt: Text(inherited.flatMap { $0.dnsServer == nil ? nil : tr("Inherit (\(DNSChoice($0).text))") } ?? tr("The tunnel's own")))
+        if dns.hasServer { encryption }
         TriPicker(title: tr("Block DNS over TLS"), detail: tr("Port 853, also DNS over QUIC."), value: $leak.blockDoT,
                   inherited: inherited.map { $0.blockDoT ?? false })
         TriPicker(title: tr("Block Known DNS over HTTPS"), detail: tr("Google, Cloudflare, Quad9 and other public resolvers, as on the router."),
@@ -266,6 +309,7 @@ struct PolicyEditor: View {
     /// app: and !app: lines.
     @State private var apps: String
     @State private var leak: Leak
+    @State private var dnsDraft = DNSDraft()
     @State private var tab: Tab = .rules
     /// The router the Routers tab shows: a saved router's key, or "" for
     /// every other router.
@@ -297,6 +341,7 @@ struct PolicyEditor: View {
     /// An older helper would drop the country, and the policy would come out
     /// anywhere.
     private var knowsCountry: Bool { model.status?.knows("country") ?? true }
+    private var knowsSelection: Bool { model.status?.knows("selection") ?? true }
 
     private var lines: [PolicyRules.Line] { PolicyRules.parse(rules, mode: .sites) }
     private var appLines: [PolicyRules.Line] { PolicyRules.parse(apps, mode: .apps) }
@@ -519,12 +564,27 @@ struct PolicyEditor: View {
             Text("On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of \(model.here) to that router, and the router's own, current policies decide where it goes; nothing of them is copied here.")
         }
         Section {
-            TunnelListEditor(tunnels: $policy.tunnels, inherited: above.tunnels)
+            TunnelListEditor(tunnels: $policy.tunnels, inherited: above.tunnels, ordered: !policy.fastest)
             TriPicker(title: tr("Kill Switch"), value: $policy.killSwitch, inherited: above.killSwitch ?? false)
         } header: {
             Text("My Tunnels")
         } footer: {
-            Text("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page.")
+            Text(policy.fastest
+                ? tr("Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page.")
+                : tr("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page."))
+        }
+        Section {
+            Picker("Use First", selection: $policy.fastest) {
+                Text("The Top One").tag(false)
+                Text("The Fastest").tag(true)
+            }
+            .disabled(!knowsSelection)
+        } footer: {
+            Text(!knowsSelection
+                ? tr("The Snake that runs the policies is older and would not keep this. Update it first.")
+                : policy.fastest
+                ? tr("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
+                : tr("The tunnels are tried in the order above."))
         }
         Section {
             Picker("Must Come Out In", selection: Binding(get: { policy.country ?? "" },
@@ -604,7 +664,7 @@ struct PolicyEditor: View {
 
     @ViewBuilder private var leakTab: some View {
         Section {
-            LeakEditor(leak: $leak, inherited: above.leak ?? Leak())
+            LeakEditor(leak: $leak, inherited: above.leak ?? Leak(), draft: $dnsDraft)
         } footer: {
             Text("These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says.")
         }
@@ -624,6 +684,11 @@ struct PolicyEditor: View {
             return
         }
         _ = PolicyRules.apply(appLines + lines, to: &p)
+        if let missing = dnsDraft.shown(leak).missing {
+            complaint = missing
+            tab = .leak
+            return
+        }
         p.leak = leak.isEmpty ? nil : leak
         if !isNew, let changed = model.changedElsewhere(&base, { c in
             var part = ClientConfig()
@@ -675,6 +740,7 @@ struct SettingsEditor: View {
     @State private var tunnels: [String] = []
     @State private var killSwitch: Bool?
     @State private var leak = Leak()
+    @State private var dnsDraft = DNSDraft()
     @State private var complaint: String?
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
@@ -698,7 +764,7 @@ struct SettingsEditor: View {
                     Text("Used by policies that choose no tunnels of their own.")
                 }
                 Section {
-                    LeakEditor(leak: $leak, inherited: folder == nil ? nil : (fromAbove.leak ?? Leak()))
+                    LeakEditor(leak: $leak, inherited: folder == nil ? nil : (fromAbove.leak ?? Leak()), draft: $dnsDraft)
                 } header: {
                     Text("Leak Protection")
                 }
@@ -760,6 +826,10 @@ struct SettingsEditor: View {
     }
 
     private func save() {
+        if let missing = dnsDraft.shown(leak).missing {
+            complaint = missing
+            return
+        }
         var s = PolicySettings()
         s.tunnels = tunnels.isEmpty ? nil : tunnels
         s.killSwitch = killSwitch
@@ -775,6 +845,10 @@ struct SettingsEditor: View {
         var c = model.config
         if let folder {
             let newName = name.trimmingCharacters(in: .whitespaces)
+            if newName != folder, c.folders.contains(where: { $0.name == newName }) {
+                complaint = tr("There is a folder \"\(newName)\" already.")
+                return
+            }
             var f = c.folders.first(where: { $0.name == folder }) ?? Folder(name: folder)
             f.name = newName
             f.off = off ? true : nil

@@ -21,11 +21,13 @@ struct SettingsView: View {
                     Text("With My Router (Connected)").tag(Mode.connected)
                 }
                 .disabled(model.status == nil)
-                if model.config.mode == Mode.connected {
+                // Alone too, a policy may go through a saved router and a
+                // profile may be linked to one.
+                if model.config.watchesRouters || !model.config.routers.isEmpty {
                     NavigationLink {
                         RouterView()
                     } label: {
-                        LabeledContent("Routers", value: model.status?.home.map(RouterView.state) ?? tr("Unknown"))
+                        LabeledContent("Routers", value: model.config.watchesRouters ? model.status?.home.map(RouterView.state) ?? tr("Unknown") : "")
                     }
                 }
             } header: {
@@ -169,6 +171,8 @@ struct GlobalSettingsView: View {
     @State private var draft: ClientConfig?
     /// The newest copy handed to a save that has not answered yet.
     @State private var sending: ClientConfig?
+    /// What is typed about the DNS server: saved once it is a whole setting.
+    @State private var dnsDraft = DNSDraft()
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -182,7 +186,7 @@ struct GlobalSettingsView: View {
                 Text("For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works.")
             }
             Section {
-                LeakEditor(leak: setting(\.leak, empty: Leak()), inherited: nil)
+                LeakEditor(leak: setting(\.leak, empty: Leak()), inherited: nil, draft: $dnsDraft)
             } header: {
                 Text("Leak Protection")
             } footer: {
@@ -428,7 +432,7 @@ struct RouterView: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
     /// While something is typed, only the saved routers it finds show.
-    private var searching: Bool { model.config.mode == Mode.connected && !search.trimmingCharacters(in: .whitespaces).isEmpty }
+    private var searching: Bool { !search.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         Form {
@@ -448,8 +452,8 @@ struct RouterView: View {
                     Text("Alone: \(model.here) uses its own tunnels everywhere. With my router: at home the router carries the traffic and \(model.here) tells it which policy each connection follows; elsewhere it uses its own tunnels.")
                 }
             }
-            if model.computer != nil, model.ready, model.config.mode != Mode.connected {
-                EmptyView()
+            if model.ready, !model.config.watchesRouters {
+                myRouters
             } else if model.ready, let home = model.status?.home {
                 if !model.routing, !searching {
                     Section {
@@ -471,7 +475,7 @@ struct RouterView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Look Again", systemImage: "arrow.clockwise") { model.checkHome() }
-                    .disabled(!model.ready || model.computer != nil && model.config.mode != Mode.connected)
+                    .disabled(!model.ready || !model.config.watchesRouters)
             }
         }
     }
@@ -511,7 +515,7 @@ struct RouterView: View {
         } header: {
             Text("Router on This Network")
         } footer: {
-            Text(Self.advice(home, saved: !saved.isEmpty, here: model.here))
+            Text(Self.advice(home, saved: !saved.isEmpty, alone: model.config.mode != Mode.connected, here: model.here))
         }
     }
 
@@ -606,7 +610,7 @@ struct RouterView: View {
         }
     }
 
-    static func advice(_ home: HomeStatus, saved: Bool, here: String) -> String {
+    static func advice(_ home: HomeStatus, saved: Bool, alone: Bool, here: String) -> String {
         switch home.state {
         case HomeStatus.home:
             if home.marking == nil {
@@ -618,6 +622,9 @@ struct RouterView: View {
                 ? tr("This router is not one of the saved ones, so \(here) works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\") before you save it.")
                 : tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair.")
         default:
+            if alone {
+                return tr("\(here.sentence) works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.")
+            }
             let why = home.error.map { " (\(said($0)))" } ?? ""
             return tr("No home router on this network\(why). \(here.sentence) uses its own tunnels.")
         }

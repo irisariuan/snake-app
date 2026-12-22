@@ -721,4 +721,16 @@ public class ModelTests
         Assert.Equal([true, false], s.Home.Policies[0].Choices.Select(c => c.Usable));
         Assert.Empty(s.Home.Policies[1].Choices);
     }
+
+    [Fact]
+    public void WatchesRoutersAsTheHelperDoes()
+    {
+        Assert.False(new ClientConfig().WatchesRouters);
+        Assert.True(new ClientConfig { Mode = Mode.Connected }.WatchesRouters);
+        Assert.True(new ClientConfig { Policies = [new Policy { Kind = PolicyKind.Via }] }.WatchesRouters);
+        Assert.False(new ClientConfig { Profiles = [new Profile()] }.WatchesRouters);
+        var c = new ClientConfig { Profiles = [new Profile { Routers = ["key"] }] };
+        Assert.True(c.WatchesRouters);
+        Assert.DoesNotContain("atches", Json.Write(c));
+    }
 }

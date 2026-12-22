@@ -100,6 +100,7 @@ struct SettingsView: View {
             Section {
                 Toggle("Ask Before Quitting", isOn: $askBeforeQuitting)
             }
+            UpdateSettings()
         }
         .formStyle(.grouped)
         .frame(width: 440)
@@ -411,6 +412,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             UserDefaults.standard.removeObject(forKey: AppDelegate.restartNoteKey)
             AppModel.current?.alert = note
         }
+        if AppModel.current?.demo != true { UpdateNotice.shared.start() }
         let env = ProcessInfo.processInfo.environment
         // For the automatic check of Restart: SNAKE_TEST_RESTART=1
         // restarts after three seconds (not the new copy, started with -snakeRestarted).

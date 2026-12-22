@@ -1035,4 +1035,13 @@ class ModelsTest {
         assertEquals(listOf(RouterChoice("wgc3", "Osaka"), RouterChoice("wgc4", "wgc4", usable = false)), home.policies[0].choices)
         assertEquals(emptyList<RouterChoice>(), home.policies[1].choices)
     }
+
+    @Test
+    fun watchesRoutersAsTheCoreDoes() {
+        assertFalse(Config().watchesRouters)
+        assertTrue(Config(mode = MODE_CONNECTED).watchesRouters)
+        assertTrue(Config(policies = listOf(Policy(id = 1, name = "Work", action = ACTION_VIA))).watchesRouters)
+        assertFalse(Config(profiles = listOf(Profile(id = 1, name = "Home"))).watchesRouters)
+        assertTrue(Config(profiles = listOf(Profile(id = 1, name = "Home", routers = listOf("key")))).watchesRouters)
+    }
 }

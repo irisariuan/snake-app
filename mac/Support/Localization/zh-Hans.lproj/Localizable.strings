@@ -74,6 +74,7 @@
 "Apps" = "App";
 "Ask Before Quitting" = "退出前询问";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "要求 Firefox 和 iCloud 专用代理使用普通 DNS";
+"Ask It" = "查询方式";
 "Asking the router…" = "正在询问路由器…";
 "Automatic" = "自动";
 "Automatically" = "自动";
@@ -86,12 +87,17 @@
 "Block for All Apps" = "对所有 App 拦截";
 "Blocked" = "已拦截";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app." = "拦截后，App 会退回普通 DNS，由 Snake 通过该名称对应策略选择的隧道自行应答。“由各策略决定”会使用覆盖该 App 的策略的防泄漏设置。";
+"Build Snake again from the newest code to get them." = "用最新的代码重新构建 Snake 即可获得这些更改。";
+"Built from %@" = "构建自 %1$@";
+"Built from %lld" = "构建自 %1$lld";
 "By Name" = "按名称";
 "By Process ID" = "按进程 ID";
 "Cancel" = "取消";
 "Cannot Reach %@" = "无法连接到%1$@";
 "Cannot Reach %lld" = "无法连接到%1$lld";
+"Certificate Name" = "证书名称";
 "Check Now" = "立即检查";
+"Check for Updates…" = "检查更新…";
 "Choose Profile" = "选取方案";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "在“策略”页面的策略中选择其中一个。这样，该策略的流量在此路由器的网络中就会遵循它。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "在策略的编辑器中选择它使用的列表。刷新会从网址重新下载列表。下载是此应用自己的连接，因此遵循你的策略。";
@@ -232,6 +238,8 @@
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上开放端口。会合点是互联网上的一台小型服务器，用来让设备找到%1$@；它不传输流量，也无法读取任何流量。有些移动网络不允许直接的路径：那里的设备会使用其他协议。";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上开放端口。会合点是互联网上的一台小型服务器，用来让设备找到%1$lld；它不传输流量，也无法读取任何流量。有些移动网络不允许直接的路径：那里的设备会使用其他协议。";
 "Labels, separated by commas, for finding routers with the search field. They do not change where traffic goes." = "以逗号分隔的标签，便于用搜索栏查找路由器。它们不会改变流量的去向。";
+"Last checked %@" = "上次检查：%1$@";
+"Last checked %lld" = "上次检查：%1$lld";
 "Leak Protection" = "防泄漏";
 "Let %@ Apps Connect" = "允许 %1$@ App 连接";
 "Let %lld Apps Connect" = "允许 %1$lld App 连接";
@@ -243,6 +251,7 @@
 "Look Again" = "重新查找";
 "Look Up" = "查询";
 "Look Up a Name" = "查询域名";
+"Look for a Newer Snake Every Day" = "每天检查是否有新版 Snake";
 "Make a policy on the Policies page first." = "请先在“策略”页面创建策略。";
 "Mamba Key" = "Mamba 密钥";
 "Mamba Port (UDP)" = "Mamba 端口（UDP）";
@@ -322,6 +331,8 @@
 "Other Lookups Go" = "其他查询的去向";
 "Other Routers" = "其他路由器";
 "Other Ways…" = "其他方式…";
+"Over HTTPS" = "通过 HTTPS";
+"Over TLS" = "通过 TLS";
 "Overview" = "概览";
 "Pace Uploads with BBR" = "上传使用 BBR 控速";
 "Pace Viper with BBR" = "Viper 使用 BBR 控速";
@@ -339,6 +350,7 @@
 "Paste Snakey Invite…" = "粘贴 Snakey 邀请…";
 "Paste a copied rule into a policy’s rules on the Policies page." = "将拷贝的规则粘贴到“策略”页面中某个策略的规则里。";
 "Paste the server’s invite line instead" = "改为粘贴服务器的邀请";
+"Path" = "路径";
 "Pause" = "暂停";
 "Pause Length" = "暂停时长";
 "Pause Routing" = "暂停路由";
@@ -409,6 +421,7 @@
 "Saved As" = "保存名称";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "告诉你 Snake 是开启还是暂停，以及正在运行哪个方案。同时以文本形式返回。";
 "Section" = "部分";
+"See What Changed" = "查看更改内容";
 "Send It" = "发送方式";
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "请私下发送：拿到它的人能看出这里有服务器应答，但只有你在下面添加的设备才能连接。";
 "Server Not Available" = "服务器不可用";
@@ -427,6 +440,7 @@
 "Sites and Addresses" = "网站和地址";
 "Snake Is Off" = "Snake 已关闭";
 "Snake Version" = "Snake 版本";
+"Snake asks GitHub which code is the newest. GitHub sees your address and the version you have. Nothing is downloaded or installed." = "Snake 会向 GitHub 询问最新的代码。GitHub 会看到你的地址和你所用的版本。不会下载或安装任何内容。";
 "Snake follows your policies again." = "Snake 重新遵循你的策略。";
 "Snake is already off." = "Snake 已经关闭。";
 "Snake is already on." = "Snake 已经开启。";
@@ -456,6 +470,8 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "请按相同顺序点按%1$lld显示的七个图标。同一图标可能出现多次。";
 "Test" = "测试";
 "Test a Connection" = "测试连接";
+"The Fastest" = "最快的隧道";
+"The Top One" = "最上面的隧道";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的拦截列表的网址。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "设备在此网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。";
 "The answer has more than this." = "应答中还有更多内容。";
@@ -496,6 +512,7 @@
 "This Mac Works" = "这台 Mac 的工作方式";
 "This Mac can no longer manage it, until you pair again. This Mac also stays on its list of devices: remove it there too." = "重新配对之前，这台 Mac 无法再管理它。这台 Mac 也仍在它的设备列表中，请在那边一并移除。";
 "This Network" = "此网络";
+"This copy does not say which version it was built from, so it cannot be compared." = "此副本没有注明由哪个版本构建，因此无法比较。";
 "This copy of the app was built without the command line tool." = "此 App 副本构建时未包含命令行工具。";
 "This copy of the app was built without the helper, so it cannot install it." = "此 App 副本构建时未包含辅助程序，因此无法安装。";
 "This happens after the app was updated. Updating replaces the installed helper with this app's own and restarts it; connections are interrupted for a moment." = "App 更新后会出现这种情况。更新会用此 App 自带的辅助程序替换已安装的并重新启动它；连接会短暂中断。";
@@ -522,7 +539,6 @@
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "要指定某台设备的行为，请将其名称添加到策略的 App 中，例如“device:%1$lld”。按住 Control 键点按设备即可移除。";
 "Tokyo" = "东京";
 "Trackers" = "跟踪器";
-"Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page." = "从上到下依次尝试：上一个不可用时使用下一个。断网保护开启：没有可用隧道时拦截这些流量，包括 IPv6 和名称查询；关闭：直连发出。此策略设为“我的隧道”的路由器上也会使用。留空：使用文件夹或“默认”页面的隧道。";
 "Try Again" = "重试";
 "Tunnel" = "隧道";
 "Tunnel Name" = "隧道名称";
@@ -536,11 +552,14 @@
 "Turn On Snake" = "开启 Snake";
 "Type" = "类型";
 "Undo" = "撤销";
+"Unencrypted" = "不加密";
 "Until I Resume" = "直到我手动恢复";
 "Until Resumed" = "直到手动恢复";
 "Update" = "更新";
 "Update Helper…" = "更新辅助程序…";
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "请更新那里的 Snake，以便从这台 Mac 更改其策略和隧道并查看其活动。";
+"Updates" = "更新";
+"Use First" = "优先使用";
 "Use My Tunnels Below" = "使用下面的“我的隧道”";
 "Use an invite line instead" = "改用邀请";
 "Use in a Policy" = "在策略中使用";
