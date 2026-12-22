@@ -46,6 +46,17 @@ every name that contains a word
 a regular expression
 leave out what the rule matches
 block what the rule matches
+a rule that depends on which sites are open
+route what and:( ), or:( ) and not: describe
+while one of the if: sites is open
+while none is
+either way
+route these sites
+block these sites
+any of the sites, with commas between them
+all of them hold
+the site is not it
+the sites, with commas between them
 route only for the device that looked the name up
 every program inside a folder
 that file only
@@ -77,14 +88,13 @@ only the site's name counts: {0}
 start an app line with app: (or !app: to leave the app out); sites go in the Sites box
 the same rule as line {0}
 the Apps box takes this app whole already; write route=false there to route only its sites
-set=0 and set=toggle work on routers only: this device does not apply the rule
+share= with a device or a group works on routers only: this device applies the rule without it
 type=pretend works on routers only: this device refuses the connection at once
 
 # snake-core decide/decide
 {0}: {1}: not applied until the address list is downloaded
-{0}: drop rules with set=0 or set=toggle are not applied on this device
 {0}: drop rules with type=pretend refuse at once on this device
-{0}: if:/route: rules are not applied on this device yet
+{0}: share= with a device or a group is not applied on this device
 
 # snake-core engine, daemon, control, snakey (assembled)
 an invite starts with {0}

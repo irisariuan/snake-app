@@ -28,7 +28,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             Editing(Ui.Button(Tr.T("Pair with a snakey server…"), Ui.Glyph.Link, () => _ = Pair())),
             Editing(Ui.Button(Tr.T("Import profile…"), Ui.Glyph.OpenFile, () => _ = Import(), accent: true)))));
         if (HelperProblem(page)) return;
-        page.Children.Add(Ui.Note(Tr.F($"A tunnel is a VPN connection {Model.Here} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a snakey server by matching icons (its invite works too, under Other ways), then choose the tunnel in a policy.")));
+        page.Children.Add(Ui.Note(Tr.F($"A tunnel is a VPN connection {Model.Here} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a snakey server by entering the icons it shows (its invite works too, under Other ways), then choose the tunnel in a policy.")));
         if (Model.Config.Tunnels.Any(t => t.Type == TunnelType.Snakey) && Model.Status is { Stopped: not true, Snakey: false })
             page.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.T("Snakey tunnels do not work with this helper"), Tr.T("They stay off. WireGuard tunnels work.")));
         if (Model.Config.Tunnels.Any(t => t.IsOpenVPN) && Model.Status?.OpenVPN == false)
@@ -245,7 +245,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         Rebuild();
     }
 
-    /// Pairing with a snakey server by matching icons; "Other ways…" opens
+    /// Pairing with a snakey server by icons; "Other ways…" opens
     /// the invite dialog.
     private async Task Pair(string? connectAtOnce = null)
     {

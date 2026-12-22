@@ -90,6 +90,9 @@ public class ServerTests
         var p = Json.Read<ServerPairing>("""{"id":"a","state":"icons","icons":[{"n":3,"name":"Sidewinder"}],"nearby":true,"until":1766300000000}""");
         Assert.True(p is { IsOver: false, Nearby: true, Icons.Count: 1 });
         Assert.True(Json.Read<ServerPairing>("""{"id":"a","state":"new"}""").IsOver);
+        Assert.True(p.Enter.Count == 0 && p.Older is null && !p.OlderRefused);
+        var n = Json.Read<ServerPairing>("""{"id":"a","state":"waiting","enter":[{"n":3,"name":"Sidewinder"}],"older":{"from":"10.0.0.9","icons":[{"n":0,"name":"Fork"}]},"older_refused":true,"nearby":true}""");
+        Assert.True(n.Enter[0].N == 3 && n.Older!.From == "10.0.0.9" && n.Older.Icons[0].Name == "Fork" && n.OlderRefused);
     }
 
     [Fact]

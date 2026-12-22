@@ -73,9 +73,9 @@ public partial interface IHelperApi
     /// Computers on this network that wait for a device to pair.
     Task<List<PairServer>> ComputersNearbyAsync(CancellationToken ct = default);
     /// Connects to a waiting computer (address or "snake-control:" line)
-    /// and answers the 7 icons to compare.
+    /// and says whether to enter its icons or to compare them.
     Task<PairJoin> ComputerPairAsync(string where, string deviceName, CancellationToken ct = default);
-    Task<ComputerPaired> ComputerPairAnswerAsync(string id, bool match, CancellationToken ct = default);
+    Task<ComputerPaired> ComputerPairAnswerAsync(string id, PairAnswer answer, CancellationToken ct = default);
     Task<List<Computer>> ChangeComputerAsync(string id, string name, string addr, CancellationToken ct = default);
     Task<List<Computer>> RemoveComputerAsync(string id, CancellationToken ct = default);
     /// The helper of a computer this device manages. It refuses what can
@@ -128,11 +128,11 @@ public sealed partial class HelperClient
 
     /// Finding and greeting the computer can take a few seconds.
     public Task<PairJoin> ComputerPairAsync(string where, string deviceName, CancellationToken ct = default) =>
-        Call<PairJoin>(HttpMethod.Post, "/v1/computers/pair", Json.Write(new Dictionary<string, string> { ["where"] = where, ["name"] = deviceName }), 30, ct);
+        Call<PairJoin>(HttpMethod.Post, "/v1/computers/pair", PairAnswer.Join(where, deviceName), 30, ct);
 
-    /// The person at the computer may take a while to answer.
-    public Task<ComputerPaired> ComputerPairAnswerAsync(string id, bool match, CancellationToken ct = default) =>
-        Call<ComputerPaired>(HttpMethod.Post, $"/v1/computers/pair/{Uri.EscapeDataString(id)}/answer", Match(match), 600, ct);
+    /// The person at an older computer may take a while to answer.
+    public Task<ComputerPaired> ComputerPairAnswerAsync(string id, PairAnswer answer, CancellationToken ct = default) =>
+        Call<ComputerPaired>(HttpMethod.Post, $"/v1/computers/pair/{Uri.EscapeDataString(id)}/answer", answer.Body, 600, ct);
 
     public async Task<List<Computer>> ChangeComputerAsync(string id, string name, string addr, CancellationToken ct = default)
     {
@@ -159,17 +159,15 @@ public sealed partial class HelperClient
     public Task<ControlView> RemoveControllerAsync(string name, CancellationToken ct = default) =>
         Call<ControlView>(HttpMethod.Delete, "/v1/control/controllers/" + Uri.EscapeDataString(name), null, 15, ct);
 
-    public Task<ServerPairing> ControlPairStartAsync(CancellationToken ct = default) => Call<ServerPairing>(HttpMethod.Post, "/v1/control/pair", "{}", 15, ct);
+    public Task<ServerPairing> ControlPairStartAsync(CancellationToken ct = default) => Call<ServerPairing>(HttpMethod.Post, "/v1/control/pair", PairAnswer.Wait, 15, ct);
 
     public Task<ServerPairing> ControlPairStatusAsync(CancellationToken ct = default) => Call<ServerPairing>(HttpMethod.Get, "/v1/control/pair", null, 15, ct);
 
     public Task<ServerPairing> ControlPairAnswerAsync(string id, bool match, CancellationToken ct = default) =>
-        Call<ServerPairing>(HttpMethod.Post, $"/v1/control/pair/{Uri.EscapeDataString(id)}/answer", Match(match), 15, ct);
+        Call<ServerPairing>(HttpMethod.Post, $"/v1/control/pair/{Uri.EscapeDataString(id)}/answer", (match ? PairAnswer.Match : PairAnswer.Stop).Body, 15, ct);
 
     public Task ControlPairCancelAsync(string id, CancellationToken ct = default) =>
         Send(HttpMethod.Post, $"/v1/control/pair/{Uri.EscapeDataString(id)}/cancel", null, 15, ct);
-
-    private static string Match(bool match) => Json.Write(new Dictionary<string, bool> { ["match"] = match });
 }
 
 public static partial class Snakey
@@ -205,10 +203,10 @@ public sealed partial class DemoHelper
 
     public Task<PairJoin> ComputerPairAsync(string where, string deviceName, CancellationToken ct = default) => PairJoinAsync(where, deviceName, ct);
 
-    public async Task<ComputerPaired> ComputerPairAnswerAsync(string id, bool match, CancellationToken ct = default)
+    public async Task<ComputerPaired> ComputerPairAnswerAsync(string id, PairAnswer answer, CancellationToken ct = default)
     {
         await Task.Delay(300, ct);
-        if (!match) return new() { Error = Tr.T("the icons differed, so nothing was paired") };
+        if (answer == PairAnswer.Stop) return new() { Error = Tr.T("the icons differed, so nothing was paired") };
         var made = new Computer { Id = Guid.NewGuid().ToString(), Name = "Living Room PC", Addr = "192.168.50.33:7446" };
         computers.Add(made);
         return new() { Id = made.Id, Name = made.Name, Addr = made.Addr };

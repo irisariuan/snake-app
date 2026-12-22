@@ -347,7 +347,7 @@ val Policy.rules: List<Rule>
 fun Policy.with(r: Rule): Policy = when (r.kind) {
     RuleKind.App -> copy(apps = (apps + r.value).distinct(), excludeApps = excludeApps - r.value)
     RuleKind.ExcludedApp -> copy(excludeApps = (excludeApps + r.value).distinct(), apps = apps - r.value)
-    RuleKind.Site -> copy(domains = (domains + r.value).distinct())
+    RuleKind.Site -> if (r.value in domains) this else copy(domains = domains + r.value)
     RuleKind.Asn -> r.value.toIntOrNull()?.let { copy(asns = (asns + it).distinct()) } ?: this
     RuleKind.Range -> copy(cidrs = (cidrs + r.value).distinct())
     RuleKind.RuleList -> copy(lists = (lists + r.value).distinct())

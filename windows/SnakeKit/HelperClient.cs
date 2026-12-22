@@ -35,11 +35,11 @@ public partial interface IHelperApi
     /// Snakey servers on this network that wait for a device to pair.
     Task<List<PairServer>> PairNearbyAsync(CancellationToken ct = default);
     /// Connects to a waiting server (address or "snakey-pair:" line) and
-    /// answers the 7 icons to compare.
+    /// says whether to enter its icons or to compare them.
     Task<PairJoin> PairJoinAsync(string where, string deviceName, CancellationToken ct = default);
-    /// The person's answer to the icons. On a match on both sides the
-    /// result holds the tunnel to add; nothing is saved.
-    Task<PairResult> PairAnswerAsync(string id, bool match, CancellationToken ct = default);
+    /// The person's answer. When it is right the result holds the tunnel
+    /// to add; nothing is saved.
+    Task<PairResult> PairAnswerAsync(string id, PairAnswer answer, CancellationToken ct = default);
     /// The policies the router of this network lets the device copy.
     Task<RouterCopies> CopiesAsync(CancellationToken ct = default);
     /// Those of them, by name, as policies of this device (rules only). Nothing is saved.
@@ -52,6 +52,7 @@ public partial interface IHelperApi
     /// Waits for one device to pair by icons, and how that goes.
     Task<ServerPairing> ServerPairStartAsync(CancellationToken ct = default);
     Task<ServerPairing> ServerPairStatusAsync(CancellationToken ct = default);
+    /// The person's answer to the icons of an older device.
     Task<ServerPairing> ServerPairAnswerAsync(string id, bool match, CancellationToken ct = default);
     Task ServerPairCancelAsync(string id, CancellationToken ct = default);
     /// Adds a client of the OpenVPN or the WireGuard server (host: what its app dials). The answer holds
@@ -204,11 +205,11 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
 
     /// Finding and greeting the server can take a few seconds.
     public Task<PairJoin> PairJoinAsync(string where, string deviceName, CancellationToken ct = default) =>
-        Call<PairJoin>(HttpMethod.Post, "/v1/snakey/pair/join", Json.Write(new Dictionary<string, string> { ["where"] = where, ["name"] = deviceName }), 30, ct);
+        Call<PairJoin>(HttpMethod.Post, "/v1/snakey/pair/join", PairAnswer.Join(where, deviceName), 30, ct);
 
-    /// The server's owner may take a while to tap their answer.
-    public Task<PairResult> PairAnswerAsync(string id, bool match, CancellationToken ct = default) =>
-        Call<PairResult>(HttpMethod.Post, $"/v1/snakey/pair/join/{Uri.EscapeDataString(id)}/answer", Json.Write(new Dictionary<string, bool> { ["match"] = match }), 600, ct);
+    /// An older server's owner may take a while to tap their answer.
+    public Task<PairResult> PairAnswerAsync(string id, PairAnswer answer, CancellationToken ct = default) =>
+        Call<PairResult>(HttpMethod.Post, $"/v1/snakey/pair/join/{Uri.EscapeDataString(id)}/answer", answer.Body, 600, ct);
 
     public Task<RouterCopies> CopiesAsync(CancellationToken ct = default) => Call<RouterCopies>(HttpMethod.Get, "/v1/home/copies", null, 20, ct);
 
@@ -228,7 +229,7 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
     public Task<ServerView> SetServerAsync(ServerConfig config, CancellationToken ct = default) =>
         Call<ServerView>(HttpMethod.Put, "/v1/server", Json.Write(config), 90, ct);
 
-    public Task<ServerPairing> ServerPairStartAsync(CancellationToken ct = default) => Call<ServerPairing>(HttpMethod.Post, "/v1/server/pair", "{}", 15, ct);
+    public Task<ServerPairing> ServerPairStartAsync(CancellationToken ct = default) => Call<ServerPairing>(HttpMethod.Post, "/v1/server/pair", PairAnswer.Wait, 15, ct);
 
     public Task<ServerPairing> ServerPairStatusAsync(CancellationToken ct = default) => Call<ServerPairing>(HttpMethod.Get, "/v1/server/pair", null, 15, ct);
 
