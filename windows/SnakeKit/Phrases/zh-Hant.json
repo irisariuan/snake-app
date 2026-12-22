@@ -616,6 +616,7 @@
 "The signed-in user could not be used to start Snake again.": "無法使用當前登入的使用者重新啟動 Snake。",
 "The tunnel is added. The server lets {0} in once its owner adds it there.": "通道已新增。伺服器的所有者在那裡新增{0}後，伺服器才會允許它連線。",
 "The tunnel of {0} that ends at this router": "{0}上終點為此路由器的通道",
+"The usual: the same as away": "通常做法：與外出時相同",
 "The usual: tunnel policies leave it to the router, others do the same as away": "通常做法：使用通道的策略交給路由器，其他策略與外出時相同",
 "The {0} holds this tunnel's keys. Change an address, a port or a setting here instead of importing the file again.": "{0}包含此通道的金鑰。請在這裡更改位址、連接埠或設定，無需重新匯入檔案。",
 "There is a folder \"{0}\" already.": "已有名為「{0}」的資料夾。",

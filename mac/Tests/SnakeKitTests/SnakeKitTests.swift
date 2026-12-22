@@ -799,6 +799,8 @@ final class OneShotServer: @unchecked Sendable {
         #expect(c.place(of: via, at: "H").kind == .routerDecides)
         #expect(c.place(of: via, at: "O") == Place(action: .via, via: "H"))
         #expect(c.place(of: plain, at: nil).kind == .tunnel)
+        #expect(c.place(of: plain, at: "O").kind == .tunnel)
+        c.mode = Mode.connected
         #expect(c.place(of: plain, at: "O").kind == .routerDecides)
         #expect(c.place(of: placed, at: "H").routerPolicy == "Tokyo")
         #expect(c.place(of: placed, at: "O").kind == .block)

@@ -587,6 +587,7 @@
 "This may not have been saved": "此項可能未儲存",
 "This network": "此網路",
 "This phone can no longer manage it, until you pair again. It also stays on that computer's list of devices: remove it there too.": "重新配對之前，這部手機無法再管理它。它也仍在那台電腦的裝置列表中，請在那邊一併移除。",
+"This router is saved, but {0} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.": "此路由器已儲存，但{0}單獨運作：只有當策略的「路由器」分頁這樣設定，或策略設為透過路由器時，該策略才會使用路由器。",
 "This router offers no policy to copy.": "此路由器沒有提供可拷貝的策略。",
 "This router's own policies show as choices once {0} has been on its network with Snake on.": "{0}在 Snake 開啟時接入過此路由器的網路後，它自己的策略會作為選項顯示。",
 "This router's policies show here once {0} has been on its network with Snake on.": "{0}在 Snake 開啟時接入過此路由器的網路後，這裡會顯示它的策略。",

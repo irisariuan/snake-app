@@ -247,13 +247,15 @@ data class Policy(
      * What the policy does on the network of the saved router with this
      * key (the core's Config.PlaceOf): its choice for that router, else
      * the one for other routers; unset, direct, block and via policies
-     * do as away and tunnel policies leave it to the router. Handing
+     * do as away. Tunnel policies leave it to the router in connected mode
+     * and keep the device's own tunnels alone (mode: Config.mode). Handing
      * connections to the router whose network it is: the router decides.
      */
-    fun placeAt(key: String): Place {
+    fun placeAt(key: String, mode: String): Place {
         var pl = atRouters[key] ?: Place()
         if (!pl.isSet) pl = otherRouters
         if (!pl.isSet && action.isNotEmpty() && action != ACTION_TUNNEL) pl = Place(action, via)
+        if (!pl.isSet && mode != MODE_CONNECTED) return Place(ACTION_TUNNEL)
         if (!pl.isSet || (pl.action == ACTION_VIA && pl.via == key)) return Place(PLACE_ROUTER_DECIDES)
         return pl
     }

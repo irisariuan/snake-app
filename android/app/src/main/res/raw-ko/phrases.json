@@ -587,6 +587,7 @@
 "This may not have been saved": "저장되지 않았을 수 있음",
 "This network": "이 네트워크",
 "This phone can no longer manage it, until you pair again. It also stays on that computer's list of devices: remove it there too.": "다시 페어링할 때까지 이 휴대폰에서 더 이상 관리할 수 없습니다. 해당 컴퓨터의 기기 목록에도 남아 있으니 거기에서도 제거하십시오.",
+"This router is saved, but {0} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.": "이 라우터는 저장되어 있지만 {0}은(는) 단독으로 작동합니다. 정책은 “라우터” 탭에서 그렇게 정했거나 라우터를 경유하는 경우에만 라우터를 사용합니다.",
 "This router offers no policy to copy.": "이 라우터는 복사할 정책을 제공하지 않습니다.",
 "This router's own policies show as choices once {0} has been on its network with Snake on.": "Snake를 켠 상태로 {0}이(가) 이 라우터의 네트워크에 연결되면 라우터의 정책이 선택 항목으로 표시됩니다.",
 "This router's policies show here once {0} has been on its network with Snake on.": "Snake를 켠 상태로 {0}이(가) 이 라우터의 네트워크에 연결되면 라우터의 정책이 여기에 표시됩니다.",

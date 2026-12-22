@@ -616,6 +616,7 @@
 "The signed-in user could not be used to start Snake again.": "サインイン中のユーザーで Snake を起動し直せませんでした。",
 "The tunnel is added. The server lets {0} in once its owner adds it there.": "トンネルを追加しました。サーバーの所有者が{0}を追加すると、サーバーは接続を受け入れます。",
 "The tunnel of {0} that ends at this router": "{0}のトンネルのうち、このルーターにつながるもの",
+"The usual: the same as away": "通常：外出先と同じ",
 "The usual: tunnel policies leave it to the router, others do the same as away": "通常：トンネルのポリシーはルーターに任せ、ほかは外出先と同じ",
 "The {0} holds this tunnel's keys. Change an address, a port or a setting here instead of importing the file again.": "{0}には、このトンネルの鍵が含まれています。ファイルを読み込み直さず、ここでアドレス、ポート、設定を変更してください。",
 "There is a folder \"{0}\" already.": "フォルダ「{0}」はすでにあります。",

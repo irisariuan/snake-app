@@ -587,6 +587,8 @@ extension ClientConfig {
         if pl.kind == nil, p.awayAction != .tunnel {
             pl = Place(action: p.awayAction, via: p.via)
         }
+        // Alone, a tunnel policy keeps its own tunnels at a router too.
+        if pl.kind == nil, mode != Mode.connected { return Place(action: .tunnel) }
         if pl.kind == nil || (pl.kind == .via && pl.via == key) {
             return Place(action: .routerDecides)
         }

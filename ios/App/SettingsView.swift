@@ -614,6 +614,9 @@ struct RouterView: View {
             if home.marking == nil {
                 return tr("The router answers, but neither way of handing over connections works on this network.")
             }
+            if alone {
+                return tr("This router is saved, but \(here) works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.")
+            }
             return tr("This router is saved: it carries the traffic here, unless a policy says otherwise in its Routers tab.")
         case HomeStatus.found:
             return saved

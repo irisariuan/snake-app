@@ -347,6 +347,7 @@
 "This may not have been saved. ": "保存されていない可能性があります。",
 "This profile asks for a user name and password.": "このプロファイルではユーザー名とパスワードが必要です。",
 "This router is not one of the saved ones, so {0} works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\") before you save it.": "このルーターは保存済みではないため、{0}はここでは単独で動作します。保存する前に、ルーターのポリシーエディタの「Offer to the snake app on devices」の下にあるフィンガープリントと比べてください。",
+"This router is saved, but {0} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.": "このルーターは保存済みですが、{0}は単独で動作しています。ポリシーがルーターを使うのは、その「ルーター」タブで設定した場合、またはルーターを経由する場合だけです。",
 "This router is saved: it carries the traffic here, unless a policy says otherwise in its Routers tab.": "このルーターは保存済みです。ポリシーの「ルーター」タブで別の設定をしていない限り、ここではこのルーターが通信を運びます。",
 "This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it.": "ここで開いている間に、変更または削除されました。もう一度保存するとその変更を置き換え、キャンセルすると残します。",
 "This {0}'s traffic follows your policies. Everything no policy covers goes out directly.": "この{0}の通信はポリシーに従います。どのポリシーにも該当しない通信は、すべて直接送られます。",

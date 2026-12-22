@@ -366,6 +366,7 @@
 "This may not have been saved. ": "저장되지 않았을 수 있습니다. ",
 "This profile does not ask for a user name and password, so these can stay empty. ": "이 프로필은 사용자 이름과 암호를 요구하지 않으므로 비워 두어도 됩니다. ",
 "This router is not saved, so {0} works alone here. ": "이 라우터는 저장되지 않아 {0}이(가) 여기에서 단독으로 작동합니다. ",
+"This router is saved, but {0} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.": "이 라우터는 저장되어 있지만 {0}은(는) 단독으로 작동합니다. 정책은 “라우터” 탭에서 그렇게 정했거나 라우터를 경유하는 경우에만 라우터를 사용합니다.",
 "This router is saved: it carries the traffic here, unless a policy says otherwise in its Routers tab.": "이 라우터는 저장되어 있습니다. 정책의 “라우터” 탭에서 달리 정하지 않는 한 여기에서는 이 라우터가 트래픽을 처리합니다.",
 "This router offers {0} to devices. ": "이 라우터는 기기에 {0}을(를) 제공합니다. ",
 "This server asks for a user name and password. ": "이 서버는 사용자 이름과 암호를 요구합니다. ",

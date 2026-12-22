@@ -347,6 +347,7 @@
 "This may not have been saved. ": "저장되지 않았을 수 있습니다. ",
 "This profile asks for a user name and password.": "이 프로필은 사용자 이름과 암호를 요구합니다.",
 "This router is not one of the saved ones, so {0} works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\") before you save it.": "이 라우터는 저장된 라우터가 아니므로 {0}이(가) 여기에서 단독으로 작동합니다. 저장하기 전에 라우터의 정책 편집기에서 “Offer to the snake app on devices” 아래의 지문과 비교하십시오.",
+"This router is saved, but {0} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.": "이 라우터는 저장되어 있지만 {0}은(는) 단독으로 작동합니다. 정책은 “라우터” 탭에서 그렇게 정했거나 라우터를 경유하는 경우에만 라우터를 사용합니다.",
 "This router is saved: it carries the traffic here, unless a policy says otherwise in its Routers tab.": "이 라우터는 저장되어 있습니다. 정책의 “라우터” 탭에서 달리 정하지 않는 한 여기에서는 이 라우터가 트래픽을 처리합니다.",
 "This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it.": "여기에 열려 있는 동안 변경되거나 제거되었습니다. 다시 저장하면 해당 변경을 대체하고, 취소하면 유지합니다.",
 "This {0}'s traffic follows your policies. Everything no policy covers goes out directly.": "이 {0}의 트래픽이 정책을 따릅니다. 정책이 적용되지 않는 트래픽은 모두 직접 나갑니다.",

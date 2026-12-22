@@ -587,6 +587,7 @@
 "This may not have been saved": "保存されていない可能性があります",
 "This network": "このネットワーク",
 "This phone can no longer manage it, until you pair again. It also stays on that computer's list of devices: remove it there too.": "もう一度ペアリングするまで、このスマートフォンからは管理できなくなります。相手のコンピュータのデバイスリストにも残っています。そちらでも削除してください。",
+"This router is saved, but {0} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.": "このルーターは保存済みですが、{0}は単独で動作しています。ポリシーがルーターを使うのは、その「ルーター」タブで設定した場合、またはルーターを経由する場合だけです。",
 "This router offers no policy to copy.": "このルーターにはコピーできるポリシーがありません。",
 "This router's own policies show as choices once {0} has been on its network with Snake on.": "Snake をオンにして{0}がこのルーターのネットワークに入ると、ルーター自身のポリシーが選択肢に表示されます。",
 "This router's policies show here once {0} has been on its network with Snake on.": "Snake をオンにして{0}がこのルーターのネットワークに入ると、そのポリシーがここに表示されます。",

@@ -366,6 +366,7 @@
 "This may not have been saved. ": "此項可能未儲存。",
 "This profile does not ask for a user name and password, so these can stay empty. ": "此設定檔不要求使用者名稱和密碼，因此可以留空。",
 "This router is not saved, so {0} works alone here. ": "此路由器未儲存，因此{0}在這裡單獨工作。",
+"This router is saved, but {0} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.": "此路由器已儲存，但{0}單獨運作：只有當策略的「路由器」分頁這樣設定，或策略設為透過路由器時，該策略才會使用路由器。",
 "This router is saved: it carries the traffic here, unless a policy says otherwise in its Routers tab.": "此路由器已儲存：在這裡由它承載流量，除非某個策略在其「路由器」分頁中另有設定。",
 "This router offers {0} to devices. ": "此路由器向裝置提供{0}。",
 "This server asks for a user name and password. ": "此伺服器要求使用者名稱和密碼。",
