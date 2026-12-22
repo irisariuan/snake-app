@@ -295,6 +295,15 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             rulesTab.Children.Add(Ui.Heading(Tr.T("Rule lists")));
             foreach (var (_, box) in listBoxes) rulesTab.Children.Add(box);
         }
+        var knowsDrop = Model.Status?.Knows("drop_mode") ?? true;
+        var blocked = new RadioButtons { Header = Tr.T("Blocked connections are"), MaxColumns = 2, IsEnabled = knowsDrop };
+        blocked.Items.Add(Tr.T("Refused at once"));
+        blocked.Items.Add(Tr.T("Left unanswered"));
+        blocked.SelectedIndex = p.Pretends ? 1 : 0;
+        rulesTab.Children.Add(blocked);
+        rulesTab.Children.Add(knowsDrop
+            ? Ui.Note(Tr.T("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com."))
+            : Editors.Older(false));
         if (profileBoxes.Count > 0)
         {
             rulesTab.Children.Add(Ui.Heading(Tr.T("On in")));
@@ -444,6 +453,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             }
             p.OtherRouters = readOther();
             p.Leak = l;
+            p.Pretends = blocked.SelectedIndex == 1;
             p.RouterPolicy = null;
             p.Tidy();
             if (changed?.Invoke() is { } elsewhere) return elsewhere;

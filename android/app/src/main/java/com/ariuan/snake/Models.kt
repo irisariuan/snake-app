@@ -289,8 +289,15 @@ data class Policy(
     /** Every destination of its apps (of every app when it names none), except the local network. */
     val allTraffic: Boolean = false,
     val folder: String = "",
+    /** What blocked connections see: "" or "reject" (refused at once) or "pretend" (opened, never answered). See pretends. */
+    val dropMode: String = "",
     val rest: Map<String, String> = emptyMap(),
 ) {
+    /** Blocked connections stay silent. */
+    val pretends: Boolean get() = dropMode == "pretend"
+
+    fun pretending(on: Boolean) = copy(dropMode = if (on) "pretend" else "")
+
     val effectiveAction: String get() = action.ifEmpty { ACTION_TUNNEL }
 
     /** The router's policy this policy uses at a router of the group (older form). */
@@ -352,12 +359,13 @@ data class Policy(
         if (!leak.isEmpty) put("leak", leak.toJson())
         if (allTraffic) put("all_traffic", true)
         if (folder.isNotEmpty()) put("folder", folder)
+        if (dropMode.isNotEmpty()) put("drop_mode", dropMode)
     }
 
     companion object {
         private val known = setOf(
             "id", "name", "enabled", "action", "via", "via_fallback", "at_routers", "other_routers", "tunnels", "router_policy",
-            "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder",
+            "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder", "drop_mode",
         )
 
         fun from(o: JSONObject) = Policy(
@@ -382,6 +390,7 @@ data class Policy(
             leak = Leak.from(o.optJSONObject("leak")),
             allTraffic = o.optBoolean("all_traffic"),
             folder = o.optString("folder"),
+            dropMode = o.optString("drop_mode"),
             rest = o.rest(known),
         )
     }

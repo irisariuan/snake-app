@@ -445,7 +445,7 @@ class ModelsTest {
     private val everySetting = """{"version":7,"mode":"x","tunnels":[
         {"id":"x","name":"x","type":"x","enabled":true,"conf":"x","username":"x","password":"x"}],
         "policies":[{"id":7,"name":"x","enabled":true,"action":"x","via":"x","via_fallback":"x","at_routers":{"x":{"action":"x","via":"x","router_policy":"x","router_tunnel":"x"}},"other_routers":{"action":"x","via":"x","router_policy":"x","router_tunnel":"x"},"tunnels":["x"],"router_policy":"x","router_policies":{"x":"x"},"kill_switch":false,"apps":["x"],"exclude_apps":["x"],"domains":["x"],"asns":[7],"cidrs":["x"],"lists":["x"],
-        "leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x","dns_protocol":"dot","dns_tls_name":"x","dns_doh_path":"x","own_dot":true,"own_doh":true,"doh_canary":false},"all_traffic":true,"folder":"x"}],
+        "leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x","dns_protocol":"dot","dns_tls_name":"x","dns_doh_path":"x","own_dot":true,"own_doh":true,"doh_canary":false},"all_traffic":true,"folder":"x","drop_mode":"x"}],
         "rule_lists":[{"name":"x","description":"x","source":"x","domains":["x"],"asns":[7],"cidrs":["x"]}],"routers":[{"key":"x","name":"x","port":7,"group":"x","tags":["x"],"tunnel":"x","policies":{"7":"x"},"offered":["x"]}],"router_port":7,"block_dot":"x","block_doh":"x","doh_canary":false,"other_dns":"x",
         "global":{"tunnels":["x"],"kill_switch":false,"leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x","dns_protocol":"dot","dns_tls_name":"x","dns_doh_path":"x","own_dot":true,"own_doh":true,"doh_canary":false}},
         "folders":[{"name":"x","off":true,"parent":"x","at":7,"tunnels":["x"],"kill_switch":false,"leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x","dns_protocol":"dot","dns_tls_name":"x","dns_doh_path":"x","own_dot":true,"own_doh":true,"doh_canary":false}}],"profiles":[{"id":7,"name":"x","routers":["x"],"policies":[7]}],"default_profile":7,"profile_pick":7,"profile_switches":true}"""
@@ -489,6 +489,15 @@ class ModelsTest {
         assertEquals(c.global.leak, edited.global.leak)
         assertEquals(c.global.rest, edited.global.rest)
         assertEquals(c.folders[0].settings, edited.folders[0].settings)
+    }
+
+    @Test
+    fun blockedConnectionsStaySilent() {
+        val p = Policy(1, "P").pretending(true)
+        assertEquals("pretend", p.toJson().getString("drop_mode"))
+        assertTrue(Policy.from(p.toJson()).pretends)
+        assertFalse(p.pretending(false).toJson().has("drop_mode"))
+        assertFalse(Policy.from(JSONObject("""{"id":1,"drop_mode":"reject"}""")).pretends)
     }
 
     @Test

@@ -367,6 +367,13 @@ private fun RulesTab(
         RuleRows(model, lists) { set(p.without(it)) }
     }
 
+    val knowsDrop = knows(model, "drop_mode")
+    SectionTitle(tr("Blocked connections are"))
+    Choice(listOf(false to tr("Refused at once"), true to tr("Left unanswered")), p.pretends, enabled = knowsDrop) { set(p.pretending(it)) }
+    Note(
+        if (knowsDrop) tr("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.") else olderText(),
+    )
+
     if (addingFolder) {
         FolderRuleDialog(onDismiss = { addingFolder = false }) { rule ->
             rules.setApps(RuleText.addingApps(rules.apps, listOf(rule.value), leftOut = rule.kind == RuleKind.ExcludedApp))

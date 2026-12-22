@@ -766,6 +766,19 @@ public class ModelTests
     }
 
     [Fact]
+    public void BlockedConnectionsStaySilent()
+    {
+        var p = new Policy { Pretends = true };
+        Assert.Contains("\"drop_mode\":\"pretend\"", Json.Write(p));
+        p.Pretends = false;
+        Assert.DoesNotContain("retend", Json.Write(p));
+        p = Json.Read<Policy>("""{"id":1,"drop_mode":"reject"}""");
+        Assert.False(p.Pretends);
+        p.Pretends = false;
+        Assert.Equal("reject", p.DropMode);
+    }
+
+    [Fact]
     public void WhatAnOlderHelperWouldDrop()
     {
         var st = Json.Read<HelperStatus>("""{"version":"1","features":["own_dns"]}""");
