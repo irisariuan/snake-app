@@ -329,6 +329,8 @@ struct TestSheet: View {
     @State private var address = ""
     @State private var answer: String?
     @State private var complaint: String?
+    /// Counts the questions: only the newest one's answer is shown.
+    @State private var asked = 0
 
     var body: some View {
         NavigationStack {
@@ -373,19 +375,26 @@ struct TestSheet: View {
         .presentationDetents([.medium, .large])
         .holdsNotices()
         // An answer is about what was asked.
-        .onChange(of: [program, name, address]) { (answer, complaint) = (nil, nil) }
+        .onChange(of: [program, name, address]) {
+            asked += 1
+            (answer, complaint) = (nil, nil)
+        }
     }
 
     private func run() {
+        asked += 1
+        let question = asked
         Task {
             do {
                 let v = try await model.helper.test(
                     appPath: program.trimmingCharacters(in: .whitespaces),
                     name: name.trimmingCharacters(in: .whitespaces),
                     address: address.trimmingCharacters(in: .whitespaces))
+                guard question == asked else { return }
                 complaint = nil
                 answer = v.describe(tunnelName: model.tunnelName)
             } catch {
+                guard question == asked else { return }
                 answer = nil
                 complaint = model.reason(error)
             }
