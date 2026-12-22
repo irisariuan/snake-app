@@ -64,6 +64,8 @@ import com.ariuan.snake.sentence
 import com.ariuan.snake.snakeControlTarget
 import com.ariuan.snake.snakeyPairTarget
 import com.ariuan.snake.withSnakey
+import com.ariuan.snake.tr
+import com.ariuan.snake.said
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -168,7 +170,7 @@ internal fun SnakeyPairForm(
     /** Not a tunnel: a computer this phone may then manage. onAdded gets its id. */
     toManage: Boolean = false,
 ) {
-    val other = if (toManage) "computer" else "server"
+    val other = if (toManage) tr("computer") else tr("server")
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // The pairing itself lives in model.drafts: a rotation keeps it going
@@ -211,7 +213,7 @@ internal fun SnakeyPairForm(
         scope.launch {
             model.pairNearby(toManage).fold(
                 onSuccess = { nearby = it },
-                onFailure = { if (step is PairStep.Choose) complaint = it.message ?: it.toString() },
+                onFailure = { if (step is PairStep.Choose) complaint = said(it.message ?: it.toString()) },
             )
             looking = false
         }
@@ -220,7 +222,7 @@ internal fun SnakeyPairForm(
     fun connect(target: String) {
         // At once: the page moves on; it comes back with a message if this fails.
         complaint = null
-        step = PairStep.Connecting(if (target.startsWith(prefix)) "the $other" else target)
+        step = PairStep.Connecting(if (target.startsWith(prefix)) tr("the {0}", other) else target)
         val mine = ++attempts.current
         val who = device.trim()
         // Not in the screen's scope: the answer to a late join must still go out
@@ -235,7 +237,7 @@ internal fun SnakeyPairForm(
                 onFailure = {
                     if (current) {
                         step = PairStep.Choose
-                        complaint = "Could not pair: ${it.message ?: it}"
+                        complaint = tr("Could not pair: {0}", said(it.message ?: it.toString()))
                     }
                 },
             )
@@ -246,7 +248,7 @@ internal fun SnakeyPairForm(
         if (!match) {
             // At once: nothing is shared, back to the start.
             step = PairStep.Choose
-            complaint = "Stopped: the icons differed, so nothing was shared. Start pairing again on the $other."
+            complaint = tr("Stopped: the icons differed, so nothing was shared. Start pairing again on the {0}.", other)
             refuse(join)
             return
         }
@@ -263,7 +265,7 @@ internal fun SnakeyPairForm(
                     },
                     onFailure = {
                         step = PairStep.Choose
-                        complaint = "Not paired. ${it.reason}"
+                        complaint = tr("Not paired. {0}", it.reason)
                     },
                 )
             }
@@ -284,13 +286,13 @@ internal fun SnakeyPairForm(
                         } else {
                             done = false
                             step = PairStep.Choose
-                            complaint = "Paired, but the tunnel could not be saved."
+                            complaint = tr("Paired, but the tunnel could not be saved.")
                         }
                     }
                 },
                 onFailure = {
                     step = PairStep.Choose
-                    complaint = "Not paired: ${it.message ?: it}."
+                    complaint = tr("Not paired: {0}.", said(it.message ?: it.toString()))
                 },
             )
         }
@@ -306,10 +308,10 @@ internal fun SnakeyPairForm(
                 if (target != null && target.startsWith(prefix)) {
                     connect(target)
                 } else {
-                    complaint = if (toManage) "That QR code is not the code of a computer waiting under Computers." else "That QR code is not a snakey server's pairing code."
+                    complaint = if (toManage) tr("That QR code is not the code of a computer waiting under Computers.") else tr("That QR code is not a snakey server's pairing code.")
                 }
             }
-            .addOnFailureListener { complaint = "Could not scan: ${it.message ?: it}" }
+            .addOnFailureListener { complaint = tr("Could not scan: {0}", it.message ?: it) }
     }
 
     LaunchedEffect(Unit) {
@@ -334,16 +336,16 @@ internal fun SnakeyPairForm(
 
     when (val s = step) {
         PairStep.Choose -> {
-            SectionTitle(if (toManage) "Computers waiting nearby" else "Servers waiting nearby")
+            SectionTitle(if (toManage) tr("Computers waiting nearby") else tr("Servers waiting nearby"))
             if (nearby.isEmpty()) {
                 if (looking) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(10.dp))
-                        Text(if (model.there == null) "Looking on this network…" else "${sentence(model.here).removeSuffix(".")} looks on its network…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (model.there == null) tr("Looking on this network…") else tr("{0} looks on its network…", sentence(model.here).removeSuffix(".")), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
-                    Note("No $other is waiting on ${if (model.there == null) "this network" else "the network of ${model.here}"}.")
+                    Note(tr("No {0} is waiting on {1}.", other, if (model.there == null) tr("this network") else tr("the network of {0}", model.here)))
                 }
             }
             nearby.forEach { server ->
@@ -351,28 +353,28 @@ internal fun SnakeyPairForm(
                     headlineContent = { Text(server.name) },
                     supportingContent = { Text(server.addr, fontFamily = FontFamily.Monospace) },
                     trailingContent = {
-                        TextButton(onClick = { connect(server.addr) }, enabled = namesOk) { Text("Pair") }
+                        TextButton(onClick = { connect(server.addr) }, enabled = namesOk) { Text(tr("Pair")) }
                     },
                 )
             }
-            OutlinedButton(onClick = { look() }, enabled = !looking) { Text("Look again") }
+            OutlinedButton(onClick = { look() }, enabled = !looking) { Text(tr("Look again")) }
             Note(
                 if (toManage) {
-                    "On the computer, first open Computers in Snake, switch on that other devices may manage it and choose Pair a Device. On Linux: \"snake control on\", then \"snake control pair\"."
+                    tr("On the computer, first open Computers in Snake, switch on that other devices may manage it and choose Pair a Device. On Linux: \"snake control on\", then \"snake control pair\".")
                 } else {
-                    "On the server, start pairing first: \"Pair a device\" on the router's snakey server, or \"snakey device pair\" on a computer."
+                    tr("On the server, start pairing first: \"Pair a device\" on the router's snakey server, or \"snakey device pair\" on a computer.")
                 },
             )
 
-            SectionTitle("Or scan its QR code")
-            FilledTonalButton(onClick = { scan() }, enabled = namesOk) { Text("Scan the $other's QR code") }
+            SectionTitle(tr("Or scan its QR code"))
+            FilledTonalButton(onClick = { scan() }, enabled = namesOk) { Text(tr("Scan the {0}'s QR code", other)) }
 
-            SectionTitle("Or enter its address")
+            SectionTitle(tr("Or enter its address"))
             OutlinedTextField(
                 value = address,
                 onValueChange = { address = it; complaint = null },
-                label = { Text("Address") },
-                placeholder = { Text(if (toManage) "192.168.1.20" else "example.com or 203.0.113.7") },
+                label = { Text(tr("Address")) },
+                placeholder = { Text(if (toManage) "192.168.1.20" else tr("example.com or 203.0.113.7")) },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
@@ -380,24 +382,24 @@ internal fun SnakeyPairForm(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
-            FilledTonalButton(onClick = { targetOf(address)?.let(::connect) }, enabled = targetOf(address) != null && namesOk) { Text("Connect") }
+            FilledTonalButton(onClick = { targetOf(address)?.let(::connect) }, enabled = targetOf(address) != null && namesOk) { Text(tr("Connect")) }
             Note(
                 if (toManage) {
-                    "The computer shows it under its QR code. Both must be on the same network."
+                    tr("The computer shows it under its QR code. Both must be on the same network.")
                 } else {
-                    "Away from the server's network: its public address or name. The server shows it under its QR code; a \"snakey-pair:\" line works too."
+                    tr("Away from the server's network: its public address or name. The server shows it under its QR code; a \"snakey-pair:\" line works too.")
                 },
             )
 
-            SectionTitle("Names")
+            SectionTitle(tr("Names"))
             if (!toManage) OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Tunnel name") },
+                label = { Text(tr("Tunnel name")) },
                 singleLine = true,
                 isError = taken,
                 supportingText = if (taken) {
-                    { Text("Another Snakey tunnel is called ${name.trim()}.") }
+                    { Text(tr("Another Snakey tunnel is called {0}.", name.trim())) }
                 } else {
                     null
                 },
@@ -405,21 +407,21 @@ internal fun SnakeyPairForm(
             )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = device, onValueChange = { device = it }, label = { Text(nameLabel(model)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Note("Snake makes a new key for ${model.here}. The key stays there; the $other gets only its public part, after both sides say the icons match.")
+            Note(tr("Snake makes a new key for {0}. The key stays there; the {1} gets only its public part, after both sides say the icons match.", model.here, other))
         }
         is PairStep.Connecting -> {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 16.dp)) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(12.dp))
-                Text("Connecting to ${s.where}…")
+                Text(tr("Connecting to {0}…", s.where))
             }
-            Note("The icons show up here in a moment.")
+            Note(tr("The icons show up here in a moment."))
             // The join's late answer is told no (see attempts).
-            TextButton(onClick = { attempts.current++; step = PairStep.Choose }) { Text("Cancel") }
+            TextButton(onClick = { attempts.current++; step = PairStep.Choose }) { Text(tr("Cancel")) }
         }
         is PairStep.Icons, is PairStep.Confirming -> {
             val join = if (s is PairStep.Icons) s.join else (s as PairStep.Confirming).join
-            SectionTitle("Do these match the $other's icons?")
+            SectionTitle(tr("Do these match the {0}'s icons?", other))
             Spacer(Modifier.height(8.dp))
             PairingIconGrid(join.icons)
             Spacer(Modifier.height(16.dp))
@@ -427,15 +429,15 @@ internal fun SnakeyPairForm(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text("They match here. Waiting for the $other's side…")
+                    Text(tr("They match here. Waiting for the {0}'s side…", other))
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { answer(join, false) }) { Text("They differ") }
-                    Button(onClick = { answer(join, true) }) { Text("They match") }
+                    OutlinedButton(onClick = { answer(join, false) }) { Text(tr("They differ")) }
+                    Button(onClick = { answer(join, true) }) { Text(tr("They match")) }
                 }
             }
-            Note("Compare all seven, in this order, with the $other's screen. If any differ, someone may be in between: tap \"They differ\" and nothing is shared.")
+            Note(tr("Compare all seven, in this order, with the {0}'s screen. If any differ, someone may be in between: tap \"They differ\" and nothing is shared.", other))
         }
     }
     complaint?.let {

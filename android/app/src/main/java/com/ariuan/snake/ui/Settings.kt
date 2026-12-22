@@ -59,6 +59,7 @@ import com.ariuan.snake.folderAndInside
 import com.ariuan.snake.setParent
 import com.ariuan.snake.replaceFolder
 import com.ariuan.snake.withSettingsFrom
+import com.ariuan.snake.tr
 
 /** A full-screen editor: a title, Back, Save, and a scrolling column. */
 @Composable
@@ -76,8 +77,8 @@ fun EditorPage(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
-                actions = { if (onSave != null) TextButton(onClick = onSave, enabled = canSave) { Text("Save") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back")) } },
+                actions = { if (onSave != null) TextButton(onClick = onSave, enabled = canSave) { Text(tr("Save")) } },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -95,10 +96,10 @@ fun EditorPage(
 
 /** What a level gives the policies under it, in a few words. */
 internal fun settingsText(s: Settings, config: Config): String = buildList {
-    if (s.tunnels.isNotEmpty()) add("tunnels " + s.tunnels.joinToString(", then ") { config.tunnelName(it) })
-    s.killSwitch?.let { add(if (it) "kill switch on" else "kill switch off") }
-    if (!s.leak.isEmpty) add("leak protection")
-}.joinToString(" · ").ifEmpty { "Nothing set" }.replaceFirstChar { it.uppercase() }
+    if (s.tunnels.isNotEmpty()) add(tr("tunnels ") + s.tunnels.joinToString(tr(", then ")) { config.tunnelName(it) })
+    s.killSwitch?.let { add(if (it) tr("kill switch on") else tr("kill switch off")) }
+    if (!s.leak.isEmpty) add(tr("leak protection"))
+}.joinToString(" · ").ifEmpty { tr("Nothing set") }.replaceFirstChar { it.uppercase() }
 
 /**
  * Settings for all apps: tunnels, leak protection, encrypted DNS, and
@@ -140,7 +141,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
     // Leaving before the 0.8 s are up still saves the last change.
     val flush = { if (merged() != model.config.value) send() }
     EditorPage(
-        title = "Default",
+        title = tr("Default"),
         snackbar = snackbar,
         canSave = false,
         onSave = null,
@@ -149,44 +150,44 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
             onDone()
         },
     ) {
-        Note("Settings for every policy. A policy's own setting wins, then its folder's, then these. Changes are saved as you make them.")
+        Note(tr("Settings for every policy. A policy's own setting wins, then its folder's, then these. Changes are saved as you make them."))
 
-        SectionTitle("Tunnels")
-        Note("Used, in this order, by policies that choose none of their own.")
+        SectionTitle(tr("Tunnels"))
+        Note(tr("Used, in this order, by policies that choose none of their own."))
         TunnelOrder(model, c, c.global.tunnels) { c = c.copy(global = c.global.copy(tunnels = it)) }
         TriState(
-            "Kill switch",
-            "When none of a policy's tunnels works, block its connections instead of letting them out directly.",
+            tr("Kill switch"),
+            tr("When none of a policy's tunnels works, block its connections instead of letting them out directly."),
             c.global.killSwitch, null, "",
         ) { c = c.copy(global = c.global.copy(killSwitch = it)) }
 
-        SectionTitle("Leak protection")
+        SectionTitle(tr("Leak protection"))
         LeakFields(c.global.leak, null, "") { c = c.copy(global = c.global.copy(leak = it)) }
 
         SectionTitle("DNS lookups")
-        Text("Other lookups go", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Other lookups go"), style = MaterialTheme.typography.titleMedium)
         Choice(
-            listOf("" to "Directly") + c.tunnels.map { it.id to "Through ${it.label}" } +
-                listOfNotNull(c.otherDns.takeIf { it.isNotEmpty() && c.tunnel(it) == null }?.let { it to "Through $it (gone)" }),
+            listOf("" to tr("Directly")) + c.tunnels.map { it.id to tr("Through {0}", it.label) } +
+                listOfNotNull(c.otherDns.takeIf { it.isNotEmpty() && c.tunnel(it) == null }?.let { it to tr("Through {0} (gone)", it) }),
             c.otherDns,
         ) { c = c.copy(otherDns = it) }
-        val system = if (model.there == null) "Android" else "the system there"
-        Note("A lookup goes the way of the app that asked for it, when $system tells which app that is: it follows that app's policy. Lookups no policy takes, and those $system cannot credit to an app (such as the system's own), go the way you choose here, away from the saved routers. When that tunnel cannot answer, they go directly.")
+        val system = if (model.there == null) tr("Android") else tr("the system there")
+        Note(tr("A lookup goes the way of the app that asked for it, when {0} tells which app that is: it follows that app's policy. Lookups no policy takes, and those {1} cannot credit to an app (such as the system's own), go the way you choose here, away from the saved routers. When that tunnel cannot answer, they go directly.", system, system))
 
-        SectionTitle("Encrypted DNS")
-        val modes = listOf(BLOCK_POLICY to "Set by each policy", BLOCK_ALWAYS to "Block for all", BLOCK_NEVER to "Allow for all")
-        Text("DNS over TLS", style = MaterialTheme.typography.titleMedium)
+        SectionTitle(tr("Encrypted DNS"))
+        val modes = listOf(BLOCK_POLICY to tr("Set by each policy"), BLOCK_ALWAYS to tr("Block for all"), BLOCK_NEVER to tr("Allow for all"))
+        Text(tr("DNS over TLS"), style = MaterialTheme.typography.titleMedium)
         Choice(modes, c.blockDot.ifEmpty { BLOCK_POLICY }) { c = c.copy(blockDot = if (it == BLOCK_POLICY) "" else it) }
-        Text("DNS over HTTPS", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+        Text(tr("DNS over HTTPS"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
         Choice(modes, c.blockDoh.ifEmpty { BLOCK_POLICY }) { c = c.copy(blockDoh = if (it == BLOCK_POLICY) "" else it) }
-        Note("Block for all: for every app, with or without a policy. Allow for all: overrides every policy. Blocked, apps fall back to ordinary DNS, which Snake answers.")
+        Note(tr("Block for all: for every app, with or without a policy. Allow for all: overrides every policy. Blocked, apps fall back to ordinary DNS, which Snake answers."))
         SwitchRow(
-            "Ask browsers to use ordinary DNS",
-            "Answers the names Firefox and iCloud Private Relay check with \"no such name\", so they turn their own encrypted DNS off.",
+            tr("Ask browsers to use ordinary DNS"),
+            tr("Answers the names Firefox and iCloud Private Relay check with \"no such name\", so they turn their own encrypted DNS off."),
             c.dohCanary ?: true,
         ) { c = c.copy(dohCanary = if (it) null else false) }
 
-        SectionTitle("Folders")
+        SectionTitle(tr("Folders"))
         if (config.folders.isNotEmpty()) {
             // In list order, each folder indented under the one it is in.
             val listed = config.treeSequence().mapNotNull { (it as? PolicyRow.FolderRow)?.let { r -> config.folder(r.name) } }
@@ -197,7 +198,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
                         index = i,
                         count = listed.size,
                         title = "\u2003".repeat(config.depthOf(PolicyRow.FolderRow(f.name))) + f.name,
-                        supporting = (if (n == 1) "1 policy" else "$n policies") + (if (f.off) " · off" else "") + " · " + settingsText(f.settings, config),
+                        supporting = (if (n == 1) tr("1 policy") else tr("{0} policies", n)) + (if (f.off) " · off" else "") + " · " + settingsText(f.settings, config),
                         onClick = {
                             flush()
                             onFolder(f.name)
@@ -209,19 +210,19 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         FilledTonalButton(onClick = {
             flush()
             onFolder(null)
-        }, modifier = Modifier.padding(top = 8.dp)) { Text("New folder") }
-        Note("A folder keeps policies together, gives them settings, and can turn them all off at once. Folders can be in folders: settings come from the innermost one first. A folder does not change the order policies are tried in.")
+        }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("New folder")) }
+        Note(tr("A folder keeps policies together, gives them settings, and can turn them all off at once. Folders can be in folders: settings come from the innermost one first. A folder does not change the order policies are tried in."))
 
         if (model.there != null) return@EditorPage
-        SectionTitle("App")
+        SectionTitle(tr("App"))
         val activity = LocalContext.current as? Activity
         OutlinedButton(onClick = {
             val a = activity ?: return@OutlinedButton
             // A change not saved yet is saved first; a refused one stops the restart, so its message shows.
             val next = merged()
             if (next != model.config.value) model.save(next) { ok -> if (ok) Restart.now(a) } else Restart.now(a)
-        }, enabled = activity != null) { Text("Restart Snake") }
-        Note("Closes Snake and opens it again. Routing stops for a moment and comes back on by itself; in that moment apps connect directly, unless Android's \u201cBlock connections without VPN\u201d is on.")
+        }, enabled = activity != null) { Text(tr("Restart Snake")) }
+        Note(tr("Closes Snake and opens it again. Routing stops for a moment and comes back on by itself; in that moment apps connect directly, unless Android's \u201cBlock connections without VPN\u201d is on."))
     }
 }
 
@@ -240,7 +241,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
         onDone()
     }
     EditorPage(
-        title = if (original == null) "New folder" else "Folder",
+        title = if (original == null) tr("New folder") else tr("Folder"),
         snackbar = snackbar,
         canSave = !saving && f.name.isNotBlank() && !taken,
         onSave = save@{
@@ -258,10 +259,10 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
         OutlinedTextField(
             value = f.name,
             onValueChange = { f = f.copy(name = it) },
-            label = { Text("Name") },
+            label = { Text(tr("Name")) },
             isError = taken,
             supportingText = if (taken) {
-                { Text("Another folder has this name.") }
+                { Text(tr("Another folder has this name.")) }
             } else {
                 null
             },
@@ -270,40 +271,40 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
                 .fillMaxWidth()
                 .padding(top = 12.dp),
         )
-        SwitchRow("On", "Off turns off every policy in this folder, and in the folders inside it, at once.", !f.off) { f = f.copy(off = !it) }
+        SwitchRow(tr("On"), tr("Off turns off every policy in this folder, and in the folders inside it, at once."), !f.off) { f = f.copy(off = !it) }
 
         // The folder it is in: any folder but itself and those inside it.
         val inside = original?.let { config.folderAndInside(it.name) } ?: emptySet()
         val parents = config.treeSequence().mapNotNull { (it as? PolicyRow.FolderRow)?.name }.filter { it !in inside && it != f.name.trim() }
         if (parents.isNotEmpty() || f.parent.isNotEmpty()) {
-            SectionTitle("Inside")
-            Choice(listOf("" to "No folder") + parents.map { it to config.folderPath(it) }, f.parent) { f = f.copy(parent = it) }
+            SectionTitle(tr("Inside"))
+            Choice(listOf("" to tr("No folder")) + parents.map { it to config.folderPath(it) }, f.parent) { f = f.copy(parent = it) }
         }
 
-        Note(if (f.parent.isEmpty()) "What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from the global settings." else "What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from \u201c${f.parent}\u201d, then the folders it is in, then the global settings.")
-        SectionTitle("Tunnels for its policies that choose none")
+        Note(if (f.parent.isEmpty()) tr("What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from the global settings.") else tr("What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from \u201c{0}\u201d, then the folders it is in, then the global settings.", f.parent))
+        SectionTitle(tr("Tunnels for its policies that choose none"))
         TunnelOrder(model, config, f.settings.tunnels) { f = f.copy(settings = f.settings.copy(tunnels = it)) }
         // What is left open comes from the folder it is in (and outward), else the global settings.
         val base = if (f.parent.isEmpty()) config.global else config.inherited(Policy(id = 0, name = "", folder = f.parent))
-        val baseName = if (f.parent.isEmpty()) "As the global settings" else "As \u201c${f.parent}\u201d"
+        val baseName = if (f.parent.isEmpty()) tr("As the global settings") else tr("As \u201c{0}\u201d", f.parent)
         if (f.settings.tunnels.isEmpty() && base.tunnels.isNotEmpty()) {
-            Note("None chosen here, so these are used: " + base.tunnels.joinToString(", then ") { config.tunnelName(it) } + ".")
+            Note(tr("None chosen here, so these are used: ") + base.tunnels.joinToString(tr(", then ")) { config.tunnelName(it) } + ".")
         }
         TriState(
-            "Kill switch",
-            "When none of a policy's tunnels works, block its connections instead of letting them out directly.",
+            tr("Kill switch"),
+            tr("When none of a policy's tunnels works, block its connections instead of letting them out directly."),
             f.settings.killSwitch, base.killSwitch ?: false, baseName,
         ) { f = f.copy(settings = f.settings.copy(killSwitch = it)) }
 
-        SectionTitle("Leak protection")
+        SectionTitle(tr("Leak protection"))
         LeakFields(f.settings.leak, base.leak, baseName) { f = f.copy(settings = f.settings.copy(leak = it)) }
 
         if (original != null) {
             Spacer(Modifier.height(16.dp))
             OutlinedButton(onClick = { finish(model.config.value.removeFolder(original.name)) }, enabled = !saving) {
-                Text("Delete folder", color = MaterialTheme.colorScheme.error)
+                Text(tr("Delete folder"), color = MaterialTheme.colorScheme.error)
             }
-            Note(if (original.parent.isEmpty()) "What is in it stays, outside any folder." else "What is in it moves into \u201c${original.parent}\u201d.")
+            Note(if (original.parent.isEmpty()) tr("What is in it stays, outside any folder.") else tr("What is in it moves into \u201c{0}\u201d.", original.parent))
         }
     }
 }

@@ -87,10 +87,13 @@ import com.ariuan.snake.rules
 import com.ariuan.snake.typedRule
 import com.ariuan.snake.with
 import com.ariuan.snake.without
+import com.ariuan.snake.tr
+import com.ariuan.snake.mark
+import com.ariuan.snake.said
 import androidx.compose.material3.Tab as TabItem
 
 /** The editor's tabs, in order; pictures open one by its name. */
-val policyTabs = listOf("Rules", "Away", "Routers", "Leak protection")
+val policyTabs = listOf(mark("Rules"), mark("Away"), mark("Routers"), mark("Leak protection"))
 
 @Composable
 fun PolicyEditor(
@@ -137,9 +140,9 @@ fun PolicyEditor(
 
     val save: () -> Unit = save@{
         // A line saving would refuse: say which, and keep editing.
-        val problem = rulesProblem("Apps", RULES_APPS, appsText, appsCheck) ?: rulesProblem("Sites", RULES_SITES, sitesText, sitesCheck)
+        val problem = rulesProblem(tr("Apps"), RULES_APPS, appsText, appsCheck) ?: rulesProblem(tr("Sites"), RULES_SITES, sitesText, sitesCheck)
         if (problem != null) {
-            model.report(Problem("Could not save", problem))
+            model.report(Problem(tr("Could not save"), problem))
             tab = 0
             return@save
         }
@@ -160,17 +163,17 @@ fun PolicyEditor(
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text(if (original == null) "New policy" else p.name.ifBlank { "Policy" }) },
+                    title = { Text(if (original == null) tr("New policy") else p.name.ifBlank { tr("Policy") }) },
                     navigationIcon = {
-                        IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                        IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back")) }
                     },
                     actions = {
-                        TextButton(onClick = save, enabled = !saving && p.name.isNotBlank()) { Text("Save") }
+                        TextButton(onClick = save, enabled = !saving && p.name.isNotBlank()) { Text(tr("Save")) }
                     },
                 )
                 PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
-                    policyTabs.forEachIndexed { i, title ->
-                        TabItem(selected = tab == i, onClick = { tab = i }, text = { Text(title) })
+                    policyTabs.forEachIndexed { i, name ->
+                        TabItem(selected = tab == i, onClick = { tab = i }, text = { Text(tr(name)) })
                     }
                 }
             }
@@ -203,7 +206,7 @@ fun PolicyEditor(
                             onDone()
                         },
                         enabled = !saving,
-                    ) { Text("Delete policy", color = MaterialTheme.colorScheme.error) }
+                    ) { Text(tr("Delete policy"), color = MaterialTheme.colorScheme.error) }
                 }
             }
         }
@@ -241,8 +244,8 @@ internal class RuleBoxes(
 
 /** Why the rules of a box cannot be saved ("Line 3 of Sites: …"), or null. */
 private fun rulesProblem(box: String, mode: String, text: String, check: RuleCheck?): String? {
-    check?.lines?.firstOrNull { it.error.isNotEmpty() }?.let { return "Line ${it.line} of $box: ${it.error}." }
-    return RuleText.parse(text, mode).firstOrNull { it.problem != null }?.let { "Line ${it.number} of $box needs ${it.problem}." }
+    check?.lines?.firstOrNull { it.error.isNotEmpty() }?.let { return tr("Line {0} of {1}: {2}.", it.line, box, said(it.error)) }
+    return RuleText.parse(text, mode).firstOrNull { it.problem != null }?.let { tr("Line {0} of {1} needs {2}.", it.number, box, it.problem) }
 }
 
 /** What the policy catches: apps and sites, each a box of rules, one per line. */
@@ -265,70 +268,61 @@ private fun RulesTab(
     OutlinedTextField(
         value = p.name,
         onValueChange = { set(p.copy(name = it)) },
-        label = { Text("Name") },
+        label = { Text(tr("Name")) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
 
     if (config.folders.isNotEmpty() || p.folder.isNotEmpty()) {
-        SectionTitle("Folder")
+        SectionTitle(tr("Folder"))
         val names = (config.folders.map { it.name } + p.folder).filter { it.isNotEmpty() }.distinct()
-        Choice(listOf("" to "None") + names.map { it to config.folderPath(it) }, p.folder) { set(p.copy(folder = it)) }
+        Choice(listOf("" to tr("None")) + names.map { it to config.folderPath(it) }, p.folder) { set(p.copy(folder = it)) }
     }
 
     if (config.profiles.isNotEmpty()) {
-        SectionTitle("On in")
-        Note("Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now.")
+        SectionTitle(tr("On in"))
+        Note(tr("Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now."))
         config.profiles.forEach { pr ->
-            SwitchRow(pr.name.ifEmpty { "Profile ${pr.id}" }, if (pr.id == config.defaultProfile) "Default profile" else "", pr.id in inProfiles) {
+            SwitchRow(pr.name.ifEmpty { tr("Profile {0}", pr.id) }, if (pr.id == config.defaultProfile) tr("Default profile") else "", pr.id in inProfiles) {
                 setProfiles(if (it) inProfiles + pr.id else inProfiles - pr.id)
             }
         }
-        SwitchRow("When no profile runs", "", p.enabled) { set(p.copy(enabled = it)) }
+        SwitchRow(tr("When no profile runs"), "", p.enabled) { set(p.copy(enabled = it)) }
     }
 
     SwitchRow(
-        "Route all traffic",
+        tr("Route all traffic"),
         if (p.apps.isEmpty()) {
-            "Takes every connection of every app, except to the local network. Policies above it in the list still go first."
+            tr("Takes every connection of every app, except to the local network. Policies above it in the list still go first.")
         } else {
-            "Takes every connection of the apps below, except to the local network."
+            tr("Takes every connection of the apps below, except to the local network.")
         },
         p.allTraffic,
     ) { set(p.copy(allTraffic = it)) }
 
     // Apps first: the core checks them first.
-    SectionTitle("Apps")
+    SectionTitle(tr("Apps"))
     RuleEditor(
         model = model,
         text = rules.apps,
         onChange = rules.setApps,
         mode = RULES_APPS,
-        label = "Apps",
+        label = tr("Apps"),
         placeholder = if (there == null) "app:id:com.android.chrome" else "app:/Applications/Safari.app",
         onCheck = rules.checkedApps,
         autoFocus = rules.focusApps,
     )
     if (there == null) FlowRow(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilledTonalButton(onClick = { picking = RuleKind.App }) { Text("Add app") }
-        OutlinedButton(onClick = { picking = RuleKind.ExcludedApp }) { Text("Exclude apps") }
-        OutlinedButton(onClick = { addingFolder = true }) { Text("Add folder") }
+        FilledTonalButton(onClick = { picking = RuleKind.App }) { Text(tr("Add app")) }
+        OutlinedButton(onClick = { picking = RuleKind.ExcludedApp }) { Text(tr("Exclude apps")) }
+        OutlinedButton(onClick = { addingFolder = true }) { Text(tr("Add folder")) }
     }
     if (there != null) {
         Note(
-            "One app per line. app: an app this policy covers, !app: an app it leaves out, # a comment. " +
-                "After app: write the path of the app or its program on ${there.here}; other ways to name one are suggested as you type. " +
-                "app[tag=web;route=false]: and a path only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. " +
-                "No apps: the policy covers every app.",
+            tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a comment. After app: write the path of the app or its program on {0}; other ways to name one are suggested as you type. app[tag=web;route=false]: and a path only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. No apps: the policy covers every app.", there.here),
         )
     } else Note(
-        "One app per line. app: an app this policy covers, !app: an app it leaves out, # a comment. " +
-            "After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), " +
-            "exact:/path/base.apk (that file) or where:pattern (** is any number of folders). " +
-            "Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. " +
-            "app[tag=web;route=false]:id:com.android.chrome only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. " +
-            "Without route=false the app is covered as usual; apps with the same tag are a group. " +
-            "No apps: the policy covers every app.",
+        tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a comment. After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), exact:/path/base.apk (that file) or where:pattern (** is any number of folders). Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. app[tag=web;route=false]:id:com.android.chrome only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. Without route=false the app is covered as usual; apps with the same tag are a group. No apps: the policy covers every app."),
     )
     // The apps named by package, with their icons, to see at a glance which they are.
     val named = p.apps.mapNotNull { packageOfRule(it) } + p.excludeApps.mapNotNull { packageOfRule(it) }
@@ -338,7 +332,7 @@ private fun RulesTab(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                     AppIcon(model.icon(pkg), model.label(pkg))
                     Text(
-                        model.label(pkg) + if (p.excludeApps.any { packageOfRule(it) == pkg }) " (left out)" else "",
+                        model.label(pkg) + if (p.excludeApps.any { packageOfRule(it) == pkg }) tr(" (left out)") else "",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(start = 6.dp),
                     )
@@ -347,27 +341,23 @@ private fun RulesTab(
         }
     }
 
-    SectionTitle("Sites and addresses")
+    SectionTitle(tr("Sites and addresses"))
     RuleEditor(
         model = model,
         text = rules.sites,
         onChange = rules.setSites,
         mode = RULES_SITES,
-        label = "Rules",
+        label = tr("Rules"),
         placeholder = "example.com",
         onCheck = rules.checkedSites,
         appsText = rules.apps,
     )
     Note(
-        "One rule per line; words and sites seen lately are suggested as you type, and a wavy underline marks a line that needs fixing. " +
-            "example.com is a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, " +
-            "cidr:203.0.113.0/24 or a bare address a range, # a comment. " +
-            "With apps above, only these sites in those apps; with no rules here, everything those apps do. " +
-            "app[tag=web]:example.com is a site for the apps with that tag only, ${if (there == null) "app:(id:com.android.chrome):example.com" else "app:(name:curl):example.com"} for one app that needs no line above.",
+        tr("One rule per line; words and sites seen lately are suggested as you type, and a wavy underline marks a line that needs fixing. example.com is a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=web]:example.com is a site for the apps with that tag only, {0} for one app that needs no line above.", if (there == null) "app:(id:com.android.chrome):example.com" else "app:(name:curl):example.com"),
     )
     val lists = p.rules.filter { it.kind == RuleKind.RuleList }
     if (lists.isNotEmpty()) {
-        SectionTitle("Rule lists")
+        SectionTitle(tr("Rule lists"))
         RuleRows(model, lists) { set(p.without(it)) }
     }
 
@@ -383,7 +373,7 @@ private fun RulesTab(
         val current = if (leftOut) p.excludeApps else p.apps
         AppPicker(
             model = model,
-            title = if (leftOut) "Exclude apps" else "Choose apps",
+            title = if (leftOut) tr("Exclude apps") else tr("Choose apps"),
             chosen = current.mapNotNull { packageOfRule(it) }.toSet(),
             onDismiss = { picking = null },
             onChosen = { packages ->
@@ -412,9 +402,9 @@ private fun RuleRows(model: AppModel, rules: List<Rule>, onRemove: (Rule) -> Uni
                 title = title,
                 supporting = when {
                     pkg != null -> "${rule.kind.label} · $pkg"
-                    locationOf(rule.value) == "folder" -> "${rule.kind.label}s installed in this folder"
-                    locationOf(rule.value) == "exact" -> "${rule.kind.label} with exactly this file"
-                    locationOf(rule.value) == "where" -> "${rule.kind.label}s whose install path fits this pattern"
+                    locationOf(rule.value) == "folder" -> tr("{0}s installed in this folder", rule.kind.label)
+                    locationOf(rule.value) == "exact" -> tr("{0} with exactly this file", rule.kind.label)
+                    locationOf(rule.value) == "where" -> tr("{0}s whose install path fits this pattern", rule.kind.label)
                     else -> rule.kind.label
                 },
                 leading = if (pkg != null) {
@@ -423,7 +413,7 @@ private fun RuleRows(model: AppModel, rules: List<Rule>, onRemove: (Rule) -> Uni
                     null
                 },
                 trailing = {
-                    IconButton(onClick = { onRemove(rule) }) { Icon(Icons.Filled.Close, contentDescription = "Remove") }
+                    IconButton(onClick = { onRemove(rule) }) { Icon(Icons.Filled.Close, contentDescription = tr("Remove")) }
                 },
             )
         }
@@ -442,7 +432,7 @@ private fun FolderRuleDialog(onDismiss: () -> Unit, onAdd: (Rule) -> Unit) {
     val ok = path.trim().startsWith("/") && path.trim() != "/"
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add folder") },
+        title = { Text(tr("Add folder")) },
         text = {
             Column {
                 Choice(
@@ -452,13 +442,13 @@ private fun FolderRuleDialog(onDismiss: () -> Unit, onAdd: (Rule) -> Unit) {
                 OutlinedTextField(
                     value = path,
                     onValueChange = { path = it },
-                    label = { Text("Folder") },
+                    label = { Text(tr("Folder")) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp),
                 )
-                Note("/system, /product, /system_ext and /vendor hold the apps that came with the phone; /data/app the ones installed later.")
+                Note(tr("/system, /product, /system_ext and /vendor hold the apps that came with the phone; /data/app the ones installed later."))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -466,66 +456,66 @@ private fun FolderRuleDialog(onDismiss: () -> Unit, onAdd: (Rule) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(checked = exclude, onCheckedChange = null)
-                    Text("Exclude these apps instead", modifier = Modifier.padding(start = 12.dp))
+                    Text(tr("Exclude these apps instead"), modifier = Modifier.padding(start = 12.dp))
                 }
             }
         },
         confirmButton = {
             Button(onClick = { onAdd(Rule(if (exclude) RuleKind.ExcludedApp else RuleKind.App, "folder:" + path.trim().trimEnd('/'))) }, enabled = ok) {
-                Text("Add")
+                Text(tr("Add"))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
 /** Away from every saved router: this device's tunnels, through a router, direct or blocked. */
 @Composable
 private fun AwayTab(model: AppModel, config: Config, p: Policy, set: (Policy) -> Unit) {
-    Note("What happens to this policy's connections on networks that have none of your saved routers.", Modifier.padding(bottom = 4.dp))
+    Note(tr("What happens to this policy's connections on networks that have none of your saved routers."), Modifier.padding(bottom = 4.dp))
     Choice(
-        listOf(ACTION_TUNNEL to ownTunnels(model), ACTION_VIA to "Through a router", ACTION_DIRECT to "Direct", ACTION_BLOCK to "Block"),
+        listOf(ACTION_TUNNEL to ownTunnels(model), ACTION_VIA to tr("Through a router"), ACTION_DIRECT to tr("Direct"), ACTION_BLOCK to tr("Block")),
         p.effectiveAction,
     ) { set(p.copy(action = if (it == ACTION_TUNNEL) "" else it)) }
 
     val inherited = config.inherited(p)
-    val above = if (config.folder(p.folder) != null) "As the folder" else "As the global settings"
+    val above = if (config.folder(p.folder) != null) tr("As the folder") else tr("As the global settings")
     val usesTunnels = p.effectiveAction == ACTION_TUNNEL || (p.effectiveAction == ACTION_VIA && p.viaFallback != FALLBACK_BLOCK)
 
     if (p.effectiveAction == ACTION_VIA) {
-        SectionTitle("Which router")
+        SectionTitle(tr("Which router"))
         if (config.routers.isEmpty()) {
-            Note("No router is saved yet. Save one on the ${routersPage(model)} while ${model.here} is on its network.")
+            Note(tr("No router is saved yet. Save one on the {0} while {1} is on its network.", routersPage(model), model.here))
         } else {
             Choice(config.routers.map { it.key to it.label }, p.via) { set(p.copy(via = it)) }
             val r = config.savedRouter(p.via)
             Note(
                 when {
-                    r == null -> "Choose the router that routes these connections by its own policies."
-                    r.tunnel.isEmpty() -> "${r.label} has no tunnel of ${model.here} that reaches it yet (${routersPage(model)}, tap the router). Until then the choice below is used."
-                    else -> "These connections go to ${r.label} through the tunnel ${config.tunnelName(r.tunnel)}, and it routes them by its own policies."
+                    r == null -> tr("Choose the router that routes these connections by its own policies.")
+                    r.tunnel.isEmpty() -> tr("{0} has no tunnel of {1} that reaches it yet ({2}, tap the router). Until then the choice below is used.", r.label, model.here, routersPage(model))
+                    else -> tr("These connections go to {0} through the tunnel {1}, and it routes them by its own policies.", r.label, config.tunnelName(r.tunnel))
                 },
             )
         }
-        SectionTitle("When that router cannot be reached")
+        SectionTitle(tr("When that router cannot be reached"))
         Choice(
-            listOf(FALLBACK_TUNNELS to if (model.there == null) "Use my tunnels" else "Use its tunnels", FALLBACK_BLOCK to "Block"),
+            listOf(FALLBACK_TUNNELS to if (model.there == null) tr("Use my tunnels") else tr("Use its tunnels"), FALLBACK_BLOCK to tr("Block")),
             p.viaFallback.ifEmpty { FALLBACK_TUNNELS },
         ) { set(p.copy(viaFallback = if (it == FALLBACK_TUNNELS) "" else it)) }
     }
 
     if (usesTunnels) {
-        SectionTitle("Tunnels, in the order they are tried")
+        SectionTitle(tr("Tunnels, in the order they are tried"))
         TunnelOrder(model, config, p.tunnels) { set(p.copy(tunnels = it)) }
         if (p.tunnels.isEmpty() && config.tunnels.isNotEmpty()) {
             Note(
-                if (inherited.tunnels.isEmpty()) "No tunnel is chosen, here or in the settings above this policy."
-                else "None chosen here, so it uses ${inherited.tunnels.joinToString(", then ") { config.tunnelName(it) }} (${above.lowercase()} says).",
+                if (inherited.tunnels.isEmpty()) tr("No tunnel is chosen, here or in the settings above this policy.")
+                else tr("None chosen here, so it uses {0} ({1} says).", inherited.tunnels.joinToString(tr(", then ")) { config.tunnelName(it) }, above.lowercase()),
             )
         }
         TriState(
-            "Kill switch",
-            "When none of the tunnels works, block these connections instead of letting them out directly.",
+            tr("Kill switch"),
+            tr("When none of the tunnels works, block these connections instead of letting them out directly."),
             p.killSwitch, inherited.killSwitch ?: false, above,
         ) { set(p.copy(killSwitch = it)) }
     }
@@ -552,69 +542,69 @@ private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Polic
             },
         )
     }
-    Note("What happens to this policy's connections while ${model.here} is on a saved router's network.", Modifier.padding(bottom = 4.dp))
+    Note(tr("What happens to this policy's connections while {0} is on a saved router's network.", model.here), Modifier.padding(bottom = 4.dp))
     Choice(
         config.routers.map { r ->
             val chosen = p.atRouters[r.key]?.isSet == true
-            r.key to (r.label + if (chosen) " (set up)" else "")
-        } + (OTHER_ROUTERS to "Other routers"),
+            r.key to (r.label + if (chosen) tr(" (set up)") else "")
+        } + (OTHER_ROUTERS to tr("Other routers")),
         picked,
     ) { picked = it }
 
     val r = config.savedRouter(picked)
     if (r == null) {
-        SectionTitle("At other routers")
+        SectionTitle(tr("At other routers"))
         val names = config.routers.flatMap { it.offered }.distinct()
-        PlaceChooser(model, config, p.otherRouters, null, "Not chosen", names) { set(p.copy(otherRouters = it)) }
+        PlaceChooser(model, config, p.otherRouters, null, tr("Not chosen"), names) { set(p.copy(otherRouters = it)) }
         Note(
-            "Holds at saved routers that have no choice of their own here, and at routers you save later. " +
+            tr("Holds at saved routers that have no choice of their own here, and at routers you save later. ") +
                 if (p.otherRouters.isSet) {
-                    "A router that does not have the named policy handles these connections by itself."
+                    tr("A router that does not have the named policy handles these connections by itself.")
                 } else if (p.effectiveAction == ACTION_TUNNEL) {
-                    "Not chosen: the router decides, as a policy with tunnels always did at home."
+                    tr("Not chosen: the router decides, as a policy with tunnels always did at home.")
                 } else {
-                    "Not chosen: the same as away (${placeText(com.ariuan.snake.Place(p.effectiveAction, p.via), config, model.here)})."
+                    tr("Not chosen: the same as away ({0}).", placeText(com.ariuan.snake.Place(p.effectiveAction, p.via), config, model.here))
                 },
         )
         if (config.routers.isEmpty()) {
-            Note("No router is saved yet. On a network with a snake router, save it on the ${routersPage(model)}; then it shows in the picker above.")
+            Note(tr("No router is saved yet. On a network with a snake router, save it on the {0}; then it shows in the picker above.", routersPage(model)))
         }
         return
     }
     val here = home.state == "home" && home.key == r.key
-    SectionTitle("At " + r.label + (if (r.group.isNotEmpty() && r.group != r.name) " (${r.group})" else "") + if (here) " · here now" else "")
+    SectionTitle(tr("At ") + r.label + (if (r.group.isNotEmpty() && r.group != r.name) " (${r.group})" else "") + if (here) tr(" · here now") else "")
     val names = ((if (here) home.policies.map { it.name } else emptyList()) + r.offered).distinct()
     val place = p.atRouters[r.key] ?: com.ariuan.snake.Place()
     if (!place.isSet) {
         // Not set up: it does what "Other routers" says.
-        Note("Not set up for this router, so it does as for other routers: ${placeText(p.placeAt(r.key), config, model.here)}.")
+        Note(tr("Not set up for this router, so it does as for other routers: {0}.", placeText(p.placeAt(r.key), config, model.here)))
         FilledTonalButton(
             onClick = { set(p.copy(atRouters = p.atRouters + (r.key to p.placeAt(r.key)))) },
             modifier = Modifier.padding(top = 4.dp),
-        ) { Text("Set up for this router") }
+        ) { Text(tr("Set up for this router")) }
         return
     }
     PlaceChooser(model, config, place, r, null, names) { pl -> set(p.copy(atRouters = p.atRouters + (r.key to pl))) }
-    if (names.isEmpty()) Note("This router's policies show here once ${model.here} has been on its network with Snake on.")
-    TextButton(onClick = { set(p.copy(atRouters = p.atRouters - r.key)) }) { Text("Do as for other routers instead") }
+    if (names.isEmpty()) Note(tr("This router's policies show here once {0} has been on its network with Snake on.", model.here))
+    TextButton(onClick = { set(p.copy(atRouters = p.atRouters - r.key)) }) { Text(tr("Do as for other routers instead")) }
 }
 
 /** Leak protection of this policy's traffic. */
 @Composable
 private fun LeakTab(config: Config, p: Policy, set: (Policy) -> Unit) {
-    val above = if (config.folder(p.folder) != null) "As the folder" else "As the global settings"
+    val above = if (config.folder(p.folder) != null) tr("As the folder") else tr("As the global settings")
     Note(
-        "Covers this policy's apps (every app when it names none) while the policy sends traffic through a tunnel.",
+        tr("Covers this policy's apps (every app when it names none) while the policy sends traffic through a tunnel."),
         Modifier.padding(bottom = 4.dp),
     )
     LeakFields(p.leak, config.inherited(p).leak, above) { set(p.copy(leak = it)) }
     val wide = buildList {
-        if (config.blockDot == BLOCK_ALWAYS) add("DNS over TLS is refused for every app")
-        if (config.blockDot == BLOCK_NEVER) add("DNS over TLS is never refused")
-        if (config.blockDoh == BLOCK_ALWAYS) add("DNS over HTTPS is refused for every app")
-        if (config.blockDoh == BLOCK_NEVER) add("DNS over HTTPS is never refused")
+        if (config.blockDot == BLOCK_ALWAYS) add(tr("DNS over TLS is refused for every app"))
+        if (config.blockDot == BLOCK_NEVER) add(tr("DNS over TLS is never refused"))
+        if (config.blockDoh == BLOCK_ALWAYS) add(tr("DNS over HTTPS is refused for every app"))
+        if (config.blockDoh == BLOCK_NEVER) add(tr("DNS over HTTPS is never refused"))
     }
-    if (wide.isNotEmpty()) Note("The device-wide settings win here: " + wide.joinToString("; ") + ".")
+    if (wide.isNotEmpty()) Note(tr("The device-wide settings win here: ") + wide.joinToString("; ") + ".")
 }
 
 /** Every installed app with a tick box; apps the person can open come first. */
@@ -631,13 +621,13 @@ private fun AppPicker(model: AppModel, title: String, chosen: Set<String>, onDis
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Search") },
+                    placeholder = { Text(tr("Search")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 val all = apps
                 if (all == null) {
-                    Text("Reading the installed apps…", modifier = Modifier.padding(top = 16.dp))
+                    Text(tr("Reading the installed apps…"), modifier = Modifier.padding(top = 16.dp))
                 } else {
                     val q = query.trim().lowercase()
                     val shown = all.filter { q.isEmpty() || it.label.lowercase().contains(q) || it.packageName.contains(q) }
@@ -665,7 +655,7 @@ private fun AppPicker(model: AppModel, title: String, chosen: Set<String>, onDis
                 }
             }
         },
-        confirmButton = { Button(onClick = { onChosen(picked) }) { Text("Done") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { Button(onClick = { onChosen(picked) }) { Text(tr("Done")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }

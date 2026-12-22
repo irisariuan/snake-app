@@ -26,6 +26,7 @@ import com.ariuan.snake.homeRouterKey
 import com.ariuan.snake.profile
 import com.ariuan.snake.profileAt
 import com.ariuan.snake.shownProfile
+import com.ariuan.snake.tr
 
 /**
  * The profile switcher in the top app bar, like an account switcher: it
@@ -39,13 +40,13 @@ import com.ariuan.snake.shownProfile
 fun ProfileSwitcher(model: AppModel, config: Config, status: Status, onManage: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     val running = config.shownProfile(status)?.let { config.profile(it) }
-    val title = running?.name?.ifEmpty { "Profile ${running.id}" } ?: if (config.profiles.isEmpty()) "No profile" else "Every policy"
+    val title = running?.name?.ifEmpty { tr("Profile {0}", running.id) } ?: if (config.profiles.isEmpty()) tr("No profile") else tr("Every policy")
     Box {
         TextButton(
             onClick = { open = true },
             modifier = Modifier
                 .testTag("profile-switcher")
-                .semantics { contentDescription = "Profile: $title. Switch profile" },
+                .semantics { contentDescription = tr("Profile: {0}. Switch profile", title) },
         ) {
             Text(title)
             Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null)
@@ -53,13 +54,13 @@ fun ProfileSwitcher(model: AppModel, config: Config, status: Status, onManage: (
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (config.profiles.isNotEmpty()) {
                 val auto = config.copy(profilePick = 0).profileAt(status.homeRouterKey())
-                Choice("Automatically (${auto?.name ?: "every policy"})", config.profilePick == 0 || config.profile(config.profilePick) == null) {
+                Choice(tr("Automatically ({0})", auto?.name ?: tr("every policy")), config.profilePick == 0 || config.profile(config.profilePick) == null) {
                     open = false
                     model.pickProfile(0)
                 }
                 HorizontalDivider()
                 config.profiles.forEach { p ->
-                    Choice(p.name.ifEmpty { "Profile ${p.id}" }, config.profilePick == p.id) {
+                    Choice(p.name.ifEmpty { tr("Profile {0}", p.id) }, config.profilePick == p.id) {
                         open = false
                         model.pickProfile(p.id)
                     }
@@ -67,7 +68,7 @@ fun ProfileSwitcher(model: AppModel, config: Config, status: Status, onManage: (
                 HorizontalDivider()
             }
             DropdownMenuItem(
-                text = { Text(if (config.profiles.isEmpty()) "Add a profile" else "Manage profiles") },
+                text = { Text(if (config.profiles.isEmpty()) tr("Add a profile") else tr("Manage profiles")) },
                 onClick = {
                     open = false
                     onManage()
@@ -82,6 +83,6 @@ private fun Choice(text: String, picked: Boolean, onClick: () -> Unit) {
     DropdownMenuItem(
         text = { Text(text) },
         onClick = onClick,
-        trailingIcon = { if (picked) Icon(Icons.Filled.CheckCircle, contentDescription = "Chosen") },
+        trailingIcon = { if (picked) Icon(Icons.Filled.CheckCircle, contentDescription = tr("Chosen")) },
     )
 }

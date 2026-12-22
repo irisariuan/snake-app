@@ -320,13 +320,15 @@ data class Policy(
 }
 
 /** The kinds of rule a policy's one rule list holds. */
-enum class RuleKind(val label: String) {
-    App("App"),
-    ExcludedApp("Excluded app"),
-    Site("Site"),
-    Asn("Network (AS number)"),
-    Range("Address range"),
-    RuleList("Rule list"),
+enum class RuleKind(private val words: String) {
+    App(mark("App")),
+    ExcludedApp(mark("Excluded app")),
+    Site(mark("Site")),
+    Asn(mark("Network (AS number)")),
+    Range(mark("Address range")),
+    RuleList(mark("Rule list"));
+
+    val label: String get() = tr(words)
 }
 
 /** One row of a policy's rule list: an app rule, a name, an AS number, a range or a rule list's name. */
@@ -512,7 +514,7 @@ data class RouterLink(
     val offered: List<String> = emptyList(),
     val rest: Map<String, String> = emptyMap(),
 ) {
-    val label: String get() = name.ifEmpty { "Router ${key.take(6)}" }
+    val label: String get() = name.ifEmpty { tr("Router {0}", key.take(6)) }
 
     fun toJson(): JSONObject = JSONObject().apply {
         putRest(rest)
@@ -744,16 +746,16 @@ data class TunnelStatus(
 
     /** What the tunnel is doing, as a list row says it (Snake on). */
     fun stateText(restarting: Boolean): String = when {
-        restarting || isRestarting -> "Restarting\u2026"
+        restarting || isRestarting -> tr("Restarting\u2026")
         running && lastHandshake.isNotEmpty() -> "$connectedText \u00b7 \u2193 ${bytesText(rx)}  \u2191 ${bytesText(tx)}"
-        running -> "Waiting for the server"
-        error.isNotEmpty() -> error.replaceFirstChar { it.uppercase() }
-        else -> "Not used by a policy"
+        running -> tr("Waiting for the server")
+        error.isNotEmpty() -> capital(error)
+        else -> tr("Not used by a policy")
     }
 
     /** "Connected", or "Connected over Mamba" for a snakey tunnel. */
     val connectedText: String
-        get() = if (protocol.isEmpty()) "Connected" else "Connected over $protocol"
+        get() = if (protocol.isEmpty()) tr("Connected") else tr("Connected over {0}", protocol)
 }
 
 data class RouterPolicy(val id: Int, val name: String, val tag: Int, val tunnels: List<String>, val restricted: Boolean)
@@ -788,12 +790,12 @@ data class PolicyWay(val id: Int, val state: String, val text: String)
  * "Connecting" until the core's next word (instant results).
  */
 fun policyWayLine(p: Policy, config: Config, status: Status, shown: Int?): String? {
-    if (!config.folderOn(p)) return "Off: its folder is off"
-    if (!config.switchOn(p.id, shown)) return "Off"
+    if (!config.folderOn(p)) return tr("Off: its folder is off")
+    if (!config.switchOn(p.id, shown)) return tr("Off")
     if (!status.running) return null
-    if (status.paused != null) return "Paused"
+    if (status.paused != null) return tr("Paused")
     val way = status.way(p.id) ?: return null
-    return if (way.state == "off") "Connecting" else way.text
+    return if (way.state == "off") tr("Connecting") else said(way.text)
 }
 
 data class Stats(val direct: Long = 0, val tunnel: Long = 0, val blocked: Long = 0, val failed: Long = 0, val dns: Long = 0)
@@ -943,12 +945,12 @@ data class Record(
     fun asked(config: Config): String = askedVia(config.viaName(via))
 
     private fun askedVia(v: String) = when {
-        v == "block" -> "Answered no such name"
+        v == "block" -> tr("Answered no such name")
         (v == "direct" || v == "") && action == ACTION_ROUTER ->
-            "Asked directly \u00b7 App protected by " + (if (routerPolicy.isEmpty()) "the router" else "the router\u2019s \u201c$routerPolicy\u201d")
-        (v == "direct" || v == "") && action == ACTION_BLOCK -> "Asked directly, connections blocked"
-        v == "direct" || v == "" -> "Asked directly"
-        else -> "Asked through $v"
+            tr("Asked directly \u00b7 App protected by ") + (if (routerPolicy.isEmpty()) tr("the router") else tr("the router\u2019s \u201c{0}\u201d", routerPolicy))
+        (v == "direct" || v == "") && action == ACTION_BLOCK -> tr("Asked directly, connections blocked")
+        v == "direct" || v == "" -> tr("Asked directly")
+        else -> tr("Asked through {0}", v)
     }
 
     companion object {
@@ -1012,11 +1014,14 @@ data class Problem(
     val canAgain: () -> Boolean = { true },
 )
 
-/** The text as a sentence: capital first letter, full stop at the end. */
+/** The text, the core's too, as a sentence in the reader's language: capital first letter, full stop at the end. */
 fun sentence(text: String): String {
-    val t = text.trim().replaceFirstChar { it.uppercase() }
-    return if (t.isEmpty() || t.last() in ".!?") t else "$t."
+    val t = capital(text.trim())
+    return if (t.isEmpty() || t.last() in ".!?\u3002\uff01\uff1f") t else tr("{0}.", t)
 }
+
+/** The core's words with a capital first letter, in the reader's language. */
+fun capital(text: String): String = said(text).replaceFirstChar { it.uppercase() }
 
 /** The policies whose own tunnel list names the tunnel. */
 fun Config.tunnelUsers(id: String): List<Policy> = policies.filter { id in it.tunnels }
@@ -1028,11 +1033,11 @@ fun Config.tunnelUsers(id: String): List<Policy> = policies.filter { id in it.tu
 fun Config.deleteProblem(id: String): Problem? {
     val users = tunnelUsers(id)
     if (users.isEmpty()) return null
-    val names = users.joinToString(", ") { "\u201c" + it.name.ifEmpty { "Policy ${it.id}" } + "\u201d" }
-    val which = if (users.size == 1) "that policy" else "those policies"
+    val names = users.joinToString(", ") { "\u201c" + it.name.ifEmpty { tr("Policy {0}", it.id) } + "\u201d" }
+    val which = if (users.size == 1) tr("that policy") else tr("those policies")
     return Problem(
-        "Could not delete \u201c" + tunnelName(id) + "\u201d",
-        "This tunnel is still in use by $names. Take it out of $which first.",
+        tr("Could not delete \u201c{0}\u201d", tunnelName(id)),
+        tr("This tunnel is still in use by {0}. Take it out of {1} first.", names, which),
     )
 }
 
@@ -1096,11 +1101,13 @@ fun bytesText(n: Long): String = when {
 // one, Mamba first.
 
 /** The snake family of snakey protocols, by their config names. */
-enum class SnakeyProtocol(val key: String, val title: String, val summary: String) {
-    MAMBA("mamba", "Mamba", "plain UDP, smallest overhead"),
-    COBRA("cobra", "Cobra", "several TCP connections, for networks that block UDP"),
-    VIPER("quic", "Viper", "HTTP/3 over UDP"),
-    BOA("ws", "Boa", "WebSocket over TLS, works through a CDN");
+enum class SnakeyProtocol(val key: String, val title: String, private val words: String) {
+    MAMBA("mamba", "Mamba", mark("plain UDP, smallest overhead")),
+    COBRA("cobra", "Cobra", mark("several TCP connections, for networks that block UDP")),
+    VIPER("quic", "Viper", mark("HTTP/3 over UDP")),
+    BOA("ws", "Boa", mark("WebSocket over TLS, works through a CDN"));
+
+    val summary: String get() = tr(words)
 
     companion object {
         /** A config name or a snake name ("viper" is quic, "boa" is ws). */
@@ -1117,7 +1124,12 @@ enum class SnakeyProtocol(val key: String, val title: String, val summary: Strin
 const val SNAKEY_INVITE_PREFIX = "snakey-invite:"
 
 /** What the passthrough switch does, as people read it. */
-const val PASSTHROUGH_NOTE = "Passthrough: off by default. Mamba and Cobra then encrypt only the headers of traffic that is already encrypted (HTTPS, HTTP/3), which saves battery and CPU. The tunnel no longer hides or checks those payloads: someone on the path sees the inner encrypted records and could change them without the tunnel noticing. It changes only what this phone sends."
+fun passthroughNote(device: String): String =
+    tr("Passthrough: off by default. Mamba and Cobra then encrypt only the headers of traffic that is already encrypted (HTTPS, HTTP/3), which saves battery and CPU. The tunnel no longer hides or checks those payloads: someone on the path sees the inner encrypted records and could change them without the tunnel noticing. It changes only what {0} sends.", device)
+
+/** The same for the server on a computer, under a switch of that name. */
+fun passthroughServerNote(): String =
+    tr("Off by default. Mamba and Cobra then encrypt only the headers of traffic that is already encrypted (HTTPS, HTTP/3), which saves CPU. The tunnel no longer hides or checks those payloads: someone on the path sees the inner encrypted records and could change them without the tunnel noticing. It changes only what the computer sends.")
 
 /**
  * The invite in a pasted text: spaces and line breaks around and inside it
@@ -1430,18 +1442,22 @@ data class Paused(val until: String = "") {
         }
 
     /** "Paused until 14:05" in this device's time, or "Paused until resumed". */
-    fun text(zone: java.time.ZoneId = java.time.ZoneId.systemDefault(), locale: java.util.Locale = java.util.Locale.getDefault()): String {
-        val end = ends ?: return "Paused until resumed"
-        val fmt = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).withLocale(locale)
-        return "Paused until " + end.atZone(zone).format(fmt)
-    }
+    fun text(zone: java.time.ZoneId = java.time.ZoneId.systemDefault(), locale: java.util.Locale = java.util.Locale.getDefault()): String =
+        clock(zone, locale)?.let { tr("Paused until {0}", it) } ?: tr("Paused until resumed")
+
+    /** The same where "Paused" is said already: "Until 14:05". */
+    fun untilText(zone: java.time.ZoneId = java.time.ZoneId.systemDefault(), locale: java.util.Locale = java.util.Locale.getDefault()): String =
+        clock(zone, locale)?.let { tr("Until {0}", it) } ?: tr("Until resumed")
+
+    private fun clock(zone: java.time.ZoneId, locale: java.util.Locale): String? =
+        ends?.atZone(zone)?.format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).withLocale(locale))
 }
 
 /** The pause lengths offered, in minutes (0: until resumed). */
-val PAUSE_CHOICES = listOf(5 to "For 5 minutes", 30 to "For 30 minutes", 60 to "For 1 hour", 0 to "Until I resume")
+val PAUSE_CHOICES get() = listOf(5 to tr("For 5 minutes"), 30 to tr("For 30 minutes"), 60 to tr("For 1 hour"), 0 to tr("Until I resume"))
 
 /** What a pause does, in one line. */
-const val PAUSE_MEANS = "Everything goes out directly, kill switches too"
+val PAUSE_MEANS get() = tr("Everything goes out directly, kill switches too")
 
 fun pauseBody(minutes: Int): String = JSONObject().put("minutes", minutes).toString()
 
@@ -1469,8 +1485,8 @@ enum class SnakeState(val dimmed: Boolean) {
 data class StateSummary(val state: SnakeState, val title: String, val text: String)
 
 fun Status.summary(routing: Boolean): StateSummary {
-    if (!routing) return StateSummary(SnakeState.OFF, "Snake is off", "")
-    paused?.let { return StateSummary(SnakeState.PAUSED, it.text(), "$PAUSE_MEANS. Tunnels stay connected.") }
+    if (!routing) return StateSummary(SnakeState.OFF, tr("Snake is off"), "")
+    paused?.let { return StateSummary(SnakeState.PAUSED, it.text(), tr("{0}. Tunnels stay connected.", PAUSE_MEANS)) }
     // At home the router carries the traffic, so a resting tunnel of this
     // device is no trouble there. Tunnels no policy uses are not running:
     // no trouble either (on the Mac every listed tunnel is in use).
@@ -1480,15 +1496,15 @@ fun Status.summary(routing: Boolean): StateSummary {
     return when {
         broken.isNotEmpty() -> StateSummary(
             SnakeState.TROUBLE,
-            if (broken.size == 1) "${broken[0].label} has a problem" else "${broken.size} tunnels have a problem",
-            broken[0].error.replaceFirstChar { it.uppercase() },
+            if (broken.size == 1) tr("{0} has a problem", broken[0].label) else tr("{0} tunnels have a problem", broken.size),
+            capital(broken[0].error),
         )
-        atHome -> StateSummary(SnakeState.AT_HOME, "Snake is routing, at home", "The router carries the traffic")
+        atHome -> StateSummary(SnakeState.AT_HOME, tr("Snake is routing, at home"), tr("The router carries the traffic"))
         waiting.isNotEmpty() -> StateSummary(
             SnakeState.CONNECTING,
-            if (waiting.any { it.isRestarting }) "Restarting ${waiting.first { it.isRestarting }.label}" else "Connecting ${waiting[0].label}",
-            "Tap to see what goes where",
+            if (waiting.any { it.isRestarting }) tr("Restarting {0}", waiting.first { it.isRestarting }.label) else tr("Connecting {0}", waiting[0].label),
+            tr("Tap to see what goes where"),
         )
-        else -> StateSummary(SnakeState.ROUTING, "Snake is routing", "Tap to see what goes where")
+        else -> StateSummary(SnakeState.ROUTING, tr("Snake is routing"), tr("Tap to see what goes where"))
     }
 }
