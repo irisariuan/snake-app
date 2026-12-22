@@ -75,6 +75,12 @@ public static class ServerDialogs
         var mambaPort = Box(Tr.T("Mamba port (UDP)"), s.MambaPort, "", v => s.MambaPort = v);
         var sharedPort = Box("", s.Port, "", v => s.Port = v);
         var cobraPort = Box(Tr.T("Cobra port (TCP)"), s.CobraPort, "", v => s.CobraPort = v);
+        var kraitMeet = Box(Tr.T("Meeting point"), s.KraitMeet, "https://meet.example.org", v => s.KraitMeet = v);
+        var kraitStun = Box(Tr.T("STUN servers"), s.KraitStun, Tr.T("Default"), v => s.KraitStun = v);
+        var kraitNote = Ui.Note(Tr.F($"Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to {model.Here}; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols."));
+        var krait = Protocol(SnakeyProtocol.Krait, s.Krait, v => s.Krait = v);
+        // A helper from before Krait would not take it.
+        krait.Visibility = model.Server?.Status.Krait is null ? Visibility.Collapsed : Visibility.Visible;
         UIElement Protocol(SnakeyProtocol p, bool on, Action<bool> set)
         {
             var box = Tick("", on, set);
@@ -91,9 +97,10 @@ public static class ServerDialogs
 
         var form = Ui.Stack(12,
             Box(Tr.T("Address for devices away from home"), s.Host, Tr.T("home.example.org or 203.0.113.7"), v => s.Host = v),
-            Ui.Note(Tr.F($"The name or public address devices reach {model.Here} at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of {model.Here} there.")),
+            Ui.Note(Tr.F($"The name or public address devices reach {model.Here} at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of {model.Here} there.")),
             Ui.Heading(Tr.T("Snakey protocols")),
             Protocol(SnakeyProtocol.Mamba, s.Mamba, v => s.Mamba = v), mambaPort,
+            krait, kraitMeet, kraitStun, kraitNote,
             Protocol(SnakeyProtocol.Viper, s.Viper, v => s.Viper = v),
             Protocol(SnakeyProtocol.Boa, s.Boa, v => s.Boa = v), sharedPort,
             Protocol(SnakeyProtocol.Cobra, s.Cobra, v => s.Cobra = v), cobraPort,
@@ -137,6 +144,7 @@ public static class ServerDialogs
         void Check()
         {
             mambaPort.Visibility = s.Mamba ? Visibility.Visible : Visibility.Collapsed;
+            kraitMeet.Visibility = kraitStun.Visibility = kraitNote.Visibility = s.Krait && krait.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
             cobraPort.Visibility = s.Cobra ? Visibility.Visible : Visibility.Collapsed;
             sharedPort.Visibility = s.Viper || s.Boa ? Visibility.Visible : Visibility.Collapsed;
             sharedPort.Header = s.Boa ? s.Viper ? Tr.T("Viper (UDP) and Boa (TCP) port") : Tr.T("Boa port (TCP)") : Tr.T("Viper port (UDP)");
@@ -403,7 +411,7 @@ public static class ServerDialogs
             var view = model.Server;
             var line = view?.Status.Invite;
             var says = !string.IsNullOrEmpty(line) ? line
-                : model.ServerSetup.Host.Length == 0 ? Tr.F($"An invite holds the address of {model.Here}. Enter it in Server settings first.")
+                : model.ServerSetup.Host.Length == 0 && !model.ServerSetup.Krait ? Tr.F($"An invite holds the address of {model.Here}. Enter it in Server settings first.")
                 : Format.Sentence(view?.Status.InviteError ?? Tr.T("The server is not running yet."));
             if (says == shownInvite) return;
             shownInvite = says;
@@ -429,7 +437,7 @@ public static class ServerDialogs
             Ui.Heading(Tr.T("1. Give the device this invite")), invite,
             Ui.Note(Tr.T("Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect.")),
             Ui.Heading(Tr.T("2. Add the device")), code, name,
-            Ui.Note(Tr.T("The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba or Cobra."))));
+            Ui.Note(Tr.T("The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra."))));
         dialog.PrimaryButtonText = Tr.T("Add");
         dialog.CloseButtonText = Tr.T("Close");
 

@@ -49,6 +49,11 @@ data class ServerConfig(
     /** 0: that protocol is off. */
     val mambaPort: Int = 0,
     val cobraPort: Int = 0,
+    /** Devices and the computer find each other through the meeting point (an https address); no port has to be open. */
+    val krait: Boolean = false,
+    val kraitMeet: String = "",
+    /** Servers that tell the computer its public address (none: the default). */
+    val kraitStun: List<String> = emptyList(),
     val passthrough: Boolean = false,
     val congestion: String = "",
     val mtu: Int = 0,
@@ -80,7 +85,7 @@ data class ServerConfig(
     val allowSleep: Boolean = false,
 ) {
     /** Never switched on and no port chosen: the helper then starts Viper and Mamba on their default ports. */
-    val isNew: Boolean get() = cert.isEmpty() && port == 0 && mambaPort == 0 && cobraPort == 0 && !noViper
+    val isNew: Boolean get() = cert.isEmpty() && port == 0 && mambaPort == 0 && cobraPort == 0 && !krait && !noViper
 
     /** Something is switched on. */
     val servesAny: Boolean get() = on || gatewayOn || openVpnOn || wireGuardOn
@@ -102,12 +107,25 @@ data class ServerConfig(
         (devices.map { it.name } + gatewayDevices.map { it.name } + (openVpnClients + wireGuardClients).map { it.name })
             .any { it.equals(name.trim(), ignoreCase = true) }
 
-    /** The protocols that are on, with "UDP 7443". */
-    val protocols: List<Pair<SnakeyProtocol, String>>
+    /** What to do on the router at home. */
+    fun portsNote(here: String): String {
+        val ports = protocols.mapNotNull { it.second }
+        if (ports.isEmpty()) return tr("Krait needs no port on your router. Devices find {0} through the meeting point, then connect to it directly.", here)
+        val list = ports.joinToString(", ")
+        return if (krait) {
+            tr("To connect from outside your home, forward these ports to {0} on your router: {1}. Krait works without that.", here, list)
+        } else {
+            tr("To connect from outside your home, forward these ports to {0} on your router: {1}.", here, list)
+        }
+    }
+
+    /** The protocols that are on, with "UDP 7443"; null: no port that devices must reach (Krait). */
+    val protocols: List<Pair<SnakeyProtocol, String?>>
         get() = buildList {
             val p = if (port == 0) PORT else port
             val mamba = if (isNew) MAMBA_PORT else mambaPort
             if (mamba != 0) add(SnakeyProtocol.MAMBA to "UDP $mamba")
+            if (krait) add(SnakeyProtocol.KRAIT to null)
             if (cobraPort != 0) add(SnakeyProtocol.COBRA to "TCP $cobraPort")
             if (!noViper) add(SnakeyProtocol.VIPER to "UDP $p")
             if (ws) add(SnakeyProtocol.BOA to "TCP $p")
@@ -115,7 +133,8 @@ data class ServerConfig(
 
     fun toJson(): JSONObject = JSONObject()
         .put("on", on).put("host", host).put("cert", cert).put("port", port).put("no_viper", noViper).put("ws", ws).put("ws_path", wsPath)
-        .put("mamba_port", mambaPort).put("cobra_port", cobraPort).put("passthrough", passthrough).put("congestion", congestion)
+        .put("mamba_port", mambaPort).put("cobra_port", cobraPort)
+        .put("krait", krait).put("krait_meet", kraitMeet).put("krait_stun", array(kraitStun) { it }).put("passthrough", passthrough).put("congestion", congestion)
         .put("mtu", mtu).put("address", address).put("routes", array(routes) { it })
         .put("devices", array(devices) { JSONObject().put("name", it.name).put("pin", it.pin).put("mamba_key", it.mambaKey).put("address", it.address) })
         .put(
@@ -162,7 +181,8 @@ data class ServerConfig(
             return ServerConfig(
                 on = o.optBoolean("on"), host = o.optString("host"), cert = o.optString("cert"), port = o.optInt("port"),
                 noViper = o.optBoolean("no_viper"), ws = o.optBoolean("ws"), wsPath = o.optString("ws_path"),
-                mambaPort = o.optInt("mamba_port"), cobraPort = o.optInt("cobra_port"), passthrough = o.optBoolean("passthrough"),
+                mambaPort = o.optInt("mamba_port"), cobraPort = o.optInt("cobra_port"),
+                krait = o.optBoolean("krait"), kraitMeet = o.optString("krait_meet"), kraitStun = o.strings("krait_stun"), passthrough = o.optBoolean("passthrough"),
                 congestion = o.optString("congestion"), mtu = o.optInt("mtu"), address = o.optString("address"), routes = o.strings("routes"),
                 devices = o.objects("devices").map { ServerDevice(it.optString("name"), it.optString("pin"), it.optString("mamba_key"), it.optString("address")) },
                 gatewayOn = g.optBoolean("on"), gatewayInterface = g.optString("interface"),
@@ -202,6 +222,12 @@ data class ServerView(
     /** The line that sets a device up; "": inviteError says why there is none. */
     val invite: String = "",
     val inviteError: String = "",
+    /** false: a helper from before Krait. */
+    val hasKrait: Boolean = false,
+    /** The server's room at the meeting point, which its owner may have to allow. Kept private: who knows it can see whether the server is on. */
+    val kraitRoom: String = "",
+    /** The server is at the meeting point: devices can find it. */
+    val kraitOnline: Boolean = false,
     /** The connected devices' names, with the protocol each uses. */
     val sessions: Map<String, String> = emptyMap(),
     val gateway: PartStatus = PartStatus(),
@@ -230,6 +256,7 @@ data class ServerView(
             return ServerView(
                 config = o.optJSONObject("config")?.let(ServerConfig::from),
                 status = PartStatus.from(s), invite = s.optString("invite"), inviteError = s.optString("invite_error"),
+                hasKrait = s.has("krait"), kraitRoom = s.optString("krait_room"), kraitOnline = s.optBoolean("krait_online"),
                 sessions = s.objects("sessions").associate { it.optString("device") to it.optString("transport") },
                 gateway = PartStatus.from(g), gatewayAddress = g.optString("address"), gatewayDns = g.optString("dns"),
                 openVpn = PartStatus.from(v), openVpnConnected = names(v),
@@ -321,6 +348,11 @@ data class ServerSettings(
     val mambaPort: String,
     val cobra: Boolean,
     val cobraPort: String,
+    val krait: Boolean,
+    /** The meeting point's address, https://... */
+    val kraitMeet: String,
+    /** STUN servers, as host:port (none: the default). */
+    val kraitStun: String,
     val viper: Boolean,
     val boa: Boolean,
     val port: String,
@@ -345,6 +377,9 @@ data class ServerSettings(
         mambaPort = c.mambaPort.text(ServerConfig.MAMBA_PORT),
         cobra = c.cobraPort != 0,
         cobraPort = c.cobraPort.text(ServerConfig.COBRA_PORT),
+        krait = c.krait,
+        kraitMeet = c.kraitMeet,
+        kraitStun = c.kraitStun.joinToString(", "),
         viper = !c.noViper,
         boa = c.ws,
         port = c.port.text(ServerConfig.PORT),
@@ -372,13 +407,16 @@ data class ServerSettings(
             host = host.trim(),
             mambaPort = if (mamba) number(mambaPort) ?: 0 else 0,
             cobraPort = if (cobra) number(cobraPort) ?: 0 else 0,
+            krait = krait,
+            kraitMeet = kraitMeet.trim(),
+            kraitStun = list(kraitStun),
             noViper = !viper,
             ws = boa,
             port = number(port) ?: ServerConfig.PORT,
             passthrough = passthrough,
             congestion = if (bbr) "bbr" else if (c.congestion == "bbr") "" else c.congestion,
             address = address.trim(),
-            routes = routes.split(Regex("[,\\s]+")).filter { it.isNotEmpty() },
+            routes = list(routes),
             mtu = number(mtu) ?: 0,
             gatewayInterface = gatewayInterface.trim(),
             openVpnPort = if (ovpn == ServerConfig.OPENVPN_PORT && c.openVpnPort == 0) 0 else ovpn,
@@ -393,7 +431,8 @@ data class ServerSettings(
     val problem: String?
         get() {
             hostProblem(host)?.let { return it }
-            if (!mamba && !cobra && !viper && !boa) return tr("Turn on at least one protocol.")
+            if (!mamba && !krait && !cobra && !viper && !boa) return tr("Turn on at least one protocol.")
+            if (krait) meetProblem(kraitMeet)?.let { return it }
             // Two programs cannot listen on one port of the same kind. A
             // server that is off does not hold its ports against another.
             val used = mutableListOf(Port(tr("Pairing"), SNAKEY, "TCP", ServerConfig.PAIR_PORT))
@@ -422,6 +461,18 @@ data class ServerSettings(
         private const val SNAKEY = "snakey"
 
         private fun Int.text(default: Int): String = (if (this == 0) default else this).toString()
+
+        private fun list(text: String): List<String> = text.split(Regex("[,\\s]+")).filter { it.isNotEmpty() }
+
+        /** The meeting point's address. The helper checks it further, and takes http:// for one on the home network. */
+        private fun meetProblem(text: String): String? {
+            val url = text.trim()
+            if (url.isEmpty()) return tr("Krait needs a meeting point. Enter its address, such as https://meet.example.org.")
+            // Not its host: URI gives none for a name with an underscore or
+            // letters outside ASCII, which the helper takes.
+            val whole = runCatching { java.net.URI(url) }.getOrNull()?.let { it.scheme?.lowercase() in listOf("https", "http") && !it.rawAuthority.isNullOrEmpty() } == true
+            return if (whole) null else tr("Write the meeting point’s whole address, such as https://meet.example.org.")
+        }
 
         /** Digits only: toInt reads "+5" and "-5" too. */
         private fun number(text: String): Int? = text.trim().takeIf { t -> t.isNotEmpty() && t.all { it in '0'..'9' } }?.toIntOrNull()

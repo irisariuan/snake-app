@@ -163,7 +163,9 @@ private struct LookupSections: View {
                 answer = got
             } catch {
                 guard mine == asked else { return }
-                complaint = model.reason(error).sentence
+                complaint = !HelperError.notRouting(error) ? model.reason(error).sentence
+                    : model.computer == nil ? tr("Snake is off, so nothing can be looked up. Turn it on first.")
+                    : tr("Routing is stopped, so nothing can be looked up. Start it first.")
             }
             working = false
         }

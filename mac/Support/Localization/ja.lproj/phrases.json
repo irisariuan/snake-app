@@ -308,6 +308,7 @@
 "The DNS server answered {0}.": "DNS サーバーの応答：{0}",
 "The DNS server could not find it out.": "DNS サーバーが調べられませんでした。",
 "The DNS server refused to answer.": "DNS サーバーが応答を拒否しました。",
+"The answer could not be read.": "回答を読み取れませんでした。",
 "The command failed.": "コマンドが失敗しました。",
 "The connections of its apps": "アプリの接続",
 "The core answered {0}.": "コアの応答：{0}。",
