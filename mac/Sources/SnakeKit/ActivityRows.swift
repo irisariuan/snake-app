@@ -36,3 +36,42 @@ public struct ActivityRow: Identifiable, Equatable, Sendable {
         return out
     }
 }
+
+/// A rule for a policy, made from a connection: to copy.
+public struct RecordRule: Identifiable, Equatable, Sendable {
+    /// What it is about: "Safari", "github.com", "140.82.112.3".
+    public let subject: String
+    public let text: String
+    public var id: String { text }
+}
+
+extension FlowRecord {
+    /// The rules that take this connection: its app, its site, its address.
+    public var rules: [RecordRule] {
+        var out: [RecordRule] = []
+        // The app it was made for, not a service of the system working for it.
+        let name = app.shownName
+        let program = app.owners.first { AppInfo.name(of: $0) == name } ?? app.path ?? ""
+        if !program.isEmpty { out.append(RecordRule(subject: name, text: "app:" + AppInfo.bundle(of: program))) }
+        if let site = self.name, !site.isEmpty { out.append(RecordRule(subject: site, text: site)) }
+        // A lookup's address is the DNS server's.
+        if !isLookup, let address {
+            out.append(RecordRule(subject: address, text: "cidr:\(address)/\(address.contains(":") ? 128 : 32)"))
+        }
+        return out
+    }
+
+    /// dst without its port: "203.0.113.9:443", "[2001:db8::1]:443".
+    var address: String? {
+        guard let colon = dst.lastIndex(of: ":") else { return nil }
+        let host = dst[..<colon].trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        return host.isEmpty ? nil : host
+    }
+}
+
+extension AppInfo {
+    /// The app a program is in ("/Applications/Safari.app"), or the program.
+    static func bundle(of path: String) -> String {
+        path.range(of: ".app/").map { String(path[..<$0.lowerBound]) + ".app" } ?? path
+    }
+}
