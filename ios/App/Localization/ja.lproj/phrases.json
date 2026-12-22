@@ -319,7 +319,7 @@
 "The profile cannot be shown again. You would have to remove the client and add it again.": "プロファイルはもう一度表示できません。その場合、クライアントを削除して追加し直す必要があります。",
 "The profile “{0}” no longer exists.": "プロファイル「{0}」はもうありません。",
 "The router answers, but neither way of handing over connections works on this network.": "ルーターは応答しますが、接続を引き渡す方法がこのネットワークではどちらも使えません。",
-"The router does not offer this tunnel any more. Its policy chooses the tunnel.": "ルーターはこのトンネルをもう提供していません。ルーターのポリシーがトンネルを選びます。",
+"The router does not offer this tunnel any more. Its policy chooses the tunnel.": "ルーターはこのトンネルをもう公開していません。ルーターのポリシーがトンネルを選びます。",
 "The server is not running yet.": "サーバーはまだ動作していません。",
 "The server lets in only devices its owner allowed. On the server, run “snakey device add -name {0}”, paste this pin and restart the server. Until then this tunnel keeps trying by itself.": "サーバーは、所有者が許可したデバイスだけを受け入れます。サーバーで「snakey device add -name {0}」を実行し、このピンをペーストして、サーバーを再起動してください。それまで、トンネルは自動的に再試行を続けます。",
 "The server lets in only devices its owner allowed. On the server, run “snakey device add -name {0}”, paste this pin, then the Mamba key when it asks, and restart the server. Until then this tunnel keeps trying by itself.": "サーバーは、所有者が許可したデバイスだけを受け入れます。サーバーで「snakey device add -name {0}」を実行し、このピン、続いて求められたら Mamba の鍵をペーストして、サーバーを再起動してください。それまで、トンネルは自動的に再試行を続けます。",
