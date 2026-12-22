@@ -26,10 +26,26 @@ run() {
 	tail -3 build/xcodebuild.log
 }
 mkdir -p build
+# The app icon (made with Xcode 27's Icon Composer) lists a feature that
+# makes older Xcodes refuse the whole file (see mac/scripts/bundle.sh).
+# On a CI machine, whose checkout is thrown away, drop that list.
+major=$(xcodebuild -version | sed -n 's/^Xcode \([0-9]*\).*/\1/p')
+if [ "${CI:-}" = true ] && [ "$major" -lt 27 ]; then
+	plutil -remove features ../mac/Support/Snake.icon/icon.json || true
+fi
+# What App Store Connect refuses an upload without: the icon and the
+# privacy manifests of the app and the extension.
+uploadable() {
+	test -f "$1/PrivacyInfo.xcprivacy"
+	test -f "$1/PlugIns/SnakeTunnel.appex/PrivacyInfo.xcprivacy"
+	test -f "$1/Assets.car"
+	test "$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw "$1/Info.plist")" = Snake
+}
 if [ "$what" = device ]; then
 	run -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
 	app=build/dd/Build/Products/Debug-iphoneos/Snake.app
 	test -d "$app/PlugIns/SnakeTunnel.appex"
+	uploadable "$app"
 	test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.ariuan.snake
 	test "$(plutil -extract CFBundleIdentifier raw "$app/PlugIns/SnakeTunnel.appex/Info.plist")" = com.ariuan.snake.tunnel
 	ls -la build/dd/Build/Products/Debug-iphoneos/
