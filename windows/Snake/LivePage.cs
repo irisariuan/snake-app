@@ -56,6 +56,14 @@ public abstract class LivePage : UserControl
     /// The page's title, with the computer it is about.
     protected string Titled(string title) => Model.Computer is null ? title : $"{title} on {Model.Here}";
 
+    /// A button that starts a change: only once the settings it is made on
+    /// are on screen.
+    protected Button Editing(Button b)
+    {
+        b.IsEnabled = Model.ConfigRead && Model.Problem is null;
+        return b;
+    }
+
     private string FullKey() => $"{Model.Computer?.Name}\n{Model.ConfigRead}\n{Model.FullAccess}\n{Key()}";
 
     /// Everything the page shows, as text: when it changes, the page is built again.

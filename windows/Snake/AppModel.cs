@@ -384,7 +384,8 @@ public sealed partial class AppModel
             {
                 s.Stopped = on ? null : true;
                 s.Paused = null;
-                if (!on) s.Tunnels = [];
+                // Stopped, it has no revision (see Based).
+                if (!on) (s.Tunnels, s.ConfigRevision) = ([], null);
             },
             async () => on ? await Helper.StartAsync() : await Helper.StopAsync());
         // The settings have another revision since.

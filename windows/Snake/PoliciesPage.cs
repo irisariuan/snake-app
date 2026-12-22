@@ -44,8 +44,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     protected override void Build(StackPanel page)
     {
         page.Children.Add(Ui.Row(Ui.Title(Titled("Policies")), Ui.Across(8,
-            Ui.Button("New folder", null, () => _ = EditFolder(null)),
-            Ui.Button("New policy", Ui.Glyph.Add, () => _ = Edit(null), accent: true))));
+            Editing(Ui.Button("New folder", null, () => _ = EditFolder(null))),
+            Editing(Ui.Button("New policy", Ui.Glyph.Add, () => _ = Edit(null), accent: true)))));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note("A connection follows the first policy in this list that matches it; the numbers show the order. A connection no policy matches goes out directly. " +
             "A setting a policy leaves alone comes from its folder, then the folders that one is in, then from the Default page."));
@@ -66,7 +66,13 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 : PolicyRow(c, c.Policies.First(p => p.Id == row.Policy), numberWidth, shown),
             IsOpen,
             (name, open) => Prefs.Set(Folded(name), open),
-            async (row, folder, index) => await Report(await Model.Save(cfg => cfg.Move(row, folder, index))),
+            async (row, folder, index) =>
+            {
+                // Another app changed the list during the drag: the place is no
+                // longer the one that was shown.
+                if (Order(c) == Order(Model.Config)) await Report(await Model.Save(cfg => cfg.Move(row, folder, index)));
+                else Rebuild();
+            },
             on => HoldRedraw = on,
             row =>
             {
@@ -77,6 +83,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (c.Folders.Count > 0 && list.Count > 0)
             page.Children.Add(Ui.Note("Drag a policy or a folder to move it, or use its arrows. A drop line's indent shows how deep it lands."));
     }
+
+    private static string Order(ClientConfig c) => Json.Write(new { p = c.Policies.Select(p => new { p.Id, p.Folder }), f = c.Folders.Select(f => new { f.Name, f.Parent, f.At }) });
 
     private Grid PolicyRow(ClientConfig c, Policy p, double numberWidth, int? shown)
     {
@@ -231,7 +239,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         foreach (var f in c.FolderNames()) folder.Items.Add(f);
         folder.Text = p.Folder ?? "";
         var all = new CheckBox { Content = "Route all traffic", IsChecked = p.AllTraffic == true };
-        var apps = new RuleEditor(Model.Helper, RulesText.ModeApps, "Apps", RulesText.Apps(p), @"app:C:\Program Files\App\app.exe");
+        var apps = new RuleEditor(Model.Helper, RulesText.ModeApps, "Apps", RulesText.Apps(p), @"app:C:\Program Files\App\app.exe", filesHere: Model.Computer is null);
         var sites = new RuleEditor(Model.Helper, RulesText.ModeSites, "Sites", RulesText.Sites(p), "example.com");
         var pick = Ui.Button("Add app…", Ui.Glyph.OpenFile, () => { });
         pick.Click += async (_, _) =>

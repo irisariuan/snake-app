@@ -25,8 +25,8 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     protected override void Build(StackPanel page)
     {
         page.Children.Add(Ui.Row(Ui.Title(Titled("Tunnels")), Ui.Across(8,
-            Ui.Button("Pair with a snakey server…", Ui.Glyph.Link, () => _ = Pair()),
-            Ui.Button("Import profile…", Ui.Glyph.OpenFile, () => _ = Import(), accent: true))));
+            Editing(Ui.Button("Pair with a snakey server…", Ui.Glyph.Link, () => _ = Pair())),
+            Editing(Ui.Button("Import profile…", Ui.Glyph.OpenFile, () => _ = Import(), accent: true)))));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note($"A tunnel is a VPN connection {Model.Here} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a snakey server by matching icons (its invite works too, under Other ways), then choose the tunnel in a policy."));
         if (Model.Config.Tunnels.Any(t => t.Type == TunnelType.Snakey) && Model.Status is { Stopped: not true, Snakey: false })

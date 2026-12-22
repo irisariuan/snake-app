@@ -33,7 +33,7 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
 
     protected override void Build(StackPanel page)
     {
-        page.Children.Add(Ui.Row(Ui.Title(Titled("Profiles")), Ui.Button("New profile", Ui.Glyph.Add, () => _ = Edit(null), accent: true)));
+        page.Children.Add(Ui.Row(Ui.Title(Titled("Profiles")), Editing(Ui.Button("New profile", Ui.Glyph.Add, () => _ = Edit(null), accent: true))));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note("A profile is a set of your policies; one policy can be in several. One profile runs at a time: the one you choose here, " +
             "else the one linked to the saved router of the network you are on, else the default. Without profiles every policy runs."));

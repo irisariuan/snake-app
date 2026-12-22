@@ -117,7 +117,11 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
     {
         var c = Model.Config;
         var r = c.Copy().Routers.FirstOrDefault(x => x.Key == key) ?? new RouterLink { Key = key };
-        var changed = Model.Watch(x => x.Routers.Find(y => y.Key == key));
+        var changed = Model.Watch(x => new
+        {
+            r = x.Routers.Find(y => y.Key == key),
+            at = x.Policies.Where(p => p.AtRouters?.ContainsKey(key) == true).Select(p => new { p.Id, place = p.AtRouters![key] }),
+        });
         var home = Model.Status?.Home;
         var name = new TextBox { Header = "Name", Text = r.Name ?? "", PlaceholderText = "Home, Office, Parents…" };
         var group = new ComboBox { Header = "Group (a label only)", IsEditable = true, HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = "None" };

@@ -23,7 +23,20 @@ public sealed class SettingsPage : LivePage
         timer.Interval = TimeSpan.FromMilliseconds(200);
         timer.Tick += (_, _) => _ = Tick();
         Loaded += (_, _) => timer.Start();
-        Unloaded += (_, _) => timer.Stop();
+        Unloaded += (_, _) =>
+        {
+            timer.Stop();
+            // The last edit is not lost with the page.
+            if (read?.Invoke() is { form: { } form, apply: { } apply } && form != saved && form != sending) _ = SaveLeft(apply);
+        };
+    }
+
+    /// The form whose save is under way.
+    private string? sending;
+
+    private async Task SaveLeft(Action<ClientConfig> apply)
+    {
+        if (await Model.Save(apply) is { } refused && refused != AppModel.UndoneWithEarlier) await Ui.Tell(Root, Model.NotSaved, refused);
     }
 
     protected override string Key() => Json.Write(new
@@ -46,8 +59,11 @@ public sealed class SettingsPage : LivePage
         // The page already shows what is being saved: no redraw, so the
         // field being typed in keeps its place.
         HoldRedraw = true;
+        sending = form;
         var refused = await Model.Save(apply);
+        sending = null;
         HoldRedraw = false;
+        if (refused == AppModel.UndoneWithEarlier) { Rebuild(); saving = false; return; }
         if (refused is null) { saved = form; KeepAsShown(); saving = false; return; }
         await Ui.Tell(Root, Model.NotSaved, refused);
         // Back to the settings the helper has.
