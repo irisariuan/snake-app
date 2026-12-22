@@ -633,7 +633,7 @@
   "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these.": "자체 설정이 없는 정책과 폴더에 사용됩니다. 정책 자체 설정이 폴더 설정보다 우선하고, 폴더 설정이 여기 설정보다 우선합니다.",
   "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works.": "자체 터널을 선택하지 않은 정책에 사용됩니다. 킬 스위치를 켜면 이 터널이 모두 작동하지 않는 동안 해당 트래픽이 차단됩니다.",
   "For policies that choose none.": "아무것도 선택하지 않은 정책에 사용됩니다.",
-  "For the names this policy takes, or its apps look up.": "이 정책이 처리하는 이름이나 정책의 앱이 조회하는 이름에 적용됩니다.",
+  "For the names this policy takes, or its apps look up, with or without a tunnel.": "이 정책이 처리하는 이름이나 정책의 앱이 조회하는 이름에 적용되며, 터널 사용 여부와 관계없습니다.",
   "Forget": "지우기",
   "Forget This Router": "이 라우터 지우기",
   "Forget the router “{0}”?": "라우터 “{0}”을(를) 지우시겠습니까?",
