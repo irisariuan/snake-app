@@ -90,6 +90,13 @@ import Testing
         #expect(Snakey.device(in: code(#"{"v":2,"pin":"\#(pin)"}"#)) == nil)
         #expect(Snakey.device(in: code(#"{"v":1,"pin":"sha256:short"}"#)) == nil)
         #expect(Snakey.device(in: "snakey-invite:abc") == nil)
+        // The code a tunnel shows is one the other side reads.
+        let tunnel = Tunnel(id: "t", name: "T", type: TunnelType.snakey, conf: #"{"name":"Ann's Mac??>","pin":"\#(pin)","krait":{"pub":"k="}}"#)
+        let shown = try #require(tunnel.snakeyDeviceCode)
+        #expect(!shown.contains { "+/= ".contains($0) })
+        #expect(Snakey.device(in: shown) == ServerDevice(name: "Ann's Mac??>", pin: pin, mambaKey: "k="))
+        #expect(Snakey.device(in: Snakey.deviceCode(name: "", pin: pin, mambaKey: nil) ?? "") == ServerDevice(name: "", pin: pin))
+        #expect(Snakey.deviceCode(name: "a", pin: "sha256:short", mambaKey: nil) == nil)
     }
 }
 

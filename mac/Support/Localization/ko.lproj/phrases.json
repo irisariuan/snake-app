@@ -316,8 +316,6 @@
 "The profile “{0}” no longer exists.": "프로필 “{0}”이(가) 더 이상 없습니다.",
 "The router answers, but neither way of handing over connections works on this network.": "라우터가 응답하지만 연결을 전달하는 두 방식 모두 이 네트워크에서 작동하지 않습니다.",
 "The server is not running yet.": "서버가 아직 실행 중이 아닙니다.",
-"The server lets in only devices its owner allowed. On the server, run “snakey device add -name {0}”, paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.": "서버는 소유자가 허용한 기기만 받아들입니다. 서버에서 “snakey device add -name {0}”을(를) 실행하고 이 핀을 붙여넣은 다음 서버를 재시동하십시오. 그때까지 이 터널에는 서버가 이 기기를 모른다고 표시되며, 자동으로 계속 시도합니다.",
-"The server lets in only devices its owner allowed. On the server, run “snakey device add -name {0}”, paste this pin, then paste the Mamba key when it asks, and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.": "서버는 소유자가 허용한 기기만 받아들입니다. 서버에서 “snakey device add -name {0}”을(를) 실행하고 이 핀을 붙여넣은 다음, 요청하면 Mamba 키를 붙여넣고 서버를 재시동하십시오. 그때까지 이 터널에는 서버가 이 기기를 모른다고 표시되며, 자동으로 계속 시도합니다.",
 "The server runs while Snake routes there.": "그곳에서 Snake가 라우팅하는 동안 서버가 실행됩니다.",
 "The server’s settings file cannot be read, so nothing can be changed here: {0}": "서버의 설정 파일을 읽을 수 없어 여기에서 아무것도 변경할 수 없습니다. {0}",
 "The tunnel's own": "터널 자체의 것",
