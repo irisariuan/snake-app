@@ -464,6 +464,27 @@ public sealed class Verdict
     [JsonPropertyName("via")] public string? Via { get; set; }
     /// Where it was decided: "away", else the saved router's name.
     [JsonPropertyName("place")] public string? Place { get; set; }
+
+    /// A test's answer in words.
+    public string Describe(ClientConfig config)
+    {
+        if (!Matched) return "No policy matches it. It goes out directly.";
+        var policy = string.IsNullOrEmpty(PolicyName) ? "A policy" : $"Policy \u201c{PolicyName}\u201d";
+        var by = Rule switch { null or "" => "", "app" => " (the program itself)", "all" => " (all traffic)", var r => $" (rule {r})" };
+        // For a saved router, the policy's own tunnels can follow the
+        // router's: they do not lead to it.
+        var router = string.IsNullOrEmpty(Via) ? null : $"is for the router \u201c{Via}\u201d";
+        var what = Action switch
+        {
+            Words.Block => "blocks it.",
+            Words.Direct => "sends it out directly.",
+            "router" => string.IsNullOrEmpty(RouterPolicy) ? "leaves it to the router." : $"hands it to the router\u2019s policy \u201c{RouterPolicy}\u201d.",
+            _ when Tunnels.Count == 0 => router is null ? "has no tunnel to send it through." : $"{router}, but has no tunnel to it.",
+            _ => (router is null ? "sends it through" : $"{router} and tries") + $" {string.Join(", then ", Tunnels.Select(config.TunnelLabel))}. When no tunnel works, it {(KillSwitch == true ? "is blocked" : "goes out directly")}.",
+        };
+        var at = string.IsNullOrEmpty(Place) || Place == "away" ? "" : $"\nDecided for the network of \u201c{Place}\u201d.";
+        return $"{policy}{by} {what}{at}";
+    }
 }
 
 /// One decided connection.

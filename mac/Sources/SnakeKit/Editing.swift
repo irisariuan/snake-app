@@ -80,6 +80,15 @@ extension ClientConfig {
         let url = URL(fileURLWithPath: fileName)
         let name = url.deletingPathExtension().lastPathComponent
         let type = url.pathExtension.lowercased() == "ovpn" ? TunnelType.openVPN : TunnelType.wireGuard
+        return addTunnel(name: name, type: type, text: text)
+    }
+
+    /// Adds a tunnel from pasted text: the text says which kind it is.
+    public mutating func addTunnel(name: String, text: String) -> Tunnel {
+        addTunnel(name: name.trimmingCharacters(in: .whitespaces), type: TunnelProfile.type(of: text), text: TunnelProfile.tidied(text))
+    }
+
+    private mutating func addTunnel(name: String, type: String, text: String) -> Tunnel {
         let unique = freeTunnelName(name, type: type)
         let t = Tunnel(id: tunnelID(for: unique), name: unique, type: type, conf: text)
         tunnels.append(t)
@@ -423,6 +432,21 @@ public enum AppRules {
 
 /// A tunnel profile edited by hand.
 public enum TunnelProfile {
+    /// WireGuard's text has an [Interface] section; OpenVPN's has none.
+    public static func type(of text: String) -> String {
+        let sections = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+        return sections.contains { $0.hasPrefix("[interface]") } ? TunnelType.wireGuard : TunnelType.openVPN
+    }
+
+    /// Whether text can be a tunnel's: not something else that was on the
+    /// clipboard.
+    public static func looksRight(_ text: String) -> Bool {
+        type(of: text) == TunnelType.wireGuard || text.split(whereSeparator: \.isNewline).contains {
+            let words = $0.split(whereSeparator: \.isWhitespace)
+            return words.count > 1 && words[0].lowercased() == "remote"
+        }
+    }
+
     /// The text as it is saved: typographic quotes and dashes a text
     /// box may have put in are turned back, line ends are plain, and
     /// the text ends with one line break.
@@ -619,6 +643,14 @@ extension Leak {
 }
 
 extension RouterLink {
+    /// Whether the search field's text finds it: in its name, its group
+    /// or a tag. Nothing typed finds all.
+    public func matches(_ search: String) -> Bool {
+        let q = search.trimmingCharacters(in: .whitespaces)
+        if q.isEmpty { return true }
+        return ([name ?? "", group ?? ""] + tags).contains { $0.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+
     /// The policy of this router that carries one of the Mac's policies ("" : the router decides).
     public func policy(for id: Int) -> String {
         policies?[String(id)] ?? ""

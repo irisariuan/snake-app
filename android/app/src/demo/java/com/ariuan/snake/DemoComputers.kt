@@ -96,6 +96,7 @@ internal class DemoComputers {
             paused = parts[0] == "pause"
             ok(fullStatus())
         }
+        parts[0] == "test" -> ok("""{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"kill_switch":true,"rule":"app","matched":true,"place":"away"}""")
         parts[0] == "status" || parts[0] == "tunnels" || parts[0] == "home" && method == "POST" && parts.last() == "check" -> ok(fullStatus())
         else -> null
     }

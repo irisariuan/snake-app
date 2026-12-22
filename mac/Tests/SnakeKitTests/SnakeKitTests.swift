@@ -1361,3 +1361,12 @@ final class OneShotServer: @unchecked Sendable {
         #expect(ActivityRow.rows(for: first).map(\.id) == ActivityRow.rows(for: second).map(\.id))
     }
 }
+
+@Suite struct RouterSearch {
+    @Test func findsByNameGroupAndTag() {
+        let r = RouterLink(key: "k", name: "Café", group: "Home", tags: ["Wi-Fi 7", "living room"])
+        for q in ["", "  ", "caf", "cafe", "HOME", " wi-fi ", "living"] { #expect(r.matches(q), "\(q)") }
+        #expect(!r.matches("office"))
+        #expect(!RouterLink(key: "k").matches("k"))
+    }
+}
