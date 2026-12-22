@@ -454,6 +454,48 @@ class ComputersTest {
     }
 
     @Test
+    fun theIconsAreEnteredOnTheDevice() {
+        val bodies = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val core = FakeCore { _, path, body ->
+            if (body.length() > 0) bodies += path + body.keys().asSequence().sorted().map { " $it=${body.get(it)}" }.joinToString("")
+            when {
+                path.endsWith("/answer") -> ApiResult(200, """{"id":"laptop","name":"Laptop"}""")
+                path == "/v1/computers/pair" -> ApiResult(200, """{"id":"j1","enter":true,"icons":[]}""")
+                else -> ApiResult(200, """{"id":"w1","state":"waiting","enter":[{"n":1,"name":"Knife"}]}""")
+            }
+        }
+        run(core) { computers, there, _ ->
+            val join = runBlocking { computers.join("192.0.2.9", "Phone") }.getOrThrow()
+            assertTrue(join.enter)
+            var entry = PairEntry()
+            for (n in listOf(3, 3, 63, 0, 5, 6, 7, 8)) entry = entry.add(n)
+            assertTrue(entry.isFull)
+            assertEquals(listOf(3, 3, 63, 0, 5, 6), entry.undo().numbers)
+            runBlocking { computers.answer(join.id, PairAnswer.Icons(entry.numbers)) }.getOrThrow()
+            there.pairing.open()
+            until { there.pairing.state.value != null }
+            assertEquals(listOf("Knife"), there.pairing.state.value!!.enter.map { it.name })
+            assertNull(there.pairing.state.value!!.compared(true))
+            assertEquals(
+                listOf("/v1/computers/pair enter=true name=Phone where=192.0.2.9", "/v1/computers/pair/j1/answer icons=[3,3,63,0,5,6,7]", "/server/pair enter=true name="),
+                bodies.toList(),
+            )
+        }
+    }
+
+    @Test
+    fun anOlderDeviceIsComparedOnlyWhenChosen() {
+        val icons = """[{"n":1,"name":"Knife"}]"""
+        val p = ServerPairing.parse("""{"id":"w1","state":"waiting","enter":$icons,"older":{"from":"192.0.2.5","icons":[{"n":2,"name":"Fork"}]}}""")
+        assertNull(p.compared(false))
+        assertEquals(listOf("Fork"), p.compared(true)!!.map { it.name })
+        assertEquals("192.0.2.5", p.older!!.from)
+        assertTrue(ServerPairing.parse("""{"id":"w1","state":"waiting","older_refused":true}""").olderRefused)
+        // An older helper, or the device after the person said they match.
+        assertEquals(listOf("Knife"), ServerPairing.parse("""{"id":"w1","state":"icons","icons":$icons}""").compared(false)!!.map { it.name })
+    }
+
+    @Test
     fun differingIconsStopThePairing() {
         val core = FakeCore { _, _, _ -> ApiResult(200, """{"id":"w1","state":"icons","icons":[{"n":1,"name":"Fork"}]}""") }
         run(core) { _, there, _ ->

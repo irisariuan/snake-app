@@ -80,6 +80,9 @@ object Snake : CoreHost {
     /** For what must end also when the screen is gone meanwhile. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    /** This phone's model on screen; null while no screen is. The process can outlive its screens (the VPN). Main thread only. */
+    var screen: AppModel? = null
+
     /** What could not be done on a computer: waits here until a screen shows it. */
     val computerProblems = Channel<Problem>(Channel.UNLIMITED)
 
