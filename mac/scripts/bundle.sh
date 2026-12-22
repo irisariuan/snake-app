@@ -112,6 +112,9 @@ if [ -z "$xcode_ok" ]; then
 	cp "$bin/Snake" "$app/Contents/MacOS/Snake"
 fi
 cp Support/Info.plist "$app/Contents/Info.plist"
+# The translations (written by i18n/phrases.py). macOS offers the app in
+# the languages whose folders are here.
+cp -R Support/Localization/*.lproj "$app/Contents/Resources/"
 if [ -n "${SNAKED:-}" ]; then
 	# A helper built with plain "go build" has no OpenVPN. Build it with
 	# snake-core's scripts/build-mac-helper.sh, or set ALLOW_NO_OPENVPN=1.

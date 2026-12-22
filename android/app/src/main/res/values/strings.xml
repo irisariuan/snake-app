@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Snake</string>
+    <string name="app_name" translatable="false">Snake</string>
+    <!-- The Quick Settings tile: at most 18 characters. -->
+    <string name="pause_tile">Pause Snake</string>
 </resources>

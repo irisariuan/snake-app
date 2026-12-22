@@ -9,16 +9,16 @@ enum Page: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .overview: return "Overview"
-        case .policies: return "Policies"
-        case .profiles: return "Profiles"
-        case .allApps: return "Default"
-        case .tunnels: return "Tunnels"
-        case .router: return "Routers"
-        case .server: return "Server"
-        case .computers: return "Computers"
-        case .activity: return "Activity"
-        case .helper: return "Helper"
+        case .overview: return tr("Overview")
+        case .policies: return tr("Policies")
+        case .profiles: return tr("Profiles")
+        case .allApps: return tr("Default")
+        case .tunnels: return tr("Tunnels")
+        case .router: return tr("Routers")
+        case .server: return tr("Server")
+        case .computers: return tr("Computers")
+        case .activity: return tr("Activity")
+        case .helper: return tr("Helper")
         }
     }
 
@@ -107,7 +107,7 @@ final class AppModel {
     func changedElsewhere(_ base: inout ClientConfig?, _ part: (ClientConfig) -> ClientConfig) -> String? {
         guard let was = base, !part(was).same(as: part(config)) else { return nil }
         base = config
-        return "This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it."
+        return tr("This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it.")
     }
 
     let helper: any HelperAPI
@@ -298,7 +298,7 @@ final class AppModel {
     /// quit question open) is kept for the closing alert too.
     func save(_ new: ClientConfig, sheet: String? = nil, shown: SheetShown? = nil) async -> String? {
         let why = await saves.save(new)
-        if let why, let sheet { sheetRefused("\(sheet) was undone. " + why, shown: shown) }
+        if let why, let sheet { sheetRefused(tr("\(sheet) was undone. ") + why, shown: shown) }
         return why
     }
 
@@ -319,7 +319,7 @@ final class AppModel {
         parent.put(Notice(text: away(notice.text), draft: notice.draft, base: notice.base, computer: computer.id))
     }
 
-    func away(_ text: String) -> String { "On \(here): \(text)" }
+    func away(_ text: String) -> String { tr("On \(here): \(text)") }
 
     /// True while the app may close: a restart is under way, or the
     /// quit question is open (see `stayOpen`).
@@ -367,8 +367,8 @@ final class AppModel {
     /// A refused setting is often one an older helper does not know yet.
     private var olderHelperHint: String {
         if computer != nil { return "" }
-        if helperUpdate { return " This app carries a newer helper: choose Update Helper on the Helper page." }
-        if !demo && bundledBuild == nil { return " If the helper is older than this app, rebuild it from the latest snake-core and update it." }
+        if helperUpdate { return tr(" This app carries a newer helper: choose Update Helper on the Helper page.") }
+        if !demo && bundledBuild == nil { return tr(" If the helper is older than this app, rebuild it from the latest snake-core and update it.") }
         return ""
     }
 
@@ -388,7 +388,7 @@ final class AppModel {
     func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, base: ClientConfig? = nil, onSaved: (() -> Void)? = nil,
                notSaved: ((_ refused: Bool) -> Void)? = nil) {
         saves.add(new) { [weak self] outcome in
-            let undone = what.map { "\($0) was undone. " } ?? "That change was undone. "
+            let undone = what.map { tr("\($0) was undone. ") } ?? tr("That change was undone. ")
             switch outcome {
             case .saved:
                 onSaved?()
@@ -397,7 +397,7 @@ final class AppModel {
                 self?.put(Notice(text: undone + why + SaveLine.alsoUndone(later), draft: draft, base: base))
             case .unknown(let why, let later):
                 notSaved?(true)
-                let unsure = "\(what ?? "That change") may not have worked. "
+                let unsure = tr("\(what ?? tr("That change")) may not have worked. ")
                 self?.put(Notice(text: unsure + why + SaveLine.alsoUndone(later), draft: draft, base: base))
             case .undone:
                 notSaved?(false)
@@ -608,7 +608,7 @@ final class AppModel {
         }
         let mark = statusLine.begin { $0.profile = shown }
         let name = id.flatMap { i in c.profiles.first { $0.id == i }?.name }
-        apply(c, what: name.map { "Switching to “\($0)”" } ?? "Switching profiles automatically",
+        apply(c, what: name.map { tr("Switching to “\($0)”") } ?? tr("Switching profiles automatically"),
               onSaved: { [weak self] in
                   // The helper's state came with the save's answer.
                   guard let self else { return }
@@ -627,7 +627,7 @@ final class AppModel {
     func pause(minutes: Int) {
         let until = minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil
         let mark = statusLine.begin { $0.paused = PauseStatus(until: until) }
-        act(mark, failed: "Could not pause. ") { [helper] in try await helper.pause(minutes: minutes) }
+        act(mark, failed: tr("Could not pause. ")) { [helper] in try await helper.pause(minutes: minutes) }
     }
 
     /// Sends what `mark` shows already.
@@ -652,7 +652,7 @@ final class AppModel {
 
     func resume() {
         let mark = statusLine.begin { $0.paused = nil }
-        act(mark, failed: "Could not resume. ") { [helper] in try await helper.resume() }
+        act(mark, failed: tr("Could not resume. ")) { [helper] in try await helper.resume() }
     }
 
     /// Turns routing on or off without quitting (Shortcuts actions).
@@ -673,7 +673,7 @@ final class AppModel {
                 s.tunnels[i].lastHandshake = nil
             }
         }
-        act(mark, failed: "Could not restart \(tunnelName(id)). ") { [helper] in try await helper.restartTunnel(id: id) }
+        act(mark, failed: tr("Could not restart \(tunnelName(id)). ")) { [helper] in try await helper.restartTunnel(id: id) }
     }
 
     func turnOn() {
@@ -687,7 +687,7 @@ final class AppModel {
                 await refresh()
             } catch {
                 statusLine.refused(mark)
-                alert = "Could not turn Snake on. " + error.localizedDescription
+                alert = tr("Could not turn Snake on. ") + error.localizedDescription
             }
         }
     }

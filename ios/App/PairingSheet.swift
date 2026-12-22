@@ -140,7 +140,7 @@ struct SnakeyPairSheet: View {
                     }
                 }
             }
-            .navigationTitle(toManage ? "Add a Computer" : "Pair with a Server")
+            .navigationTitle(toManage ? tr("Add a Computer") : tr("Pair with a Server"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -164,7 +164,7 @@ struct SnakeyPairSheet: View {
                     if let target = target(in: text), target.hasPrefix(toManage ? Snakey.controlPrefix : Snakey.pairPrefix) {
                         connect(target)
                     } else {
-                        complaint = toManage ? "That QR code is not the code of a computer waiting under Computers." : "That QR code is not a snakey server’s pairing code."
+                        complaint = toManage ? tr("That QR code is not the code of a computer waiting under Computers.") : tr("That QR code is not a snakey server’s pairing code.")
                     }
                 }
             }
@@ -211,14 +211,14 @@ struct SnakeyPairSheet: View {
             Button("Look Again", systemImage: "arrow.clockwise") { Task { await look() } }
                 .disabled(looking)
         } header: {
-            Text(toManage ? "Computers Waiting Nearby" : "Servers Waiting Nearby")
+            Text(toManage ? tr("Computers Waiting Nearby") : tr("Servers Waiting Nearby"))
         } footer: {
             Text(toManage
-                ? "On the computer, first open Computers in Snake, switch on that other devices may manage it and choose Pair a Device. On Linux: “snake control on”, then “snake control pair”."
-                : "On the server, start pairing first: “Pair a device” on the router’s snakey server, or “snakey device pair” on a computer.")
+                ? tr("On the computer, first open Computers in Snake, switch on that other devices may manage it and choose Pair a Device. On Linux: “snake control on”, then “snake control pair”.")
+                : tr("On the server, start pairing first: “Pair a device” on the router’s snakey server, or “snakey device pair” on a computer."))
         }
         Section {
-            Button("Scan the \(toManage ? "Computer" : "Server")’s QR Code", systemImage: "qrcode.viewfinder") { scanning = true }
+            Button("Scan the \(toManage ? tr("Computer") : tr("Server"))’s QR Code", systemImage: "qrcode.viewfinder") { scanning = true }
                 .disabled(!QRScanSheet.canScan || !namesOK)
         } footer: {
             if !QRScanSheet.canScan {
@@ -226,7 +226,7 @@ struct SnakeyPairSheet: View {
             }
         }
         Section {
-            TextField("Address", text: $address, prompt: Text(toManage ? "192.168.1.20" : "example.com or 203.0.113.7"))
+            TextField("Address", text: $address, prompt: Text(toManage ? "192.168.1.20" : tr("example.com or 203.0.113.7")))
                 .font(.callout.monospaced())
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -242,12 +242,12 @@ struct SnakeyPairSheet: View {
             Text("Or Enter Its Address")
         } footer: {
             Text(toManage
-                ? "The computer shows it under its QR code. Both must be on the same network."
-                : "Away from the server’s network: its public address or name. The server shows it under its QR code; a “snakey-pair:” line works too.")
+                ? tr("The computer shows it under its QR code. Both must be on the same network.")
+                : tr("Away from the server’s network: its public address or name. The server shows it under its QR code; a “snakey-pair:” line works too."))
         }
         Section {
             if !toManage { TextField("Tunnel Name", text: $name) }
-            TextField(model.computer == nil ? "This Device’s Name" : "Name of \(model.here)", text: Binding(get: { device }, set: { typedDevice = $0 }))
+            TextField(model.computer == nil ? tr("This Device’s Name") : tr("Name of \(model.here)"), text: Binding(get: { device }, set: { typedDevice = $0 }))
         } footer: {
             Text("Snake makes a new key for \(model.here). The key stays there; the \(other) gets only its public part, after both sides say the icons match.")
         }
@@ -270,7 +270,7 @@ struct SnakeyPairSheet: View {
                     .frame(maxWidth: .infinity)
             }
         } header: {
-            Text("Do These Match the \(toManage ? "Computer" : "Server")’s Icons?")
+            Text("Do These Match the \(toManage ? tr("Computer") : tr("Server"))’s Icons?")
         } footer: {
             Text("Compare all seven, in this order, with the \(other)’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared.")
         }
@@ -287,7 +287,7 @@ struct SnakeyPairSheet: View {
 
     private var namesOK: Bool { (toManage || !trimmed(name).isEmpty) && !trimmed(device).isEmpty }
 
-    private var other: String { toManage ? "computer" : "server" }
+    private var other: String { toManage ? tr("computer") : tr("server") }
 
     private func target(in text: String) -> String? {
         toManage ? Snakey.controlTarget(in: text) : Snakey.pairTarget(in: text)
@@ -311,7 +311,7 @@ struct SnakeyPairSheet: View {
     private func connect(_ target: String) {
         // At once: the sheet moves on; it comes back with a message if this fails.
         complaint = nil
-        step = .connecting(target.hasPrefix(Snakey.pairPrefix) || target.hasPrefix(Snakey.controlPrefix) ? "the \(other)" : target)
+        step = .connecting(target.hasPrefix(Snakey.pairPrefix) || target.hasPrefix(Snakey.controlPrefix) ? tr("the \(other)") : target)
         let who = trimmed(device)
         attempts.current += 1
         let mine = self.attempts.current, attempts = self.attempts, helper = model.helper, toManage = toManage
@@ -327,7 +327,7 @@ struct SnakeyPairSheet: View {
             } catch {
                 guard !attempts.gone, attempts.current == mine, case .connecting = step else { return }
                 step = .choose
-                complaint = "Could not pair: \(model.reason(error))"
+                complaint = tr("Could not pair: \(model.reason(error))")
             }
         }
     }
@@ -336,7 +336,7 @@ struct SnakeyPairSheet: View {
         if !match {
             // At once: nothing is shared, back to the start.
             step = .choose
-            complaint = "Stopped: the icons differed, so nothing was shared. Start pairing again on the \(other)."
+            complaint = tr("Stopped: the icons differed, so nothing was shared. Start pairing again on the \(other).")
             decline(join)
             return
         }
@@ -349,7 +349,7 @@ struct SnakeyPairSheet: View {
                     let result = try await model.helper.computerPairAnswer(id: join.id, match: true)
                     guard let made = result.computer else {
                         step = .choose
-                        complaint = "Not paired: \(result.error ?? "the computer did not answer")."
+                        complaint = tr("Not paired: \(result.error.map(said) ?? tr("the computer did not answer")).")
                         return
                     }
                     done = true
@@ -360,7 +360,7 @@ struct SnakeyPairSheet: View {
                 let result = try await model.helper.pairAnswer(id: join.id, match: true)
                 guard let made = result.made else {
                     step = .choose
-                    complaint = "Not paired: \(result.error ?? "the server did not answer")."
+                    complaint = tr("Not paired: \(result.error.map(said) ?? tr("the server did not answer")).")
                     return
                 }
                 var c = model.config
@@ -375,7 +375,7 @@ struct SnakeyPairSheet: View {
                 dismiss()
             } catch {
                 step = .choose
-                complaint = "Not paired: \(model.reason(error))"
+                complaint = tr("Not paired: \(model.reason(error))")
             }
         }
     }

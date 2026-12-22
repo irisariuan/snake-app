@@ -20,12 +20,12 @@ struct HelperPage: View {
     var body: some View {
         Form {
             Section("Status") {
-                LabeledContent("Helper", value: model.status == nil ? "Not Running" : "Running")
+                LabeledContent("Helper", value: model.status == nil ? tr("Not Running") : tr("Running"))
                 if let s = model.status {
                     LabeledContent("Version", value: s.version)
                     LabeledContent("Interface", value: s.interface)
                     if model.bundledBuild != nil {
-                        LabeledContent("Same as This App's", value: model.helperUpdate ? "No" : "Yes")
+                        LabeledContent("Same as This App's", value: model.helperUpdate ? tr("No") : tr("Yes"))
                     }
                 }
                 if model.demo {
@@ -51,7 +51,7 @@ struct HelperPage: View {
                     Text("This copy of the app was built without the helper, so it cannot install it.")
                         .foregroundStyle(.secondary)
                 }
-                Button(model.status == nil ? "Install Helper…" : "Reinstall Helper…") {
+                Button(model.status == nil ? tr("Install Helper…") : tr("Reinstall Helper…")) {
                     run(["install", "-socket-owner", "\(getuid())"])
                 }
                 .disabled(bundled == nil || working)
@@ -68,12 +68,12 @@ struct HelperPage: View {
                 SystemProxySection(proxy: proxy)
             }
             Section {
-                LabeledContent("snake Command", value: toolLinked ? "Installed in /usr/local/bin" : "Not Installed")
+                LabeledContent("snake Command", value: toolLinked ? tr("Installed in /usr/local/bin") : tr("Not Installed"))
                 if model.bundledTool == nil {
                     Text("This copy of the app was built without the command line tool.")
                         .foregroundStyle(.secondary)
                 }
-                Button(toolLinked ? "Reinstall Command Line Tool…" : "Install Command Line Tool…") {
+                Button(toolLinked ? tr("Reinstall Command Line Tool…") : tr("Install Command Line Tool…")) {
                     guard let tool = model.bundledTool else { return }
                     runScript(AdminCommand.linkTool(tool.path(percentEncoded: false)))
                 }
@@ -151,7 +151,7 @@ struct HelperPage: View {
             p.waitUntilExit()
             if p.terminationStatus == 0 { return nil }
             let text = String(decoding: said, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-            return text.isEmpty ? "The command failed." : text
+            return text.isEmpty ? tr("The command failed.") : text
         }.value
     }
 }

@@ -37,7 +37,7 @@ struct ProfileSwitcher: View {
                 .labelsHidden()
             }
             Divider()
-            Button(c.profiles.isEmpty ? "Add a Profile…" : "Manage Profiles…") { model.page = .profiles }
+            Button(c.profiles.isEmpty ? tr("Add a Profile…") : tr("Manage Profiles…")) { model.page = .profiles }
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "person.crop.circle")
@@ -75,13 +75,13 @@ struct ProfileSwitcher: View {
     }
 
     private var title: String {
-        running?.name ?? (model.config.profiles.isEmpty ? "No Profile" : "Every Policy")
+        running?.name ?? (model.config.profiles.isEmpty ? tr("No Profile") : tr("Every Policy"))
     }
 
     private var subtitle: String {
-        if model.config.profiles.isEmpty { return "Every policy runs" }
-        if model.config.profilePick != nil { return "Picked by hand" }
-        return "Automatically"
+        if model.config.profiles.isEmpty { return tr("Every policy runs") }
+        if model.config.profilePick != nil { return tr("Picked by hand") }
+        return tr("Automatically")
     }
 
     /// "Automatically", with the profile it would run here now.
@@ -89,8 +89,8 @@ struct ProfileSwitcher: View {
         var auto = model.config
         auto.profilePick = nil
         if let p = auto.profileAt(router: model.homeRouterKey) {
-            return "Automatically (\(p.name))"
+            return tr("Automatically (\(p.name))")
         }
-        return "Automatically (Every Policy)"
+        return tr("Automatically (Every Policy)")
     }
 }

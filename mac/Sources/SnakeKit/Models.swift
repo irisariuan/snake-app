@@ -526,8 +526,8 @@ public struct PauseStatus: Codable, Equatable, Sendable {
 
     /// "Paused until 14:05" or "Paused until resumed".
     public var text: String {
-        guard let until else { return "Paused Until Resumed" }
-        return "Paused Until " + until.formatted(date: .omitted, time: .shortened)
+        guard let until else { return tr("Paused Until Resumed") }
+        return tr("Paused Until \(until.formatted(date: .omitted, time: .shortened))")
     }
 }
 
@@ -546,9 +546,9 @@ public struct ProfileStatus: Codable, Equatable, Sendable {
     /// Why, as shown to people.
     public var reason: String {
         switch why {
-        case "picked": "picked by hand"
-        case "router": "this network's router is linked to it"
-        default: "the default profile"
+        case "picked": tr("picked by hand")
+        case "router": tr("this network's router is linked to it")
+        default: tr("the default profile")
         }
     }
 }
@@ -582,8 +582,8 @@ public struct AppInfo: Codable, Equatable, Sendable {
 
     /// The second line under the name: "by its helper …" or "started by …".
     public var shownDetail: String? {
-        if worksFor != nil { return "by its helper \(displayName)" }
-        return startedBy.map { "started by \($0)" }
+        if worksFor != nil { return tr("by its helper \(displayName)") }
+        return startedBy.map { tr("started by \($0)") }
     }
 
     /// "Safari" for /Applications/Safari.app/Contents/MacOS/Safari.
@@ -638,28 +638,31 @@ public struct Verdict: Codable, Equatable, Sendable {
 
     /// A test's answer in words (the same as on Android and Windows).
     public func describe(tunnelName: (String) -> String) -> String {
-        guard matched else { return "No policy matches it. It goes out directly." }
+        guard matched else { return tr("No policy matches it. It goes out directly.") }
         func given(_ s: String?) -> String? { s.flatMap { $0.isEmpty ? nil : $0 } }
-        let policy = given(policyName).map { "Policy “\($0)”" } ?? "A policy"
         let by = switch rule {
         case nil, "": ""
-        case "app": " (the app itself)"
-        case "all": " (all traffic)"
-        case let rule?: " (rule \(rule))"
+        case "app": tr(" (the app itself)")
+        case "all": tr(" (all traffic)")
+        case let rule?: tr(" (rule \(rule))")
         }
-        let what = switch action {
-        case "block": "blocks it."
-        case "direct": "sends it out directly."
-        case "router": given(routerPolicy).map { "hands it to the router’s policy “\($0)”." } ?? "leaves it to the router."
-        default:
-            // For a saved router, the policy's own tunnels can follow the
-            // router's: they do not lead to it.
-            tunnels.isEmpty ? (given(via).map { "is for the router “\($0)”, but has no tunnel to it." } ?? "has no tunnel to send it through.")
-                : (given(via).map { "is for the router “\($0)” and tries " } ?? "sends it through ")
-                + "\(tunnels.map(tunnelName).joined(separator: ", then ")). When no tunnel works, it \(killSwitch == true ? "is blocked" : "goes out directly")."
+        // The policy and what took the connection: "Policy “Work” (all traffic)".
+        let who = (given(policyName).map { tr("Policy “\($0)”") } ?? tr("A policy")) + by
+        // For a saved router, the policy's own tunnels can follow the
+        // router's: they do not lead to it.
+        let names = tunnels.map(tunnelName).joined(separator: tr(", then "))
+        let fallback = killSwitch == true ? tr(" When no tunnel works, it is blocked.") : tr(" When no tunnel works, it goes out directly.")
+        let what: String = switch (action, given(via)) {
+        case ("block", _): tr("\(who) blocks it.")
+        case ("direct", _): tr("\(who) sends it out directly.")
+        case ("router", _): given(routerPolicy).map { tr("\(who) hands it to the router’s policy “\($0)”.") } ?? tr("\(who) leaves it to the router.")
+        case (_, let router?) where tunnels.isEmpty: tr("\(who) is for the router “\(router)”, but has no tunnel to it.")
+        case (_, let router?): tr("\(who) is for the router “\(router)” and tries \(names).") + fallback
+        case (_, nil) where tunnels.isEmpty: tr("\(who) has no tunnel to send it through.")
+        case (_, nil): tr("\(who) sends it through \(names).") + fallback
         }
-        let at = given(place).map { $0 == "away" ? "" : "\nDecided for the network of “\($0)”." } ?? ""
-        return "\(policy)\(by) \(what)\(at)"
+        let at = given(place).map { $0 == "away" ? "" : "\n" + tr("Decided for the network of “\($0)”.") } ?? ""
+        return what + at
     }
 }
 

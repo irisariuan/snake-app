@@ -68,6 +68,7 @@ import com.ariuan.snake.ServerSettings
 import com.ariuan.snake.ServerVpn
 import com.ariuan.snake.Status
 import com.ariuan.snake.sentence
+import com.ariuan.snake.tr
 import kotlinx.coroutines.delay
 
 // Other computers with Snake that this phone manages, on the same network,
@@ -101,7 +102,7 @@ fun ComputersPages(model: AppModel, snackbar: SnackbarHostState, sample: String,
     key(pages.size, pages.lastOrNull()) {
         when (val p = pages.lastOrNull()) {
             null -> ComputersList(computers, snackbar, onDone)
-            is ComputerPlace.Add -> EditorPage("Add a computer", snackbar, canSave = false, onSave = null, onBack = back) {
+            is ComputerPlace.Add -> EditorPage(tr("Add a computer"), snackbar, canSave = false, onSave = null, onBack = back) {
                 SnakeyPairForm(
                     model, config, connectAtOnce = p.atOnce,
                     // Back on the list, with its page opened over it.
@@ -166,7 +167,7 @@ private fun OpenSample(computers: ComputersModel, sample: String) {
                 there.server.value?.config?.let { computers.show(server + ComputerPlace.Settings(id, ServerSettings(it))) }
             }
             "computers-client" -> {
-                there.addClient(ServerVpn.WIREGUARD, "Tablet", "home.example.org") {}
+                there.addClient(ServerVpn.WIREGUARD, tr("Tablet"), "home.example.org") {}
                 computers.show(server + ComputerPlace.Client(id, ServerVpn.WIREGUARD))
             }
         }
@@ -177,20 +178,20 @@ private fun OpenSample(computers: ComputersModel, sample: String) {
 private fun ComputersList(computers: ComputersModel, snackbar: SnackbarHostState, onDone: () -> Unit) {
     val list by computers.list.collectAsStateWithLifecycle()
     val problem by computers.problem.collectAsStateWithLifecycle()
-    EditorPage("Computers", snackbar, canSave = false, onSave = null, onBack = onDone) {
+    EditorPage(tr("Computers"), snackbar, canSave = false, onSave = null, onBack = onDone) {
         val all = list
         when {
             all == null && problem != null -> WarningLine(problem ?: "")
-            all == null -> Waiting("Reading the list\u2026")
-            all.isEmpty() -> Note("No computer yet.")
+            all == null -> Waiting(tr("Reading the list\u2026"))
+            all.isEmpty() -> Note(tr("No computer yet."))
             else -> Group {
                 all.forEachIndexed { i, c ->
                     GroupItem(index = i, count = all.size, title = c.name, supporting = c.addr, onClick = { computers.open(ComputerPlace.Of(c.id)) })
                 }
             }
         }
-        FilledTonalButton(onClick = { computers.open(ComputerPlace.Add()) }, enabled = all != null, modifier = Modifier.padding(top = 12.dp)) { Text("Add a computer") }
-        Note("Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it.")
+        FilledTonalButton(onClick = { computers.open(ComputerPlace.Add()) }, enabled = all != null, modifier = Modifier.padding(top = 12.dp)) { Text(tr("Add a computer")) }
+        Note(tr("Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it."))
     }
 }
 
@@ -203,23 +204,23 @@ private fun ComputerEditor(model: AppModel, computer: Computer, snackbar: Snackb
     var removing by rememberSaveable { mutableStateOf(false) }
     val next = computer.copy(name = name.trim(), addr = addr.trim())
     EditorPage(
-        "Edit computer", snackbar, canSave = next.name.isNotEmpty() && next.addr.isNotEmpty(),
+        tr("Edit computer"), snackbar, canSave = next.name.isNotEmpty() && next.addr.isNotEmpty(),
         onSave = {
             if (next != computer) computers.change(next)
             onBack()
         },
         onBack = onBack,
     ) {
-        Field("Name", name) { name = it }
-        Field("Address", addr, placeholder = "192.168.1.20:7446", keyboard = KeyboardType.Uri) { addr = it }
-        Note("The name is only for this phone. Change the address when the computer got another one on the network.")
-        OutlinedButton(onClick = { removing = true }, modifier = Modifier.padding(top = 12.dp)) { Text("Remove this computer") }
+        Field(tr("Name"), name) { name = it }
+        Field(tr("Address"), addr, placeholder = "192.168.1.20:7446", keyboard = KeyboardType.Uri) { addr = it }
+        Note(tr("The name is only for this phone. Change the address when the computer got another one on the network."))
+        OutlinedButton(onClick = { removing = true }, modifier = Modifier.padding(top = 12.dp)) { Text(tr("Remove this computer")) }
     }
     if (removing) {
         Confirm(
-            "Remove \u201c${computer.name}\u201d?",
-            "This phone can no longer manage it, until you pair again. It also stays on that computer's list of devices: remove it there too.",
-            "Remove", { removing = false },
+            tr("Remove \u201c{0}\u201d?", computer.name),
+            tr("This phone can no longer manage it, until you pair again. It also stays on that computer's list of devices: remove it there too."),
+            tr("Remove"), { removing = false },
         ) {
             computers.remove(computer)
             computers.show(emptyList())
@@ -232,9 +233,9 @@ private fun ComputerEditor(model: AppModel, computer: Computer, snackbar: Snackb
 internal fun ComputerMissing(there: ComputerModel) {
     val problem by there.problem.collectAsStateWithLifecycle()
     problem?.let {
-        Text("Cannot reach ${there.here}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
+        Text(tr("Cannot reach {0}", there.here), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
         WarningLine(it)
-    } ?: Waiting("Connecting to ${there.here}\u2026")
+    } ?: Waiting(tr("Connecting to {0}\u2026", there.here))
 }
 
 /** One computer: its state, its tunnels and the way to its pages. */
@@ -259,20 +260,20 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
                     GroupItem(index = i, count = count, title = page.title, onClick = { computers.open(ComputerPlace.Page(computer.id, page)) })
                 }
                 GroupItem(
-                    index = pages.size, count = count, title = "Server", supporting = "The devices that connect through ${there.here}",
+                    index = pages.size, count = count, title = tr("Server"), supporting = tr("The devices that connect through {0}", there.here),
                     onClick = { computers.open(ComputerPlace.Server(computer.id)) },
                 )
-                GroupItem(index = count - 1, count = count, title = "Version", supporting = s.version)
+                GroupItem(index = count - 1, count = count, title = tr("Version"), supporting = s.version)
             }
             val list = policies
             if (!all && s.running) {
-                Note("Update Snake there to change its policies and tunnels and see its activity from this phone.")
-                SectionTitle("Policies")
+                Note(tr("Update Snake there to change its policies and tunnels and see its activity from this phone."))
+                SectionTitle(tr("Policies"))
             }
             when {
                 all || !s.running -> {}
-                list == null -> Waiting("Reading its policies\u2026")
-                list.isEmpty() -> Note("No policies.")
+                list == null -> Waiting(tr("Reading its policies\u2026"))
+                list.isEmpty() -> Note(tr("No policies."))
                 else -> Group {
                     list.forEachIndexed { i, p ->
                         GroupItem(
@@ -284,7 +285,7 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
                 }
             }
             if (s.tunnels.isNotEmpty()) {
-                SectionTitle("Tunnels")
+                SectionTitle(tr("Tunnels"))
                 Group {
                     s.tunnels.forEachIndexed { i, t ->
                         val state = t.stateText(t.id in restarting)
@@ -302,7 +303,7 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
             }
         }
         // Also while it cannot be reached: its address may have changed.
-        OutlinedButton(onClick = { computers.open(ComputerPlace.Edit(computer)) }, modifier = Modifier.padding(top = 16.dp)) { Text("Name and address") }
+        OutlinedButton(onClick = { computers.open(ComputerPlace.Edit(computer)) }, modifier = Modifier.padding(top = 16.dp)) { Text(tr("Name and address")) }
     }
 }
 
@@ -324,7 +325,7 @@ private fun PageThere(computers: ComputersModel, there: ComputerModel, page: Com
         topBar = {
             TopAppBar(
                 title = { Text(model.title(page.title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back")) } },
                 actions = {
                     if (ready && status != null && page == ComputerPage.POLICIES) ProfileSwitcher(model, config, status) { edit(Editing.OfProfiles) }
                 },
@@ -332,8 +333,8 @@ private fun PageThere(computers: ComputersModel, there: ComputerModel, page: Com
         },
         floatingActionButton = {
             val (text, new) = when (page) {
-                ComputerPage.POLICIES -> "New policy" to Editing.OfPolicy(null)
-                ComputerPage.TUNNELS -> "Add tunnel" to Editing.OfTunnel(null)
+                ComputerPage.POLICIES -> tr("New policy") to Editing.OfPolicy(null)
+                ComputerPage.TUNNELS -> tr("Add tunnel") to Editing.OfTunnel(null)
                 else -> return@Scaffold
             }
             if (ready) ExtendedFloatingActionButton(text = { Text(text) }, icon = { Icon(Icons.Filled.Add, contentDescription = null) }, onClick = { edit(new) })
@@ -345,10 +346,10 @@ private fun PageThere(computers: ComputersModel, there: ComputerModel, page: Com
             when {
                 status == null -> ComputerMissing(there)
                 status.configRevision == null -> Note(
-                    if (status.running) "Update Snake on ${there.here} to change its settings and see its activity from this phone."
-                    else "Snake is off on ${there.here}. Its settings can be changed from here while it is on.",
+                    if (status.running) tr("Update Snake on {0} to change its settings and see its activity from this phone.", there.here)
+                    else tr("Snake is off on {0}. Its settings can be changed from here while it is on.", there.here),
                 )
-                !loaded -> if (why != null) WarningLine(why) else Waiting("Reading its settings\u2026")
+                !loaded -> if (why != null) WarningLine(why) else Waiting(tr("Reading its settings\u2026"))
                 else -> when (page) {
                     ComputerPage.POLICIES -> PoliciesScreen(
                         config, status, model,
@@ -383,21 +384,21 @@ private fun EditorThere(computers: ComputersModel, there: ComputerModel, e: Edit
     )
 }
 
-private const val PAUSE_THERE = "Every app there goes out directly, kill switches too"
+private val PAUSE_THERE get() = tr("Every app there goes out directly, kill switches too")
 
 @Composable
 private fun PauseRow(there: ComputerModel, s: Status) {
     val paused = s.paused
     if (!s.running) {
-        Note("Snake is off on ${there.here}.")
+        Note(tr("Snake is off on {0}.", there.here))
     } else if (paused != null) {
         Text(paused.text(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 12.dp))
-        Note("$PAUSE_THERE.")
-        Button(onClick = { there.pages.resume() }) { Text("Resume") }
+        Note(sentence(PAUSE_THERE))
+        Button(onClick = { there.pages.resume() }) { Text(tr("Resume")) }
     } else {
         var menu by remember { mutableStateOf(false) }
         Box(Modifier.padding(top = 12.dp)) {
-            OutlinedButton(onClick = { menu = true }) { Text("Pause") }
+            OutlinedButton(onClick = { menu = true }) { Text(tr("Pause")) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 Text(
                     PAUSE_THERE,
@@ -462,6 +463,6 @@ internal fun Confirm(title: String, text: String, yes: String, onClose: () -> Un
                 onYes()
             }) { Text(yes) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("Cancel")) } },
     )
 }

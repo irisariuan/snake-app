@@ -90,6 +90,7 @@ import com.ariuan.snake.Policy
 import com.ariuan.snake.PolicyRow
 import com.ariuan.snake.policyRows
 import com.ariuan.snake.stepRow
+import com.ariuan.snake.tr
 
 @Composable
 fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit, startOrdering: Boolean = false, startTesting: Boolean = false, onDefault: (() -> Unit)? = null) {
@@ -107,17 +108,17 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Note(
                 if (config.policies.isEmpty()) {
-                    "A policy says which apps, sites or addresses go through which tunnel, through a router, out directly, or are blocked."
+                    tr("A policy says which apps, sites or addresses go through which tunnel, through a router, out directly, or are blocked.")
                 } else {
-                    "Policies are tried by their number: the first one that matches a connection decides. Everything else goes out directly."
+                    tr("Policies are tried by their number: the first one that matches a connection decides. Everything else goes out directly.")
                 },
                 modifier = Modifier.weight(1f),
             )
             if (config.policies.size > 1) {
-                TextButton(onClick = { ordering = !ordering }) { Text(if (ordering) "Done" else "Reorder") }
+                TextButton(onClick = { ordering = !ordering }) { Text(if (ordering) tr("Done") else tr("Reorder")) }
             }
         }
-        TextButton(onClick = { testing = true }) { Text("Test a connection") }
+        TextButton(onClick = { testing = true }) { Text(tr("Test a connection")) }
         // Each profile keeps its own switches: the rows show the running one's.
         val shown = config.shownProfile(status)
         @Composable
@@ -125,7 +126,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
             GroupItem(
                 index = index,
                 count = count,
-                title = p.name.ifEmpty { "Policy ${p.id}" },
+                title = p.name.ifEmpty { tr("Policy {0}", p.id) },
                 supporting = summary(p, config, status, shown),
                 leading = {
                     Text("$number", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -135,7 +136,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                         val rows = config.policyRows()
                         val at = rows.indexOf(PolicyRow.PolicyItem(p.id))
                         // An arrow is on only when its step changes something.
-                        StepButtons(p.name.ifEmpty { "Policy ${p.id}" }, config.stepRow(rows, at, true) != config, config.stepRow(rows, at, false) != config) { up ->
+                        StepButtons(p.name.ifEmpty { tr("Policy {0}", p.id) }, config.stepRow(rows, at, true) != config, config.stepRow(rows, at, false) != config) { up ->
                             model.save(config.stepRow(rows, at, up))
                         }
                     } else {
@@ -177,7 +178,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                     if (ordering) {
                         Row(Modifier.padding(start = indent, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(r.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).padding(start = 16.dp))
-                            StepButtons("folder ${r.name}", config.stepRow(rows, at, true) != config, config.stepRow(rows, at, false) != config) { up ->
+                            StepButtons(tr("folder {0}", r.name), config.stepRow(rows, at, true) != config, config.stepRow(rows, at, false) != config) { up ->
                                 model.save(config.stepRow(rows, at, up))
                             }
                         }
@@ -186,7 +187,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                         FolderHeader(f, inside, open, { setOpen(r.name, it) }, config, model, onFolder, Modifier.padding(start = indent))
                         val next = rows.getOrNull(k + 1)
                         if (open && (next == null || config.depthOf(next) <= config.depthOf(r))) {
-                            Note("Nothing is in this folder yet. Choose it in a policy's Rules tab, or use Reorder.", Modifier.padding(start = indent + 16.dp))
+                            Note(tr("Nothing is in this folder yet. Choose it in a policy's Rules tab, or use Reorder."), Modifier.padding(start = indent + 16.dp))
                         }
                     }
                     k++
@@ -206,7 +207,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
             }
         }
 
-        Note("A setting a policy leaves open comes from its folder, then from the folders that folder is in, then from the global settings (${if (model.there == null) "the gear at the top" else "Default, above"}).")
+        Note(tr("A setting a policy leaves open comes from its folder, then from the folders that folder is in, then from the global settings ({0}).", if (model.there == null) tr("the gear at the top") else tr("Default, above")))
     }
 }
 
@@ -239,9 +240,9 @@ private fun FolderHeader(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 48.dp)
-                .clickable(onClickLabel = if (open) "Collapse" else "Expand") { setOpen(!open) }
+                .clickable(onClickLabel = if (open) tr("Collapse") else tr("Expand")) { setOpen(!open) }
                 .semantics(mergeDescendants = true) {
-                    stateDescription = if (open) "Expanded" else "Collapsed"
+                    stateDescription = if (open) tr("Expanded") else tr("Collapsed")
                     if (open) collapse { setOpen(false); true } else expand { setOpen(true); true }
                 },
             verticalAlignment = Alignment.CenterVertically,
@@ -260,12 +261,12 @@ private fun FolderHeader(
             Column(Modifier.weight(1f)) {
                 SectionTitle(folder.name)
                 when {
-                    folder.off -> Note("Off: nothing in it routes.")
-                    !open -> Note(if (count == 1) "1 policy" else "$count policies")
+                    folder.off -> Note(tr("Off: nothing in it routes."))
+                    !open -> Note(if (count == 1) tr("1 policy") else tr("{0} policies", count))
                 }
             }
         }
-        TextButton(onClick = { onFolder(folder.name) }) { Text("Settings") }
+        TextButton(onClick = { onFolder(folder.name) }) { Text(tr("Settings")) }
         Switch(
             checked = !folder.off,
             onCheckedChange = { on ->
@@ -279,13 +280,13 @@ private fun FolderHeader(
 /** What a policy covers, then how its connections go right now (the core's phrases, the same on every app). */
 internal fun summary(p: Policy, config: Config, status: Status, shown: Int?): String {
     val what = buildList {
-        if (p.allTraffic) add("all traffic")
-        if (p.apps.isNotEmpty()) add(if (p.apps.size == 1) "1 app" else "${p.apps.size} apps")
-        if (p.domains.isNotEmpty()) add(if (p.domains.size == 1) "1 site" else "${p.domains.size} sites")
-        if (p.asns.isNotEmpty()) add(if (p.asns.size == 1) "1 network" else "${p.asns.size} networks")
-        if (p.cidrs.isNotEmpty()) add(if (p.cidrs.size == 1) "1 address range" else "${p.cidrs.size} address ranges")
-        if (p.lists.isNotEmpty()) add(if (p.lists.size == 1) "1 list" else "${p.lists.size} lists")
-    }.joinToString(", ").ifEmpty { "Nothing chosen yet" }.replaceFirstChar { it.uppercase() }
+        if (p.allTraffic) add(tr("all traffic"))
+        if (p.apps.isNotEmpty()) add(if (p.apps.size == 1) tr("1 app") else tr("{0} apps", p.apps.size))
+        if (p.domains.isNotEmpty()) add(if (p.domains.size == 1) tr("1 site") else tr("{0} sites", p.domains.size))
+        if (p.asns.isNotEmpty()) add(if (p.asns.size == 1) tr("1 network") else tr("{0} networks", p.asns.size))
+        if (p.cidrs.isNotEmpty()) add(if (p.cidrs.size == 1) tr("1 address range") else tr("{0} address ranges", p.cidrs.size))
+        if (p.lists.isNotEmpty()) add(if (p.lists.size == 1) tr("1 list") else tr("{0} lists", p.lists.size))
+    }.joinToString(", ").ifEmpty { tr("Nothing chosen yet") }.replaceFirstChar { it.uppercase() }
     val way = policyWayLine(p, config, status, shown) ?: return what
     return "$what · $way"
 }
@@ -295,10 +296,10 @@ internal fun summary(p: Policy, config: Config, status: Status, shown: Int?): St
 private fun StepButtons(what: String, canUp: Boolean, canDown: Boolean, step: (up: Boolean) -> Unit) {
     Row {
         IconButton(onClick = { step(true) }, enabled = canUp) {
-            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move $what up")
+            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = tr("Move {0} up", what))
         }
         IconButton(onClick = { step(false) }, enabled = canDown) {
-            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move $what down")
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = tr("Move {0} down", what))
         }
     }
 }

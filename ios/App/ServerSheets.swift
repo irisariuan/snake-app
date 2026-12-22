@@ -37,7 +37,7 @@ struct ServerSettingsSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Field("Address", text: $settings.host, prompt: "home.example.org or 203.0.113.7")
+                    Field(tr("Address"), text: $settings.host, prompt: tr("home.example.org or 203.0.113.7"))
                 } header: {
                     Text("For Devices Away from Home")
                 } footer: {
@@ -45,21 +45,21 @@ struct ServerSettingsSheet: View {
                 }
                 Section {
                     ProtocolSwitch(snake: .mamba, on: $settings.mamba)
-                    if settings.mamba { Field("Mamba Port (UDP)", text: $settings.mambaPort) }
+                    if settings.mamba { Field(tr("Mamba Port (UDP)"), text: $settings.mambaPort) }
                     if model.server?.status.krait != nil {
                         ProtocolSwitch(snake: .krait, on: $settings.krait)
                         if settings.krait {
-                            Field("Meeting Point", text: $settings.kraitMeet, prompt: "https://meet.example.org")
-                            Field("STUN Servers", text: $settings.kraitSTUN, prompt: "Default")
+                            Field(tr("Meeting Point"), text: $settings.kraitMeet, prompt: "https://meet.example.org")
+                            Field(tr("STUN Servers"), text: $settings.kraitSTUN, prompt: tr("Default"))
                         }
                     }
                     ProtocolSwitch(snake: .quic, on: $settings.viper)
                     ProtocolSwitch(snake: .ws, on: $settings.boa)
                     if settings.viper || settings.boa {
-                        Field(settings.boa ? (settings.viper ? "Viper (UDP) and Boa (TCP) Port" : "Boa Port (TCP)") : "Viper Port (UDP)", text: $settings.port)
+                        Field(settings.boa ? (settings.viper ? tr("Viper (UDP) and Boa (TCP) Port") : tr("Boa Port (TCP)")) : tr("Viper Port (UDP)"), text: $settings.port)
                     }
                     ProtocolSwitch(snake: .cobra, on: $settings.cobra)
-                    if settings.cobra { Field("Cobra Port (TCP)", text: $settings.cobraPort) }
+                    if settings.cobra { Field(tr("Cobra Port (TCP)"), text: $settings.cobraPort) }
                 } header: {
                     Text("Snakey Protocols")
                 } footer: {
@@ -68,26 +68,26 @@ struct ServerSettingsSheet: View {
                     }
                 }
                 Section {
-                    Field("Networks", text: $settings.routes, prompt: "Everything")
-                    Field("Tunnel Network", text: $settings.address, prompt: ServerConfig.defaultAddress)
-                    Field("Packet Size (MTU)", text: $settings.mtu, prompt: "Default")
+                    Field(tr("Networks"), text: $settings.routes, prompt: tr("Everything"))
+                    Field(tr("Tunnel Network"), text: $settings.address, prompt: ServerConfig.defaultAddress)
+                    Field(tr("Packet Size (MTU)"), text: $settings.mtu, prompt: tr("Default"))
                     Toggle("Pace Viper with BBR", isOn: $settings.bbr)
                     Toggle("Passthrough", isOn: $settings.passthrough)
                 } header: {
                     Text("Snakey Traffic")
                 } footer: {
-                    Text("Networks: what devices send through \(model.here). Empty: everything. Or some networks, separated by commas, such as 192.168.1.0/24.\n\n" + Tunnel.passthroughNote("computer"))
+                    Text(tr("Networks: what devices send through \(model.here). Empty: everything. Or some networks, separated by commas, such as 192.168.1.0/24.\n\n") + Tunnel.passthroughNote(tr("computer")))
                 }
                 Section("Gateway") {
-                    Field("Network Interface", text: $settings.gatewayInterface, prompt: "Automatic")
+                    Field(tr("Network Interface"), text: $settings.gatewayInterface, prompt: tr("Automatic"))
                 }
                 Section {
                     Picker("Connects Over", selection: $settings.openVPNTCP) {
                         Text("UDP").tag(false)
                         Text("TCP").tag(true)
                     }
-                    Field("Port", text: $settings.openVPNPort)
-                    Field("Clients’ Network", text: $settings.openVPNNetwork, prompt: ServerOpenVPN.defaultNetwork)
+                    Field(tr("Port"), text: $settings.openVPNPort)
+                    Field(tr("Clients’ Network"), text: $settings.openVPNNetwork, prompt: ServerOpenVPN.defaultNetwork)
                 } header: {
                     Text("OpenVPN Server")
                 } footer: {
@@ -97,8 +97,8 @@ struct ServerSettingsSheet: View {
                 }
                 if model.server?.wireGuard != nil {
                     Section {
-                        Field("Port (UDP)", text: $settings.wireGuardPort)
-                        Field("Clients’ Network", text: $settings.wireGuardNetwork, prompt: ServerWireGuard.defaultNetwork)
+                        Field(tr("Port (UDP)"), text: $settings.wireGuardPort)
+                        Field(tr("Clients’ Network"), text: $settings.wireGuardNetwork, prompt: ServerWireGuard.defaultNetwork)
                     } header: {
                         Text("WireGuard Server")
                     } footer: {
@@ -130,7 +130,7 @@ struct ServerSettingsSheet: View {
 
     private func save() {
         let s = settings
-        model.changeServer("Saving the server’s settings", draft: s) { s.apply(to: &$0) }
+        model.changeServer(tr("Saving the server’s settings"), draft: s) { s.apply(to: &$0) }
         dismiss()
     }
 }
@@ -176,7 +176,7 @@ struct ServerPairSheet: View {
                     case .other: icons(p, answered: true)
                     case .done:
                         Section {
-                            Label("“\(p.device ?? "The device")” can now connect to \(model.here).", systemImage: "checkmark.circle")
+                            Label("“\(p.device ?? tr("The device"))” can now connect to \(model.here).", systemImage: "checkmark.circle")
                         }
                     case .failed, .canceled: EmptyView()
                     }
@@ -221,11 +221,11 @@ struct ServerPairSheet: View {
                 Text("Waiting for a device…")
             }
             if let qr = p.qr {
-                QRCode(text: qr, label: "QR code with the address of \(model.here)")
+                QRCode(text: qr, label: tr("QR code with the address of \(model.here)"))
                     .frame(maxWidth: .infinity)
             }
         } footer: {
-            Text("On the other device, open Snake, add a snakey tunnel and choose to pair." + (p.nearby ? " On this network it finds \(model.here) by itself. A phone can scan the code too." : ""))
+            Text(tr("On the other device, open Snake, add a snakey tunnel and choose to pair.") + (p.nearby ? tr(" On this network it finds \(model.here) by itself. A phone can scan the code too.") : ""))
         }
         if !p.addresses.isEmpty {
             Section("Or Enter This Address There") {
@@ -293,14 +293,14 @@ struct ServerPairSheet: View {
                 if Task.isCancelled || complaint != nil { break }
                 guard p.id == first.id else {
                     over = true
-                    stop("Pairing was started somewhere else.")
+                    stop(tr("Pairing was started somewhere else."))
                     break
                 }
                 pairing = p
                 over = p.state.isOver
                 if p.state == .done { await model.refreshServer() }
                 if p.state == .failed || p.state == .canceled {
-                    stop(p.error ?? "Pairing was stopped.")
+                    stop(p.error.map(said) ?? tr("Pairing was stopped."))
                 }
             } catch {
                 if Task.isCancelled { break }
@@ -316,7 +316,7 @@ struct ServerPairSheet: View {
 
     private func stop(_ why: String) {
         guard complaint == nil else { return }
-        complaint = "Not paired. " + ServerView.sentence(why)
+        complaint = tr("Not paired. ") + ServerView.sentence(why)
     }
 
     private func answer(_ p: ServerPairing, match: Bool) {
@@ -325,7 +325,7 @@ struct ServerPairSheet: View {
             // At once; the helper's state follows.
             matched = true
         } else {
-            stop("The icons differed, so nothing was shared.")
+            stop(tr("The icons differed, so nothing was shared."))
         }
         Task {
             do {
@@ -389,8 +389,8 @@ struct ServerInviteSheet: View {
     }
     private var problem: String? {
         guard !working, let device else { return nil }
-        if model.serverConfig.devices.contains(where: { $0.pin == device.pin }) { return "This device is on the list already." }
-        if model.serverConfig.nameTaken(chosenName) { return "Another device has this name. Choose another one." }
+        if model.serverConfig.devices.contains(where: { $0.pin == device.pin }) { return tr("This device is on the list already.") }
+        if model.serverConfig.nameTaken(chosenName) { return tr("Another device has this name. Choose another one.") }
         return nil
     }
 
@@ -408,8 +408,8 @@ struct ServerInviteSheet: View {
                         }
                     } else {
                         Text(model.serverConfig.host.isEmpty && !model.serverConfig.krait
-                            ? "An invite holds the address of \(model.here). Enter it in Server Settings first."
-                            : ServerView.sentence(model.server?.status.inviteError ?? "The server is not running yet."))
+                            ? tr("An invite holds the address of \(model.here). Enter it in Server Settings first.")
+                            : ServerView.sentence(model.server?.status.inviteError.map(said) ?? tr("The server is not running yet.")))
                             .foregroundStyle(.secondary)
                     }
                 } header: {
@@ -425,7 +425,7 @@ struct ServerInviteSheet: View {
                     PasteButton(payloadType: String.self) { strings in
                         if let first = strings.first { code = first }
                     }
-                    Field("Name", text: $name, prompt: device.map { $0.name.isEmpty ? "Phone" : $0.name } ?? "Phone")
+                    Field(tr("Name"), text: $name, prompt: device.map { $0.name.isEmpty ? tr("Phone") : $0.name } ?? tr("Phone"))
                 } header: {
                     Text("2. Add the Device")
                 } footer: {
@@ -459,7 +459,7 @@ struct ServerInviteSheet: View {
         working = true
         complaint = nil
         Task {
-            if let why = await model.saveServer("Adding “\(added.name)”", shown: shown, {
+            if let why = await model.saveServer(tr("Adding “\(added.name)”"), shown: shown, {
                 if !$0.devices.contains(where: { $0.pin == added.pin }) { $0.devices.append(added) }
             }) {
                 // Only here: a sheet that closes still shows itself.
@@ -488,12 +488,12 @@ struct GatewayDeviceSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Field("Name", text: $name, prompt: "Living Room TV")
-                    Field("Address", text: $address, prompt: "192.168.1.31")
+                    Field(tr("Name"), text: $name, prompt: tr("Living Room TV"))
+                    Field(tr("Address"), text: $address, prompt: "192.168.1.31")
                 } footer: {
                     Text("The address the device has on that network; its network settings show it. Rules and the Activity page then use the name.")
                 }
-                if let text = complaint ?? (!working && model.serverConfig.nameTaken(name) ? "Another device has this name. Choose another one." : nil) {
+                if let text = complaint ?? (!working && model.serverConfig.nameTaken(name) ? tr("Another device has this name. Choose another one.") : nil) {
                     Section { ServerWarning(text: text) }
                 }
             }
@@ -519,7 +519,7 @@ struct GatewayDeviceSheet: View {
         working = true
         complaint = nil
         Task {
-            if let why = await model.saveServer("Naming “\(d.name)”", shown: shown, {
+            if let why = await model.saveServer(tr("Naming “\(d.name)”"), shown: shown, {
                 $0.gateway.devices.removeAll { $0.address == d.address }
                 $0.gateway.devices.append(d)
             }) {
@@ -564,7 +564,7 @@ struct VPNClientSheet: View {
                 if let made {
                     Section {
                         Label("“\(made.name)” was added.", systemImage: "checkmark.circle")
-                        Button(saved ? "Save Again" : "Save Profile", systemImage: "square.and.arrow.down") { saving = true }
+                        Button(saved ? tr("Save Again") : tr("Save Profile"), systemImage: "square.and.arrow.down") { saving = true }
                     } footer: {
                         Text("Open the file in the device’s \(vpn.name) app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now.")
                     }
@@ -575,7 +575,7 @@ struct VPNClientSheet: View {
                                 // iOS takes a picture for the app switcher: not of the key.
                                 Label("Hidden", systemImage: "qrcode")
                             } else if codeShown {
-                                QRCode(text: made.profile, label: "QR code with the profile of “\(made.name)”", size: 260)
+                                QRCode(text: made.profile, label: tr("QR code with the profile of “\(made.name)”"), size: 260)
                                     .frame(maxWidth: .infinity)
                             } else {
                                 Button("Show QR Code", systemImage: "qrcode") { codeShown = true }
@@ -586,8 +586,8 @@ struct VPNClientSheet: View {
                     }
                 } else {
                     Section {
-                        Field("Name", text: $name, prompt: "Tablet")
-                        Field("Address", text: $host, prompt: "home.example.org or 203.0.113.7")
+                        Field(tr("Name"), text: $name, prompt: tr("Tablet"))
+                        Field(tr("Address"), text: $host, prompt: tr("home.example.org or 203.0.113.7"))
                     } footer: {
                         Text("The name or address the device reaches \(model.here) at. It is written into the profile.")
                     }
@@ -597,7 +597,7 @@ struct VPNClientSheet: View {
                 }
             }
             .autocorrectionDisabled()
-            .navigationTitle(vpn == .openVPN ? "Add an OpenVPN Client" : "Add a WireGuard Client")
+            .navigationTitle(vpn == .openVPN ? tr("Add an OpenVPN Client") : tr("Add a WireGuard Client"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if made == nil {
@@ -630,19 +630,19 @@ struct VPNClientSheet: View {
                 model.newClient?.saved = true
                 complaint = nil
             case .failure(let error):
-                complaint = "Could not save the profile: \(error.localizedDescription)"
+                complaint = tr("Could not save the profile: \(error.localizedDescription)")
             }
         }
         .confirmationDialog("Close without saving the profile?", isPresented: $leaving, titleVisibility: .visible) {
             Button("Close", role: .destructive) { finish() }
         } message: {
-            Text((codeShown ? "Close it only if the device has scanned the code. " : "") + "The profile cannot be shown again. You would have to remove the client and add it again.")
+            Text((codeShown ? tr("Close it only if the device has scanned the code. ") : "") + tr("The profile cannot be shown again. You would have to remove the client and add it again."))
         }
     }
 
     private var problem: String? {
         guard !working, made == nil else { return nil }
-        if model.serverConfig.nameTaken(name) { return "Another device has this name. Choose another one." }
+        if model.serverConfig.nameTaken(name) { return tr("Another device has this name. Choose another one.") }
         return ServerSettings.hostProblem(host)
     }
 

@@ -27,24 +27,24 @@ class PauseTileService : TileService() {
     private fun show(routing: Boolean, status: Status?) {
         val paused = status?.paused
         val tile = qsTile ?: return
-        tile.label = "Pause Snake"
+        tile.label = tr("Pause Snake")
         when {
             !routing -> {
                 tile.state = Tile.STATE_UNAVAILABLE
-                tile.subtitle = "Snake is off"
+                tile.subtitle = tr("Snake is off")
             }
             paused != null -> {
                 tile.state = Tile.STATE_ACTIVE
-                tile.subtitle = paused.text().removePrefix("Paused ").replaceFirstChar { it.uppercase() }
+                tile.subtitle = paused.untilText()
             }
             else -> {
                 tile.state = Tile.STATE_INACTIVE
                 // The same state the notification shows, in a word or two.
                 tile.subtitle = when ((status ?: Status()).summary(routing = true).state) {
-                    SnakeState.AT_HOME -> "At home"
-                    SnakeState.CONNECTING -> "Connecting"
-                    SnakeState.TROUBLE -> "Tunnel problem"
-                    else -> "Routing"
+                    SnakeState.AT_HOME -> tr("At home")
+                    SnakeState.CONNECTING -> tr("Connecting")
+                    SnakeState.TROUBLE -> tr("Tunnel problem")
+                    else -> tr("Routing")
                 }
             }
         }
@@ -64,12 +64,12 @@ class PauseTileService : TileService() {
 
     private fun ask() {
         val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("Pause Snake")
+            .setTitle(tr("Pause Snake"))
             .setItems(PAUSE_CHOICES.map { it.second }.toTypedArray()) { _, which ->
                 val minutes = PAUSE_CHOICES[which].first
                 thread(name = "snake-tile") { Pause.pause(this, minutes) }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(tr("Cancel"), null)
             .create()
         dialog.setMessage(null)
         showDialog(dialog)

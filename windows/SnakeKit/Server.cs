@@ -142,8 +142,6 @@ public enum ServerVpn { OpenVpn, WireGuard }
 public static class ServerVpns
 {
     public static string Shown(this ServerVpn vpn) => vpn == ServerVpn.OpenVpn ? "OpenVPN" : "WireGuard";
-    /// "an OpenVPN", "a WireGuard".
-    public static string One(this ServerVpn vpn) => (vpn == ServerVpn.OpenVpn ? "an " : "a ") + vpn.Shown();
     /// As in the helper's paths.
     public static string Path(this ServerVpn vpn) => vpn == ServerVpn.OpenVpn ? "openvpn" : "wireguard";
     /// Of its profiles.
@@ -229,10 +227,10 @@ public sealed class ServerView
     /// which can be ahead of the helper's word for a moment.
     public static string State(bool on, PartStatus part)
     {
-        if (!on) return "Off";
-        if (!part.On) return "Starting…";
+        if (!on) return Tr.T("Off");
+        if (!part.On) return Tr.T("Starting…");
         if (!string.IsNullOrEmpty(part.Error)) return Format.Sentence(part.Error);
-        return part.Running ? "On" : "Starting…";
+        return part.Running ? Tr.T("On") : Tr.T("Starting…");
     }
 
     /// A device's live connection to the snakey server.
@@ -263,7 +261,7 @@ public sealed class ServerSession
     [JsonPropertyName("transport")] public string Transport { get; set => field = value ?? ""; } = "";
 
     /// "Connected over Mamba".
-    [JsonIgnore] public string Text => "Connected over " + (Snakey.Parse(Transport)?.Shown() ?? Transport);
+    [JsonIgnore] public string Text => Tr.T("Connected over ") + (Snakey.Parse(Transport)?.Shown() ?? Transport);
 }
 
 public sealed class GatewayStatus : PartStatus

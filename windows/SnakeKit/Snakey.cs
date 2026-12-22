@@ -18,11 +18,11 @@ public static partial class Snakey
 
     public static string Summary(this SnakeyProtocol p) => p switch
     {
-        SnakeyProtocol.Mamba => "plain UDP, smallest overhead",
-        SnakeyProtocol.Krait => "a direct path to a server with no open port, as WebRTC finds it",
-        SnakeyProtocol.Cobra => "several TCP connections, for networks that block UDP",
-        SnakeyProtocol.Viper => "HTTP/3 over UDP",
-        _ => "WebSocket over TLS, works through a CDN",
+        SnakeyProtocol.Mamba => Tr.T("plain UDP, smallest overhead"),
+        SnakeyProtocol.Krait => Tr.T("a direct path to a server with no open port, as WebRTC finds it"),
+        SnakeyProtocol.Cobra => Tr.T("several TCP connections, for networks that block UDP"),
+        SnakeyProtocol.Viper => Tr.T("HTTP/3 over UDP"),
+        _ => Tr.T("WebSocket over TLS, works through a CDN"),
     };
 
     /// Reads a config name or a snake name ("viper" is quic, "boa" is ws).
@@ -103,7 +103,7 @@ public static partial class Snakey
     }
 
     /// What the passthrough switch does, as people read it.
-    public const string PassthroughNote = "Passthrough: off by default. Mamba, Krait and Cobra then encrypt only the headers of traffic that is already encrypted (HTTPS, HTTP/3), which saves CPU. The tunnel no longer hides or checks those payloads: someone on the path sees the inner encrypted records and could change them without the tunnel noticing. It changes only what this computer sends.";
+    public static string PassthroughNote => Tr.T("Passthrough: off by default. Mamba, Krait and Cobra then encrypt only the headers of traffic that is already encrypted (HTTPS, HTTP/3), which saves CPU. The tunnel no longer hides or checks those payloads: someone on the path sees the inner encrypted records and could change them without the tunnel noticing. It changes only what this computer sends.");
 
     /// Whether the Viper path paces with BBR; null without Viper settings.
     public static bool? SnakeyUsesBbr(this Tunnel t) =>

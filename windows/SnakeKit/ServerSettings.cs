@@ -89,18 +89,18 @@ public sealed class ServerSettings
         get
         {
             if (HostProblem(Host) is { } host) return host;
-            if (!(Mamba || Cobra || Viper || Boa)) return "Turn on at least one protocol.";
+            if (!(Mamba || Cobra || Viper || Boa)) return Tr.T("Turn on at least one protocol.");
             // Two programs cannot listen on one port of the same kind. A
             // server that is off does not hold its ports against another.
             // server: null is the snakey one.
-            var used = new List<(string Kind, int Port, string Name, ServerVpn? Server, bool On)> { ("TCP", ServerConfig.PairPort, "Pairing", null, snakeyOn) };
+            var used = new List<(string Kind, int Port, string Name, ServerVpn? Server, bool On)> { ("TCP", ServerConfig.PairPort, Tr.T("Pairing"), null, snakeyOn) };
             string? Take(string name, string text, string kind, ServerVpn? server = null)
             {
-                if (Number(text) is not { } n || n is < 1 or > 65535) return $"{name} needs a port from 1 to 65535.";
+                if (Number(text) is not { } n || n is < 1 or > 65535) return Tr.F($"{name} needs a port from 1 to 65535.");
                 var on = server switch { null => snakeyOn, ServerVpn.OpenVpn => openVpnOn, _ => wireGuardOn };
                 foreach (var other in used)
                     if (other.Kind == kind && other.Port == n && (other.Server == server || other.On && on))
-                        return $"{other.Name} already uses {kind} port {n}. Give {name} another.";
+                        return Tr.F($"{other.Name} already uses {kind} port {n}. Give {name} another.");
                 used.Add((kind, n, name, server, on));
                 return null;
             }
@@ -112,7 +112,7 @@ public sealed class ServerSettings
                 ?? Take("WireGuard", WireGuardPort, "UDP", ServerVpn.WireGuard);
             if (wrong is not null) return wrong;
             if (Mtu.Trim().Length > 0 && Number(Mtu) is not (>= 576 and <= 1372))
-                return "The packet size (MTU) goes from 576 to 1372. Leave it empty for the default.";
+                return Tr.T("The packet size (MTU) goes from 576 to 1372. Leave it empty for the default.");
             return null;
         }
     }
@@ -122,7 +122,7 @@ public sealed class ServerSettings
     {
         var h = text.Trim();
         return h.Any(c => c == '/' || char.IsWhiteSpace(c)) || h.StartsWith('[') || h.Count(c => c == ':') == 1
-            ? "Write the address without https:// and without a port."
+            ? Tr.T("Write the address without https:// and without a port.")
             : null;
     }
 

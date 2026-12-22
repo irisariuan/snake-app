@@ -88,7 +88,7 @@ public struct PhoneRules: Equatable, Sendable {
             }
         }
         let text = runs.map { $0.count == 1 ? "\($0.lowerBound)" : "\($0.lowerBound)–\($0.upperBound)" }
-        return (lines.count == 1 ? "Line " : "Lines ") + text.joined(separator: ", ")
+        return lines.count == 1 ? tr("Line \(text[0])") : tr("Lines \(text.joined(separator: ", "))")
     }
 
     /// The core's suggestions without the app rules, or nil when none is left.
