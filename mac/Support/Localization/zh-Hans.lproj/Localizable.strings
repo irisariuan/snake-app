@@ -86,6 +86,7 @@
 "Block" = "拦截";
 "Block for All Apps" = "对所有 App 拦截";
 "Blocked" = "已拦截";
+"Blocked Connections Are" = "被拦截的连接";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these." = "拦截后，App 会退回普通 DNS，由 Snake 通过该名称对应策略选择的隧道自行应答。“由各策略决定”会使用覆盖该 App 的策略的防泄漏设置。在策略或文件夹中作出的选择优先于这些设置。";
 "Build Snake again from the newest code to get them." = "用最新的代码重新构建 Snake 即可获得这些更改。";
 "Built from %@" = "构建自 %1$@";
@@ -193,6 +194,7 @@
 "For 30 Minutes" = "30 分钟";
 "For 5 Minutes" = "5 分钟";
 "For Devices Away from Home" = "供不在家的设备使用";
+"For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "适用于 drop: 规则和执行拦截的策略。选择不予应答时，连接会打开但一直没有回应，应用不会得知自己被拦截，只会等待。规则也可以单独指定：drop[type=pretend]:ads.example.com 或 drop[type=reject]:ads.example.com。";
 "For example the commands run in a terminal, or the tools an editor runs." = "例如在终端中运行的命令，或编辑器运行的工具。";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "用于没有自行设置的策略和文件夹。策略自己的设置优先于所在文件夹，文件夹的设置优先于这里。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "用于没有自行选择隧道的策略。开启断网保护后，这些隧道都不可用时，相应流量会被拦截。";
@@ -241,6 +243,7 @@
 "Last checked %@" = "上次检查：%1$@";
 "Last checked %lld" = "上次检查：%1$lld";
 "Leak Protection" = "防泄漏";
+"Left Unanswered" = "不予应答";
 "Let %@ Apps Connect" = "允许 %1$@ App 连接";
 "Let %lld Apps Connect" = "允许 %1$lld App 连接";
 "Let Devices Connect to %@" = "允许设备连接到%1$@";
@@ -383,6 +386,7 @@
 "Recognise Sites by Server Name" = "按服务器名称识别网站";
 "Records about the servers that know the names there. They do not answer the question." = "这些记录说明哪些服务器知道那里的名称，并不是对问题的回答。";
 "Refresh" = "刷新";
+"Refused at Once" = "立即拒绝";
 "Remove" = "移除";
 "Remove Command Line Tool…" = "移除命令行工具…";
 "Remove Helper…" = "移除辅助程序…";
@@ -472,6 +476,7 @@
 "Test" = "测试";
 "Test a Connection" = "测试连接";
 "The Fastest" = "最快的隧道";
+"The Snake that runs the policies is older and would not keep this. Update it first." = "运行策略的 Snake 版本较旧，不会保留此设置。请先更新它。";
 "The Top One" = "最上面的隧道";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的拦截列表的网址。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "设备在此网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。";
