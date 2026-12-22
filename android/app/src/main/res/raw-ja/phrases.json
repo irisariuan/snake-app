@@ -340,6 +340,7 @@
 "No router is saved yet. On a network with a snake router, save it on the {0}; then it shows in the picker above.": "保存したルーターはまだありません。snake ルーターのあるネットワークで、{0}で保存すると、上の選択肢に表示されます。",
 "No router is saved yet. Save one on the {0} while {1} is on its network.": "保存したルーターはまだありません。{1}がルーターのネットワークにあるときに、{0}で保存してください。",
 "No rules": "ルールなし",
+"No saved router matches “{0}”.": "「{0}」に一致する保存済みルーターはありません。",
 "No saved routers yet. Save a router on the {0} to switch to this profile on its network.": "保存したルーターはまだありません。{0}でルーターを保存すると、そのネットワークでこのプロファイルに切り替わります。",
 "No snake router on this network.": "このネットワークに snake ルーターはありません。",
 "No such name": "その名前は存在しません",

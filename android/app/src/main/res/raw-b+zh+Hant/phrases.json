@@ -340,6 +340,7 @@
 "No router is saved yet. On a network with a snake router, save it on the {0}; then it shows in the picker above.": "還沒有儲存路由器。在有 snake 路由器的網路中，請在{0}中儲存它，之後它會出現在上面的選擇器中。",
 "No router is saved yet. Save one on the {0} while {1} is on its network.": "還沒有儲存路由器。當{1}在路由器的網路中時，在{0}中儲存它。",
 "No rules": "沒有規則",
+"No saved router matches “{0}”.": "沒有與「{0}」符合的已儲存路由器。",
 "No saved routers yet. Save a router on the {0} to switch to this profile on its network.": "還沒有已儲存的路由器。在{0}中儲存路由器，即可在其網路中切換到此方案。",
 "No snake router on this network.": "此網路中沒有 snake 路由器。",
 "No such name": "沒有這個名稱",

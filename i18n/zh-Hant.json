@@ -2130,6 +2130,7 @@
   "start an app line with app: (or !app: to leave the app out); sites go in the Sites box": "App 行請以 app: 開頭（排除 App 則用 !app:）；網站應寫在「網站」框中",
   "started by {0}": "由 {0} 啟動",
   "stopped": "已停止",
+  "tags {0}": "標籤：{0}",
   "that is gone": "已不存在的路由器",
   "that policy": "該策略",
   "the OpenVPN server": "OpenVPN 伺服器",

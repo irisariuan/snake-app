@@ -340,6 +340,7 @@
 "No router is saved yet. On a network with a snake router, save it on the {0}; then it shows in the picker above.": "아직 저장된 라우터가 없습니다. snake 라우터가 있는 네트워크에서 {0}에 저장하면 위의 선택기에 표시됩니다.",
 "No router is saved yet. Save one on the {0} while {1} is on its network.": "아직 저장된 라우터가 없습니다. {1}이(가) 라우터의 네트워크에 있을 때 {0}에서 저장하십시오.",
 "No rules": "규칙 없음",
+"No saved router matches “{0}”.": "“{0}”과(와) 일치하는 저장된 라우터가 없습니다.",
 "No saved routers yet. Save a router on the {0} to switch to this profile on its network.": "아직 저장된 라우터가 없습니다. {0}에서 라우터를 저장하면 해당 네트워크에서 이 프로필로 전환됩니다.",
 "No snake router on this network.": "이 네트워크에 snake 라우터가 없습니다.",
 "No such name": "해당 이름 없음",

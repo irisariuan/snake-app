@@ -49,7 +49,7 @@ private class DemoCore : CoreApi {
          "global":{"kill_switch":true,"leak":{"block_dot":true}},"other_dns":"tokyo",
          "folders":[{"name":"Office","tunnels":["office"],"leak":{"dns_server":"10.20.0.53"}},{"name":"Chat","parent":"Office"}],
          "profiles":[{"id":1,"name":"Home","routers":["O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik="],"policies":[1,4,5]},{"id":2,"name":"Work","policies":[1,2,3,4]}],"default_profile":2,"profile_switches":true,
-         "routers":[{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Flat","group":"Home","tunnel":"tokyo","offered":["Tokyo apps","Work"]}]}
+         "routers":[{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Flat","group":"Home","tags":["family","fibre"],"tunnel":"tokyo","offered":["Tokyo apps","Work"]},{"key":"q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=","name":"Office","group":"Work"}]}
     """.trimIndent()
 
     init {

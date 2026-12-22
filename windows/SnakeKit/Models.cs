@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -281,12 +282,28 @@ public sealed class RouterLink
     [JsonPropertyName("port")] public int? Port { get; set; }
     /// A label such as Home or Office; it changes no routing.
     [JsonPropertyName("group")] public string? Group { get; set; }
+    /// More labels, to find it with the search field.
+    [JsonPropertyName("tags")] public List<string> Tags { get; set => field = value ?? []; } = [];
     /// This device's tunnel that ends at the router, for policies that go via the router from elsewhere.
     [JsonPropertyName("tunnel")] public string? Tunnel { get; set; }
     /// The names of the policies the router offered when it was last seen.
     [JsonPropertyName("offered")] public List<string>? Offered { get; set; }
 
     [JsonIgnore] public string Shown => !string.IsNullOrEmpty(Name) ? Name! : !string.IsNullOrEmpty(Group) ? Group! : Tr.T("Router ") + (Key.Length > 8 ? Key[..8] : Key);
+
+    /// Whether the search field's text finds it: in its name, its group or a
+    /// tag, in small or large letters, with or without accents. Nothing
+    /// typed finds all.
+    public bool Matches(string search)
+    {
+        var q = search.Trim();
+        return q.Length == 0 || Tags.Prepend(Group ?? "").Prepend(Shown).Any(t =>
+            CultureInfo.InvariantCulture.CompareInfo.IndexOf(t, q, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
+    }
+
+    /// "work, lab" as tags, each once.
+    public static List<string> TagsOf(string text) =>
+        text.Split([',', '\uFF0C', '\u3001'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToList();
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
 

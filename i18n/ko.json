@@ -2130,6 +2130,7 @@
   "start an app line with app: (or !app: to leave the app out); sites go in the Sites box": "앱 줄은 app:으로(앱을 제외하려면 !app:으로) 시작하십시오. 사이트는 사이트 상자에 입력합니다",
   "started by {0}": "{0}에서 시작함",
   "stopped": "중지됨",
+  "tags {0}": "태그: {0}",
   "that is gone": "더 이상 없는 라우터",
   "that policy": "해당 정책",
   "the OpenVPN server": "OpenVPN 서버",

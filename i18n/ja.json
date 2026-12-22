@@ -2130,6 +2130,7 @@
   "start an app line with app: (or !app: to leave the app out); sites go in the Sites box": "アプリの行は app:（除外する場合は !app:）で始めてください。サイトは「サイト」欄に書きます",
   "started by {0}": "{0} が起動",
   "stopped": "停止",
+  "tags {0}": "タグ：{0}",
   "that is gone": "もうないルーター",
   "that policy": "そのポリシー",
   "the OpenVPN server": "OpenVPN サーバー",

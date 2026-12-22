@@ -11,6 +11,17 @@ public class ModelTests
         Json.Read<ClientConfig>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "config-places.json")));
 
     [Fact]
+    public void RoutersAreFoundByNameGroupAndTag()
+    {
+        var r = Json.Read<RouterLink>("""{"key":"k","name":"Café","group":"Paris","tags":["family","fibre"],"other":1}""");
+        Assert.True(r.Matches("") && r.Matches(" cafe ") && r.Matches("PAR") && r.Matches("fib"));
+        Assert.False(r.Matches("office"));
+        Assert.Contains("\"tags\":[\"family\",\"fibre\"]", Json.Write(r).Replace(" ", ""));
+        Assert.Equal(["work", "home lab"], RouterLink.TagsOf(" work, home lab,,work\uFF0C"));
+        Assert.Empty(RouterLink.TagsOf(""));
+    }
+
+    [Fact]
     public void ReadsWhatTheCoreWrites()
     {
         var c = Places();

@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
@@ -185,12 +186,17 @@ private fun homeTitle(home: HomeStatus): String {
 @Composable
 private fun SavedRouters(config: Config, home: HomeStatus, onRouter: (String) -> Unit) {
     if (config.routers.isEmpty()) return
+    var query by rememberSaveable { mutableStateOf("") }
+    // With one router there is nothing to search.
+    val shown = if (config.routers.size < 2) config.routers else config.routers.filter { it.matches(query) }
     SectionTitle(tr("Saved routers"))
+    if (config.routers.size > 1) SearchField(query, Modifier.fillMaxWidth().padding(bottom = 8.dp)) { query = it }
+    if (shown.isEmpty()) Note(tr("No saved router matches \u201c{0}\u201d.", query.trim()))
     Group {
-        config.routers.forEachIndexed { i, r ->
+        shown.forEachIndexed { i, r ->
             GroupItem(
                 index = i,
-                count = config.routers.size,
+                count = shown.size,
                 title = r.label,
                 supporting = (listOf(r.group.ifEmpty { tr("No group") }) + r.tags).joinToString(" · ") +
                     (if (r.tunnel.isNotEmpty()) tr(" · reached through {0}", config.tunnelName(r.tunnel)) else "") +

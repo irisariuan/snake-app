@@ -1138,4 +1138,11 @@ class ModelsTest {
         assertFalse(Config(profiles = listOf(Profile(id = 1, name = "Home"))).watchesRouters)
         assertTrue(Config(profiles = listOf(Profile(id = 1, name = "Home", routers = listOf("key")))).watchesRouters)
     }
+
+    @Test
+    fun routersAreFoundByNameGroupAndTag() {
+        val r = RouterLink(key = "k", name = "Caf\u00e9", group = "Paris", tags = listOf("family", "fibre"))
+        listOf("", " cafe ", "PAR", "fib", "caf\u00e9").forEach { assertTrue(it, r.matches(it)) }
+        assertFalse(r.matches("office"))
+    }
 }

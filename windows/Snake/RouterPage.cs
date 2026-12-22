@@ -15,6 +15,26 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         p = Model.Config.Policies.Select(p => new { p.Id, p.Name, p.AtRouters, p.Via }).ToList(),
     });
 
+    // Kept across builds, each of which makes new controls.
+    private TextBox search = new();
+    private readonly List<(UIElement card, RouterLink router)> saved = [];
+    private TextBlock noResults = new();
+
+    /// The search only hides routers: the page is not built again while typing.
+    private void Filter()
+    {
+        var shown = 0;
+        foreach (var (card, router) in saved)
+        {
+            // With one router there is no search field.
+            var on = saved.Count < 2 || router.Matches(search.Text);
+            card.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            if (on) shown++;
+        }
+        noResults.Text = Tr.F($"No saved router matches \u201c{search.Text.Trim()}\u201d.");
+        noResults.Visibility = shown == 0 && saved.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     /// router (the first saved router's sheet), copy.
     protected override void Open(string[] what)
     {
@@ -82,7 +102,17 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         if (looks && !connected && home.State != HomeStatus.Home)
             page.Children.Add(Ui.Note(Tr.F($"{Model.HereFirst} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.")));
 
-        page.Children.Add(Ui.Heading(Tr.T("Saved routers")));
+        var typing = search.FocusState != FocusState.Unfocused;
+        search = new TextBox { PlaceholderText = Tr.T("Search"), Width = 280, IsSpellCheckEnabled = false, Text = search.Text };
+        search.TextChanged += (_, _) => Filter();
+        if (typing)
+        {
+            var box = search;
+            box.Loaded += (_, _) => { box.Focus(FocusState.Programmatic); box.SelectionStart = box.Text.Length; };
+        }
+        saved.Clear();
+        noResults = Ui.Note("");
+        page.Children.Add(c.Routers.Count < 2 ? Ui.Heading(Tr.T("Saved routers")) : Ui.Row(Ui.Heading(Tr.T("Saved routers")), search));
         if (c.Routers.Count == 0)
             page.Children.Add(Ui.Card(Ui.Text(Tr.T("No saved routers yet.")), Ui.Note(Tr.F($"Connect {Model.Here} to your snake router's network; the router then shows here and can be saved."))));
         foreach (var r in c.Routers)
@@ -97,10 +127,15 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
             if (via > 0) says.Add(via == 1 ? Tr.T("1 policy goes via it") : Tr.F($"{via} policies go via it"));
             var tunnel = c.Tunnels.FirstOrDefault(t => t.Id == r.Tunnel)?.Label;
             says.Add(tunnel is null ? Tr.T("no tunnel to it") : Tr.F($"reached through the tunnel {tunnel}"));
-            page.Children.Add(Ui.Card(Ui.Row(
+            if (r.Tags.Count > 0) says.Add(Tr.F($"tags {string.Join(", ", r.Tags)}"));
+            var card = Ui.Card(Ui.Row(
                 Ui.Lead(Ui.Icon(here ? Ui.Glyph.Completed : Ui.Glyph.Network, 20), Ui.Label(r.Shown + (here ? Tr.T("  (here now)") : ""), string.Join(", ", says) + ".")),
-                Ui.Across(8, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = EditRouter(key, isNew: false)), Editors.Remove(() => _ = Forget(key))))));
+                Ui.Across(8, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = EditRouter(key, isNew: false)), Editors.Remove(() => _ = Forget(key)))));
+            saved.Add((card, r));
+            page.Children.Add(card);
         }
+        page.Children.Add(noResults);
+        Filter();
 
         if (home.State == HomeStatus.Home && home.Policies.Count > 0)
         {
@@ -128,11 +163,12 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         var group = new ComboBox { Header = Tr.T("Group (a label only)"), IsEditable = true, HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = Tr.T("None") };
         foreach (var g in c.Routers.Select(x => x.Group ?? "").Where(g => g.Length > 0).Distinct()) group.Items.Add(g);
         group.Text = r.Group ?? "";
+        var tags = new TextBox { Header = Tr.T("Tags"), Text = string.Join(", ", r.Tags) };
         var tunnel = new ComboBox { Header = Tr.F($"The tunnel of {Model.Here} that ends at this router"), HorizontalAlignment = HorizontalAlignment.Stretch };
         tunnel.Items.Add(Tr.T("None"));
         foreach (var t in c.Tunnels) tunnel.Items.Add(t.Label);
         tunnel.SelectedIndex = c.Tunnels.FindIndex(t => t.Id == r.Tunnel) + 1;
-        var form = Ui.Stack(12, name, group, tunnel,
+        var form = Ui.Stack(12, name, group, tags, Ui.Note(Tr.T("With commas between them. The group and tags are labels: they change no routing.")), tunnel,
             Ui.Note(Tr.F($"Policies that go \"via\" this router use this tunnel while {Model.Here} is somewhere else, for example a snakey or WireGuard server that runs on the router.")));
         var problem = Editors.Problem();
         form.Children.Insert(0, problem);
@@ -155,6 +191,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         {
             r.Name = name.Text.Trim().Length > 0 ? name.Text.Trim() : null;
             r.Group = group.Text.Trim().Length > 0 ? group.Text.Trim() : null;
+            r.Tags = RouterLink.TagsOf(tags.Text);
             r.Tunnel = tunnel.SelectedIndex > 0 ? c.Tunnels[tunnel.SelectedIndex - 1].Id : null;
             if (home?.Key == key && home.Policies.Count > 0) r.Offered = home.Policies.Select(x => x.Name).ToList();
             if (changed() is { } elsewhere) return elsewhere;
