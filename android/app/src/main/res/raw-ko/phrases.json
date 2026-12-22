@@ -223,6 +223,7 @@
 "Edit again": "다시 편집",
 "Edit computer": "컴퓨터 편집",
 "Encrypted DNS": "암호화된 DNS",
+"Enter the address of the DNS server first: until then it stays as it was.": "먼저 DNS 서버의 주소를 입력하십시오. 그때까지 그대로 유지됩니다.",
 "Enter the name on the certificate of {0} first: until then the DNS server stays as it was.": "먼저 {0}의 인증서에 있는 이름을 입력하십시오. 그때까지 DNS 서버는 그대로 유지됩니다.",
 "Enter these icons on the device": "기기에서 이 아이콘을 입력하십시오",
 "Entered {0} of {1}": "{1}개 중 {0}개 입력함",

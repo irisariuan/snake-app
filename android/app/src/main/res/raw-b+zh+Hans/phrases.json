@@ -223,6 +223,7 @@
 "Edit again": "再次编辑",
 "Edit computer": "编辑电脑",
 "Encrypted DNS": "加密 DNS",
+"Enter the address of the DNS server first: until then it stays as it was.": "请先填写 DNS 服务器的地址：在此之前，它保持原样。",
 "Enter the name on the certificate of {0} first: until then the DNS server stays as it was.": "请先填写 {0} 的证书上的名称：在此之前，DNS 服务器保持原样。",
 "Enter these icons on the device": "在设备上输入这些图标",
 "Entered {0} of {1}": "已输入 {0}/{1}",

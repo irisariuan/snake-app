@@ -46,6 +46,8 @@ import com.ariuan.snake.BLOCK_ALWAYS
 import com.ariuan.snake.BLOCK_NEVER
 import com.ariuan.snake.BLOCK_POLICY
 import com.ariuan.snake.Config
+import com.ariuan.snake.DnsDraft
+import com.ariuan.snake.Problem
 import com.ariuan.snake.Editing
 import com.ariuan.snake.Folder
 import com.ariuan.snake.Settings
@@ -110,6 +112,7 @@ internal fun settingsText(s: Settings, config: Config): String = buildList {
 fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState, onFolder: (String?) -> Unit, onDone: () -> Unit) {
     // Kept in model.drafts: a change waiting for its 0.8 s outlives a rotation.
     var c by rememberDraft(model.drafts, "settings") { config }
+    var dns by rememberDraft(model.drafts, "settings.dns") { DnsDraft.of(c.global.leak) }
     // What the core had when c last followed it: c differs from it in what
     // was changed here and is not saved yet, and in nothing else.
     var base by rememberDraft(model.drafts, "settings.base") { config }
@@ -162,7 +165,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         ) { c = c.copy(global = c.global.copy(killSwitch = it)) }
 
         SectionTitle(tr("Leak protection"))
-        LeakFields(model, c, c.global.leak, null, "") { c = c.copy(global = c.global.copy(leak = it)) }
+        LeakFields(model, c, c.global.leak, null, "", dns, { dns = it }) { c = c.copy(global = c.global.copy(leak = it)) }
 
         SectionTitle(tr("DNS lookups"))
         Text(tr("Other lookups go"), style = MaterialTheme.typography.titleMedium)
@@ -233,6 +236,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
     // As in the policy editor.
     val base = rememberDraft(model.drafts, "folder.base") { original }
     var f by rememberDraft(model.drafts, "folder") { original ?: Folder("") }
+    var dns by rememberDraft(model.drafts, "folder.dns") { DnsDraft.of(f.settings.leak) }
     var saving by remember { mutableStateOf(false) }
     val taken = config.folders.any { it.name == f.name.trim() && it.name != original?.name }
     val finish: (Config) -> Unit = { new ->
@@ -245,6 +249,10 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
         snackbar = snackbar,
         canSave = !saving && f.name.isNotBlank() && !taken,
         onSave = save@{
+            dns.shown(f.settings.leak).missing?.let {
+                model.report(Problem(tr("Could not save"), it))
+                return@save
+            }
             val now = model.config.value
             val has = base.value?.let { now.folder(it.name) }
             if (!model.unchanged(base, has)) return@save
@@ -297,7 +305,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
         ) { f = f.copy(settings = f.settings.copy(killSwitch = it)) }
 
         SectionTitle(tr("Leak protection"))
-        LeakFields(model, config, f.settings.leak, base.leak, baseName) { f = f.copy(settings = f.settings.copy(leak = it)) }
+        LeakFields(model, config, f.settings.leak, base.leak, baseName, dns, { dns = it }) { f = f.copy(settings = f.settings.copy(leak = it)) }
 
         if (original != null) {
             Spacer(Modifier.height(16.dp))
