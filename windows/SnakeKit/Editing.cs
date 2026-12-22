@@ -219,7 +219,7 @@ public static class Editing
     }
 
     public static string RouterName(this ClientConfig c, string? key) =>
-        c.Routers.FirstOrDefault(r => r.Key == key)?.Shown ?? "a router that is not saved any more";
+        c.Routers.FirstOrDefault(r => r.Key == key)?.Shown ?? Tr.T("a router that is not saved any more");
 
     /// A tunnel id from its name: "Tokyo (fast)" gives "tokyo-fast",
     /// with a number added when it is taken.
@@ -308,12 +308,12 @@ public sealed record Rule(RuleKind Kind, string Value)
     /// The words the editor shows for each kind.
     public static string Word(RuleKind k) => k switch
     {
-        RuleKind.Program => "Program",
-        RuleKind.NotProgram => "Not this program",
-        RuleKind.Site => "Site",
-        RuleKind.Asn => "Network (ASN)",
-        RuleKind.Range => "Address range",
-        _ => "Rule list",
+        RuleKind.Program => Tr.T("Program"),
+        RuleKind.NotProgram => Tr.T("Not this program"),
+        RuleKind.Site => Tr.T("Site"),
+        RuleKind.Asn => Tr.T("Network (ASN)"),
+        RuleKind.Range => Tr.T("Address range"),
+        _ => Tr.T("Rule list"),
     };
 
     /// The kind a typed line most likely is: "AS13335" a network,
@@ -365,7 +365,7 @@ public sealed record Rule(RuleKind Kind, string Value)
                 case RuleKind.List: if (!lists.Contains(v)) lists.Add(v); break;
                 case RuleKind.Asn:
                     var n = Lines.Asns(v);
-                    if (n is null || n.Count == 0) return $"\"{v}\" is not a network number. Write a number such as 13335 or AS13335.";
+                    if (n is null || n.Count == 0) return Tr.F($"\"{v}\" is not a network number. Write a number such as 13335 or AS13335.");
                     foreach (var one in n) if (!asns.Contains(one)) asns.Add(one);
                     break;
             }
@@ -448,14 +448,18 @@ public static class TunnelNames
 public static class Format
 {
     /// The helper's reason as a sentence: first letter capital.
-    public static string Sentence(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+    public static string Sentence(string s)
+    {
+        s = Tr.Said(s);
+        return s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+    }
 
     /// "A", "A" and "B", "A", "B" and "C", each in quotes.
     public static string Quoted(IReadOnlyList<string> names) => names.Count switch
     {
         0 => "",
         1 => $"\u201c{names[0]}\u201d",
-        _ => string.Join(", ", names.Take(names.Count - 1).Select(n => $"\u201c{n}\u201d")) + $" and \u201c{names[^1]}\u201d",
+        _ => string.Join(", ", names.Take(names.Count - 1).Select(n => $"\u201c{n}\u201d")) + Tr.F($" and \u201c{names[^1]}\u201d"),
     };
 
     /// "1.2 MB".
@@ -465,16 +469,16 @@ public static class Format
         double v = n;
         var i = 0;
         while (v >= 1024 && i < units.Length - 1) { v /= 1024; i++; }
-        return i == 0 ? $"{n} bytes" : string.Create(CultureInfo.CurrentCulture, $"{v:0.#} {units[i]}");
+        return i == 0 ? Tr.F($"{n} bytes") : string.Create(CultureInfo.CurrentCulture, $"{v:0.#} {units[i]}");
     }
 
     /// "42 seconds ago".
     public static string Ago(DateTimeOffset then, DateTimeOffset now)
     {
         var s = (long)Math.Max(0, (now - then).TotalSeconds);
-        if (s < 60) return s == 1 ? "1 second ago" : $"{s} seconds ago";
-        if (s < 3600) return s / 60 == 1 ? "1 minute ago" : $"{s / 60} minutes ago";
-        if (s < 86400) return s / 3600 == 1 ? "1 hour ago" : $"{s / 3600} hours ago";
-        return s / 86400 == 1 ? "1 day ago" : $"{s / 86400} days ago";
+        if (s < 60) return s == 1 ? Tr.T("1 second ago") : Tr.F($"{s} seconds ago");
+        if (s < 3600) return s / 60 == 1 ? Tr.T("1 minute ago") : Tr.F($"{s / 60} minutes ago");
+        if (s < 86400) return s / 3600 == 1 ? Tr.T("1 hour ago") : Tr.F($"{s / 3600} hours ago");
+        return s / 86400 == 1 ? Tr.T("1 day ago") : Tr.F($"{s / 86400} days ago");
     }
 }

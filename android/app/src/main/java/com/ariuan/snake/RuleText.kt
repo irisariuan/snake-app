@@ -78,16 +78,16 @@ object RuleText {
             // With options the rule starts at the bracket.
             lower.startsWith("app[") -> Line(i + 1, raw, Kind.App, t.substring(3), null)
             lower.startsWith("!app[") -> Line(i + 1, raw, Kind.LeftOut, t.substring(4), null)
-            lower.startsWith(LEFT_OUT) -> after(LEFT_OUT).let { Line(i + 1, raw, Kind.LeftOut, it, if (it.isEmpty()) "an app rule after !app:" else null) }
-            lower.startsWith(APP) -> after(APP).let { Line(i + 1, raw, Kind.App, it, if (it.isEmpty()) "an app rule after app:" else null) }
+            lower.startsWith(LEFT_OUT) -> after(LEFT_OUT).let { Line(i + 1, raw, Kind.LeftOut, it, if (it.isEmpty()) tr("an app rule after !app:") else null) }
+            lower.startsWith(APP) -> after(APP).let { Line(i + 1, raw, Kind.App, it, if (it.isEmpty()) tr("an app rule after app:") else null) }
             lower.startsWith("asn:") -> {
                 val n = after("asn:").uppercase().removePrefix("AS")
                 val ok = (n.toIntOrNull() ?: 0) > 0
-                Line(i + 1, raw, Kind.Asn, n, if (ok) null else "a network number, such as asn:13335")
+                Line(i + 1, raw, Kind.Asn, n, if (ok) null else tr("a network number, such as asn:13335"))
             }
             lower.startsWith("cidr:") || lower.startsWith("ip:") -> {
                 val v = t.substringAfter(':').trim()
-                Line(i + 1, raw, Kind.Address, v, if (isAddress(v)) null else "an address or range, such as 203.0.113.0/24")
+                Line(i + 1, raw, Kind.Address, v, if (isAddress(v)) null else tr("an address or range, such as 203.0.113.0/24"))
             }
             isAddress(t) -> Line(i + 1, raw, Kind.Address, t, null)
             else -> Line(i + 1, raw, Kind.Site, t, null)
@@ -95,7 +95,7 @@ object RuleText {
     }
 
     /** "line 3: …" for each line with a problem. */
-    fun problems(lines: List<Line>): List<String> = lines.mapNotNull { l -> l.problem?.let { "line ${l.number}: $it" } }
+    fun problems(lines: List<Line>): List<String> = lines.mapNotNull { l -> l.problem?.let { tr("line {0}: {1}", l.number, it) } }
 
     /**
      * The policy with the rules of both boxes. Lines with a problem are
@@ -116,18 +116,15 @@ object RuleText {
 
     /** "3 apps · 1 app left out · 2 site rules" */
     fun summary(lines: List<Line>): String {
-        fun count(k: Kind, one: String, many: String): String? {
-            val n = lines.count { it.kind == k }
-            return if (n == 0) null else "$n ${if (n == 1) one else many}"
-        }
+        fun count(k: Kind, words: (Int) -> String): String? = lines.count { it.kind == k }.takeIf { it > 0 }?.let(words)
         val parts = listOfNotNull(
-            count(Kind.App, "app", "apps"),
-            count(Kind.LeftOut, "app left out", "apps left out"),
-            count(Kind.Site, "site rule", "site rules"),
-            count(Kind.Asn, "network", "networks"),
-            count(Kind.Address, "address range", "address ranges"),
+            count(Kind.App) { if (it == 1) tr("1 app") else tr("{0} apps", it) },
+            count(Kind.LeftOut) { if (it == 1) tr("1 app left out") else tr("{0} apps left out", it) },
+            count(Kind.Site) { if (it == 1) tr("1 site rule") else tr("{0} site rules", it) },
+            count(Kind.Asn) { if (it == 1) tr("1 network") else tr("{0} networks", it) },
+            count(Kind.Address) { if (it == 1) tr("1 address range") else tr("{0} address ranges", it) },
         )
-        return if (parts.isEmpty()) "No rules" else parts.joinToString(" · ")
+        return if (parts.isEmpty()) tr("No rules") else parts.joinToString(" · ")
     }
 
     /** The text with app rules added as lines (after the last line), skipping rules already there. */
@@ -256,7 +253,7 @@ val notOnAndroid = setOf("pid:", "children:", "name:")
 /** The core's suggestions without the words Android cannot use. */
 fun RuleCompletion.forAndroid(): RuleCompletion? {
     val items = items.filterNot { it.kind == "keyword" && it.text in notOnAndroid }
-        .map { if (it.text == "app:(") it.copy(detail = "only for one app, such as app:(id:com.android.chrome):example.com") else it }
+        .map { if (it.text == "app:(") it.copy(detail = tr("only for one app, such as app:(id:com.android.chrome):example.com")) else it }
     return if (items.isEmpty()) null else copy(items = items)
 }
 

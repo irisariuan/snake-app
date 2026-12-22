@@ -6,4 +6,8 @@
     <LangVersion>latest</LangVersion>
     <IsAotCompatible>false</IsAotCompatible>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- The translations (Tr.cs), written by i18n/phrases.py. -->
+    <EmbeddedResource Include="Phrases\*.json" LogicalName="Phrases.%(Filename).json" />
+  </ItemGroup>
 </Project>

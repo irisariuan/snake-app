@@ -32,7 +32,7 @@ struct AllAppsPage: View {
                 Form {
                     Section {
                         TunnelListEditor(tunnels: setting(\.tunnels, empty: []), inherited: [])
-                        TriPicker(title: "Kill Switch", value: global(\.killSwitch), inherited: nil)
+                        TriPicker(title: tr("Kill Switch"), value: global(\.killSwitch), inherited: nil)
                     } header: {
                         Text("Tunnels")
                     } footer: {
@@ -57,11 +57,11 @@ struct AllAppsPage: View {
                     } header: {
                         Text("DNS Lookups")
                     } footer: {
-                        Text("A lookup follows the policy of the app that asked and the name it asked for\(model.computer == nil ? " (macOS tells which app a lookup is for, also when the system looks it up on the app's behalf)" : ""). Lookups no policy takes, and those the system makes for itself, go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly.")
+                        Text("A lookup follows the policy of the app that asked and the name it asked for\(model.computer == nil ? tr(" (macOS tells which app a lookup is for, also when the system looks it up on the app's behalf)") : ""). Lookups no policy takes, and those the system makes for itself, go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly.")
                     }
                     Section {
-                        dnsPicker("DNS over TLS", \.dotMode)
-                        dnsPicker("Known DNS over HTTPS", \.dohMode)
+                        dnsPicker(tr("DNS over TLS"), \.dotMode)
+                        dnsPicker(tr("Known DNS over HTTPS"), \.dohMode)
                         Toggle(isOn: config(\.canaryOn)) {
                             Text("Ask Firefox and iCloud Private Relay to Use Plain DNS")
                             Text("Answers \(EncryptedDNS.canaryNames.joined(separator: ", ")) with \"no such name\".")

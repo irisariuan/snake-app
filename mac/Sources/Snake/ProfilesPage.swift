@@ -25,7 +25,7 @@ struct ProfilesPage: View {
                                     Text(p.reason).font(.caption).foregroundStyle(.secondary)
                                 }
                             } else {
-                                Text(c.profiles.isEmpty ? "Every Policy" : "Every Policy (no profile applies)")
+                                Text(c.profiles.isEmpty ? tr("Every Policy") : tr("Every Policy (no profile applies)"))
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -142,11 +142,11 @@ private struct ProfileRow: View {
 
     private var detail: String {
         let n = profile.policies.count
-        let policies = n == 1 ? "1 policy" : "\(n) policies"
+        let policies = n == 1 ? tr("1 policy") : tr("\(n) policies")
         let routers = profile.routers.compactMap { key in
             model.config.routers.first { $0.key == key }.map(RouterPage.title)
         }
-        return routers.isEmpty ? policies : policies + ", runs on " + routers.joined(separator: ", ")
+        return routers.isEmpty ? policies : policies + tr(", runs on ") + routers.joined(separator: ", ")
     }
 }
 
@@ -206,7 +206,7 @@ struct ProfileEditor: View {
                                 .filter { $0.id != profile.id && $0.policies.contains(p.id) }
                                 .map(\.name)
                             if !others.isEmpty {
-                                Text("Also in " + others.joined(separator: ", "))
+                                Text(tr("Also in ") + others.joined(separator: ", "))
                             }
                         }
                     }
@@ -222,7 +222,7 @@ struct ProfileEditor: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(isNew ? "New Profile" : profile.name)
+            .navigationTitle(isNew ? tr("New Profile") : profile.name)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 if !isNew {
@@ -300,14 +300,14 @@ struct ProfileEditor: View {
         } else if c.defaultProfile == p.id {
             c.defaultProfile = nil
         }
-        model.apply(c, what: "Saving the profile “\(p.name)”", draft: .profile(profile, isNew: isNew), base: base)
+        model.apply(c, what: tr("Saving the profile “\(p.name)”"), draft: .profile(profile, isNew: isNew), base: base)
         dismiss()
     }
 
     private func delete() {
         var c = model.config
         c.removeProfile(id: profile.id)
-        model.apply(c, what: "Deleting the profile “\(profile.name)”")
+        model.apply(c, what: tr("Deleting the profile “\(profile.name)”"))
         dismiss()
     }
 }

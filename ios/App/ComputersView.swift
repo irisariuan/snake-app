@@ -128,12 +128,12 @@ enum ComputerPage: CaseIterable {
 
     var title: String {
         switch self {
-        case .policies: "Policies"
-        case .profiles: "Profiles"
-        case .tunnels: "Tunnels"
-        case .routers: "Routers"
-        case .standard: "Default"
-        case .activity: "Activity"
+        case .policies: tr("Policies")
+        case .profiles: tr("Profiles")
+        case .tunnels: tr("Tunnels")
+        case .routers: tr("Routers")
+        case .standard: tr("Default")
+        case .activity: tr("Activity")
         }
     }
 
@@ -231,8 +231,8 @@ private struct ComputerView: View {
                         }
                         LabeledContent("Version", value: s.version)
                     } footer: {
-                        Text("Server: the devices that connect through \(model.here)."
-                            + (model.pages.fullAccess || s.stopped == true ? "" : " Update Snake there to change its policies and tunnels and see its activity from this \(deviceName)."))
+                        Text(tr("Server: the devices that connect through \(model.here).")
+                            + (model.pages.fullAccess || s.stopped == true ? "" : tr(" Update Snake there to change its policies and tunnels and see its activity from this \(deviceName).")))
                     }
                     if !model.pages.fullAccess && s.stopped != true {
                         Section("Policies") {

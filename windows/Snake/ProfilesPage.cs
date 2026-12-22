@@ -25,26 +25,25 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
 
     private static string Why(string why) => why switch
     {
-        ProfileStatus.Picked => "chosen by hand",
-        ProfileStatus.Router => "linked to this network's router",
-        ProfileStatus.Default => "the default",
+        ProfileStatus.Picked => Tr.T("chosen by hand"),
+        ProfileStatus.Router => Tr.T("linked to this network's router"),
+        ProfileStatus.Default => Tr.T("the default"),
         _ => why,
     };
 
     protected override void Build(StackPanel page)
     {
-        page.Children.Add(Ui.Row(Ui.Title(Titled("Profiles")), Editing(Ui.Button("New profile", Ui.Glyph.Add, () => _ = Edit(null), accent: true))));
+        page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Profiles"))), Editing(Ui.Button(Tr.T("New profile"), Ui.Glyph.Add, () => _ = Edit(null), accent: true))));
         if (HelperProblem(page)) return;
-        page.Children.Add(Ui.Note("A profile is a set of your policies; one policy can be in several. One profile runs at a time: the one you choose here, " +
-            "else the one linked to the saved router of the network you are on, else the default. Without profiles every policy runs."));
+        page.Children.Add(Ui.Note(Tr.T("A profile is a set of your policies; one policy can be in several. One profile runs at a time: the one you choose here, else the one linked to the saved router of the network you are on, else the default. Without profiles every policy runs.")));
         var c = Model.Config;
         var running = Model.Status?.Profile;
-        page.Children.Add(Ui.Card(Ui.Label("Running now",
-            running is null ? (c.Profiles.Count == 0 ? "Every policy (no profiles yet)" : "Every policy (no profile chosen, linked or default)") : $"{running.Name}, {Why(running.Why)}")));
+        page.Children.Add(Ui.Card(Ui.Label(Tr.T("Running now"),
+            running is null ? (c.Profiles.Count == 0 ? Tr.T("Every policy (no profiles yet)") : Tr.T("Every policy (no profile chosen, linked or default)")) : $"{running.Name}, {Why(running.Why)}")));
         if (c.Profiles.Count == 0) return;
 
-        var pick = new ComboBox { Header = "Choose profile", HorizontalAlignment = HorizontalAlignment.Stretch };
-        pick.Items.Add("Automatically (linked router, else the default)");
+        var pick = new ComboBox { Header = Tr.T("Choose profile"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        pick.Items.Add(Tr.T("Automatically (linked router, else the default)"));
         foreach (var p in c.Profiles) pick.Items.Add(p.Name);
         pick.SelectedIndex = c.Profiles.FindIndex(p => p.Id == c.ProfilePick) + 1;
         pick.SelectionChanged += async (_, _) =>
@@ -53,8 +52,8 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
             if (want == Model.Config.ProfilePick) return;
             await Report(await Model.Save(cfg => cfg.ProfilePick = want));
         };
-        var def = new ComboBox { Header = "Default profile", HorizontalAlignment = HorizontalAlignment.Stretch };
-        def.Items.Add("None: every policy runs where no profile is linked");
+        var def = new ComboBox { Header = Tr.T("Default profile"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        def.Items.Add(Tr.T("None: every policy runs where no profile is linked"));
         foreach (var p in c.Profiles) def.Items.Add(p.Name);
         def.SelectedIndex = c.Profiles.FindIndex(p => p.Id == c.DefaultProfile) + 1;
         def.SelectionChanged += async (_, _) =>
@@ -69,14 +68,14 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
         {
             var id = p.Id;
             var tags = new List<string>();
-            if (running?.Id == p.Id) tags.Add("Running");
-            if (c.DefaultProfile == p.Id) tags.Add("Default");
+            if (running?.Id == p.Id) tags.Add(Tr.T("Running"));
+            if (c.DefaultProfile == p.Id) tags.Add(Tr.T("Default"));
             var routers = (p.Routers ?? []).Select(k => c.Routers.FirstOrDefault(r => r.Key == k)?.Shown).Where(n => n is not null).ToList();
-            var detail = $"{p.Policies.Count} {(p.Policies.Count == 1 ? "policy" : "policies")}" + (routers.Count > 0 ? ", runs on " + string.Join(", ", routers) : "");
+            var detail = (p.Policies.Count == 1 ? Tr.T("1 policy") : Tr.F($"{p.Policies.Count} policies")) + (routers.Count > 0 ? Tr.T(", runs on ") + string.Join(", ", routers) : "");
             var title = p.Name + (tags.Count > 0 ? "  ·  " + string.Join(", ", tags) : "");
             var glyph = running?.Id == p.Id ? "" : "";
             page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(title, detail)),
-                Ui.Across(8, Ui.Button("Edit", Ui.Glyph.Edit, () => _ = Edit(id)), Editors.Remove(() => _ = Remove(id))))));
+                Ui.Across(8, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id)), Editors.Remove(() => _ = Remove(id))))));
         }
     }
 
@@ -94,40 +93,40 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
         // A deleted policy may still be on its list.
         var changed = id is null ? null : Model.Watch(x => x.Profiles.Find(y => y.Id == id) is { } y
             ? new { y.Name, y.Routers, on = y.Policies.Where(n => x.Policies.Any(z => z.Id == n)), first = x.DefaultProfile == id } : null);
-        var name = new TextBox { Header = "Name", Text = p.Name, PlaceholderText = "Home, Travel, Work…" };
-        var isDefault = new CheckBox { Content = "Default profile: runs where no other is linked or chosen", IsChecked = c.DefaultProfile == p.Id || (id is null && c.Profiles.Count == 0) };
+        var name = new TextBox { Header = Tr.T("Name"), Text = p.Name, PlaceholderText = Tr.T("Home, Travel, Work…") };
+        var isDefault = new CheckBox { Content = Tr.T("Default profile: runs where no other is linked or chosen"), IsChecked = c.DefaultProfile == p.Id || (id is null && c.Profiles.Count == 0) };
         var problem = Editors.Problem();
         var form = Ui.Stack(12, problem, name, isDefault);
 
-        form.Children.Add(Ui.Heading("Switch to it on these routers"));
+        form.Children.Add(Ui.Heading(Tr.T("Switch to it on these routers")));
         var routerBoxes = new List<(string key, CheckBox box)>();
-        if (c.Routers.Count == 0) form.Children.Add(Ui.Note("No saved routers yet: save one on the Routers page."));
+        if (c.Routers.Count == 0) form.Children.Add(Ui.Note(Tr.T("No saved routers yet: save one on the Routers page.")));
         foreach (var r in c.Routers)
         {
             var other = c.Profiles.FirstOrDefault(x => x.Id != p.Id && x.Routers?.Contains(r.Key) == true);
             var box = new CheckBox { Content = r.Shown, IsChecked = p.Routers?.Contains(r.Key) == true };
             routerBoxes.Add((r.Key, box));
-            form.Children.Add(other is null ? box : Ui.Stack(0, box, Ui.Note($"Now linked to {other.Name}: ticking moves it here.")));
+            form.Children.Add(other is null ? box : Ui.Stack(0, box, Ui.Note(Tr.F($"Now linked to {other.Name}: ticking moves it here."))));
         }
 
-        form.Children.Add(Ui.Heading("Policies"));
+        form.Children.Add(Ui.Heading(Tr.T("Policies")));
         var policyBoxes = new List<(int id, CheckBox box)>();
-        if (c.Policies.Count == 0) form.Children.Add(Ui.Note("No policies yet."));
+        if (c.Policies.Count == 0) form.Children.Add(Ui.Note(Tr.T("No policies yet.")));
         for (var i = 0; i < c.Policies.Count; i++)
         {
             var pol = c.Policies[i];
             var also = c.Profiles.Where(x => x.Id != p.Id && x.Policies.Contains(pol.Id)).Select(x => x.Name).ToList();
-            var box = new CheckBox { Content = $"{i + 1}.  {(pol.Name.Length > 0 ? pol.Name : $"Policy {pol.Id}")}", IsChecked = p.Policies.Contains(pol.Id) };
+            var box = new CheckBox { Content = $"{i + 1}.  {(pol.Name.Length > 0 ? pol.Name : Tr.F($"Policy {pol.Id}"))}", IsChecked = p.Policies.Contains(pol.Id) };
             policyBoxes.Add((pol.Id, box));
-            form.Children.Add(also.Count == 0 ? box : Ui.Stack(0, box, Ui.Note("Also in " + string.Join(", ", also))));
+            form.Children.Add(also.Count == 0 ? box : Ui.Stack(0, box, Ui.Note(Tr.T("Also in ") + string.Join(", ", also))));
         }
 
-        var dialog = Editors.Dialog(Root, id is null ? "New profile" : "Edit profile", form);
+        var dialog = Editors.Dialog(Root, id is null ? Tr.T("New profile") : Tr.T("Edit profile"), form);
         Editors.OnSave(dialog, problem, async () =>
         {
             var n = name.Text.Trim();
-            if (n.Length == 0) return "Give the profile a name.";
-            if (Model.Config.Profiles.Any(x => (id is null || x.Id != p.Id) && string.Equals(x.Name, n, StringComparison.OrdinalIgnoreCase))) return $"Another profile is called {n}.";
+            if (n.Length == 0) return Tr.T("Give the profile a name.");
+            if (Model.Config.Profiles.Any(x => (id is null || x.Id != p.Id) && string.Equals(x.Name, n, StringComparison.OrdinalIgnoreCase))) return Tr.F($"Another profile is called {n}.");
             if (changed?.Invoke() is { } elsewhere) return elsewhere;
             p.Name = n;
             p.Policies = policyBoxes.Where(b => b.box.IsChecked == true).Select(b => b.id).ToList();
@@ -149,7 +148,7 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
         });
         if (id is not null)
         {
-            dialog.SecondaryButtonText = "Delete";
+            dialog.SecondaryButtonText = Tr.T("Delete");
             dialog.SecondaryButtonClick += async (_, args) =>
             {
                 var d = args.GetDeferral();

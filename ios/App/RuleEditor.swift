@@ -48,7 +48,7 @@ struct RuleProblems: View {
         let rows = problems
         ForEach(rows.prefix(12), id: \.line) { p in
             Label {
-                Text(verbatim: "Line \(p.line): \(p.text.sentence)")
+                Text(verbatim: tr("Line \(p.line): \(said(p.text).sentence)"))
             } icon: {
                 Image(systemName: p.error ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
                     .foregroundStyle(p.error ? .red : .orange)
@@ -56,7 +56,7 @@ struct RuleProblems: View {
             .font(.caption)
         }
         if rows.count > 12 {
-            Text(verbatim: "\(rows.count - 12) more")
+            Text(verbatim: tr("\(rows.count - 12) more"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -66,11 +66,11 @@ struct RuleProblems: View {
     @ViewBuilder private var unsupported: some View {
         let phone = PhoneRules(text)
         if !phone.limiting.isEmpty {
-            row("\(PhoneRules.name(phone.limiting)): this policy is only for apps, so nothing in it works on this \(deviceName), its sites included. Sites meant for this \(deviceName) too go in a policy without app: lines.")
+            row(tr("\(PhoneRules.name(phone.limiting)): this policy is only for apps, so nothing in it works on this \(deviceName), its sites included. Sites meant for this \(deviceName) too go in a policy without app: lines."))
         }
         ForEach(phone.groups, id: \.why) { g in
             if g.why != .app || g.lines != phone.limiting {
-                row("\(PhoneRules.name(g.lines)): not supported on this \(deviceName). \(Self.reason(g.why))")
+                row(tr("\(PhoneRules.name(g.lines)): not supported on this \(deviceName). \(Self.reason(g.why))"))
             }
         }
     }
@@ -86,9 +86,9 @@ struct RuleProblems: View {
 
     private static func reason(_ why: PhoneRules.Why) -> String {
         switch why {
-        case .app: "iOS does not tell Snake which app a connection is from."
-        case .leftOut: "iOS does not tell Snake which app a connection is from, so the app is not left out here."
-        case .appSite: "iOS does not tell Snake which app a connection is from, so a site for one app only is never matched."
+        case .app: tr("iOS does not tell Snake which app a connection is from.")
+        case .leftOut: tr("iOS does not tell Snake which app a connection is from, so the app is not left out here.")
+        case .appSite: tr("iOS does not tell Snake which app a connection is from, so a site for one app only is never matched.")
         }
     }
 
@@ -442,7 +442,7 @@ struct SuggestionStrip: View {
                     .truncationMode(.middle)
                 if let detail = item.detail {
                     // The examples are for the wider lists on a computer.
-                    Text(verbatim: detail.components(separatedBy: ", such as ")[0])
+                    Text(verbatim: said(detail.components(separatedBy: ", such as ")[0]))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

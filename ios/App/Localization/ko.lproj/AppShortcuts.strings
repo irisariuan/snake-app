@@ -1,0 +1,12 @@
+// Written by i18n/phrases.py.
+"${applicationName} status" = "${applicationName} 상태";
+"Is ${applicationName} on" = "${applicationName} 켜져 있어";
+"Pause ${applicationName}" = "${applicationName} 일시 정지";
+"Pause ${applicationName} for ${length}" = "${applicationName} ${length} 동안 일시 정지";
+"Resume ${applicationName}" = "${applicationName} 재개";
+"Start ${applicationName}" = "${applicationName} 시작";
+"Stop ${applicationName}" = "${applicationName} 중지";
+"Switch ${applicationName} profile" = "${applicationName} 프로필 전환";
+"Switch ${applicationName} to ${profile}" = "${applicationName} ${profile}(으)로 전환";
+"Turn off ${applicationName}" = "${applicationName} 끄기";
+"Turn on ${applicationName}" = "${applicationName} 켜기";

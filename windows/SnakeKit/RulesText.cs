@@ -146,29 +146,29 @@ public static class RulesText
 
     /// "Line 3 (Apps): what is wrong" for the first error, null when none.
     public static string? FirstError(RulesCheck check, string box) =>
-        check.Lines.FirstOrDefault(l => !string.IsNullOrEmpty(l.Error)) is { } bad ? $"Line {bad.Line} ({box}): {Format.Sentence(bad.Error!)}." : null;
+        check.Lines.FirstOrDefault(l => !string.IsNullOrEmpty(l.Error)) is { } bad ? Tr.F($"Line {bad.Line} ({box}): {Format.Sentence(bad.Error!)}.") : null;
 
     private static readonly RuleItem[] StartApps =
     [
-        new() { Text = "app:", Detail = "a program the policy covers" },
-        new() { Text = "!app:", Detail = "a program it leaves out" },
+        new() { Text = "app:", Detail = Tr.T("a program the policy covers") },
+        new() { Text = "!app:", Detail = Tr.T("a program it leaves out") },
     ];
 
     private static readonly RuleItem[] AppKinds =
     [
-        new() { Text = "folder:", Detail = "every program in a folder and below" },
-        new() { Text = "exact:", Detail = "one file, nothing else" },
-        new() { Text = "where:", Detail = "a pattern over the whole path" },
-        new() { Text = "name:", Detail = "a file name anywhere" },
-        new() { Text = "pid:", Detail = "one running process" },
-        new() { Text = "children:", Detail = "also the programs it starts" },
+        new() { Text = "folder:", Detail = Tr.T("every program in a folder and below") },
+        new() { Text = "exact:", Detail = Tr.T("one file, nothing else") },
+        new() { Text = "where:", Detail = Tr.T("a pattern over the whole path") },
+        new() { Text = "name:", Detail = Tr.T("a file name anywhere") },
+        new() { Text = "pid:", Detail = Tr.T("one running process") },
+        new() { Text = "children:", Detail = Tr.T("also the programs it starts") },
     ];
 
     private static readonly RuleItem[] StartSites =
     [
-        new() { Text = "asn:", Detail = "a network number" },
-        new() { Text = "cidr:", Detail = "an address range" },
-        new() { Text = "*.", Detail = "every name under a site" },
+        new() { Text = "asn:", Detail = Tr.T("a network number") },
+        new() { Text = "cidr:", Detail = Tr.T("an address range") },
+        new() { Text = "*.", Detail = Tr.T("every name under a site") },
     ];
 
     /// A small check for when the helper cannot be asked (sample data,
@@ -193,10 +193,10 @@ public static class RulesText
             {
                 ln.Kind = "site";
                 var at = lead;
-                if (t[0] == '!') { Part(at, at + 1, RulePart.Negate); at++; ln.Error = "put the ! before the site, such as app[tag=web]:!example.com"; }
+                if (t[0] == '!') { Part(at, at + 1, RulePart.Negate); at++; ln.Error = Tr.T("put the ! before the site, such as app[tag=web]:!example.com"); }
                 Part(at, at + 3, RulePart.Keyword);
                 Part(at + 3, l.Length, RulePart.Domain);
-                if (l[at + 3] == '[' && OptionsEnd(l[(at + 3)..]) == 0) ln.Error ??= "end the tag with ]: as in app[tag=web]:example.com";
+                if (l[at + 3] == '[' && OptionsEnd(l[(at + 3)..]) == 0) ln.Error ??= Tr.T("end the tag with ]: as in app[tag=web]:example.com");
             }
             else if (lo.StartsWith("app:") || lo.StartsWith("!app:") || lo.StartsWith("app[") || lo.StartsWith("!app["))
             {
@@ -206,8 +206,8 @@ public static class RulesText
                 if (l[at + 3] == '[')
                 {
                     var n = OptionsEnd(l[(at + 3)..]);
-                    if (ln.Kind == "leftout") ln.Error = "a program the policy leaves out takes no options";
-                    else if (n == 0) ln.Error = "end the options with ]: as in app[tag=web]:";
+                    if (ln.Kind == "leftout") ln.Error = Tr.T("a program the policy leaves out takes no options");
+                    else if (n == 0) ln.Error = Tr.T("end the options with ]: as in app[tag=web]:");
                     if (n == 0) n = 1;
                     Part(at, at + 3, RulePart.Keyword);
                     Part(at + 3, at + 3 + n, RulePart.Name);
@@ -227,11 +227,11 @@ public static class RulesText
                     var k0 = l.IndexOf(val, at, StringComparison.Ordinal);
                     Part(k0, k0 + kindWord.Length, RulePart.Keyword);
                     Part(k0 + kindWord.Length, l.Length, kindWord is "name:" or "id:" ? RulePart.Name : kindWord == "pid:" ? RulePart.Number : RulePart.Path);
-                    if (kindWord == "pid:" && !int.TryParse(val[4..], out _)) ln.Error = "a process id is a number, such as pid:1234";
+                    if (kindWord == "pid:" && !int.TryParse(val[4..], out _)) ln.Error = Tr.T("a process id is a number, such as pid:1234");
                 }
                 else Part(l.IndexOf(val, at, StringComparison.Ordinal) is var s and >= 0 ? s : at, l.Length, RulePart.Path);
-                if (val.Length == 0) ln.Error = $"write a program after {l[lead..at].Trim()}, such as {l[lead..at].Trim()}C:\\Program Files\\App\\app.exe";
-                if (mode == ModeSites && ln.Error is null) ln.Warning = "app lines go in the Apps box";
+                if (val.Length == 0) ln.Error = Tr.F($"write a program after {l[lead..at].Trim()}, such as {l[lead..at].Trim()}C:\\Program Files\\App\\app.exe");
+                if (mode == ModeSites && ln.Error is null) ln.Warning = Tr.T("app lines go in the Apps box");
             }
             else if (lo.StartsWith("asn:"))
             {
@@ -240,7 +240,7 @@ public static class RulesText
                 Part(lead + 4, l.Length, RulePart.Number);
                 var n = t[4..].Trim().ToUpperInvariant();
                 if (n.StartsWith("AS")) n = n[2..];
-                if (!int.TryParse(n, NumberStyles.None, CultureInfo.InvariantCulture, out var v) || v <= 0) ln.Error = "a network number, such as asn:13335";
+                if (!int.TryParse(n, NumberStyles.None, CultureInfo.InvariantCulture, out var v) || v <= 0) ln.Error = Tr.T("a network number, such as asn:13335");
             }
             else if (lo.StartsWith("cidr:") || lo.StartsWith("ip:"))
             {
@@ -249,7 +249,7 @@ public static class RulesText
                 Part(lead, lead + k, RulePart.Keyword);
                 Part(lead + k, l.Length, RulePart.Number);
                 var r = t[k..].Trim();
-                if (!System.Net.IPNetwork.TryParse(r, out _) && !System.Net.IPAddress.TryParse(r, out _)) ln.Error = $"an address or range, such as {t[..k]}203.0.113.0/24";
+                if (!System.Net.IPNetwork.TryParse(r, out _) && !System.Net.IPAddress.TryParse(r, out _)) ln.Error = Tr.F($"an address or range, such as {t[..k]}203.0.113.0/24");
             }
             else if (System.Net.IPNetwork.TryParse(t, out _) || System.Net.IPAddress.TryParse(t, out _)) { ln.Kind = "address"; Part(lead, l.Length, RulePart.Number); }
             else
@@ -260,13 +260,13 @@ public static class RulesText
                 for (var j = at; j < l.Length; j++)
                     if (l[j] is '*' or '?') Part(j, j + 1, RulePart.Wildcard);
                     else Part(j, j + 1, RulePart.Domain);
-                if (t.Contains(' ') && !t.Contains(" #")) ln.Error = "a site has no spaces";
+                if (t.Contains(' ') && !t.Contains(" #")) ln.Error = Tr.T("a site has no spaces");
             }
             if (ln.Kind is not ("blank" or "comment"))
             {
                 if (mode == ModeApps && ln.Kind is not ("app" or "leftout"))
-                    ln.Error = "start an app line with app: (or !app: to leave the app out); sites go in the Sites box";
-                if (seen.TryGetValue(t, out var j) && ln.Warning is null) ln.Warning = $"the same rule as line {j + 1}";
+                    ln.Error = Tr.T("start an app line with app: (or !app: to leave the app out); sites go in the Sites box");
+                if (seen.TryGetValue(t, out var j) && ln.Warning is null) ln.Warning = Tr.F($"the same rule as line {j + 1}");
                 else seen.TryAdd(t, i);
                 if (ln.Error is not null || ln.Warning is not null) ln.Mark = new RulePart { Start = lead, Len = t.Length };
             }

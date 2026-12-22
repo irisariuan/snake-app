@@ -123,7 +123,7 @@ public sealed partial class AppModel
             // round is not shown over its failure.
             Line.Failed(mark);
             Status = null;
-            Problem = e.Message;
+            Problem = Format.Sentence(e.Message);
             HelperMissing = e.NotRunning;
             Loaded = false;
         }
@@ -131,7 +131,7 @@ public sealed partial class AppModel
         {
             Line.Failed(mark);
             Status = null;
-            Problem = e.Message;
+            Problem = Format.Sentence(e.Message);
             Loaded = false;
         }
         finally
@@ -210,7 +210,7 @@ public sealed partial class AppModel
     /// before it was refused. The refusal's own message already counts
     /// it, so a page stays silent about it unless it has typed text to
     /// keep (an editor shows it and stays open).
-    public const string UndoneWithEarlier = SaveQueue<ClientConfig>.UndoneWithEarlier;
+    public static string UndoneWithEarlier => SaveQueue<ClientConfig>.UndoneWithEarlier;
 
     /// Runs one change of the helper's state with an instant result:
     /// guess makes the expected state (on a copy of the one on screen),
@@ -290,7 +290,7 @@ public sealed partial class AppModel
             // The app may be waiting for it before it closes (see Settled).
             refusals++;
             return outcome.Undone ? outcome.Why
-                : (outcome.Unsure ? "This may not have been saved. " : "") + outcome.Why + SaveQueue<ClientConfig>.AlsoUndone(outcome.Later);
+                : (outcome.Unsure ? Tr.T("This may not have been saved. ") : "") + outcome.Why + SaveQueue<ClientConfig>.AlsoUndone(outcome.Later);
         }
         finally
         {
@@ -302,7 +302,7 @@ public sealed partial class AppModel
     /// What went wrong. About another computer, "the helper" would be
     /// read as that one's.
     public string Said(Exception e) => Computer is not null && e is HelperException { NotRunning: true }
-        ? "Snake's helper on this computer is not running."
+        ? Tr.T("Snake's helper on this computer is not running.")
         : Format.Sentence(e.Message);
 
     /// Why a change was refused.
@@ -311,7 +311,7 @@ public sealed partial class AppModel
         // An older helper refuses settings it does not know yet.
         var why = Said(e);
         return UpdateNeeded && e is HelperException { NotRunning: false }
-            ? why + "\n\nThe helper on this computer is not the one that came with this app. Update it on the Helper page, then save again."
+            ? why + Tr.T("\n\nThe helper on this computer is not the one that came with this app. Update it on the Helper page, then save again.")
             : why;
     }
 
@@ -330,7 +330,7 @@ public sealed partial class AppModel
     public async Task<string?> Save(Action<ClientConfig> change)
     {
         // Without the helper's settings in hand, a save would replace them with an empty set.
-        if (!ConfigRead) return Problem ?? "The helper's settings are not loaded yet.";
+        if (!ConfigRead) return Problem ?? Tr.T("The helper's settings are not loaded yet.");
         var next = Config.Copy();
         change(next);
         return await SaveShown(next);
@@ -347,7 +347,7 @@ public sealed partial class AppModel
             var now = Json.Write(part(Config));
             if (now == was) return null;
             was = now;
-            return "This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it.";
+            return Tr.T("This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it.");
         };
     }
 
@@ -364,7 +364,7 @@ public sealed partial class AppModel
     /// back and returns the reason.
     public async Task<string?> PickProfile(int? id)
     {
-        if (!ConfigRead) return Problem ?? "The helper's settings are not loaded yet.";
+        if (!ConfigRead) return Problem ?? Tr.T("The helper's settings are not loaded yet.");
         if (Config.ProfilePick == id) return null;
         var next = Config.Copy();
         next.ProfilePick = id;

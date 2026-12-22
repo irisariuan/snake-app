@@ -1,0 +1,486 @@
+# The texts Snake's helper and routing core (irisariuan/snake-core) word,
+# which the apps show in the reader's language: said(…) in Swift and
+# Kotlin, Tr.Said(…) in C#. One a line; {0}, {1}… are the values in it.
+#
+# snake-core writes English only, also to its log. When a text a person
+# can meet changes there, change it here and in the language files: until
+# then the apps show the English one. The texts with the most words are
+# tried first, and a value is looked up again by itself, so
+# "Blocked: {0}" and "no tunnel is up" are two lines.
+
+# snake-core daemon/way
+Off
+Paused
+Blocked
+Not tunnelled
+Connected to tunnel “{0}”
+Connected through router “{0}”
+Connected through router “{0}” to “{1}”
+Connected straight to the server of “{0}”
+Connecting to tunnel “{0}”
+{0}; the straight way to its server is ready
+{0} and straight to its server ({1} of {2} connections went straight)
+Blocked: {0}
+Not tunnelled: {0}
+router “{0}” does not offer “{1}”
+router “{0}” cannot be handed connections
+no tunnel is chosen
+no tunnel is up
+no tunnel was up
+
+# snake-core rules/rules
+an app this policy covers
+an app this policy leaves out
+an app with a name for site lines
+only for the apps with this tag
+only for one app, such as app:(name:curl):example.com
+a network by its number, such as asn:13335
+# the same three without the example, on the iPhone
+a network by its number
+an address range
+only for one app
+an address range, such as cidr:203.0.113.0/24
+every site under a name
+exactly this name, not its subdomains
+every name that contains a word
+a regular expression
+leave out what the rule matches
+block what the rule matches
+a rule that depends on which sites are open
+route what and:( ), or:( ) and not: describe
+while one of the if: sites is open
+while none is
+either way
+route these sites
+block these sites
+any of the sites, with commas between them
+all of them hold
+the site is not it
+the sites, with commas between them
+route only for the device that looked the name up
+every program inside a folder
+that file only
+a pattern over the whole path
+the program's file name, in any folder
+the app's bundle or package id
+one running process, by its id
+also the programs it starts
+a program seen lately
+an app seen lately
+the folder of a program seen lately
+a name for the app
+false: route only the sites listed for it
+only named: site lines say what is routed
+a plain app line (the default)
+a tag of the policy's apps
+a tag in use: its apps are a group
+route only the sites listed for it
+also route the app as a plain app line
+a site seen lately
+a site for one app goes in the Sites box
+write an app after {0}, such as {1}/Applications/Safari.app
+{0} is not on this device
+app lines go in the Apps box
+an app the policy leaves out takes no options
+an address or range, such as {0}
+an address or range after the !, such as !203.0.113.0/24
+only the site's name counts: {0}
+start an app line with app: (or !app: to leave the app out); sites go in the Sites box
+the same rule as line {0}
+the Apps box takes this app whole already; write route=false there to route only its sites
+share= with a device or a group works on routers only: this device applies the rule without it
+type=pretend works on routers only: this device refuses the connection at once
+
+# snake-core decide/decide
+{0}: {1}: not applied until the address list is downloaded
+{0}: drop rules with type=pretend refuse at once on this device
+{0}: share= with a device or a group is not applied on this device
+
+# snake-core engine, daemon, control, snakey (assembled)
+an invite starts with {0}
+write a site or an address after the app, such as {0}
+no client is called "{0}"
+the file with the devices that may manage this computer could not be read ({0}): fix or remove it and restart the helper
+the server's file could not be read ({0}): fix or remove {1} and restart the helper
+the router does not offer its policy "{0}" and the kill switch is on
+the router does not offer: [{0}]
+the router sees neither tagged packets from this device nor can connections be registered
+no answer
+no tunnel could ask
+restarting
+connecting
+waiting for a network connection
+the device's owner said the icons differ
+the server's owner said the icons differ
+the server could not add the device: {0}
+routing could not start: {0}
+routing is stopped; start it first (POST /v1/start)
+this can only be done on the computer itself
+say which revision of the settings the change was made from
+minutes must be between 0 (until resumed) and one week
+policy "{0}"
+folder "{0}"
+computer
+server
+
+# snake-core platform (the ones a person can meet)
+the device is not connected to a network
+no default route: the device is not connected to a network
+no network yet
+the network has no resolver
+the network has no IPv6
+no IPv4 gateway for the tunnel endpoint
+no IPv6 gateway for the tunnel endpoint
+create the Wintun adapter: {0}
+{0} is the loopback interface
+{0} is on {1}'s network too: use one of them
+other devices cannot be kept from the helper's own address {0}: {1}
+firewall rule "{0}": {1}: {2}
+no host
+already routing
+the socket could not be kept out of the virtual interface
+
+# snake-core config
+app rule "{0}": {1}
+empty app rule
+app rule "{0}": a process id is a number above 0
+app rule "{0}": a device starts no programs; leave out children:
+app rule "{0}": write the device's name after device:
+app rule "{0}": write a full path, such as {1}/Users/me/Tools
+app rule "{0}" matches nothing useful
+app rule "{0}": for a pattern, use where:
+app rule "{0}": bad pattern
+app rule "{0}": a name has no folder; write the full path instead
+app rule "{0}": a pattern after where:
+app rule "{0}": text after ~
+app rule "{0}": after where: write a path pattern (/Users/*/Downloads/**), ~text or re:regex
+no app has the tag "{0}"; give it to one in the Apps box, such as app[tag={1};route=false]:/Applications/Safari.app
+rule "{0}": {1}
+put the ! before the site, such as app[tag=safari]:!example.com
+not a rule for one app
+a ] is missing, such as app[tag=safari]:example.com
+a : is missing after ], such as app[tag=safari]:example.com
+a ) is missing, such as app:(name:curl):example.com
+a : is missing after ), such as app:(name:curl):example.com
+route= goes on the app's line in the Apps box
+name the app by its tag, such as app[tag=safari]:example.com
+an app in brackets takes no options
+if: and route: rules cannot be for one app
+a network number, such as asn:13335
+drop with a time cannot be for one app; write drop: alone
+network numbers cannot be dropped for one app yet; use drop:cidr: ranges
+app rule "{0}": an app the policy leaves out takes no options
+end the options with ]: as in [tag=safari]:
+a tag is a plain name, such as tag=safari
+one tag for each app line
+route is true or false
+route= is written twice
+no option "{0}"; there are tag= and route=
+write an option between [ and ], such as tag=safari
+with route=false the app also needs a tag= for the Sites box to use
+mode "{0}": want isolated or connected
+saved router {0} has no key
+the router "{0}" is saved twice
+router "{0}": port {1}
+encrypted DNS "{0}": want policy, always or never
+two tunnels are called {0}: give one another name
+tunnel id "{0}" is not usable
+tunnel id "{0}" is used twice
+tunnel {0}: type "{1}": want wireguard, openvpn or snakey
+a rule list has no name
+rule list "{0}" exists twice
+rule list "{0}": {1}
+{0}: DNS server "{1}" is not an address
+{0}: ipv6 "{1}": want tunnel, block or nothing
+{0}: unknown tunnel "{1}"
+a folder has no name
+folder "{0}" exists twice
+folder "{0}" is inside itself (through "{1}")
+{0}: id {1} is used twice
+the tunnel "{0}" was deleted, but the policy "{1}" still uses it: choose another tunnel for the policy
+{0}: no tunnel chosen
+{0}: action "{1}": want tunnel, via, direct or block
+{0}: unknown rule list "{1}"
+{0}: via_fallback "{1}": want tunnels or block
+{0} {1}: hands connections to a router that is not saved
+{0} {1}: a router's policy is only there at a router
+{0} {1}: no router policy named
+{0} {1}: "the router decides" is only there at a router
+{0} {1}: action "{2}"
+{0}: a choice for a router that is not saved
+"{0}" is not an address or address range
+profile "{0}": id must be positive
+profile id {0} is used twice
+profile {0} has no name
+two profiles are called "{0}"
+a router is linked to both "{0}" and "{1}"; link it to one profile
+server: host "{0}": write a name or an address without a port (the ports are set apart)
+server: the tunnel network must be an IPv4 address with a prefix length of 16 to 30, like {0}
+server: route "{0}" is not an IPv4 network like 192.168.1.0/24 (devices get IPv4 addresses only)
+server: device {0} has no name
+server: device "{0}": a name is one line
+server: two devices are called "{0}"
+server: device "{0}": address "{1}" is not an IPv4 address
+gateway: "{0}" is not an interface name
+gateway: {0} is the loopback interface
+gateway: device {0} has no name
+gateway: device "{0}": a name is one line
+gateway: a device is already called "{0}"
+gateway: device "{0}": "{1}" is not an IPv4 address
+gateway: two devices have the address {0}
+wireguard: network "{0}" is not an IPv4 network from /16 to /29 like {1}
+wireguard: port {0}
+wireguard: the network {0} overlaps {1}, which is in use here: choose another
+wireguard: the network {0} holds gateway mode's device {1}
+wireguard: client {0}: a name is one line
+wireguard: a device is already called "{0}"
+wireguard: client "{0}" has no valid public key
+wireguard: client "{0}" repeats another client's key
+wireguard: client "{0}": "{1}" is not a free address in {2}
+openvpn: network "{0}" is not an IPv4 network from /16 to /29 like {1}
+openvpn: port {0}
+openvpn: the network {0} overlaps the helper's own {1}
+openvpn: the network {0} overlaps the snakey server's {1}
+openvpn: the network {0} holds gateway mode's device {1}
+openvpn: client {0}: a name is one line
+openvpn: a device is already called "{0}"
+openvpn: client "{0}" has no certificate name of its own
+openvpn: client "{0}": "{1}" is not a free address in {2}
+
+# snake-core control
+this device's key for the computer is not valid: pair again
+no such computer
+"{0}" is not a name or an address
+control: port {0}
+control: device "{0}" has no name of its own
+control: device "{0}" has no key of its own
+control: this computer's key is not valid
+control: the computer's answer is not valid
+control: closed
+control: {0}
+
+# snake-core daemon
+no usable range in it
+sent on to {0}
+this network has no DNS server that Snake can ask
+no such device manages this computer
+no such policy
+port {0} is where devices pair: choose another
+the helper is not routing
+let devices manage this computer first
+managing this computer was switched off
+the device sent no valid key
+this network has no router
+no snake router on this network
+the router of this network is not saved: save it first
+the settings changed meanwhile: read them again and redo the change
+switched off
+unknown tunnel type "{0}"
+no policy uses this tunnel now, so it is not running
+this tunnel is switched off; switch it on to start it
+Snake is shutting down
+no tunnel "{0}"
+give a name, an address or an app
+this build of the helper has no OpenVPN support
+the direct session is not up
+asking the router for a pass: {0}
+the direct session ended
+the router ended the pass
+no heartbeat reached the router for {0}: {1}
+IPv6 connections cannot be registered with the router
+socket owner "{0}" is not a user id
+socket owner "{0}" is not a security identifier: {1}
+routing is stopped
+no address to dial
+this network has no resolver
+no address for {0}
+the server's settings changed meanwhile: read them again and redo the change
+no server configuration
+the server's certificate and key go together: send both or neither
+this device cannot run a snakey server
+this device cannot run a WireGuard server
+this device cannot be a gateway
+gateway: {0}
+no pairing in progress: start again
+switch the snakey server on first
+the snakey server was switched off
+the server was switched off
+the virtual interface stopped
+
+# snake-core engine
+no tunnel is usable and the kill switch is on
+the tunnel is still connecting; the connection was not let out directly meanwhile
+no answer within {0}
+the policy "{0}" blocks {1}
+
+# snake-core gateway
+the network's router does not answer: try again
+this computer cannot be a gateway
+{0} has no IPv4 address
+
+# snake-core keepawake
+keep awake: this system has nothing for it
+keep awake: {0}: {1}
+
+# snake-core ovpn
+dial {0}: {1}
+dial {0}: the tunnel does not carry that address
+dial {0}: unsupported network {1}
+the tunnel stopped
+the tunnel is reconnecting
+the server gave no address
+
+# snake-core ovpnsrv
+openvpn: the server's certificate is not PEM
+openvpn: the server's certificate: {0}
+openvpn: the server's certificate is not the CA's: {0}
+openvpn: the server's key: {0}
+openvpn: the client needs a name
+openvpn: set the server's host (the name or address devices dial)
+openvpn: no free address left in {0}
+openvpn: the CA certificate is not PEM
+openvpn: the CA certificate: {0}
+openvpn: the CA key: {0}
+openvpn: the CA key is not the CA certificate's
+openvpn: the tls-crypt key is not an OpenVPN static key
+openvpn: the openvpn program was not found: install your system's openvpn package
+openvpn: the openvpn program was not found: install the helper again from the app
+openvpn: the helper is closing
+openvpn: this computer cannot forward the clients into the policies
+openvpn: {0} is already on the network {1}: choose another
+openvpn: {0} is on the clients' network {1}
+start openvpn: {0}
+openvpn stopped
+openvpn: {0}
+openvpn: its interface went away
+openvpn: {0} has the server's address {1}
+
+# snake-core router
+the router answered {0}
+not a snake router: {0}
+the router's key is not usable
+the router's answer is not signed with its key
+this router's snake is too old to share its policies
+the router refused ({0}): {1}
+the router refused the connection ({0}): {1}
+the pass is not from the expected router
+the pass is not signed with the router's key
+the router's answer has no pass
+
+# snake-core server
+the tunnel network {0} overlaps this computer's network {1}: pick another
+the tunnel network must be an IPv4 address with a prefix length of 16 to 30, like {0}
+the tunnel network {0} overlaps the helper's own {1}
+the tunnel network {0} has no free address
+the server's key: {0}
+no valid knock key
+no valid Mamba key for the server
+mtu {0} is outside 576..1372
+turn on at least one protocol: Viper, Boa, Mamba or Cobra
+{0} port {1} is outside 1..65535
+Viper already uses UDP port {0}: give Mamba another port
+Boa already uses TCP port {0}: give Cobra another port
+Boa has no path
+route "{0}" is not a network like 192.168.1.0/24
+device "{0}": the pin is not valid (copy it as the device shows it)
+device "{0}" repeats the pin of another device
+device "{0}" has no tunnel address
+device "{0}": address {1} is already used by {2}
+device "{0}": address {1} is outside the tunnel network {2}
+device "{0}": the Mamba key is not valid (copy it as the device shows it)
+devices "{0}" and "{1}" have the same Mamba key
+the server is off
+no host: enter the name or address devices reach this computer at
+snakey server: {0}
+snakey server: not running
+this device cannot run a server
+UDP port {0} (Viper): {1}
+UDP port {0} (Mamba): {1}
+TCP port {0} (Cobra): {1}
+TCP port {0} (Boa): {1}
+wireguard: the server's key is not valid
+wireguard: set the server's host (the name or address devices dial)
+wireguard: no free address left in {0}
+wireguard server: {0}
+UDP port {0}: {1}
+
+# snake-core snakey
+the device needs a name
+the invite is damaged; copy the whole line
+this invite is version {0}; this app understands version 1
+the snakey configuration is not valid JSON: {0}
+no valid server pin
+this device's key: {0}
+quic has no address
+ws has no URL
+mamba has no address
+mamba server_key: {0}
+mamba key: {0}
+mamba pub does not belong to mamba key
+cobra has no address
+cobra server_key: {0}
+cobra key: {0}
+cobra pub does not belong to cobra key
+cobra lanes {0} is outside 0..{1}
+transport "{0}" is listed but not configured
+the configuration names no way to reach the server
+the invite is damaged
+this invite (version {0}) is not one this app reads
+the server's new invite leaves this device no way in: {0}
+this code is for connecting through a server, not for managing a computer
+this code is for managing a computer, not for connecting through a server
+enter the computer's address, or scan its QR code
+enter the server's address, or scan its QR code
+no address
+cannot reach the {0} (does it wait for a device?): {1}
+the {0} did not answer in time
+the server sent a bad invite: {0}
+this pairing is over: start again
+the icons differ, so someone may be in between: stopped
+the {0} went away
+the {0} went away before it confirmed
+the {0} did not add this device
+the {0} did not add this device: {1}
+pass: this device's pass keys are damaged
+at its address on this network {0}: {1}
+the connection to the server ended: {0}
+the server assigned no address
+dial {0}: the server does not carry that address
+cannot wait for a device on {0}: {1}
+no icons to confirm
+already answered
+
+# snake-core wg
+the configuration has no Address
+configure: {0}
+start: {0}
+PrivateKey: {0}
+PublicKey: {0}
+PresharedKey: {0}
+not a WireGuard key
+Endpoint "{0}": {1}
+Endpoint "{0}": bad port
+dial {0}: the tunnel has no {1} address
+
+# the apps' own bridges to the core (ios/Kit, ios/Tunnel)
+not a configuration
+This build of the app has no routing core.
+The core did not answer.
+no routing core
+The tunnel is not running.
+Snake was switched off before it had started.
+
+# reasons that come from the system, inside the ones above
+context deadline exceeded
+connection refused
+{0}: connection refused
+{0}: i/o timeout
+i/o timeout
+{0}: no such host
+no such host
+{0}: network is unreachable
+{0}: no route to host
+{0}: address already in use
+{0}: permission denied
+{0}: no such file or directory
+{0}: {1}

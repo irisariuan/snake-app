@@ -143,7 +143,7 @@ extension RuleCheck {
             }
             line.parts = parts
             if mode == .apps, l.kind != .app, l.kind != .leftOut, l.kind != .blank, l.kind != .comment {
-                line.error = "start an app line with app: (or !app: to leave the app out); sites go in the Sites box"
+                line.error = tr("start an app line with app: (or !app: to leave the app out); sites go in the Sites box")
             } else {
                 line.error = l.problem ?? localProblem(l)
             }
@@ -185,15 +185,15 @@ extension RuleCheck {
         switch l.kind {
         case .app, .leftOut:
             if v.hasPrefix("pid:"), (Int(v.dropFirst(4).trimmingCharacters(in: .whitespaces)) ?? 0) <= 0 {
-                return "a process id is a number above 0"
+                return tr("a process id is a number above 0")
             }
             for k in ["folder:", "exact:"] where v.hasPrefix(k) {
                 if !v.dropFirst(k.count).trimmingCharacters(in: .whitespaces).hasPrefix("/") {
-                    return "write a full path, such as \(k)/Users/me/Tools"
+                    return tr("write a full path, such as \(k)/Users/me/Tools")
                 }
             }
         case .site:
-            if l.value.contains(" "), !l.value.contains(" #") { return "invalid domain \"\(l.value)\"" }
+            if l.value.contains(" "), !l.value.contains(" #") { return tr("invalid domain \"\(l.value)\"") }
         default:
             break
         }
