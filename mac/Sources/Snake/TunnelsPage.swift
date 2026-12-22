@@ -33,7 +33,7 @@ struct TunnelsPage: View {
                 ContentUnavailableView {
                     Label("No Tunnels", systemImage: "lock.shield")
                 } description: {
-                    Text("Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a snakey server by matching icons. The keys stay on \(model.here).")
+                    Text("Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a snakey server by entering the icons it shows. The keys stay on \(model.here).")
                 } actions: {
                     Button("Import File…") { importing = true }
                     Button("Paste Configuration…") { pasting = true }
