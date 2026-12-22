@@ -9,7 +9,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 [ -f App/Intents.swift ] || { echo "App/Intents.swift is gone: point this check at the App Intents" >&2; exit 1; }
-if grep -nvE '^[[:space:]]*//' App/Intents.swift | grep -iwE 'iphone|ipad|ipod|mac|macbook|apple|siri|airpods|homepod' >&2; then
+if grep -nvE '^[[:space:]]*//' App/Intents.swift | grep -iwE 'iphones?|ipads?|ipods?|ipados|ios|macs?|macos|macbooks?|imacs?|apple|siri|airpods?|homepods?|watchos' >&2; then
 	echo "App/Intents.swift names an Apple product in a Shortcuts text: Apple refuses the upload (ITMS-90626)" >&2
 	exit 1
 fi
