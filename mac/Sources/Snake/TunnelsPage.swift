@@ -9,12 +9,13 @@ struct TunnelsPage: View {
     @State private var deleting: Tunnel?
     @State private var editing: Tunnel?
     @State private var inviting = false
+    @State private var pasting = false
     @State private var pairing = false
     @State private var wantsInvite = false
     /// SNAKE_TEST_EDIT=pair-icons: the pairing sheet connects at once.
     @State private var pairAtOnce: String?
     @State private var testSheetShown = false
-    /// The tunnel an invite just made; its sheet opens when the invite's sheet is gone.
+    /// The tunnel a sheet just made; its own sheet opens when that one is gone.
     @State private var invited: Tunnel?
 
     private var deletingTitle: String {
@@ -35,6 +36,7 @@ struct TunnelsPage: View {
                     Text("Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a snakey server by matching icons. The keys stay on \(model.here).")
                 } actions: {
                     Button("Import File…") { importing = true }
+                    Button("Paste Configuration…") { pasting = true }
                     Button("Pair with Snakey Server…") { pairing = true }
                 }
             } else {
@@ -61,13 +63,17 @@ struct TunnelsPage: View {
         }
         .navigationTitle(model.title(.tunnels))
         // SNAKE_TEST_EDIT=<tunnel id> opens that tunnel's sheet (for pictures);
-        // SNAKE_TEST_EDIT=invite opens the invite sheet; pair the pairing
+        // SNAKE_TEST_EDIT=invite opens the invite sheet, paste the sheet for
+        // a pasted configuration; pair the pairing
         // sheet, pair-icons the pairing sheet showing its icons.
         .onChange(of: model.config.tunnels, initial: true) {
             guard !testSheetShown, let want = ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] else { return }
             if want == "invite" {
                 testSheetShown = true
                 inviting = true
+            } else if want == "paste" {
+                testSheetShown = true
+                pasting = true
             } else if want == "pair" || want == "pair-icons" {
                 testSheetShown = true
                 pairAtOnce = want == "pair-icons" ? "192.168.50.1:7445" : nil
@@ -81,8 +87,9 @@ struct TunnelsPage: View {
             ToolbarItem(placement: .primaryAction) {
                 Menu("Add Tunnel", systemImage: "plus") {
                     Button("Import WireGuard or OpenVPN File…", systemImage: "square.and.arrow.down") { importing = true }
+                    Button("Paste Configuration…", systemImage: "doc.on.clipboard") { pasting = true }
                     Button("Pair with Snakey Server…", systemImage: "square.grid.3x3") { pairing = true }
-                    Button("Paste Snakey Invite…", systemImage: "doc.on.clipboard") { inviting = true }
+                    Button("Paste Snakey Invite…", systemImage: "link") { inviting = true }
                 }
                 .disabled(model.status == nil)
             }
@@ -114,6 +121,13 @@ struct TunnelsPage: View {
                 editing = t
                 model.reopen = nil
             }
+        }
+        .sheet(isPresented: $pasting, onDismiss: {
+            // An OpenVPN profile that asks for a sign-in: ask for it next.
+            editing = invited
+            invited = nil
+        }) {
+            PasteSheet { added in if added.missesSignIn { invited = added } }
         }
         .sheet(isPresented: $inviting, onDismiss: {
             // The new tunnel's sheet opens next: it shows the pin the
@@ -420,6 +434,87 @@ struct TunnelEditor: View {
         }
         model.apply(c, what: "Saving “\(t.name)”", draft: .tunnel(t), base: base)
         dismiss()
+    }
+}
+
+/// Adds a tunnel from text: a configuration copied from a mail, a note
+/// or a provider's web page.
+struct PasteSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    /// Called with the tunnel once it is saved.
+    let added: (Tunnel) -> Void
+
+    @State private var name = ""
+    @State private var text = ""
+    @State private var working = false
+    @State private var complaint: String?
+    /// Off once the sheet is closed: a refused save then becomes an alert.
+    @State private var shown = SheetShown()
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: $name, prompt: Text("Tokyo"))
+                }
+                Section {
+                    TextEditor(text: $text)
+                        .font(.callout.monospaced())
+                        .autocorrectionDisabled()
+                        .frame(minHeight: 200)
+                        .accessibilityLabel("Configuration")
+                    Button("Paste", systemImage: "doc.on.clipboard") {
+                        text = NSPasteboard.general.string(forType: .string) ?? text
+                    }
+                } header: {
+                    Text("Configuration")
+                } footer: {
+                    Text("The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on \(model.here).")
+                }
+                if let complaint {
+                    Section {
+                        Label(complaint, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Paste Configuration")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") { add() }
+                        .disabled(working || name.trimmingCharacters(in: .whitespaces).isEmpty
+                            || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .frame(minWidth: 480, minHeight: 460)
+        .onDisappear { shown.isShown = false }
+    }
+
+    private func add() {
+        guard Snakey.invite(in: text) == nil else {
+            complaint = "This is a snakey invite. Add it with Paste Snakey Invite in the Add Tunnel menu."
+            return
+        }
+        working = true
+        complaint = nil
+        Task {
+            defer { working = false }
+            var c = model.config
+            let tunnel = c.addTunnel(name: name, text: text)
+            if let refused = await model.save(c, sheet: "Adding the tunnel", shown: shown) {
+                complaint = refused
+                return
+            }
+            added(tunnel)
+            dismiss()
+        }
     }
 }
 

@@ -407,7 +407,7 @@ jobs:
             wait $pid 2>/dev/null || true
           done
           # The snakey sheets: the invite, a tunnel with its device pin, and pairing (choose, then icons).
-          for sheet in invite my-server pair pair-icons; do
+          for sheet in invite paste my-server pair pair-icons; do
             SNAKE_DEMO=1 SNAKE_PAGE=tunnels SNAKE_TEST_EDIT=$sheet build/Snake.app/Contents/MacOS/Snake &
             pid=$!
             sleep 7

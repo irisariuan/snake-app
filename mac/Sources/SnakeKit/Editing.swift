@@ -80,6 +80,15 @@ extension ClientConfig {
         let url = URL(fileURLWithPath: fileName)
         let name = url.deletingPathExtension().lastPathComponent
         let type = url.pathExtension.lowercased() == "ovpn" ? TunnelType.openVPN : TunnelType.wireGuard
+        return addTunnel(name: name, type: type, text: text)
+    }
+
+    /// Adds a tunnel from pasted text: the text says which kind it is.
+    public mutating func addTunnel(name: String, text: String) -> Tunnel {
+        addTunnel(name: name.trimmingCharacters(in: .whitespaces), type: TunnelProfile.type(of: text), text: TunnelProfile.tidied(text))
+    }
+
+    private mutating func addTunnel(name: String, type: String, text: String) -> Tunnel {
         let unique = freeTunnelName(name, type: type)
         let t = Tunnel(id: tunnelID(for: unique), name: unique, type: type, conf: text)
         tunnels.append(t)
@@ -423,6 +432,12 @@ public enum AppRules {
 
 /// A tunnel profile edited by hand.
 public enum TunnelProfile {
+    /// WireGuard's text has an [Interface] section; OpenVPN's has none.
+    public static func type(of text: String) -> String {
+        let sections = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+        return sections.contains { $0.hasPrefix("[interface]") } ? TunnelType.wireGuard : TunnelType.openVPN
+    }
+
     /// The text as it is saved: typographic quotes and dashes a text
     /// box may have put in are turned back, line ends are plain, and
     /// the text ends with one line break.
