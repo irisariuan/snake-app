@@ -191,7 +191,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
             task = Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(cursor == nil ? 250 : 120))
                 guard !Task.isCancelled else { return }
-                guard let result = try? await helper.checkRules(text, mode: mode, cursor: cursor) else { return }
+                guard let result = try? await helper.checkRules(text, mode: mode, apps: nil, cursor: cursor) else { return }
                 guard !Task.isCancelled, let self, let tv = self.view, tv.text == text else { return }
                 self.apply(result, to: tv)
                 if let cursor, tv.isFirstResponder, tv.selectedRange == NSRange(location: cursor, length: 0) {

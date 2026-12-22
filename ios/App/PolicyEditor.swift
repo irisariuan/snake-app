@@ -153,8 +153,8 @@ struct PolicyEditor: View {
             Text("Rules")
         } footer: {
             Text("One rule per line; words are suggested above the keyboard as you type, and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. " + (model.computer == nil
-                ? "Lines with app: or !app: come from a computer and never match here: iOS does not tell an app like this one which app or process owns a connection."
-                : "app: and the path of a program on \(model.here) an app, !app: an app left out."))
+                ? "Lines with app:, app[…]: or !app: come from a computer and never match here: iOS does not tell an app like this one which app or process owns a connection."
+                : "app: and the path of a program on \(model.here) an app, !app: an app left out. app[tag=web;route=false]: and a path only gives that app a name: then just the lines app[tag=web]:example.com are routed for it."))
         }
     }
 

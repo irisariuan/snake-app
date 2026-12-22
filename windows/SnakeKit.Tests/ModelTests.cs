@@ -430,6 +430,33 @@ public class ModelTests
     }
 
     [Fact]
+    public void AppSitesRoundTrip()
+    {
+        var p = new Policy
+        {
+            Apps = [@"[tag=web;route=false]:C:\Tools\a.exe", "[Cc]url", "name:git"], ExcludeApps = ["name:curl"],
+            Domains = ["app[tag=web]:youtube.com", @"app:(C:\a #1 (x86)\b.exe):192.0.2.1", "app[tag=web]:cidr:192.0.2.0/24", "example.org"],
+        };
+        var apps = RulesText.Apps(p);
+        Assert.Equal("app[tag=web;route=false]:C:\\Tools\\a.exe\napp:[Cc]url\napp:name:git\n!app:name:curl", apps);
+        var back = new Policy();
+        Assert.Null(Rule.Apply(back, RulesText.Read(apps, RulesText.Sites(p))));
+        Assert.Equal(p.Apps, back.Apps);
+        Assert.Equal(p.ExcludeApps, back.ExcludeApps);
+        Assert.Equal(p.Domains, back.Domains);
+        Assert.Empty(back.Cidrs);
+        Assert.Equal(0, RulesText.Local(apps, RulesText.ModeApps, null).Errors);
+        Assert.Equal(0, RulesText.Local(RulesText.Sites(p), RulesText.ModeSites, null).Errors);
+        Assert.Equal(1, RulesText.Local("!app[tag=a]:name:x", RulesText.ModeApps, null).Errors);
+        // Half-written lines: the parts stay within the line.
+        foreach (var mode in new[] { RulesText.ModeApps, RulesText.ModeSites })
+            foreach (var full in new[] { " !app[tag=a]: children:name:x", "app:(name:x):y.com" })
+                for (var n = 0; n <= full.Length; n++)
+                    foreach (var part in RulesText.Local(full[..n], mode, n).Lines[0].Parts)
+                        Assert.InRange(part.Start + part.Len, part.Start, n);
+    }
+
+    [Fact]
     public void LocalRuleCheck()
     {
         var r = RulesText.Local("asn:abc\nexample.org\nexample.org\napp:x", RulesText.ModeSites, null);
