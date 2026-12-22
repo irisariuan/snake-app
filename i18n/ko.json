@@ -2229,6 +2229,7 @@
   "{0} was undone. ": "실행 취소됨: {0}. ",
   "{0} was undone. {1}": "실행 취소됨: {0}. {1}",
   "{0} with exactly this file": "정확히 이 파일인 {0}",
+  "{0} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.": "{0}은(는) 단독으로 작동합니다. 저장된 라우터를 경유하는 정책이나 라우터에 연결된 프로필이 있으므로 라우터를 찾습니다.",
   "{0} · process {1}": "{0} · 프로세스 {1}",
   "{0}, by policy \"{1}\"": "{0}, 정책 “{1}”에 따름",
   "{0}, heard from the server {1}": "{0}, 서버에서 마지막 수신: {1}",

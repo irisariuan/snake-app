@@ -11,7 +11,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
 {
     protected override string Key() => Json.Write(new
     {
-        Model.Problem, Model.Config.Mode, Model.Config.Routers, Model.Status?.Home, Model.Status?.Stopped,
+        Model.Problem, Model.Config.Mode, Model.Config.Routers, Model.Config.WatchesRouters, Model.Status?.Home, Model.Status?.Stopped,
         p = Model.Config.Policies.Select(p => new { p.Id, p.Name, p.AtRouters, p.Via }).ToList(),
     });
 
@@ -38,7 +38,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         page.Children.Add(Ui.Card(Ui.Row(Ui.Label(Tr.T("Work with my snake routers"),
             Tr.F($"On a saved router's network the router carries the traffic, and each policy says what it does there: use one of the router's policies, leave it to the router, or still use the own tunnels of {Model.Here}. The router never gives its tunnel keys to {Model.Here}.")), toggle)));
 
-        var looks = connected || c.Policies.Any(p => p.Kind == PolicyKind.Via);
+        var looks = c.WatchesRouters;
         if (!looks && c.Routers.Count == 0) return;
 
         var home = Model.Status?.Home ?? new HomeStatus();
@@ -78,6 +78,9 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
                 page.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.T("The router does not offer some policies any more"),
                     string.Join(", ", home.Missing) + Tr.T(". Connections of your policies that use them follow the kill switch.")));
         }
+
+        if (looks && !connected && home.State != HomeStatus.Home)
+            page.Children.Add(Ui.Note(Tr.F($"{Model.HereFirst} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.")));
 
         page.Children.Add(Ui.Heading(Tr.T("Saved routers")));
         if (c.Routers.Count == 0)
