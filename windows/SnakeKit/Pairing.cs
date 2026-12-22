@@ -2,12 +2,13 @@ using System.Text.Json.Serialization;
 
 namespace SnakeKit;
 
-// Pairing with a snakey server by matching icons (as on the Mac): the
-// helper finds servers that wait for a device on this network, connects,
-// and both sides show the same 7 of the person's 64 icons when nobody sits
-// in between. The person says whether they match on both; then the
-// server's invite and this computer's keys travel over that channel. The
-// helper does the handshake (snake-core snakey/pair.go); the app shows the
+// Pairing with a snakey server by icons (as on the Mac): the helper finds
+// servers that wait for a device on this network and connects; the server
+// shows 7 of the person's 64 icons, and the person enters them here. Wrong
+// icons end the server's wait. Then the server's invite and this
+// computer's keys travel over that channel. With an older server or helper
+// both show 7 icons, and the person says on both whether they match. The
+// helper does the handshake (snake-core snakey/pair.go); the app takes the
 // icons and adds the tunnel, as after an invite.
 
 /// How a shape of a pairing icon is painted.
@@ -38,7 +39,7 @@ public sealed class PairServer
     [JsonPropertyName("addr")] public string Addr { get; set; } = "";
 }
 
-/// A pairing that shows its icons and waits for the person's answer.
+/// A pairing that is connected and waits for the person's answer.
 public sealed class PairJoin
 {
     public sealed class Icon
@@ -48,7 +49,52 @@ public sealed class PairJoin
     }
 
     [JsonPropertyName("id")] public string Id { get; set; } = "";
+    /// The person enters the icons the server shows. Otherwise the server
+    /// or the helper is older, and the person compares Icons.
+    [JsonPropertyName("enter")] public bool Enter { get; set; }
     [JsonPropertyName("icons")] public List<Icon> Icons { get; set => field = value ?? []; } = [];
+}
+
+/// The person's answer to a pairing. Body is how the helper reads it.
+public sealed record PairAnswer
+{
+    public string Body { get; }
+    private PairAnswer(string body) => Body = body;
+
+    /// The compared icons match.
+    public static readonly PairAnswer Match = new("""{"match":true}""");
+    /// They differ, or the person stopped: nothing is shared.
+    public static readonly PairAnswer Stop = new("""{"match":false}""");
+    /// The numbers of the icons entered (PairJoin.Enter).
+    public static PairAnswer Icons(IReadOnlyList<int> numbers) => new(Json.Write(new { icons = numbers }));
+
+    /// What starts a pairing on this computer. "enter" says that this app
+    /// can take the icons; an older helper ignores it.
+    public static string Join(string where, string name) => Json.Write(new { where, name, enter = true });
+    /// What makes a server wait for a device, with icons to enter on it.
+    public const string Wait = """{"enter":true}""";
+}
+
+/// The icons the person has pressed so far, in order; the same icon may
+/// come more than once.
+public sealed class PairEntry
+{
+    /// How many icons a server shows (snakey-protocol pair.IconCount).
+    public const int Count = 7;
+
+    private readonly List<int> numbers = [];
+    public IReadOnlyList<int> Numbers => numbers;
+    public bool IsFull => numbers.Count == Count;
+
+    public void Add(int n)
+    {
+        if (!IsFull && PairingIcons.Number(n) is not null) numbers.Add(n);
+    }
+
+    public void Undo()
+    {
+        if (numbers.Count > 0) numbers.RemoveAt(numbers.Count - 1);
+    }
 }
 
 /// How a pairing ended: the tunnel to add, or why not.

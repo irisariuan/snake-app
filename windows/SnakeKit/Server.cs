@@ -374,12 +374,21 @@ public sealed class VpnProfile
 /// (snake-core snakey/wait.go).
 public sealed class ServerPairing
 {
-    /// Waiting: no device yet. Icons: shown, and the person here has not
-    /// answered. Other: matched here; the device has not answered.
+    /// Waiting: no device yet. Icons: shown to compare, and the person here
+    /// has not answered (an older helper: a newer one shows Enter and stays
+    /// at waiting). Other: matched here; the device has not answered.
     public const string Waiting = "waiting", IconsShown = "icons", Other = "other", Done = "done", Failed = "failed", Canceled = "canceled";
 
     [JsonPropertyName("id")] public string Id { get; set; } = "";
     [JsonPropertyName("state")] public string State { get; set; } = "";
+    /// The icons to enter on the device; empty with an older helper.
+    [JsonPropertyName("enter")] public List<PairJoin.Icon> Enter { get; set => field = value ?? []; } = [];
+    /// While waiting: a connected device of an older version, which cannot
+    /// take those icons; the person may compare its own instead.
+    [JsonPropertyName("older")] public OlderDevice? Older { get; set; }
+    /// An older device came that this wait cannot take any more.
+    [JsonPropertyName("older_refused")] public bool OlderRefused { get; set; }
+    /// The icons to compare.
     [JsonPropertyName("icons")] public List<PairJoin.Icon> Icons { get; set => field = value ?? []; } = [];
     /// The name the device was added under.
     [JsonPropertyName("device")] public string? Device { get; set; }
@@ -389,6 +398,12 @@ public sealed class ServerPairing
     [JsonPropertyName("qr")] public string? Qr { get; set; }
     /// Devices on this network can find the server by themselves.
     [JsonPropertyName("nearby")] public bool Nearby { get; set; }
+
+    public sealed class OlderDevice
+    {
+        [JsonPropertyName("from")] public string From { get; set; } = "";
+        [JsonPropertyName("icons")] public List<PairJoin.Icon> Icons { get; set => field = value ?? []; } = [];
+    }
 
     /// A state this app does not know ends the wait too.
     [JsonIgnore] public bool IsOver => State is not (Waiting or IconsShown or Other);

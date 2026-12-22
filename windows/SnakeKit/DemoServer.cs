@@ -58,24 +58,24 @@ public sealed partial class DemoHelper
         pairingAsked = 0;
         return Now(new ServerPairing
         {
-            Id = "demo-" + Guid.NewGuid(), State = ServerPairing.Waiting, Addresses = ["192.168.50.12:7445"], Qr = Snakey.PairPrefix + "192.168.50.12:7445", Nearby = true,
+            // Always the same icons, so pictures match from run to run.
+            Id = "demo-" + Guid.NewGuid(), State = ServerPairing.Waiting, Enter = PairIcons(3, 14, 28, 37, 40, 55, 62), Addresses = ["192.168.50.12:7445"], Qr = Snakey.PairPrefix + "192.168.50.12:7445", Nearby = true,
         });
     }
 
-    /// The device comes at the third look (at once with
-    /// SNAKE_OPEN=server-icons) and always agrees.
+    /// The device comes at the sixth look and enters the right icons. With
+    /// SNAKE_OPEN=server-icons an older device comes at once, which compares
+    /// them and always agrees; with server-pair none comes.
     public Task<ServerPairing> ServerPairStatusAsync(CancellationToken ct = default)
     {
         var p = pairing ?? throw new HelperException("no pairing in progress: start again");
         pairingAsked++;
         var open = Environment.GetEnvironmentVariable("SNAKE_OPEN");
-        if (p.State == ServerPairing.Waiting && open != "server-pair" && (open == "server-icons" || pairingAsked >= 3))
+        if (p.State == ServerPairing.Waiting && open == "server-icons")
         {
-            p.State = ServerPairing.IconsShown;
-            // Always the same icons, so pictures match from run to run.
-            p.Icons = new[] { 0, 9, 21, 28, 37, 48, 62 }.Select(n => new PairJoin.Icon { N = n, Name = PairingIcons.All[n].Name }).ToList();
+            p.Older = new() { From = "192.168.50.40", Icons = PairIcons(0, 9, 21, 28, 37, 48, 62) };
         }
-        else if (p.State == ServerPairing.Other)
+        else if (p.State == ServerPairing.Other || (p.State == ServerPairing.Waiting && open != "server-pair" && pairingAsked >= 6))
         {
             p.State = ServerPairing.Done;
             p.Device = "Tablet";
@@ -88,6 +88,7 @@ public sealed partial class DemoHelper
     {
         if (pairing is not { } p || p.Id != id) throw new HelperException("no pairing in progress: start again");
         p.State = match ? ServerPairing.Other : ServerPairing.Failed;
+        (p.Icons, p.Older) = (p.Older?.Icons ?? [], null);
         if (!match) p.Error = "the icons differed, so nothing was paired";
         return Now(p);
     }

@@ -6,11 +6,12 @@ namespace Snake;
 
 /// Makes a snakey tunnel by pairing with a server that waits for a device,
 /// as on the Mac: find it (servers waiting on this network, or its
-/// address), compare 7 icons with the server's screen, press They match.
+/// address), enter the 7 icons on the server's screen.
 /// Every press moves the dialog on at once; it comes back with a message
 /// when something fails.
 public static class PairingDialog
 {
+    /// Icons: the person enters them, or compares them (PairJoin.Enter).
     private enum Step { Choose, Connecting, Icons, Confirming }
 
     /// Shows the dialog. otherWay: the person asked for the invite instead.
@@ -22,6 +23,8 @@ public static class PairingDialog
         var other = toManage ? "computer" : "server";
         var step = Step.Choose;
         PairJoin? join = null;
+        var entry = new PairEntry();
+        IconPad? pad = null;
         var done = false;
         var wantsInvite = false;
         List<PairServer> nearby = [];
@@ -50,6 +53,7 @@ public static class PairingDialog
             // While confirming, the server may already have added this
             // computer: the tunnel is saved when it answers, so no Cancel.
             dialog.CloseButtonText = step == Step.Confirming ? "" : "Cancel";
+            dialog.IsPrimaryButtonEnabled = dialog.IsSecondaryButtonEnabled = true;
             switch (step)
             {
                 case Step.Choose:
@@ -81,13 +85,29 @@ public static class PairingDialog
                     body.Children.Add(Ui.Heading(toManage ? "Name" : "Names"));
                     if (!toManage) body.Children.Add(name);
                     body.Children.Add(device);
-                    body.Children.Add(Ui.Note($"The helper makes a new key for {model.Here}. The key stays on {model.Here}; the {other} gets only its public part, after both sides say the icons match."));
+                    body.Children.Add(Ui.Note($"The helper makes a new key for {model.Here}. The key stays on {model.Here}; the {other} gets only its public part, once the icons are right."));
                     break;
                 case Step.Connecting:
                     dialog.PrimaryButtonText = "";
                     dialog.SecondaryButtonText = "";
                     body.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text($"Connecting to {shownWhere}…")));
                     body.Children.Add(Ui.Note("The icons show up here in a moment."));
+                    break;
+                case Step.Icons or Step.Confirming when join!.Enter:
+                    var sent = step == Step.Confirming;
+                    dialog.PrimaryButtonText = sent ? "" : "Pair";
+                    dialog.SecondaryButtonText = sent ? "" : "Undo";
+                    dialog.DefaultButton = ContentDialogButton.Primary;
+                    pad ??= new IconPad(n =>
+                    {
+                        entry.Add(n);
+                        Entered();
+                    });
+                    body.Children.Add(Ui.Note($"Press the seven icons the {other} shows, in the same order. The same icon can come more than once."));
+                    body.Children.Add(pad.Slots);
+                    if (sent) body.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text("Pairing…")));
+                    else body.Children.Add(pad.Keys);
+                    Entered();
                     break;
                 case Step.Icons:
                 case Step.Confirming:
@@ -106,8 +126,18 @@ public static class PairingDialog
                         dialog.DefaultButton = ContentDialogButton.Primary;
                     }
                     body.Children.Add(Ui.Note($"Compare all seven, in this order, with the {other}'s screen. If any differ, someone may be in between: press They differ and nothing is shared."));
+                    body.Children.Add(Ui.Note($"One side runs an older version, so the icons are compared and not entered. If the {other} shows icons to enter, first choose there to compare them instead."));
                     break;
             }
+        }
+
+        // Another icon entered, or one taken back.
+        void Entered()
+        {
+            pad!.Show(entry);
+            if (step != Step.Icons) return;
+            dialog.IsPrimaryButtonEnabled = entry.IsFull;
+            dialog.IsSecondaryButtonEnabled = entry.Numbers.Count > 0;
         }
 
         async Task Look()
@@ -149,6 +179,7 @@ public static class PairingDialog
                     return;
                 }
                 join = j;
+                entry = new PairEntry();
                 step = Step.Icons;
             }
             catch (Exception e)
@@ -161,15 +192,15 @@ public static class PairingDialog
         }
 
         // Tells the other side no: nothing is shared.
-        void Decline(PairJoin j) => _ = toManage ? (Task)model.Helper.ComputerPairAnswerAsync(j.Id, false) : model.Helper.PairAnswerAsync(j.Id, false);
+        void Decline(PairJoin j) => _ = toManage ? (Task)model.Helper.ComputerPairAnswerAsync(j.Id, PairAnswer.Stop) : model.Helper.PairAnswerAsync(j.Id, PairAnswer.Stop);
 
-        async Task Confirm(PairJoin j)
+        async Task Confirm(PairJoin j, PairAnswer answer)
         {
             try
             {
                 if (toManage)
                 {
-                    var paired = await model.Helper.ComputerPairAnswerAsync(j.Id, true);
+                    var paired = await model.Helper.ComputerPairAnswerAsync(j.Id, answer);
                     if (paired.Made is not { } computer)
                     {
                         step = Step.Choose;
@@ -182,7 +213,7 @@ public static class PairingDialog
                     dialog.Hide();
                     return;
                 }
-                var result = await model.Helper.PairAnswerAsync(j.Id, true);
+                var result = await model.Helper.PairAnswerAsync(j.Id, answer);
                 if (result.Made is not { } made)
                 {
                     step = Step.Choose;
@@ -214,10 +245,10 @@ public static class PairingDialog
         {
             // The dialog stays open: it shows the next step.
             args.Cancel = true;
-            if (step != Step.Icons || join is null) return;
+            if (step != Step.Icons || join is null || (join.Enter && !entry.IsFull)) return;
             step = Step.Confirming;
             Show();
-            _ = Confirm(join);
+            _ = Confirm(join, join.Enter ? PairAnswer.Icons(entry.Numbers) : PairAnswer.Match);
         };
         dialog.SecondaryButtonClick += (sender, args) =>
         {
@@ -229,6 +260,12 @@ public static class PairingDialog
             }
             args.Cancel = true;
             if (step != Step.Icons || join is null) return;
+            if (join.Enter)
+            {
+                entry.Undo();
+                Entered();
+                return;
+            }
             // At once: nothing is shared, back to the start.
             var j = join;
             step = Step.Choose;
@@ -254,6 +291,56 @@ public static class PairingDialog
         if (connectAtOnce is not null) Connect(connectAtOnce);
         await Ui.InTurn(dialog);
         if (wantsInvite && otherWay is not null) await otherWay();
+    }
+
+    /// All 64 icons to press, and the ones pressed so far. Drawn once: 64
+    /// drawings are too many to make again at every press.
+    private sealed class IconPad
+    {
+        private const int Columns = 9;
+        public Grid Keys { get; } = new() { ColumnSpacing = 4, RowSpacing = 4 };
+        public StackPanel Slots { get; } = new() { Orientation = Orientation.Horizontal, Spacing = 6 };
+
+        public IconPad(Action<int> pressed)
+        {
+            for (var c = 0; c < Columns; c++) Keys.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            for (var n = 0; n < PairingIcons.All.Length; n++)
+            {
+                var number = n;
+                var name = PairingIcons.All[n].Name;
+                var cell = new StackPanel { Spacing = 2 };
+                cell.Children.Add(Ui.PairingIcon(n, 26));
+                cell.Children.Add(new TextBlock { Text = name, FontSize = 10, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+                var key = new Button { Content = cell, Padding = new Thickness(1, 5, 1, 4), HorizontalAlignment = HorizontalAlignment.Stretch };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(key, name);
+                ToolTipService.SetToolTip(key, name);
+                key.Click += (_, _) => pressed(number);
+                if (n % Columns == 0) Keys.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetRow(key, n / Columns);
+                Grid.SetColumn(key, n % Columns);
+                Keys.Children.Add(key);
+            }
+        }
+
+        public void Show(PairEntry entry)
+        {
+            Slots.Children.Clear();
+            for (var i = 0; i < PairEntry.Count; i++)
+            {
+                var filled = i < entry.Numbers.Count;
+                Slots.Children.Add(new Border
+                {
+                    Width = 44, Height = 44, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
+                    BorderBrush = Ui.Brush(i == entry.Numbers.Count ? "AccentFillColorDefaultBrush" : "ControlStrokeColorDefaultBrush"),
+                    Child = filled
+                        ? Ui.PairingIcon(entry.Numbers[i], 28)
+                        : new TextBlock { Text = $"{i + 1}", Foreground = Ui.Brush("TextFillColorSecondaryBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                });
+            }
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Slots,
+                $"Entered {entry.Numbers.Count} of {PairEntry.Count}: " + string.Join(", ", entry.Numbers.Select(n => PairingIcons.All[n].Name)));
+            foreach (var key in Keys.Children) ((Button)key).IsEnabled = !entry.IsFull;
+        }
     }
 
     /// The 7 icons in order, each with its number and name under it.
