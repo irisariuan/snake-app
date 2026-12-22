@@ -217,6 +217,11 @@ public static class ServerDialogs
                             Show();
                         }));
                     }
+                    else if (comparing)
+                    {
+                        body.Children.Add(Ui.Info(InfoBarSeverity.Warning, "Not compared", "The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again."));
+                        body.Children.Add(Ui.Button("Start again", null, Start));
+                    }
                     else if (pairing.OlderRefused)
                     {
                         body.Children.Add(Ui.Info(InfoBarSeverity.Informational, "Older version", "A device with an older version tried to connect. To compare icons with it, start again."));
