@@ -11,17 +11,22 @@ namespace Snake;
 public sealed class ServerPage : LivePage
 {
     private readonly Window window;
+    /// Leaves the page (of another computer).
+    private readonly Action? back;
     private bool shown;
 
-    public ServerPage(AppModel model, Window window) : base(model)
+    public ServerPage(AppModel model, Window window, Action? back = null) : base(model)
     {
         this.window = window;
+        this.back = back;
         Loaded += async (_, _) =>
         {
             if (shown) return;
             shown = true;
             while (shown)
             {
+                // This computer's state is read all the time.
+                if (Model.Computer is not null) await Model.Refresh();
                 if (Model.Status is { Stopped: not true }) await Model.RefreshServer();
                 await Task.Delay(2000);
             }
@@ -53,13 +58,14 @@ public sealed class ServerPage : LivePage
     protected override void Build(StackPanel page)
     {
         var settings = Ui.Button("Server settings…", Ui.Glyph.Edit, () => _ = ServerDialogs.Settings(Model, Root));
-        page.Children.Add(Ui.Row(Ui.Title("Server"), settings));
+        if (back is not null) page.Children.Add(ComputersPage.Back(back));
+        page.Children.Add(Ui.Row(Ui.Title(Model.Computer is null ? "Server" : $"Server on {Model.Here}"), settings));
         settings.IsEnabled = false;
         if (HelperProblem(page)) return;
         if (Model.Status?.Stopped == true)
         {
-            page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "Routing is stopped", "This computer serves other devices only while Snake routes.",
-                Ui.Button("Start routing", null, () => _ = Start())));
+            page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "Routing is stopped", $"{Model.HereFirst} serves other devices only while Snake routes.",
+                Model.Computer is null ? Ui.Button("Start routing", null, () => _ = Start()) : null));
             return;
         }
         if (Model.Server is not { } view)
@@ -89,8 +95,8 @@ public sealed class ServerPage : LivePage
     private void SnakeyPart(StackPanel page, ServerView view, ServerConfig c)
     {
         page.Children.Add(Ui.Heading("Snakey server"));
-        var card = Part("Let devices connect to this computer",
-            "Devices with Snake connect to this computer from anywhere, and their connections go through its policies.",
+        var card = Part($"Let devices connect to {Model.Here}",
+            $"Devices with Snake connect to {Model.Here} from anywhere, and their connections go through its policies.",
             c.On, view.Status, x => x.On, (x, on) => x.On = on);
         page.Children.Add(card.border);
         if (c.On)
@@ -100,8 +106,8 @@ public sealed class ServerPage : LivePage
                 : Value("Address for devices", c.Host));
             foreach (var p in c.Protocols)
                 card.rows.Children.Add(Ui.Row(Ui.WithProtocol(p.Kind, Ui.Text(p.Kind.Shown())), Ui.Text(p.PortText)));
-            card.rows.Children.Add(Ui.Note($"To connect from outside your home, forward these ports to this computer on your router: {string.Join(", ", c.Protocols.Select(p => p.PortText))}. " +
-                "The server runs while Snake routes, also when this window is closed."));
+            card.rows.Children.Add(Ui.Note($"To connect from outside your home, forward these ports to {Model.Here} on your router: {string.Join(", ", c.Protocols.Select(p => p.PortText))}. " +
+                "The server runs while Snake routes, also when its window is closed."));
         }
         if (!c.On && c.Devices.Count == 0) return;
 
@@ -118,7 +124,7 @@ public sealed class ServerPage : LivePage
             page.Children.Add(Ui.Card(Ui.Row(
                 Ui.Lead(Ui.Icon(session is null ? Ui.Glyph.Devices : Ui.Glyph.Completed, 20),
                     Ui.Label(d.Name, (session?.Text ?? "Not connected") + (d.Address.Length > 0 ? $". {d.Address}" : ""), session is null ? null : Snakey.Parse(session.Transport))),
-                Editors.Remove(() => _ = Remove(d.Name, "It is disconnected and can no longer connect to this computer, until you pair it again.",
+                Editors.Remove(() => _ = Remove(d.Name, $"It is disconnected and can no longer connect to {Model.Here}, until you pair it again.",
                     () => Model.ChangeServer(x => x.Devices.RemoveAll(y => y.Pin == d.Pin)))))));
         }
         page.Children.Add(Ui.Note($"To choose what one device does, add its name to a policy's apps, such as \u201cdevice:{c.Devices.FirstOrDefault()?.Name ?? "Phone"}\u201d."));
@@ -128,7 +134,7 @@ public sealed class ServerPage : LivePage
     {
         page.Children.Add(Ui.Heading("Gateway"));
         var card = Part("Be the router for devices without an app",
-            "For a TV or a games console: it uses this computer as its router, and its connections go through this computer's policies.",
+            $"For a TV or a games console: it uses {Model.Here} as its router, and its connections go through the policies there.",
             g.On, view.Gateway, x => x.Gateway.On, (x, on) => x.Gateway.On = on);
         page.Children.Add(card.border);
         if (!g.On) return;
@@ -136,7 +142,7 @@ public sealed class ServerPage : LivePage
         if (view.Gateway is { On: true, Dns: { Length: > 0 } dns }) card.rows.Children.Add(Value("DNS server", dns));
         card.rows.Children.Add(Ui.Note("Enter these two by hand in the device's network settings. Any device on this network may use them. " + (g.Interface.Length == 0
             ? "On another network this pauses by itself."
-            : $"On another network this pauses only while \u201c{g.Interface}\u201d is the interface this computer is online with.")));
+            : $"On another network this pauses only while \u201c{g.Interface}\u201d is the interface {Model.Here} is online with.")));
         foreach (var d in g.Devices)
             card.rows.Children.Add(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Television, 20), Ui.Label(d.Name, d.Address)),
                 Editors.Remove(() => _ = Change(x => x.Gateway.Devices.RemoveAll(y => y.Address == d.Address)))));
@@ -150,7 +156,7 @@ public sealed class ServerPage : LivePage
         var card = Part($"Let {vpn.Shown()} apps connect", $"For devices that have {vpn.One()} app but not Snake.", on, status, read, set);
         page.Children.Add(card.border);
         if (on)
-            card.rows.Children.Add(Ui.Note($"Each client gets a profile of its own for its {vpn.Shown()} app. From outside your home, forward {port} to this computer on your router."));
+            card.rows.Children.Add(Ui.Note($"Each client gets a profile of its own for its {vpn.Shown()} app. From outside your home, forward {port} to {Model.Here} on your router."));
         foreach (var client in c.ClientsOf(vpn))
         {
             var connected = status.Connected.Any(x => x.Name == client.Name);
@@ -165,13 +171,13 @@ public sealed class ServerPage : LivePage
     private void ServingPart(StackPanel page, ServerView view, ServerConfig c)
     {
         page.Children.Add(Ui.Heading("While serving"));
-        page.Children.Add(Ui.Card(Ui.Row(Ui.Label("Keep this computer awake",
+        page.Children.Add(Ui.Card(Ui.Row(Ui.Label($"Keep {Model.Here} awake",
             "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put the computer to sleep."),
-            Switch("Keep this computer awake", !c.AllowSleep, x => !x.AllowSleep, (x, on) => x.AllowSleep = !on))));
+            Switch($"Keep {Model.Here} awake", !c.AllowSleep, x => !x.AllowSleep, (x, on) => x.AllowSleep = !on))));
         if (c.ServesAny && !c.AllowSleep && !string.IsNullOrEmpty(view.Serving.AwakeError))
-            page.Children.Add(Ui.Info(InfoBarSeverity.Warning, "This computer may fall asleep", view.Serving.AwakeError));
+            page.Children.Add(Ui.Info(InfoBarSeverity.Warning, $"{Model.HereFirst} may fall asleep", view.Serving.AwakeError));
         if (!string.IsNullOrEmpty(view.Serving.FirewallError))
-            page.Children.Add(Ui.Info(InfoBarSeverity.Warning, "Windows Firewall", Format.Sentence(view.Serving.FirewallError)));
+            page.Children.Add(Ui.Info(InfoBarSeverity.Warning, "Firewall", Format.Sentence(view.Serving.FirewallError)));
     }
 
     /// A part's card: its switch, and how it goes.
@@ -218,6 +224,6 @@ public sealed class ServerPage : LivePage
         if (problem is null) return;
         // The helper may have what was shown before: the page is then not redrawn by itself.
         Rebuild();
-        await Ui.Tell(Root, "Could not save", problem);
+        await Ui.Tell(Root, Model.NotSaved, problem);
     }
 }

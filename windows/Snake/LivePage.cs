@@ -67,6 +67,11 @@ public abstract class LivePage : UserControl
     protected bool HelperProblem(StackPanel page, Action<string>? show = null)
     {
         if (Model.Problem is null) return false;
+        if (Model.Computer is not null)
+        {
+            page.Children.Add(Ui.Info(InfoBarSeverity.Warning, $"{Model.Here} cannot be reached", Model.Problem));
+            return true;
+        }
         var title = Model.HelperMissing ? "The helper is not running" : "The helper cannot be asked";
         var message = Model.HelperMissing ? "Snake routes through a small background service. Install or start it on the Helper page." : Model.Problem;
         page.Children.Add(Ui.Info(InfoBarSeverity.Warning, title, message, show is null ? null : Ui.Button("Open Helper", null, () => show("helper"))));

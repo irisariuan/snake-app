@@ -17,14 +17,15 @@ namespace SnakeKit;
 /// show puts the helper's word, with the edits still waiting made on it,
 /// on screen (null: nothing is known). read, write and remove ask the
 /// helper (GET and PUT /v1/server, and DELETE of a VPN app's client by
-/// name, which a saved setup cannot do). explain words a refusal. Use it
-/// from one thread (the app's UI thread).
+/// name, which a saved setup cannot do). explain words a refusal.
+/// patience is as in EditLine. Use it from one thread (the app's UI thread).
 public sealed class ServerEdits(
     Action<ServerView?> show,
     Func<Task<ServerView>> read,
     Func<ServerConfig, Task<ServerView>> write,
     Func<ServerVpn, string, Task<ServerView>> remove,
-    Func<Exception, string> explain)
+    Func<Exception, string> explain,
+    int patience = 0)
 {
     /// How an edit ended. Why is null when it was saved. Saved with a
     /// Why: the helper could not start with it (a port that another
@@ -39,7 +40,7 @@ public sealed class ServerEdits(
     /// Edits made and answered so far: a reading asked for before the
     /// newest of them is older than the screen.
     private int changes;
-    private int asks, newestRead;
+    private int asks, newestRead, misses;
     private Task last = Task.CompletedTask;
 
     /// Edits the helper has not answered yet.
@@ -85,7 +86,7 @@ public sealed class ServerEdits(
                 catch (Exception) { }
                 var saved = now?.Config is { } c && Holds(c, edit);
                 Finish(edit, now);
-                return new Outcome(saved, why);
+                return new Outcome(saved, now is null ? why + "\n\n" + EditLine<ServerView>.Unsure : why);
             }
         }
     }
@@ -104,6 +105,8 @@ public sealed class ServerEdits(
         catch (Exception e) { failure = e; }
         if (pending.Count > 0 || changes != mark || ask <= newestRead) return;
         newestRead = ask;
+        misses = failure is null ? 0 : misses + 1;
+        if (failure is not null && misses <= patience && has is not null) return;
         has = answer;
         ShowNow();
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failure);

@@ -38,7 +38,7 @@ public static class ServerDialogs
     /// Saves with the dialog's main button. The dialog stays open with
     /// the reason when the change is refused, and can be closed meanwhile:
     /// a refusal then becomes a message of its own.
-    private static void SaveWith(ContentDialog dialog, InfoBar problem, XamlRoot root, Func<Task<string?>> save)
+    private static void SaveWith(ContentDialog dialog, InfoBar problem, XamlRoot root, AppModel model, Func<Task<string?>> save)
     {
         var closed = false;
         var saving = false;
@@ -54,7 +54,7 @@ public static class ServerDialogs
             saving = false;
             if (closed)
             {
-                if (why is not null) await Ui.Tell(root, "Could not save", why);
+                if (why is not null) await Ui.Tell(root, model.NotSaved, why);
                 return;
             }
             if (why is null)
@@ -91,14 +91,14 @@ public static class ServerDialogs
 
         var form = Ui.Stack(12,
             Box("Address for devices away from home", s.Host, "home.example.org or 203.0.113.7", v => s.Host = v),
-            Ui.Note("The name or public address devices reach this computer at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses this computer's address there."),
+            Ui.Note($"The name or public address devices reach {model.Here} at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of {model.Here} there."),
             Ui.Heading("Snakey protocols"),
             Protocol(SnakeyProtocol.Mamba, s.Mamba, v => s.Mamba = v), mambaPort,
             Protocol(SnakeyProtocol.Viper, s.Viper, v => s.Viper = v),
             Protocol(SnakeyProtocol.Boa, s.Boa, v => s.Boa = v), sharedPort,
             Protocol(SnakeyProtocol.Cobra, s.Cobra, v => s.Cobra = v), cobraPort,
             Ui.Heading("Snakey traffic"),
-            Box("Networks devices reach through this computer", s.Routes, "Everything", v => s.Routes = v),
+            Box($"Networks devices reach through {model.Here}", s.Routes, "Everything", v => s.Routes = v),
             Ui.Note("Empty: everything. Or some networks, separated by commas, such as 192.168.1.0/24."),
             Box("Tunnel network", s.Address, ServerConfig.DefaultAddress, v => s.Address = v),
             Box("Packet size (MTU)", s.Mtu, "Default", v => s.Mtu = v),
@@ -122,7 +122,7 @@ public static class ServerDialogs
                 form.Children.Add(Ui.Note("The port is written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients."));
         }
 
-        var dialog = Editors.Dialog(root, "Server settings", form);
+        var dialog = Editors.Dialog(root, model.Computer is null ? "Server settings" : $"Server settings of {model.Here}", form);
         // What is wrong stays in sight above the long form.
         var scroll = (UIElement)dialog.Content;
         dialog.Content = null;
@@ -151,12 +151,14 @@ public static class ServerDialogs
         }
         over.SelectionChanged += (_, _) => Check();
         Check();
-        SaveWith(dialog, problem, root, () => model.ChangeServer(s.Copy().Apply));
+        SaveWith(dialog, problem, root, model, () => model.ChangeServer(s.Copy().Apply));
         await Ui.InTurn(dialog);
     }
 
     /// Waits for one device and compares the seven icons with it.
-    public static async Task Pair(AppModel model, XamlRoot root)
+    /// toManage: the device may manage this computer afterwards, rather
+    /// than connect through it.
+    public static async Task Pair(AppModel model, XamlRoot root, bool toManage = false)
     {
         ServerPairing? pairing = null;
         string? complaint = null;
@@ -179,7 +181,7 @@ public static class ServerDialogs
             drawn = now;
             body.Children.Clear();
             dialog.PrimaryButtonText = "";
-            dialog.SecondaryButtonText = "Other ways…";
+            dialog.SecondaryButtonText = toManage ? "" : "Other ways…";
             dialog.CloseButtonText = "Cancel";
             if (complaint is not null)
             {
@@ -190,9 +192,9 @@ public static class ServerDialogs
             switch (pairing?.State)
             {
                 case ServerPairing.Waiting:
-                    var says = Ui.Stack(10, Busy("Waiting for a device…"), Ui.Text("On the other device, open Snake, add a snakey tunnel and choose to pair."));
-                    if (pairing.Nearby) says.Children.Add(Ui.Note("On this network it finds this computer by itself. A phone can scan the code too."));
-                    body.Children.Add(string.IsNullOrEmpty(pairing.Qr) ? says : Ui.Lead(QrCode(pairing.Qr, "QR code with this computer's address"), says));
+                    var says = Ui.Stack(10, Busy("Waiting for a device…"), Ui.Text(toManage ? "On the other device, open Snake, go to Computers and choose Add a computer." : "On the other device, open Snake, add a snakey tunnel and choose to pair."));
+                    if (pairing.Nearby) says.Children.Add(Ui.Note($"On this network it finds {model.Here} by itself. A phone can scan the code too."));
+                    body.Children.Add(string.IsNullOrEmpty(pairing.Qr) ? says : Ui.Lead(QrCode(pairing.Qr, $"QR code with the address of {model.Here}"), says));
                     if (pairing.Addresses.Count > 0)
                     {
                         body.Children.Add(Ui.Heading("Or enter this address there"));
@@ -218,7 +220,7 @@ public static class ServerDialogs
                 case ServerPairing.Done:
                     dialog.SecondaryButtonText = "";
                     dialog.CloseButtonText = "Done";
-                    body.Children.Add(Ui.Info(InfoBarSeverity.Success, "Paired", $"\u201c{pairing.Device ?? "The device"}\u201d can now connect to this computer."));
+                    body.Children.Add(Ui.Info(InfoBarSeverity.Success, "Paired", $"\u201c{pairing.Device ?? "The device"}\u201d can now {(toManage ? "manage" : "connect to")} {model.Here}."));
                     break;
                 default:
                     body.Children.Add(Busy("Getting ready…"));
@@ -239,13 +241,15 @@ public static class ServerDialogs
         {
             bool Going() => !closed && mine == round && complaint is null;
             ServerPairing first;
-            try { first = await model.StartPairing(); }
+            try { first = await model.StartPairing(toManage); }
             catch (Exception e)
             {
                 if (Going()) Stop(e.Message);
                 return;
             }
             var over = false;
+            // Looks in a row that did not reach another computer.
+            var misses = 0;
             if (Going())
             {
                 pairing = first;
@@ -257,7 +261,8 @@ public static class ServerDialogs
                 if (!Going()) break;
                 try
                 {
-                    var p = await model.Helper.ServerPairStatusAsync();
+                    var p = await (toManage ? model.Helper.ControlPairStatusAsync() : model.Helper.ServerPairStatusAsync());
+                    misses = 0;
                     if (!Going()) break;
                     over = p.IsOver || p.Id != first.Id;
                     if (p.Id != first.Id) Stop("pairing was started somewhere else");
@@ -266,18 +271,19 @@ public static class ServerDialogs
                     {
                         pairing = p;
                         Show();
-                        if (over) _ = model.RefreshServer();
+                        if (over) _ = toManage ? model.RefreshControl() : model.RefreshServer();
                     }
                 }
                 catch (Exception e)
                 {
+                    if (model.Computer is not null && ++misses <= 3) continue;
                     if (Going()) Stop(e.Message);
                 }
             }
             if (over && mine == round) model.PairingOver();
             // Closed: that has ended it already.
             if (over || closed) return;
-            try { await model.Helper.ServerPairCancelAsync(first.Id); }
+            try { await (toManage ? model.Helper.ControlPairCancelAsync(first.Id) : model.Helper.ServerPairCancelAsync(first.Id)); }
             catch (Exception) { }
         }
 
@@ -290,7 +296,7 @@ public static class ServerDialogs
 
         async Task Answer(string id, bool match, int mine)
         {
-            try { await model.Helper.ServerPairAnswerAsync(id, match); }
+            try { await (toManage ? model.Helper.ControlPairAnswerAsync(id, match) : model.Helper.ServerPairAnswerAsync(id, match)); }
             catch (Exception e)
             {
                 if (match && !closed && mine == round) Stop(e.Message);
@@ -358,7 +364,7 @@ public static class ServerDialogs
             var view = model.Server;
             var line = view?.Status.Invite;
             var says = !string.IsNullOrEmpty(line) ? line
-                : model.ServerSetup.Host.Length == 0 ? "An invite holds this computer's address. Enter it in Server settings first."
+                : model.ServerSetup.Host.Length == 0 ? $"An invite holds the address of {model.Here}. Enter it in Server settings first."
                 : Format.Sentence(view?.Status.InviteError ?? "The server is not running yet.");
             if (says == shownInvite) return;
             shownInvite = says;
@@ -409,7 +415,7 @@ public static class ServerDialogs
         ShowInvite();
         Check();
         foreach (var box in new[] { code, name }) box.TextChanged += (_, _) => Check();
-        SaveWith(dialog, problem, root, () =>
+        SaveWith(dialog, problem, root, model, () =>
         {
             var d = Device()!;
             return model.ChangeServer(c =>
@@ -439,7 +445,7 @@ public static class ServerDialogs
         }
         Check();
         foreach (var box in new[] { name, address }) box.TextChanged += (_, _) => Check();
-        SaveWith(dialog, problem, root, () =>
+        SaveWith(dialog, problem, root, model, () =>
         {
             var (called, at) = (Trimmed(name), Trimmed(address));
             return model.ChangeServer(c =>
@@ -467,10 +473,10 @@ public static class ServerDialogs
         var problem = Editors.Problem();
         var body = new StackPanel { Spacing = 12 };
         var name = Box("Name", sample ? "Tablet" : "", "Tablet");
-        var host = Box("This computer's address", model.ServerSetup.Host, "home.example.org or 203.0.113.7");
+        var host = Box(model.Computer is null ? "This computer's address" : $"Address of {model.Here}", model.ServerSetup.Host, "home.example.org or 203.0.113.7");
         body.Children.Add(name);
         body.Children.Add(host);
-        body.Children.Add(Ui.Note("The name or address the device reaches this computer at. It is written into the profile."));
+        body.Children.Add(Ui.Note($"The name or address the device reaches {model.Here} at. It is written into the profile."));
         var dialog = Editors.Dialog(window.Content.XamlRoot, $"Add {vpn.One()} client", Ui.Stack(12, problem, body));
         dialog.PrimaryButtonText = "Add";
 
@@ -514,10 +520,14 @@ public static class ServerDialogs
             catch (Exception e)
             {
                 // The helper may have added it and answered too late.
+                ServerView? now = null;
+                try { now = await model.Helper.ServerAsync(); }
+                catch (Exception) { }
                 await model.RefreshServer();
-                var there = model.ServerSetup.ClientsOf(vpn).Any(c => c.Name == Trimmed(name));
+                var there = now?.Config?.ClientsOf(vpn).Any(c => c.Name == Trimmed(name));
                 model.ProfileUnsaved = false;
-                if (there) Say(problem, "The profile was lost", "The client was added, but its profile did not arrive. Remove the client and add it again.");
+                if (there == true) Say(problem, "The profile was lost", "The client was added, but its profile did not arrive. Remove the client and add it again.");
+                else if (now is null) Say(problem, "The profile did not arrive", Format.Sentence(e.Message) + "\n\nThe client may have been added all the same. If it is on the list, remove it and add it again.");
                 else Say(problem, "Not added", Format.Sentence(e.Message));
                 name.IsEnabled = host.IsEnabled = dialog.IsPrimaryButtonEnabled = true;
                 return;

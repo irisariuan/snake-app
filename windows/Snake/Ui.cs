@@ -21,7 +21,7 @@ public static class Ui
             Repair = "\uE90F", Add = "\uE710", Delete = "\uE74D", Edit = "\uE70F", Refresh = "\uE72C", OpenFile = "\uE8E5",
             Completed = "\uE930", Error = "\uE783", Warning = "\uE7BA", Blocked = "\uECE4", Globe = "\uE774", Link = "\uE71B",
             Pause = "\uE769", Play = "\uE768", Skipped = "\uE711", Lock = "\uE72E",
-            Server = "\uEB77", Devices = "\uE772", Television = "\uE7F4";
+            Server = "\uEB77", Devices = "\uE772", Television = "\uE7F4", Computer = "\uE977";
     }
 
     public static FontIcon Icon(string glyph, double size = 16) => new() { Glyph = glyph, FontSize = size };

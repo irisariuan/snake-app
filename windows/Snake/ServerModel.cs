@@ -22,7 +22,7 @@ public sealed partial class AppModel
         () => Helper.ServerAsync(),
         c => Helper.SetServerAsync(c),
         (vpn, name) => Helper.RemoveVpnClientAsync(vpn, name),
-        Why);
+        Why, Patience);
     private ServerEdits? edits;
 
     /// Reads the server's state; the Server page does it every two
@@ -64,30 +64,47 @@ public sealed partial class AppModel
     /// Changes refused so far.
     private int refusals;
 
-    /// A change of the server, or a profile, that would be lost if the app ended now.
-    public bool ServerHolds => ProfileUnsaved || Edits.Waiting > 0;
+    /// This model and those of the computers this one manages.
+    private IEnumerable<AppModel> All => [this, .. remotes.Values];
 
-    /// Waits until the helper has answered the server's changes, at most
-    /// ten seconds. False: one was refused meanwhile (which has its own
-    /// message), or they are still under way.
-    public async Task<bool> ServerSettled()
+    /// Changes no helper has answered yet: of the server, of the lists on
+    /// the Computers page, and everything on another computer. (What
+    /// goes to this computer's helper besides was sent, and it goes on
+    /// without this app.)
+    private int Unanswered => Edits.Waiting + ComputersLine.Waiting + ControlLine.Waiting + PolicyLine.Waiting + (Computer is null ? 0 : Line.Waiting);
+
+    /// A change, or a client's profile, that would be lost if the app ended now.
+    public bool Holds => All.Any(m => m.ProfileUnsaved || m.Unanswered > 0);
+
+    /// Waits until the helpers have answered, at most ten seconds. False:
+    /// a change was refused meanwhile (which has its own message), or
+    /// they are still under way.
+    public async Task<bool> Settled()
     {
-        if (Edits.Waiting == 0) return true;
-        var before = refusals;
-        await Task.WhenAny(Edits.Settled(), Task.Delay(TimeSpan.FromSeconds(10)));
-        return Edits.Waiting == 0 && refusals == before;
+        if (All.All(m => m.Unanswered == 0)) return true;
+        var before = All.Sum(m => m.refusals);
+        for (var i = 0; i < 100 && All.Any(m => m.Unanswered > 0); i++) await Task.Delay(100);
+        return All.All(m => m.Unanswered == 0) && All.Sum(m => m.refusals) == before;
     }
 
     /// The wait for a device to pair that the helper was asked for last.
     private Task<ServerPairing>? pairing;
+    /// How that wait is ended.
+    private Func<string, Task>? cancel;
 
     /// Ends of waits that the helper has not answered yet.
     private Task stopping = Task.CompletedTask;
 
     /// The helper may be open to pairing.
-    public bool Pairing => pairing is not null || !stopping.IsCompleted;
+    public bool Pairing => All.Any(m => m.pairing is not null || !m.stopping.IsCompleted);
 
-    public Task<ServerPairing> StartPairing() => pairing = Helper.ServerPairStartAsync();
+    /// toManage: the device may manage this computer afterwards, rather
+    /// than connect through it.
+    public Task<ServerPairing> StartPairing(bool toManage)
+    {
+        cancel = toManage ? id => Helper.ControlPairCancelAsync(id) : id => Helper.ServerPairCancelAsync(id);
+        return pairing = toManage ? Helper.ControlPairStartAsync() : Helper.ServerPairStartAsync();
+    }
 
     /// The wait ended by itself.
     public void PairingOver() => pairing = null;
@@ -96,16 +113,17 @@ public sealed partial class AppModel
     /// helper goes on without this app). Takes at most two seconds.
     public Task StopPairing()
     {
-        if (pairing is { } started)
+        foreach (var m in All)
         {
-            pairing = null;
-            stopping = Task.WhenAll(stopping, Stop(started));
+            if (m.pairing is not { } started || m.cancel is not { } end) continue;
+            m.pairing = null;
+            m.stopping = Task.WhenAll(m.stopping, Stop(started, end));
         }
-        return Task.WhenAny(stopping, Task.Delay(TimeSpan.FromSeconds(2)));
+        return Task.WhenAny(Task.WhenAll(All.Select(m => m.stopping)), Task.Delay(TimeSpan.FromSeconds(2)));
 
-        async Task Stop(Task<ServerPairing> wait)
+        static async Task Stop(Task<ServerPairing> wait, Func<string, Task> end)
         {
-            try { await Helper.ServerPairCancelAsync((await wait).Id); }
+            try { await end((await wait).Id); }
             catch (Exception) { }
         }
     }
@@ -117,5 +135,12 @@ public sealed partial class AppModel
     /// The app was asked to end while the profile is unsaved: its dialog says so.
     public event Action? ProfileWanted;
 
-    public void RemindOfProfile() => ProfileWanted?.Invoke();
+    /// Whether there is one, here or on another computer; its dialog
+    /// then says that it is not saved.
+    public bool RemindOfProfile()
+    {
+        var holders = All.Where(m => m.ProfileUnsaved).ToList();
+        foreach (var m in holders) m.ProfileWanted?.Invoke();
+        return holders.Count > 0;
+    }
 }

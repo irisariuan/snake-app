@@ -35,6 +35,15 @@ public sealed partial class AppModel
         BundledBuild = demo ? null : HelperUpdate.BuildOf(HelperInstall.BundledHelper);
     }
 
+    /// The model of a computer this one manages, on the helper that makes
+    /// the calls there (ComputersModel.cs).
+    private AppModel(AppModel parent, Computer computer)
+    {
+        Helper = parent.Helper.Remote(computer.Id);
+        Demo = parent.Demo;
+        Computer = computer;
+    }
+
     /// The model the environment asks for: SNAKE_DEMO=1 gives sample
     /// data without a helper, SNAKE_PIPE another pipe name.
     public static AppModel Make()
@@ -56,6 +65,11 @@ public sealed partial class AppModel
 
     public async Task Refresh(bool withConfig = false)
     {
+        if (Computer is not null)
+        {
+            await RefreshRemote();
+            return;
+        }
         // Kept for the round that gets through: this one may be dropped
         // (another is under way, a change waits for its answer, or one
         // is shown while the helper is asked).
