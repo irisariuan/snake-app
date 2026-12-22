@@ -111,8 +111,8 @@ class ComputersTest {
         assertEquals(listOf(SnakeyProtocol.KRAIT to null), c.protocols)
         assertTrue(c.portsNote("the computer").contains("no port"))
         assertTrue(c.copy(mambaPort = 7443).portsNote("the computer").contains("router: UDP 7443. Krait"))
-        assertFalse(ServerView.from(JSONObject("""{"status":{"on":true}}""")).hasKrait)
-        val v = ServerView.from(JSONObject("""{"status":{"on":true,"krait":true,"krait_room":"r","krait_online":true}}"""))
+        assertFalse(ServerView.parse("""{"status":{"on":true}}""").hasKrait)
+        val v = ServerView.parse("""{"status":{"on":true,"krait":true,"krait_room":"r","krait_online":true}}""")
         assertTrue(v.hasKrait && v.kraitOnline && v.kraitRoom == "r")
     }
 
