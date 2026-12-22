@@ -235,14 +235,19 @@ public actor DemoHelper: HelperAPI {
         if `where`.contains("unreachable") {
             throw HelperError.refused("could not reach \(`where`)")
         }
-        // Always the same icons, so pictures match from run to run.
-        let picks = [0, 9, 21, 28, 37, 48, 62]
-        return PairJoin(id: "demo", icons: picks.map { .init(n: $0, name: PairingIcon.all[$0].name) })
+        // "older": a server that compares icons.
+        if `where`.contains("older") { return PairJoin(id: "demo", icons: DemoHelper.pairIcons([0, 9, 21, 28, 37, 48, 62])) }
+        return PairJoin(id: "demo", enter: true)
     }
 
-    public func pairAnswer(id: String, match: Bool) async throws -> PairResult {
+    static func pairIcons(_ numbers: [Int]) -> [PairJoin.Icon] {
+        numbers.map { .init(n: $0, name: PairingIcon.all[$0].name) }
+    }
+
+    /// Any seven icons are right.
+    public func pairAnswer(id: String, _ answer: PairAnswer) async throws -> PairResult {
         try await Task.sleep(for: .milliseconds(800))
-        guard match else { return PairResult(error: "the icons differed, so nothing was paired") }
+        guard answer != .stop else { return PairResult(error: "the icons differed, so nothing was paired") }
         let pin = "sha256:4b7e19c0d25a8f3361e0b9d7c4a2f58103e6d9b7a5c4e2f1908d3b6a7c5e9f02"
         return PairResult(conf: #"{"name":"Mac","pin":"\#(pin)"}"#, pin: pin, listed: "Mac")
     }

@@ -1,12 +1,13 @@
 import Foundation
 
-// Pairing with a snakey server by matching icons. The server waits for a
-// device ("snakey device pair", or the router's "Pair a device"); this
-// device finds it, both show the same 7 of 64 icons when nobody sits in
-// between, and the person says whether they match on both. Then the
-// server's invite and this device's keys travel over that channel.
+// Pairing with a snakey server by icons. The server waits for a device
+// ("snakey device pair", or the router's "Pair a device") and shows 7 of
+// 64 icons; this device finds it, and the person enters them here. Wrong
+// icons end the server's wait. Then the server's invite and this device's
+// keys travel over that channel. With an older server or helper both show
+// 7 icons, and the person says on both whether they match.
 // The helper does the handshake (snake-core snakey/pair.go); the app only
-// shows the icons and adds the tunnel, as after an invite.
+// takes the icons and adds the tunnel, as after an invite.
 
 /// One of the 64 pairing icons: the person's own drawing, kept as path
 /// data (PairingIconData.swift, made by assets/generate-pairing-icons.py).
@@ -47,7 +48,7 @@ public struct PairServer: Codable, Equatable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// A pairing that shows its icons and waits for the person's answer.
+/// A pairing that is connected and waits for the person's answer.
 public struct PairJoin: Codable, Equatable, Sendable {
     public struct Icon: Codable, Equatable, Hashable, Sendable {
         public var n: Int
@@ -59,12 +60,86 @@ public struct PairJoin: Codable, Equatable, Sendable {
     }
 
     public var id: String
+    /// The person enters the icons the server shows. Otherwise the server
+    /// or the helper is older, and the person compares `icons`.
+    public var enter: Bool
     public var icons: [Icon]
 
-    public init(id: String, icons: [Icon]) {
+    public init(id: String, enter: Bool = false, icons: [Icon] = []) {
         self.id = id
+        self.enter = enter
         self.icons = icons
     }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        enter = try c.value(.enter, or: false)
+        icons = try c.value(.icons, or: [])
+    }
+}
+
+/// The person's answer to a pairing, as the helper reads it.
+public enum PairAnswer: Encodable, Equatable, Sendable {
+    /// The numbers of the icons entered (PairJoin.enter).
+    case icons([Int])
+    /// The compared icons match.
+    case match
+    /// They differ, or the person stopped: nothing is shared.
+    case stop
+
+    private enum CodingKeys: String, CodingKey { case icons, match }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .icons(let numbers): try c.encode(numbers, forKey: .icons)
+        case .match: try c.encode(true, forKey: .match)
+        case .stop: try c.encode(false, forKey: .match)
+        }
+    }
+}
+
+/// What starts a pairing on this device: `enter` says that this app can
+/// take the icons. An older helper ignores it.
+public struct PairJoinRequest: Encodable, Sendable {
+    var `where`: String
+    var name: String
+    var enter = true
+
+    public init(where: String, name: String) {
+        self.where = `where`
+        self.name = name
+    }
+}
+
+/// What makes a server wait for a device: `enter` says that this app shows
+/// the icons to enter. An older helper ignores it.
+public struct PairWaitRequest: Encodable, Sendable {
+    var name: String
+    var enter = true
+
+    public init(name: String = "") { self.name = name }
+}
+
+/// The icons the person has tapped so far.
+public struct PairEntry: Equatable, Sendable {
+    /// How many icons a server shows (snakey-protocol pair.IconCount).
+    public static let count = 7
+
+    /// In the order tapped; the same icon may come more than once.
+    public private(set) var numbers: [Int] = []
+
+    public init() {}
+
+    public var isFull: Bool { numbers.count == Self.count }
+
+    public mutating func add(_ n: Int) {
+        guard !isFull, PairingIcon.number(n) != nil else { return }
+        numbers.append(n)
+    }
+
+    public mutating func undo() { _ = numbers.popLast() }
 }
 
 /// How a pairing ended: the tunnel to add, or why not.
