@@ -359,7 +359,8 @@ public sealed record Rule(RuleKind Kind, string Value)
             {
                 case RuleKind.Program: if (!apps.Contains(v)) apps.Add(v); break;
                 case RuleKind.NotProgram: if (!not.Contains(v)) not.Add(v); break;
-                case RuleKind.Site: if (!sites.Contains(v)) sites.Add(v); break;
+                // Repeats stay: an if: rule may span lines and name a site twice.
+                case RuleKind.Site: sites.Add(v); break;
                 case RuleKind.Range: if (!ranges.Contains(v)) ranges.Add(v); break;
                 case RuleKind.List: if (!lists.Contains(v)) lists.Add(v); break;
                 case RuleKind.Asn:

@@ -121,13 +121,13 @@ public class ModelTests
         Assert.Equal([RuleKind.Program, RuleKind.NotProgram, RuleKind.Site, RuleKind.Asn, RuleKind.Range, RuleKind.List], rules.Select(r => r.Kind));
         Assert.Equal("AS13335", rules[3].Value);
         rules.Add(new Rule(RuleKind.Asn, "as15169"));
-        rules.Add(new Rule(RuleKind.Site, " example.org "));
+        rules.Add(new Rule(RuleKind.Site, " example.net "));
         rules.Add(new Rule(RuleKind.Site, ""));
         var q = new Policy();
         Assert.Null(Rule.Apply(q, rules));
         Assert.Equal(["children:name:chrome"], q.Apps);
         Assert.Equal(["pid:7"], q.ExcludeApps);
-        Assert.Equal(["example.org"], q.Domains);
+        Assert.Equal(["example.org", "example.net"], q.Domains);
         Assert.Equal([13335, 15169], q.Asns);
         Assert.Equal(["10.0.0.0/8"], q.Cidrs);
         Assert.Equal(["ads"], q.Lists);
@@ -427,6 +427,16 @@ public class ModelTests
         Assert.Equal(p.Domains, back.Domains);
         Assert.Equal(p.Asns, back.Asns);
         Assert.Equal(["10.0.0.0/8", "203.0.113.9"], back.Cidrs);
+    }
+
+    [Fact]
+    public void RuleOverSeveralLinesKeepsRepeats()
+    {
+        const string rule = "if:a.example\nthen:route:(\nb.example\n)\nelse:drop:(\nb.example\n)";
+        var p = new Policy();
+        Assert.Null(Rule.Apply(p, RulesText.Read("", rule)));
+        Assert.Equal(rule.Split('\n'), p.Domains);
+        Assert.Equal(rule, RulesText.Sites(p));
     }
 
     [Fact]
