@@ -24,7 +24,6 @@
 "A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the defaults." = "정책 자체 설정이 폴더보다, 안쪽 폴더가 바깥 폴더보다, 폴더가 기본값보다 우선합니다.";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "라우터는 하나의 프로필에만 연결됩니다. 여기에 연결하면 다른 프로필과의 연결이 해제됩니다.";
 "A tunnel connects when a policy that is switched on uses it and Snake is on." = "Snake가 켜져 있고 켜진 정책이 사용하면 터널이 연결됩니다.";
-"A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used." = "다른 국가로 나가는 것으로 확인된 터널은 이 정책에서 사용하지 않으며, 남은 터널이 없으면 킬 스위치 설정에 따릅니다. Snake는 각 터널을 통해 ipinfo.io에 출구 위치를 묻습니다. 첫 응답이 있기 전까지는 그 터널을 사용합니다.";
 "About" = "정보";
 "Activity" = "활동";
 "Add" = "추가";

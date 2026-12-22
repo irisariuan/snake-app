@@ -24,7 +24,6 @@
 "A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the defaults." = "策略自己的設定優先於所在資料夾，內層資料夾優先於外層資料夾，資料夾優先於預設設定。";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "一台路由器只能關聯一個方案。在這裡關聯會解除它與其他方案的關聯。";
 "A tunnel connects when a policy that is switched on uses it and Snake is on." = "Snake 開啟且有已開啟的策略使用通道時，通道就會連線。";
-"A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used." = "已知出口在其他國家/地區的通道不會被此策略使用；沒有可用通道時，由斷網保護決定。Snake 會經由每條通道向 ipinfo.io 詢問其出口所在地；在得到第一次回答之前，該通道會照常使用。";
 "About" = "關於";
 "Activity" = "活動";
 "Add" = "新增";

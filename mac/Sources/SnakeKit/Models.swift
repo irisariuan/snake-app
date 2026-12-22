@@ -469,9 +469,11 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var configRevision: String?
     /// In the answer to a save: the revision that save made.
     public var revision: String?
+    /// The settings it knows that older ones drop without a word.
+    public var features: [String]?
 
     enum CodingKeys: String, CodingKey {
-        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, paused, profile, policies, stats, unsupported
+        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, paused, profile, policies, stats, unsupported, features
         case configRevision = "config_revision"
         case revision
     }
@@ -508,6 +510,9 @@ public struct PolicyWay: Codable, Equatable, Sendable {
 public extension HelperStatus {
     /// The live way of a policy, when the helper says.
     func way(of id: Int) -> PolicyWay? { policies?.first { $0.id == id } }
+
+    /// Whether it keeps and applies a setting (snake-core daemon.features).
+    func knows(_ feature: String) -> Bool { features?.contains(feature) == true }
 }
 
 /// A named set of policies (snake-core config.Profile). The policy list is

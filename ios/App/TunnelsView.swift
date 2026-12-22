@@ -202,7 +202,7 @@ struct TunnelRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     if model.routing, let status, let health = model.healthText(status) {
-                        Text(health).font(.caption).foregroundStyle(status.health?.down == true ? .red : .secondary)
+                        Text(health).font(.caption).foregroundStyle(status.health?.down == true && !model.checking.contains(status.id) ? .red : .secondary)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

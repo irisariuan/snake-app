@@ -24,7 +24,6 @@
 "A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the defaults." = "ポリシー自身の設定はフォルダより、内側のフォルダは外側のフォルダより、フォルダはデフォルトより優先されます。";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "1 台のルーターに関連付けられるプロファイルは 1 つです。ここで関連付けると、ほかのプロファイルとの関連付けは解除されます。";
 "A tunnel connects when a policy that is switched on uses it and Snake is on." = "Snake がオンで、オンになっているポリシーが使うと、トンネルは接続します。";
-"A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used." = "別の国に出ることがわかっているトンネルは、このポリシーでは使いません。使えるトンネルがなくなったときは、キルスイッチの設定に従います。Snake は各トンネル経由で ipinfo.io に出口の場所を問い合わせます。最初の回答があるまで、そのトンネルは使われます。";
 "About" = "情報";
 "Activity" = "アクティビティ";
 "Add" = "追加";

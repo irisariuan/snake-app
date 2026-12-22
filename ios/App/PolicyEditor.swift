@@ -48,6 +48,10 @@ struct PolicyEditor: View {
         _leak = State(initialValue: policy.leak ?? Leak())
     }
 
+    /// An older helper would drop the country, and the policy would come out
+    /// anywhere.
+    private var knowsCountry: Bool { model.status?.knows("country") ?? true }
+
     private var lines: [PolicyRules.Line] { PolicyRules.parse(rules) }
 
     /// The policy as the level above leaves it: what unset fields come to.
@@ -233,8 +237,9 @@ struct PolicyEditor: View {
                 ForEach(Country.all(keeping: policy.country), id: \.code) { Text($0.name).tag($0.code) }
             }
             .pickerStyle(.navigationLink)
+            .disabled(!knowsCountry)
         } footer: {
-            Text("A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used.")
+            Text(!knowsCountry ? tr("The Snake that runs the policies is older and would not keep this. Update it first.") : tr("A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used."))
         }
     }
 

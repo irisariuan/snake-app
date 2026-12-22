@@ -1551,6 +1551,7 @@
   "The DNS server is an address such as 1.1.1.1.": "DNS サーバーは 1.1.1.1 のようなアドレスで入力します。",
   "The DNS server refused to answer.": "DNS サーバーが応答を拒否しました。",
   "The Simulator has no VPN support. The policies and tunnels can be edited here; routing needs a real iPhone.": "シミュレータは VPN に対応していません。ここではポリシーとトンネルを編集できます。ルーティングには実際の iPhone が必要です。",
+  "The Snake that runs the policies is older and would not keep this. Update it first.": "ポリシーを実行している Snake が古いため、この設定は保存されません。先にアップデートしてください。",
   "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format.": ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。",
   "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name.": "そのネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。",
   "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name.": "このネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。",

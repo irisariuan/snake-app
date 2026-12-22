@@ -1551,6 +1551,7 @@
   "The DNS server is an address such as 1.1.1.1.": "DNS 服务器应填写地址，例如 1.1.1.1。",
   "The DNS server refused to answer.": "DNS 服务器拒绝回答。",
   "The Simulator has no VPN support. The policies and tunnels can be edited here; routing needs a real iPhone.": "模拟器不支持 VPN。可以在这里编辑策略和隧道；路由需要真正的 iPhone。",
+  "The Snake that runs the policies is older and would not keep this. Update it first.": "运行策略的 Snake 版本较旧，不会保留此设置。请先更新它。",
   "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format.": ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的拦截列表的网址。",
   "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name.": "设备在那个网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。",
   "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name.": "设备在此网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。",

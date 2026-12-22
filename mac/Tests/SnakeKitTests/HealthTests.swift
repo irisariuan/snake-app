@@ -46,6 +46,7 @@ import Testing
 
     @Test func demoChecks() async throws {
         let demo = DemoHelper()
+        #expect(try await demo.status().knows("country"))
         let id = try await demo.config().tunnels[0].id
         #expect(try await demo.status().tunnels[0].health == nil)
         let h = try await demo.checkTunnel(id: id)
