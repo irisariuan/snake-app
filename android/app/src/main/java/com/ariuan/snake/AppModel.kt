@@ -731,10 +731,17 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     }
 
     /** What the core reads from a rule list's file, in one of the common formats. */
-    suspend fun readList(text: String): RuleListImport = RuleListImport.parse(listCall("/lists/read", JSONObject().put("text", text)))
+    suspend fun readList(text: String): RuleListImport {
+        val got = listCall("/lists/read", JSONObject().put("text", text))
+        // A list can have megabytes: not on the main thread.
+        return withContext(Dispatchers.Default) { RuleListImport.parse(got) }
+    }
 
     /** A list as the text of a .rules file. */
-    suspend fun listText(list: RuleList): String = JSONObject(listCall("/lists/text", list.toJson())).getString("text")
+    suspend fun listText(list: RuleList): String {
+        val got = listCall("/lists/text", list.toJson())
+        return withContext(Dispatchers.Default) { JSONObject(got).getString("text") }
+    }
 
     private suspend fun listCall(path: String, body: JSONObject): String = withContext(Dispatchers.IO) {
         val r = calls.raw("POST", path, body.toString())

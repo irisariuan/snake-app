@@ -44,7 +44,7 @@ class RuleListWork(private val model: AppModel) {
     fun importFile(uri: Uri, file: String) = read(file, file.substringBeforeLast('.'), null) {
         val input = model.getApplication<android.app.Application>().contentResolver.openInputStream(uri) ?: throw Exception(tr("the file cannot be opened"))
         // One byte more than is taken says that it is too long.
-        RuleListDownload.text(input.use { it.readNBytes(RuleListDownload.MAX_BYTES + 1) })
+        RuleListDownload.text(input.use { it.readUpTo(RuleListDownload.MAX_BYTES + 1) })
     }
 
     private fun read(what: String, name: String, source: String?, text: () -> String) {
@@ -66,13 +66,13 @@ class RuleListWork(private val model: AppModel) {
         refreshing.value += name
         said.value -= name
         model.scope.launch {
+            var changed: Config? = null
             val why = outcomeOf { model.readList(withContext(Dispatchers.IO) { RuleListDownload.text(url) }) }.fold(
                 onSuccess = { got ->
                     // The settings as they are now, not as they were when it began.
                     when (val r = model.config.value.refreshList(was, got)) {
                         is RuleListRefresh.Changed -> {
-                            // Shown at once; a refusal undoes it with a message (AppModel.save).
-                            model.save(r.config) { saved -> if (!saved) said.value -= name }
+                            changed = r.config
                             tr("Refreshed")
                         }
                         RuleListRefresh.Same -> tr("Nothing new")
@@ -84,6 +84,9 @@ class RuleListWork(private val model: AppModel) {
             )
             said.value += name to why
             refreshing.value -= name
+            // Shown at once; a refusal undoes it with a message (AppModel.save).
+            // After the word above: save may refuse before it returns.
+            changed?.let { c -> model.save(c) { saved -> if (!saved) said.value -= name } }
         }
     }
 

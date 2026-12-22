@@ -9,9 +9,50 @@ namespace Snake;
 
 /// The rule lists: sets of site rules that several policies can use, typed
 /// here, read from a file or downloaded from the web.
-public sealed class RuleListsPage(AppModel model, MainWindow window) : LivePage(model)
+public sealed class RuleListsPage : LivePage
 {
+    private readonly MainWindow window;
     private RuleListWork Work => Model.Lists;
+    private bool onScreen, showing;
+
+    public RuleListsPage(AppModel model, MainWindow window) : base(model)
+    {
+        this.window = window;
+        Loaded += (_, _) =>
+        {
+            if (!onScreen) Work.Finished += ShowRead;
+            onScreen = true;
+            ShowRead();
+        };
+        Unloaded += (_, _) =>
+        {
+            Work.Finished -= ShowRead;
+            onScreen = false;
+        };
+    }
+
+    /// Opens the lists that were read, one after another.
+    private async void ShowRead()
+    {
+        if (showing) return;
+        showing = true;
+        try
+        {
+            while (onScreen && Work.Done.TryDequeue(out var read))
+            {
+                if (read.Problem is { } p) await Ui.Tell(Root, p.Title, p.Text);
+                else await Edit(read.List, null, read.Note);
+            }
+        }
+        finally { showing = false; }
+    }
+
+    /// The list of that name as it is now, not as it was when the page was
+    /// built: a change elsewhere does not always build it again.
+    private void With(string name, Func<RuleList, Task> what)
+    {
+        if (Model.Config.FindList(name) is { } l) _ = what(l);
+    }
 
     protected override string Key() => Json.Write(new
     {
@@ -41,7 +82,7 @@ public sealed class RuleListsPage(AppModel model, MainWindow window) : LivePage(
         foreach (var l in lists)
         {
             var users = Model.Config.PoliciesWithList(l.Name);
-            var buttons = Ui.Across(8, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(l, l.Name)));
+            var buttons = Ui.Across(8, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => With(l.Name, now => Edit(now, now.Name))));
             void Add(string glyph, string tip, bool enabled, Action click)
             {
                 var b = Editors.Small(glyph, tip, click);
@@ -49,8 +90,8 @@ public sealed class RuleListsPage(AppModel model, MainWindow window) : LivePage(
                 b.IsEnabled = enabled;
                 buttons.Children.Add(b);
             }
-            if (l.Site() is not null) Add(Ui.Glyph.Refresh, Tr.T("Refresh"), !Work.Refreshing.Contains(l.Name), () => _ = Refresh(l));
-            Add(Ui.Glyph.Save, Tr.T("Export"), true, () => _ = Export(l));
+            if (l.Site() is not null) Add(Ui.Glyph.Refresh, Tr.T("Refresh"), !Work.Refreshing.Contains(l.Name), () => With(l.Name, Refresh));
+            Add(Ui.Glyph.Save, Tr.T("Export"), true, () => With(l.Name, Export));
             Add(Ui.Glyph.Delete, Tr.T("Delete"), users.Count == 0, () => _ = Delete(l.Name));
             page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.List, 20), Ui.Label(l.Name, Details(l, users),
                 more: Work.Refreshing.Contains(l.Name) ? Tr.T("Refreshing…") : Work.Said.GetValueOrDefault(l.Name))), buttons)));
@@ -98,27 +139,27 @@ public sealed class RuleListsPage(AppModel model, MainWindow window) : LivePage(
         await Read(url.Host, RuleListDownload.NameOf(url), url.ToString(), () => RuleListDownload.From(url));
     }
 
-    /// Reads a new list and opens it in the editor, after what is open.
+    /// Reads a new list, for the editor.
     private async Task Read(string what, string name, string? source, Func<Task<string>> text)
     {
-        RuleListImport got;
+        RuleListWork.Read done;
         Work.Reading.Add(what);
         Model.Redraw();
         try
         {
-            got = await Model.Helper.ReadListAsync(await text());
+            var got = await Model.Helper.ReadListAsync(await text());
+            done = new(got.ToList(name, source), got.Note);
         }
         catch (Exception e)
         {
-            await Ui.Tell(Root, Tr.F($"Could not read \u201c{what}\u201d"), Model.Said(e));
-            return;
+            done = new(new RuleList(), null, (Tr.F($"Could not read \u201c{what}\u201d"), Model.Said(e)));
         }
         finally
         {
             Work.Reading.Remove(what);
             Model.Redraw();
         }
-        await Edit(got.ToList(name, source), null, got.Note);
+        Work.Finish(done);
     }
 
     private async Task Refresh(RuleList was)

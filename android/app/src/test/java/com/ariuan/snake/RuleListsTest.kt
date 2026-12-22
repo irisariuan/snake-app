@@ -33,7 +33,7 @@ class RuleListsTest {
         assertNull(empty.problemIn(text))
         val list = empty.withText(text)
         assertEquals(listOf("# who made it", "a.example", "if:b.example;", "then:route:c.example"), list.domains)
-        assertEquals(listOf(5), list.asns)
+        assertEquals(listOf(5L), list.asns)
         assertEquals(listOf("192.0.2.0/24"), list.cidrs)
         assertEquals(5, list.count)
         assertEquals(list, list.withText(list.text))
