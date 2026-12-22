@@ -84,11 +84,15 @@ final class AppModel {
         Task { [weak self] in
             // The alert goes away first; a sheet cannot open while it does.
             try? await Task.sleep(for: .milliseconds(350))
-            self?.holding = false
             if let again {
                 self?.tab = first.there == nil ? again.tab : .settings
                 self?.reopen = Reopen(draft: again, there: first.there)
+                // The next alert would come in the same moment as the
+                // editor, and one of the two could be lost. Once the
+                // editor is up, it holds the alerts back (holdsNotices).
+                try? await Task.sleep(for: .milliseconds(700))
             }
+            self?.holding = false
         }
     }
 
