@@ -327,8 +327,9 @@ struct ServerPairSheet: View {
             do {
                 _ = try await calls.answer(p.id, match)
             } catch {
-                guard match, round == mine else { return }
-                stop(error.localizedDescription)
+                // It may have arrived there all the same: the next look
+                // says so, and until then it can be given again.
+                if match, round == mine { matched = false }
             }
         }
     }
