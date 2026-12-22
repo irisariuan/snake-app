@@ -75,6 +75,9 @@ public final class SaveQueue<Config, Answer> {
         case saved
         /// The helper's reason, and how many later changes were undone with this one.
         case refused(String, later: Int)
+        /// The same, but the helper cannot be asked what it has: it may
+        /// have taken the change, and only the answer was lost.
+        case unknown(String, later: Int)
         /// Not sent: a change before it was refused, and this one was made on top of it.
         case undone
     }
@@ -186,7 +189,7 @@ public final class SaveQueue<Config, Answer> {
                 let later = line.refuse(ticket)
                 show(has ?? before)
                 if has == nil { unsure() }
-                done(.refused(why, later: later))
+                done(has == nil ? .unknown(why, later: later) : .refused(why, later: later))
             }
         }
     }
@@ -241,6 +244,7 @@ public final class SaveQueue<Config, Answer> {
                 switch outcome {
                 case .saved: answer.resume(returning: nil)
                 case .refused(let why, let later): answer.resume(returning: why + SaveLine.alsoUndone(later))
+                case .unknown(let why, let later): answer.resume(returning: "This may not have been saved. " + why + SaveLine.alsoUndone(later))
                 case .undone: answer.resume(returning: Self.undoneWithEarlier)
                 }
             }

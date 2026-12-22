@@ -391,6 +391,10 @@ final class AppModel {
             case .refused(let why, let later):
                 notSaved?(true)
                 self?.put(Notice(text: undone + why + SaveLine.alsoUndone(later), draft: draft, base: base))
+            case .unknown(let why, let later):
+                notSaved?(true)
+                let unsure = "\(what ?? "That change") may not have worked. "
+                self?.put(Notice(text: unsure + why + SaveLine.alsoUndone(later), draft: draft, base: base))
             case .undone:
                 notSaved?(false)
                 // The refusal before it already said so; an editor's
@@ -408,6 +412,7 @@ final class AppModel {
         shown: { [weak self] in self?.config ?? ClientConfig() },
         show: { [weak self] in self?.config = $0 },
         send: { [weak self, helper = self.helper] in
+            self?.saveAnswer = nil
             // The quit sent all there was (an alert it shows lets the
             // main thread run again).
             while self?.sentByQuit == true { try await Task.sleep(for: .seconds(60)) }
@@ -435,7 +440,7 @@ final class AppModel {
         unsure: { [weak self] in self?.haveConfig = false },
         explain: { [weak self] in $0.localizedDescription + (self?.olderHelperHint ?? "") },
         holds: { [weak self] has, sent in
-            guard let self, has.same(as: sent) else { return false }
+            guard let self, has.holds(sent) else { return false }
             self.revisions.saved(from: self.based(sent).revision, made: has.revision)
             return true
         })
@@ -857,7 +862,7 @@ final class AppModel {
         let (first, tell) = AsyncStream.makeStream(of: Result<String?, Error>.self)
         let look = Task {
             while !Task.isCancelled, sent.revision != nil {
-                if let has = try? await settings(of: helper), has.revision != sent.revision, has.same(as: sent) {
+                if let has = try? await settings(of: helper), has.revision != sent.revision, has.holds(sent) {
                     tell.yield(.success(has.revision))
                     return
                 }

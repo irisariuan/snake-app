@@ -42,6 +42,52 @@ extension ClientConfig {
         return a == other
     }
 
+    /// These, from the helper, are `sent` as the helper saves it: it leaves
+    /// out what is empty and what names a thing that is gone.
+    public func holds(_ sent: ClientConfig) -> Bool {
+        guard let a = tidied, let b = sent.tidied else { return same(as: sent) }
+        return a == b
+    }
+
+    /// As config.Validate and validateProfiles in snake-core leave them.
+    private var tidied: Data? {
+        var c = self
+        let tunnels = Set(c.tunnels.map(\.id)), routers = Set(c.routers.map(\.key))
+        let policies = Set(c.policies.map(\.id)), folders = Set(c.folders.map(\.name))
+        c.otherDNS = c.otherDNS.flatMap { tunnels.contains($0) ? $0 : nil }
+        c.global?.tunnels?.removeAll { !tunnels.contains($0) }
+        for i in c.folders.indices {
+            c.folders[i].tunnels?.removeAll { !tunnels.contains($0) }
+            if let f = c.folders[i].parent, !folders.contains(f) { c.folders[i].parent = nil }
+        }
+        for i in c.policies.indices { c.policies[i].tunnels.removeAll { !tunnels.contains($0) } }
+        for i in c.routers.indices {
+            if let t = c.routers[i].tunnel, !tunnels.contains(t) { c.routers[i].tunnel = nil }
+        }
+        for i in c.profiles.indices {
+            c.profiles[i].name = c.profiles[i].name.trimmingCharacters(in: .whitespaces)
+            c.profiles[i].policies = Self.kept(c.profiles[i].policies, in: policies)
+            c.profiles[i].routers = Self.kept(c.profiles[i].routers, in: routers)
+        }
+        let profiles = Set(c.profiles.map(\.id))
+        c.defaultProfile = c.defaultProfile.flatMap { profiles.contains($0) ? $0 : nil }
+        c.profilePick = c.profilePick.flatMap { profiles.contains($0) ? $0 : nil }
+        c.profileSwitches = true
+        guard let json = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(c)) else { return nil }
+        return try? JSONSerialization.data(withJSONObject: Self.filled(json), options: .sortedKeys)
+    }
+
+    private static func kept<T: Hashable>(_ list: [T], in known: Set<T>) -> [T] {
+        var seen = Set<T>()
+        return list.filter { known.contains($0) && seen.insert($0).inserted }
+    }
+
+    private static func filled(_ value: Any) -> Any {
+        if let o = value as? [String: Any] { return o.mapValues(filled).filter { !isEmpty($0.value) } }
+        if let a = value as? [Any] { return a.map(filled) }
+        return value
+    }
+
     /// Something set in `there` (both are JSON) is missing in `known`. One
     /// that is off or 0 counts: left out it may mean on.
     private static func lacks(_ known: Any?, _ there: Any) -> Bool {

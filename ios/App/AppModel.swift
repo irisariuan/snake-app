@@ -236,6 +236,9 @@ final class AppModel {
             case .refused(let why, let later):
                 notSaved?(true)
                 self?.say("Could Not Save", undone + why.sentence + SaveLine.alsoUndone(later), draft: draft)
+            case .unknown(let why, let later):
+                notSaved?(true)
+                self?.say("Could Not Save", "\(what ?? "That change") may not have worked. " + why.sentence + SaveLine.alsoUndone(later), draft: draft)
             case .undone:
                 notSaved?(false)
                 // The refusal before it already said so; an editor's

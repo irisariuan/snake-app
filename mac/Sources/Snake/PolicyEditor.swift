@@ -557,6 +557,15 @@ struct PolicyEditor: View {
             complaint = changed
             return
         }
+        // One of this name came while the editor was open: also when this
+        // one was saved before and only the answer was lost.
+        if isNew, let was = base, model.config.policies.contains(where: { q in
+            q.name == p.name && !was.policies.contains { $0.id == q.id }
+        }) {
+            base = model.config
+            complaint = "“\(p.name)” is on the list already. Save again to add another one, or cancel to keep that one."
+            return
+        }
         var c = model.config
         // The number may have been taken meanwhile, by another app.
         if isNew { p.id = c.nextPolicyID }

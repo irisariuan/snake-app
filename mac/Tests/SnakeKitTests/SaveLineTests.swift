@@ -224,7 +224,7 @@ final class FarEnd {
         var outcomes: [Outcome] = []
         far.queue.add(["start", "a", "b"]) { outcomes.append($0) }
         await far.queue.last?.value
-        #expect(outcomes == [.refused("no b", later: 0)])
+        #expect(outcomes == [.unknown("no b", later: 0)])
         #expect(far.screen == ["start", "a"])
         // The app is told to read the helper's configuration again:
         // the screen may not show what the helper has.

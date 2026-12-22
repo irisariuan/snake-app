@@ -41,6 +41,30 @@ struct RevisionsTests {
         #expect(!a.same(as: b))
     }
 
+    /// The helper tidies what it saves: that is the same save.
+    @Test func aTidiedSaveIsRecognised() {
+        var sent = ClientConfig()
+        sent.policies = [Policy(id: 1, name: "P")]
+        var profile = Profile(id: 1, name: "Work ")
+        profile.policies = [2, 1]
+        profile.routers = ["gone"]
+        sent.profiles = [profile]
+        sent.global = PolicySettings()
+        sent.global?.tunnels = ["gone"]
+        sent.otherDNS = "gone"
+        sent.profilePick = 7
+        var has = ClientConfig()
+        has.revision = "a-2"
+        has.policies = sent.policies
+        has.profiles = [Profile(id: 1, name: "Work")]
+        has.profiles[0].policies = [1]
+        has.profileSwitches = true
+        #expect(has.holds(sent) && !has.same(as: sent))
+        // Off is not the same as not set.
+        sent.policies[0].killSwitch = false
+        #expect(!has.holds(sent))
+    }
+
     /// The sample helper refuses as the real one does.
     @Test func sampleHelperNamesRevisions() async throws {
         let d = DemoHelper()
