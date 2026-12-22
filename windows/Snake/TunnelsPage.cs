@@ -19,7 +19,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         if (what[0] == "pair") _ = Pair();
         if (what[0] == "pair-icons") _ = Pair("192.168.50.1:7445");
         if (what[0] == "remove") _ = Remove(what[1]);
-        if (what[0] == "added") _ = Added(new SnakeyImport { Pin = "sha256:5f1c9a0e", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" });
+        if (what[0] == "added") _ = Added(new SnakeyImport { Pin = "sha256:q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" }, "Laptop");
     }
 
     protected override void Build(StackPanel page)
@@ -199,11 +199,10 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             {
                 form.Children.Add(Ui.Heading(Model.HereFirst));
                 if (dev.name.Length > 0) form.Children.Add(Ui.Note(Tr.T("Name: ") + dev.name));
+                if (Snakey.CodeOf(dev.name, dev.pin, t.SnakeyMambaKey()) is { } code) form.Children.Add(Ui.Copyable(Tr.T("Device code"), code));
                 form.Children.Add(Ui.Copyable(Tr.T("Pin"), dev.pin));
                 if (t.SnakeyMambaKey() is { } mk) form.Children.Add(Ui.Copyable(Tr.T("Mamba key"), mk));
-                form.Children.Add(Ui.Note(t.SnakeyMambaKey() is null
-                    ? Tr.F($"The server's owner allows {Model.Here} with: snakey device add <name> <pin>")
-                    : Tr.F($"The server's owner allows {Model.Here} with: snakey device add <name> <pin> <Mamba key>")));
+                form.Children.Add(Ui.Note(TellOwner));
             }
         }
         // The profile holds keys: it is only shown when asked for.
@@ -263,10 +262,10 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         var device = new TextBox { Header = Tr.F($"Name of {Model.Here} on the server"), Text = Model.DeviceName };
         var problem = Editors.Problem();
         var form = Ui.Stack(12, problem, invite, name, device,
-            Ui.Note(Tr.T("The server's owner makes the invite on the server (snakey device add, or the router's snake page).")));
+            Ui.Note(Tr.T("The server's owner makes the invite on the server (snakey device invite, or the router's snake page).")));
         var dialog = Editors.Dialog(Root, Tr.T("Add a snakey tunnel"), form);
         dialog.PrimaryButtonText = Tr.T("Add");
-        SnakeyImport? added = null;
+        (SnakeyImport made, string device)? added = null;
         Editors.OnSave(dialog, problem, async () =>
         {
             if (invite.Text.Trim().Length == 0) return Tr.T("Paste the invite.");
@@ -281,25 +280,24 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                 return Format.Sentence(e.Message);
             }
             var said = await Model.Save(c => c.AddSnakey(called, made.Conf));
-            if (said is null) added = made;
+            if (said is null) added = (made, device.Text.Trim());
             return said;
         });
         await Ui.InTurn(dialog);
         Rebuild();
-        if (added is not null) await Added(added);
+        if (added is { } a) await Added(a.made, a.device);
     }
 
+    private static string TellOwner => Tr.T("The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run \u201csnakey device add\u201d and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself.");
+
     /// After an invite: what the server's owner has to add, with copy buttons.
-    private async Task Added(SnakeyImport made)
+    private async Task Added(SnakeyImport made, string device)
     {
-        var form = Ui.Stack(12, Ui.Text(Tr.F($"The tunnel is added. The server lets {Model.Here} in once its owner adds it there.")),
-            Ui.Copyable(Tr.T("Pin"), made.Pin));
-        if (!string.IsNullOrEmpty(made.MambaKey))
-        {
-            form.Children.Add(Ui.Copyable(Tr.T("Mamba key"), made.MambaKey));
-            form.Children.Add(Ui.Note(Tr.T("On the server: snakey device add <name> <pin> <Mamba key>. The Mamba key goes after the pin.")));
-        }
-        else form.Children.Add(Ui.Note(Tr.T("On the server: snakey device add <name> <pin>")));
+        var form = Ui.Stack(12, Ui.Text(Tr.F($"The tunnel is added. The server lets {Model.Here} in once its owner adds it there.")));
+        if (Snakey.CodeOf(device, made.Pin, made.MambaKey) is { } code) form.Children.Add(Ui.Copyable(Tr.T("Device code"), code));
+        form.Children.Add(Ui.Copyable(Tr.T("Pin"), made.Pin));
+        if (!string.IsNullOrEmpty(made.MambaKey)) form.Children.Add(Ui.Copyable(Tr.T("Mamba key"), made.MambaKey));
+        form.Children.Add(Ui.Note(TellOwner));
         var dialog = Editors.Dialog(Root, Tr.F($"Tell the server about {Model.Here}"), form);
         dialog.PrimaryButtonText = "";
         dialog.CloseButtonText = Tr.T("Done");

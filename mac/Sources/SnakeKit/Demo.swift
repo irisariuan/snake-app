@@ -33,7 +33,7 @@ public actor DemoHelper: HelperAPI {
             Tunnel(id: "office", name: "Office", type: TunnelType.openVPN, conf: "client\nauth-user-pass\n",
                    username: "alice", password: "secret"),
             Tunnel(id: "my-server", name: "My Server", type: TunnelType.snakey,
-                   conf: #"{"name":"MacBook","pin":"sha256:9f2c41d07a6be8351c0d5e7fa2b4c69810e3d7f5a4b2c6e8091a3b5c7d9e1f20","quic":{"addr":"203.0.113.7:443","knock_key":"(sample)"},"ws":{"url":"wss://cdn.example.com/a"},"mamba":{"addr":"203.0.113.7:7443","server_key":"(sample)","key":"(sample)","pub":"q3V9mJ0pWc2nT8yR4bL6eA1sD7fG5hK0jZ2xC9vB8nM="}}"#),
+                   conf: #"{"name":"MacBook","pin":"sha256:nyxB0Hpr6DUcDV5+orTGmBDj1/Wkssjoiq7nn2eHyIA","quic":{"addr":"203.0.113.7:443","knock_key":"(sample)"},"ws":{"url":"wss://cdn.example.com/a"},"mamba":{"addr":"203.0.113.7:7443","server_key":"(sample)","key":"(sample)","pub":"q3V9mJ0pWc2nT8yR4bL6eA1sD7fG5hK0jZ2xC9vB8nM="}}"#),
         ]
         var browser = Policy(id: 1, name: "Browsers")
         browser.tunnels = ["tokyo", "home"]
@@ -243,7 +243,7 @@ public actor DemoHelper: HelperAPI {
         guard Snakey.invite(in: invite) != nil else {
             throw HelperError.refused("an invite starts with \(Snakey.invitePrefix)")
         }
-        let pin = "sha256:9f2c41d07a6be8351c0d5e7fa2b4c69810e3d7f5a4b2c6e8091a3b5c7d9e1f20"
+        let pin = "sha256:nyxB0Hpr6DUcDV5+orTGmBDj1/Wkssjoiq7nn2eHyIA"
         return SnakeyImport(conf: #"{"name":"\#(deviceName)","pin":"\#(pin)"}"#, pin: pin)
     }
 
@@ -274,7 +274,7 @@ public actor DemoHelper: HelperAPI {
     public func pairAnswer(id: String, _ answer: PairAnswer) async throws -> PairResult {
         try await Task.sleep(for: .milliseconds(800))
         guard answer != .stop else { return PairResult(error: "the icons differed, so nothing was paired") }
-        let pin = "sha256:4b7e19c0d25a8f3361e0b9d7c4a2f58103e6d9b7a5c4e2f1908d3b6a7c5e9f02"
+        let pin = "sha256:S34ZwNJajzNh4LnXxKL1gQPm2belxOLxkI07anxenwI"
         return PairResult(conf: #"{"name":"Mac","pin":"\#(pin)"}"#, pin: pin, listed: "Mac")
     }
 

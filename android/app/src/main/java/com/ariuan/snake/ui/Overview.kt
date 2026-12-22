@@ -217,7 +217,7 @@ fun OverviewScreen(
         }
 
         if (status.unsupported.isNotEmpty()) {
-            SectionTitle(tr("Rules this app cannot apply yet"), Modifier.fillMaxWidth())
+            SectionTitle(tr("Rules not applied"), Modifier.fillMaxWidth())
             Note(status.unsupported.joinToString("\n") { said(it) }, Modifier.fillMaxWidth())
         }
         if (demo) {

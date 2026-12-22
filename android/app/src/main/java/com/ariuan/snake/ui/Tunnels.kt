@@ -77,6 +77,7 @@ import com.ariuan.snake.Tunnel
 import com.ariuan.snake.asksForSignIn
 import com.ariuan.snake.bytesText
 import com.ariuan.snake.snakeyDevice
+import com.ariuan.snake.snakeyDeviceCode
 import com.ariuan.snake.snakeyInvite
 import com.ariuan.snake.snakeyMambaKey
 import com.ariuan.snake.snakeyOffload
@@ -273,14 +274,11 @@ fun TunnelEditor(
                 }
                 now.snakeyDevice?.let { (_, pin) ->
                     SectionTitle(if (model.there == null) tr("This device") else tr("What {0} is known by", model.here))
+                    now.snakeyDeviceCode.ifEmpty { null }?.let { CopyRow(tr("Device code"), it) }
                     CopyRow(tr("Pin"), pin)
                     val mamba = now.snakeyMambaKey
                     if (mamba.isNotEmpty()) CopyRow(tr("Mamba key"), mamba)
-                    val shown = now.snakeyDevice?.first?.ifEmpty { null } ?: deviceName(model, context)
-                    Note(
-                        if (mamba.isEmpty()) tr("The server lets in only devices its owner allowed. On the server, run \"snakey device add -name {0}\", paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.", shown)
-                        else tr("The server lets in only devices its owner allowed. On the server, run \"snakey device add -name {0}\", paste this pin, then paste the Mamba key when it asks, and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.", shown),
-                    )
+                    Note(tr("The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself."))
                 }
                 val offered = now.snakeyProtocols
                 if (offered.isNotEmpty()) {
@@ -558,7 +556,7 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
     )
     Spacer(Modifier.height(8.dp))
     OutlinedTextField(value = device, onValueChange = { device = it }, label = { Text(nameLabel(model)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    Note(tr("Snake makes a new key for {0}. The key stays there; the server's owner gets only its pin, which the next page shows.", model.here))
+    Note(tr("Snake makes a new key for {0}. The key stays there; the server's owner gets only its device code, which the next page shows.", model.here))
     complaint?.let { Warning(it) }
     Spacer(Modifier.height(16.dp))
     FilledTonalButton(

@@ -108,6 +108,12 @@ public class ServerTests
         Assert.Null(Snakey.DeviceIn(Code("""{"v":1,"pin":"sha256:short"}""")));
         Assert.Null(Snakey.DeviceIn(Snakey.DevicePrefix + "not base64!"));
         Assert.Null(Snakey.DeviceIn("snakey-invite:abc"));
+        // The code a tunnel shows is one the other side reads.
+        var shown = Snakey.CodeOf("Ann's PC??>", pin, "k=")!;
+        Assert.DoesNotContain(shown, c => "+/= ".Contains(c));
+        Assert.True(Snakey.DeviceIn(shown) is { Name: "Ann's PC??>", MambaKey: "k=" } back && back.Pin == pin);
+        Assert.True(Snakey.DeviceIn(Snakey.CodeOf("", pin, null)) is { Name: "", MambaKey: "" });
+        Assert.Null(Snakey.CodeOf("a", "sha256:short", null));
     }
 
     [Fact]
