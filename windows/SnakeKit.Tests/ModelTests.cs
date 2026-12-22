@@ -610,7 +610,8 @@ public class ModelTests
         Assert.False(t.SnakeyUsesBbr());
         Assert.True(t.SetSnakeyBbr(true));
         Assert.True(t.SnakeyUsesBbr());
-        Assert.Equal(("laptop", "sha256:5f1c9a0e"), t.SnakeyDevice());
+        Assert.Equal(("laptop", "sha256:X1ya0H5jA9zXyW0Iq8mO1hYw3c9xT0bVf2nKp7rL4sE"), t.SnakeyDevice());
+        Assert.NotNull(Snakey.CodeOf(t.SnakeyDevice()!.Value.name, t.SnakeyDevice()!.Value.pin, t.SnakeyMambaKey()));
         Assert.Contains("BEGIN CERTIFICATE-----\\n", t.Conf);
         // A snake name in transports reads too; WireGuard has none.
         Assert.Equal(SnakeyProtocol.Viper, new Tunnel { Type = TunnelType.Snakey, Conf = "{\"transports\":[\"viper\"]}" }.PinnedSnakeyProtocol());

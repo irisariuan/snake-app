@@ -119,10 +119,9 @@
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %lld with the same names; a copy without one goes via the router when the router has a tunnel of %lld, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "コピーは、ルーター名のフォルダに入り、ほかのポリシーの後に置かれます。コピーは%1$lldにある同じ名前のトンネルを使います。同じ名前のトンネルがない場合、ルーターに%2$lldのトンネルがあればルーター経由になり、なければオフの状態で保存されるので、あとで設定を完了してください。ルーター自身のネットワークでは、コピーは通信をルーターに任せます。トンネルの鍵とルーターのデバイスリストはコピーされません。";
 "Copies the rules of the saved router of this network into your policies." = "このネットワークの保存済みルーターのルールを、自分のポリシーにコピーします。";
 "Copy" = "コピー";
+"Copy Device Code" = "デバイスコードをコピー";
 "Copy Invite" = "招待をコピー";
 "Copy Log" = "ログをコピー";
-"Copy Mamba Key" = "Mamba の鍵をコピー";
-"Copy Pin" = "ピンをコピー";
 "Copy Policies from a Router" = "ルーターからポリシーをコピー";
 "Copy Rule for %@" = "%1$@のルールをコピー";
 "Copy Rule for %lld" = "%1$lldのルールをコピー";
@@ -461,10 +460,10 @@
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "デバイスは招待を受け取ると、コードまたはピン（sha256:…）を表示します。ピンだけでは Mamba、Krait、Cobra を使えません。";
 "The helper makes a new key for this device. The key stays on %@; the %@ gets only its public part, once the icons are right." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$@に残ります。アイコンが正しければ、%2$@に渡るのは公開部分だけです。";
 "The helper makes a new key for this device. The key stays on %@; the %lld gets only its public part, once the icons are right." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$@に残ります。アイコンが正しければ、%2$lldに渡るのは公開部分だけです。";
-"The helper makes a new key for this device. The key stays on %@; the server’s owner gets only its pin, which the next step shows." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$@に残ります。サーバーの所有者に渡すのはピンだけで、次の手順で表示されます。";
+"The helper makes a new key for this device. The key stays on %@; the server’s owner gets only its device code, which the next step shows." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$@に残ります。サーバーの所有者に渡すのはデバイスコードだけで、次の手順で表示されます。";
 "The helper makes a new key for this device. The key stays on %lld; the %@ gets only its public part, once the icons are right." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$lldに残ります。アイコンが正しければ、%2$@に渡るのは公開部分だけです。";
 "The helper makes a new key for this device. The key stays on %lld; the %lld gets only its public part, once the icons are right." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$lldに残ります。アイコンが正しければ、%2$lldに渡るのは公開部分だけです。";
-"The helper makes a new key for this device. The key stays on %lld; the server’s owner gets only its pin, which the next step shows." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$lldに残ります。サーバーの所有者に渡すのはピンだけで、次の手順で表示されます。";
+"The helper makes a new key for this device. The key stays on %lld; the server’s owner gets only its device code, which the next step shows." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$lldに残ります。サーバーの所有者に渡すのはデバイスコードだけで、次の手順で表示されます。";
 "The helper that is running is not the one inside this app." = "動作中のヘルパーは、この App に入っているものではありません。";
 "The helper that is running is older and does not use it. Update the helper above." = "動作中のヘルパーは古く、これを使いません。上でヘルパーをアップデートしてください。";
 "The icons show up here in a moment." = "まもなくここにアイコンが表示されます。";
@@ -481,6 +480,7 @@
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "ポートは各クライアントのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのクライアントを削除して追加し直してください。ネットワークを変更できるのは、クライアントがないときだけです。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "ルーターが公開しているポリシーはまだありません。ルーターの Snake ページでポリシーを編集し、「Offer to the snake app on devices」をオンにしてください。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "リストのルールは、このポリシーに書かれているのと同じように働きます。リスト自体は「ルールリスト」で変更します。";
+"The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "サーバーは、所有者が許可したデバイスだけを受け入れます。このデバイスコードを所有者に渡してください。snakey プログラムのサーバーでは、所有者が「snakey device add」を実行し、求められたらコードをペーストします。snake ルーターや Snake の入ったコンピュータでは、所有者がコードでデバイスを追加します。それまで、トンネルは自動的に再試行を続けます。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$@に残ります。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$lldに残ります。";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the global settings say." = "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。継承：フォルダの設定、なければ全体設定に従います。";

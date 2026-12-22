@@ -7,10 +7,10 @@ import java.io.File
 /** A snakey tunnel's settings as the core makes them from an invite (sample keys). */
 private fun sampleSnakey(device: String): JSONObject = JSONObject()
     .put("name", device)
-    .put("pin", "sha256/q3Jt0b8Yc1W2u5Xn9kD7aLr4ZpVfE6sHmGiTyNoQ1cE=")
+    .put("pin", "sha256:q3Jt0b8Yc1W2u5Xn9kD7aLr4ZpVfE6sHmGiTyNoQ1cE")
     .put("cert", "-----BEGIN CERTIFICATE-----\n(sample)\n-----END CERTIFICATE-----\n")
     .put("key", "-----BEGIN PRIVATE KEY-----\n(sample)\n-----END PRIVATE KEY-----\n")
-    .put("server_pin", "sha256/Hx2mKc0pV7rT9sW1yZ3bN5dF8gJ4lQ6eA0uI2oP7vXk=")
+    .put("server_pin", "sha256:Hx2mKc0pV7rT9sW1yZ3bN5dF8gJ4lQ6eA0uI2oP7vXk")
     .put("mamba", JSONObject().put("addr", "vps.example.net:7443").put("server_key", "kX9uG2bP6tR1mW8yQ4zL7nV3cF5hJ0aE2sD9oI6pU1g=").put("key", "(sample)").put("pub", "Zt4qN8vB2xK6mR0wP3yH7cL1fJ5sG9dA4eU8iO2nT6k="))
     .put("quic", JSONObject().put("addr", "vps.example.net:443").put("knock_key", "(sample)"))
     .put("ws", JSONObject().put("url", "wss://cdn.example.net/snakey"))
