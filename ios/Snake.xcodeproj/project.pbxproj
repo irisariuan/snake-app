@@ -10,6 +10,7 @@
 		5A0000000000000000000101 /* SnakeMobile in Frameworks */ = {isa = PBXBuildFile; productRef = 5A0000000000000000000111 /* SnakeMobile */; };
 		5A0000000000000000000102 /* SnakeMobile in Frameworks */ = {isa = PBXBuildFile; productRef = 5A0000000000000000000112 /* SnakeMobile */; };
 		5A0000000000000000000103 /* SnakeTunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A0000000000000000000022 /* SnakeTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5A0000000000000000000104 /* Snake.icon in Resources */ = {isa = PBXBuildFile; fileRef = 5A0000000000000000000024 /* Snake.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -40,6 +41,7 @@
 		5A0000000000000000000021 /* Snake.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Snake.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0000000000000000000022 /* SnakeTunnel.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SnakeTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0000000000000000000023 /* Support */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Support; sourceTree = "<group>"; };
+		5A0000000000000000000024 /* Snake.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = Snake.icon; path = ../mac/Support/Snake.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -81,6 +83,7 @@
 				5A0000000000000000000011 /* App */,
 				5A0000000000000000000012 /* Tunnel */,
 				5A0000000000000000000023 /* Support */,
+				5A0000000000000000000024 /* Snake.icon */,
 				5A0000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -191,6 +194,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A0000000000000000000104 /* Snake.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -284,6 +288,7 @@
 		5A0000000000000000000083 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Snake;
 				CODE_SIGN_ENTITLEMENTS = Support/Snake.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_PREVIEWS = YES;
@@ -310,6 +315,7 @@
 		5A0000000000000000000084 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Snake;
 				CODE_SIGN_ENTITLEMENTS = Support/Snake.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_PREVIEWS = YES;

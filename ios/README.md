@@ -52,12 +52,33 @@ and the Simulator has no VPN support. When the account exists:
 3. Run on the iPhone. The first time Snake is switched on, iOS asks to
    allow a VPN configuration.
 
+## TestFlight
+
+```sh
+sh scripts/build-core.sh ../../snake-core
+TEAM=<team id> sh scripts/testflight.sh archive   # builds, signs, registers the ids
+TEAM=<team id> sh scripts/testflight.sh upload
+```
+
+Before the first upload, make the app's record in App Store Connect
+(Apps > + > New App, bundle ID `com.ariuan.snake`; the id is in the list
+after the first `archive`). Builds are marked TestFlight Internal Only:
+up to 100 people of the App Store Connect team can test them
+([Apple](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers)).
+Outside testers need Apple's review, and
+[guideline 5.4](https://developer.apple.com/app-store/review/guidelines/#vpn-apps)
+allows VPN apps only from developers enrolled as an organization.
+
+App Store Connect asks about encryption for each build. Snake brings its
+own (OpenSSL, WireGuard, snakey), so "none" is not the answer;
+`ITSAppUsesNonExemptEncryption` is left out of the Info.plist until the
+account's owner has settled it.
+
 ## Not possible or not there yet
 
 - Rules by app: iOS only tells a tunnel which app a connection belongs
   to on managed devices
   ([TN3134](https://developer.apple.com/documentation/technotes/tn3134-network-extension-provider-deployment)).
-- OpenVPN tunnels: the OpenVPN 3 library is not built for iOS yet.
 - Apple describes claiming all traffic and sending part of it on
   directly as an unsupported use of packet tunnels
   ([TN3120](https://developer.apple.com/documentation/technotes/tn3120-expected-use-cases-for-network-extension-packet-tunnel-providers));
