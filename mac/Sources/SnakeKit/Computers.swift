@@ -113,9 +113,9 @@ public protocol ComputersAPI: Sendable {
     /// Computers on this network that wait for a device to pair.
     func computersNearby() async throws -> [PairServer]
     /// Connects to a waiting computer (address or "snake-control:" line)
-    /// and answers the 7 icons to compare.
+    /// and says whether to enter its icons or to compare them.
     func computerPair(where: String, deviceName: String) async throws -> PairJoin
-    func computerPairAnswer(id: String, match: Bool) async throws -> ComputerPaired
+    func computerPairAnswer(id: String, _ answer: PairAnswer) async throws -> ComputerPaired
     func changeComputer(_ id: String, name: String, addr: String) async throws -> [Computer]
     func removeComputer(_ id: String) async throws -> [Computer]
     /// The helper of a computer this device manages. It refuses what can
@@ -143,7 +143,7 @@ extension ComputersAPI {
     public func computers() async throws -> [Computer] { throw no }
     public func computersNearby() async throws -> [PairServer] { throw no }
     public func computerPair(where: String, deviceName: String) async throws -> PairJoin { throw no }
-    public func computerPairAnswer(id: String, match: Bool) async throws -> ComputerPaired { throw no }
+    public func computerPairAnswer(id: String, _ answer: PairAnswer) async throws -> ComputerPaired { throw no }
     public func changeComputer(_ id: String, name: String, addr: String) async throws -> [Computer] { throw no }
     public func removeComputer(_ id: String) async throws -> [Computer] { throw no }
     public func remote(_ id: String) -> (any HelperAPI)? { nil }

@@ -4,11 +4,11 @@ import SwiftUI
 import Vision
 import VisionKit
 
-// Pairing with a snakey server by matching icons, as on the Mac
-// (mac/Sources/Snake/PairingSheet.swift): find the waiting server, compare
-// 7 of the person's 64 icons with the server's screen, tap They Match on
-// both. The core does the handshake; the app shows the icons and adds the
-// tunnel, as after an invite.
+// Pairing with a snakey server by icons, as on the Mac
+// (mac/Sources/Snake/PairingSheet.swift): find the waiting server and tap
+// the 7 of the person's 64 icons on its screen. The core does the
+// handshake; the app takes the icons and adds the tunnel, as after an
+// invite.
 
 extension PairingIcon {
     /// The icon at a size in points, as a template image: SwiftUI paints
@@ -42,7 +42,7 @@ extension PairingIcon {
     }
 }
 
-/// The 7 icons of a pairing in reading order (4 on the first line, 3 on
+/// The 7 icons a server shows, in reading order (4 on the first line, 3 on
 /// the second on a phone), each with its name under it.
 struct PairingIconGrid: View {
     let icons: [PairJoin.Icon]
@@ -70,6 +70,94 @@ struct PairingIconGrid: View {
     }
 }
 
+/// Takes the seven icons the other side shows: all 64 to tap, and below
+/// them, always in sight, the ones tapped so far.
+struct PairingEntryView: View {
+    /// "server" or "computer".
+    let other: String
+    @Binding var entry: PairEntry
+    /// Sent; waiting for the other side.
+    let sent: Bool
+    let send: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Tap the seven icons the \(other) shows, in the same order. The same icon can come more than once.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: 4, alignment: .top)], spacing: 6) {
+                    ForEach(PairingIcon.all.indices, id: \.self) { n in
+                        Button {
+                            entry.add(n)
+                        } label: {
+                            VStack(spacing: 3) {
+                                PairingIcon.all[n].image(size: 30)
+                                Text(PairingIcon.all[n].name)
+                                    .font(.caption2)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 5)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(PairingIcon.all[n].name)
+                    }
+                }
+                .disabled(sent || entry.isFull)
+                .opacity(sent || entry.isFull ? 0.5 : 1)
+            }
+            .padding()
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { bar }
+    }
+
+    private var bar: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 6) {
+                ForEach(0..<PairEntry.count, id: \.self) { i in
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(i == entry.numbers.count ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary),
+                                          lineWidth: i == entry.numbers.count ? 2 : 1)
+                        if entry.numbers.indices.contains(i), let icon = PairingIcon.number(entry.numbers[i]) {
+                            icon.image(size: 30)
+                        } else {
+                            Text("\(i + 1)").font(.caption).foregroundStyle(.tertiary)
+                        }
+                    }
+                    .frame(maxWidth: 46)
+                    .frame(height: 42)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Entered \(entry.numbers.count) of \(PairEntry.count)")
+            .accessibilityValue(entry.numbers.compactMap { PairingIcon.number($0)?.name }.joined(separator: ", "))
+            HStack {
+                if sent {
+                    ProgressView()
+                    Text("Pairing…")
+                    Spacer()
+                } else {
+                    Button("Undo", systemImage: "delete.backward") { entry.undo() }
+                        .disabled(entry.numbers.isEmpty)
+                        .keyboardShortcut(.delete, modifiers: [])
+                    Spacer()
+                    Button("Pair") { send() }
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(!entry.isFull)
+                }
+            }
+            .frame(minHeight: 34)
+        }
+        .padding()
+        .background(.bar)
+    }
+}
+
 /// Makes a snakey tunnel by pairing with a server that waits for a device.
 struct SnakeyPairSheet: View {
     @Environment(AppModel.self) private var model
@@ -87,12 +175,14 @@ struct SnakeyPairSheet: View {
     private enum Step: Equatable {
         case choose
         case connecting(String)
+        /// The person enters the icons, or compares them (PairJoin.enter).
         case icons(PairJoin)
-        /// The person said they match; waiting for the server's side.
+        /// The person has answered; waiting for the server's side.
         case confirming(PairJoin)
     }
 
     @State private var step = Step.choose
+    @State private var entry = PairEntry()
     @State private var name = "Snakey"
     /// nil: the device's own name.
     @State private var typedDevice: String?
@@ -115,28 +205,36 @@ struct SnakeyPairSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                switch step {
-                case .choose:
-                    chooseSections
-                case .connecting(let where_):
-                    Section {
-                        HStack(spacing: 10) {
-                            ProgressView()
-                            Text("Connecting to \(where_)…")
-                        }
-                    } footer: {
-                        Text("The icons show up here in a moment.")
+            Group {
+                if let join = entering {
+                    PairingEntryView(other: other, entry: $entry, sent: step == .confirming(join)) {
+                        answer(join, .icons(entry.numbers))
                     }
-                case .icons(let join):
-                    iconsSection(join, answered: false)
-                case .confirming(let join):
-                    iconsSection(join, answered: true)
-                }
-                if let complaint {
-                    Section {
-                        Label(complaint, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.red)
+                } else {
+                    Form {
+                        switch step {
+                        case .choose:
+                            chooseSections
+                        case .connecting(let where_):
+                            Section {
+                                HStack(spacing: 10) {
+                                    ProgressView()
+                                    Text("Connecting to \(where_)…")
+                                }
+                            } footer: {
+                                Text("The icons show up here in a moment.")
+                            }
+                        case .icons(let join):
+                            iconsSection(join, answered: false)
+                        case .confirming(let join):
+                            iconsSection(join, answered: true)
+                        }
+                        if let complaint {
+                            Section {
+                                Label(complaint, systemImage: "exclamationmark.triangle")
+                                    .foregroundStyle(.red)
+                            }
+                        }
                     }
                 }
             }
@@ -181,6 +279,14 @@ struct SnakeyPairSheet: View {
             if !done, case .icons(let join) = step {
                 decline(join)
             }
+        }
+    }
+
+    /// The pairing whose icons the person enters.
+    private var entering: PairJoin? {
+        switch step {
+        case .icons(let join), .confirming(let join): join.enter ? join : nil
+        default: nil
         }
     }
 
@@ -249,7 +355,7 @@ struct SnakeyPairSheet: View {
             if !toManage { TextField("Tunnel Name", text: $name) }
             TextField(model.computer == nil ? "This Device’s Name" : "Name of \(model.here)", text: Binding(get: { device }, set: { typedDevice = $0 }))
         } footer: {
-            Text("Snake makes a new key for \(model.here). The key stays there; the \(other) gets only its public part, after both sides say the icons match.")
+            Text("Snake makes a new key for \(model.here). The key stays there; the \(other) gets only its public part, once the icons are right.")
         }
     }
 
@@ -263,16 +369,16 @@ struct SnakeyPairSheet: View {
                     Text("They match here. Waiting for the \(other)’s side…")
                 }
             } else {
-                Button("They Match") { answer(join, match: true) }
+                Button("They Match") { answer(join, .match) }
                     .buttonStyle(.borderedProminent)
                     .frame(maxWidth: .infinity)
-                Button("They Differ", role: .destructive) { answer(join, match: false) }
+                Button("They Differ", role: .destructive) { answer(join, .stop) }
                     .frame(maxWidth: .infinity)
             }
         } header: {
             Text("Do These Match the \(toManage ? "Computer" : "Server")’s Icons?")
         } footer: {
-            Text("Compare all seven, in this order, with the \(other)’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared.")
+            Text("Compare all seven, in this order, with the \(other)’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared.\n\nOne side runs an older version, so the icons are compared and not entered. If the \(other) shows icons to enter, first choose there to compare them instead.")
         }
     }
 
@@ -323,6 +429,7 @@ struct SnakeyPairSheet: View {
                     decline(join)
                     return
                 }
+                entry = PairEntry()
                 step = .icons(join)
             } catch {
                 guard !attempts.gone, attempts.current == mine, case .connecting = step else { return }
@@ -332,8 +439,8 @@ struct SnakeyPairSheet: View {
         }
     }
 
-    private func answer(_ join: PairJoin, match: Bool) {
-        if !match {
+    private func answer(_ join: PairJoin, _ answer: PairAnswer) {
+        if answer == .stop {
             // At once: nothing is shared, back to the start.
             step = .choose
             complaint = "Stopped: the icons differed, so nothing was shared. Start pairing again on the \(other)."
@@ -346,7 +453,7 @@ struct SnakeyPairSheet: View {
                 if toManage {
                     let time = BackgroundTime(for: "Pair with a computer")
                     defer { time.end() }
-                    let result = try await model.helper.computerPairAnswer(id: join.id, match: true)
+                    let result = try await model.helper.computerPairAnswer(id: join.id, answer)
                     guard let made = result.computer else {
                         step = .choose
                         complaint = "Not paired: \(result.error ?? "the computer did not answer")."
@@ -357,7 +464,7 @@ struct SnakeyPairSheet: View {
                     dismiss()
                     return
                 }
-                let result = try await model.helper.pairAnswer(id: join.id, match: true)
+                let result = try await model.helper.pairAnswer(id: join.id, answer)
                 guard let made = result.made else {
                     step = .choose
                     complaint = "Not paired: \(result.error ?? "the server did not answer")."
@@ -385,9 +492,9 @@ struct SnakeyPairSheet: View {
         let helper = model.helper, toManage = toManage
         Task {
             if toManage {
-                _ = try? await helper.computerPairAnswer(id: join.id, match: false)
+                _ = try? await helper.computerPairAnswer(id: join.id, .stop)
             } else {
-                _ = try? await helper.pairAnswer(id: join.id, match: false)
+                _ = try? await helper.pairAnswer(id: join.id, .stop)
             }
         }
     }

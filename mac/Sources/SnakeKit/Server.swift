@@ -573,7 +573,8 @@ public struct ServerPairing: Decodable, Equatable, Sendable {
     public enum State: String, Decodable, Sendable {
         /// No device yet.
         case waiting
-        /// Icons shown; the person here has not answered.
+        /// Icons to compare; the person here has not answered (an older
+        /// helper: a newer one shows `enter` and stays at waiting).
         case icons
         /// Matched here; the device has not answered.
         case other
@@ -587,8 +588,27 @@ public struct ServerPairing: Decodable, Equatable, Sendable {
         public var isOver: Bool { self == .done || self == .failed || self == .canceled }
     }
 
+    /// A connected device of an older version, which cannot take the icons
+    /// to enter.
+    public struct Older: Decodable, Equatable, Sendable {
+        public var from: String
+        public var icons: [PairJoin.Icon]
+
+        public init(from: String, icons: [PairJoin.Icon]) {
+            self.from = from
+            self.icons = icons
+        }
+    }
+
     public var id: String
     public var state: State
+    /// The icons to enter on the device; empty with an older helper.
+    public var enter: [PairJoin.Icon] = []
+    /// While waiting: the person may compare this device's icons instead.
+    public var older: Older?
+    /// An older device came that this wait cannot take any more.
+    public var olderRefused = false
+    /// The icons to compare.
     public var icons: [PairJoin.Icon] = []
     public var from: String?
     /// The name the device was added under.
@@ -600,7 +620,10 @@ public struct ServerPairing: Decodable, Equatable, Sendable {
     /// Devices on this network can find the server by themselves.
     public var nearby = false
 
-    enum CodingKeys: String, CodingKey { case id, state, icons, from, device, error, addresses, qr, nearby }
+    enum CodingKeys: String, CodingKey {
+        case id, state, enter, older, icons, from, device, error, addresses, qr, nearby
+        case olderRefused = "older_refused"
+    }
 
     public init(id: String, state: State) {
         self.id = id
@@ -611,6 +634,9 @@ public struct ServerPairing: Decodable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         state = try c.decode(State.self, forKey: .state)
+        enter = try c.value(.enter, or: [])
+        older = try c.decodeIfPresent(Older.self, forKey: .older)
+        olderRefused = try c.value(.olderRefused, or: false)
         icons = try c.value(.icons, or: [])
         from = try c.decodeIfPresent(String.self, forKey: .from)
         device = try c.decodeIfPresent(String.self, forKey: .device)
