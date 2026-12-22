@@ -86,6 +86,7 @@
 "Block" = "ブロック";
 "Block for All Apps" = "すべてのアプリでブロック";
 "Blocked" = "ブロック";
+"Blocked Connections Are" = "ブロックした接続の扱い";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these." = "ブロックすると、アプリは通常の DNS に切り替わり、Snake がその名前のポリシーで選ばれたトンネルを通して応答します。「各ポリシーで設定」では、そのアプリを対象とするポリシーの漏洩防止設定を使います。ポリシーやフォルダでの選択は、これらより優先されます。";
 "Build Snake again from the newest code to get them." = "これらを取り込むには、最新のコードから Snake をもう一度ビルドしてください。";
 "Built from %@" = "ビルド元：%1$@";
@@ -193,6 +194,7 @@
 "For 30 Minutes" = "30 分間";
 "For 5 Minutes" = "5 分間";
 "For Devices Away from Home" = "外出先のデバイス用";
+"For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "drop: ルールと、ブロックするポリシーに適用されます。応答しない場合、接続は開いたまま何も返さないため、アプリはブロックされたことに気づかず待ち続けます。ルールごとに指定することもできます：drop[type=pretend]:ads.example.com または drop[type=reject]:ads.example.com。";
 "For example the commands run in a terminal, or the tools an editor runs." = "たとえば、ターミナルで実行するコマンドや、エディタが実行するツールです。";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "独自に設定していないポリシーとフォルダに使います。ポリシー自身の設定はフォルダの設定より優先され、フォルダの設定はここの設定より優先されます。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "独自のトンネルを選んでいないポリシーに使います。キルスイッチがオンの場合、これらのトンネルがどれも使えない間、該当する通信はブロックされます。";
@@ -241,6 +243,7 @@
 "Last checked %@" = "最終確認：%1$@";
 "Last checked %lld" = "最終確認：%1$lld";
 "Leak Protection" = "漏洩防止";
+"Left Unanswered" = "応答しない";
 "Let %@ Apps Connect" = "%1$@ アプリの接続を許可";
 "Let %lld Apps Connect" = "%1$lld アプリの接続を許可";
 "Let Devices Connect to %@" = "デバイスから%1$@への接続を許可";
@@ -383,6 +386,7 @@
 "Recognise Sites by Server Name" = "サーバー名でサイトを識別";
 "Records about the servers that know the names there. They do not answer the question." = "そこの名前を管理するサーバーについてのレコードです。質問への回答ではありません。";
 "Refresh" = "更新";
+"Refused at Once" = "すぐに拒否";
 "Remove" = "削除";
 "Remove Command Line Tool…" = "コマンドラインツールを削除…";
 "Remove Helper…" = "ヘルパーを削除…";
@@ -472,6 +476,7 @@
 "Test" = "テスト";
 "Test a Connection" = "接続をテスト";
 "The Fastest" = "最も速いもの";
+"The Snake that runs the policies is older and would not keep this. Update it first." = "ポリシーを実行している Snake が古いため、この設定は保存されません。先にアップデートしてください。";
 "The Top One" = "一番上のもの";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "このネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";

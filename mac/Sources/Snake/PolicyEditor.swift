@@ -371,6 +371,7 @@ struct PolicyEditor: View {
     /// anywhere.
     private var knowsCountry: Bool { model.status?.knows("country") ?? true }
     private var knowsSelection: Bool { model.status?.knows("selection") ?? true }
+    private var knowsDropMode: Bool { model.status?.knows("drop_mode") ?? true }
 
     private var lines: [PolicyRules.Line] { PolicyRules.parse(rules, mode: .sites) }
     private var appLines: [PolicyRules.Line] { PolicyRules.parse(apps, mode: .apps) }
@@ -521,6 +522,20 @@ struct PolicyEditor: View {
             } footer: {
                 Text("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists.")
             }
+        }
+        Section {
+            Picker(selection: $policy.pretends) {
+                Text("Refused at Once").tag(false)
+                Text("Left Unanswered").tag(true)
+            } label: {
+                Text("Blocked Connections Are")
+                if !knowsDropMode {
+                    Text("The Snake that runs the policies is older and would not keep this. Update it first.")
+                }
+            }
+            .disabled(!knowsDropMode)
+        } footer: {
+            Text("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.")
         }
     }
 
