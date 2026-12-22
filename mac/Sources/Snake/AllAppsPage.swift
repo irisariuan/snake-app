@@ -57,7 +57,7 @@ struct AllAppsPage: View {
                     } header: {
                         Text("DNS Lookups")
                     } footer: {
-                        Text("A lookup follows the policy of the app that asked and the name it asked for (macOS tells which app a lookup is for, also when the system looks it up on the app's behalf). Lookups no policy takes, and those macOS makes for itself, go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly.")
+                        Text("A lookup follows the policy of the app that asked and the name it asked for\(model.computer == nil ? " (macOS tells which app a lookup is for, also when the system looks it up on the app's behalf)" : ""). Lookups no policy takes, and those the system makes for itself, go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly.")
                     }
                     Section {
                         dnsPicker("DNS over TLS", \.dotMode)
@@ -75,7 +75,7 @@ struct AllAppsPage: View {
                 .formStyle(.grouped)
             }
         }
-        .navigationTitle("Default")
+        .navigationTitle(model.title(.allApps))
         .task(id: draft) {
             // Saves 0.8 s after the last change; a refusal shows in the
             // app's alert and the page goes back to the saved settings.

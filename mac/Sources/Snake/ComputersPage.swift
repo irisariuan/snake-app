@@ -55,10 +55,24 @@ struct ComputersPage: View {
                     Group {
                         switch place {
                         case .computer: ComputerPage()
-                        case .server: ServerPage()
+                        case .page(_, let page) where page != .server && !there.configRead: ComputerMissing()
+                        case .page(let id, .policies): PoliciesPage(of: id)
+                        case .page(_, .profiles): ProfilesPage()
+                        case .page(_, .allApps): AllAppsPage()
+                        case .page(_, .tunnels): TunnelsPage()
+                        case .page(_, .router): RouterPage()
+                        case .page(_, .activity): ActivityPage()
+                        case .page: ServerPage()
                         }
                     }
                     .environment(there)
+                    .task {
+                        while !Task.isCancelled {
+                            await there.refresh()
+                            try? await Task.sleep(for: .seconds(2))
+                        }
+                        there.forgetRecords()
+                    }
                     // Another computer's page is another page: its task
                     // and its sheets are not this one's.
                     .id(place)
@@ -104,7 +118,12 @@ struct ComputersPage: View {
         shownForTest = true
         switch ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] {
         case "computers-computer": model.computerPath = [.computer("studio")]
-        case "computers-server": model.showServer(of: "studio")
+        case "computers-server": model.show(.server, of: "studio")
+        case "computers-policies": model.show(.policies, of: "studio")
+        case "computers-tunnels": model.show(.tunnels, of: "studio")
+        case "computers-activity": model.show(.activity, of: "studio")
+        case "computers-allApps": model.show(.allApps, of: "studio")
+        case "computers-router": model.show(.router, of: "studio")
         case "computers-add": sheet = .add
         case "computers-pair": sheet = .pair
         default: break
@@ -172,7 +191,7 @@ struct ComputersPage: View {
         } header: {
             Text("This Mac")
         } footer: {
-            Text("Only devices you pair here, and only on the same network. They can change the Server page, pause Snake, restart tunnels and switch policies on and off. They cannot see your tunnels’ keys or your activity. Control-click a device to remove it.")
+            Text("Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it.")
         }
     }
 }
@@ -195,7 +214,7 @@ struct ComputerMissing: View {
     }
 }
 
-/// One computer: its state, its policies' switches and its Server page.
+/// One computer: its state, and its pages, which are the ones of this Mac.
 /// The model in its environment is the computer's.
 private struct ComputerPage: View {
     @Environment(AppModel.self) private var model
@@ -216,26 +235,20 @@ private struct ComputerPage: View {
                     }
                     Section {
                         if let id = model.computer?.id {
-                            NavigationLink(value: ComputerPlace.server(id)) {
-                                Label("Server", systemImage: "server.rack")
-                                Text("Devices that connect through it")
+                            ForEach(Self.pages.filter { model.fullAccess || $0.page == .server }, id: \.page) { p in
+                                NavigationLink(value: ComputerPlace.page(id, p.page)) {
+                                    Label(p.page.title, systemImage: p.page.symbol)
+                                    Text(p.about)
+                                }
                             }
                         }
                         LabeledContent("Helper Version", value: s.version)
-                    }
-                    Section("Policies") {
-                        if let list = model.policySwitches {
-                            if list.isEmpty { Text("No policies.").foregroundStyle(.secondary) }
-                            ForEach(list) { p in
-                                Toggle(isOn: Binding(get: { p.on }, set: { model.setPolicySwitch(p, on: $0) })) {
-                                    Text(p.name)
-                                    Text(p.detail)
-                                }
-                            }
-                        } else {
-                            ProgressView().controlSize(.small)
+                    } footer: {
+                        if !model.fullAccess {
+                            Text("Update Snake there to change its policies and tunnels and see its activity from this Mac.")
                         }
                     }
+                    if !model.fullAccess { switches }
                     if !s.tunnels.isEmpty {
                         Section("Tunnels") {
                             ForEach(s.tunnels) { t in
@@ -265,13 +278,34 @@ private struct ComputerPage: View {
                 }
             }
         }
-        .task {
-            while !Task.isCancelled {
-                await model.refresh()
-                try? await Task.sleep(for: .seconds(2))
+    }
+
+    /// All an older Snake lets another computer do with its policies.
+    private var switches: some View {
+        Section("Policies") {
+            if let list = model.policySwitches {
+                if list.isEmpty { Text("No policies.").foregroundStyle(.secondary) }
+                ForEach(list) { p in
+                    Toggle(isOn: Binding(get: { p.on }, set: { model.setPolicySwitch(p, on: $0) })) {
+                        Text(p.name)
+                        Text(p.detail)
+                    }
+                }
+            } else {
+                ProgressView().controlSize(.small)
             }
         }
     }
+
+    private static let pages: [(page: Page, about: String)] = [
+        (.policies, "Which apps and sites go through which tunnel"),
+        (.profiles, "Sets of policies, by network"),
+        (.allApps, "Settings for every app"),
+        (.tunnels, "Add, change and remove its tunnels"),
+        (.router, "Working with a snake router"),
+        (.server, "Devices that connect through it"),
+        (.activity, "The connections of its apps"),
+    ]
 }
 
 /// A computer's name on this Mac and its address.

@@ -16,14 +16,14 @@ struct RouterPage: View {
             if let s = model.status {
                 Form {
                     Section {
-                        Picker("This Mac Works", selection: mode) {
+                        Picker("\(model.hereFirst) Works", selection: mode) {
                             Text("Alone (Isolated)").tag(Mode.isolated)
                             Text("With My Router (Connected)").tag(Mode.connected)
                         }
                     } header: {
                         Text("Mode")
                     } footer: {
-                        Text("Alone: this Mac uses its own tunnels everywhere. With my routers: on the network of a saved router, that router carries the traffic and this Mac tells it which policy each connection follows; elsewhere this Mac uses its own tunnels.")
+                        Text("Alone: \(model.here) uses its own tunnels everywhere. With my routers: on the network of a saved router, that router carries the traffic and \(model.here) tells it which policy each connection follows; elsewhere \(model.here) uses its own tunnels.")
                     }
                     if s.mode == Mode.connected {
                         if let home = s.home {
@@ -31,7 +31,7 @@ struct RouterPage: View {
                             saved
                         } else {
                             Section {
-                                Text("This helper is too old for connected mode. Reinstall it on the Helper page.")
+                                Text("This helper is too old for connected mode. \(model.computer == nil ? "Reinstall it on the Helper page." : "Update Snake there.")")
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -42,7 +42,7 @@ struct RouterPage: View {
                 HelperMissing()
             }
         }
-        .navigationTitle("Routers")
+        .navigationTitle(model.title(.router))
         .searchable(text: $search, prompt: "Name, Group or Tag")
         .sheet(item: $editing) { r in
             RouterEditor(router: r)
@@ -65,7 +65,7 @@ struct RouterPage: View {
                 model.apply(c)
             }
         } message: { _ in
-            Text("On its network this Mac then works alone, with its own tunnels, until you save the router again.")
+            Text("On its network \(model.here) then works alone, with its own tunnels, until you save the router again.")
         }
         .onChange(of: model.config.routers, initial: true) {
             // SNAKE_TEST_EDIT=router opens the first saved router's sheet (for pictures).
@@ -111,7 +111,7 @@ struct RouterPage: View {
         } header: {
             Text("This Network")
         } footer: {
-            Text(Self.advice(home, saved: !model.config.routers.isEmpty))
+            Text(advice(home, saved: !model.config.routers.isEmpty))
         }
         if home.state != HomeStatus.away {
             Section {
@@ -233,19 +233,20 @@ struct RouterPage: View {
         }
     }
 
-    static func advice(_ home: HomeStatus, saved: Bool) -> String {
+    private func advice(_ home: HomeStatus, saved: Bool) -> String {
+        let here = model.here, hereFirst = model.hereFirst
         switch home.state {
         case HomeStatus.home:
             if home.marking == nil {
                 return "The router answers, but neither way of handing over connections works on this network."
             }
-            return "This router is saved. The Mac's own tunnels rest; the router carries the traffic, with the router policies your policies choose for its group."
+            return "This router is saved. The own tunnels of \(here) rest; the router carries the traffic, with the router policies your policies choose for its group."
         case HomeStatus.found:
-            return (saved ? "This router is not saved, so this Mac works alone here. " : "")
+            return (saved ? "This router is not saved, so \(here) works alone here. " : "")
                 + "Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair."
         default:
             let why = home.error.map { " (\($0))" } ?? ""
-            return "None of your saved routers is on this network\(why). This Mac uses its own tunnels."
+            return "None of your saved routers is on this network\(why). \(hereFirst) uses its own tunnels."
         }
     }
 }
@@ -259,6 +260,8 @@ struct RouterEditor: View {
     @State private var tags: String
     @State private var saving = false
     @State private var complaint: String?
+    /// The configuration the draft was made from.
+    @State private var base: ClientConfig?
 
     init(router: RouterLink) {
         _router = State(initialValue: router)
@@ -301,7 +304,7 @@ struct RouterEditor: View {
                 } header: {
                     Text("Away from This Router")
                 } footer: {
-                    Text("A tunnel of this Mac that ends at this router, such as its snakey server. Policies set to \"Via \(RouterPage.title(router))\" send their traffic through it away from this router's network, so this router's own rules decide where it goes.")
+                    Text("A tunnel of \(model.here) that ends at this router, such as its snakey server. Policies set to \"Via \(RouterPage.title(router))\" send their traffic through it away from this router's network, so this router's own rules decide where it goes.")
                 }
                 Section {
                     let mine = model.config.policies
@@ -344,6 +347,7 @@ struct RouterEditor: View {
             }
         }
         .frame(minWidth: 460, minHeight: 480)
+        .onAppear { if base == nil { base = model.editorBase() } }
     }
 
     /// The router is the one this Mac is on now: its offered policies are known live.
@@ -361,19 +365,27 @@ struct RouterEditor: View {
             return "This router offers \(liveOffered.isEmpty ? "no policies" : liveOffered.joined(separator: ", ")) to devices. " + change
         }
         if (router.offered ?? []).isEmpty {
-            return "The policies this router offers are known once this Mac is on its network. " + change
+            return "The policies this router offers are known once \(model.here) is on its network. " + change
         }
-        return "It offered \((router.offered ?? []).joined(separator: ", ")) when this Mac was last on its network. " + change
+        return "It offered \((router.offered ?? []).joined(separator: ", ")) when \(model.here) was last on its network. " + change
     }
 
     private func save() {
         var r = router
         r.tags = Tags.split(tags)
         if isHere { r.offered = liveOffered }
+        if let changed = model.changedElsewhere(&base, { c in
+            var part = ClientConfig()
+            part.routers = c.routers.filter { $0.key == r.key }
+            return part
+        }) {
+            complaint = changed
+            return
+        }
         var c = model.config
         c.saveRouter(r)
         // Looks at the network again once the helper has the router.
-        model.apply(c, what: "Saving the router", draft: .router(r), onSaved: { [model] in model.checkHome() })
+        model.apply(c, what: "Saving the router", draft: .router(r), base: base, onSaved: { [model] in model.checkHome() })
         dismiss()
     }
 }

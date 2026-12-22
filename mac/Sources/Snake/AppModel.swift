@@ -92,6 +92,23 @@ final class AppModel {
     }
     /// An editor to open again with a refused draft ("Edit Again").
     var reopen: Reopen?
+    /// What that editor started from the first time.
+    @ObservationIgnored private var reopenBase: ClientConfig?
+
+    /// An editor opens: the configuration its draft was made from.
+    func editorBase() -> ClientConfig {
+        defer { reopenBase = nil }
+        return reopenBase ?? config
+    }
+
+    /// Before an editor saves: the same `part` of the configuration may
+    /// have changed while it was open (in another app, or the menu bar). Then it says so
+    /// once, and saving again replaces that change.
+    func changedElsewhere(_ base: inout ClientConfig?, _ part: (ClientConfig) -> ClientConfig) -> String? {
+        guard let was = base, !part(was).same(as: part(config)) else { return nil }
+        base = config
+        return "This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it."
+    }
 
     let helper: any HelperAPI
     let demo: Bool
@@ -104,11 +121,13 @@ final class AppModel {
 
     /// The helper that runs is not the one inside this app.
     var helperUpdate: Bool {
-        !demo && HelperUpdate.needed(running: status, bundled: bundledBuild)
+        computer == nil && !demo && HelperUpdate.needed(running: status, bundled: bundledBuild)
     }
 
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var haveConfig = false
+    /// The settings were read at least once.
+    private(set) var configRead = false
     /// Routing was started for this run of the app (Quit stops it).
     @ObservationIgnored private var routingStarted = false
 
@@ -165,23 +184,11 @@ final class AppModel {
             // Not over a change that is newer than the reading (a save
             // in line, or one made while the helper was asked): then
             // the next round reads again.
-            if !haveConfig, try await saves.reread() {
-                haveConfig = true
-                // Profile names in spoken Shortcuts phrases.
-                SnakeShortcuts.updateAppShortcutParameters()
-            }
-            // Numbered as asked: the records of a slower, older round
-            // do not replace those of a newer one.
-            recordsAsked += 1
-            let round = recordsAsked
-            let r = try await helper.records()
+            try await readConfig(s)
+            try await readRecords()
             // Not over an action's result that is newer than the
             // reading, or still on its way (see StatusLine).
             statusLine.take(s, askedAt: mark)
-            if round > recordsShown {
-                recordsShown = round
-                if records != r { records = r }
-            }
             // Not over the failure of a newer round.
             if statusLine.isNewestReading(mark) { problem = nil }
         } catch {
@@ -196,6 +203,34 @@ final class AppModel {
         }
     }
 
+    /// Reads the settings the first time, and again when the helper has
+    /// others than the screen: another app may have changed them.
+    private func readConfig(_ s: HelperStatus) async throws {
+        let old = s.configRevision != nil && s.configRevision != revisions.newest(config.revision)
+        guard !haveConfig || old, try await saves.reread() else { return }
+        haveConfig = true
+        if !configRead { configRead = true }
+        // Profile names in spoken Shortcuts phrases.
+        if computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
+    }
+
+    private func readRecords() async throws {
+        // Numbered as asked: the records of a slower, older round do not
+        // replace those of a newer one.
+        recordsAsked += 1
+        let round = recordsAsked
+        let r = try await helper.records()
+        // Not once the page was left: its loop is cancelled then.
+        guard round > recordsShown, computer == nil || shownPage == .activity && !Task.isCancelled else { return }
+        recordsShown = round
+        if records != r { records = r }
+    }
+
+    /// Another computer's activity is kept only while its page shows.
+    func forgetRecords() {
+        if !records.isEmpty { records = [] }
+    }
+
     /// The same for a computer this Mac manages. It is on a network that
     /// may lose a call: its state stays on screen while a few in a row
     /// do not come back (`patience`).
@@ -203,11 +238,17 @@ final class AppModel {
         let mark = statusLine.mark
         do {
             let s = try await helper.status()
+            // Its keys and activity only for a page that shows them.
+            if s.configRevision != nil, let page = shownPage, page != .server {
+                try await readConfig(s)
+                if page == .activity { try await readRecords() }
+            }
+            if shownPage != .activity { forgetRecords() }
             statusLine.take(s, askedAt: mark)
             guard statusLine.isNewestReading(mark) else { return }
             problem = nil
             misses = 0
-            try? await policyLine.refresh()
+            if s.configRevision == nil { try? await policyLine.refresh() }
         } catch {
             guard statusLine.failed(mark) else { return }
             misses += 1
@@ -271,7 +312,7 @@ final class AppModel {
     /// Puts an alert in line; one about another computer says so.
     private func put(_ notice: Notice) {
         guard let parent, let computer else { return notices.append(notice) }
-        parent.put(Notice(text: away(notice.text), draft: notice.draft, computer: computer.id))
+        parent.put(Notice(text: away(notice.text), draft: notice.draft, base: notice.base, computer: computer.id))
     }
 
     func away(_ text: String) -> String { "On \(here): \(text)" }
@@ -321,6 +362,7 @@ final class AppModel {
 
     /// A refused setting is often one an older helper does not know yet.
     private var olderHelperHint: String {
+        if computer != nil { return "" }
         if helperUpdate { return " This app carries a newer helper: choose Update Helper on the Helper page." }
         if !demo && bundledBuild == nil { return " If the helper is older than this app, rebuild it from the latest snake-core and update it." }
         return ""
@@ -335,10 +377,11 @@ final class AppModel {
     ///
     /// `draft` is what the person typed: a refusal offers "Edit Again",
     /// which opens the editor with it, so nothing typed is lost.
+    /// `base` is the configuration its editor started from.
     /// `onSaved` runs once the helper took the change. `notSaved` runs
     /// when it was undone: `refused` is true when the helper refused this
     /// change, false when it went with a refused one before it.
-    func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, onSaved: (() -> Void)? = nil,
+    func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, base: ClientConfig? = nil, onSaved: (() -> Void)? = nil,
                notSaved: ((_ refused: Bool) -> Void)? = nil) {
         saves.add(new) { [weak self] outcome in
             let undone = what.map { "\($0) was undone. " } ?? "That change was undone. "
@@ -347,27 +390,42 @@ final class AppModel {
                 onSaved?()
             case .refused(let why, let later):
                 notSaved?(true)
-                self?.put(Notice(text: undone + why + SaveLine.alsoUndone(later), draft: draft))
+                self?.put(Notice(text: undone + why + SaveLine.alsoUndone(later), draft: draft, base: base))
+            case .unknown(let why, let later):
+                notSaved?(true)
+                let unsure = "\(what ?? "That change") may not have worked. "
+                self?.put(Notice(text: unsure + why + SaveLine.alsoUndone(later), draft: draft, base: base))
             case .undone:
                 notSaved?(false)
                 // The refusal before it already said so; an editor's
                 // draft gets its own alert, so it can be opened again.
                 guard draft != nil else { return }
                 self?.put(Notice(
-                    text: undone + SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier, draft: draft))
+                    text: undone + SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier, draft: draft, base: base))
             }
         }
     }
 
     /// The changes on screen that the helper has not answered yet, and
     /// their order (see SaveQueue).
-    @ObservationIgnored private lazy var saves = SaveQueue<ClientConfig, HelperStatus>(
+    @ObservationIgnored private(set) lazy var saves = SaveQueue<ClientConfig, HelperStatus>(
         shown: { [weak self] in self?.config ?? ClientConfig() },
         show: { [weak self] in self?.config = $0 },
         send: { [weak self, helper = self.helper] in
+            self?.saveAnswer = nil
+            // The quit sent all there was (an alert it shows lets the
+            // main thread run again).
+            while self?.sentByQuit == true { try await Task.sleep(for: .seconds(60)) }
             // Saves go out one at a time, so one mark is enough.
             self?.saveSent = self?.statusLine.mark
-            return try await helper.setConfig($0)
+            let c = self?.based($0) ?? $0
+            // Not on the main thread, which a quit holds while it waits.
+            let answer = Task.detached { try await helper.setConfig(c) }
+            self?.saveUnderWay = (c, answer)
+            defer { self?.saveUnderWay = nil }
+            let s = try await answer.value
+            self?.revisions.saved(from: c.revision, made: s.revision)
+            return s
         },
         took: { [weak self] in
             // The state that came with the answer: not over an action's
@@ -375,19 +433,43 @@ final class AppModel {
             self?.saveAnswer = $0
             if let self, let sent = self.saveSent { self.statusLine.answer($0, sentAt: sent) }
             // Profile names in spoken Shortcuts phrases.
-            SnakeShortcuts.updateAppShortcutParameters()
+            if self?.computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
         },
-        saved: { [helper = self.helper] in
-            var c = try await helper.config()
-            // A helper of an older version still sends its one router.
-            c.moveOldRouter()
-            c.movePoliciesToRouters()
-            c.adoptProfileSwitches()
-            return c
-        },
+        saved: { [helper = self.helper] in try await Self.settings(of: helper) },
         // The next reading takes the configuration from the helper again.
         unsure: { [weak self] in self?.haveConfig = false },
-        explain: { [weak self] in $0.localizedDescription + (self?.olderHelperHint ?? "") })
+        explain: { [weak self] in $0.localizedDescription + (self?.olderHelperHint ?? "") },
+        holds: { [weak self] has, sent in
+            guard let self, has.holds(sent) else { return false }
+            self.revisions.saved(from: self.based(sent).revision, made: has.revision)
+            return true
+        })
+
+    /// The settings a helper has.
+    private nonisolated static func settings(of helper: any HelperAPI) async throws -> ClientConfig {
+        var c = try await helper.config()
+        // A helper of an older version still sends its one router.
+        c.moveOldRouter()
+        c.movePoliciesToRouters()
+        c.adoptProfileSwitches()
+        return c
+    }
+
+    /// Which settings this app's saves made (see Revisions).
+    @ObservationIgnored private var revisions = Revisions()
+    /// A quit took over what the saves in line had to send.
+    @ObservationIgnored private var sentByQuit = false
+    /// The configuration on its way to the helper now.
+    @ObservationIgnored private var saveUnderWay: (config: ClientConfig, answer: Task<HelperStatus, Error>)?
+
+    /// A configuration to save, with the revision it is saved on.
+    private func based(_ c: ClientConfig) -> ClientConfig {
+        var c = c
+        // This Mac's helper has no revision while it routes nothing.
+        let none = computer == nil && status != nil && status?.configRevision == nil
+        c.revision = none ? nil : revisions.newest(c.revision)
+        return c
+    }
 
     /// The server's changes on screen and on their way (see ServerEdits).
     @ObservationIgnored lazy var serverEdits = ServerEdits(
@@ -431,11 +513,13 @@ final class AppModel {
         guard let first = notices.first, first.id == id, !holding else { return }
         if editAgain, let draft = first.draft {
             if let id = first.computer {
-                showServer(of: id)
+                show(draft.page, of: id)
                 remotes[id]?.reopen = Reopen(draft: draft)
+                remotes[id]?.reopenBase = first.base
             } else {
                 page = draft.page
                 reopen = Reopen(draft: draft)
+                reopenBase = first.base
             }
         }
         notices.removeFirst()
@@ -573,6 +657,7 @@ final class AppModel {
     func setRouting(_ on: Bool) async throws {
         routingStarted = true
         _ = try await answer { on ? try await helper.startRouting() : try await helper.stopRouting() }
+        if on { await refresh() }
     }
 
     /// Closes a tunnel and opens it again. Shows "restarting" at once;
@@ -594,6 +679,8 @@ final class AppModel {
                 routingStarted = true
                 let s = try await helper.startRouting()
                 statusLine.took(mark, s)
+                // The settings have another revision since.
+                await refresh()
             } catch {
                 statusLine.refused(mark)
                 alert = "Could not turn Snake on. " + error.localizedDescription
@@ -665,7 +752,7 @@ final class AppModel {
     /// Takes the page's copy for a save of the model's own. The page
     /// finds its copy gone here and lets go of it too, so it is not
     /// sent a second time (and not once more after a refusal).
-    private func takeDefaults() -> ClientConfig? {
+    func takeDefaults() -> ClientConfig? {
         guard let d = defaultsDraft else { return nil }
         holdDefaults(nil)
         return d
@@ -732,16 +819,29 @@ final class AppModel {
         return saveConfigAndWait(until: end).and(sendOthersHeld(until: end))
     }
 
-    private func saveConfigAndWait(until end: DispatchTime) -> QuitSave {
-        guard haveConfig,
-              let new = DefaultPage.unsent(shown: config, draft: defaultsDraft, waiting: saves.waiting)
+    func saveConfigAndWait(until end: DispatchTime) -> QuitSave {
+        guard haveConfig || computer != nil && configRead,
+              let shown = DefaultPage.unsent(shown: config, draft: defaultsDraft, waiting: saves.waiting)
         else { return .done }
-        let helper = helper
+        sentByQuit = true
+        let helper = helper, new = based(shown), before = saveUnderWay
         let done = DispatchSemaphore(value: 0)
         let answer = QuitAnswerBox()
         Task.detached {
             do {
-                _ = try await helper.setConfig(new)
+                var new = new, saved = false
+                // The save under way goes first: this one is made on it.
+                if let before {
+                    do {
+                        let made = try await Self.revision(of: before.config, answer: before.answer, at: helper)
+                        saved = new.same(as: before.config)
+                        if new.revision != nil { new.revision = made }
+                    } catch {
+                        if case HelperError.refused = error { throw error }
+                        // Its answer was lost: this one is sent all the same.
+                    }
+                }
+                if !saved { _ = try await helper.setConfig(new) }
             } catch HelperError.refused(let why) {
                 answer.refusal = why
             } catch {
@@ -753,6 +853,26 @@ final class AppModel {
         guard done.wait(timeout: end) == .success else { return .unanswered }
         if let why = answer.refusal { return .refused(why + olderHelperHint) }
         return .done
+    }
+
+    /// The revision a save made. Its answer comes only once the tunnels are
+    /// up, which can take longer than a quit waits; the helper has the
+    /// settings before that.
+    private nonisolated static func revision(of sent: ClientConfig, answer: Task<HelperStatus, Error>, at helper: any HelperAPI) async throws -> String? {
+        let (first, tell) = AsyncStream.makeStream(of: Result<String?, Error>.self)
+        let look = Task {
+            while !Task.isCancelled, sent.revision != nil {
+                if let has = try? await settings(of: helper), has.revision != sent.revision, has.holds(sent) {
+                    tell.yield(.success(has.revision))
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+        defer { look.cancel() }
+        Task { tell.yield(await answer.result.map(\.revision)) }
+        for await r in first { return try r.get() }
+        return nil
     }
 
     /// Quitting: routing stops until the app opens again. Gives up after
@@ -794,6 +914,8 @@ struct Notice: Identifiable {
     let id = UUID()
     let text: String
     var draft: EditDraft?
+    /// The configuration its editor started from.
+    var base: ClientConfig?
     /// The computer it is about (nil: this Mac).
     var computer: String?
 }

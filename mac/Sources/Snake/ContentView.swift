@@ -99,12 +99,16 @@ struct HelperMissing: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        ContentUnavailableView {
-            Label("Helper Not Running", systemImage: "bolt.horizontal.circle")
-        } description: {
-            Text("Snake routes traffic with a small helper that runs in the background. \(model.problem ?? "")")
-        } actions: {
-            Button("Set Up Helper") { model.page = .helper }
+        if model.computer != nil {
+            ComputerMissing()
+        } else {
+            ContentUnavailableView {
+                Label("Helper Not Running", systemImage: "bolt.horizontal.circle")
+            } description: {
+                Text("Snake routes traffic with a small helper that runs in the background. \(model.problem ?? "")")
+            } actions: {
+                Button("Set Up Helper") { model.page = .helper }
+            }
         }
     }
 }

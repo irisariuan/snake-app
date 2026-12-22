@@ -47,7 +47,7 @@ struct ServerPage: View {
         // it shows now, and an open sheet would go when that changes.
         ZStack {
             if model.status == nil {
-                if model.computer == nil { HelperMissing() } else { ComputerMissing() }
+                HelperMissing()
             } else if model.status?.stopped == true {
                 ContentUnavailableView {
                     Label("Snake Is Off", systemImage: "power")
@@ -84,11 +84,10 @@ struct ServerPage: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle(model.computer.map { "Server on \($0.name)" } ?? "Server")
+        .navigationTitle(model.title(.server))
         .task {
             while !Task.isCancelled {
                 // This Mac's state is read all the time.
-                if model.computer != nil { await model.refresh() }
                 await model.refreshServer()
                 try? await Task.sleep(for: .seconds(2))
             }

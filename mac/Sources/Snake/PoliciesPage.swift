@@ -52,7 +52,7 @@ struct PoliciesPage: View {
                     editFolder: { editingFolder = FolderDraft(name: $0) })
             }
         }
-        .navigationTitle("Policies")
+        .navigationTitle(model.title(.policies))
         // Whose switches the list shows: the running profile's.
         .navigationSubtitle(model.shownProfile.flatMap { id in model.config.profiles.first { $0.id == id } }
             .map { "Switches of “\($0.name)”" } ?? "")
@@ -132,7 +132,12 @@ struct PoliciesPage: View {
     }
 
     /// Closed folders, kept between launches (their names, one per line).
-    @AppStorage("closedFolders") private var closedFolders = ""
+    @AppStorage private var closedFolders: String
+
+    /// `computer`: the id of the one the page is about (nil: this Mac).
+    init(of computer: String? = nil) {
+        _closedFolders = AppStorage(wrappedValue: "", computer.map { "closedFolders-\($0)" } ?? "closedFolders")
+    }
 
     private var closedSet: Set<String> {
         Set(closedFolders.split(separator: "\n").map(String.init))

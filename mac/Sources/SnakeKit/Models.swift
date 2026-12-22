@@ -358,6 +358,12 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     /// is the set that is on in it). nil: an older app's configuration,
     /// see adoptProfileSwitches().
     public var profileSwitches: Bool?
+    /// Which of the helper's settings these are, or were made from (nil:
+    /// it does not say). Not part of the settings themselves.
+    public var revision: String?
+    /// Read from a helper that knows settings this app does not: saving
+    /// these would remove them.
+    public var newer = false
 
     enum CodingKeys: String, CodingKey {
         case version, mode, tunnels, policies
@@ -445,6 +451,17 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var policies: [PolicyWay]?
     public var stats: Totals
     @NullAsEmpty public var unsupported: [String] = []
+    /// The revision of the settings the helper has now (nil: it routes
+    /// nothing, or it is older and lets others change only its server).
+    public var configRevision: String?
+    /// In the answer to a save: the revision that save made.
+    public var revision: String?
+
+    enum CodingKeys: String, CodingKey {
+        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, paused, profile, policies, stats, unsupported
+        case configRevision = "config_revision"
+        case revision
+    }
 }
 
 /// How one policy's connections go right now (snake-core daemon.PolicyWay).

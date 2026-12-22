@@ -70,6 +70,8 @@ final class FarEnd {
     var answers: [Int] = []
     /// The helper cannot be asked what it has.
     var down = false
+    /// The helper takes a save, and its answer does not arrive.
+    var loseAnswers = false
     /// How often the queue said the screen may not show what the helper has.
     var unsure = 0
     /// Saves, and readings of what the helper has, wait for `go()`.
@@ -96,6 +98,7 @@ final class FarEnd {
             await self.wait(self.holdSaves)
             if let word = new.first(where: self.refused.contains) { throw Refusal(word: word) }
             self.has = new
+            if self.loseAnswers { throw Down() }
             return new.count
         },
         took: { self.answers.append($0) },
@@ -106,6 +109,7 @@ final class FarEnd {
         },
         unsure: { self.unsure += 1 },
         explain: { ($0 as? Refusal).map { "no \($0.word)" } ?? "down" },
+        holds: { $0 == $1 },
         read: !unread)
 
     /// Lets the queue run until `ready` holds.
@@ -117,6 +121,24 @@ final class FarEnd {
 @MainActor
 @Suite struct SaveQueues {
     typealias Outcome = SaveQueue<[String], Int>.Outcome
+
+    /// The helper took the change and only the answer was lost: it is
+    /// not told as undone, and the change made after it goes on.
+    @Test func aLostAnswerIsNoRefusal() async {
+        let far = FarEnd()
+        far.loseAnswers = true
+        #expect(await far.queue.save(["a"]) == nil)
+        #expect(far.screen == ["a"])
+        far.holdSaves = true
+        far.queue.add(["b"])
+        far.queue.add(["b", "c"])
+        await far.until { far.waitingCalls == 1 }
+        far.holdSaves = false
+        far.go()
+        await far.queue.last?.value
+        #expect(far.sent == [["a"], ["b"], ["b", "c"]])
+        #expect(far.screen == ["b", "c"])
+    }
 
     /// The bug this guards: the answer to an older save put its
     /// configuration back on screen, so a change made meanwhile vanished
@@ -202,7 +224,7 @@ final class FarEnd {
         var outcomes: [Outcome] = []
         far.queue.add(["start", "a", "b"]) { outcomes.append($0) }
         await far.queue.last?.value
-        #expect(outcomes == [.refused("no b", later: 0)])
+        #expect(outcomes == [.unknown("no b", later: 0)])
         #expect(far.screen == ["start", "a"])
         // The app is told to read the helper's configuration again:
         // the screen may not show what the helper has.
