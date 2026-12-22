@@ -57,6 +57,7 @@ struct ComputersPage: View {
                         case .computer: ComputerPage()
                         case .page(_, let page) where page != .server && !there.configRead: ComputerMissing()
                         case .page(let id, .policies): PoliciesPage(of: id)
+                        case .page(_, .lists): RuleListsPage()
                         case .page(_, .profiles): ProfilesPage()
                         case .page(_, .allApps): AllAppsPage()
                         case .page(_, .tunnels): TunnelsPage()
@@ -299,6 +300,7 @@ private struct ComputerPage: View {
 
     private static let pages: [(page: Page, about: String)] = [
         (.policies, "Which apps and sites go through which tunnel"),
+        (.lists, "Lists of sites that policies share"),
         (.profiles, "Sets of policies, by network"),
         (.allApps, "Settings for every app"),
         (.tunnels, "Add, change and remove its tunnels"),

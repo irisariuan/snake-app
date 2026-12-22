@@ -178,6 +178,7 @@ enum PolicySummary {
         }
         let places = policy.domains.count + policy.cidrs.count + policy.asns.count
         if places > 0 { what.append(places == 1 ? "1 site or address" : "\(places) sites or addresses") }
+        if !policy.lists.isEmpty { what.append(policy.lists.count == 1 ? "1 rule list" : "\(policy.lists.count) rule lists") }
         if what.isEmpty { what.append("nothing chosen yet") }
         var line = what.joined(separator: " and ")
         line = line.prefix(1).uppercased() + line.dropFirst()

@@ -42,6 +42,10 @@ public protocol HelperAPI: ComputersAPI {
     /// a cursor (UTF-16 offset), suggestions there. apps is the Apps
     /// box's text when text is the Sites box's: its lines use the tags.
     func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck
+    /// Reads the text of a rule list's file. Nothing is saved.
+    func readList(_ text: String) async throws -> RuleListImport
+    /// A rule list as the text of a .rules file.
+    func listText(_ list: RuleList) async throws -> String
     /// Closes one tunnel and opens it again with a new session. Answers
     /// at once; the tunnel's error is "restarting" until it is back.
     func restartTunnel(id: String) async throws -> HelperStatus
@@ -86,6 +90,12 @@ extension HelperAPI {
     }
     public func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck {
         RuleCheck.local(text, mode: mode, cursor: cursor)
+    }
+    public func readList(_ text: String) async throws -> RuleListImport {
+        throw HelperError.refused(RuleList.olderHelper)
+    }
+    public func listText(_ list: RuleList) async throws -> String {
+        throw HelperError.refused(RuleList.olderHelper)
     }
     public func restartTunnel(id: String) async throws -> HelperStatus {
         throw HelperError.refused("restarting a tunnel is not available here yet")
@@ -275,6 +285,24 @@ public struct HelperClient: HelperAPI {
         struct Answer: Decodable, Sendable { var policies: [Policy] }
         let a: Answer = try await call("POST", "/v1/home/copies", body: JSONEncoder().encode(["names": names]))
         return a.policies
+    }
+
+    public func readList(_ text: String) async throws -> RuleListImport {
+        do {
+            return try await call("POST", "/v1/lists/read", body: JSONEncoder().encode(["text": text]), timeout: 60)
+        } catch HelperError.refused(let why) where why.contains("404") {
+            throw HelperError.refused(RuleList.olderHelper)
+        }
+    }
+
+    public func listText(_ list: RuleList) async throws -> String {
+        struct Answer: Decodable, Sendable { var text: String }
+        do {
+            let a: Answer = try await call("POST", "/v1/lists/text", body: JSONEncoder().encode(list), timeout: 60)
+            return a.text
+        } catch HelperError.refused(let why) where why.contains("404") {
+            throw HelperError.refused(RuleList.olderHelper)
+        }
     }
 
     public func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck {

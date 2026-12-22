@@ -132,6 +132,24 @@ public struct TransportHelper: HelperAPI {
         return a.policies
     }
 
+    public func readList(_ text: String) async throws -> RuleListImport {
+        do {
+            return try await call("POST", "/v1/lists/read", body: JSONEncoder().encode(["text": text]), timeout: 60)
+        } catch HelperError.refused(let why) where why.contains("404") {
+            throw HelperError.refused(RuleList.olderHelper)
+        }
+    }
+
+    public func listText(_ list: RuleList) async throws -> String {
+        struct Answer: Decodable, Sendable { var text: String }
+        do {
+            let a: Answer = try await call("POST", "/v1/lists/text", body: JSONEncoder().encode(list), timeout: 60)
+            return a.text
+        } catch HelperError.refused(let why) where why.contains("404") {
+            throw HelperError.refused(RuleList.olderHelper)
+        }
+    }
+
     public func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck {
         struct Q: Encodable { var text: String; var mode: String; var apps: String?; var cursor: Int? }
         do {

@@ -249,6 +249,7 @@ public struct Leak: Codable, Equatable, Sendable {
     public var isEmpty: Bool { self == Leak() }
 }
 
+/// A named set of rules that policies can use (RuleLists.swift).
 public struct RuleList: Codable, Equatable, Sendable {
     public var name: String
     public var description: String?
@@ -256,6 +257,8 @@ public struct RuleList: Codable, Equatable, Sendable {
     @NullAsEmpty public var domains: [String] = []
     @NullAsEmpty public var asns: [Int] = []
     @NullAsEmpty public var cidrs: [String] = []
+
+    public init(name: String) { self.name = name }
 }
 
 /// A saved router of connected mode: its public key, which is what

@@ -156,6 +156,34 @@ struct PolicyEditor: View {
                 ? "A line that is struck through is not supported on this \(deviceName). It stays in the policy: app rules work on the computers that share it."
                 : "app: and the path of a program on \(model.here) an app, !app: an app left out. app[tag=web;route=false]: and a path only gives that app a name: then just the lines app[tag=web]:example.com are routed for it."))
         }
+        if !listNames.isEmpty {
+            Section {
+                ForEach(listNames, id: \.self) { name in
+                    Toggle(isOn: Binding(
+                        get: { policy.lists.contains(name) },
+                        set: { on in
+                            policy.lists.removeAll { $0 == name }
+                            if on { policy.lists.append(name) }
+                        })) {
+                        Text(name)
+                        if let list = model.config.ruleLists.first(where: { $0.name == name }) {
+                            Text(list.count == 1 ? "1 rule" : "\(list.count) rules")
+                        }
+                    }
+                }
+            } header: {
+                Text("Rule Lists")
+            } footer: {
+                Text("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists.")
+            }
+        }
+    }
+
+    /// The rule lists to choose from; one that is gone still shows, to be
+    /// switched off.
+    private var listNames: [String] {
+        let names = model.config.ruleLists.map(\.name)
+        return names + policy.lists.filter { !names.contains($0) }
     }
 
     // MARK: Away: on no saved router's network

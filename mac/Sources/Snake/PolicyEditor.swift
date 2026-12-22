@@ -387,6 +387,34 @@ struct PolicyEditor: View {
         } footer: {
             Text("One rule per line; words, sites and paths are suggested as you type (F5 shows them again), and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=safari]:example.com is a site for the apps with that tag only, app:(name:curl):example.com for one app that needs no line above.")
         }
+        if !listNames.isEmpty {
+            Section {
+                ForEach(listNames, id: \.self) { name in
+                    Toggle(isOn: Binding(
+                        get: { policy.lists.contains(name) },
+                        set: { on in
+                            policy.lists.removeAll { $0 == name }
+                            if on { policy.lists.append(name) }
+                        })) {
+                        Text(name)
+                        if let list = model.config.ruleLists.first(where: { $0.name == name }) {
+                            Text(list.count == 1 ? "1 rule" : "\(list.count) rules")
+                        }
+                    }
+                }
+            } header: {
+                Text("Rule Lists")
+            } footer: {
+                Text("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists.")
+            }
+        }
+    }
+
+    /// The rule lists to choose from; one that is gone still shows, to be
+    /// switched off.
+    private var listNames: [String] {
+        let names = model.config.ruleLists.map(\.name)
+        return names + policy.lists.filter { !names.contains($0) }
     }
 
     // MARK: Apps: which programs the policy covers
