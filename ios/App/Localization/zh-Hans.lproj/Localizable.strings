@@ -15,8 +15,8 @@
 "A folder inside another takes what it does not set from that folder. Switching a folder off switches off all in it." = "位于另一个文件夹中的文件夹会沿用上层文件夹中它未设置的内容。关闭文件夹会关闭其中的所有内容。";
 "A lookup of a name a policy covers goes through that policy's tunnel. %@Lookups no policy takes go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly." = "对策略所覆盖名称的查询会通过该策略的隧道。%1$@不在你保存的路由器网络上时，没有策略接管的查询会走你在这里选择的路径。如果该隧道无法应答，查询会直连发出。";
 "A lookup of a name a policy covers goes through that policy's tunnel. %lldLookups no policy takes go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly." = "对策略所覆盖名称的查询会通过该策略的隧道。%1$lld不在你保存的路由器网络上时，没有策略接管的查询会走你在这里选择的路径。如果该隧道无法应答，查询会直连发出。";
-"A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %@ to it; swipe to forget it." = "有这些路由器之一的网络会被视为家。打开路由器可为其命名，并选择%1$@到它的隧道；轻扫可忽略它。";
-"A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %lld to it; swipe to forget it." = "有这些路由器之一的网络会被视为家。打开路由器可为其命名，并选择%1$lld到它的隧道；轻扫可忽略它。";
+"A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %@ to it; swipe to forget it." = "有这些路由器之一的网络会被视为家。打开路由器可为其命名，并选择%1$@到它的隧道；轻扫可移除它。";
+"A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %lld to it; swipe to forget it." = "有这些路由器之一的网络会被视为家。打开路由器可为其命名，并选择%1$lld到它的隧道；轻扫可移除它。";
 "A policy sends chosen sites or addresses through your tunnels, via one of your routers, directly, or blocks them. Everything else goes out directly." = "策略会让所选的网站或地址通过你的隧道、经由你的某台路由器或直连发出，或将其拦截。其余流量全部直连。";
 "A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the defaults." = "策略自己的设置优先于所在文件夹，内层文件夹优先于外层文件夹，文件夹优先于默认设置。";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "一台路由器只能关联一个方案。在这里关联会解除它与其他方案的关联。";
@@ -150,8 +150,8 @@
 "For Devices Away from Home" = "供不在家的设备使用";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "用于没有自行设置的策略和文件夹。策略自己的设置优先于所在文件夹，文件夹的设置优先于这里。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "用于没有自行选择隧道的策略。开启断网保护后，这些隧道都不可用时，相应流量会被拦截。";
-"Forget" = "忽略";
-"Forget This Router" = "忽略此路由器";
+"Forget" = "移除";
+"Forget This Router" = "移除此路由器";
 "Gateway" = "网关";
 "Get Snake Status" = "获取 Snake 状态";
 "Getting ready…" = "正在准备…";
@@ -444,6 +444,7 @@
 "Used by" = "使用者";
 "Used by policies that choose no tunnels of their own." = "用于没有自行选择隧道的策略。";
 "User Name" = "用户名";
+"VPN Profile" = "配置文件";
 "Version" = "版本";
 "Via %@" = "经由%1$@";
 "Via %lld" = "经由%1$lld";

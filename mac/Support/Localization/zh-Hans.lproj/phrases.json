@@ -308,6 +308,8 @@
 "This helper is older and cannot pair by icons; update it on the Helper page.": "此辅助程序版本较旧，不支持通过图标配对；请在“辅助程序”页面更新。",
 "This helper is older and cannot restart itself; update it on the Helper page.": "此辅助程序版本较旧，无法重新启动自身；请在“辅助程序”页面更新。",
 "This helper is older and cannot serve other devices; update it on the Helper page.": "此辅助程序版本较旧，无法为其他设备提供服务；请在“辅助程序”页面更新。",
+"This is a snakey invite. Add it with Paste Snakey Invite in the Add Tunnel menu.": "这是 snakey 邀请。请在“添加隧道”菜单中使用“粘贴 Snakey 邀请”来添加。",
+"This is not the text of a WireGuard or OpenVPN file: it has neither an [Interface] section nor a remote line.": "这不是 WireGuard 或 OpenVPN 文件的文本：其中既没有 [Interface] 部分，也没有 remote 行。",
 "This may not have been saved. ": "此项可能未保存。",
 "This profile does not ask for a user name and password, so these can stay empty. ": "此配置文件不要求用户名和密码，因此可以留空。",
 "This router is not saved, so {0} works alone here. ": "此路由器未保存，因此{0}在这里单独工作。",

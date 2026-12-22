@@ -444,6 +444,7 @@
 "Used by" = "使用元";
 "Used by policies that choose no tunnels of their own." = "独自のトンネルを選んでいないポリシーで使われます。";
 "User Name" = "ユーザー名";
+"VPN Profile" = "プロファイル";
 "Version" = "バージョン";
 "Via %@" = "%1$@ 経由";
 "Via %lld" = "%1$lld 経由";

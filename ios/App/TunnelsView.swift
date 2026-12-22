@@ -359,13 +359,13 @@ struct TunnelEditor: View {
                 }
                 if !tunnel.isSnakey {
                     Section {
-                        DisclosureGroup("Profile") {
+                        DisclosureGroup("VPN Profile") {
                             TextEditor(text: $tunnel.conf)
                                 .font(.footnote.monospaced())
                                 .frame(minHeight: 180)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
-                                .accessibilityLabel("Profile")
+                                .accessibilityLabel("VPN Profile")
                         }
                     } footer: {
                         Text("The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save.")

@@ -308,6 +308,8 @@
 "This helper is older and cannot pair by icons; update it on the Helper page.": "このヘルパーは古く、アイコンでペアリングできません。「ヘルパー」ページでアップデートしてください。",
 "This helper is older and cannot restart itself; update it on the Helper page.": "このヘルパーは古く、自分を再起動できません。「ヘルパー」ページでアップデートしてください。",
 "This helper is older and cannot serve other devices; update it on the Helper page.": "このヘルパーは古く、ほかのデバイスに対応できません。「ヘルパー」ページでアップデートしてください。",
+"This is a snakey invite. Add it with Paste Snakey Invite in the Add Tunnel menu.": "これは snakey の招待です。「トンネルを追加」メニューの「Snakey の招待をペースト」で追加してください。",
+"This is not the text of a WireGuard or OpenVPN file: it has neither an [Interface] section nor a remote line.": "これは WireGuard または OpenVPN ファイルのテキストではありません。[Interface] セクションも remote の行もありません。",
 "This may not have been saved. ": "保存されていない可能性があります。",
 "This profile does not ask for a user name and password, so these can stay empty. ": "このプロファイルではユーザー名とパスワードは不要なので、空のままでかまいません。",
 "This router is not saved, so {0} works alone here. ": "このルーターは保存されていないため、{0}はここでは単独で動作します。",

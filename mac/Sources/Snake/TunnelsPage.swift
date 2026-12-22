@@ -349,12 +349,12 @@ struct TunnelEditor: View {
                             .font(.callout.monospaced())
                             .autocorrectionDisabled()
                             .frame(minHeight: 220)
-                            .accessibilityLabel("Profile")
+                            .accessibilityLabel("VPN Profile")
                     } label: {
                         Button {
                             withAnimation { showsProfile.toggle() }
                         } label: {
-                            Text("Profile")
+                            Text("VPN Profile")
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .contentShape(Rectangle())
                         }
@@ -499,11 +499,11 @@ struct PasteSheet: View {
 
     private func add() {
         guard Snakey.invite(in: text) == nil else {
-            complaint = "This is a snakey invite. Add it with Paste Snakey Invite in the Add Tunnel menu."
+            complaint = tr("This is a snakey invite. Add it with Paste Snakey Invite in the Add Tunnel menu.")
             return
         }
         guard TunnelProfile.looksRight(text) else {
-            complaint = "This is not the text of a WireGuard or OpenVPN file: it has neither an [Interface] section nor a remote line."
+            complaint = tr("This is not the text of a WireGuard or OpenVPN file: it has neither an [Interface] section nor a remote line.")
             return
         }
         working = true
@@ -512,7 +512,7 @@ struct PasteSheet: View {
             defer { working = false }
             var c = model.config
             let tunnel = c.addTunnel(name: name, text: text)
-            if let refused = await model.save(c, sheet: "Adding the tunnel", shown: shown) {
+            if let refused = await model.save(c, sheet: tr("Adding the tunnel"), shown: shown) {
                 complaint = refused
                 return
             }
