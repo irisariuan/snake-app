@@ -64,6 +64,9 @@ struct HelperPage: View {
             } footer: {
                 Text("macOS asks for an administrator password. The helper starts with the Mac and only your account can control it. While it runs, all traffic of this Mac passes through it; connections that no policy covers go out as before.")
             }
+            if let proxy = model.systemProxy, !model.demo {
+                SystemProxySection(proxy: proxy)
+            }
             Section {
                 LabeledContent("snake Command", value: toolLinked ? "Installed in /usr/local/bin" : "Not Installed")
                 if model.bundledTool == nil {

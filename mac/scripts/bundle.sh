@@ -11,6 +11,13 @@
 # The app is signed ad hoc ("-"): it runs on the Mac that built it. A
 # copy downloaded from elsewhere is stopped by Gatekeeper, which needs
 # a Developer ID signature from the paid Apple developer program.
+#
+# TEAM=ABCDE12345 (the id of a paid Apple developer team whose account is
+# in Xcode) signs the app with that team instead, for this Mac, and puts
+# the network extension (Extension/) inside, which macOS loads only from
+# an app signed so and kept in the Applications folder. Xcode registers
+# the app's ids and this Mac with the team by itself. Without TEAM the
+# app has no extension and works as it did without one.
 set -eu
 # Paths given relative to where the script was started from.
 if [ -n "${SNAKED:-}" ]; then
@@ -33,7 +40,38 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 # Command Line Tools), swift build makes the same app without those
 # actions. SWIFT_BUILD=1 picks that way on purpose.
 xcode_ok=""
-if [ -z "${SWIFT_BUILD:-}" ] && xcodebuild -version >/dev/null 2>&1; then
+identity=-
+if [ -n "${TEAM:-}" ]; then
+	dd="$out/xcode-signed"
+	mkdir -p "$out"
+	# The number tells macOS that an extension is newer than the one it has.
+	if ! xcodebuild -project Xcode/Snake.xcodeproj -scheme Snake -configuration Release \
+		-destination "platform=macOS" -derivedDataPath "$dd" -skipPackagePluginValidation \
+		-allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+		DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" SNAKE_SIGNED=YES \
+		CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d.%H%M)" build > "$out/xcodebuild.log" 2>&1; then
+		# The log may name the account and its certificates: only the
+		# errors, without addresses and names.
+		grep -E "error:|BUILD|ld:" "$out/xcodebuild.log" | sort -u | head -40 \
+			| sed -E 's/[[:alnum:]._%+-]+@[[:alnum:].-]+/<email>/g; s/(Apple Development|Developer ID Application): [^"(]*/\1: <name> /g; s/([Tt]eam )["“][^"”]*["”]/\1<name>/g' >&2
+		echo "the signed build failed; the whole log is $out/xcodebuild.log" >&2
+		exit 1
+	fi
+	rm -rf "$app"
+	cp -R "$dd/Build/Products/Release/Snake.app" "$app"
+	mkdir -p "$app/Contents/Resources"
+	[ -d "$app/Contents/Library/SystemExtensions/com.ariuan.snake.proxy.systemextension" ] \
+		|| { echo "the network extension is not in the app" >&2; exit 1; }
+	# Signed again below with the same certificate and entitlements, once
+	# the helper is inside. The certificate goes by its hash, not its name.
+	signing=$(mktemp -d)
+	codesign -d --extract-certificates="$signing/cert" "$app" 2>/dev/null
+	identity=$(shasum -a 1 "$signing/cert0" | cut -d' ' -f1)
+	codesign -d --entitlements "$signing/entitlements.plist" --xml "$app" 2>/dev/null
+	plutil -lint "$signing/entitlements.plist" >/dev/null
+	xcode_ok=1
+	echo "built with Xcode, signed with team $TEAM, with the network extension"
+elif [ -z "${SWIFT_BUILD:-}" ] && xcodebuild -version >/dev/null 2>&1; then
 	dd="$out/xcode"
 	mkdir -p "$out"
 	if xcodebuild -project Xcode/Snake.xcodeproj -scheme Snake -configuration Release \
@@ -152,5 +190,15 @@ if xcrun --find actool >/dev/null 2>&1; then
 else
 	echo "warning: actool not found (needs Xcode); the app gets the default icon" >&2
 fi
-codesign --force --deep --sign - "$app"
+if [ "$identity" = - ]; then
+	codesign --force --deep --sign - "$app"
+else
+	for tool in snaked openvpn snake; do
+		[ ! -f "$app/Contents/Resources/$tool" ] || codesign --force --sign "$identity" "$app/Contents/Resources/$tool"
+	done
+	codesign --force --sign "$identity" --entitlements "$signing/entitlements.plist" "$app"
+	rm -rf "$signing"
+	codesign --verify --deep --strict "$app"
+	echo "move it to /Applications, open it, and turn the extension on on the Helper page"
+fi
 echo "$app"

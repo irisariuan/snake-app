@@ -8,10 +8,37 @@
 
 /* Begin PBXBuildFile section */
 		5B0000000000000000000101 /* SnakeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5B0000000000000000000111 /* SnakeKit */; };
+		5B0000000000000000000201 /* com.ariuan.snake.proxy.systemextension in Embed System Extensions */ = {isa = PBXBuildFile; fileRef = 5B0000000000000000000221 /* com.ariuan.snake.proxy.systemextension */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5B0000000000000000000202 /* SnakeFlows in Frameworks */ = {isa = PBXBuildFile; productRef = 5B0000000000000000000212 /* SnakeFlows */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		5B0000000000000000000203 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5B0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5B0000000000000000000231;
+			remoteInfo = SnakeProxy;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		5B0000000000000000000244 /* Embed System Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(SYSTEM_EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				5B0000000000000000000201 /* com.ariuan.snake.proxy.systemextension in Embed System Extensions */,
+			);
+			name = "Embed System Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		5B0000000000000000000021 /* Snake.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Snake.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5B0000000000000000000221 /* com.ariuan.snake.proxy.systemextension */ = {isa = PBXFileReference; explicitFileType = "wrapper.system-extension"; includeInIndex = 0; path = com.ariuan.snake.proxy.systemextension; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -19,6 +46,12 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			name = Snake;
 			path = ../Sources/Snake;
+			sourceTree = "<group>";
+		};
+		5B0000000000000000000211 /* Extension */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Extension;
+			path = ../Extension;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -32,6 +65,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5B0000000000000000000242 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5B0000000000000000000202 /* SnakeFlows in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -39,6 +80,7 @@
 			isa = PBXGroup;
 			children = (
 				5B0000000000000000000011 /* Snake */,
+				5B0000000000000000000211 /* Extension */,
 				5B0000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -47,6 +89,7 @@
 			isa = PBXGroup;
 			children = (
 				5B0000000000000000000021 /* Snake.app */,
+				5B0000000000000000000221 /* com.ariuan.snake.proxy.systemextension */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -61,10 +104,12 @@
 				5B0000000000000000000041 /* Sources */,
 				5B0000000000000000000042 /* Frameworks */,
 				5B0000000000000000000043 /* Resources */,
+				5B0000000000000000000244 /* Embed System Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				5B0000000000000000000204 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				5B0000000000000000000011 /* Snake */,
@@ -77,6 +122,29 @@
 			productReference = 5B0000000000000000000021 /* Snake.app */;
 			productType = "com.apple.product-type.application";
 		};
+		5B0000000000000000000231 /* SnakeProxy */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5B0000000000000000000272 /* Build configuration list for PBXNativeTarget "SnakeProxy" */;
+			buildPhases = (
+				5B0000000000000000000241 /* Sources */,
+				5B0000000000000000000242 /* Frameworks */,
+				5B0000000000000000000243 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5B0000000000000000000211 /* Extension */,
+			);
+			name = SnakeProxy;
+			packageProductDependencies = (
+				5B0000000000000000000212 /* SnakeFlows */,
+			);
+			productName = SnakeProxy;
+			productReference = 5B0000000000000000000221 /* com.ariuan.snake.proxy.systemextension */;
+			productType = "com.apple.product-type.system-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -88,6 +156,9 @@
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					5B0000000000000000000031 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					5B0000000000000000000231 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -110,12 +181,20 @@
 			projectRoot = "";
 			targets = (
 				5B0000000000000000000031 /* SnakeApp */,
+				5B0000000000000000000231 /* SnakeProxy */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		5B0000000000000000000043 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5B0000000000000000000243 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -132,7 +211,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5B0000000000000000000241 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5B0000000000000000000204 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5B0000000000000000000231 /* SnakeProxy */;
+			targetProxy = 5B0000000000000000000203 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		5B0000000000000000000081 /* Debug */ = {
@@ -157,6 +251,7 @@
 				MARKETING_VERSION = 0.1.0;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
+				SNAKE_SIGNED = NO;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -179,6 +274,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 0.1.0;
 				SDKROOT = macosx;
+				SNAKE_SIGNED = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_VERSION = 5.0;
 			};
@@ -187,12 +283,14 @@
 		5B0000000000000000000083 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(SNAKE_ENTITLEMENTS_$(SNAKE_SIGNED))";
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ../Support/Info.plist;
+				SNAKE_ENTITLEMENTS_YES = ../Support/Snake.entitlements;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -206,12 +304,14 @@
 		5B0000000000000000000084 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(SNAKE_ENTITLEMENTS_$(SNAKE_SIGNED))";
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ../Support/Info.plist;
+				SNAKE_ENTITLEMENTS_YES = ../Support/Snake.entitlements;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -219,6 +319,52 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake;
 				PRODUCT_MODULE_NAME = SnakeApp;
 				PRODUCT_NAME = Snake;
+			};
+			name = Release;
+		};
+		5B0000000000000000000283 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(SNAKE_ENTITLEMENTS_$(SNAKE_SIGNED))";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "../Support/Extension-Info.plist";
+				SNAKE_ENTITLEMENTS_YES = ../Support/Extension.entitlements;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake.proxy;
+				PRODUCT_MODULE_NAME = SnakeProxy;
+				PRODUCT_NAME = "$(PRODUCT_BUNDLE_IDENTIFIER)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		5B0000000000000000000284 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(SNAKE_ENTITLEMENTS_$(SNAKE_SIGNED))";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "../Support/Extension-Info.plist";
+				SNAKE_ENTITLEMENTS_YES = ../Support/Extension.entitlements;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake.proxy;
+				PRODUCT_MODULE_NAME = SnakeProxy;
+				PRODUCT_NAME = "$(PRODUCT_BUNDLE_IDENTIFIER)";
+				SKIP_INSTALL = YES;
 			};
 			name = Release;
 		};
@@ -243,6 +389,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		5B0000000000000000000272 /* Build configuration list for PBXNativeTarget "SnakeProxy" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5B0000000000000000000283 /* Debug */,
+				5B0000000000000000000284 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -256,6 +411,10 @@
 		5B0000000000000000000111 /* SnakeKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SnakeKit;
+		};
+		5B0000000000000000000212 /* SnakeFlows */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SnakeFlows;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

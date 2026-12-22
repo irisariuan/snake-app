@@ -415,6 +415,9 @@ public struct Totals: Codable, Equatable, Sendable {
     public var blocked: UInt64 = 0
     public var failed: UInt64 = 0
     public var dns: UInt64 = 0
+    /// Of the connections above, those that came through macOS's network
+    /// extension (nil: an older helper, which cannot take them).
+    public var fromExtension: UInt64?
 
     // The Go struct has no JSON names, so the field names are used.
     enum CodingKeys: String, CodingKey {
@@ -423,6 +426,7 @@ public struct Totals: Codable, Equatable, Sendable {
         case blocked = "Blocked"
         case failed = "Failed"
         case dns = "DNS"
+        case fromExtension = "Extension"
     }
 
     public init() {}

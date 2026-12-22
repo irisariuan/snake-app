@@ -15,7 +15,7 @@ per-platform apps.
 
 ## Mac
 
-A Swift package, no Xcode project needed.
+A Swift package. Xcode builds it from `mac/Xcode` where it is installed.
 
     cd mac
     swift test                      # the data layer
@@ -24,6 +24,16 @@ A Swift package, no Xcode project needed.
 
 - `Sources/SnakeKit`: data types and the client for the helper's local
   API (HTTP on the unix socket `/var/run/snake.sock`). No UI.
+- `Extension`, `Sources/SnakeFlows`: the network extension (experimental;
+  a transparent proxy, `NETransparentProxyProvider`, as a system
+  extension). macOS asks it about every TCP connection, it asks the
+  helper, which decides. It works beside the helper's virtual interface.
+  It needs a paid Apple developer team:
+
+      TEAM=<team id> SNAKED=<path to snaked> sh scripts/bundle.sh
+
+  Then move `build/Snake.app` to `/Applications` and turn it on on the
+  Helper page.
 - `Sources/Snake`: the SwiftUI app. It uses the standard split view,
   toolbars, grouped forms and sheets, which is how Apple says to adopt
   Liquid Glass: the system draws the glass for navigation and controls,

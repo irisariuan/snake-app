@@ -119,6 +119,9 @@ final class AppModel {
     @ObservationIgnored let bundledTool = Bundle.main.url(forResource: "snake", withExtension: nil)
     @ObservationIgnored private(set) lazy var bundledBuild: String? = bundledHelper.flatMap(HelperUpdate.build(of:))
 
+    /// macOS's network extension (nil: this build of the app has none).
+    @ObservationIgnored let systemProxy: SystemProxy? = SystemProxy.shared
+
     /// The helper that runs is not the one inside this app.
     var helperUpdate: Bool {
         computer == nil && !demo && HelperUpdate.needed(running: status, bundled: bundledBuild)
@@ -154,6 +157,7 @@ final class AppModel {
         // The menu bar item shows the state without the window, so the
         // reading starts with the app, not with the window.
         model.start()
+        if !demo { model.systemProxy?.appOpened() }
         // SNAKE_TEST_PAUSE=1 (sample data only) starts paused, for pictures.
         if demo, env["SNAKE_TEST_PAUSE"] == "1" { model.pause(minutes: 30) }
         return model
