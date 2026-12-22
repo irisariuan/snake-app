@@ -39,7 +39,7 @@ public sealed partial class AppModel
         {
             // Just started, and not there yet (or stopped elsewhere, which
             // the status says in a moment): not a problem to show.
-            ServerProblem = e.Message.Contains("routing is stopped") ? null : Why(e);
+            ServerProblem = e.Message.Contains("routing is stopped") ? null : Said(e);
         }
         if (was != ServerProblem) Changed?.Invoke();
     }

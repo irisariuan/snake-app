@@ -244,7 +244,7 @@ public static class ServerDialogs
             try { first = await model.StartPairing(toManage); }
             catch (Exception e)
             {
-                if (Going()) Stop(e.Message);
+                if (Going()) Stop(model.Said(e));
                 return;
             }
             var over = false;
@@ -277,7 +277,7 @@ public static class ServerDialogs
                 catch (Exception e)
                 {
                     if (model.Computer is not null && ++misses <= 3) continue;
-                    if (Going()) Stop(e.Message);
+                    if (Going()) Stop(model.Said(e));
                 }
             }
             if (over && mine == round) model.PairingOver();
@@ -536,8 +536,8 @@ public static class ServerDialogs
                 var there = now?.Config?.ClientsOf(vpn).Any(c => c.Name == Trimmed(name));
                 model.ProfileUnsaved = false;
                 if (there == true) Say(problem, "The profile was lost", "The client was added, but its profile did not arrive. Remove the client and add it again.");
-                else if (now is null) Say(problem, "The profile did not arrive", Format.Sentence(e.Message) + "\n\nThe client may have been added all the same. If it is on the list, remove it and add it again.");
-                else Say(problem, "Not added", Format.Sentence(e.Message));
+                else if (now is null) Say(problem, "The profile did not arrive", model.Said(e) + "\n\nThe client may have been added all the same. If it is on the list, remove it and add it again.");
+                else Say(problem, "Not added", model.Said(e));
                 name.IsEnabled = host.IsEnabled = dialog.IsPrimaryButtonEnabled = true;
                 return;
             }

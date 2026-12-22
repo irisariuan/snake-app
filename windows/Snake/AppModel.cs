@@ -270,12 +270,17 @@ public sealed partial class AppModel
         }
     }
 
+    /// What went wrong. About another computer, "the helper" would be
+    /// read as that one's.
+    public string Said(Exception e) => Computer is not null && e is HelperException { NotRunning: true }
+        ? "Snake's helper on this computer is not running."
+        : Format.Sentence(e.Message);
+
+    /// Why a change was refused.
     private string Why(Exception e)
     {
-        // About another computer, "the helper" would be read as that one's.
-        if (Computer is not null && e is HelperException { NotRunning: true }) return "Snake's helper on this computer is not running.";
         // An older helper refuses settings it does not know yet.
-        var why = Format.Sentence(e.Message);
+        var why = Said(e);
         return UpdateNeeded && e is HelperException { NotRunning: false }
             ? why + "\n\nThe helper on this computer is not the one that came with this app. Update it on the Helper page, then save again."
             : why;

@@ -118,7 +118,7 @@ public sealed partial class AppModel
             if (++misses <= Patience && Status is not null) return;
             Line.Failed(mark);
             Status = null;
-            Problem = Why(e);
+            Problem = Said(e);
         }
         finally
         {
