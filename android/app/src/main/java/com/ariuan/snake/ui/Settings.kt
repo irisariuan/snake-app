@@ -120,14 +120,25 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
     // configuration, so a change made elsewhere meanwhile (a policy
     // switched, a profile picked) stays.
     val merged = { model.config.value.withSettingsFrom(c, base) }
+    val send = {
+        val sent = c
+        model.save(merged()) { ok ->
+            // Refused before the screen drew the change, or never shown at
+            // all: the effect above saw nothing. A change made since stays.
+            if (!ok && c == sent) {
+                base = model.config.value
+                c = base
+            }
+        }
+    }
     LaunchedEffect(c) {
         if (merged() == model.config.value) return@LaunchedEffect
         delay(800)
         // Shown at once, and followed above: also when it is refused and undone.
-        model.save(merged())
+        send()
     }
     // Leaving before the 0.8 s are up still saves the last change.
-    val flush = { merged().let { if (it != model.config.value) model.save(it) } }
+    val flush = { if (merged() != model.config.value) send() }
     EditorPage(
         title = "Default",
         snackbar = snackbar,

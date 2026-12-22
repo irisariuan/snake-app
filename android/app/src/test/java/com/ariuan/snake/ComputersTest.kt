@@ -154,6 +154,9 @@ class ComputersTest {
 
         /** Nothing arrives. */
         var down = false
+
+        /** Runs when the state is asked for. */
+        var onStatus: () -> Unit = {}
         val sent = mutableListOf<String>()
 
         fun edit(change: (JSONObject) -> Unit) {
@@ -165,7 +168,10 @@ class ComputersTest {
             val lost = ApiResult(502, """{"error":"cannot reach Studio"}""")
             when {
                 down -> lost
-                path == "/status" -> ApiResult(200, """{"version":"1","running":true,"config_revision":"r$revision"}""")
+                path == "/status" -> {
+                    onStatus()
+                    ApiResult(200, """{"version":"1","running":true,"config_revision":"r$revision"}""")
+                }
                 path == "/records" -> ApiResult(200, """[{"time":"2026-12-22T00:00:00Z","app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"dst":"192.0.2.1:443"}]""")
                 method == "GET" && path == "/config" -> ApiResult(200, JSONObject(config.toString()).put("revision", "r$revision").toString())
                 method == "PUT" -> {
@@ -294,6 +300,15 @@ class ComputersTest {
             there.refresh(activity = true)
             assertEquals("Safari", there.pages.label(there.pages.records.value.single()))
             computers.back()
+            assertTrue(there.pages.records.value.isEmpty())
+
+            // Left while its state is on the way: the activity is not kept either.
+            computers.show(listOf(ComputerPlace.Page("studio", ComputerPage.ACTIVITY)))
+            helper.onStatus = {
+                helper.onStatus = {}
+                computers.back()
+            }
+            there.refresh(activity = true)
             assertTrue(there.pages.records.value.isEmpty())
             computers.remove(there.computer.value)
             assertNull(computers.model("studio"))

@@ -209,6 +209,7 @@ class ComputersModel(
     fun closed() {
         remotes.values.forEach {
             it.pairing.close()
+            it.pages.drafts.clear()
             it.pages.forgetRecords()
         }
         visit++
@@ -338,6 +339,8 @@ class ComputerModel(
     suspend fun refresh(settings: Boolean = false, activity: Boolean = false) {
         val line = pages.statusLine
         val mark = line.mark()
+        // Taken now: leaving the page while the answers below are on their way makes it void.
+        val round = if (activity) pages.recordsRound() else 0L
         val s = outcomeOf { Status.parse(calls.call("GET", "/status")) }.getOrElse {
             if (!line.failed(mark)) return
             problem.value = it.reason
@@ -362,7 +365,7 @@ class ComputerModel(
             val why = outcomeOf { withContext(Dispatchers.IO) { pages.readSettings(s.configRevision) } }
             settingsProblem.value = why.fold({ it?.let(::sentence) }, { it.reason })
         }
-        if (activity) outcomeOf { withContext(Dispatchers.IO) { pages.readRecords() } }
+        if (activity) outcomeOf { withContext(Dispatchers.IO) { pages.readRecords(round) } }
     }
 
     fun switchPolicy(p: PolicySwitch, on: Boolean) = policyLine.add(

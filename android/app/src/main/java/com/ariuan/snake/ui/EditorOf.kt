@@ -31,54 +31,57 @@ internal fun EditorOf(
     val status by model.status.collectAsStateWithLifecycle()
     // Each editor is keyed by what it edits: switching between two of the
     // same kind starts the new one fresh (its drafts were just emptied).
-    when (e) {
-        is Editing.OfPolicy -> {
-            BackHandler { back() }
-            key(e) {
-                PolicyEditor(
-                    model = model,
-                    config = config,
-                    status = status,
-                    original = e.id?.let { id -> config.policies.firstOrNull { it.id == id } },
-                    snackbar = snackbar,
-                    startTab = startTab,
-                    startRouter = startRouter,
-                    sampleRules = sampleRules,
-                    onDone = back,
-                )
+    // So does "Edit again" on the editor that is open: what it holds was replaced.
+    key(model.drafts.restored) {
+        when (e) {
+            is Editing.OfPolicy -> {
+                BackHandler { back() }
+                key(e) {
+                    PolicyEditor(
+                        model = model,
+                        config = config,
+                        status = status,
+                        original = e.id?.let { id -> config.policies.firstOrNull { it.id == id } },
+                        snackbar = snackbar,
+                        startTab = startTab,
+                        startRouter = startRouter,
+                        sampleRules = sampleRules,
+                        onDone = back,
+                    )
+                }
             }
-        }
 
-        Editing.OfProfiles -> ProfilesPage(model, config, status, snackbar, onProfile = { open(Editing.OfProfile(it)) }, onDone = back)
+            Editing.OfProfiles -> ProfilesPage(model, config, status, snackbar, onProfile = { open(Editing.OfProfile(it)) }, onDone = back)
 
-        is Editing.OfProfile -> key(e) { ProfileEditor(model, config, e.id, snackbar, onDone = back) }
+            is Editing.OfProfile -> key(e) { ProfileEditor(model, config, e.id, snackbar, onDone = back) }
 
-        Editing.OfSettings -> SettingsEditor(model, config, snackbar, onFolder = { open(Editing.OfFolder(it, true)) }, onDone = back)
+            Editing.OfSettings -> SettingsEditor(model, config, snackbar, onFolder = { open(Editing.OfFolder(it, true)) }, onDone = back)
 
-        is Editing.OfFolder -> key(e) { FolderEditor(model, config, e, snackbar, onDone = back) }
+            is Editing.OfFolder -> key(e) { FolderEditor(model, config, e, snackbar, onDone = back) }
 
-        is Editing.OfRouter -> key(e) { RouterEditor(model, config, status, e.key, snackbar, onDone = back) }
+            is Editing.OfRouter -> key(e) { RouterEditor(model, config, status, e.key, snackbar, onDone = back) }
 
-        is Editing.OfTunnel -> {
-            BackHandler { back() }
-            // A fresh editor for each tunnel: after an invite, the new tunnel's page opens.
-            key(e.id) {
-                TunnelEditor(
-                    model = model,
-                    config = config,
-                    status = status,
-                    // The shown config can be a frame behind the model's right after a save.
-                    original = e.id?.let { config.tunnel(it) ?: model.config.value.tunnel(it) },
-                    snackbar = snackbar,
-                    onDone = back,
-                    onOpen = { replace(Editing.OfTunnel(it)) },
-                    startFrom = e.from,
-                    pairAtOnce = e.pairAtOnce,
-                )
+            is Editing.OfTunnel -> {
+                BackHandler { back() }
+                // A fresh editor for each tunnel: after an invite, the new tunnel's page opens.
+                key(e.id) {
+                    TunnelEditor(
+                        model = model,
+                        config = config,
+                        status = status,
+                        // The shown config can be a frame behind the model's right after a save.
+                        original = e.id?.let { config.tunnel(it) ?: model.config.value.tunnel(it) },
+                        snackbar = snackbar,
+                        onDone = back,
+                        onOpen = { replace(Editing.OfTunnel(it)) },
+                        startFrom = e.from,
+                        pairAtOnce = e.pairAtOnce,
+                    )
+                }
             }
-        }
 
-        // The computers have pages of their own (ComputersPages).
-        Editing.OfComputers -> {}
+            // The computers have pages of their own (ComputersPages).
+            Editing.OfComputers -> {}
+        }
     }
 }

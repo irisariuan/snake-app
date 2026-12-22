@@ -2,9 +2,12 @@ package com.ariuan.snake.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.setValue
 
 /**
  * What the open editor holds and has not saved yet: the policy, tunnel,
@@ -27,6 +30,10 @@ import androidx.compose.runtime.saveable.listSaver
 class Drafts {
     private val values = HashMap<String, MutableState<*>>()
 
+    /** Another one after each restore: an editor already on screen starts over with what came back (see EditorOf). */
+    var restored by mutableIntStateOf(0)
+        private set
+
     @Suppress("UNCHECKED_CAST")
     fun <T> state(name: String, init: () -> T): MutableState<T> =
         values.getOrPut(name) { mutableStateOf(init()) } as MutableState<T>
@@ -43,6 +50,7 @@ class Drafts {
     fun restore(typed: Map<String, Any?>) {
         values.clear()
         typed.forEach { (name, value) -> values[name] = mutableStateOf(value) }
+        restored++
     }
 }
 

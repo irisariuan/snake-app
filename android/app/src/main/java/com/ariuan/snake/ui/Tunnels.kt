@@ -168,7 +168,7 @@ fun TunnelEditor(
     var password by rememberDraft(model.drafts, "tunnel.password") { original?.password ?: "" }
     // As in the policy editor; its switch is not this page's.
     fun part(c: Config, id: String?) = id?.let { c.tunnel(it) }?.copy(enabled = true)
-    val base = rememberDraft(model.drafts, "tunnel.base") { part(config, original?.id) }
+    val base = rememberDraft(model.drafts, "tunnel.base") { part(model.config.value, original?.id) }
     var saving by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val snakey = original?.type == TYPE_SNAKEY

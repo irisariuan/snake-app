@@ -150,11 +150,13 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
 
     private fun parsed(text: String): Config = (if (there == null) Config.parse(text) else Config.answer(text)).adoptProfileSwitches()
 
+    /** The number of a round that is to read the activity; forgetRecords makes it void. */
+    fun recordsRound(): Long = synchronized(recordsLock) { ++recordsAsked }
+
     /** Reads the activity. Waits for the core. */
-    fun readRecords() {
+    fun readRecords(round: Long = recordsRound()) {
         // Numbered as asked: the records of a slower, older round do
         // not replace those of a newer one.
-        val round = synchronized(recordsLock) { ++recordsAsked }
         val r = calls.raw("GET", "/records")
         if (!r.ok) return
         val list = Record.parseList(r.body).sortedByDescending { it.time }
