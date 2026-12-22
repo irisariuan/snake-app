@@ -41,7 +41,7 @@ public sealed class SettingsPage : LivePage
 
     protected override string Key() => Json.Write(new
     {
-        Model.Problem, Model.Config.Global, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary, Model.Config.OtherDns,
+        Model.Problem, Model.Config.Global, Model.Config.BlockDot, Model.Config.BlockDoh, Model.Config.DohCanary, Model.Config.OtherDns, Model.Config.SniffSni, Model.Status?.Features,
         t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(),
     });
 
