@@ -134,18 +134,17 @@ data class Leak(
     val ownDoh: Boolean = false,
     /** Whether browsers are asked to use ordinary DNS, for this policy's lookups; null: as the level above. */
     val dohCanary: Boolean? = null,
+    /**
+     * How dnsServer is asked: DnsChoice.TLS, DnsChoice.HTTPS or "" (not encrypted), the name on its
+     * certificate and the path of DNS over HTTPS ("": the usual ones). They belong to dnsServer: they
+     * are set beside it only. See DnsChoice.
+     */
+    val dnsProtocol: String = "",
+    val dnsTlsName: String = "",
+    val dnsDohPath: String = "",
     val rest: Map<String, String> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = this == Leak()
-
-    /**
-     * With another DNS server. How a server is asked (encrypted, by which name) is about that one
-     * only: it goes with it, and is back when the server is the one that was there (opened) again.
-     */
-    fun choosingServer(server: String, opened: Leak): Leak {
-        val from = if (server == opened.dnsServer) opened else Leak()
-        return copy(dnsServer = server, rest = rest - serverKeys + from.rest.filterKeys { it in serverKeys })
-    }
 
     /** The person's choice for this policy or folder: it wins over the device-wide setting. */
     fun choosingDot(on: Boolean?) = copy(blockDot = on, ownDot = on != null)
@@ -162,6 +161,9 @@ data class Leak(
         if (ownDot) put("own_dot", true)
         if (ownDoh) put("own_doh", true)
         dohCanary?.let { put("doh_canary", it) }
+        if (dnsProtocol.isNotEmpty()) put("dns_protocol", dnsProtocol)
+        if (dnsTlsName.isNotEmpty()) put("dns_tls_name", dnsTlsName)
+        if (dnsDohPath.isNotEmpty()) put("dns_doh_path", dnsDohPath)
     }
 
     /** This on top of base: the set fields win (the core's Leak.Over). */
@@ -174,17 +176,21 @@ data class Leak(
         ownDot = if (blockDot != null) ownDot else base.ownDot,
         ownDoh = if (blockDoh != null) ownDoh else base.ownDoh,
         dohCanary = dohCanary ?: base.dohCanary,
+        dnsProtocol = if (dnsServer.isNotEmpty()) dnsProtocol else base.dnsProtocol,
+        dnsTlsName = if (dnsServer.isNotEmpty()) dnsTlsName else base.dnsTlsName,
+        dnsDohPath = if (dnsServer.isNotEmpty()) dnsDohPath else base.dnsDohPath,
     )
 
     companion object {
-        private val known = setOf("dns_server", "block_dot", "block_doh", "block_quic", "ipv6", "own_dot", "own_doh", "doh_canary")
-
-        /** How the DNS server is asked. */
-        private val serverKeys = setOf("dns_protocol", "dns_tls_name", "dns_doh_path")
+        private val known = setOf(
+            "dns_server", "block_dot", "block_doh", "block_quic", "ipv6", "own_dot", "own_doh", "doh_canary",
+            "dns_protocol", "dns_tls_name", "dns_doh_path",
+        )
 
         fun from(o: JSONObject?) = if (o == null) Leak() else Leak(
             o.optString("dns_server"), o.optBool("block_dot"), o.optBool("block_doh"), o.optBool("block_quic"), o.optString("ipv6"),
-            o.optBoolean("own_dot"), o.optBoolean("own_doh"), o.optBool("doh_canary"), o.rest(known),
+            o.optBoolean("own_dot"), o.optBoolean("own_doh"), o.optBool("doh_canary"),
+            o.optString("dns_protocol"), o.optString("dns_tls_name"), o.optString("dns_doh_path"), o.rest(known),
         )
     }
 }

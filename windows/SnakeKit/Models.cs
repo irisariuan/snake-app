@@ -78,24 +78,24 @@ public sealed class Leak
     [JsonPropertyName("doh_canary")] public bool? DohCanary { get; set; }
     [JsonPropertyName("block_quic")] public bool? BlockQuic { get; set; }
     [JsonPropertyName("ipv6")] public string? Ipv6 { get; set; }
+    /// How DnsServer is asked: DnsChoice.Tls, DnsChoice.Https or null (not
+    /// encrypted), the name on its certificate and the path of DNS over
+    /// HTTPS (null: the usual ones). Set beside DnsServer only.
+    [JsonPropertyName("dns_protocol")] public string? DnsProtocol { get; set; }
+    [JsonPropertyName("dns_tls_name")] public string? DnsTlsName { get; set; }
+    [JsonPropertyName("dns_doh_path")] public string? DnsDohPath { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     [JsonIgnore]
     public bool IsEmpty => string.IsNullOrEmpty(DnsServer) && BlockDot is null && BlockDoh is null && OwnDot is null && OwnDoh is null && DohCanary is null && BlockQuic is null && string.IsNullOrEmpty(Ipv6) && Extra is null;
 
-    /// How a DNS server is asked (encrypted, by which name) is about that
-    /// one only: with another than before it goes.
-    public void ForgetOtherServer(string? before)
-    {
-        if (Extra is null || (DnsServer ?? "") == (before ?? "")) return;
-        var left = Extra.Where(e => e.Key is not ("dns_protocol" or "dns_tls_name" or "dns_doh_path")).ToDictionary();
-        Extra = left.Count > 0 ? left : null;
-    }
-
     /// This on top of a base: the fields set here win.
     public Leak Over(Leak? b) => new()
     {
         DnsServer = string.IsNullOrEmpty(DnsServer) ? b?.DnsServer : DnsServer,
+        DnsProtocol = string.IsNullOrEmpty(DnsServer) ? b?.DnsProtocol : DnsProtocol,
+        DnsTlsName = string.IsNullOrEmpty(DnsServer) ? b?.DnsTlsName : DnsTlsName,
+        DnsDohPath = string.IsNullOrEmpty(DnsServer) ? b?.DnsDohPath : DnsDohPath,
         BlockDot = BlockDot ?? b?.BlockDot,
         BlockDoh = BlockDoh ?? b?.BlockDoh,
         OwnDot = BlockDot is null ? b?.OwnDot : OwnDot,

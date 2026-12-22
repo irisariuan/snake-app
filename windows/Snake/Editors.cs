@@ -101,7 +101,7 @@ public static class Editors
         string As(string now) => top ? Tr.T("Allow (default)") : Tr.F($"As above (now: {now})");
 
         var dns = new ComboBox { Header = Tr.T("Name lookups (DNS) through the tunnel ask"), HorizontalAlignment = HorizontalAlignment.Stretch };
-        var aboveDns = string.IsNullOrEmpty(above?.DnsServer) || above!.DnsServer == Words.DnsAnnounced ? Tr.T("the tunnel's own server") : above.DnsServer!;
+        var aboveDns = DnsChoice.Of(above ?? new Leak()).Text;
         dns.Items.Add(top ? Tr.T("The server the tunnel announces (default)") : Tr.F($"As above (now: {aboveDns})"));
         if (!top) dns.Items.Add(Tr.T("The server the tunnel announces"));
         dns.Items.Add(Tr.T("This server:"));
@@ -110,8 +110,29 @@ public static class Editors
         var last = dns.Items.Count - 1;
         dns.SelectedIndex = custom ? last : own.DnsServer == Words.DnsAnnounced && !top ? 1 : 0;
         server.Text = custom ? own.DnsServer! : "";
-        void ShowServer() => server.Visibility = dns.SelectedIndex == last ? Visibility.Visible : Visibility.Collapsed;
+        // How a server of one's own is asked.
+        var asked = custom ? DnsChoice.Of(own) : new DnsChoice();
+        string[] ways = ["", DnsChoice.Tls, DnsChoice.Https];
+        var over = new ComboBox { Header = Tr.T("Ask it"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        foreach (var way in new[] { Tr.T("Unencrypted"), Tr.T("Over TLS"), Tr.T("Over HTTPS") }) over.Items.Add(way);
+        over.SelectedIndex = Array.IndexOf(ways, asked.Over);
+        var certificate = new TextBox { Header = Tr.T("Certificate name"), Text = asked.Name, IsSpellCheckEnabled = false };
+        var path = new TextBox { Header = Tr.T("Path"), Text = asked.Path, PlaceholderText = "/dns-query", IsSpellCheckEnabled = false };
+        var knowsOver = status?.Knows("dns_protocol") ?? true;
+        over.IsEnabled = knowsOver;
+        var encrypted = Ui.Stack(8, over, knowsOver ? Ui.Note(Tr.T("Through the tunnel either way. Encrypted, the tunnel's server cannot read or change the lookups.")) : Older(false), certificate, path);
+        DnsChoice Typed() => new(server.Text.Trim(), ways[Math.Max(0, over.SelectedIndex)], certificate.Text.Trim(), path.Text.Trim());
+        void ShowServer()
+        {
+            server.Visibility = encrypted.Visibility = dns.SelectedIndex == last ? Visibility.Visible : Visibility.Collapsed;
+            var c = Typed();
+            certificate.Visibility = c.Over.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            certificate.PlaceholderText = c.UsualName ?? "dns.example.org";
+            path.Visibility = c.Over == DnsChoice.Https ? Visibility.Visible : Visibility.Collapsed;
+        }
         dns.SelectionChanged += (_, _) => ShowServer();
+        over.SelectionChanged += (_, _) => ShowServer();
+        server.TextChanged += (_, _) => ShowServer();
         ShowServer();
 
         var (dot, readDot) = Tri(Tr.T("DNS over TLS (port 853)"), shown.BlockDot, As(now.dot ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse"), Tr.T("Allow"));
@@ -138,7 +159,7 @@ public static class Editors
 
         var view = Ui.Stack(12,
             Ui.Note(Tr.T("Leak protection applies while a policy sends its connections through a tunnel. Refused encrypted DNS makes programs fall back to ordinary lookups, which follow the policy.")),
-            dns, server, dot, doh, canary, older, quic, v6);
+            dns, server, encrypted, dot, doh, canary, older, quic, v6);
         return (view, () =>
         {
             var l = new Leak { BlockDot = readDot(), BlockDoh = readDoh(), BlockQuic = readQuic(), Extra = own.Extra };
@@ -154,12 +175,12 @@ public static class Editors
             }
             if (dns.SelectedIndex == last)
             {
-                var text = server.Text.Trim();
-                if (!System.Net.IPAddress.TryParse(text, out _)) return (l, Tr.T("The DNS server is an address such as 1.1.1.1."));
-                l.DnsServer = text;
+                var c = Typed();
+                if (!System.Net.IPAddress.TryParse(c.Server, out _)) return (l, Tr.T("The DNS server is an address such as 1.1.1.1."));
+                if (c.Incomplete) return (l, Tr.F($"Encrypted lookups need the name on the certificate of {c.Server}."));
+                c.PutInto(l);
             }
             else if (dns.SelectedIndex == 1 && !top) l.DnsServer = Words.DnsAnnounced;
-            l.ForgetOtherServer(own.DnsServer);
             if (v6.SelectedIndex == v6.Items.Count - 1) l.Ipv6 = Words.Ipv6Block;
             else if (v6.SelectedIndex == 1 && !top) l.Ipv6 = Words.Ipv6Tunnel;
             return (l, null);
