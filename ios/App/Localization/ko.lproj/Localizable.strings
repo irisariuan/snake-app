@@ -444,6 +444,7 @@
 "Used by" = "사용하는 정책";
 "Used by policies that choose no tunnels of their own." = "자체 터널을 선택하지 않은 정책에 사용됩니다.";
 "User Name" = "사용자 이름";
+"VPN Profile" = "프로필";
 "Version" = "버전";
 "Via %@" = "%1$@ 경유";
 "Via %lld" = "%1$lld 경유";

@@ -172,9 +172,7 @@ struct TunnelsView: View {
 
     private func add(name: String, text: String) {
         var c = model.config
-        // An OpenVPN profile has a "remote" or "client" line; WireGuard has [Interface].
-        let ovpn = !text.contains("[Interface]")
-        let t = c.addTunnel(fileName: name + (ovpn ? ".ovpn" : ".conf"), text: text)
+        let t = c.addTunnel(name: name, text: text)
         finish(c, t)
     }
 
@@ -361,13 +359,13 @@ struct TunnelEditor: View {
                 }
                 if !tunnel.isSnakey {
                     Section {
-                        DisclosureGroup("Profile") {
+                        DisclosureGroup("VPN Profile") {
                             TextEditor(text: $tunnel.conf)
                                 .font(.footnote.monospaced())
                                 .frame(minHeight: 180)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
-                                .accessibilityLabel("Profile")
+                                .accessibilityLabel("VPN Profile")
                         }
                     } footer: {
                         Text("The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save.")
@@ -482,8 +480,7 @@ struct PasteSheet: View {
                         add(name.trimmingCharacters(in: .whitespaces), text)
                         dismiss()
                     }
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty
-                        || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || !TunnelProfile.looksRight(text))
                 }
             }
         }

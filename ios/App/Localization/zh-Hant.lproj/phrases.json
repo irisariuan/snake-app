@@ -242,7 +242,7 @@
 "Snake is off. Turn it on first.": "Snake 已關閉。請先開啟它。",
 "Snake is on": "Snake 已開啟",
 "Snake is on, {0}": "Snake 已開啟，{0}",
-"Snake may not look on this network. Allow Local Network for Snake in Settings > Apps > Snake, or enter the server’s address.": "Snake 無權在此網路中查詢。請在「設定」>「App」>「Snake」中為 Snake 開啟「本地網路」，或輸入伺服器的位址。",
+"Snake may not look on this network. Allow Local Network for Snake in Settings > Apps > Snake, or enter the server’s address.": "Snake 無權在此網路中尋找。請在「設定」>「App」>「Snake」中為 Snake 開啟「區域網路」，或輸入伺服器的位址。",
 "Snake on this {0} did not answer.": "這台{0}上的 Snake 沒有回應。",
 "Snake picks the profile automatically.": "Snake 會自動選擇方案。",
 "Snake runs the profile “{0}”.": "Snake 正在執行方案「{0}」。",

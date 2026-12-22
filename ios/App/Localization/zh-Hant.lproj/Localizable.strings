@@ -15,8 +15,8 @@
 "A folder inside another takes what it does not set from that folder. Switching a folder off switches off all in it." = "位於另一個資料夾中的資料夾會沿用上層資料夾中它未設定的內容。關閉資料夾會關閉其中的所有內容。";
 "A lookup of a name a policy covers goes through that policy's tunnel. %@Lookups no policy takes go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly." = "對策略所覆蓋名稱的查詢會透過該策略的通道。%1$@不在你儲存的路由器網路上時，沒有策略接管的查詢會走你在這裡選擇的路徑。如果該通道無法回應，查詢會直接發出。";
 "A lookup of a name a policy covers goes through that policy's tunnel. %lldLookups no policy takes go where you choose here, away from your saved routers. If that tunnel cannot answer, they go directly." = "對策略所覆蓋名稱的查詢會透過該策略的通道。%1$lld不在你儲存的路由器網路上時，沒有策略接管的查詢會走你在這裡選擇的路徑。如果該通道無法回應，查詢會直接發出。";
-"A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %@ to it; swipe to forget it." = "有這些路由器之一的網路會被視為家。打開路由器可為其命名，並選擇%1$@到它的通道；滑動可忽略它。";
-"A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %lld to it; swipe to forget it." = "有這些路由器之一的網路會被視為家。打開路由器可為其命名，並選擇%1$lld到它的通道；滑動可忽略它。";
+"A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %@ to it; swipe to forget it." = "有這些路由器之一的網路會被視為家。打開路由器可為其命名，並選擇%1$@到它的通道；滑動可移除它。";
+"A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %lld to it; swipe to forget it." = "有這些路由器之一的網路會被視為家。打開路由器可為其命名，並選擇%1$lld到它的通道；滑動可移除它。";
 "A policy sends chosen sites or addresses through your tunnels, via one of your routers, directly, or blocks them. Everything else goes out directly." = "策略會讓所選的網站或位址透過你的通道、經由你的某台路由器或直接發出，或將其阻擋。其餘流量全部直接連線。";
 "A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the defaults." = "策略自己的設定優先於所在資料夾，內層資料夾優先於外層資料夾，資料夾優先於預設設定。";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "一台路由器只能關聯一個方案。在這裡關聯會解除它與其他方案的關聯。";
@@ -134,7 +134,7 @@
 "Ends a pause: your policies apply again." = "結束暫停：你的策略重新生效。";
 "Every Policy" = "所有策略";
 "Every app there goes out directly, as if Snake were off; kill switches too." = "那裡的所有 App 都會直接連線，如同 Snake 已關閉；斷網保護也不起作用。";
-"Every destination except the local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "除本地網路以外的所有目標。排在第一時，效果如同普通 VPN；排在最後時，處理其他策略未接管的流量。";
+"Every destination except the local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "除區域網路以外的所有目標。排在第一時，效果如同普通 VPN；排在最後時，處理其他策略未接管的流量。";
 "Everything Goes Out Directly, Kill Switches Too" = "所有流量直接連線，斷網保護也不起作用";
 "Everything There Goes Out Directly, Kill Switches Too" = "那裡的所有流量直接連線，斷網保護也不起作用";
 "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant." = "所有流量暫時直接連線，斷網保護也不起作用。通道保持連線，因此可以立即恢復。";
@@ -150,8 +150,8 @@
 "For Devices Away from Home" = "供不在家的裝置使用";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "用於沒有自行設定的策略和資料夾。策略自己的設定優先於所在資料夾，資料夾的設定優先於這裡。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "用於沒有自行選擇通道的策略。開啟斷網保護後，這些通道都不可用時，相應流量會被阻擋。";
-"Forget" = "忽略";
-"Forget This Router" = "忽略此路由器";
+"Forget" = "移除";
+"Forget This Router" = "移除此路由器";
 "Gateway" = "閘道";
 "Get Snake Status" = "取得 Snake 狀態";
 "Getting ready…" = "正在準備…";
@@ -181,15 +181,15 @@
 "Key Fingerprint" = "金鑰指紋";
 "Kill Switch" = "斷網保護";
 "Kind" = "類型";
-"Labels, separated by commas, to find routers with the search field. They do not change where traffic goes." = "用於在搜尋欄中查詢路由器的標籤，以逗號（,）分隔。它們不會改變流量的去向。";
+"Labels, separated by commas, to find routers with the search field. They do not change where traffic goes." = "用於在搜尋欄中尋找路由器的標籤，以逗號（,）分隔。它們不會改變流量的去向。";
 "Leak Protection" = "防洩漏";
 "Leaks" = "洩漏";
 "Let %@ Apps Connect" = "允許 %1$@ App 連線";
 "Let %lld Apps Connect" = "允許 %1$lld App 連線";
 "Let Devices Connect to %@" = "允許裝置連線到%1$@";
 "Let Devices Connect to %lld" = "允許裝置連線到%1$lld";
-"Look Again" = "重新查詢";
-"Looking on this network…" = "正在此網路中查詢…";
+"Look Again" = "重新尋找";
+"Looking on this network…" = "正在此網路中尋找…";
 "Mamba Key" = "Mamba 金鑰";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router." = "像管理路由器一樣，管理同一網路中的 Mac、Windows PC 或 Linux 電腦上的 Snake。";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it." = "像管理路由器一樣，管理同一網路中的 Mac、Windows PC 或 Linux 電腦上的 Snake。請先在電腦的 Snake 中打開「電腦」，允許其他裝置管理它。";
@@ -348,7 +348,7 @@
 "Snake is already off." = "Snake 已經關閉。";
 "Snake is already on." = "Snake 已經開啟。";
 "Snake is off." = "Snake 已關閉。";
-"Snake is off. Switch it on to look for the router on this network." = "Snake 已關閉。開啟後可在此網路中查詢路由器。";
+"Snake is off. Switch it on to look for the router on this network." = "Snake 已關閉。開啟後可在此網路中尋找路由器。";
 "Snake is on." = "Snake 已開啟。";
 "Snake is still switching." = "Snake 仍在切換。";
 "Snake makes a new key for %@. The key stays there; the %@ gets only its public part, after both sides say the icons match." = "Snake 會為%1$@生成新金鑰。金鑰保留在那裡；雙方確認圖示一致後，%2$@只會得到公鑰部分。";
@@ -444,6 +444,7 @@
 "Used by" = "使用者";
 "Used by policies that choose no tunnels of their own." = "用於沒有自行選擇通道的策略。";
 "User Name" = "使用者名稱";
+"VPN Profile" = "設定檔";
 "Version" = "版本";
 "Via %@" = "經由%1$@";
 "Via %lld" = "經由%1$lld";

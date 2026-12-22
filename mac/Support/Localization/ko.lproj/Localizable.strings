@@ -97,6 +97,7 @@
 "Compare all seven, in this order, with the device’s screen. If any differ, someone may be in between: choose They Differ and nothing is shared." = "일곱 개 모두를 이 순서대로 기기 화면과 비교하십시오. 하나라도 다르면 누군가 중간에 있을 수 있습니다. “다름”을 선택하면 아무것도 공유되지 않습니다.";
 "Computers" = "컴퓨터";
 "Computers You Manage" = "관리하는 컴퓨터";
+"Configuration" = "구성";
 "Connect" = "연결";
 "Connecting to %@…" = "%1$@에 연결 중…";
 "Connecting to %lld…" = "%1$lld에 연결 중…";
@@ -297,6 +298,8 @@
 "Passthrough" = "패스스루";
 "Password" = "암호";
 "Paste" = "붙여넣기";
+"Paste Configuration" = "구성 붙여넣기";
+"Paste Configuration…" = "구성 붙여넣기…";
 "Paste Snakey Invite…" = "Snakey 초대 붙여넣기…";
 "Paste a copied rule into a policy’s rules on the Policies page." = "복사한 규칙을 정책 페이지에서 정책의 규칙에 붙여넣으십시오.";
 "Paste the server’s invite line instead" = "대신 서버의 초대 줄 붙여넣기";
@@ -430,6 +433,8 @@
 "The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again." = "포트와 UDP 또는 TCP 여부는 각 클라이언트의 프로필에 기록됩니다. 여기를 변경하면 이전에 전달한 프로필이 작동하지 않습니다. 해당 클라이언트를 제거하고 다시 추가하십시오.";
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "포트는 각 클라이언트의 프로필에 기록됩니다. 여기를 변경하면 이전에 전달한 프로필이 작동하지 않습니다. 해당 클라이언트를 제거하고 다시 추가하십시오. 클라이언트가 없을 때만 네트워크를 변경할 수 있습니다.";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "라우터가 아직 정책을 제공하지 않습니다. 라우터의 Snake 페이지에서 정책을 편집하고 “Offer to the snake app on devices”를 켜십시오.";
+"The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트. 이 터널의 키가 들어 있으며, 키는 %1$@에 남습니다.";
+"The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트. 이 터널의 키가 들어 있으며, 키는 %1$lld에 남습니다.";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the global settings say." = "트래픽이 터널을 통과하는 동안 이 정책의 앱(정책에 앱이 없으면 모든 앱)에 적용됩니다. 라우터의 유출 방지가 정책의 기기를 보호하는 것과 같습니다. 상속: 폴더 설정을, 없으면 전역 설정을 따릅니다.";
 "They Differ" = "다름";
 "They Match" = "일치함";
@@ -460,6 +465,7 @@
 "Time" = "시간";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Control-click a device to remove it." = "기기 하나의 동작을 선택하려면 “device:%1$@”처럼 해당 이름을 정책의 앱에 추가하십시오. 기기를 Control-클릭하여 제거하십시오.";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "기기 하나의 동작을 선택하려면 “device:%1$lld”처럼 해당 이름을 정책의 앱에 추가하십시오. 기기를 Control-클릭하여 제거하십시오.";
+"Tokyo" = "도쿄";
 "Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels." = "위에서부터 시도하며, 위의 것이 작동하지 않으면 다음 것을 사용합니다. 킬 스위치 켬: 작동하는 터널이 없으면 IPv6와 이름 조회를 포함하여 이 트래픽을 차단합니다. 끔: 직접 나갑니다. 이 정책이 “내 터널”로 설정된 라우터에서도 사용됩니다. 비어 있음: 폴더 또는 전역 터널을 사용합니다.";
 "Try Again" = "다시 시도";
 "Tunnel Name" = "터널 이름";
@@ -483,6 +489,7 @@
 "Use the Other Routers Setting Here" = "여기에 기타 라우터 설정 사용";
 "Used by policies that choose no tunnels of their own." = "자체 터널을 선택하지 않은 정책에 사용됩니다.";
 "User Name" = "사용자 이름";
+"VPN Profile" = "프로필";
 "Version" = "버전";
 "Via %@" = "%1$@ 경유";
 "Via %lld" = "%1$lld 경유";

@@ -1,3 +1,3 @@
 // Written by i18n/phrases.py.
 "NSCameraUsageDescription" = "與 snakey 伺服器或電腦配對時，Snake 會掃描其顯示的 QR Code。";
-"NSLocalNetworkUsageDescription" = "Snake 會在此網路中查詢你家的路由器、等待配對的 snakey 伺服器，以及你用它管理的電腦。";
+"NSLocalNetworkUsageDescription" = "Snake 會在此網路中尋找你家的路由器、等待配對的 snakey 伺服器，以及你用它管理的電腦。";

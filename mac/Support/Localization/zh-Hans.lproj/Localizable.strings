@@ -97,6 +97,7 @@
 "Compare all seven, in this order, with the device’s screen. If any differ, someone may be in between: choose They Differ and nothing is shared." = "请按此顺序将全部七个图标与设备屏幕上的比较。如有任何不同，可能有人在中间：选择“不一致”，就不会共享任何内容。";
 "Computers" = "电脑";
 "Computers You Manage" = "你管理的电脑";
+"Configuration" = "配置";
 "Connect" = "连接";
 "Connecting to %@…" = "正在连接到%1$@…";
 "Connecting to %lld…" = "正在连接到%1$lld…";
@@ -171,10 +172,10 @@
 "For example the commands run in a terminal, or the tools an editor runs." = "例如在终端中运行的命令，或编辑器运行的工具。";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "用于没有自行设置的策略和文件夹。策略自己的设置优先于所在文件夹，文件夹的设置优先于这里。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "用于没有自行选择隧道的策略。开启断网保护后，这些隧道都不可用时，相应流量会被拦截。";
-"Forget" = "忽略";
-"Forget the router “%@”?" = "要忽略路由器“%1$@”吗？";
-"Forget the router “%lld”?" = "要忽略路由器“%1$lld”吗？";
-"Forget…" = "忽略…";
+"Forget" = "移除";
+"Forget the router “%@”?" = "要移除路由器“%1$@”吗？";
+"Forget the router “%lld”?" = "要移除路由器“%1$lld”吗？";
+"Forget…" = "移除…";
 "Gateway" = "网关";
 "Get Snake Status" = "获取 Snake 状态";
 "Getting ready…" = "正在准备…";
@@ -297,6 +298,8 @@
 "Passthrough" = "直通";
 "Password" = "密码";
 "Paste" = "粘贴";
+"Paste Configuration" = "粘贴配置";
+"Paste Configuration…" = "粘贴配置…";
 "Paste Snakey Invite…" = "粘贴 Snakey 邀请…";
 "Paste a copied rule into a policy’s rules on the Policies page." = "将拷贝的规则粘贴到“策略”页面中某个策略的规则里。";
 "Paste the server’s invite line instead" = "改为粘贴服务器的邀请";
@@ -430,6 +433,8 @@
 "The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again." = "端口以及 UDP 或 TCP 会写入每个客户端的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些客户端并重新添加。";
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "端口会写入每个客户端的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些客户端并重新添加。只有在没有客户端时才能更改网络。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "路由器尚未提供策略。在路由器的 Snake 页面编辑策略，并开启“Offer to the snake app on devices”。";
+"The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$@上。";
+"The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$lld上。";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the global settings say." = "流量通过隧道时，这些设置保护此策略的 App（策略未指定则为所有 App），就像路由器的防泄漏保护策略中的设备一样。继承：遵循文件夹设置，否则遵循全局设置。";
 "They Differ" = "不一致";
 "They Match" = "一致";
@@ -460,6 +465,7 @@
 "Time" = "时间";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Control-click a device to remove it." = "要指定某台设备的行为，请将其名称添加到策略的 App 中，例如“device:%1$@”。按住 Control 键点按设备即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "要指定某台设备的行为，请将其名称添加到策略的 App 中，例如“device:%1$lld”。按住 Control 键点按设备即可移除。";
+"Tokyo" = "东京";
 "Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels." = "从上到下依次尝试：上一个不可用时使用下一个。断网保护开启：没有可用隧道时拦截这些流量，包括 IPv6 和名称查询；关闭：直连发出。此策略设为“我的隧道”的路由器上也会使用。留空：使用文件夹或全局的隧道。";
 "Try Again" = "重试";
 "Tunnel Name" = "隧道名称";
@@ -483,6 +489,7 @@
 "Use the Other Routers Setting Here" = "这里使用“其他路由器”设置";
 "Used by policies that choose no tunnels of their own." = "用于没有自行选择隧道的策略。";
 "User Name" = "用户名";
+"VPN Profile" = "配置文件";
 "Version" = "版本";
 "Via %@" = "经由%1$@";
 "Via %lld" = "经由%1$lld";
