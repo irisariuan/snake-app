@@ -279,7 +279,9 @@ extension AppModel {
     /// computer was removed.
     func canEditAgain(_ notice: Notice) -> Bool {
         guard notice.draft != nil else { return false }
-        guard let id = notice.there?.computer?.id, let list = computers.list else { return true }
+        var there = notice.there
+        if case .server(let m, _) = notice.draft { there = m.pages }
+        guard let id = there?.computer?.id, let list = computers.list else { return true }
         return list.contains { $0.id == id }
     }
 

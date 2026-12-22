@@ -57,7 +57,7 @@ struct RootView: View {
                 case .tunnel(let t): TunnelEditor(tunnel: t)
                 case .profile(let p, let isNew, let isDefault): ProfileEditor(profile: p, isNew: isNew, isDefault: isDefault)
                 case .server(let there, let s): ServerSettingsSheet(settings: s).environment(there)
-                case .router(let r): NavigationStack { RouterDetail(key: r.key, draft: r) }
+                case .router(let r): NavigationStack { RouterDetail(key: r.key, draft: r) }.holdsNotices()
                 }
             }
             .environment(shown)

@@ -72,9 +72,6 @@ struct ActivityView: View {
                     .onTapGesture { detail = row }
                     .accessibilityAddTraits(.isButton)
                 }
-                .sheet(item: $detail) { row in
-                    RecordDetail(record: row.record, went: went(row.record))
-                }
                 .overlay {
                     if rows.isEmpty && !search.isEmpty {
                         ContentUnavailableView.search(text: search)
@@ -87,6 +84,9 @@ struct ActivityView: View {
                     }
                 }
             }
+        }
+        .sheet(item: $detail) { row in
+            RecordDetail(record: row.record, went: went(row.record))
         }
         .navigationTitle(model.title("Activity"))
         .reads(.activity, of: model)
