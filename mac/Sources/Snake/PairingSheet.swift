@@ -1,3 +1,4 @@
+import Accessibility
 import AppKit
 import SnakeKit
 import SwiftUI
@@ -82,6 +83,7 @@ struct PairingEntryView: View {
                     ForEach(PairingIcon.all.indices, id: \.self) { n in
                         Button {
                             entry.add(n)
+                            AccessibilityNotification.Announcement("\(PairingIcon.all[n].name), \(entry.numbers.count) of \(PairEntry.count)").post()
                         } label: {
                             VStack(spacing: 3) {
                                 PairingIcon.all[n].image(size: 28)
@@ -206,6 +208,13 @@ struct SnakeyPairSheet: View {
                     }
                 } else {
                     Form {
+                        // First, so that it is in sight.
+                        if let complaint {
+                            Section {
+                                Label(complaint, systemImage: "exclamationmark.triangle")
+                                    .foregroundStyle(.red)
+                            }
+                        }
                         switch step {
                         case .choose:
                             chooseSections
@@ -223,12 +232,6 @@ struct SnakeyPairSheet: View {
                         case .confirming(let join):
                             iconsSection(join, answered: true)
                         }
-                        if let complaint {
-                            Section {
-                                Label(complaint, systemImage: "exclamationmark.triangle")
-                                    .foregroundStyle(.red)
-                            }
-                        }
                     }
                     .formStyle(.grouped)
                 }
@@ -236,7 +239,11 @@ struct SnakeyPairSheet: View {
             .navigationTitle(toManage ? "Add a Computer" : "Pair with a Snakey Server")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
+                    // Once the icons are sent, the server may already have
+                    // added this device: its answer is saved. An older
+                    // server may take minutes to answer.
                     Button("Cancel") { cancel() }
+                        .disabled(isSent)
                 }
                 if step == .choose, !toManage {
                     ToolbarItem(placement: .automatic) {
@@ -364,6 +371,12 @@ struct SnakeyPairSheet: View {
 
     private func trimmed(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The entered icons are on their way.
+    private var isSent: Bool {
+        if case .confirming(let join) = step { return join.enter }
+        return false
     }
 
     private var namesOK: Bool { (toManage || !trimmed(name).isEmpty) && !trimmed(device).isEmpty }

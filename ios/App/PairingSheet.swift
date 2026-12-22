@@ -1,3 +1,4 @@
+import Accessibility
 import AVFoundation
 import SnakeMobile
 import SwiftUI
@@ -90,6 +91,7 @@ struct PairingEntryView: View {
                     ForEach(PairingIcon.all.indices, id: \.self) { n in
                         Button {
                             entry.add(n)
+                            AccessibilityNotification.Announcement("\(PairingIcon.all[n].name), \(entry.numbers.count) of \(PairEntry.count)").post()
                         } label: {
                             VStack(spacing: 3) {
                                 PairingIcon.all[n].image(size: 30)
@@ -212,6 +214,13 @@ struct SnakeyPairSheet: View {
                     }
                 } else {
                     Form {
+                        // First, so that it is in sight.
+                        if let complaint {
+                            Section {
+                                Label(complaint, systemImage: "exclamationmark.triangle")
+                                    .foregroundStyle(.red)
+                            }
+                        }
                         switch step {
                         case .choose:
                             chooseSections
@@ -228,12 +237,6 @@ struct SnakeyPairSheet: View {
                             iconsSection(join, answered: false)
                         case .confirming(let join):
                             iconsSection(join, answered: true)
-                        }
-                        if let complaint {
-                            Section {
-                                Label(complaint, systemImage: "exclamationmark.triangle")
-                                    .foregroundStyle(.red)
-                            }
                         }
                     }
                 }
@@ -449,10 +452,12 @@ struct SnakeyPairSheet: View {
         }
         step = .confirming(join)
         Task {
+            // The server may add this device at once: leaving the app must
+            // not lose what it answers.
+            let time = BackgroundTime(for: "Pair with a \(other)")
+            defer { time.end() }
             do {
                 if toManage {
-                    let time = BackgroundTime(for: "Pair with a computer")
-                    defer { time.end() }
                     let result = try await model.helper.computerPairAnswer(id: join.id, answer)
                     guard let made = result.computer else {
                         step = .choose
