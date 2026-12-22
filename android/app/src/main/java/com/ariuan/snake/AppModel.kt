@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.runtime.MutableState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -16,9 +18,28 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
-/** What the screens show: the core's state, read through its local API. */
-class AppModel(app: Application) : AndroidViewModel(app) {
-    private val core: CoreApi get() = Snake.core(getApplication())
+/**
+ * What the screens show: the core's state, read through its local API.
+ * there: not this phone's, but that of a computer this phone manages. Its
+ * calls then go to that computer, and it is no screen's model: it lives in
+ * its ComputerModel.
+ */
+class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(app) {
+    /** This phone's: what the screen's ViewModelProvider makes. */
+    constructor(app: Application) : this(app, null)
+
+    /** Of a computer: with the process, as a change on its way there must arrive. */
+    val scope: CoroutineScope = there?.scope ?: viewModelScope
+    private val calls: CoreCalls = there?.calls ?: CoreCalls({ Snake.core(getApplication()) })
+
+    /** The device this is about, inside a sentence. */
+    val here: String get() = there?.here ?: "this device"
+
+    /** The title of one of its pages. */
+    fun title(page: String): String = there?.let { "$page on ${it.computer.value.name}" } ?: page
+
+    /** Where a page of it is. */
+    fun page(name: String): String = there?.let { "$name page of ${it.here}" } ?: "$name page"
 
     val status = MutableStateFlow(Status())
     val config = MutableStateFlow(Config())
@@ -28,7 +49,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val loaded = MutableStateFlow(false)
 
     /** Shown once, at the bottom of the screen. */
-    val message = MutableStateFlow<String?>(null)
+    val message: MutableStateFlow<String?> = there?.owner?.message ?: MutableStateFlow(null)
 
     /**
      * The open editor's unsaved input. Kept here, not in the composition,
@@ -37,16 +58,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      */
     val drafts = com.ariuan.snake.ui.Drafts()
 
-    /** A refused editor's typed configuration, shown again by "Edit again" until that editor closes. */
-    val refused = MutableStateFlow<Config?>(null)
-
-    /** Shown in a dialog until it is closed: something could not be done. */
     /** The dialog on screen; more wait in line (a second refusal does not replace the first). */
     val problem = MutableStateFlow<Problem?>(null)
     private val waitingProblems = java.util.concurrent.ConcurrentLinkedQueue<Problem>()
 
     /** Shows a problem, after the ones already shown or waiting. */
     fun report(p: Problem) {
+        if (there != null) {
+            val again = p.edit?.let { e -> { there.owner.reopen(there, e, p.typed) } }
+            return there.tell(p.title + ". " + p.text, again)
+        }
         synchronized(waitingProblems) {
             if (problem.value == null) problem.value = p else waitingProblems.add(p)
         }
@@ -57,20 +78,22 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         synchronized(waitingProblems) { problem.value = waitingProblems.poll() }
     }
 
-    val demo: Boolean get() = core.demo
+    val demo: Boolean get() = there == null && calls.core().demo
 
     /** Other computers with Snake that this phone manages. */
-    val computers = Snake.computers(app)
+    val computers: ComputersModel get() = there?.owner ?: Snake.computers(getApplication())
     private val clearDrafts: () -> Unit = { drafts.clear() }
 
     init {
-        computers.clearDrafts = clearDrafts
-        viewModelScope.launch { for (p in Snake.computerProblems) report(p) }
+        if (there == null) {
+            computers.clearDrafts = clearDrafts
+            scope.launch { for (p in Snake.computerProblems) report(p) }
+        }
     }
 
     override fun onCleared() {
         // Unless a new screen is there already.
-        if (computers.clearDrafts !== clearDrafts) return
+        if (there != null || computers.clearDrafts !== clearDrafts) return
         computers.clearDrafts = {}
         computers.closed()
     }
@@ -81,43 +104,17 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** What went wrong the last time the state was read: told once, not every two seconds. */
     private val refreshTrouble = Trouble()
 
-    /** Reads the state again. Called every two seconds while the app is on screen. */
+    /** Reads this phone's state again. Called every two seconds while the app is on screen. */
     suspend fun refresh(): Unit = withContext(Dispatchers.IO) {
         // Not over an action's result that is newer than the reading, or
         // still on its way, nor over a newer reading (see StatusLine):
         // rounds overlap (the regular one, a reread after an answer).
         val asked = statusLine.mark()
         val why = try {
-            var refused: String? = null
-            val s = core.call("GET", "/v1/status")
+            val s = calls.raw("GET", "/status")
             if (s.ok) statusLine.take(asked, Status.parse(s.body))
-            // Numbered as asked: the records of a slower, older round do
-            // not replace those of a newer one.
-            val round = synchronized(recordsLock) { ++recordsAsked }
-            val r = core.call("GET", "/v1/records")
-            if (r.ok) {
-                val list = Record.parseList(r.body).sortedByDescending { it.time }
-                synchronized(recordsLock) {
-                    if (round > recordsShown) {
-                        recordsShown = round
-                        records.value = list
-                    }
-                }
-            }
-            // Not over a change that is newer than the reading (a save in
-            // line, or one made while the core was asked): then the next
-            // round reads again.
-            val mark = if (!loaded.value || reread) saves.mark() else null
-            if (mark != null) {
-                val c = core.call("GET", "/v1/config")
-                if (!c.ok) {
-                    refused = apiError(c.body)
-                } else if (saves.showRead(mark, Config.parse(c.body).adoptProfileSwitches())) {
-                    reread = false
-                    loaded.value = true
-                }
-            }
-            refused
+            readRecords()
+            readSettings()
         } catch (e: Throwable) {
             e.message ?: e.toString()
         }
@@ -129,6 +126,50 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (newest) refreshTrouble.round(why) else null
         }
         if (tell != null) message.value = tell
+    }
+
+    /**
+     * Reads the settings when they are not known yet or (a computer's)
+     * were changed there: revision is the state's. Answers why it failed.
+     * Waits for the core.
+     */
+    fun readSettings(revision: String? = null): String? {
+        if (loaded.value && !reread && (there == null || revisions.newest(config.value.revision) == revision)) return null
+        // Not over a change that is newer than the reading (a save in
+        // line, or one made while the core was asked): then the next
+        // round reads again.
+        val mark = saves.mark() ?: return null
+        val c = calls.raw("GET", "/config")
+        if (!c.ok) return apiError(c.body)
+        if (saves.showRead(mark, parsed(c.body))) {
+            reread = false
+            loaded.value = true
+        }
+        return null
+    }
+
+    private fun parsed(text: String): Config = (if (there == null) Config.parse(text) else Config.answer(text)).adoptProfileSwitches()
+
+    /** Reads the activity. Waits for the core. */
+    fun readRecords() {
+        // Numbered as asked: the records of a slower, older round do
+        // not replace those of a newer one.
+        val round = synchronized(recordsLock) { ++recordsAsked }
+        val r = calls.raw("GET", "/records")
+        if (!r.ok) return
+        val list = Record.parseList(r.body).sortedByDescending { it.time }
+        synchronized(recordsLock) {
+            if (round > recordsShown) {
+                recordsShown = round
+                records.value = list
+            }
+        }
+    }
+
+    /** What a computer's apps connected to is not kept once the page is left, nor shown when it still comes. */
+    fun forgetRecords() = synchronized(recordsLock) {
+        recordsShown = recordsAsked
+        records.value = emptyList()
     }
 
     /** Rounds of refresh that asked for the records, and the newest of them whose records are shown (both under recordsLock). */
@@ -147,11 +188,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (id in restarting.value) return
         // Shown at once; the core then reports "restarting" itself until the tunnel is back.
         restarting.value = restarting.value + id
-        viewModelScope.launch {
-            val why = withContext(Dispatchers.IO) {
+        scope.launch {
+            val why = inTurn {
                 try {
                     val sent = statusLine.mark()
-                    val r = core.call("POST", restartPath(id))
+                    val r = calls.raw("POST", restartPath(id).removePrefix("/v1"))
                     if (r.ok) {
                         runCatching { Status.parse(r.body) }.getOrNull()?.takeIf { it.version.isNotEmpty() }
                             ?.let { statusLine.answer(sent, it) }
@@ -161,7 +202,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                         apiError(r.body).trim().ifEmpty { "this tunnel is not running" }
                     } else if (r.status == 404 && !r.body.trimStart().startsWith("{")) {
                         // A plain "404 page not found": the route does not exist in this core.
-                        "this version of the app's core cannot restart a tunnel yet"
+                        "this version of ${if (there == null) "the app's core" else "Snake there"} cannot restart a tunnel yet"
                     } else {
                         apiError(r.body)
                     }
@@ -180,11 +221,22 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      * answer, and none that was asked for before the newest action was
      * shown (see StatusLine).
      */
-    private val statusLine: StatusLine<Status> = StatusLine(
+    internal val statusLine: StatusLine<Status> = StatusLine(
         shown = { status.value },
-        show = { status.value = it },
-        reread = { viewModelScope.launch { refresh() } },
+        show = {
+            status.value = it
+            there?.status?.value = it.takeIf { s -> s.version.isNotEmpty() }
+        },
+        reread = { scope.launch { there?.refresh() ?: refresh() } },
     )
+
+    private val turn = Mutex()
+
+    /** Pause, resume and restarts of a computer go out one after another. Off the main thread. */
+    private suspend fun <T> inTurn(call: () -> T): T {
+        suspend fun run() = withContext(Dispatchers.IO) { call() }
+        return if (there == null) run() else turn.withLock { run() }
+    }
 
     /** The state the core answered the save now running with (saves run one at a time, under `saving`). */
     @Volatile
@@ -198,18 +250,22 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val saving = Mutex()
 
     /** Which changes on screen the core has not answered yet, and their order (see SaveQueue). */
-    private val saves = SaveQueue(
+    private val saves: SaveQueue<Config> = SaveQueue(
         shown = { config.value },
         show = { config.value = it },
         send = { new ->
             try {
                 val sent = statusLine.mark()
-                val r = core.call("PUT", "/v1/config", new.toJson().toString())
+                // Null for this phone's own core, which has no revisions.
+                val on = revisions.newest(new.revision)
+                lastSent = new
+                val r = calls.raw("PUT", "/config" + (on?.let { "?revision=" + pathPart(it) } ?: ""), new.toJson().toString())
                 if (r.ok) {
                     // Taken, whatever the answer reads like: the next refresh shows the state.
                     // Its state is not shown over an action's result that is newer than the save.
                     runCatching { Status.parse(r.body) }.onSuccess {
                         saveAnswer = it
+                        revisions.saved(on, it.revision)
                         statusLine.answer(sent, it)
                     }
                     null
@@ -222,14 +278,29 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         },
         saved = {
             try {
-                core.call("GET", "/v1/config").takeIf { it.ok }?.let { Config.parse(it.body).adoptProfileSwitches() }
+                calls.raw("GET", "/config").takeIf { it.ok }?.let { parsed(it.body) }?.also { has ->
+                    // Also when only the answer to the save was lost: the
+                    // changes made since are to be saved on top of it.
+                    lastSent?.let { if (has.holds(it)) revisions.saved(revisions.newest(it.revision), has.revision) }
+                }
             } catch (e: Throwable) {
                 // The next refresh shows the core's state.
                 null
             }
         },
+        holds = { has, sent -> has.holds(sent) },
         unsure = { reread = true },
     )
+
+    /** A computer's settings: which of them this app's saves made (see Revisions). */
+    private val revisions = Revisions()
+
+    /** The newest save sent (saves run one at a time). */
+    @Volatile
+    private var lastSent: Config? = null
+
+    /** A change of the settings waits for the core's word. */
+    val isSaving: Boolean get() = saves.busy
 
     /** After a refusal the core could not say what it has: the next refresh reads its configuration again. */
     @Volatile
@@ -241,11 +312,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      * then checks and applies it. When the core refuses, the change is
      * undone and a "Could not save" dialog says why; the changes made
      * after the refused one are undone with it and not sent. done gets
-     * the core's answer. edit names the editor that made the change
-     * ("policy:3"): the dialog then offers "Edit again", which reopens
-     * it with what was typed.
+     * the core's answer. edit is the editor that made the change: the
+     * dialog then offers "Edit again", which reopens it with what was
+     * typed.
      */
-    fun save(new: Config, edit: String? = null, done: (Boolean) -> Unit = {}) =
+    fun save(new: Config, edit: Editing? = null, done: (Boolean) -> Unit = {}) =
         saveThen(new, edit) { outcome, _ -> done(outcome is SaveQueue.Outcome.Saved) }
 
     /**
@@ -253,9 +324,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      * it, or it went with a refused one before it, and the state the
      * core answered with (null when it gave none).
      */
-    private fun saveThen(new: Config, edit: String?, ended: (SaveQueue.Outcome, Status?) -> Unit) {
+    private fun saveThen(new: Config, edit: Editing?, ended: (SaveQueue.Outcome, Status?) -> Unit) {
+        val typed = if (edit != null) drafts.copy() else emptyMap()
+        if (new.newer) {
+            report(Problem("Could not save", "The settings of $here hold something this version of Snake does not know and would remove. Update Snake on this phone.", edit, typed))
+            return ended(SaveQueue.Outcome.Undone, null)
+        }
         val ticket = saves.add(new)
-        viewModelScope.launch {
+        scope.launch {
             val (outcome, answer) = saving.withLock {
                 withContext(Dispatchers.IO) {
                     saveAnswer = null
@@ -269,13 +345,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     Problem(
                         "Could not save",
                         sentence(outcome.why) + " The change was undone." + SaveQueue.alsoUndone(outcome.later),
-                        edit = edit, draft = new.takeIf { edit != null },
+                        edit, typed,
                     ),
+                )
+                is SaveQueue.Outcome.Unknown -> report(
+                    Problem("This may not have been saved", sentence(outcome.why) + SaveQueue.alsoUndone(outcome.later), edit, typed),
                 )
                 // The refusal before it already said so; an editor's
                 // draft gets its own dialog, so it can be opened again.
                 is SaveQueue.Outcome.Undone -> if (edit != null) {
-                    report(Problem("Could not save", SaveQueue.UNDONE_WITH_EARLIER, edit = edit, draft = new))
+                    report(Problem("Could not save", SaveQueue.UNDONE_WITH_EARLIER, edit, typed))
                 }
             }
             ended(outcome, answer)
@@ -315,13 +394,33 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * For an editor about to save: whether what it was opened with (base)
+     * is still what the settings have (now). Another app may have changed
+     * it meanwhile: that is said once, and the next save goes through.
+     */
+    fun <T> unchanged(base: MutableState<T>, now: T): Boolean {
+        if (base.value == now) return true
+        base.value = now
+        report(Problem("Not saved yet", "This was changed or removed while it was open here. Save again to replace that change, or go back to keep it."))
+        return false
+    }
+
+    /** The same for something new: known holds the names there were when its editor opened. */
+    fun isNewName(known: MutableState<Set<String>>, now: List<String>, name: String): Boolean {
+        if (name in known.value || name !in now) return true
+        known.value += name
+        report(Problem("Not saved yet", "\u201c$name\u201d is on the list already. Save again to add another one, or go back to keep that one."))
+        return false
+    }
+
     /** Connected mode: look at the network again now. */
     fun checkHome() {
-        viewModelScope.launch {
+        scope.launch {
             withContext(Dispatchers.IO) {
                 try {
                     val sent = statusLine.mark()
-                    val r = core.call("POST", "/v1/home/check")
+                    val r = calls.raw("POST", "/home/check")
                     if (r.ok) statusLine.answer(sent, Status.parse(r.body))
                 } catch (e: Throwable) {
                     message.value = e.message ?: e.toString()
@@ -337,7 +436,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      */
     suspend fun routerCopies(): Result<List<String>> = withContext(Dispatchers.IO) {
         try {
-            val r = core.call("GET", "/v1/home/copies")
+            val r = calls.raw("GET", "/home/copies")
             if (r.ok) Result.success(JSONObject(r.body).objects("policies").map { it.optString("name") })
             else Result.failure(Exception(apiError(r.body)))
         } catch (e: Throwable) {
@@ -349,15 +448,24 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun pause(minutes: Int) = pauseOrResume(
         shown = Paused(if (minutes == 0) "" else java.time.Instant.now().plusSeconds(minutes * 60L).toString()),
         failed = "Could not pause",
-    ) { Pause.pause(it, minutes) }
+    ) { if (there == null) Pause.pause(getApplication(), minutes) else pauseThere("/pause", pauseBody(minutes)) }
 
-    fun resume() = pauseOrResume(shown = null, failed = "Could not resume") { Pause.resume(it) }
+    fun resume() = pauseOrResume(shown = null, failed = "Could not resume") {
+        if (there == null) Pause.resume(getApplication()) else pauseThere("/resume", null)
+    }
+
+    private fun pauseThere(path: String, body: String?): Result<Status> = try {
+        val r = calls.raw("POST", path, body)
+        if (r.ok) Result.success(Status.parse(r.body)) else Result.failure(Exception(apiError(r.body)))
+    } catch (e: Throwable) {
+        Result.failure(e)
+    }
 
     /** Shows the paused state at once; the core's answer replaces it, or a refusal puts back what was shown. */
-    private fun pauseOrResume(shown: Paused?, failed: String, call: (android.content.Context) -> Result<Status>) {
+    private fun pauseOrResume(shown: Paused?, failed: String, call: () -> Result<Status>) {
         val mark = statusLine.begin { it.copy(paused = shown) }
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) { call(getApplication<Application>()) }
+        scope.launch {
+            inTurn { call() }
                 .onSuccess { statusLine.took(mark, it) }
                 .onFailure {
                     statusLine.refused(mark)
@@ -372,11 +480,20 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      */
     suspend fun importSnakey(invite: String, deviceName: String): Result<SnakeyImport> = withContext(Dispatchers.IO) {
         try {
-            val r = core.call("POST", "/v1/snakey/import", JSONObject().put("invite", invite).put("name", deviceName).toString())
+            val r = calls.raw("POST", "/snakey/import", JSONObject().put("invite", invite).put("name", deviceName).toString())
             if (r.ok) Result.success(SnakeyImport.parse(r.body)) else Result.failure(Exception(apiError(r.body)))
         } catch (e: Throwable) {
             Result.failure(e)
         }
+    }
+
+    /**
+     * Before something made with a server is added, which exists nowhere
+     * else: a computer's settings may have changed since they were read,
+     * and it would refuse them.
+     */
+    suspend fun readBeforeAdding() {
+        there?.refresh(settings = true)
     }
 
     /** An invite is being turned into a tunnel: the invite form says "Adding…" until it is done. */
@@ -404,9 +521,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         inviting.value = true
         inviteComplaint.value = null
         invited.value = null
-        viewModelScope.launch {
+        scope.launch {
             importSnakey(invite, deviceName).fold(
                 onSuccess = { made ->
+                    readBeforeAdding()
                     val (next, t) = config.value.withSnakey(name, made)
                     save(next) { ok ->
                         inviting.value = false
@@ -433,9 +551,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      */
     suspend fun pairNearby(toManage: Boolean = false): Result<List<PairServer>> = withContext(Dispatchers.IO) {
         try {
-            if (demo) {
-                val r = core.call("GET", if (toManage) "/v1/computers/nearby" else "/v1/snakey/pair/nearby")
-                val a = JSONArray(r.body)
+            // A computer looks around itself: its network counts, not this phone's.
+            if (there != null || demo) {
+                val r = calls.raw("GET", if (toManage) "/computers/nearby" else "/snakey/pair/nearby")
+                if (!r.ok) return@withContext Result.failure(Exception(apiError(r.body)))
+                val a = JSONArray(r.body.ifBlank { "null" }.takeIf { it.trim() != "null" } ?: "[]")
                 Result.success((0 until a.length()).map { a.getJSONObject(it).let { o -> PairServer(o.optString("name"), o.optString("addr")) } })
             } else {
                 Result.success(PairNearby.find(getApplication(), if (toManage) PairNearby.CONTROL_TYPE else PairNearby.SERVICE_TYPE))
@@ -448,7 +568,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Connects to a waiting server (address or "snakey-pair:" line); answers the 7 icons to compare. */
     suspend fun pairJoin(where: String, deviceName: String): Result<PairJoin> = withContext(Dispatchers.IO) {
         try {
-            val r = core.call("POST", "/v1/snakey/pair/join", JSONObject().put("where", where).put("name", deviceName).toString())
+            val r = calls.raw("POST", "/snakey/pair/join", JSONObject().put("where", where).put("name", deviceName).toString())
             if (r.ok) Result.success(PairJoin.parse(r.body)) else Result.failure(Exception(apiError(r.body)))
         } catch (e: Throwable) {
             Result.failure(e)
@@ -462,7 +582,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      */
     suspend fun pairAnswer(id: String, match: Boolean): Result<SnakeyImport> = withContext(Dispatchers.IO) {
         try {
-            val r = core.call("POST", "/v1/snakey/pair/join/${android.net.Uri.encode(id)}/answer", JSONObject().put("match", match).toString())
+            val r = calls.raw("POST", "/snakey/pair/join/${android.net.Uri.encode(id)}/answer", JSONObject().put("match", match).toString())
             val o = JSONObject(r.body)
             when {
                 !r.ok -> Result.failure(Exception(apiError(r.body)))
@@ -477,10 +597,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /** Copies the router's policies with these names into this device's list (rules only; in a folder named after the router). */
     fun copyFromRouter(names: List<String>, done: (Boolean) -> Unit = {}) {
-        viewModelScope.launch {
+        scope.launch {
             val made = withContext(Dispatchers.IO) {
                 try {
-                    val r = core.call("POST", "/v1/home/copies", JSONObject().put("names", JSONArray(names)).toString())
+                    val r = calls.raw("POST", "/home/copies", JSONObject().put("names", JSONArray(names)).toString())
                     if (r.ok) {
                         JSONObject(r.body).objects("policies").map(Policy::from)
                     } else {
@@ -495,8 +615,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (made == null) {
                 done(false)
             } else {
+                readBeforeAdding()
                 val now = config.value
-                save(now.copy(policies = now.policies + made), done = done)
+                // The numbers may have been taken meanwhile.
+                val next = (now.policies.maxOfOrNull { it.id } ?: 0) + 1
+                save(now.copy(policies = now.policies + made.mapIndexed { i, p -> p.copy(id = next + i) }), done = done)
             }
         }
     }
@@ -504,6 +627,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** The name the person knows an app by; the package name when it is not installed. */
     fun label(packageName: String): String {
         if (packageName.isEmpty()) return "Unknown app"
+        if (there != null) return packageName
         return labels.getOrPut(packageName) {
             val pm = getApplication<Application>().packageManager
             try {
@@ -514,8 +638,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** The app of a connection, as label. */
+    fun label(r: Record): String = if (there == null) label(r.app) else r.programName.ifEmpty { "Unknown app" }
+
     fun icon(packageName: String): Drawable? {
-        if (packageName.isEmpty()) return null
+        if (packageName.isEmpty() || there != null) return null
         icons[packageName]?.let { return it }
         return try {
             getApplication<Application>().packageManager.getApplicationIcon(packageName).also { icons[packageName] = it }
@@ -531,7 +658,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      */
     suspend fun checkRules(text: String, mode: String, cursor: Int?): RuleCheck? = withContext(Dispatchers.IO) {
         try {
-            val r = core.call("POST", "/v1/rules/check", RuleCheck.body(text, mode, cursor))
+            val r = calls.raw("POST", "/rules/check", RuleCheck.body(text, mode, cursor))
             if (r.ok) RuleCheck.parse(r.body) else null
         } catch (e: Throwable) {
             null

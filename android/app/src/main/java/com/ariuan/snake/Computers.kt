@@ -1,13 +1,12 @@
 package com.ariuan.snake
 
+import android.app.Application
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -62,13 +61,16 @@ fun snakeControlTarget(text: String): String? = pairTarget(text, SNAKE_CONTROL_P
 internal fun pathPart(text: String): String = java.net.URLEncoder.encode(text, "UTF-8").replace("+", "%20")
 
 /** Calls of the core's API that throw the core's reason when it refuses. */
-class CoreCalls(private val core: () -> CoreApi, private val prefix: String = "/v1") {
+class CoreCalls(val core: () -> CoreApi, private val prefix: String = "/v1") {
     /** The same calls, on that computer. */
     fun remote(id: String) = CoreCalls(core, "/v1/remote/${pathPart(id)}")
 
+    /** path without /v1; waits for the answer, whatever it says. */
+    fun raw(method: String, path: String, body: String? = null): ApiResult = core().call(method, prefix + path, body)
+
     /** path without /v1; the answer's text. */
     suspend fun call(method: String, path: String, body: JSONObject? = null): String = withContext(Dispatchers.IO) {
-        val r = core().call(method, prefix + path, body?.toString())
+        val r = raw(method, path, body?.toString())
         if (!r.ok) throw Exception(apiError(r.body).trim().ifEmpty { "no answer (${r.status})" })
         r.body
     }
@@ -92,6 +94,7 @@ internal val Throwable.reason: String get() = sentence(message ?: toString())
  * Main thread only.
  */
 class ComputersModel(
+    private val app: Application,
     private val calls: CoreCalls,
     private val scope: CoroutineScope,
     /** Gets what could not be done, to show in a dialog. */
@@ -102,6 +105,9 @@ class ComputersModel(
 
     val list = MutableStateFlow<List<Computer>?>(null)
     val problem = MutableStateFlow<String?>(null)
+
+    /** Shown once, at the bottom of the screen. */
+    val message = MutableStateFlow<String?>(null)
 
     /** The pages opened over the list, the last one on screen. Kept here, so a rotation keeps them. */
     val pages = MutableStateFlow<List<ComputerPlace>>(emptyList())
@@ -120,12 +126,30 @@ class ComputersModel(
         working.value = false
         complaint.value = null
         clearDrafts()
+        remotes.values.forEach { it.left(places.lastOrNull()) }
         pages.value = places
     }
 
     fun open(place: ComputerPlace) = show(pages.value + place)
 
     fun back() = show(pages.value.dropLast(1))
+
+    /** Opens an editor of a computer's settings with what was typed when its save was refused. */
+    fun reopen(there: ComputerModel, editing: Editing, typed: Map<String, Any?>) {
+        val id = there.computer.value.id
+        val page = when (editing) {
+            is Editing.OfTunnel -> ComputerPage.TUNNELS
+            is Editing.OfRouter -> ComputerPage.ROUTERS
+            else -> ComputerPage.POLICIES
+        }
+        val over = when {
+            editing is Editing.OfProfile -> Editing.OfProfiles
+            editing is Editing.OfFolder && editing.fromSettings -> Editing.OfSettings
+            else -> null
+        }
+        show(listOfNotNull(ComputerPlace.Of(id), ComputerPlace.Page(id, page), over?.let { ComputerPlace.Editor(id, it) }, ComputerPlace.Editor(id, editing)))
+        there.pages.drafts.restore(typed)
+    }
 
     /** Saves what the page on screen has typed; the page closes once that is done. */
     fun saveFromPage(there: ComputerModel, what: String, change: (ServerConfig) -> ServerConfig) =
@@ -157,7 +181,13 @@ class ComputersModel(
         scope,
         show = { new ->
             list.value = new
-            new?.forEach { c -> remotes[c.id]?.computer?.value = c }
+            if (new != null) {
+                new.forEach { c -> remotes[c.id]?.computer?.value = c }
+                // A removed computer's keys and activity are not kept.
+                val gone = remotes.filter { (id, m) -> new.none { it.id == id } && !m.isWaiting }
+                gone.values.forEach { it.pairing.close() }
+                remotes -= gone.keys
+            }
         },
         read = { Computer.list(calls.call("GET", "/computers")) },
     )
@@ -167,14 +197,20 @@ class ComputersModel(
         problem.value = if (list.value != null) null else why?.reason ?: problem.value
     }
 
+    /** Whether a computer is on the list; a list that could not be read says nothing about it. */
+    fun has(id: String): Boolean = list.value?.any { it.id == id } ?: true
+
     /** The model of a computer on the list. */
-    fun model(id: String): ComputerModel? = remotes[id] ?: list.value?.firstOrNull { it.id == id }?.let { c ->
-        ComputerModel(c, calls.remote(id), scope, report).also { remotes[id] = it }
+    fun model(id: String): ComputerModel? = remotes[id]?.takeIf { has(id) } ?: list.value?.firstOrNull { it.id == id }?.let { c ->
+        ComputerModel(app, c, calls.remote(id), scope, this, report).also { remotes[id] = it }
     }
 
     /** The screen is gone for good: no computer is left open to pairing, and an answer on its way is told by the next screen. */
     fun closed() {
-        remotes.values.forEach { it.pairing.close() }
+        remotes.values.forEach {
+            it.pairing.close()
+            it.pages.forgetRecords()
+        }
         visit++
         working.value = false
     }
@@ -225,7 +261,15 @@ sealed interface ComputerPlace {
     data class Invite(val id: String) : ComputerPlace
     data class Gateway(val id: String) : ComputerPlace
     data class Client(val id: String, val vpn: ServerVpn) : ComputerPlace
+
+    /** One of the pages this phone has for itself too. */
+    data class Page(val id: String, val page: ComputerPage) : ComputerPlace
+
+    /** An editor of its settings. */
+    data class Editor(val id: String, val editing: Editing) : ComputerPlace
 }
+
+enum class ComputerPage(val title: String) { POLICIES("Policies"), TUNNELS("Tunnels"), ROUTERS("Routers"), ACTIVITY("Activity") }
 
 private fun complaintOf(outcome: EditLine.Outcome, what: String): String? = when (outcome) {
     EditLine.Outcome.Made, is EditLine.Outcome.Trouble -> null
@@ -240,12 +284,29 @@ data class NewClient(val vpn: ServerVpn, val profile: VpnProfile? = null, /** To
  * One of them. A Wi-Fi may lose a call: what is known stays on screen
  * while a few readings in a row do not come back. Main thread only.
  */
-class ComputerModel(computer: Computer, private val calls: CoreCalls, private val scope: CoroutineScope, private val report: (Problem) -> Unit) {
+class ComputerModel(
+    app: Application,
+    computer: Computer,
+    internal val calls: CoreCalls,
+    internal val scope: CoroutineScope,
+    internal val owner: ComputersModel,
+    private val report: (Problem) -> Unit,
+) {
     val computer = MutableStateFlow(computer)
+
+    /** Its state as pages has it; null: not known. */
     val status = MutableStateFlow<Status?>(null)
+
+    /** The model behind the pages that this phone has for itself too: its state, settings and activity. */
+    val pages = AppModel(app, this)
 
     /** Why the computer cannot be reached. */
     val problem = MutableStateFlow<String?>(null)
+
+    /** Why its settings, not read yet, cannot be. */
+    val settingsProblem = MutableStateFlow<String?>(null)
+
+    /** The switches of an older Snake, which lets others change nothing else of its policies. */
     val policies = MutableStateFlow<List<PolicySwitch>?>(null)
     val server = MutableStateFlow<ServerView?>(null)
     val serverProblem = MutableStateFlow<String?>(null)
@@ -255,69 +316,54 @@ class ComputerModel(computer: Computer, private val calls: CoreCalls, private va
 
     private var misses = 0
 
-    /** Pause, resume and restarts go out one after another. */
-    private val turn = Mutex()
-
     /** The computer inside a sentence. */
     val here: String get() = "\u201c${computer.value.name}\u201d"
 
-    /** Before the first answer the status is not known, which the line shows as this. */
-    private val statusLine = StatusLine(
-        shown = { status.value ?: UNKNOWN },
-        show = { s: Status -> if (s !== UNKNOWN) status.value = s },
-        reread = { scope.launch { refresh() } },
-    )
     private val policyLine = EditLine(scope, { policies.value = it }, { PolicySwitch.list(calls.call("GET", "/policies")) }, PATIENCE)
     private val serverLine = EditLine(scope, { server.value = it }, { ServerView.parse(calls.call("GET", "/server")) }, PATIENCE)
 
-    fun tell(text: String, again: (() -> Unit)? = null) = report(Problem("On $here", text, again = again))
+    fun tell(text: String, again: (() -> Unit)? = null) =
+        report(Problem("On $here", text, again = again, canAgain = { owner.has(computer.value.id) }))
 
-    suspend fun refresh() {
-        val mark = statusLine.mark()
-        val s = outcomeOf { Status.parse(calls.call("GET", "/status")) }
-        s.onSuccess {
-            statusLine.take(mark, it)
-            if (!statusLine.isNewestReading(mark)) return
-            problem.value = null
-            misses = 0
-            policyLine.refresh()
-        }.onFailure {
-            if (!statusLine.failed(mark)) return
+    /** Changes it has not answered yet, or a profile that exists nowhere else. */
+    val isWaiting: Boolean get() = pages.isSaving || policyLine.busy || serverLine.busy || newClient.value != null
+
+    /** Another page than its own ones may be on screen now: nothing is typed in it, and its activity is not kept. */
+    internal fun left(now: ComputerPlace?) {
+        pages.drafts.clear()
+        if (now != ComputerPlace.Page(computer.value.id, ComputerPage.ACTIVITY)) pages.forgetRecords()
+    }
+
+    /** Reads its state, and what the page on screen shows of it besides. */
+    suspend fun refresh(settings: Boolean = false, activity: Boolean = false) {
+        val line = pages.statusLine
+        val mark = line.mark()
+        val s = outcomeOf { Status.parse(calls.call("GET", "/status")) }.getOrElse {
+            if (!line.failed(mark)) return
             problem.value = it.reason
             if (++misses > PATIENCE) {
+                pages.status.value = Status()
                 status.value = null
                 policies.value = null
+                pages.forgetRecords()
             }
+            return
         }
-    }
-
-    /** An action, shown at once; a refusal takes it back with a message. */
-    private fun act(guess: (Status) -> Status, failed: String, path: String, body: JSONObject? = null) {
-        val mark = statusLine.begin(guess)
-        scope.launch {
-            turn.withLock {
-                outcomeOf { Status.parse(calls.call("POST", path, body)) }
-                    .onSuccess { statusLine.took(mark, it) }
-                    .onFailure {
-                        statusLine.refused(mark)
-                        tell("$failed ${it.reason}")
-                    }
-            }
+        line.take(mark, s)
+        if (!line.isNewestReading(mark)) return
+        problem.value = null
+        misses = 0
+        if (s.configRevision == null) {
+            if (s.running) policyLine.refresh()
+            return
         }
+        policies.value = null
+        if (settings || activity) {
+            val why = outcomeOf { withContext(Dispatchers.IO) { pages.readSettings(s.configRevision) } }
+            settingsProblem.value = why.fold({ it?.let(::sentence) }, { it.reason })
+        }
+        if (activity) outcomeOf { withContext(Dispatchers.IO) { pages.readRecords() } }
     }
-
-    /** 0 minutes: until resumed. */
-    fun pause(minutes: Int) {
-        val until = if (minutes == 0) "" else java.time.Instant.now().plusSeconds(minutes * 60L).toString()
-        act({ it.copy(paused = Paused(until)) }, "Could not pause.", "/pause", JSONObject().put("minutes", minutes))
-    }
-
-    fun resume() = act({ it.copy(paused = null) }, "Could not resume.", "/resume")
-
-    fun restartTunnel(id: String, name: String) = act(
-        { s -> s.copy(tunnels = s.tunnels.map { if (it.id == id) it.copy(error = "restarting", lastHandshake = "") else it }) },
-        "Could not restart \u201c$name\u201d.", "/tunnels/${pathPart(id)}/restart",
-    )
 
     fun switchPolicy(p: PolicySwitch, on: Boolean) = policyLine.add(
         edit = { l -> l.map { if (it.id == p.id) it.copy(on = on) else it } },
@@ -402,7 +448,6 @@ class ComputerModel(computer: Computer, private val calls: CoreCalls, private va
 
     private companion object {
         const val PATIENCE = 2
-        val UNKNOWN = Status()
     }
 }
 

@@ -93,7 +93,7 @@ fun RuleEditor(
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var dismissedAt by remember { mutableStateOf<TextFieldValue?>(null) }
     val apps by produceState(initialValue = emptyList<com.ariuan.snake.InstalledApp>(), mode) {
-        if (mode == com.ariuan.snake.RULES_APPS) this.value = model.installedApps()
+        if (mode == com.ariuan.snake.RULES_APPS && model.there == null) this.value = model.installedApps()
     }
 
     val cursor = if (focused && value.selection.collapsed) value.selection.start else null
@@ -117,7 +117,7 @@ fun RuleEditor(
     val completion = if (cursor == null || current == null || dismissedAt == value) {
         null
     } else {
-        mergeCompletions(current.completion?.forAndroid(), packageCompletion(value.text, cursor, apps))
+        mergeCompletions(current.completion?.let { if (model.there == null) it.forAndroid() else it }, packageCompletion(value.text, cursor, apps))
     }
     val errors = current?.errors ?: 0
 

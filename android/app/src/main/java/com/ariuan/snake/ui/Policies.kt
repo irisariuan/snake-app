@@ -92,7 +92,7 @@ import com.ariuan.snake.policyRows
 import com.ariuan.snake.stepRow
 
 @Composable
-fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit, startOrdering: Boolean = false) {
+fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit, startOrdering: Boolean = false, onDefault: (() -> Unit)? = null) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -100,7 +100,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
             .padding(bottom = 96.dp),
     ) {
         var ordering by rememberSaveable { mutableStateOf(startOrdering) }
-        ProfileRow(config, status, onProfiles)
+        ProfileRow(config, status, onProfiles, onDefault)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Note(
@@ -147,13 +147,14 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
             )
         }
 
-        // Closed folders, kept on the phone between launches (by name).
+        // Closed folders, kept on the phone between launches (by name; a computer's apart).
+        val key = CLOSED_FOLDERS + (model.there?.let { "." + it.computer.value.id } ?: "")
         val context = LocalContext.current
         val prefs = remember { context.getSharedPreferences(POLICIES_PREFS, Context.MODE_PRIVATE) }
-        var closed by remember { mutableStateOf(prefs.getStringSet(CLOSED_FOLDERS, null)?.toSet() ?: emptySet()) }
+        var closed by remember { mutableStateOf(prefs.getStringSet(key, null)?.toSet() ?: emptySet()) }
         fun setOpen(name: String, open: Boolean) {
             closed = if (open) closed - name else closed + name
-            prefs.edit { putStringSet(CLOSED_FOLDERS, closed) }
+            prefs.edit { putStringSet(key, closed) }
         }
 
         // One list for both modes: folders' headers are rows, and what is in
@@ -202,7 +203,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
             }
         }
 
-        Note("A setting a policy leaves open comes from its folder, then from the folders that folder is in, then from the global settings (the gear at the top).")
+        Note("A setting a policy leaves open comes from its folder, then from the folders that folder is in, then from the global settings (${if (model.there == null) "the gear at the top" else "Default, above"}).")
     }
 }
 

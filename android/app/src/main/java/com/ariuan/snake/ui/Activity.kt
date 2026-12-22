@@ -121,7 +121,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
 private fun matches(r: Record, q: String, model: AppModel, config: Config): Boolean {
     if (r.lookup && ("dns".startsWith(q) || "lookup".startsWith(q))) return true
     val text = listOf(
-        r.name, r.dst, r.app, if (r.app.isNotEmpty()) model.label(r.app) else "", r.policyName, r.via, config.viaName(r.via), r.error,
+        r.name, r.dst, r.app, r.program, if (r.app.isNotEmpty()) model.label(r) else "", r.policyName, r.via, config.viaName(r.via), r.error,
         r.answers.joinToString(" "), if (r.lookup) r.asked else "",
     )
     return text.any { it.lowercase().contains(q) }
@@ -130,7 +130,7 @@ private fun matches(r: Record, q: String, model: AppModel, config: Config): Bool
 @Composable
 private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () -> Unit) {
     val known = r.app.isNotEmpty()
-    val label = if (known) model.label(r.app) else "Unknown app"
+    val label = if (known) model.label(r) else "Unknown app"
     if (r.lookup) {
         val color = if (r.via == "block") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
         ListItem(
@@ -202,7 +202,13 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
 @Composable
 private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: () -> Unit) {
     val rows = buildList {
-        add("App" to if (r.app.isEmpty()) "Unknown (Android could not name it)" else "${model.label(r.app)}\n${r.app}")
+        add(
+            "App" to when {
+                r.app.isEmpty() -> "Unknown (${if (model.there == null) "Android" else "the system there"} could not name it)"
+                r.program.isNotEmpty() -> "${model.label(r)}\n${r.program}"
+                else -> "${model.label(r)}\n${r.app}"
+            },
+        )
         if (r.lookup) {
             add("Lookup" to r.name)
             add("Server asked" to r.dst.ifEmpty { "None" })

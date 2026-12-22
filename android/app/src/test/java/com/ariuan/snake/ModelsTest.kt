@@ -388,7 +388,7 @@ class ModelsTest {
             policies = opened.policies.map { it.copy(enabled = false) },
             tunnels = opened.tunnels + Tunnel(id = "paris", name = "Paris", type = TYPE_WIREGUARD),
         )
-        val saved = latest.withSettingsFrom(draft)
+        val saved = latest.withSettingsFrom(draft, opened)
         assertEquals(draft.global, saved.global)
         assertEquals(listOf("", "", BLOCK_NEVER), listOf(saved.otherDns, saved.blockDot, saved.blockDoh))
         assertNull(saved.dohCanary)
@@ -396,7 +396,58 @@ class ModelsTest {
         assertTrue(saved.policies.none { it.enabled })
         assertEquals(3, saved.tunnels.size)
         // Nothing changed on the page: the latest config as it is.
-        assertEquals(latest, latest.withSettingsFrom(opened))
+        assertEquals(latest, latest.withSettingsFrom(opened, opened))
+        // One changed elsewhere stays, beside one changed here.
+        val elsewhere = opened.copy(global = opened.global.copy(killSwitch = false), blockDot = BLOCK_NEVER)
+        val both = elsewhere.withSettingsFrom(opened.copy(otherDns = "office"), opened)
+        assertEquals(elsewhere.copy(otherDns = "office"), both)
+    }
+
+    /** Every setting of snake-core's config.Config, as it writes them. */
+    private val everySetting = """{"version":7,"mode":"x","tunnels":[
+        {"id":"x","name":"x","type":"x","enabled":true,"conf":"x","username":"x","password":"x"}],
+        "policies":[{"id":7,"name":"x","enabled":true,"action":"x","via":"x","via_fallback":"x","at_routers":{"x":{"action":"x","via":"x","router_policy":"x"}},"other_routers":{"action":"x","via":"x","router_policy":"x"},"tunnels":["x"],"router_policy":"x","router_policies":{"x":"x"},"kill_switch":false,"apps":["x"],"exclude_apps":["x"],"domains":["x"],"asns":[7],"cidrs":["x"],"lists":["x"],
+        "leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x"},"all_traffic":true,"folder":"x"}],
+        "rule_lists":[{"name":"x","description":"x","source":"x","domains":["x"],"asns":[7],"cidrs":["x"]}],"routers":[{"key":"x","name":"x","port":7,"group":"x","tags":["x"],"tunnel":"x","policies":{"7":"x"},"offered":["x"]}],"router_port":7,"block_dot":"x","block_doh":"x","doh_canary":false,"other_dns":"x",
+        "global":{"tunnels":["x"],"kill_switch":false,"leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x"}},
+        "folders":[{"name":"x","off":true,"parent":"x","at":7,"tunnels":["x"],"kill_switch":false,"leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x"}}],"profiles":[{"id":7,"name":"x","routers":["x"],"policies":[7]}],"default_profile":7,"profile_pick":7,"profile_switches":true}"""
+
+    @Test
+    fun aComputersSettingsAreKeptWhole() {
+        val c = Config.answer(everySetting)
+        assertFalse(c.newer)
+        assertNull(c.revision)
+        assertEquals("r1", Config.answer("""{"version":1,"revision":"r1"}""").revision)
+        assertFalse(c.copy(revision = "r1").toJson().has("revision"))
+        // Something this app would remove; one that is off counts, an empty one does not.
+        assertTrue(Config.answer("""{"tunnels":[{"id":"a","mtu":0}]}""").newer)
+        assertTrue(Config.answer("""{"global":{"leak":{"block_new":false}}}""").newer)
+        assertFalse(Config.answer("""{"tunnels":[{"id":"a","routes":[],"extra":null}],"new":{"x":1}}""").newer)
+        // What an earlier choice left behind says nothing.
+        assertFalse(Config.answer("""{"policies":[{"id":1,"action":"block","via":"k","at_routers":{"k":{"action":"direct","router_policy":"A"}}}]}""").newer)
+    }
+
+    @Test
+    fun whatTheCoreTidiesIsStillWhatWasSent() {
+        val sent = Config(
+            tunnels = listOf(Tunnel("a", "A", TYPE_WIREGUARD)),
+            policies = listOf(Policy(1, "P", tunnels = listOf("a", "gone"))),
+            profiles = listOf(Profile(1, " Home ", policies = listOf(1, 1, 7))),
+            defaultProfile = 4,
+        )
+        val has = sent.copy(
+            policies = listOf(Policy(1, "P", tunnels = listOf("a"))),
+            profiles = listOf(Profile(1, "Home", policies = listOf(1))),
+            defaultProfile = 0, profileSwitches = true, revision = "r2",
+        )
+        assertTrue(has.holds(sent))
+        assertFalse(has.copy(policies = listOf(Policy(1, "Q", tunnels = listOf("a")))).holds(sent))
+        val r = Revisions()
+        r.saved("r1", "r2")
+        r.saved("r2", "r3")
+        r.saved("r3", "r3")
+        assertEquals("r3", r.newest("r1"))
+        assertNull(r.newest(null))
     }
 
     @Test

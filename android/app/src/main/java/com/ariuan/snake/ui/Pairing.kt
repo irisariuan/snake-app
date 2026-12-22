@@ -3,9 +3,6 @@
 package com.ariuan.snake.ui
 
 import android.app.Activity
-import android.content.Context
-import android.os.Build
-import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -63,13 +60,13 @@ import com.ariuan.snake.SNAKE_CONTROL_PREFIX
 import com.ariuan.snake.Snake
 import com.ariuan.snake.TYPE_SNAKEY
 import com.ariuan.snake.reason
+import com.ariuan.snake.sentence
 import com.ariuan.snake.snakeControlTarget
 import com.ariuan.snake.snakeyPairTarget
 import com.ariuan.snake.withSnakey
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
-import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 
 // Pairing with a snakey server by matching icons, as on the Mac: find the
@@ -154,9 +151,6 @@ private sealed interface PairStep {
     data class Confirming(val join: PairJoin) : PairStep
 }
 
-private fun phoneName(context: Context): String =
-    Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
-
 /**
  * Makes a snakey tunnel by pairing with a server that waits for a device,
  * saves it and opens its page. connectAtOnce: connect to this address at
@@ -182,7 +176,7 @@ internal fun SnakeyPairForm(
     var step by rememberDraft<PairStep>(model.drafts, "pair.step") { PairStep.Choose }
     var name by rememberDraft(model.drafts, "pair.name") { config.freeTunnelName("Snakey", TYPE_SNAKEY) }
     val taken = !toManage && config.tunnelNameTaken(name, TYPE_SNAKEY)
-    var device by rememberDraft(model.drafts, "pair.device") { phoneName(context) }
+    var device by rememberDraft(model.drafts, "pair.device") { deviceName(model, context) }
     var address by rememberDraft(model.drafts, "pair.address") { "" }
     var nearby by remember { mutableStateOf<List<PairServer>>(emptyList()) }
     var looking by remember { mutableStateOf(false) }
@@ -277,10 +271,11 @@ internal fun SnakeyPairForm(
         }
         // In the model's scope: once the server has added this device, the
         // tunnel is saved even if the page is left meanwhile.
-        model.viewModelScope.launch {
+        model.scope.launch {
             model.pairAnswer(join.id, true).fold(
                 onSuccess = { made ->
                     // The configuration as it is now: the answer can take minutes.
+                    model.readBeforeAdding()
                     val (next, t) = model.config.value.withSnakey(called, made)
                     done = true
                     model.save(next) { ok ->
@@ -345,10 +340,10 @@ internal fun SnakeyPairForm(
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(10.dp))
-                        Text("Looking on this network…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (model.there == null) "Looking on this network…" else "${sentence(model.here).removeSuffix(".")} looks on its network…", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
-                    Note("No $other is waiting on this network.")
+                    Note("No $other is waiting on ${if (model.there == null) "this network" else "the network of ${model.here}"}.")
                 }
             }
             nearby.forEach { server ->
@@ -409,8 +404,8 @@ internal fun SnakeyPairForm(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(value = device, onValueChange = { device = it }, label = { Text("This device's name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Note("The app makes a new key for this device. The key stays on this phone; the $other gets only its public part, after both sides say the icons match.")
+            OutlinedTextField(value = device, onValueChange = { device = it }, label = { Text(nameLabel(model)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Note("Snake makes a new key for ${model.here}. The key stays there; the $other gets only its public part, after both sides say the icons match.")
         }
         is PairStep.Connecting -> {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 16.dp)) {

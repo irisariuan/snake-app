@@ -28,6 +28,7 @@ import com.ariuan.snake.ACTION_BLOCK
 import com.ariuan.snake.ACTION_DIRECT
 import com.ariuan.snake.ACTION_TUNNEL
 import com.ariuan.snake.ACTION_VIA
+import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.DNS_ANNOUNCED
 import com.ariuan.snake.LEAK_IPV6_BLOCK
@@ -203,9 +204,9 @@ fun TriState(title: String, text: String, value: Boolean?, inherited: Boolean?, 
  * move up and down, the others as chips to add.
  */
 @Composable
-fun TunnelOrder(config: Config, tunnels: List<String>, onChange: (List<String>) -> Unit) {
+fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange: (List<String>) -> Unit) {
     if (config.tunnels.isEmpty()) {
-        Note("There is no tunnel yet. Add one on the Tunnels page.")
+        Note("There is no tunnel yet. Add one on the ${model.page("Tunnels")}.")
         return
     }
     if (tunnels.isNotEmpty()) {
@@ -323,14 +324,20 @@ fun LeakFields(leak: Leak, base: Leak?, above: String, onChange: (Leak) -> Unit)
     }
 }
 
-/** The words for a place's action, as lists and notes say it. */
-fun placeText(pl: Place, config: Config): String = when (pl.action) {
+/** What this phone's own tunnels, or a computer's, are called as a choice. */
+internal fun ownTunnels(model: AppModel): String = if (model.there == null) "My tunnels" else "Its tunnels"
+
+/** Where the saved routers are. */
+internal fun routersPage(model: AppModel): String = model.page(if (model.there == null) "Router" else "Routers")
+
+/** The words for a place's action, as lists and notes say it. here: the device it is about (AppModel.here). */
+fun placeText(pl: Place, config: Config, here: String): String = when (pl.action) {
     PLACE_ROUTER_DECIDES -> "the router decides"
     PLACE_ROUTER_POLICY -> "the router's policy ${pl.routerPolicy}"
     ACTION_VIA -> "through the router ${config.savedRouter(pl.via)?.label ?: "that is gone"}"
     ACTION_DIRECT -> "direct"
     ACTION_BLOCK -> "blocked"
-    ACTION_TUNNEL -> "this device's tunnels"
+    ACTION_TUNNEL -> "the tunnels of $here"
     else -> "not chosen"
 }
 
@@ -339,19 +346,19 @@ fun placeText(pl: Place, config: Config): String = when (pl.action) {
  * other saved routers). unset is the label of "no choice here".
  */
 @Composable
-fun PlaceChooser(config: Config, place: Place, at: RouterLink?, unset: String?, names: List<String>, onChange: (Place) -> Unit) {
+fun PlaceChooser(model: AppModel, config: Config, place: Place, at: RouterLink?, unset: String?, names: List<String>, onChange: (Place) -> Unit) {
     val options = buildList {
         if (unset != null) add(Place() to unset)
         add(Place(PLACE_ROUTER_DECIDES) to "The router decides")
         (names + listOfNotNull(place.routerPolicy.takeIf { place.action == PLACE_ROUTER_POLICY && it !in names })).forEach {
             add(Place(PLACE_ROUTER_POLICY, routerPolicy = it) to "Router's policy: $it")
         }
-        add(Place(ACTION_TUNNEL) to "My tunnels")
+        add(Place(ACTION_TUNNEL) to ownTunnels(model))
         config.routers.filter { it.key != at?.key }.forEach { add(Place(ACTION_VIA, via = it.key) to "Through ${it.label}") }
         add(Place(ACTION_DIRECT) to "Direct")
         add(Place(ACTION_BLOCK) to "Block")
     }
     // A choice from another version that is none of the above stays visible.
-    val all = if (options.none { it.first == place }) options + (place to placeText(place, config).replaceFirstChar { it.uppercase() }) else options
+    val all = if (options.none { it.first == place }) options + (place to placeText(place, config, model.here).replaceFirstChar { it.uppercase() }) else options
     Choice(all, place, onChoose = onChange)
 }

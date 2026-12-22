@@ -46,6 +46,7 @@ import com.ariuan.snake.BLOCK_ALWAYS
 import com.ariuan.snake.BLOCK_NEVER
 import com.ariuan.snake.BLOCK_POLICY
 import com.ariuan.snake.Config
+import com.ariuan.snake.Editing
 import com.ariuan.snake.Folder
 import com.ariuan.snake.Settings
 import com.ariuan.snake.removeFolder
@@ -108,18 +109,22 @@ internal fun settingsText(s: Settings, config: Config): String = buildList {
 fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState, onFolder: (String?) -> Unit, onDone: () -> Unit) {
     // Kept in model.drafts: a change waiting for its 0.8 s outlives a rotation.
     var c by rememberDraft(model.drafts, "settings") { config }
+    // What the core had when c last followed it: c differs from it in what
+    // was changed here and is not saved yet, and in nothing else.
+    var base by rememberDraft(model.drafts, "settings.base") { config }
+    LaunchedEffect(config) {
+        c = config.withSettingsFrom(c, base)
+        base = config
+    }
     // Each save puts only this page's settings onto the latest
     // configuration, so a change made elsewhere meanwhile (a policy
     // switched, a profile picked) stays.
-    val merged = { model.config.value.withSettingsFrom(c) }
+    val merged = { model.config.value.withSettingsFrom(c, base) }
     LaunchedEffect(c) {
         if (merged() == model.config.value) return@LaunchedEffect
         delay(800)
-        val sent = c
-        model.save(model.config.value.withSettingsFrom(sent)) { ok ->
-            // What the core keeps is shown, unless a newer change waits.
-            if (!ok || c == sent) c = model.config.value
-        }
+        // Shown at once, and followed above: also when it is refused and undone.
+        model.save(merged())
     }
     // Leaving before the 0.8 s are up still saves the last change.
     val flush = { merged().let { if (it != model.config.value) model.save(it) } }
@@ -137,7 +142,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
 
         SectionTitle("Tunnels")
         Note("Used, in this order, by policies that choose none of their own.")
-        TunnelOrder(c, c.global.tunnels) { c = c.copy(global = c.global.copy(tunnels = it)) }
+        TunnelOrder(model, c, c.global.tunnels) { c = c.copy(global = c.global.copy(tunnels = it)) }
         TriState(
             "Kill switch",
             "When none of a policy's tunnels works, block its connections instead of letting them out directly.",
@@ -154,7 +159,8 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
                 listOfNotNull(c.otherDns.takeIf { it.isNotEmpty() && c.tunnel(it) == null }?.let { it to "Through $it (gone)" }),
             c.otherDns,
         ) { c = c.copy(otherDns = it) }
-        Note("A lookup goes the way of the app that asked for it, when Android tells which app that is: it follows that app's policy. Lookups no policy takes, and those Android cannot credit to an app (such as the system's own), go the way you choose here, away from your saved routers. When that tunnel cannot answer, they go directly.")
+        val system = if (model.there == null) "Android" else "the system there"
+        Note("A lookup goes the way of the app that asked for it, when $system tells which app that is: it follows that app's policy. Lookups no policy takes, and those $system cannot credit to an app (such as the system's own), go the way you choose here, away from the saved routers. When that tunnel cannot answer, they go directly.")
 
         SectionTitle("Encrypted DNS")
         val modes = listOf(BLOCK_POLICY to "Set by each policy", BLOCK_ALWAYS to "Block for all", BLOCK_NEVER to "Allow for all")
@@ -195,6 +201,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         }, modifier = Modifier.padding(top = 8.dp)) { Text("New folder") }
         Note("A folder keeps policies together, gives them settings, and can turn them all off at once. Folders can be in folders: settings come from the innermost one first. A folder does not change the order policies are tried in.")
 
+        if (model.there != null) return@EditorPage
         SectionTitle("App")
         val activity = LocalContext.current as? Activity
         OutlinedButton(onClick = {
@@ -209,26 +216,30 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
 
 /** One folder: its name, its switch and what it gives its policies. name null: a new folder. */
 @Composable
-fun FolderEditor(model: AppModel, config: Config, name: String?, snackbar: SnackbarHostState, onDone: () -> Unit) {
-    val original = name?.let { config.folder(it) }
+fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, snackbar: SnackbarHostState, onDone: () -> Unit) {
+    val original = editing.name?.let { config.folder(it) }
+    // As in the policy editor.
+    val base = rememberDraft(model.drafts, "folder.base") { original }
     var f by rememberDraft(model.drafts, "folder") { original ?: Folder("") }
     var saving by remember { mutableStateOf(false) }
     val taken = config.folders.any { it.name == f.name.trim() && it.name != original?.name }
     val finish: (Config) -> Unit = { new ->
         // Shown at once; a refusal undoes it with a message (AppModel.save).
-        val n = f.name.trim()
-        model.save(new, edit = if (new.folder(n) != null) "folder:$n" else null)
+        model.save(new, edit = if (new.folder(f.name.trim()) != null) editing.copy(name = base.value?.name) else null)
         onDone()
     }
     EditorPage(
         title = if (original == null) "New folder" else "Folder",
         snackbar = snackbar,
         canSave = !saving && f.name.isNotBlank() && !taken,
-        onSave = {
+        onSave = save@{
+            val now = model.config.value
+            val has = base.value?.let { now.folder(it.name) }
+            if (!model.unchanged(base, has)) return@save
             val n = f.name.trim()
-            var c = config.replaceFolder(original?.name ?: "", f.copy(name = n))
+            var c = now.replaceFolder(has?.name ?: "", f.copy(name = n))
             // A folder that changed place goes last in the folder it is now in.
-            if (original == null || original.parent != f.parent) c = c.setParent(n, f.parent.ifEmpty { null })
+            if (has == null || has.parent != f.parent) c = c.setParent(n, f.parent.ifEmpty { null })
             finish(c)
         },
         onBack = onDone,
@@ -260,7 +271,7 @@ fun FolderEditor(model: AppModel, config: Config, name: String?, snackbar: Snack
 
         Note(if (f.parent.isEmpty()) "What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from the global settings." else "What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from \u201c${f.parent}\u201d, then the folders it is in, then the global settings.")
         SectionTitle("Tunnels for its policies that choose none")
-        TunnelOrder(config, f.settings.tunnels) { f = f.copy(settings = f.settings.copy(tunnels = it)) }
+        TunnelOrder(model, config, f.settings.tunnels) { f = f.copy(settings = f.settings.copy(tunnels = it)) }
         // What is left open comes from the folder it is in (and outward), else the global settings.
         val base = if (f.parent.isEmpty()) config.global else config.inherited(Policy(id = 0, name = "", folder = f.parent))
         val baseName = if (f.parent.isEmpty()) "As the global settings" else "As \u201c${f.parent}\u201d"
@@ -278,7 +289,7 @@ fun FolderEditor(model: AppModel, config: Config, name: String?, snackbar: Snack
 
         if (original != null) {
             Spacer(Modifier.height(16.dp))
-            OutlinedButton(onClick = { finish(config.removeFolder(original.name)) }, enabled = !saving) {
+            OutlinedButton(onClick = { finish(model.config.value.removeFolder(original.name)) }, enabled = !saving) {
                 Text("Delete folder", color = MaterialTheme.colorScheme.error)
             }
             Note(if (original.parent.isEmpty()) "What is in it stays, outside any folder." else "What is in it moves into \u201c${original.parent}\u201d.")

@@ -3,7 +3,10 @@
 package com.ariuan.snake.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -20,7 +25,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -40,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -48,9 +59,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Computer
 import com.ariuan.snake.ComputerModel
+import com.ariuan.snake.ComputerPage
 import com.ariuan.snake.ComputerPlace
+import com.ariuan.snake.Editing
 import com.ariuan.snake.ComputersModel
-import com.ariuan.snake.Config
 import com.ariuan.snake.PAUSE_CHOICES
 import com.ariuan.snake.ServerSettings
 import com.ariuan.snake.ServerVpn
@@ -77,10 +89,11 @@ private fun Polling(vararg keys: Any?, work: suspend () -> Unit) {
 
 /** The list, or the page opened over it. sample: the page a picture of the demo build shows. */
 @Composable
-fun ComputersPages(model: AppModel, config: Config, snackbar: SnackbarHostState, sample: String, onDone: () -> Unit) {
+fun ComputersPages(model: AppModel, snackbar: SnackbarHostState, sample: String, onDone: () -> Unit) {
     val computers = model.computers
     val pages by computers.pages.collectAsStateWithLifecycle()
     val list by computers.list.collectAsStateWithLifecycle()
+    val config by model.config.collectAsStateWithLifecycle()
     if (sample.isNotEmpty()) OpenSample(computers, sample)
     val back = { if (pages.isEmpty()) onDone() else computers.back() }
     Polling(pages.isEmpty()) { if (pages.isEmpty()) computers.refresh() }
@@ -97,13 +110,15 @@ fun ComputersPages(model: AppModel, config: Config, snackbar: SnackbarHostState,
                 )
             }
             is ComputerPlace.Edit -> ComputerEditor(model, p.computer, snackbar, back)
-            is ComputerPlace.Of -> There(computers, p.id, list) { ComputerPage(computers, it, snackbar, back) }
+            is ComputerPlace.Of -> There(computers, p.id, list) { OverviewThere(computers, it, snackbar, back) }
             is ComputerPlace.Server -> There(computers, p.id, list) { ServerPage(computers, it, snackbar, back) }
             is ComputerPlace.Settings -> There(computers, p.id, list) { ServerSettingsPage(model, it, p, snackbar, back) }
             is ComputerPlace.Pair -> There(computers, p.id, list) { ServerPairPage(computers, it, snackbar, back) }
             is ComputerPlace.Invite -> There(computers, p.id, list) { ServerInvitePage(model, it, snackbar, back) }
             is ComputerPlace.Gateway -> There(computers, p.id, list) { GatewayDevicePage(model, it, snackbar, back) }
             is ComputerPlace.Client -> There(computers, p.id, list) { VpnClientPage(model, it, p.vpn, snackbar, back) }
+            is ComputerPlace.Page -> There(computers, p.id, list) { PageThere(computers, it, p.page, snackbar, back) }
+            is ComputerPlace.Editor -> There(computers, p.id, list) { EditorThere(computers, it, p.editing, snackbar, back) }
         }
     }
 }
@@ -116,10 +131,13 @@ private fun There(computers: ComputersModel, id: String, @Suppress("UNUSED_PARAM
         LaunchedEffect(id) { computers.show(emptyList()) }
         return
     }
-    val server = computers.pages.value.lastOrNull() !is ComputerPlace.Of
-    Polling(there, server) {
-        there.refresh()
-        if (server) there.refreshServer()
+    val place = computers.pages.value.lastOrNull()
+    Polling(there, place) {
+        there.refresh(
+            settings = place is ComputerPlace.Page || place is ComputerPlace.Editor,
+            activity = place is ComputerPlace.Page && place.page == ComputerPage.ACTIVITY,
+        )
+        if (place !is ComputerPlace.Of && place !is ComputerPlace.Page && place !is ComputerPlace.Editor) there.refreshServer()
     }
     page(there)
 }
@@ -135,6 +153,9 @@ private fun OpenSample(computers: ComputersModel, sample: String) {
         val id = computers.list.value?.firstOrNull()?.id ?: return@LaunchedEffect
         val there = computers.model(id) ?: return@LaunchedEffect
         val server = listOf(ComputerPlace.Of(id), ComputerPlace.Server(id))
+        ComputerPage.entries.firstOrNull { sample == "computers-" + it.name.lowercase() }?.let {
+            return@LaunchedEffect computers.show(server.take(1) + ComputerPlace.Page(id, it))
+        }
         when (sample) {
             "computers-computer" -> computers.show(server.take(1))
             "computers-server" -> computers.show(server)
@@ -216,28 +237,40 @@ internal fun ComputerMissing(there: ComputerModel) {
     } ?: Waiting("Connecting to ${there.here}\u2026")
 }
 
-/** One computer: its state, its policies' switches, its tunnels and the way to its server. */
+/** One computer: its state, its tunnels and the way to its pages. */
 @Composable
-private fun ComputerPage(computers: ComputersModel, there: ComputerModel, snackbar: SnackbarHostState, onBack: () -> Unit) {
+private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snackbar: SnackbarHostState, onBack: () -> Unit) {
     val computer by there.computer.collectAsStateWithLifecycle()
     val status by there.status.collectAsStateWithLifecycle()
     val policies by there.policies.collectAsStateWithLifecycle()
+    val restarting by there.pages.restarting.collectAsStateWithLifecycle()
     EditorPage(computer.name, snackbar, canSave = false, onSave = null, onBack = onBack) {
         val s = status
         if (s == null) {
             ComputerMissing(there)
         } else {
             PauseRow(there, s)
+            // An older Snake, and one that is off, lets others see its server only.
+            val all = s.configRevision != null
+            val pages = if (all) ComputerPage.entries else emptyList()
             Group(Modifier.padding(top = 12.dp)) {
+                val count = pages.size + 2
+                pages.forEachIndexed { i, page ->
+                    GroupItem(index = i, count = count, title = page.title, onClick = { computers.open(ComputerPlace.Page(computer.id, page)) })
+                }
                 GroupItem(
-                    index = 0, count = 2, title = "Server", supporting = "The devices that connect through ${there.here}",
+                    index = pages.size, count = count, title = "Server", supporting = "The devices that connect through ${there.here}",
                     onClick = { computers.open(ComputerPlace.Server(computer.id)) },
                 )
-                GroupItem(index = 1, count = 2, title = "Version", supporting = s.version)
+                GroupItem(index = count - 1, count = count, title = "Version", supporting = s.version)
             }
-            SectionTitle("Policies")
             val list = policies
+            if (!all && s.running) {
+                Note("Update Snake there to change its policies and tunnels and see its activity from this phone.")
+                SectionTitle("Policies")
+            }
             when {
+                all || !s.running -> {}
                 list == null -> Waiting("Reading its policies\u2026")
                 list.isEmpty() -> Note("No policies.")
                 else -> Group {
@@ -254,12 +287,12 @@ private fun ComputerPage(computers: ComputersModel, there: ComputerModel, snackb
                 SectionTitle("Tunnels")
                 Group {
                     s.tunnels.forEachIndexed { i, t ->
-                        val state = t.stateText(false)
+                        val state = t.stateText(t.id in restarting)
                         GroupItem(
                             index = i, count = s.tunnels.size, title = t.name.ifEmpty { t.id }, supporting = state,
                             supportingIcon = protocolIconSlot(protocolNamedIn(state), 16.dp),
                             trailing = if (t.canRestart) {
-                                { RestartButton(t.name.ifEmpty { t.id }, t.isRestarting) { there.restartTunnel(t.id, t.name.ifEmpty { t.id }) } }
+                                { RestartButton(t.name.ifEmpty { t.id }, t.isRestarting || t.id in restarting) { there.pages.restartTunnel(t.id, t.name.ifEmpty { t.id }) } }
                             } else {
                                 null
                             },
@@ -273,6 +306,83 @@ private fun ComputerPage(computers: ComputersModel, there: ComputerModel, snackb
     }
 }
 
+/** One of the pages this phone has for itself too, of a computer. */
+@Composable
+private fun PageThere(computers: ComputersModel, there: ComputerModel, page: ComputerPage, snackbar: SnackbarHostState, onBack: () -> Unit) {
+    val model = there.pages
+    val computer by there.computer.collectAsStateWithLifecycle()
+    val state by there.status.collectAsStateWithLifecycle()
+    val loaded by model.loaded.collectAsStateWithLifecycle()
+    val config by model.config.collectAsStateWithLifecycle()
+    val problem by there.settingsProblem.collectAsStateWithLifecycle()
+    fun edit(e: Editing) = computers.open(ComputerPlace.Editor(computer.id, e))
+    val status = state
+    // Never with settings that were not read: a change of an empty list would be saved.
+    val ready = status?.configRevision != null && loaded
+    BackHandler { onBack() }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(model.title(page.title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
+                actions = {
+                    if (ready && status != null && page == ComputerPage.POLICIES) ProfileSwitcher(model, config, status) { edit(Editing.OfProfiles) }
+                },
+            )
+        },
+        floatingActionButton = {
+            val (text, new) = when (page) {
+                ComputerPage.POLICIES -> "New policy" to Editing.OfPolicy(null)
+                ComputerPage.TUNNELS -> "Add tunnel" to Editing.OfTunnel(null)
+                else -> return@Scaffold
+            }
+            if (ready) ExtendedFloatingActionButton(text = { Text(text) }, icon = { Icon(Icons.Filled.Add, contentDescription = null) }, onClick = { edit(new) })
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            val why = problem
+            when {
+                status == null -> ComputerMissing(there)
+                status.configRevision == null -> Note(
+                    if (status.running) "Update Snake on ${there.here} to change its settings and see its activity from this phone."
+                    else "Snake is off on ${there.here}. Its settings can be changed from here while it is on.",
+                )
+                !loaded -> if (why != null) WarningLine(why) else Waiting("Reading its settings\u2026")
+                else -> when (page) {
+                    ComputerPage.POLICIES -> PoliciesScreen(
+                        config, status, model,
+                        onProfiles = { edit(Editing.OfProfiles) },
+                        onEdit = { edit(Editing.OfPolicy(it)) },
+                        onFolder = { edit(Editing.OfFolder(it, false)) },
+                        onDefault = { edit(Editing.OfSettings) },
+                    )
+                    ComputerPage.TUNNELS -> TunnelsScreen(config, status, model) { edit(Editing.OfTunnel(it)) }
+                    ComputerPage.ROUTERS -> RouterScreen(config, status, routing = status.running, model, onRouter = { edit(Editing.OfRouter(it)) }, onComputers = {})
+                    ComputerPage.ACTIVITY -> {
+                        val records by model.records.collectAsStateWithLifecycle()
+                        ActivityScreen(records, routing = status.running, model)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** An editor of a computer's settings. It stays while the connection is lost: what was typed is not. */
+@Composable
+private fun EditorThere(computers: ComputersModel, there: ComputerModel, e: Editing, snackbar: SnackbarHostState, onBack: () -> Unit) {
+    val loaded by there.pages.loaded.collectAsStateWithLifecycle()
+    val id = there.computer.value.id
+    if (!loaded) return EditorPage(there.computer.value.name, snackbar, canSave = false, onSave = null, onBack = onBack) { ComputerMissing(there) }
+    EditorOf(
+        there.pages, e, snackbar,
+        open = { computers.open(ComputerPlace.Editor(id, it)) },
+        replace = { computers.show(computers.pages.value.dropLast(1) + ComputerPlace.Editor(id, it)) },
+        back = onBack,
+    )
+}
+
 private const val PAUSE_THERE = "Every app there goes out directly, kill switches too"
 
 @Composable
@@ -283,7 +393,7 @@ private fun PauseRow(there: ComputerModel, s: Status) {
     } else if (paused != null) {
         Text(paused.text(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 12.dp))
         Note("$PAUSE_THERE.")
-        Button(onClick = { there.resume() }) { Text("Resume") }
+        Button(onClick = { there.pages.resume() }) { Text("Resume") }
     } else {
         var menu by remember { mutableStateOf(false) }
         Box(Modifier.padding(top = 12.dp)) {
@@ -298,7 +408,7 @@ private fun PauseRow(there: ComputerModel, s: Status) {
                 PAUSE_CHOICES.forEach { (minutes, label) ->
                     DropdownMenuItem(text = { Text(label) }, onClick = {
                         menu = false
-                        there.pause(minutes)
+                        there.pages.pause(minutes)
                     })
                 }
             }

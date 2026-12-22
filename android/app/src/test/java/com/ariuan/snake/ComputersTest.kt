@@ -42,7 +42,7 @@ class ComputersTest {
     private fun run(core: FakeCore, test: suspend (ComputersModel, ComputerModel, MutableList<Problem>) -> Unit) = runBlocking {
         val scope = CoroutineScope(coroutineContext + kotlinx.coroutines.Job())
         val problems = mutableListOf<Problem>()
-        val model = ComputersModel(CoreCalls({ core }), scope, { problems += it })
+        val model = ComputersModel(android.app.Application(), CoreCalls({ core }), scope, { problems += it })
         try {
             model.refresh()
             withTimeout(20_000) { test(model, model.model("studio")!!, problems) }
@@ -140,6 +140,172 @@ class ComputersTest {
             assertFalse(there.policies.value!![0].on)
             assertEquals("Turning \u201cB\u201d off was undone. No such policy.", problems[0].text)
             assertEquals("On \u201cStudio\u201d", problems[0].title)
+        }
+    }
+
+    /** A computer that lets others do everything: its settings with their revision, as the helper keeps them. */
+    private class Helper {
+        var config = JSONObject("""{"version":1,"mode":"isolated","tunnels":[],"rule_lists":[],"profile_switches":true,
+            "policies":[{"id":1,"name":"A","enabled":true},{"id":2,"name":"B","enabled":true}]}""")
+        var revision = 1
+
+        /** The next save arrives, but its answer does not. */
+        var loseAnswer = false
+
+        /** Nothing arrives. */
+        var down = false
+        val sent = mutableListOf<String>()
+
+        fun edit(change: (JSONObject) -> Unit) {
+            change(config)
+            revision++
+        }
+
+        val core = FakeCore { method, path, body ->
+            val lost = ApiResult(502, """{"error":"cannot reach Studio"}""")
+            when {
+                down -> lost
+                path == "/status" -> ApiResult(200, """{"version":"1","running":true,"config_revision":"r$revision"}""")
+                path == "/records" -> ApiResult(200, """[{"time":"2026-12-22T00:00:00Z","app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"dst":"192.0.2.1:443"}]""")
+                method == "GET" && path == "/config" -> ApiResult(200, JSONObject(config.toString()).put("revision", "r$revision").toString())
+                method == "PUT" -> {
+                    sent += path
+                    if (path != "/config?revision=r$revision") {
+                        ApiResult(409, """{"error":"the settings changed meanwhile"}""")
+                    } else {
+                        config = JSONObject(body.toString())
+                        revision++
+                        if (loseAnswer) lost.also { loseAnswer = false }
+                        else ApiResult(200, """{"version":"1","running":true,"config_revision":"r$revision","revision":"r$revision"}""")
+                    }
+                }
+                else -> ApiResult(404, "{}")
+            }
+        }
+    }
+
+    private fun Config.named(id: Int, name: String) = copy(policies = policies.map { if (it.id == id) it.copy(name = name) else it })
+    private val AppModel.names get() = config.value.policies.map { it.name }
+
+    @Test
+    fun aComputersSettingsAreReadWhenTheyChangeThere() {
+        val helper = Helper()
+        run(helper.core) { _, there, _ ->
+            there.refresh()
+            assertFalse(there.pages.loaded.value)
+            assertFalse(helper.core.calls.any { it.endsWith("/config") || it.endsWith("/policies") || it.endsWith("/records") })
+            there.refresh(settings = true)
+            assertEquals(listOf("A", "B"), there.pages.names)
+            there.refresh(settings = true)
+            assertEquals(1, helper.core.calls.count { it.endsWith("/config") })
+            helper.edit { it.getJSONArray("policies").remove(0) }
+            there.refresh(settings = true)
+            assertEquals(listOf("B"), there.pages.names)
+        }
+    }
+
+    @Test
+    fun savesInARowAreMadeOnTopOfEachOther() {
+        val helper = Helper()
+        run(helper.core) { _, there, problems ->
+            there.refresh(settings = true)
+            val pages = there.pages
+            pages.save(pages.config.value.named(1, "C"))
+            pages.save(pages.config.value.named(2, "D"))
+            assertEquals(listOf("C", "D"), pages.names)
+            until { !there.isWaiting }
+            assertTrue(problems.isEmpty())
+            assertEquals(listOf("/config?revision=r1", "/config?revision=r2"), helper.sent)
+            assertEquals(listOf("C", "D"), pages.names)
+            assertFalse(helper.config.has("revision"))
+        }
+    }
+
+    @Test
+    fun aSaveOnOlderSettingsIsUndoneAndCanBeEditedAgain() {
+        val helper = Helper()
+        run(helper.core) { computers, there, problems ->
+            there.refresh(settings = true)
+            val pages = there.pages
+            helper.edit { it.getJSONArray("policies").getJSONObject(1).put("name", "Other") }
+            computers.show(listOf(ComputerPlace.Of("studio"), ComputerPlace.Page("studio", ComputerPage.POLICIES), ComputerPlace.Editor("studio", Editing.OfPolicy(1))))
+            pages.drafts.state("policy") { "typed" }
+            pages.save(pages.config.value.named(1, "C"), Editing.OfPolicy(1))
+            assertEquals(listOf("C", "B"), pages.names)
+            computers.back()
+            until { problems.isNotEmpty() }
+            assertEquals(listOf("A", "Other"), pages.names)
+            assertEquals("On \u201cStudio\u201d", problems[0].title)
+            assertEquals("Could not save. The settings changed meanwhile. The change was undone.", problems[0].text)
+            assertTrue(problems[0].canAgain())
+            problems[0].again!!()
+            assertEquals(ComputerPlace.Editor("studio", Editing.OfPolicy(1)), computers.pages.value.last())
+            assertEquals("typed", pages.drafts.state("policy") { "" }.value)
+            // Made on the settings as they are now, it goes through.
+            pages.save(pages.config.value.named(1, "C"), Editing.OfPolicy(1))
+            until { !there.isWaiting }
+            assertEquals(1, problems.size)
+            assertEquals(listOf("C", "Other"), pages.names)
+        }
+    }
+
+    @Test
+    fun aLostAnswerIsNoRefusal() {
+        val helper = Helper()
+        run(helper.core) { _, there, problems ->
+            there.refresh(settings = true)
+            val pages = there.pages
+            helper.loseAnswer = true
+            pages.save(pages.config.value.named(1, "C"))
+            pages.save(pages.config.value.named(2, "D"))
+            until { !there.isWaiting }
+            assertTrue(problems.isEmpty())
+            assertEquals(listOf("C", "D"), pages.names)
+            // Nothing can be asked: it may have been saved.
+            helper.down = true
+            pages.save(pages.config.value.named(1, "E"))
+            until { problems.isNotEmpty() }
+            assertEquals("This may not have been saved. Cannot reach Studio.", problems[0].text)
+            helper.down = false
+            helper.edit { it.getJSONArray("policies").getJSONObject(0).put("name", "E") }
+            there.refresh(settings = true)
+            assertEquals(listOf("E", "D"), pages.names)
+        }
+    }
+
+    @Test
+    fun settingsOfANewerSnakeAreNotCutShort() {
+        val helper = Helper()
+        helper.config.getJSONArray("policies").getJSONObject(0).put("leak", JSONObject().put("block_new", false))
+        run(helper.core) { _, there, problems ->
+            there.refresh(settings = true)
+            there.pages.save(there.pages.config.value.named(1, "C"))
+            assertTrue(problems.single().text.contains("Update Snake on this phone"))
+            assertEquals(listOf("A", "B"), there.pages.names)
+            assertTrue(helper.sent.isEmpty())
+        }
+    }
+
+    @Test
+    fun activityIsNotKeptAndARemovedComputerIsForgotten() {
+        val helper = Helper()
+        run(helper.core) { computers, there, _ ->
+            computers.show(listOf(ComputerPlace.Page("studio", ComputerPage.ACTIVITY)))
+            there.refresh(activity = true)
+            assertEquals("Safari", there.pages.label(there.pages.records.value.single()))
+            computers.back()
+            assertTrue(there.pages.records.value.isEmpty())
+            computers.remove(there.computer.value)
+            assertNull(computers.model("studio"))
+        }
+    }
+
+    @Test
+    fun anOlderSnakeShowsItsSwitchesOnly() {
+        run(FakeCore { _, path, _ -> ApiResult(200, if (path == "/status") """{"version":"1"}""" else """[{"id":1,"name":"A","on":true}]""") }) { _, there, _ ->
+            there.refresh(settings = true, activity = true)
+            assertEquals(1, there.policies.value?.size)
+            assertFalse(there.pages.loaded.value)
         }
     }
 

@@ -36,6 +36,14 @@ class Drafts {
     }
 
     fun clear() = values.clear()
+
+    /** What is typed now, for restore: a refused save's editor opens with it again. */
+    fun copy(): Map<String, Any?> = values.mapValues { it.value.value }
+
+    fun restore(typed: Map<String, Any?>) {
+        values.clear()
+        typed.forEach { (name, value) -> values[name] = mutableStateOf(value) }
+    }
 }
 
 /**
