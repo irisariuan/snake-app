@@ -526,6 +526,8 @@ struct CopySheet: View {
     @State private var picked = Set<String>()
     @State private var problem: String?
     @State private var working = false
+    /// Off once the sheet is closed: a refusal then becomes an alert.
+    @State private var shown = SheetShown()
 
     var body: some View {
         NavigationStack {
@@ -574,6 +576,7 @@ struct CopySheet: View {
             }
         }
         .holdsNotices()
+        .onDisappear { shown.isShown = false }
     }
 
     private func summary(_ p: CopyPolicy) -> String {
@@ -590,10 +593,13 @@ struct CopySheet: View {
         Task {
             do {
                 let pols = try await model.helper.copyPolicies(names: Array(picked))
+                // Canceled before anything was changed.
+                guard shown.isShown else { return }
                 var c = model.config
                 c.addCopies(pols)
                 if let complaint = await model.save(c) {
                     problem = complaint
+                    if !shown.isShown { model.say("Could Not Save", "Copying the policies: \(complaint)") }
                 } else {
                     dismiss()
                 }
