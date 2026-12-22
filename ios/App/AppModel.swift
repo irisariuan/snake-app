@@ -24,20 +24,7 @@ final class AppModel {
     /// not replace the first.
     private(set) var notices: [Notice] = []
     /// The alert on screen now (the first notice).
-    var notice: Notice? { holding || sheets > 0 ? nil : notices.first }
-    /// Sheets on screen that hold alerts back: the alert is the tab
-    /// view's, which cannot show one over a sheet (see holdsNotices).
-    private var sheets = 0
-
-    func sheetCame() { sheets += 1 }
-
-    func sheetWent() {
-        Task { [weak self] in
-            // The sheet goes away first.
-            try? await Task.sleep(for: .milliseconds(350))
-            self?.sheets -= 1
-        }
-    }
+    var notice: Notice? { holding ? nil : notices.first }
     /// An error to show in an alert titled "Snake" (setting one queues it).
     var alert: String? {
         get { notice?.text }

@@ -266,7 +266,7 @@ struct ServerPairSheet: View {
             do { return .success(try await helper.serverPairStart(name: "")) } catch { return .failure(error) }
         }.value
         guard case .success(let first) = started else {
-            if case .failure(let error) = started, !Task.isCancelled { stop(error.localizedDescription) }
+            if case .failure(let error) = started, !Task.isCancelled { stop(ComputerModel.reason(error)) }
             return
         }
         var over = false
@@ -295,7 +295,7 @@ struct ServerPairSheet: View {
                 if Task.isCancelled { break }
                 misses += 1
                 if misses <= 3 { continue }
-                stop(error.localizedDescription)
+                stop(ComputerModel.reason(error))
             }
         }
         if !over {

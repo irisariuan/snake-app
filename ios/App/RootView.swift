@@ -7,6 +7,10 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
+    @State private var sheets = SheetsShown()
+
+    /// The alert to show in this window now.
+    private var notice: Notice? { sheets.any ? nil : model.notice }
 
     var body: some View {
         @Bindable var model = model
@@ -29,9 +33,9 @@ struct RootView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .alert(
-            model.notice?.title ?? "Snake",
-            isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.dismissNotice(model.notice?.id) } }),
-            presenting: model.notice
+            notice?.title ?? "Snake",
+            isPresented: Binding(get: { notice != nil }, set: { if !$0 { model.dismissNotice(notice?.id) } }),
+            presenting: notice
         ) { notice in
             // A refused save: open the editor again with what was typed.
             if notice.draft != nil {
@@ -53,6 +57,7 @@ struct RootView: View {
             case .server(let there, let s): ServerSettingsSheet(settings: s).environment(there)
             }
         }
+        .environment(sheets)
         .task {
             // SNAKE_OPEN=refused shows the alert of a refused save (for
             // a picture; the sample core takes every change).

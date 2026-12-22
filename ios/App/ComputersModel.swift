@@ -223,7 +223,7 @@ final class ComputerModel {
     /// For a sheet that stays open until the change is saved: returns the
     /// complaint, or nil. A sheet closed meanwhile gets an alert.
     func saveServer(_ what: String, shown: SheetShown, _ edit: @escaping ServerEdits.Edit) async -> String? {
-        let outcome = await withCheckedContinuation { answer in
+        let outcome = await withCheckedContinuation { (answer: CheckedContinuation<ServerEdits.Outcome, Never>) in
             serverEdits.add(edit, done: { answer.resume(returning: $0) })
             finish(serverEdits.last)
         }
@@ -323,11 +323,30 @@ extension View {
     func polling(_ work: @escaping @MainActor () async -> Void) -> some View { modifier(Polling(work: work)) }
 }
 
+/// The sheets on screen in one window that hold alerts back: the alert
+/// is the tab view's, which cannot show one over a sheet. Each window
+/// has its own (iPad), which goes away with it.
+@MainActor @Observable final class SheetsShown {
+    private var count = 0
+
+    var any: Bool { count > 0 }
+
+    func came() { count += 1 }
+
+    func went() {
+        Task { [weak self] in
+            // The sheet goes away first.
+            try? await Task.sleep(for: .milliseconds(350))
+            self?.count -= 1
+        }
+    }
+}
+
 private struct HoldsNotices: ViewModifier {
-    @Environment(AppModel.self) private var app
+    @Environment(SheetsShown.self) private var sheets
 
     func body(content: Content) -> some View {
-        content.onAppear { app.sheetCame() }.onDisappear { app.sheetWent() }
+        content.onAppear { sheets.came() }.onDisappear { sheets.went() }
     }
 }
 
