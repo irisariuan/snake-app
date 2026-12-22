@@ -382,7 +382,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (c.Routers.Count == 0) routersTab.Children.Add(Ui.Note(Tr.F($"No saved routers yet. Save your snake router on the Routers page while {Model.Here} is on its network.")));
 
         // Leak protection
-        var (leak, readLeak) = Editors.LeakEditor(p.Leak, inherited.leak, top: false);
+        var (leak, readLeak) = Editors.LeakEditor(c, p.Leak, inherited.leak, top: false);
 
         var tabs = new SelectorBar();
         (string, UIElement)[] panes = [(Tr.T("Rules"), rulesTab), (Tr.T("Away"), awayTab), (Tr.T("Routers"), routersTab), (Tr.T("Leak protection"), leak)];
@@ -493,7 +493,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             aboveNames.Count > 0 ? Tr.F($"None ticked: {from}' tunnels are used ({string.Join(Tr.T(", then "), aboveNames)}).") : Tr.T("None ticked: each policy chooses its own tunnels."));
         var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), f.KillSwitch, Tr.F($"As {from} say (now: {(above.kill ? Tr.T("refuse") : Tr.T("go out directly"))})"),
             Tr.T("Refuse the connections"), Tr.T("Let them go out directly"));
-        var (leak, readLeak) = Editors.LeakEditor(f.Leak, above.leak, top: false);
+        var (leak, readLeak) = Editors.LeakEditor(c, f.Leak, above.leak, top: false);
         var problem = Editors.Problem();
         var form = Ui.Stack(14, problem, name, inFolder, off,
             Ui.Note(Tr.T("A folder only organises the list and gives its policies settings; the order of the list still decides which policy a connection follows.")),

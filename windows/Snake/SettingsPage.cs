@@ -90,7 +90,7 @@ public sealed class SettingsPage : LivePage
             Header = Tr.T("Kill switch: when no tunnel works"), IsOn = g.KillSwitch == true,
             OnContent = Tr.T("Refuse the connections"), OffContent = Tr.T("Let them go out directly"),
         };
-        var (leak, readLeak) = Editors.LeakEditor(g.Leak, null, top: true);
+        var (leak, readLeak) = Editors.LeakEditor(c, g.Leak, null, top: true);
         ComboBox Wide(string header, string? value)
         {
             var b = new ComboBox { Header = header, HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -114,7 +114,7 @@ public sealed class SettingsPage : LivePage
         otherDns.SelectedIndex = Math.Max(0, c.Tunnels.FindIndex(t => t.Id == c.OtherDns) + 1);
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Tunnels")), Ui.Note(Tr.T("For policies that choose none.")), tunnels, kill)));
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Leak protection")), leak)));
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Encrypted DNS")), Ui.Note(Tr.F($"On {Model.Here}, whatever policies say, or left to each policy's leak protection.")), dot, doh, canary)));
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Encrypted DNS")), Ui.Note(Tr.F($"On {Model.Here}, for every app, or left to each policy's leak protection. A choice made in a policy or folder wins over these.")), dot, doh, canary)));
         var lookups = Ui.Stack(14, Ui.Heading(Tr.T("DNS lookups")), otherDns,
             Ui.Note(Tr.T("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, away from saved routers; if that tunnel can't answer, they go out directly.")));
         if (Model.Computer is null)

@@ -255,7 +255,10 @@ fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange
  * the global settings, where unset is off).
  */
 @Composable
-fun LeakFields(leak: Leak, base: Leak?, above: String, onChange: (Leak) -> Unit) {
+fun LeakFields(config: Config, leak: Leak, inherited: Leak?, above: String, onChange: (Leak) -> Unit) {
+    val base = inherited?.let(config::withDeviceDns)
+    // A value that a device-wide "for all" wins over shows as inherited, which is what it does.
+    val shown = if (base == null) leak else config.chosen(leak)
     val own = leak.dnsServer.isNotEmpty() && leak.dnsServer != DNS_ANNOUNCED
     var custom by rememberSaveable { mutableStateOf(own) }
     Column(Modifier.padding(top = 12.dp)) {
@@ -293,13 +296,20 @@ fun LeakFields(leak: Leak, base: Leak?, above: String, onChange: (Leak) -> Unit)
     TriState(
         tr("Refuse DNS over TLS"),
         tr("Port 853. Apps fall back to ordinary DNS, which Snake answers through the tunnel."),
-        leak.blockDot, base?.let { it.blockDot ?: false }, above,
-    ) { onChange(leak.copy(blockDot = it)) }
+        shown.blockDot, base?.let { it.blockDot ?: false }, above,
+    ) { onChange(if (base == null) leak.copy(blockDot = it) else leak.choosingDot(it)) }
     TriState(
         tr("Refuse DNS over HTTPS"),
         tr("The well-known resolvers on port 443, so browsers do not look names up around Snake."),
-        leak.blockDoh, base?.let { it.blockDoh ?: false }, above,
-    ) { onChange(leak.copy(blockDoh = it)) }
+        shown.blockDoh, base?.let { it.blockDoh ?: false }, above,
+    ) { onChange(if (base == null) leak.copy(blockDoh = it) else leak.choosingDoh(it)) }
+    if (base != null) {
+        TriState(
+            tr("Ask browsers to use ordinary DNS"),
+            tr("Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up."),
+            leak.dohCanary, base.dohCanary ?: true, above,
+        ) { onChange(leak.copy(dohCanary = it)) }
+    }
     TriState(
         tr("Refuse QUIC"),
         tr("UDP port 443. Browsers fall back to TCP, where Snake can read the site's name."),

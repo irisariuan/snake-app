@@ -329,6 +329,37 @@ public class ModelTests
         Assert.False(c.CanStep(ListRow.OfFolder("Empty"), 1));
     }
 
+    /// As TestEncryptedDNSOwnChoice in snake-core (decide/leak_test.go).
+    [Fact]
+    public void OwnEncryptedDnsWins()
+    {
+        var p = new Policy { Id = 1, Name = "P", Folder = "F", Leak = new Leak { BlockDot = true } };
+        var c = new ClientConfig { Policies = [p], Folders = [new Folder { Name = "F" }], Global = new Settings { Leak = new Leak() } };
+        (bool? own, bool above, bool canary) Now()
+        {
+            var above = c.DeviceDns(c.Inherited("F").leak);
+            return (c.LeakOf(p).BlockDot, above.dot, above.canary);
+        }
+        // A value nobody chose for this policy counts only while policies decide.
+        Assert.Equal((true, false, true), Now());
+        c.BlockDot = Words.Never;
+        Assert.Equal((null, false, true), Now());
+        c.BlockDot = Words.Always;
+        p.Leak = new Leak { BlockDot = false };
+        Assert.Equal((null, true, true), Now());
+        // One chosen wins.
+        p.Leak.OwnDot = true;
+        Assert.Equal((false, true, true), Now());
+        Assert.Contains("\"own_dot\":true", Json.Write(p));
+        // The folder's own choice comes next, also past a value nobody chose.
+        p.Leak = new Leak { BlockDot = true };
+        c.Folders[0].Leak = new Leak { BlockDot = false, OwnDot = true, DohCanary = false };
+        Assert.Equal((false, false, false), Now());
+        // The global settings cannot win over the device-wide mode.
+        (c.Global!.Leak, c.Folders[0].Leak) = (c.Folders[0].Leak, null);
+        Assert.Equal((null, true, true), Now());
+    }
+
     [Fact]
     public void NestedFolders()
     {

@@ -83,9 +83,13 @@ public static class Editors
 
     /// Leak protection. above is what counts when a field is left
     /// alone (null at the top level, where "left alone" means off).
-    public static (StackPanel view, Func<(Leak leak, string? problem)> read) LeakEditor(Leak? own, Leak? above, bool top)
+    public static (StackPanel view, Func<(Leak leak, string? problem)> read) LeakEditor(ClientConfig config, Leak? own, Leak? above, bool top)
     {
         own ??= new Leak();
+        // A value that a device-wide "for all" wins over shows as left
+        // alone, which is what it does; one picked here wins.
+        var shown = top ? own : config.Chosen(own);
+        var now = top ? default : config.DeviceDns(above ?? new Leak());
         string As(string now) => top ? Tr.T("Allow (default)") : Tr.F($"As above (now: {now})");
 
         var dns = new ComboBox { Header = Tr.T("Name lookups (DNS) through the tunnel ask"), HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -102,8 +106,11 @@ public static class Editors
         dns.SelectionChanged += (_, _) => ShowServer();
         ShowServer();
 
-        var (dot, readDot) = Tri(Tr.T("DNS over TLS (port 853)"), own.BlockDot, As(above?.BlockDot == true ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse"), Tr.T("Allow"));
-        var (doh, readDoh) = Tri(Tr.T("Well-known DNS over HTTPS servers"), own.BlockDoh, As(above?.BlockDoh == true ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse"), Tr.T("Allow"));
+        var (dot, readDot) = Tri(Tr.T("DNS over TLS (port 853)"), shown.BlockDot, As(now.dot ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse"), Tr.T("Allow"));
+        var (doh, readDoh) = Tri(Tr.T("Well-known DNS over HTTPS servers"), shown.BlockDoh, As(now.doh ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse"), Tr.T("Allow"));
+        var (canary, readCanary) = Tri(Tr.T("Ask browsers to turn their own encrypted DNS off"), own.DohCanary, As(now.canary ? Tr.T("on") : Tr.T("off")));
+        ToolTipService.SetToolTip(canary, Tr.T("Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up."));
+        canary.Visibility = top ? Visibility.Collapsed : Visibility.Visible;
         var (quic, readQuic) = Tri(Tr.T("QUIC (UDP port 443)"), own.BlockQuic, As(above?.BlockQuic == true ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse: browsers use TCP instead"), Tr.T("Allow"));
         var v6 = new ComboBox { Header = "IPv6", HorizontalAlignment = HorizontalAlignment.Stretch };
         var aboveV6 = above?.Ipv6 == Words.Ipv6Block ? Tr.T("refused") : Tr.T("through the tunnel where it can carry it");
@@ -114,10 +121,20 @@ public static class Editors
 
         var view = Ui.Stack(12,
             Ui.Note(Tr.T("Leak protection applies while a policy sends its connections through a tunnel. Refused encrypted DNS makes programs fall back to ordinary lookups, which follow the policy.")),
-            dns, server, dot, doh, quic, v6);
+            dns, server, dot, doh, canary, quic, v6);
         return (view, () =>
         {
             var l = new Leak { BlockDot = readDot(), BlockDoh = readDoh(), BlockQuic = readQuic(), Extra = own.Extra };
+            if (top) (l.OwnDot, l.OwnDoh, l.DohCanary) = (own.OwnDot, own.OwnDoh, own.DohCanary);
+            else
+            {
+                // Untouched: as saved, also when something else shows.
+                if (l.BlockDot == shown.BlockDot) (l.BlockDot, l.OwnDot) = (own.BlockDot, own.OwnDot);
+                else l.OwnDot = l.BlockDot is null ? null : true;
+                if (l.BlockDoh == shown.BlockDoh) (l.BlockDoh, l.OwnDoh) = (own.BlockDoh, own.OwnDoh);
+                else l.OwnDoh = l.BlockDoh is null ? null : true;
+                l.DohCanary = readCanary();
+            }
             if (dns.SelectedIndex == last)
             {
                 var text = server.Text.Trim();
