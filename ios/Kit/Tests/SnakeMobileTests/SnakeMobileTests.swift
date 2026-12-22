@@ -166,7 +166,7 @@ private actor Recorder: CoreTransport {
     let read = Recorder(200, #"{"version":1,"mode":"isolated","revision":"a b"}"#)
     var config = try await #require(TransportHelper(transport: read).remote("x")).config()
     #expect(config.revision == "a b")
-    let save = Recorder(200, #"{"version":"1","mode":"isolated","interface":"","stats":{},"revision":"c"}"#)
+    let save = Recorder(200, #"{"version":"1","mode":"isolated","interface":"","stats":{"Direct":0,"Tunnel":0,"Blocked":0,"Failed":0,"DNS":0},"revision":"c"}"#)
     let there = try #require(TransportHelper(transport: save).remote("x"))
     #expect(try await there.setConfig(config).revision == "c")
     #expect(await save.calls.map(\.request.path) == ["/v1/remote/x/config?revision=a%20b"])
