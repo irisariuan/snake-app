@@ -28,6 +28,8 @@ class SaveQueue<C>(
     private val send: (C) -> String?,
     /** The configuration the core has; null when it cannot be asked. */
     private val saved: () -> C?,
+    /** What the core has (first) is what was sent, as the core saves it: only the answer to the save was lost. */
+    private val holds: (C, C) -> Boolean = { has, sent -> has == sent },
     /**
      * After a refusal the core could not say what it has: the screen
      * shows what it showed before the change, which may not be what the
@@ -65,6 +67,9 @@ class SaveQueue<C>(
 
         /** The core's reason, and how many later changes were undone with this one. */
         data class Refused(val why: String, val later: Int) : Outcome
+
+        /** Perhaps saved: no answer, and the core cannot say what it has. The screen shows what it showed before. */
+        data class Unknown(val why: String, val later: Int) : Outcome
 
         /** Not sent: a change before it was refused, and this one was made on top of it. */
         data object Undone : Outcome
@@ -117,15 +122,25 @@ class SaveQueue<C>(
                 if (has != null && ticket.number == made) show(has)
                 return Outcome.Saved
             }
+            // It arrived there after all.
+            if (has != null && holds(has, ticket.new)) {
+                if (ticket.number == made) show(has)
+                return Outcome.Saved
+            }
             // One step: changes shown while the core was asked are undone
             // with this one. Without the core's copy, back to what was
             // shown before this change.
             rounds++
             show(has ?: ticket.before)
-            if (has == null) unsure()
-            return Outcome.Refused(why, made - ticket.number)
+            val later = made - ticket.number
+            if (has != null) return Outcome.Refused(why, later)
+            unsure()
+            return Outcome.Unknown(why, later)
         }
     }
+
+    /** Changes wait for the core's word. */
+    val busy: Boolean @Synchronized get() = waiting > 0
 
     /**
      * For the app's regular reading of the core's configuration: a mark

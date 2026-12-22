@@ -97,8 +97,9 @@ fun RuleEditor(
     var checkedText by remember { mutableStateOf<String?>(null) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var dismissedAt by remember { mutableStateOf<TextFieldValue?>(null) }
-    // The sites box needs the installed apps only for app:( lines.
-    val needsApps = mode == com.ariuan.snake.RULES_APPS || appSiteLine.containsMatchIn(value.text)
+    // The sites box needs the installed apps only for app:( lines; they
+    // are this device's, so not for a computer's rules.
+    val needsApps = model.there == null && (mode == com.ariuan.snake.RULES_APPS || appSiteLine.containsMatchIn(value.text))
     val apps by produceState(initialValue = emptyList<com.ariuan.snake.InstalledApp>(), needsApps) {
         if (needsApps && this.value.isEmpty()) this.value = model.installedApps()
     }
@@ -124,7 +125,7 @@ fun RuleEditor(
     val completion = if (cursor == null || current == null || dismissedAt == value) {
         null
     } else {
-        mergeCompletions(current.completion?.forAndroid(), packageCompletion(value.text, cursor, apps, mode))
+        mergeCompletions(current.completion?.let { if (model.there == null) it.forAndroid() else it }, packageCompletion(value.text, cursor, apps, mode))
     }
     val errors = current?.errors ?: 0
 

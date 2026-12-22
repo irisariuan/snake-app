@@ -1,5 +1,6 @@
 package com.ariuan.snake
 
+import android.app.Application
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,8 +87,8 @@ object Snake : CoreHost {
 
     /** The computers this phone manages. Main thread only. */
     fun computers(context: Context): ComputersModel = computersOrNull ?: run {
-        val app = context.applicationContext
-        ComputersModel(CoreCalls({ core(app) }), scope, { computerProblems.trySend(it) }).also { computersOrNull = it }
+        val app = context.applicationContext as Application
+        ComputersModel(app, CoreCalls({ core(app) }), scope, { computerProblems.trySend(it) }).also { computersOrNull = it }
     }
 
     private val logLines = ArrayDeque<String>()

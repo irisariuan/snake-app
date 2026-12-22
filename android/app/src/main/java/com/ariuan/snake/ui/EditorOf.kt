@@ -1,0 +1,87 @@
+package com.ariuan.snake.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ariuan.snake.AppModel
+import com.ariuan.snake.Editing
+
+/**
+ * The full-screen editor e of this phone's settings, or of a computer's.
+ * open: another one over it; replace: another one in its place; back:
+ * this one is done.
+ */
+@Composable
+internal fun EditorOf(
+    model: AppModel,
+    e: Editing,
+    snackbar: SnackbarHostState,
+    open: (Editing) -> Unit,
+    replace: (Editing) -> Unit,
+    back: () -> Unit,
+    /** Pictures of the demo build: a policy's tab, router and sample rules. */
+    startTab: Int = 0,
+    startRouter: String = "",
+    sampleRules: Boolean = false,
+) {
+    val config by model.config.collectAsStateWithLifecycle()
+    val status by model.status.collectAsStateWithLifecycle()
+    // Each editor is keyed by what it edits: switching between two of the
+    // same kind starts the new one fresh (its drafts were just emptied).
+    // So does "Edit again" on the editor that is open: what it holds was replaced.
+    key(model.drafts.restored) {
+        when (e) {
+            is Editing.OfPolicy -> {
+                BackHandler { back() }
+                key(e) {
+                    PolicyEditor(
+                        model = model,
+                        config = config,
+                        status = status,
+                        original = e.id?.let { id -> config.policies.firstOrNull { it.id == id } },
+                        snackbar = snackbar,
+                        startTab = startTab,
+                        startRouter = startRouter,
+                        sampleRules = sampleRules,
+                        onDone = back,
+                    )
+                }
+            }
+
+            Editing.OfProfiles -> ProfilesPage(model, config, status, snackbar, onProfile = { open(Editing.OfProfile(it)) }, onDone = back)
+
+            is Editing.OfProfile -> key(e) { ProfileEditor(model, config, e.id, snackbar, onDone = back) }
+
+            Editing.OfSettings -> SettingsEditor(model, config, snackbar, onFolder = { open(Editing.OfFolder(it, true)) }, onDone = back)
+
+            is Editing.OfFolder -> key(e) { FolderEditor(model, config, e, snackbar, onDone = back) }
+
+            is Editing.OfRouter -> key(e) { RouterEditor(model, config, status, e.key, snackbar, onDone = back) }
+
+            is Editing.OfTunnel -> {
+                BackHandler { back() }
+                // A fresh editor for each tunnel: after an invite, the new tunnel's page opens.
+                key(e.id) {
+                    TunnelEditor(
+                        model = model,
+                        config = config,
+                        status = status,
+                        // The shown config can be a frame behind the model's right after a save.
+                        original = e.id?.let { config.tunnel(it) ?: model.config.value.tunnel(it) },
+                        snackbar = snackbar,
+                        onDone = back,
+                        onOpen = { replace(Editing.OfTunnel(it)) },
+                        startFrom = e.from,
+                        pairAtOnce = e.pairAtOnce,
+                    )
+                }
+            }
+
+            // The computers have pages of their own (ComputersPages).
+            Editing.OfComputers -> {}
+        }
+    }
+}

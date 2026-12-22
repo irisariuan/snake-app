@@ -1,0 +1,38 @@
+package com.ariuan.snake
+
+/** A full-screen editor, of this phone's settings or a computer's. */
+sealed interface Editing {
+    /** id null: a new policy. */
+    data class OfPolicy(val id: Int?) : Editing
+
+    /** id null: a new tunnel; from: "file", "pair" (pairAtOnce: connect at once) or "invite". */
+    data class OfTunnel(val id: String?, val from: String = "file", val pairAtOnce: String? = null) : Editing
+
+    /** The global settings and the list of folders. */
+    data object OfSettings : Editing
+
+    /** name null: a new folder. */
+    data class OfFolder(val name: String?, val fromSettings: Boolean) : Editing
+
+    /** A saved router, by its key. */
+    data class OfRouter(val key: String) : Editing
+
+    /** The list of profiles. */
+    data object OfProfiles : Editing
+
+    /** id null: a new profile. */
+    data class OfProfile(val id: Int?) : Editing
+
+    /** Other computers with Snake (which page: ComputersModel.pages). */
+    data object OfComputers : Editing
+}
+
+/** What this editor shows is still in config (a new one always is). */
+fun Editing.existsIn(config: Config): Boolean = when (this) {
+    is Editing.OfPolicy -> id == null || config.policies.any { it.id == id }
+    is Editing.OfTunnel -> id == null || config.tunnel(id) != null
+    Editing.OfSettings, Editing.OfProfiles, Editing.OfComputers -> true
+    is Editing.OfFolder -> name == null || config.folder(name) != null
+    is Editing.OfRouter -> config.savedRouter(key) != null
+    is Editing.OfProfile -> id == null || config.profile(id) != null
+}

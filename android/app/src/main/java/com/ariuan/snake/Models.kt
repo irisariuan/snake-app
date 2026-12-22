@@ -440,15 +440,19 @@ fun Config.withRouterFrom(draft: Config, key: String): Config {
 /**
  * This config with what the settings editor changes taken from draft:
  * the global settings, where other lookups go, and encrypted DNS.
- * Everything else stays as it is here.
+ * Everything else stays as it is here, and so do those of them that are
+ * the same in base, which draft was made from.
  */
-fun Config.withSettingsFrom(draft: Config): Config = copy(
-    global = draft.global,
-    otherDns = draft.otherDns,
-    blockDot = draft.blockDot,
-    blockDoh = draft.blockDoh,
-    dohCanary = draft.dohCanary,
-)
+fun Config.withSettingsFrom(draft: Config, base: Config): Config {
+    fun <T> pick(of: (Config) -> T): T = if (of(draft) != of(base)) of(draft) else of(this)
+    return copy(
+        global = Settings(pick { it.global.tunnels }, pick { it.global.killSwitch }, pick { it.global.leak }),
+        otherDns = pick { it.otherDns },
+        blockDot = pick { it.blockDot },
+        blockDoh = pick { it.blockDoh },
+        dohCanary = pick { it.dohCanary },
+    )
+}
 
 /** Config without a folder: its policies stay, outside any folder. */
 fun Config.removeFolder(name: String): Config {
@@ -564,6 +568,10 @@ data class Config(
     /** true: a policy's on/off belongs to each profile (Profile.policies is the set on in it); see adoptProfileSwitches. */
     val profileSwitches: Boolean = false,
     val rest: Map<String, String> = emptyMap(),
+    /** A computer's settings: which ones these are (see Revisions). Not a setting: never sent with them. */
+    val revision: String? = null,
+    /** A computer's settings hold something this app does not know and would remove. Not a setting either. */
+    val newer: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         putRest(rest)
@@ -808,6 +816,13 @@ data class Status(
     val unsupported: List<String> = emptyList(),
     /** How each policy's connections go right now, in the core's words (empty: an older core). */
     val policies: List<PolicyWay> = emptyList(),
+    /**
+     * Of a computer: the revision of its settings (see Revisions). null: it
+     * is stopped, or has an older Snake that lets others see less of it.
+     */
+    val configRevision: String? = null,
+    /** The answer to a save: the revision it made. */
+    val revision: String? = null,
 ) {
     /** The live way of a policy, when the core says. */
     fun way(id: Int): PolicyWay? = policies.firstOrNull { it.id == id }
@@ -819,6 +834,8 @@ data class Status(
             val s = o.optJSONObject("stats") ?: JSONObject()
             return Status(
                 version = o.optString("version"),
+                configRevision = o.optString("config_revision").ifEmpty { null },
+                revision = o.optString("revision").ifEmpty { null },
                 // A helper from before "running" existed is always running.
                 running = o.optBoolean("running", true),
                 mode = o.optString("mode", MODE_ISOLATED),
@@ -893,7 +910,18 @@ data class Record(
     val way: String = "",
     /** It went on this device's own session with the router policy's server, not through the router. */
     val straight: Boolean = false,
+    /** On a computer: the path of the program ("" when unknown)... */
+    val program: String = "",
+    /** ...and the paths of the apps it works for (Safari, for WebKit's network process). */
+    val owners: List<String> = emptyList(),
 ) {
+    /** On a computer: the app's name, "Safari" for /Applications/Safari.app/Contents/MacOS/Safari. */
+    val programName: String
+        get() {
+            val own = nameOfProgram(program).ifEmpty { app }
+            return owners.map(::nameOfProgram).firstOrNull { it.isNotEmpty() && it != own } ?: own
+        }
+
     /** The line saying how it went (the core's phrase), or "" for a lookup, a failure or an older core. */
     val went: String
         get() = if (lookup || error.isNotEmpty() || abandoned) "" else way
@@ -954,6 +982,8 @@ data class Record(
                     routerPolicy = v.optString("router_policy"),
                     way = o.optString("way"),
                     straight = o.optBoolean("straight"),
+                    program = app.optString("path"),
+                    owners = app.strings("owners"),
                 )
             }
             return out
@@ -961,16 +991,25 @@ data class Record(
     }
 }
 
+/** The name people know a program on a computer by, from its path (Windows' too). */
+fun nameOfProgram(path: String): String {
+    val parts = path.split('/', '\\').filter { it.isNotEmpty() }
+    val bundle = parts.firstOrNull { it.endsWith(".app") }
+    return bundle?.removeSuffix(".app") ?: parts.lastOrNull()?.removeSuffix(".exe") ?: ""
+}
+
 /** Something that could not be done: a title and why. */
 data class Problem(
     val title: String,
     val text: String,
-    /** A refused editor's save: which editor ("policy:3", "tunnel:tokyo", ...) "Edit again" reopens. */
-    val edit: String? = null,
-    /** And the configuration as it was typed, for that editor to show again. */
-    val draft: Config? = null,
+    /** A refused editor's save: "Edit again" reopens that editor... */
+    val edit: Editing? = null,
+    /** ...with what was typed in it (Drafts.copy). */
+    val typed: Map<String, Any?> = emptyMap(),
     /** A refused save on a computer's page: opens that page with what was typed. */
     val again: (() -> Unit)? = null,
+    /** Whether again can still do that: its computer may have been removed. */
+    val canAgain: () -> Boolean = { true },
 )
 
 /** The text as a sentence: capital first letter, full stop at the end. */

@@ -41,6 +41,9 @@ class EditLine<V : Any>(
 
     private class Change<V>(val edit: (V) -> V)
 
+    /** Changes wait for their answer. */
+    val busy: Boolean get() = pending.isNotEmpty()
+
     private var base: V? = null
     private val pending = mutableListOf<Change<V>>()
 

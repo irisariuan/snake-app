@@ -68,6 +68,10 @@ shot tunnel-pair --es page tunnels --ez on true --es screen pair
 shot tunnel-pair-icons --es page tunnels --ez on true --es screen pair-icons
 shot computers --es page router --es screen computers
 shot computers-computer --es page router --es screen computers-computer
+shot computers-policies --es page router --es screen computers-policies
+shot computers-tunnels --es page router --es screen computers-tunnels
+shot computers-routers --es page router --es screen computers-routers
+shot computers-activity --es page router --es screen computers-activity
 shot computers-server --es page router --es screen computers-server
 shot computers-settings --es page router --es screen computers-settings
 shot computers-add --es page router --es screen computers-add

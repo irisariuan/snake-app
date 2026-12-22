@@ -113,7 +113,7 @@ class SaveQueueTest {
         assertEquals(SaveQueue.Outcome.Saved, queue.run(queue.add(listOf("start", "a"))))
         refused = setOf("b")
         down = true
-        assertEquals(SaveQueue.Outcome.Refused("no b", 0), queue.run(queue.add(listOf("start", "a", "b"))))
+        assertEquals(SaveQueue.Outcome.Unknown("no b", 0), queue.run(queue.add(listOf("start", "a", "b"))))
         assertEquals(listOf("start", "a"), screen)
         // The app is told to read the core's configuration again: the
         // screen may not show what the core has.

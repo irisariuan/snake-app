@@ -43,12 +43,11 @@ server that hand out profiles.
 
 The Computers page (Mac and Windows; Settings > Computers on the iPhone,
 Router > Computers on Android) manages Snake on other computers of the
-same network, after pairing by icons: their Server page, pause, tunnels
-and policy switches; on the Mac also their policies, profiles, tunnels,
-routers and activity, as on the computer itself. On a computer it also
-says which devices may manage it; a phone only manages others. A paired
-device may do almost everything there, so it can also read that
-computer's tunnel keys and activity.
+same network, after pairing by icons: their Server page, pause, policies,
+profiles, tunnels, routers and activity, as on the computer itself. On a
+computer it also says which devices may manage it; a phone only manages
+others. A paired device may do almost everything there, so it can also
+read that computer's tunnel keys and activity.
 
 ### Connected mode
 

@@ -12,6 +12,23 @@ internal class DemoComputers {
         PolicySwitch(3, "Everything else", false, text = "Off"),
     )
     private var paused = false
+
+    /** Studio's settings; the Linux box has an older Snake, which shows less. */
+    private var config = """
+        {"version":1,"mode":"connected",
+         "tunnels":[
+          {"id":"tokyo","name":"Tokyo","type":"wireguard","enabled":true,"conf":"[Interface]\nPrivateKey = (sample)\nAddress = 10.9.0.3/32\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 0.0.0.0/0\nEndpoint = tokyo.example.net:51820\n"},
+          {"id":"vps","name":"Home VPS","type":"snakey","enabled":true,"conf":"{}"}],
+         "policies":[
+          {"id":1,"name":"Browsers","enabled":true,"tunnels":["tokyo"],"kill_switch":true,"apps":["/Applications/Safari.app"]},
+          {"id":2,"name":"Work","enabled":true,"folder":"Office","tunnels":["vps"],"domains":["corp.example.com"]},
+          {"id":3,"name":"Trackers","enabled":true,"action":"block","domains":["ads.example.org"]},
+          {"id":4,"name":"Everything else","enabled":false,"all_traffic":true,"tunnels":["tokyo"]}],
+         "rule_lists":[],"folders":[{"name":"Office"}],
+         "profiles":[{"id":1,"name":"Home","policies":[1,2,3]},{"id":2,"name":"Travel","policies":[1,2,3,4]}],"default_profile":1,"profile_switches":true,
+         "routers":[{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Flat","group":"Home","tunnel":"vps","offered":["Tokyo apps","Work"]}]}
+    """.trimIndent()
+    private var revision = 1
     private var pairing: ServerPairing? = null
     private var looks = 0
     private var server = ServerConfig(
@@ -32,6 +49,7 @@ internal class DemoComputers {
         Thread.sleep(150)
         val parts = path.removePrefix("/v1/").split("/")
         return when {
+            parts[0] == "remote" && parts[1] == "studio" -> all(method, parts.drop(2), body) ?: remote(method, parts.drop(2), body)
             parts[0] == "remote" -> remote(method, parts.drop(2), body)
             parts.getOrNull(1) == "nearby" -> ok("""[{"name":"Studio","addr":"192.168.50.12:7447"}]""")
             parts.getOrNull(1) == "pair" && parts.size == 2 -> ok(JSONObject().put("id", "demo").put("icons", icons))
@@ -59,6 +77,53 @@ internal class DemoComputers {
     private fun ok(body: Any) = ApiResult(200, body.toString())
 
     private fun refused(why: String) = ApiResult(400, JSONObject().put("error", why).toString())
+
+    /** What a computer that lets this phone do everything answers besides; null: nothing special. */
+    private fun all(method: String, parts: List<String>, body: JSONObject): ApiResult? = when {
+        parts[0].substringBefore('?') == "config" && method == "GET" -> ok(JSONObject(config).put("revision", "$revision"))
+        parts[0].substringBefore('?') == "config" ->
+            if (parts[0].substringAfter("revision=", "") != "$revision") {
+                ApiResult(409, """{"error":"the settings changed meanwhile: read them again and redo the change"}""")
+            } else {
+                config = body.toString()
+                revision++
+                ok(fullStatus().put("revision", "$revision"))
+            }
+        parts[0] == "records" -> ok(records)
+        parts[0] == "rules" -> ok(DemoRules.check(body.toString()))
+        parts[0] == "snakey" && parts.last() == "nearby" -> ok("""[{"name":"home-router","addr":"192.168.50.1:7445"}]""")
+        parts[0] == "pause" || parts[0] == "resume" -> {
+            paused = parts[0] == "pause"
+            ok(fullStatus())
+        }
+        parts[0] == "status" || parts[0] == "tunnels" || parts[0] == "home" && method == "POST" && parts.last() == "check" -> ok(fullStatus())
+        else -> null
+    }
+
+    private fun fullStatus(): JSONObject {
+        val c = Config.parse(config)
+        val running = c.profile(c.profilePick) ?: c.profile(c.defaultProfile)
+        val ways = c.policies.map { p ->
+            val (state, text) = when {
+                !c.isOn(p, running?.id) -> "off" to "Off"
+                p.effectiveAction == ACTION_BLOCK -> "block" to "Blocked"
+                p.id == 2 -> "tunnel" to "Connected over Mamba \u00b7 Home VPS"
+                else -> "tunnel" to "Connected to tunnel \u201cTokyo\u201d"
+            }
+            JSONObject().put("id", p.id).put("state", state).put("text", text)
+        }
+        return status().put("config_revision", "$revision").put("mode", c.mode).put("openvpn", true).put("snakey", true).put("policies", JSONArray(ways))
+            .put("home", JSONObject().put("state", "away"))
+            .also { o -> running?.let { o.put("profile", JSONObject().put("id", it.id).put("name", it.name).put("why", if (c.profilePick == it.id) PROFILE_PICKED else PROFILE_DEFAULT)) } }
+    }
+
+    private val records = """
+        [{"time":"2026-12-22T09:40:08Z","network":"tcp","app":{"path":"/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking","owners":["/Applications/Safari.app/Contents/MacOS/Safari"]},"dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"kill_switch":true,"rule":"app","matched":true},"via":"tokyo","way":"Connected to tunnel \u201cTokyo\u201d"},
+         {"time":"2026-12-22T09:40:06Z","network":"tcp","app":{"path":"/Applications/Mail.app/Contents/MacOS/Mail"},"dst":"10.20.3.4:993","name":"mail.corp.example.com","verdict":{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["vps"],"rule":"corp.example.com","matched":true},"via":"vps","way":"Connected over Mamba \u00b7 Home VPS"},
+         {"time":"2026-12-22T09:40:05Z","network":"udp","app":{"path":"/usr/sbin/mDNSResponder"},"dst":"198.18.0.2:53","name":"example.net","verdict":{"action":"direct","matched":false},"via":"direct","lookup":true,"answers":["203.0.113.20"]},
+         {"time":"2026-12-22T09:40:03Z","network":"tcp","app":{"path":"/Applications/News.app/Contents/MacOS/News"},"dst":"203.0.113.9:443","name":"ads.example.org","verdict":{"action":"block","policy":3,"policy_name":"Trackers","rule":"ads.example.org","matched":true},"via":"block","way":"Blocked"},
+         {"time":"2026-12-22T09:40:01Z","network":"tcp","app":{"path":"/usr/bin/curl"},"dst":"198.51.100.20:443","name":"example.com","verdict":{"action":"direct","matched":false},"via":"direct","way":"Not tunnelled"}]
+    """.trimIndent()
 
     private fun remote(method: String, parts: List<String>, body: JSONObject): ApiResult = when (parts[0]) {
         "policies" -> {

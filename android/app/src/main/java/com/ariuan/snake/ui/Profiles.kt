@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
+import com.ariuan.snake.Editing
 import com.ariuan.snake.PROFILE_BY_ROUTER
 import com.ariuan.snake.PROFILE_DEFAULT
 import com.ariuan.snake.PROFILE_PICKED
@@ -51,17 +52,22 @@ internal fun runningText(running: ProfileStatus?, config: Config): String {
 
 private fun RouterLink.title(): String = name.ifEmpty { key.take(12) }
 
-/** The row on top of the Policies page that opens the profiles. */
+/**
+ * The row on top of the Policies page that opens the profiles; under it
+ * the one for the default settings, where no gear opens them (onDefault).
+ */
 @Composable
-fun ProfileRow(config: Config, status: Status, onOpen: () -> Unit) {
+fun ProfileRow(config: Config, status: Status, onOpen: () -> Unit, onDefault: (() -> Unit)? = null) {
     Group {
+        val count = if (onDefault == null) 1 else 2
         GroupItem(
             index = 0,
-            count = 1,
+            count = count,
             title = "Profiles",
             supporting = "Running now: " + runningText(status.profile, config),
             onClick = onOpen,
         )
+        if (onDefault != null) GroupItem(index = 1, count = count, title = "Default", supporting = "Settings for every policy, and the folders", onClick = onDefault)
     }
 }
 
@@ -120,10 +126,18 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
     var isDefault by rememberDraft(model.drafts, "profile.default") { original != null && config.defaultProfile == original.id }
     var saving by remember { mutableStateOf(false) }
 
-    val save: () -> Unit = {
-        var c = config
+    // As in the policy editor.
+    fun part(c: Config, id: Int?) = id?.let { c.profile(it) }?.let { it to (c.defaultProfile == it.id) }
+    val base = rememberDraft(model.drafts, "profile.base") { part(config, id) }
+    val names = rememberDraft(model.drafts, "profile.names") { config.profiles.map { it.name }.toSet() }
+
+    val save: () -> Unit = save@{
+        var c = model.config.value
         var out = p.copy(name = p.name.trim())
-        if (original == null) {
+        val has = part(c, base.value?.first?.id)
+        if (!model.unchanged(base, has)) return@save
+        if (has == null && !model.isNewName(names, c.profiles.map { it.name }, out.name)) return@save
+        if (has == null) {
             val (next, made) = c.withNewProfile(out.name)
             out = out.copy(id = made.id)
             c = next
@@ -132,7 +146,7 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
         c = c.copy(profiles = c.profiles.map { o -> if (o.id == out.id) out else o.copy(routers = o.routers - out.routers.toSet()) })
         c = c.copy(defaultProfile = if (isDefault) out.id else if (c.defaultProfile == out.id) 0 else c.defaultProfile)
         // Shown at once; a refusal undoes it with a message (AppModel.save).
-        model.save(c, edit = "profile:${out.id}")
+        model.save(c, edit = Editing.OfProfile(has?.first?.id))
         onDone()
     }
 
@@ -154,7 +168,7 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
 
         SectionTitle("Routers")
         if (config.routers.isEmpty()) {
-            Note("No saved routers yet. Save your router on the Router page to switch to this profile on its network.")
+            Note("No saved routers yet. Save a router on the ${routersPage(model)} to switch to this profile on its network.")
         } else {
             Note("On the network of a router switched on here, this profile runs by itself.")
             config.routers.forEach { r ->
@@ -193,7 +207,7 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
                 enabled = !saving,
                 onClick = {
                     // Shown at once; a refusal undoes it with a message (AppModel.save).
-                    model.save(config.withoutProfile(original.id))
+                    model.save(model.config.value.withoutProfile(original.id))
                     onDone()
                 },
             ) { Text("Delete profile", color = MaterialTheme.colorScheme.error) }

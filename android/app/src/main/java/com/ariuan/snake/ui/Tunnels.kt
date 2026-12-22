@@ -66,6 +66,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
+import com.ariuan.snake.Editing
 import com.ariuan.snake.Status
 import com.ariuan.snake.PASSTHROUGH_NOTE
 import com.ariuan.snake.SnakeyProtocol
@@ -102,15 +103,16 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
             .padding(bottom = 96.dp),
     ) {
         if (config.tunnels.isEmpty()) {
-            Note("Tunnels are this device's own connections: WireGuard or OpenVPN from a .conf or .ovpn file, or snakey by pairing with a server (matching icons) or from its invite. They are used when a policy names them. The home router never gives its tunnels to this device.")
+            Note("Tunnels are the own connections of ${model.here}: WireGuard or OpenVPN from a .conf or .ovpn file, or snakey by pairing with a server (matching icons) or from its invite. They are used when a policy names them. The home router never gives its tunnels to ${model.here}.")
             return@Column
         }
+        val thisVersion = if (model.there == null) "This version of the app" else "The version of Snake there"
         Group {
             config.tunnels.forEachIndexed { i, t ->
                 val st = status.tunnels.firstOrNull { it.id == t.id }
                 val state = when {
                     !t.enabled -> "Switched off"
-                    t.type == TYPE_SNAKEY && status.version.isNotEmpty() && !status.snakey -> "This version of the app cannot run snakey tunnels"
+                    t.type == TYPE_SNAKEY && status.version.isNotEmpty() && !status.snakey -> "$thisVersion cannot run snakey tunnels"
                     st == null || !status.running -> "Starts with Snake"
                     else -> st.stateText(t.id in restarting)
                 }
@@ -136,7 +138,10 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
                 )
             }
         }
-        Note("Tunnel keys stay on this device, in the app's private storage.")
+        Note(
+            if (model.there == null) "Tunnel keys stay on this device, in the app's private storage."
+            else "Tunnel keys are kept on ${model.here}. This phone reads them to show and change its tunnels, and does not store them.",
+        )
     }
 }
 
@@ -161,6 +166,9 @@ fun TunnelEditor(
     var conf by rememberDraft(model.drafts, "tunnel.conf") { original?.conf ?: "" }
     var username by rememberDraft(model.drafts, "tunnel.username") { original?.username ?: "" }
     var password by rememberDraft(model.drafts, "tunnel.password") { original?.password ?: "" }
+    // As in the policy editor; its switch is not this page's.
+    fun part(c: Config, id: String?) = id?.let { c.tunnel(it) }?.copy(enabled = true)
+    val base = rememberDraft(model.drafts, "tunnel.base") { part(model.config.value, original?.id) }
     var saving by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val snakey = original?.type == TYPE_SNAKEY
@@ -188,19 +196,22 @@ fun TunnelEditor(
         }
     }
 
-    val save: () -> Unit = {
+    val save: () -> Unit = save@{
+        val now = model.config.value
+        val has = part(now, base.value?.id)
+        if (!model.unchanged(base, has)) return@save
         val t = Tunnel(
-            id = original?.id ?: config.newTunnelId(name.trim()),
+            id = has?.id ?: now.newTunnelId(name.trim()),
             name = name.trim(),
             type = type,
-            enabled = original?.enabled ?: true,
+            enabled = has?.let { now.tunnel(it.id)?.enabled } ?: true,
             conf = conf,
             username = if (type == TYPE_OPENVPN) username.trim() else "",
             password = if (type == TYPE_OPENVPN) password else "",
         )
-        val tunnels = if (original == null) config.tunnels + t else config.tunnels.map { if (it.id == t.id) t else it }
+        val tunnels = if (has == null) now.tunnels + t else now.tunnels.map { if (it.id == t.id) t else it }
         // Shown at once; a refusal undoes it with a message (AppModel.save).
-        model.save(config.copy(tunnels = tunnels), edit = "tunnel:${t.id}")
+        model.save(now.copy(tunnels = tunnels), edit = Editing.OfTunnel(has?.id))
         onDone()
     }
 
@@ -257,14 +268,14 @@ fun TunnelEditor(
             if (snakey) {
                 val now = original!!.copy(conf = conf)
                 if (!status.snakey && status.version.isNotEmpty()) {
-                    Warning("This version of the app cannot run snakey tunnels: the tunnel can be saved, but it will not connect.")
+                    Warning("${if (model.there == null) "This version of the app" else "The version of Snake there"} cannot run snakey tunnels: the tunnel can be saved, but it will not connect.")
                 }
                 now.snakeyDevice?.let { (_, pin) ->
-                    SectionTitle("This device")
+                    SectionTitle(if (model.there == null) "This device" else "What ${model.here} is known by")
                     CopyRow("Pin", pin)
                     val mamba = now.snakeyMambaKey
                     if (mamba.isNotEmpty()) CopyRow("Mamba key", mamba)
-                    val shown = now.snakeyDevice?.first?.ifEmpty { null } ?: deviceName(context)
+                    val shown = now.snakeyDevice?.first?.ifEmpty { null } ?: deviceName(model, context)
                     Note(
                         if (mamba.isEmpty()) "The server lets in only devices its owner allowed. On the server, run \"snakey device add -name $shown\", paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself."
                         else "The server lets in only devices its owner allowed. On the server, run \"snakey device add -name $shown\", paste this pin, then paste the Mamba key when it asks, and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.",
@@ -303,9 +314,9 @@ fun TunnelEditor(
                     }
                     Note(
                         "Automatic tries " + offered.joinToString(", then ") { it.title } + ", and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed." +
-                            (if (bbr != null) "\n\nPace uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what this phone sends over Viper." else "") +
-                            (if (offload != null) "\n\nKernel UDP offload: on by default. Mamba hands the system several packets at once, which is faster. Turn it off if Mamba is slow or stalls on this phone." else "") +
-                            (if (passthrough != null) "\n\n$PASSTHROUGH_NOTE" else ""),
+                            (if (bbr != null) "\n\nPace uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what ${model.here} sends over Viper." else "") +
+                            (if (offload != null) "\n\nKernel UDP offload: on by default. Mamba hands the system several packets at once, which is faster. Turn it off if Mamba is slow or stalls on ${model.here}." else "") +
+                            (if (passthrough != null) "\n\n" + PASSTHROUGH_NOTE.replace("this phone", model.here) else ""),
                     )
                 }
             }
@@ -349,7 +360,7 @@ fun TunnelEditor(
 
             if (conf.isNotBlank() && type == TYPE_OPENVPN) {
                 if (!status.openvpn) {
-                    Warning("This build of the app has no OpenVPN yet: the tunnel can be saved, but it will not connect.")
+                    Warning("${if (model.there == null) "This build of the app" else "The build of Snake there"} has no OpenVPN yet: the tunnel can be saved, but it will not connect.")
                 }
                 if (asksForSignIn(conf) || username.isNotEmpty()) {
                     SectionTitle("Sign-in")
@@ -391,12 +402,13 @@ fun TunnelEditor(
                     onClick = {
                         // A tunnel a policy uses stays until it is taken
                         // out of that policy (as on the Mac).
-                        config.deleteProblem(original.id)?.let {
+                        val now = model.config.value
+                        now.deleteProblem(original.id)?.let {
                             model.report(it)
                             return@OutlinedButton
                         }
                         // Shown at once; a refusal undoes it with a message (AppModel.save).
-                        model.save(config.copy(tunnels = config.tunnels.filter { it.id != original.id }))
+                        model.save(now.copy(tunnels = now.tunnels.filter { it.id != original.id }))
                         onDone()
                     },
                     enabled = !saving,
@@ -471,9 +483,11 @@ private fun copy(context: Context, label: String, text: String) {
 private fun pasteText(context: Context): String? =
     context.getSystemService(ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
 
-/** The name people gave this phone in Settings, else its model. */
-private fun deviceName(context: Context): String =
-    Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
+/** The computer's name; or the one people gave this phone in Settings, else its model. */
+internal fun deviceName(model: AppModel, context: Context): String = model.there?.computer?.value?.name
+    ?: Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
+
+internal fun nameLabel(model: AppModel): String = if (model.there == null) "This device's name" else "Name of ${model.here}"
 
 /** Makes a snakey tunnel from a server's invite, saves it and opens its page (which shows the pin). */
 @Composable
@@ -482,7 +496,7 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
     var invite by rememberDraft(model.drafts, "invite") { "" }
     var name by rememberDraft(model.drafts, "invite.name") { config.freeTunnelName("Snakey", TYPE_SNAKEY) }
     val taken = config.tunnelNameTaken(name, TYPE_SNAKEY)
-    var device by rememberDraft(model.drafts, "invite.device") { deviceName(context) }
+    var device by rememberDraft(model.drafts, "invite.device") { deviceName(model, context) }
     val activity = context as? Activity
     // Kept in AppModel, so that a rotation neither cancels the import nor enables the button again.
     val working by model.inviting.collectAsState()
@@ -542,8 +556,8 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(8.dp))
-    OutlinedTextField(value = device, onValueChange = { device = it }, label = { Text("This device's name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    Note("The app makes a new key for this device. The key stays on this phone; the server's owner gets only its pin, which the next page shows.")
+    OutlinedTextField(value = device, onValueChange = { device = it }, label = { Text(nameLabel(model)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    Note("Snake makes a new key for ${model.here}. The key stays there; the server's owner gets only its pin, which the next page shows.")
     complaint?.let { Warning(it) }
     Spacer(Modifier.height(16.dp))
     FilledTonalButton(
