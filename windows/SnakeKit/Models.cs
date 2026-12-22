@@ -207,7 +207,18 @@ public sealed class Policy
     [JsonPropertyName("asns")] public List<int> Asns { get; set => field = value ?? []; } = [];
     [JsonPropertyName("cidrs")] public List<string> Cidrs { get; set => field = value ?? []; } = [];
     [JsonPropertyName("lists")] public List<string> Lists { get; set => field = value ?? []; } = [];
+    /// What blocked connections see: null or "reject" (refused at once) or
+    /// "pretend" (opened, never answered).
+    [JsonPropertyName("drop_mode")] public string? DropMode { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+
+    /// Blocked connections stay silent.
+    [JsonIgnore]
+    public bool Pretends
+    {
+        get => DropMode == "pretend";
+        set { if (value != Pretends) DropMode = value ? "pretend" : null; }
+    }
 
     /// What the policy does; no action in the file means "tunnel".
     [JsonIgnore]
