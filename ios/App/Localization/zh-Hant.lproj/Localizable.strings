@@ -61,6 +61,7 @@
 "App rules never match on %@." = "App 規則在%1$@上永遠不會符合。";
 "App rules never match on %lld." = "App 規則在%1$lld上永遠不會符合。";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "要求 Firefox 和 iCloud 專用代理使用普通 DNS";
+"Ask It" = "查詢方式";
 "Asking the router…" = "正在詢問路由器…";
 "Automatic" = "自動";
 "Automatically" = "自動";
@@ -76,6 +77,7 @@
 "Cancel" = "取消";
 "Cannot Reach %@" = "無法連線到%1$@";
 "Cannot Reach %lld" = "無法連線到%1$lld";
+"Certificate Name" = "憑證名稱";
 "Check Now" = "立即檢查";
 "Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies and folders; a folder moves with all in it. Dropped among a folder's rows, a row goes into that folder. To put one at the end of a folder, touch and hold it and choose Move To." = "從上到下檢查：第一個符合連線的策略說了算。點一下「編輯」可移動策略和資料夾；移動資料夾時，其中的內容會一起移動。拖放到資料夾的行之間時，該行會放入該資料夾。要放到資料夾的末尾，請按住它，然後選擇「移到」。";
 "Choose Profile" = "選取方案";
@@ -284,6 +286,8 @@
 "Or scan this in a phone’s WireGuard app. Whoever sees the code can connect as this device." = "或在手機的 WireGuard App 中掃描它。任何看到 QR Code 的人都能以此裝置的身份連線。";
 "Other Lookups Go" = "其他查詢的去向";
 "Other Ways" = "其他方式";
+"Over HTTPS" = "透過 HTTPS";
+"Over TLS" = "透過 TLS";
 "Overview" = "概覽";
 "Pace Uploads with BBR" = "上傳使用 BBR 控速";
 "Pace Viper with BBR" = "Viper 使用 BBR 控速";
@@ -297,6 +301,7 @@
 "Paste a Configuration" = "貼上設定";
 "Paste a Snakey Invite" = "貼上 Snakey 邀請";
 "Paste a copied rule into a policy’s rules." = "將拷貝的規則貼上到某個策略的規則裡。";
+"Path" = "路徑";
 "Path of the app’s program on %@" = "%1$@上該 App 程式的路徑";
 "Path of the app’s program on %lld" = "%1$lld上該 App 程式的路徑";
 "Pause" = "暫停";
@@ -422,6 +427,8 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "請按相同順序點一下%1$lld顯示的七個圖示。同一圖示可能出現多次。";
 "Test" = "測試";
 "Test a Connection" = "測試連線";
+"The Fastest" = "最快的通道";
+"The Top One" = "最上面的通道";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "裝置在那個網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";
 "The answer has more than this." = "回應中還有更多內容。";
@@ -479,7 +486,6 @@
 "Time" = "時間";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$@」。滑動裝置即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$lld」。滑動裝置即可移除。";
-"Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page." = "從上到下依次嘗試：上一個不可用時使用下一個。斷網保護開啟：沒有可用通道時阻擋這些流量，包括 IPv6 和名稱查詢；關閉：直接發出。此策略設為「我的通道」的路由器上也會使用。留空：使用資料夾或「預設」頁面的通道。";
 "Try Again" = "重試";
 "Tunnel" = "通道";
 "Tunnel Name" = "通道名稱";
@@ -491,8 +497,10 @@
 "Turn On Snake" = "開啟 Snake";
 "Type" = "類型";
 "Undo" = "還原";
+"Unencrypted" = "不加密";
 "Until I Resume" = "直到我手動恢復";
 "Until Resumed" = "直到手動恢復";
+"Use First" = "優先使用";
 "Use My Tunnels Below" = "使用下面的「我的通道」";
 "Use in a Policy" = "在策略中使用";
 "Used by" = "使用者";
