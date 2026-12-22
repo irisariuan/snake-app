@@ -559,7 +559,7 @@ struct CopySheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationTitle("Copy from a Router")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { shown.isShown = false; dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Copy") { copy() }
                         .disabled(picked.isEmpty || working)

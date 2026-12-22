@@ -542,7 +542,7 @@ struct SnakeyInviteSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") { shown.isShown = false; dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") { add() }
@@ -574,7 +574,8 @@ struct SnakeyInviteSheet: View {
                     if !shown.isShown { model.say("Could Not Save", "Adding “\(tunnel.label)”: \(refused)") }
                     return
                 }
-                added(tunnel)
+                // After Cancel it is in the list, and its editor does not open.
+                if shown.isShown { added(tunnel) }
                 dismiss()
             } catch {
                 complaint = model.reason(error)
