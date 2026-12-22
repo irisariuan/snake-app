@@ -155,14 +155,16 @@ public static class ServerDialogs
         await Ui.InTurn(dialog);
     }
 
-    /// Waits for one device and compares the seven icons with it.
+    /// Shows seven icons and waits for the device they are entered on.
     /// toManage: the device may manage this computer afterwards, rather
     /// than connect through it.
     public static async Task Pair(AppModel model, XamlRoot root, bool toManage = false)
     {
         ServerPairing? pairing = null;
         string? complaint = null;
-        // The person's answer, until the helper's state has it too.
+        // The person compares the icons of an older device instead.
+        var comparing = false;
+        // The person's answer to those, until the helper's state has it too.
         var matched = false;
         var closed = false;
         var otherWay = false;
@@ -173,10 +175,18 @@ public static class ServerDialogs
         var body = new StackPanel { Spacing = 12 };
         var dialog = Editors.Dialog(root, Tr.T("Pair a device"), body);
 
+        // The icons to compare now, if any.
+        List<PairJoin.Icon>? Compared() => pairing switch
+        {
+            { State: ServerPairing.IconsShown or ServerPairing.Other } p => p.Icons,
+            { State: ServerPairing.Waiting, Older: { } older } when comparing => older.Icons,
+            _ => null,
+        };
+
         void Show()
         {
             // The helper is asked every second: only a change is drawn.
-            var now = Json.Write(new { pairing, complaint, matched });
+            var now = Json.Write(new { pairing, complaint, comparing, matched });
             if (now == drawn) return;
             drawn = now;
             body.Children.Clear();
@@ -191,7 +201,32 @@ public static class ServerDialogs
             }
             switch (pairing?.State)
             {
-                case ServerPairing.Waiting:
+                case ServerPairing.Waiting when Compared() is null:
+                    if (pairing.Enter.Count > 0)
+                    {
+                        body.Children.Add(Ui.Heading(Tr.T("Enter these icons on the device")));
+                        body.Children.Add(PairingDialog.IconRow(pairing.Enter));
+                        body.Children.Add(Ui.Note(Tr.T("In this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed.")));
+                    }
+                    if (pairing.Older is { } older)
+                    {
+                        body.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Older version"), Tr.F($"A device with an older version connected from {older.From}. It cannot take these icons, but you can compare its own.")));
+                        body.Children.Add(Ui.Button(Tr.T("Compare icons instead"), null, () =>
+                        {
+                            comparing = true;
+                            Show();
+                        }));
+                    }
+                    else if (comparing)
+                    {
+                        body.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.T("Not compared"), Tr.T("The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again.")));
+                        body.Children.Add(Ui.Button(Tr.T("Start again"), null, Start));
+                    }
+                    else if (pairing.OlderRefused)
+                    {
+                        body.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Older version"), Tr.T("A device with an older version tried to connect. To compare icons with it, start again.")));
+                        body.Children.Add(Ui.Button(Tr.T("Start again"), null, Start));
+                    }
                     var says = Ui.Stack(10, Busy(Tr.T("Waiting for a device…")), Ui.Text(toManage ? Tr.T("On the other device, open Snake, go to Computers and choose Add a computer.") : Tr.T("On the other device, open Snake, add a snakey tunnel and choose to pair.")));
                     if (pairing.Nearby) says.Children.Add(Ui.Note(Tr.F($"On this network it finds {model.Here} by itself. A phone can scan the code too.")));
                     body.Children.Add(string.IsNullOrEmpty(pairing.Qr) ? says : Ui.Lead(QrCode(pairing.Qr, Tr.F($"QR code with the address of {model.Here}")), says));
@@ -201,9 +236,9 @@ public static class ServerDialogs
                         foreach (var a in pairing.Addresses) body.Children.Add(new TextBlock { Text = a, IsTextSelectionEnabled = true });
                     }
                     break;
-                case ServerPairing.IconsShown or ServerPairing.Other:
+                case ServerPairing.Waiting or ServerPairing.IconsShown or ServerPairing.Other:
                     body.Children.Add(Ui.Heading(Tr.T("Do these match the device's icons?")));
-                    body.Children.Add(PairingDialog.IconRow(pairing.Icons));
+                    body.Children.Add(PairingDialog.IconRow(Compared()!));
                     if (matched || pairing.State == ServerPairing.Other)
                     {
                         dialog.SecondaryButtonText = "";
@@ -289,7 +324,7 @@ public static class ServerDialogs
 
         void Start()
         {
-            (pairing, complaint, matched) = (null, null, false);
+            (pairing, complaint, comparing, matched) = (null, null, false, false);
             Show();
             _ = Wait(++round);
         }
@@ -297,16 +332,11 @@ public static class ServerDialogs
         async Task Answer(string id, bool match, int mine)
         {
             try { await (toManage ? model.Helper.ControlPairAnswerAsync(id, match) : model.Helper.ServerPairAnswerAsync(id, match)); }
-            catch (Exception e)
+            catch (Exception)
             {
                 if (!match || closed || mine != round || pairing?.State == ServerPairing.Done) return;
-                if (model.Computer is null)
-                {
-                    Stop(e.Message);
-                    return;
-                }
-                // The answer may have arrived there all the same. The next
-                // look says so; until then it can be given again.
+                // The older device left, and the icons can still be entered;
+                // or the answer arrived all the same. The next look says so.
                 matched = false;
                 Show();
             }
@@ -317,7 +347,7 @@ public static class ServerDialogs
             // The dialog stays open: it shows the next step.
             args.Cancel = true;
             if (complaint is not null) Start();
-            else if (pairing is { State: ServerPairing.IconsShown } p && !matched)
+            else if (pairing is { State: not ServerPairing.Other } p && Compared() is not null && !matched)
             {
                 // At once; the helper's state follows.
                 matched = true;
@@ -327,7 +357,7 @@ public static class ServerDialogs
         };
         dialog.SecondaryButtonClick += (sender, args) =>
         {
-            if (complaint is null && pairing is { State: ServerPairing.IconsShown } p)
+            if (complaint is null && pairing is { State: not ServerPairing.Other } p && Compared() is not null)
             {
                 args.Cancel = true;
                 if (matched) return;
