@@ -73,7 +73,7 @@
 "Block for All Apps" = "모든 앱에서 차단";
 "Blocked" = "차단됨";
 "Blocked Connections Are" = "차단된 연결 처리";
-"Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches." = "차단하면 앱이 일반 DNS로 전환되고, Snake가 이름에 해당하는 정책이 선택한 터널을 통해 직접 응답합니다. “정책별 설정”은 일치하는 정책의 유출 방지 설정을 사용합니다.";
+"Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches. A choice made in a policy or folder wins over these." = "차단하면 앱이 일반 DNS로 전환되고, Snake가 이름에 해당하는 정책이 선택한 터널을 통해 직접 응답합니다. “정책별 설정”은 일치하는 정책의 유출 방지 설정을 사용합니다. 정책이나 폴더에서 선택한 설정이 이 설정보다 우선합니다.";
 "Camera Not Allowed" = "카메라가 허용되지 않음";
 "Cancel" = "취소";
 "Cannot Reach %@" = "%1$@에 연결할 수 없음";

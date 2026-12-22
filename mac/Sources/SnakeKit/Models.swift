@@ -262,6 +262,14 @@ public struct Leak: Codable, Equatable, Sendable {
     public var dnsDoHPath: String?
     public var blockDoT: Bool?
     public var blockDoH: Bool?
+    /// blockDoT / blockDoH was chosen for this policy or folder, so it wins
+    /// over the device-wide mode too (ClientConfig.dotMode, dohMode).
+    /// Without it "block for all" and "allow for all" win over the value.
+    public var ownDoT: Bool?
+    public var ownDoH: Bool?
+    /// Whether Firefox and iCloud Private Relay are asked to use plain DNS,
+    /// for this policy's lookups. nil: as the level above.
+    public var dohCanary: Bool?
     public var blockQUIC: Bool?
     /// Calls (WebRTC) an app begins while it is connected to the policy's
     /// sites go the policy's way.
@@ -276,6 +284,9 @@ public struct Leak: Codable, Equatable, Sendable {
         case dnsDoHPath = "dns_doh_path"
         case blockDoT = "block_dot"
         case blockDoH = "block_doh"
+        case ownDoT = "own_dot"
+        case ownDoH = "own_doh"
+        case dohCanary = "doh_canary"
         case blockQUIC = "block_quic"
         case webRTC = "webrtc"
         case ipv6
