@@ -102,6 +102,9 @@ class ComputersTest {
         for (bad in listOf("meet.example.org", "https://", "https://a b", "ftp://meet.example.org")) {
             assertTrue(bad, s.copy(kraitMeet = bad).problem!!.contains("whole address"))
         }
+        for (fine in listOf("https://my_meet.example.org", "https://münchen.example", "http://192.168.1.2:8080/meet")) {
+            assertNull(fine, s.copy(kraitMeet = fine).problem)
+        }
         val good = s.copy(kraitMeet = " https://meet.example.org ", kraitStun = "stun.example.org:3478, ")
         assertNull(good.problem)
         val c = good.applyTo(ServerConfig())

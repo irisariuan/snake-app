@@ -113,7 +113,7 @@ final class SystemProxy: NSObject {
             if m.connection.status != .connected { try m.connection.startVPNTunnel() }
             show()
         } catch {
-            failed("macOS did not start it: \(error.localizedDescription)")
+            failed(tr("macOS did not start it: \(error.localizedDescription)"))
         }
     }
 
@@ -129,7 +129,7 @@ final class SystemProxy: NSObject {
             m.connection.stopVPNTunnel()
         } catch {
             guard !wanted else { return }
-            problem = "It could not be turned off: \(error.localizedDescription) You can also turn it off in System Settings, under Network > VPN & Filters."
+            problem = tr("It could not be turned off: \(error.localizedDescription) You can also turn it off in System Settings, under Network > VPN & Filters.")
             // The switch shows what is: still on, if it runs.
             guard let m = found, m.connection.status == .connected else { return }
             wanted = true
@@ -167,16 +167,16 @@ final class SystemProxy: NSObject {
     private func startAgain() {
         guard wanted, started, let manager else { return }
         // "Doesn't exist in the preferences or isn't enabled."
-        if manager.connection.status == .invalid { return failed("It was turned off in System Settings.") }
+        if manager.connection.status == .invalid { return failed(tr("It was turned off in System Settings.")) }
         guard manager.connection.status == .disconnected else { return }
         guard restarted.timeIntervalSinceNow < -60 else {
-            return failed("It stopped by itself. Connections go through the helper as before.")
+            return failed(tr("It stopped by itself. Connections go through the helper as before."))
         }
         restarted = Date()
         do {
             try manager.connection.startVPNTunnel()
         } catch {
-            failed("It was stopped: \(error.localizedDescription)")
+            failed(tr("It was stopped: \(error.localizedDescription)"))
         }
     }
 
@@ -211,7 +211,7 @@ extension SystemProxy: OSSystemExtensionRequestDelegate {
             guard wanted else { return }
             if result == .willCompleteAfterReboot {
                 state = .turningOn
-                problem = "macOS finishes this when the Mac restarts."
+                problem = tr("macOS finishes this when the Mac restarts.")
                 return
             }
             state = .turningOn
@@ -231,13 +231,13 @@ extension SystemProxy: OSSystemExtensionRequestDelegate {
     private nonisolated static func explain(_ error: Error) -> String {
         switch (error as? OSSystemExtensionError)?.code {
         case .unsupportedParentBundleLocation:
-            return "Move Snake to the Applications folder first: macOS loads extensions only from apps there."
+            return tr("Move Snake to the Applications folder first: macOS loads extensions only from apps there.")
         case .missingEntitlement, .codeSignatureInvalid, .validationFailed:
-            return "macOS did not accept this app's signature for an extension. Build it with your Apple developer team (scripts/bundle.sh with TEAM). (\(error.localizedDescription))"
+            return tr("macOS did not accept this app's signature for an extension. Build it with your Apple developer team (scripts/bundle.sh with TEAM). (\(error.localizedDescription))")
         case .forbiddenBySystemPolicy:
-            return "This Mac's settings do not allow this extension."
+            return tr("This Mac's settings do not allow this extension.")
         default:
-            return "macOS did not install it: \(error.localizedDescription)"
+            return tr("macOS did not install it: \(error.localizedDescription)")
         }
     }
 }
@@ -276,10 +276,10 @@ struct SystemProxySection: View {
 
     private var status: String {
         switch proxy.state {
-        case .off: return "Off"
-        case .turningOn: return "Turning On…"
-        case .needsApproval: return "Allow Snake in System Settings, under General > Login Items & Extensions > Network Extensions"
-        case .on: return "On"
+        case .off: return tr("Off")
+        case .turningOn: return tr("Turning On…")
+        case .needsApproval: return tr("Allow Snake in System Settings, under General > Login Items & Extensions > Network Extensions")
+        case .on: return tr("On")
         }
     }
 }

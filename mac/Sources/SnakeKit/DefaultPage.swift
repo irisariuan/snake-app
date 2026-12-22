@@ -24,7 +24,7 @@ extension ClientConfig {
 public enum DefaultPage {
     /// Added to an alert when an edit that was not handed to a save
     /// yet goes with a refusal.
-    public static let newerUndone = " The edit made on this page since was undone too."
+    public static let newerUndone = tr(" The edit made on this page since was undone too.")
 
     /// What an app that quits now still has to hand to the helper, nil
     /// when the helper has answered for everything on screen.

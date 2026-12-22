@@ -31,12 +31,12 @@ struct ProfileSwitcher: View {
             } label: {
                 Label {
                     Text("Profile")
-                    Text(c.profilePick != nil ? "Picked by hand" : "Automatically")
+                    Text(c.profilePick != nil ? tr("Picked by hand") : tr("Automatically"))
                 } icon: {
                     Image(systemName: "person.crop.circle")
                 }
             } currentValueLabel: {
-                Text(running?.name ?? "Every Policy")
+                Text(running?.name ?? tr("Every Policy"))
             }
             .pickerStyle(.menu)
             .accessibilityIdentifier("profile-switcher")
@@ -52,8 +52,8 @@ struct ProfileSwitcher: View {
         var auto = model.config
         auto.profilePick = nil
         if let p = auto.profileAt(router: model.homeRouterKey) {
-            return "Automatically (\(p.name))"
+            return tr("Automatically (\(p.name))")
         }
-        return "Automatically (Every Policy)"
+        return tr("Automatically (Every Policy)")
     }
 }

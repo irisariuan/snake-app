@@ -128,9 +128,11 @@ public struct ServerConfig: Codable, Equatable, Sendable {
     /// What to do on the router at home, for the footer of the page.
     public func portsNote(here: String) -> String {
         let ports = protocols.compactMap(\.portText)
-        if ports.isEmpty { return "Krait needs no port on your router. Devices find \(here) through the meeting point, then connect to it directly." }
-        let list = "To connect from outside your home, forward these ports to \(here) on your router: \(ports.joined(separator: ", "))."
-        return krait ? list + " Krait works without that." : list
+        if ports.isEmpty { return tr("Krait needs no port on your router. Devices find \(here) through the meeting point, then connect to it directly.") }
+        let list = ports.joined(separator: ", ")
+        return krait
+            ? tr("To connect from outside your home, forward these ports to \(here) on your router: \(list). Krait works without that.")
+            : tr("To connect from outside your home, forward these ports to \(here) on your router: \(list).")
     }
 
     /// The protocols that are on, with their ports.
@@ -405,14 +407,17 @@ public struct ServerView: Decodable, Equatable, Sendable {
     /// How a part goes, in a few words. `on` is the switch on screen,
     /// which can be ahead of the helper's word for a moment.
     public static func state(on: Bool, statusOn: Bool, running: Bool, error: String?) -> String {
-        guard on else { return "Off" }
-        guard statusOn else { return "Starting…" }
+        guard on else { return tr("Off") }
+        guard statusOn else { return tr("Starting…") }
         if let error, !error.isEmpty { return sentence(error) }
-        return running ? "On" : "Starting…"
+        return running ? tr("On") : tr("Starting…")
     }
 
     /// The helper writes its reasons in lower case.
-    public static func sentence(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
+    public static func sentence(_ text: String) -> String {
+        let text = said(text)
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
 
     /// A device's live connection to the snakey server.
     public func session(of device: ServerDevice) -> ServerSession? {
@@ -438,7 +443,7 @@ public struct ServerStatus: Decodable, Equatable, Sendable {
     public var sessions: [ServerSession] = []
 
     /// How Krait goes, beside its name.
-    public var kraitText: String { kraitOnline ? "Ready, No Port Needed" : "Connecting to the Meeting Point…" }
+    public var kraitText: String { kraitOnline ? tr("Ready, No Port Needed") : tr("Connecting to the Meeting Point…") }
 
     enum CodingKeys: String, CodingKey {
         case on, running, error, invite, sessions, krait
@@ -472,7 +477,7 @@ public struct ServerSession: Decodable, Equatable, Sendable {
 
     /// "Connected over Mamba".
     public var text: String {
-        "Connected over " + (SnakeyProtocol(name: transport)?.name ?? transport)
+        tr("Connected over \(SnakeyProtocol(name: transport)?.name ?? transport)")
     }
 }
 

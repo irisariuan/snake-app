@@ -110,8 +110,13 @@ data class ServerConfig(
     /** What to do on the router at home. */
     fun portsNote(here: String): String {
         val ports = protocols.mapNotNull { it.second }
-        if (ports.isEmpty()) return "Krait needs no port on your router. Devices find $here through the meeting point, then connect to it directly."
-        return "To connect from outside your home, forward these ports to $here on your router: ${ports.joinToString(", ")}." + if (krait) " Krait works without that." else ""
+        if (ports.isEmpty()) return tr("Krait needs no port on your router. Devices find {0} through the meeting point, then connect to it directly.", here)
+        val list = ports.joinToString(", ")
+        return if (krait) {
+            tr("To connect from outside your home, forward these ports to {0} on your router: {1}. Krait works without that.", here, list)
+        } else {
+            tr("To connect from outside your home, forward these ports to {0} on your router: {1}.", here, list)
+        }
     }
 
     /** The protocols that are on, with "UDP 7443"; null: no port that devices must reach (Krait). */
@@ -197,11 +202,11 @@ data class ServerConfig(
 data class PartStatus(val on: Boolean = false, val running: Boolean = false, val error: String = "") {
     /** wanted is the switch on screen, which can be ahead of the helper's word for a moment. */
     fun text(wanted: Boolean): String = when {
-        !wanted -> "Off"
-        !on -> "Starting\u2026"
+        !wanted -> tr("Off")
+        !on -> tr("Starting\u2026")
         error.isNotEmpty() -> sentence(error)
-        running -> "On"
-        else -> "Starting\u2026"
+        running -> tr("On")
+        else -> tr("Starting\u2026")
     }
 
     companion object {
@@ -408,15 +413,15 @@ data class ServerSettings(
     val problem: String?
         get() {
             hostProblem(host)?.let { return it }
-            if (!mamba && !krait && !cobra && !viper && !boa) return "Turn on at least one protocol."
+            if (!mamba && !krait && !cobra && !viper && !boa) return tr("Turn on at least one protocol.")
             if (krait) meetProblem(kraitMeet)?.let { return it }
             // Two programs cannot listen on one port of the same kind. A
             // server that is off does not hold its ports against another.
-            val used = mutableListOf(Port("Pairing", SNAKEY, "TCP", ServerConfig.PAIR_PORT))
+            val used = mutableListOf(Port(tr("Pairing"), SNAKEY, "TCP", ServerConfig.PAIR_PORT))
             fun take(name: String, text: String, kind: String, by: String = SNAKEY): String? {
-                val n = number(text)?.takeIf { it in 1..65535 } ?: return "$name needs a port from 1 to 65535."
+                val n = number(text)?.takeIf { it in 1..65535 } ?: return tr("{0} needs a port from 1 to 65535.", name)
                 used.firstOrNull { it.kind == kind && it.port == n && (it.by == by || (it.by in on && by in on)) }
-                    ?.let { return "${it.name} already uses $kind port $n. Give $name another." }
+                    ?.let { return tr("{0} already uses {1} port {2}. Give {3} another.", it.name, kind, n, name) }
                 used += Port(name, by, kind, n)
                 return null
             }
@@ -427,7 +432,7 @@ data class ServerSettings(
             take("OpenVPN", openVpnPort, if (openVpnTcp) "TCP" else "UDP", ServerVpn.OPENVPN.key)?.let { return it }
             take("WireGuard", wireGuardPort, "UDP", ServerVpn.WIREGUARD.key)?.let { return it }
             if (mtu.isNotBlank() && number(mtu)?.let { it in 576..1372 } != true) {
-                return "The packet size (MTU) goes from 576 to 1372. Leave it empty for the default."
+                return tr("The packet size (MTU) goes from 576 to 1372. Leave it empty for the default.")
             }
             return null
         }
@@ -444,9 +449,11 @@ data class ServerSettings(
         /** The meeting point's address. The helper checks it further, and takes http:// for one on the home network. */
         private fun meetProblem(text: String): String? {
             val url = text.trim()
-            if (url.isEmpty()) return "Krait needs a meeting point. Enter its address, such as https://meet.example.org."
-            val whole = runCatching { java.net.URI(url) }.getOrNull()?.let { it.scheme?.lowercase() in listOf("https", "http") && !it.host.isNullOrEmpty() } == true
-            return if (whole) null else "Write the meeting point's whole address, such as https://meet.example.org."
+            if (url.isEmpty()) return tr("Krait needs a meeting point. Enter its address, such as https://meet.example.org.")
+            // Not its host: URI gives none for a name with an underscore or
+            // letters outside ASCII, which the helper takes.
+            val whole = runCatching { java.net.URI(url) }.getOrNull()?.let { it.scheme?.lowercase() in listOf("https", "http") && !it.rawAuthority.isNullOrEmpty() } == true
+            return if (whole) null else tr("Write the meeting point’s whole address, such as https://meet.example.org.")
         }
 
         /** Digits only: toInt reads "+5" and "-5" too. */
@@ -456,7 +463,7 @@ data class ServerSettings(
         fun hostProblem(text: String): String? {
             val h = text.trim()
             return if (h.any { it == '/' || it.isWhitespace() } || h.startsWith("[") || h.count { it == ':' } == 1) {
-                "Write the address without https:// and without a port."
+                tr("Write the address without https:// and without a port.")
             } else {
                 null
             }

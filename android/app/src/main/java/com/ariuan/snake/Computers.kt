@@ -31,10 +31,10 @@ data class PolicySwitch(val id: Int, val name: String, val on: Boolean, val fold
     /** How its connections go. Just switched, the computer's words are about the other position. */
     val detail: String
         get() = when {
-            folderOff -> "Its folder is off"
-            on == (text != "Off") -> text
-            on -> "Turning on\u2026"
-            else -> "Off"
+            folderOff -> tr("Its folder is off")
+            on == (text != "Off") -> said(text)
+            on -> tr("Turning on\u2026")
+            else -> tr("Off")
         }
 
     companion object {
@@ -71,7 +71,7 @@ class CoreCalls(val core: () -> CoreApi, private val prefix: String = "/v1") {
     /** path without /v1; the answer's text. */
     suspend fun call(method: String, path: String, body: JSONObject? = null): String = withContext(Dispatchers.IO) {
         val r = raw(method, path, body?.toString())
-        if (!r.ok) throw Exception(apiError(r.body).trim().ifEmpty { "no answer (${r.status})" })
+        if (!r.ok) throw Exception(apiError(r.body).trim().ifEmpty { tr("no answer ({0})", r.status) })
         r.body
     }
 }
@@ -225,17 +225,17 @@ class ComputersModel(
             calls.call("PUT", "/computers/${pathPart(c.id)}", JSONObject().put("name", c.name).put("addr", c.addr))
             Computer.list(calls.call("GET", "/computers"))
         },
-        done = { told(it, "Changing \u201c${c.name}\u201d") },
+        done = { told(it, tr("Changing \u201c{0}\u201d", c.name)) },
     )
 
     fun remove(c: Computer) = line.add(
         edit = { l -> l.filter { it.id != c.id } },
         send = { Computer.list(calls.call("DELETE", "/computers/${pathPart(c.id)}")) },
-        done = { told(it, "Removing \u201c${c.name}\u201d") },
+        done = { told(it, tr("Removing \u201c{0}\u201d", c.name)) },
     )
 
     private fun told(outcome: EditLine.Outcome, what: String) {
-        complaintOf(outcome, what)?.let { report(Problem("Could not save", it)) }
+        complaintOf(outcome, what)?.let { report(Problem(tr("Could not save"), it)) }
     }
 
     /** Connects to a waiting computer (address or "snake-control:" line); answers the 7 icons to compare. */
@@ -270,12 +270,16 @@ sealed interface ComputerPlace {
     data class Editor(val id: String, val editing: Editing) : ComputerPlace
 }
 
-enum class ComputerPage(val title: String) { POLICIES("Policies"), TUNNELS("Tunnels"), ROUTERS("Routers"), ACTIVITY("Activity") }
+enum class ComputerPage(private val words: String) {
+    POLICIES(mark("Policies")), TUNNELS(mark("Tunnels")), ROUTERS(mark("Routers")), ACTIVITY(mark("Activity"));
+
+    val title: String get() = tr(words)
+}
 
 private fun complaintOf(outcome: EditLine.Outcome, what: String): String? = when (outcome) {
     EditLine.Outcome.Made, is EditLine.Outcome.Trouble -> null
-    is EditLine.Outcome.Refused -> "$what was undone. ${outcome.why.reason}"
-    is EditLine.Outcome.Unknown -> "$what may not have worked. ${outcome.why.reason}"
+    is EditLine.Outcome.Refused -> tr("{0} was undone. {1}", what, outcome.why.reason)
+    is EditLine.Outcome.Unknown -> tr("{0} may not have worked. {1}", what, outcome.why.reason)
 }
 
 /** A VPN app's client being added (no profile yet), or its profile until the person is done with it. */
@@ -324,7 +328,7 @@ class ComputerModel(
     private val serverLine = EditLine(scope, { server.value = it }, { ServerView.parse(calls.call("GET", "/server")) }, PATIENCE)
 
     fun tell(text: String, again: (() -> Unit)? = null) =
-        report(Problem("On $here", text, again = again, canAgain = { owner.has(computer.value.id) }))
+        report(Problem(tr("On {0}", here), text, again = again, canAgain = { owner.has(computer.value.id) }))
 
     /** Changes it has not answered yet, or a profile that exists nowhere else. */
     val isWaiting: Boolean get() = pages.isSaving || policyLine.busy || serverLine.busy || newClient.value != null
@@ -371,19 +375,19 @@ class ComputerModel(
     fun switchPolicy(p: PolicySwitch, on: Boolean) = policyLine.add(
         edit = { l -> l.map { if (it.id == p.id) it.copy(on = on) else it } },
         send = { PolicySwitch.list(calls.call("POST", "/policies/${p.id}", JSONObject().put("on", on))) },
-        done = { o -> complaintOf(o, "Turning \u201c${p.name}\u201d ${if (on) "on" else "off"}")?.let { tell(it) } },
+        done = { o -> complaintOf(o, tr("Turning \u201c{0}\u201d {1}", p.name, if (on) tr("on") else tr("off")))?.let { tell(it) } },
     )
 
     // Its server
 
     suspend fun refreshServer() {
-        val why = serverLine.refresh()?.reason
+        val trouble = serverLine.refresh()
         serverProblem.value = when {
             server.value != null -> null
-            why == null -> serverProblem.value
+            trouble == null -> serverProblem.value
             // The status says so in a moment.
-            why.contains("routing is stopped", ignoreCase = true) -> null
-            else -> why
+            trouble.message.orEmpty().contains("routing is stopped", ignoreCase = true) -> null
+            else -> trouble.reason
         }
     }
 
@@ -410,7 +414,7 @@ class ComputerModel(
     fun removeClient(c: VpnClient) = serverLine.add(
         edit = { v -> v.copy(config = v.config?.without(c)) },
         send = { ServerView.parse(calls.call("DELETE", "/server/${c.vpn.key}/clients/${pathPart(c.name)}")) },
-        done = { o -> complaintOf(o, "Removing \u201c${c.name}\u201d")?.let { tell(it) } },
+        done = { o -> complaintOf(o, tr("Removing \u201c{0}\u201d", c.name))?.let { tell(it) } },
     )
 
     /**
@@ -436,9 +440,9 @@ class ComputerModel(
                 val now = outcomeOf { ServerView.parse(calls.call("GET", "/server")) }.getOrNull()
                 newClient.value = null
                 val what = when {
-                    was || (now != null && !now.config.has()) -> "\u201c$name\u201d was not added."
-                    now != null -> "\u201c$name\u201d was added, but its profile did not arrive. Remove it and add it again."
-                    else -> "\u201c$name\u201d may have been added, but its profile did not arrive. If it is on the list, remove it and add it again."
+                    was || (now != null && !now.config.has()) -> tr("\u201c{0}\u201d was not added.", name)
+                    now != null -> tr("\u201c{0}\u201d was added, but its profile did not arrive. Remove it and add it again.", name)
+                    else -> tr("\u201c{0}\u201d may have been added, but its profile did not arrive. If it is on the list, remove it and add it again.", name)
                 }
                 done("$what ${it.reason}")
             }
@@ -506,12 +510,12 @@ class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, 
                 misses = 0
                 over = p.isOver || p.id != first.id
                 when {
-                    p.id != first.id -> stop("Pairing was started somewhere else.")
+                    p.id != first.id -> stop(tr("Pairing was started somewhere else."))
                     p.state == ServerPairing.DONE -> {
                         state.value = p
                         paired()
                     }
-                    p.isOver -> stop(p.error.ifEmpty { "Pairing was stopped." })
+                    p.isOver -> stop(said(p.error).ifEmpty { tr("Pairing was stopped.") })
                     else -> state.value = p
                 }
             }.onFailure { if (++misses > 3) stop(it.reason) }
@@ -520,14 +524,14 @@ class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, 
     }
 
     private fun stop(why: String) {
-        if (complaint.value == null) complaint.value = "Not paired. " + sentence(why)
+        if (complaint.value == null) complaint.value = tr("Not paired. ") + sentence(why)
     }
 
     fun answer(match: Boolean) {
         val p = state.value ?: return
         val mine = round
         // At once; the computer's state follows.
-        if (match) matched.value = true else stop("The icons differed, so nothing was shared.")
+        if (match) matched.value = true else stop(tr("The icons differed, so nothing was shared."))
         scope.launch {
             outcomeOf { calls.call("POST", "/server/pair/${pathPart(p.id)}/answer", JSONObject().put("match", match)) }
                 // It may have arrived there all the same: the next look says

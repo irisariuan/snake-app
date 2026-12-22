@@ -100,19 +100,19 @@ public struct ServerSettings: Equatable, Sendable {
     /// (addresses that overlap a network, for example).
     public var problem: String? {
         if let p = Self.hostProblem(host) { return p }
-        guard mamba || krait || cobra || viper || boa else { return "Turn on at least one protocol." }
+        guard mamba || krait || cobra || viper || boa else { return tr("Turn on at least one protocol.") }
         if krait, let p = Self.meetProblem(kraitMeet) { return p }
         // Two programs cannot listen on one port of the same kind. A
         // server that is off does not hold its ports against another.
         typealias Used = [Int: [(name: String, by: Server)]]
         var udp: Used = [:]
-        var tcp: Used = [ServerConfig.pairPort: [("Pairing", .snakey)]]
+        var tcp: Used = [ServerConfig.pairPort: [(tr("Pairing"), .snakey)]]
         func take(_ name: String, _ text: String, _ used: inout Used, _ kind: String, for server: Server = .snakey) -> String? {
             guard let n = Self.number(text), (1...65535).contains(n) else {
-                return "\(name) needs a port from 1 to 65535."
+                return tr("\(name) needs a port from 1 to 65535.")
             }
             if let other = used[n]?.first(where: { $0.by == server || on.isSuperset(of: [$0.by, server]) }) {
-                return "\(other.name) already uses \(kind) port \(n). Give \(name) another."
+                return tr("\(other.name) already uses \(kind) port \(n). Give \(name) another.")
             }
             used[n, default: []].append((name, server))
             return nil
@@ -128,7 +128,7 @@ public struct ServerSettings: Equatable, Sendable {
         }
         if let p = take("WireGuard", wireGuardPort, &udp, "UDP", for: .wireGuard) { return p }
         if !Self.tidy(mtu).isEmpty, !(576...1372).contains(Self.number(mtu) ?? 0) {
-            return "The packet size (MTU) goes from 576 to 1372. Leave it empty for the default."
+            return tr("The packet size (MTU) goes from 576 to 1372. Leave it empty for the default.")
         }
         return nil
     }
@@ -137,7 +137,7 @@ public struct ServerSettings: Equatable, Sendable {
     public static func hostProblem(_ text: String) -> String? {
         let h = tidy(text)
         if h.contains(where: { $0 == "/" || $0.isWhitespace }) || h.hasPrefix("[") || h.filter({ $0 == ":" }).count == 1 {
-            return "Write the address without https:// and without a port."
+            return tr("Write the address without https:// and without a port.")
         }
         return nil
     }
@@ -146,10 +146,10 @@ public struct ServerSettings: Equatable, Sendable {
     /// takes http:// for one on the home network.
     static func meetProblem(_ text: String) -> String? {
         let url = tidy(text)
-        if url.isEmpty { return "Krait needs a meeting point. Enter its address, such as https://meet.example.org." }
+        if url.isEmpty { return tr("Krait needs a meeting point. Enter its address, such as https://meet.example.org.") }
         guard !url.contains(where: \.isWhitespace), let u = URLComponents(string: url),
               ["https", "http"].contains(u.scheme?.lowercased()), u.host?.isEmpty == false else {
-            return "Write the meeting point’s whole address, such as https://meet.example.org."
+            return tr("Write the meeting point’s whole address, such as https://meet.example.org.")
         }
         return nil
     }

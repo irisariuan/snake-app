@@ -90,8 +90,11 @@ public sealed class ServerConfig
     public string PortsNote(string here)
     {
         var ports = Protocols.Select(p => p.PortText).OfType<string>().ToList();
-        if (ports.Count == 0) return $"Krait needs no port on your router. Devices find {here} through the meeting point, then connect to it directly.";
-        return $"To connect from outside your home, forward these ports to {here} on your router: {string.Join(", ", ports)}." + (Krait ? " Krait works without that." : "");
+        if (ports.Count == 0) return Tr.F($"Krait needs no port on your router. Devices find {here} through the meeting point, then connect to it directly.");
+        var list = string.Join(", ", ports);
+        return Krait
+            ? Tr.F($"To connect from outside your home, forward these ports to {here} on your router: {list}. Krait works without that.")
+            : Tr.F($"To connect from outside your home, forward these ports to {here} on your router: {list}.");
     }
 
     /// The protocols that are on, with their ports.
@@ -158,8 +161,6 @@ public enum ServerVpn { OpenVpn, WireGuard }
 public static class ServerVpns
 {
     public static string Shown(this ServerVpn vpn) => vpn == ServerVpn.OpenVpn ? "OpenVPN" : "WireGuard";
-    /// "an OpenVPN", "a WireGuard".
-    public static string One(this ServerVpn vpn) => (vpn == ServerVpn.OpenVpn ? "an " : "a ") + vpn.Shown();
     /// As in the helper's paths.
     public static string Path(this ServerVpn vpn) => vpn == ServerVpn.OpenVpn ? "openvpn" : "wireguard";
     /// Of its profiles.
@@ -245,10 +246,10 @@ public sealed class ServerView
     /// which can be ahead of the helper's word for a moment.
     public static string State(bool on, PartStatus part)
     {
-        if (!on) return "Off";
-        if (!part.On) return "Starting…";
+        if (!on) return Tr.T("Off");
+        if (!part.On) return Tr.T("Starting…");
         if (!string.IsNullOrEmpty(part.Error)) return Format.Sentence(part.Error);
-        return part.Running ? "On" : "Starting…";
+        return part.Running ? Tr.T("On") : Tr.T("Starting…");
     }
 
     /// A device's live connection to the snakey server.
@@ -277,7 +278,7 @@ public sealed class ServerStatus : PartStatus
     /// The server is at the meeting point: devices can find it.
     [JsonPropertyName("krait_online")] public bool KraitOnline { get; set; }
     /// How Krait goes, beside its name.
-    [JsonIgnore] public string KraitText => KraitOnline ? "Ready, no port needed" : "Connecting to the meeting point…";
+    [JsonIgnore] public string KraitText => KraitOnline ? Tr.T("Ready, no port needed") : Tr.T("Connecting to the meeting point…");
     [JsonPropertyName("sessions")] public List<ServerSession> Sessions { get; set => field = value ?? []; } = [];
 }
 
@@ -288,7 +289,7 @@ public sealed class ServerSession
     [JsonPropertyName("transport")] public string Transport { get; set => field = value ?? ""; } = "";
 
     /// "Connected over Mamba".
-    [JsonIgnore] public string Text => "Connected over " + (Snakey.Parse(Transport)?.Shown() ?? Transport);
+    [JsonIgnore] public string Text => Tr.T("Connected over ") + (Snakey.Parse(Transport)?.Shown() ?? Transport);
 }
 
 public sealed class GatewayStatus : PartStatus

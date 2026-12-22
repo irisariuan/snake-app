@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ariuan.snake.R
 import com.ariuan.snake.SnakeyProtocol
+import com.ariuan.snake.tr
 
 // The snakey protocol icons (assets/protocols) as vector drawables
 // (res/drawable/ic_protocol_*.xml, made by assets/generate-protocol-icons.py).
@@ -32,7 +33,7 @@ fun ProtocolIcon(protocol: SnakeyProtocol, size: Dp = 18.dp, modifier: Modifier 
 
 /** The protocol a status line names ("Connected over Mamba · …"), if any. */
 fun protocolNamedIn(text: String): SnakeyProtocol? =
-    SnakeyProtocol.entries.firstOrNull { text.contains("over ${it.title}") }
+    SnakeyProtocol.entries.firstOrNull { text.contains(tr(" over {0}", it.title)) }
 
 /** The icon as a slot for a list row or chip, or null without a protocol. */
 fun protocolIconSlot(protocol: SnakeyProtocol?, size: Dp = 18.dp): (@Composable () -> Unit)? =

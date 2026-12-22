@@ -48,14 +48,14 @@ public sealed class SaveQueue<TConfig>(
     }
 
     /// What a change hears that was undone before its turn.
-    public const string UndoneWithEarlier = "A change made before it was refused, so this one was not saved.";
+    public static string UndoneWithEarlier => Tr.T("A change made before it was refused, so this one was not saved.");
 
     /// The words for a refusal that took later changes with it ("" for none).
     public static string AlsoUndone(int later) => later switch
     {
         < 1 => "",
-        1 => " The change made after it was undone too.",
-        _ => $" The {later} changes made after it were undone too.",
+        1 => Tr.T(" The change made after it was undone too."),
+        _ => Tr.F($" The {later} changes made after it were undone too."),
     };
 
     /// Changes shown so far, and refusals so far.

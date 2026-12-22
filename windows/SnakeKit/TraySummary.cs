@@ -35,13 +35,13 @@ public sealed class TraySummary
         if (status is null)
         {
             Now = State.NoHelper;
-            Title = "Helper not running";
+            Title = Tr.T("Helper not running");
             return;
         }
         if (status.Stopped == true)
         {
             Now = State.Off;
-            Title = "Routing stopped";
+            Title = Tr.T("Routing stopped");
             return;
         }
         Tunnels.AddRange(status.Tunnels.Select(t => $"{t.Label}: {t.ShortState}"));
@@ -58,10 +58,10 @@ public sealed class TraySummary
         Now = status.Trouble ? State.Trouble : atHome ? State.AtHome : waiting ? State.Connecting : State.Routing;
         Title = Now switch
         {
-            State.Trouble => "A tunnel is not working",
-            State.Connecting => "Connecting",
+            State.Trouble => Tr.T("A tunnel is not working"),
+            State.Connecting => Tr.T("Connecting"),
             State.AtHome => status.ModeText,
-            _ => "Routing",
+            _ => Tr.T("Routing"),
         };
     }
 
@@ -70,7 +70,7 @@ public sealed class TraySummary
     {
         get
         {
-            var lines = new List<string> { "Snake: " + Title };
+            var lines = new List<string> { Tr.T("Snake: ") + Title };
             lines.AddRange(Tunnels);
             var text = string.Join("\n", lines);
             return text.Length <= 127 ? text : text[..126] + "…";

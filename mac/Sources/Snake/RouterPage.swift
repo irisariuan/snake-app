@@ -31,7 +31,7 @@ struct RouterPage: View {
                             saved
                         } else {
                             Section {
-                                Text("This helper is too old for connected mode. \(model.computer == nil ? "Reinstall it on the Helper page." : "Update Snake there.")")
+                                Text("This helper is too old for connected mode. \(model.computer == nil ? tr("Reinstall it on the Helper page.") : tr("Update Snake there."))")
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -91,7 +91,7 @@ struct RouterPage: View {
                 LabeledContent("Router", value: address)
             }
             if home.state == HomeStatus.home {
-                LabeledContent("Saved As", value: [home.name, home.group.map { "group \($0)" }]
+                LabeledContent("Saved As", value: [home.name, home.group.map { tr("group \($0)") }]
                     .compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: ", "))
             }
             if let fingerprint = home.fingerprint {
@@ -121,7 +121,7 @@ struct RouterPage: View {
                 }
                 ForEach(home.policies) { p in
                     LabeledContent {
-                        Text(p.tunnels.isEmpty ? "No tunnel" : p.tunnels.joined(separator: ", then "))
+                        Text(p.tunnels.isEmpty ? tr("No tunnel") : p.tunnels.joined(separator: tr(", then ")))
                     } label: {
                         Label(p.name, systemImage: p.restricted == true ? "lock" : "arrow.triangle.branch")
                     }
@@ -167,7 +167,7 @@ struct RouterPage: View {
                         savedRow(r)
                     }
                 } header: {
-                    Text(group.isEmpty ? "No Group" : group)
+                    Text(group.isEmpty ? tr("No Group") : group)
                 }
             }
         }
@@ -197,7 +197,7 @@ struct RouterPage: View {
 
     static func title(_ r: RouterLink) -> String {
         if let name = r.name, !name.isEmpty { return name }
-        return "Router " + (RouterLink.fingerprint(of: r.key) ?? "")
+        return tr("Router ") + (RouterLink.fingerprint(of: r.key) ?? "")
     }
 
     private var mode: Binding<String> {
@@ -212,18 +212,18 @@ struct RouterPage: View {
 
     static func state(_ home: HomeStatus) -> String {
         switch home.state {
-        case HomeStatus.home: return "With a Saved Router"
-        case HomeStatus.found: return "A Snake Router Is Here, Not Saved"
-        case HomeStatus.away: return "No Saved Router Here"
-        default: return "Off"
+        case HomeStatus.home: return tr("With a Saved Router")
+        case HomeStatus.found: return tr("A Snake Router Is Here, Not Saved")
+        case HomeStatus.away: return tr("No Saved Router Here")
+        default: return tr("Off")
         }
     }
 
     static func marking(_ marking: String?) -> String {
         switch marking {
-        case "tag": return "By a Tag on the Packets"
-        case "register": return "By Telling the Router"
-        default: return "Not Possible Here"
+        case "tag": return tr("By a Tag on the Packets")
+        case "register": return tr("By Telling the Router")
+        default: return tr("Not Possible Here")
         }
     }
 
@@ -232,15 +232,15 @@ struct RouterPage: View {
         switch home.state {
         case HomeStatus.home:
             if home.marking == nil {
-                return "The router answers, but neither way of handing over connections works on this network."
+                return tr("The router answers, but neither way of handing over connections works on this network.")
             }
-            return "This router is saved. The own tunnels of \(here) rest; the router carries the traffic, with the router policies your policies choose for its group."
+            return tr("This router is saved. The own tunnels of \(here) rest; the router carries the traffic, with the router policies your policies choose for its group.")
         case HomeStatus.found:
-            return (saved ? "This router is not saved, so \(here) works alone here. " : "")
-                + "Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair."
+            return (saved ? tr("This router is not saved, so \(here) works alone here. ") : "")
+                + tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair.")
         default:
-            let why = home.error.map { " (\($0))" } ?? ""
-            return "None of your saved routers is on this network\(why). \(hereFirst) uses its own tunnels."
+            let why = home.error.map { " (\(said($0)))" } ?? ""
+            return tr("None of your saved routers is on this network\(why). \(hereFirst) uses its own tunnels.")
         }
     }
 }
@@ -280,7 +280,7 @@ struct RouterEditor: View {
                         Picker("Existing Groups", selection: Binding(get: { router.group ?? "" }, set: { router.group = $0 })) {
                             ForEach(model.config.routerGroups, id: \.self) { Text($0).tag($0) }
                             if !model.config.routerGroups.contains(router.group ?? "") {
-                                Text(router.group?.isEmpty == false ? router.group! : "None").tag(router.group ?? "")
+                                Text(router.group?.isEmpty == false ? router.group! : tr("None")).tag(router.group ?? "")
                             }
                         }
                     }
@@ -329,13 +329,13 @@ struct RouterEditor: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(isNew ? "Save Router" : RouterPage.title(router))
+            .navigationTitle(isNew ? tr("Save Router") : RouterPage.title(router))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(isNew ? "Save Router" : "Save") { save() }
+                    Button(isNew ? tr("Save Router") : tr("Save")) { save() }
                         .disabled(saving)
                 }
             }
@@ -354,14 +354,14 @@ struct RouterEditor: View {
     }
 
     private var offeredNote: String {
-        let change = "Each policy says what it does here in its Routers tab."
+        let change = tr("Each policy says what it does here in its Routers tab.")
         if isHere {
-            return "This router offers \(liveOffered.isEmpty ? "no policies" : liveOffered.joined(separator: ", ")) to devices. " + change
+            return tr("This router offers \(liveOffered.isEmpty ? tr("no policies") : liveOffered.joined(separator: ", ")) to devices. ") + change
         }
         if (router.offered ?? []).isEmpty {
-            return "The policies this router offers are known once \(model.here) is on its network. " + change
+            return tr("The policies this router offers are known once \(model.here) is on its network. ") + change
         }
-        return "It offered \((router.offered ?? []).joined(separator: ", ")) when \(model.here) was last on its network. " + change
+        return tr("It offered \((router.offered ?? []).joined(separator: ", ")) when \(model.here) was last on its network. ") + change
     }
 
     private func save() {
@@ -379,7 +379,7 @@ struct RouterEditor: View {
         var c = model.config
         c.saveRouter(r)
         // Looks at the network again once the helper has the router.
-        model.apply(c, what: "Saving the router", draft: .router(r), base: base, onSaved: { [model] in model.checkHome() })
+        model.apply(c, what: tr("Saving the router"), draft: .router(r), base: base, onSaved: { [model] in model.checkHome() })
         dismiss()
     }
 }

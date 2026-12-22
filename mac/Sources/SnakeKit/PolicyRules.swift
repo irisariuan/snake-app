@@ -172,24 +172,24 @@ public enum PolicyRules {
             } else if lower.hasPrefix(leftOutPrefix) {
                 line.kind = .leftOut
                 line.value = String(t.dropFirst(leftOutPrefix.count)).trimmingCharacters(in: .whitespaces)
-                if line.value.isEmpty { line.problem = "an app rule after !app:" }
+                if line.value.isEmpty { line.problem = tr("an app rule after !app:") }
             } else if lower.hasPrefix(appPrefix) {
                 line.kind = .app
                 line.value = String(t.dropFirst(appPrefix.count)).trimmingCharacters(in: .whitespaces)
-                if line.value.isEmpty { line.problem = "an app rule after app:" }
+                if line.value.isEmpty { line.problem = tr("an app rule after app:") }
                 // As an app it would match nothing, and the site would
                 // go out directly.
-                if mode == .apps, isAppSite(t, mode: .any) { line.problem = "a site for one app goes in the Sites box" }
+                if mode == .apps, isAppSite(t, mode: .any) { line.problem = tr("a site for one app goes in the Sites box") }
             } else if lower.hasPrefix("asn:") {
                 line.kind = .asn
                 var n = String(t.dropFirst(4)).trimmingCharacters(in: .whitespaces).uppercased()
                 if n.hasPrefix("AS") { n.removeFirst(2) }
                 line.value = n
-                if (Int(n) ?? 0) <= 0 { line.problem = "a network number, such as asn:13335" }
+                if (Int(n) ?? 0) <= 0 { line.problem = tr("a network number, such as asn:13335") }
             } else if lower.hasPrefix("cidr:") || lower.hasPrefix("ip:") {
                 line.kind = .address
                 line.value = String(t.drop { $0 != ":" }.dropFirst()).trimmingCharacters(in: .whitespaces)
-                if !isAddress(line.value) { line.problem = "an address or range, such as 203.0.113.0/24" }
+                if !isAddress(line.value) { line.problem = tr("an address or range, such as 203.0.113.0/24") }
             } else if isAddress(t) {
                 line.kind = .address
             }
@@ -199,7 +199,7 @@ public enum PolicyRules {
 
     /// The problems, as "line N: …".
     public static func problems(_ lines: [Line]) -> [String] {
-        lines.compactMap { l in l.problem.map { "line \(l.number): \($0)" } }
+        lines.compactMap { l in l.problem.map { tr("line \(l.number): \(said($0))") } }
     }
 
     /// Puts the rules into the policy. Returns false when a line has a problem.
@@ -215,14 +215,16 @@ public enum PolicyRules {
 
     /// "3 apps · 1 left out · 2 sites"
     public static func summary(_ lines: [Line]) -> String {
-        func count(_ k: Kind, _ one: String, _ many: String) -> String? {
+        func count(_ k: Kind, _ one: String, _ many: (Int) -> String) -> String? {
             let n = lines.filter { $0.kind == k }.count
-            return n == 0 ? nil : "\(n) \(n == 1 ? one : many)"
+            return n == 0 ? nil : n == 1 ? one : many(n)
         }
-        let parts = [count(.app, "app", "apps"), count(.leftOut, "app left out", "apps left out"),
-                     count(.site, "site rule", "site rules"), count(.asn, "network", "networks"),
-                     count(.address, "address range", "address ranges")].compactMap { $0 }
-        return parts.isEmpty ? "No rules" : parts.joined(separator: " · ")
+        let parts = [count(.app, tr("1 app")) { tr("\($0) apps") },
+                     count(.leftOut, tr("1 app left out")) { tr("\($0) apps left out") },
+                     count(.site, tr("1 site rule")) { tr("\($0) site rules") },
+                     count(.asn, tr("1 network")) { tr("\($0) networks") },
+                     count(.address, tr("1 address range")) { tr("\($0) address ranges") }].compactMap { $0 }
+        return parts.isEmpty ? tr("No rules") : parts.joined(separator: " · ")
     }
 
     /// Adds app rules (from the app or process pickers) as app: lines.

@@ -164,7 +164,7 @@ struct ComputersPage: View {
                 }
             } else if let v = model.control {
                 if let damaged = v.fileError {
-                    ServerWarning(text: "The list of devices cannot be read, so nothing can be changed here: \(damaged)")
+                    ServerWarning(text: tr("The list of devices cannot be read, so nothing can be changed here: \(said(damaged))"))
                 }
                 Toggle("Let Other Devices Manage This Mac", isOn: Binding(
                     get: { model.control?.on ?? false }, set: { model.setControl($0) }))
@@ -298,13 +298,13 @@ private struct ComputerPage: View {
     }
 
     private static let pages: [(page: Page, about: String)] = [
-        (.policies, "Which apps and sites go through which tunnel"),
-        (.profiles, "Sets of policies, by network"),
-        (.allApps, "Settings for every app"),
-        (.tunnels, "Add, change and remove its tunnels"),
-        (.router, "Working with a snake router"),
-        (.server, "Devices that connect through it"),
-        (.activity, "The connections of its apps"),
+        (.policies, tr("Which apps and sites go through which tunnel")),
+        (.profiles, tr("Sets of policies, by network")),
+        (.allApps, tr("Settings for every app")),
+        (.tunnels, tr("Add, change and remove its tunnels")),
+        (.router, tr("Working with a snake router")),
+        (.server, tr("Devices that connect through it")),
+        (.activity, tr("The connections of its apps")),
     ]
 }
 

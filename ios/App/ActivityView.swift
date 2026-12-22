@@ -65,7 +65,7 @@ struct ActivityView: View {
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                         }
-                        Text(app(r) + (r.isLookup ? "asked of " : "") + "\(r.network.uppercased()) \(r.dst)" + (r.verdict.policyName.map { ", policy \($0)" } ?? ", no policy"))
+                        Text(app(r) + (r.isLookup ? tr("asked of ") : "") + "\(r.network.uppercased()) \(r.dst)" + (r.verdict.policyName.map { tr(", policy \($0)") } ?? tr(", no policy")))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                             .lineLimit(1)
@@ -83,8 +83,8 @@ struct ActivityView: View {
                         ContentUnavailableView(
                             "No Connections Yet",
                             systemImage: "list.bullet.rectangle",
-                            description: Text(model.routing ? "New connections from \(model.here) appear here."
-                                                            : "Switch Snake on to see where connections go."))
+                            description: Text(model.routing ? tr("New connections from \(model.here) appear here.")
+                                                            : tr("Switch Snake on to see where connections go.")))
                     }
                 }
             }
@@ -92,7 +92,7 @@ struct ActivityView: View {
         .sheet(item: $detail) { row in
             RecordDetail(record: row.record, went: went(row.record))
         }
-        .navigationTitle(model.title("Activity"))
+        .navigationTitle(model.title(tr("Activity")))
         .reads(.activity, of: model)
         .searchable(text: $search, prompt: "Site, address, policy or DNS")
         .toolbar {
@@ -110,10 +110,10 @@ struct ActivityView: View {
     private func failed(_ r: FlowRecord) -> Bool { r.error?.isEmpty == false }
 
     private func went(_ r: FlowRecord) -> String {
-        if let error = r.error, !error.isEmpty { return "Failed: \(error)" }
+        if let error = r.error, !error.isEmpty { return tr("Failed: \(said(error))") }
         // Apps try several addresses at once and drop the slower tries
         // (Happy Eyeballs, RFC 8305): not a failure.
-        if r.isAbandoned { return "Not Used: the App Connected Another Way" }
+        if r.isAbandoned { return tr("Not Used: the App Connected Another Way") }
         if r.isLookup {
             switch r.via {
             case "direct":
@@ -123,27 +123,27 @@ struct ActivityView: View {
                 case "router":
                     // The lookup goes out as usual; the router carries the
                     // app's connections through its policy's tunnel.
-                    let carrier = r.verdict.routerPolicy.map { "the Router’s “\($0)”" } ?? "the Router"
-                    return "Asked Directly · App Protected by \(carrier)"
-                case "block": return "Asked Directly, Connections Blocked"
-                default: return "Asked Directly"
+                    let carrier = r.verdict.routerPolicy.map { tr("the Router’s “\($0)”") } ?? tr("the Router")
+                    return tr("Asked Directly · App Protected by \(carrier)")
+                case "block": return tr("Asked Directly, Connections Blocked")
+                default: return tr("Asked Directly")
                 }
-            case "block": return "Answered \"No Such Name\""
-            default: return "Asked Through \(model.tunnelName(r.via))"
+            case "block": return tr("Answered \"No Such Name\"")
+            default: return tr("Asked Through \(model.tunnelName(r.via))")
             }
         }
         // Opened, asked, and nothing came back: said first, with the way
         // it went, because a row that only names its way reads as "worked".
-        let silent = r.hasNoAnswer ? "No Answer · " : ""
+        let silent = r.hasNoAnswer ? tr("No Answer · ") : ""
         // The helper's phrase, the same as the policy list's.
         if let way = PolicyWayText.went(r) { return r.via == "block" ? way : silent + way }
         switch r.via {
-        case "direct": return silent + "Directly"
-        case "block": return "Blocked"
+        case "direct": return silent + tr("Directly")
+        case "block": return tr("Blocked")
         default:
             // At home: handed to a policy of the router ("router:<name>").
-            if r.via.hasPrefix("router:") { return silent + "By the Router's \(r.via.dropFirst(7))" }
-            return silent + "Through \(model.tunnelName(r.via))"
+            if r.via.hasPrefix("router:") { return silent + tr("By the Router's \(r.via.dropFirst(7))") }
+            return silent + tr("Through \(model.tunnelName(r.via))")
         }
     }
 
@@ -175,11 +175,11 @@ struct RecordDetail: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(record.isLookup ? "Lookup" : "Connection") {
+                Section(record.isLookup ? tr("Lookup") : tr("Connection")) {
                     if let name = record.name, !name.isEmpty {
-                        LabeledContent(record.isLookup ? "Name" : "Site", value: name)
+                        LabeledContent(record.isLookup ? tr("Name") : tr("Site"), value: name)
                     }
-                    LabeledContent(record.isLookup ? "Server Asked" : "Address", value: record.dst)
+                    LabeledContent(record.isLookup ? tr("Server Asked") : tr("Address"), value: record.dst)
                     if let answers = record.answers, !answers.isEmpty {
                         LabeledContent("Answer", value: answers.joined(separator: "\n"))
                     }
@@ -191,21 +191,21 @@ struct RecordDetail: View {
                 Section("Decision") {
                     LabeledContent("Went", value: went)
                     if let took = record.tookText { LabeledContent("Answered In", value: took) }
-                    LabeledContent("Policy", value: record.verdict.policyName ?? "None")
+                    LabeledContent("Policy", value: record.verdict.policyName ?? tr("None"))
                     if let rule = record.verdict.rule, !rule.isEmpty {
                         LabeledContent("Rule", value: rule)
                     }
                     if !record.verdict.tunnels.isEmpty {
                         LabeledContent("Policy's Tunnels",
-                                       value: record.verdict.tunnels.map(model.tunnelName).joined(separator: ", then "))
+                                       value: record.verdict.tunnels.map(model.tunnelName).joined(separator: tr(", then ")))
                     }
                     if let k = record.verdict.killSwitch {
-                        LabeledContent("Kill Switch", value: k ? "On" : "Off")
+                        LabeledContent("Kill Switch", value: k ? tr("On") : tr("Off"))
                     }
                 }
                 if let error = record.error, !error.isEmpty {
                     Section("Problem") {
-                        Text(error).foregroundStyle(.red)
+                        Text(said(error)).foregroundStyle(.red)
                     }
                 }
                 if !record.rules.isEmpty {
@@ -229,14 +229,14 @@ struct RecordDetail: View {
                     }
                 } else {
                     Section("App") {
-                        LabeledContent("Name", value: record.app.shownName.isEmpty ? "Unknown" : record.app.shownName)
+                        LabeledContent("Name", value: record.app.shownName.isEmpty ? tr("Unknown") : record.app.shownName)
                         if let path = record.app.path, !path.isEmpty { LabeledContent("Program", value: path) }
                         if let pid = record.app.pid { LabeledContent("Process ID", value: String(pid)) }
                     }
                 }
             }
             .textSelection(.enabled)
-            .navigationTitle(record.isLookup ? "Lookup" : "Connection")
+            .navigationTitle(record.isLookup ? tr("Lookup") : tr("Connection"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }

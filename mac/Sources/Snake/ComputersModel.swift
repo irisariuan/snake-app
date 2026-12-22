@@ -19,10 +19,10 @@ enum ComputerPlace: Hashable {
 extension AppModel {
     /// The computer the model is about, inside a sentence and at its start or
     /// in a title.
-    var here: String { computer.map { "“\($0.name)”" } ?? "this Mac" }
-    var hereFirst: String { computer == nil ? "This Mac" : here }
+    var here: String { computer.map { "“\($0.name)”" } ?? tr("this Mac") }
+    var hereFirst: String { computer == nil ? tr("This Mac") : here }
     /// The title of one of its pages.
-    func title(_ page: Page) -> String { computer.map { "\(page.title) on \($0.name)" } ?? page.title }
+    func title(_ page: Page) -> String { computer.map { tr("\(page.title) on \($0.name)") } ?? page.title }
     /// What a server calls it, until the person writes something else.
     var deviceName: String { computer?.name ?? Host.current().localizedName ?? "Mac" }
     /// The settings and activity can be reached: on another computer only
@@ -50,8 +50,7 @@ extension AppModel {
             controlProblem = nil
         } catch {
             // Just turned on, and not there yet (see refreshServer).
-            let why = error.localizedDescription
-            controlProblem = why.contains("routing is stopped") ? nil : why
+            controlProblem = HelperError.notRouting(error) ? nil : error.localizedDescription
         }
     }
 
@@ -95,25 +94,25 @@ extension AppModel {
         computersLine.add({ list in
             if let i = list.firstIndex(where: { $0.id == c.id }) { list[i] = c }
         }, send: { [helper] in try await helper.changeComputer(c.id, name: c.name, addr: c.addr) },
-        refused: { [weak self] in self?.undone("Changing “\(c.name)”", $0, $1) })
+        refused: { [weak self] in self?.undone(tr("Changing “\(c.name)”"), $0, $1) })
     }
 
     func remove(_ c: Computer) {
         computersLine.add({ $0.removeAll { $0.id == c.id } },
                           send: { [helper] in try await helper.removeComputer(c.id) },
-                          refused: { [weak self] in self?.undone("Removing “\(c.name)”", $0, $1) })
+                          refused: { [weak self] in self?.undone(tr("Removing “\(c.name)”"), $0, $1) })
     }
 
     func setControl(_ on: Bool) {
         let port = control?.port ?? 0
         controlLine.add({ $0.on = on }, send: { [helper] in try await helper.setControl(on: on, port: port) },
-                        refused: { [weak self] in self?.undone("Turning management \(on ? "on" : "off")", $0, $1) })
+                        refused: { [weak self] in self?.undone(tr("Turning management \(on ? tr("on") : tr("off"))"), $0, $1) })
     }
 
     func remove(_ c: ControlView.Controller) {
         controlLine.add({ $0.controllers.removeAll { $0.pin == c.pin } },
                         send: { [helper] in try await helper.removeController(c.name) },
-                        refused: { [weak self] in self?.undone("Removing “\(c.name)”", $0, $1) })
+                        refused: { [weak self] in self?.undone(tr("Removing “\(c.name)”"), $0, $1) })
     }
 
     /// Switches a policy of the computer this model is about.
@@ -121,11 +120,12 @@ extension AppModel {
         policyLine.add({ list in
             if let i = list.firstIndex(where: { $0.id == p.id }) { list[i].on = on }
         }, send: { [helper] in try await helper.setPolicy(p.id, on: on) },
-        refused: { [weak self] in self?.undone("Turning “\(p.name)” \(on ? "on" : "off")", $0, $1) })
+        refused: { [weak self] in self?.undone(tr("Turning “\(p.name)” \(on ? tr("on") : tr("off"))"), $0, $1) })
     }
 
     private func undone(_ what: String, _ error: Error, _ known: Bool) {
-        tell("\(what) \(known ? "was undone" : "may not have worked"). \(ServerView.sentence(error.localizedDescription))")
+        let why = ServerView.sentence(error.localizedDescription)
+        tell(known ? tr("\(what) was undone. \(why)") : tr("\(what) may not have worked. \(why)"))
     }
 
     // MARK: Quit and restart

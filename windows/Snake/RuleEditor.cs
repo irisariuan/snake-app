@@ -215,7 +215,7 @@ public sealed class RuleEditor
             var error = !string.IsNullOrEmpty(line.Error);
             var row = Ui.Across(6,
                 new FontIcon { Glyph = error ? Ui.Glyph.Error : Ui.Glyph.Warning, FontSize = 12, Foreground = Ui.Brush(error ? "SystemFillColorCriticalBrush" : "SystemFillColorCautionBrush") },
-                Ui.Note($"Line {line.Line}: {Format.Sentence(error ? line.Error! : line.Warning!)}"));
+                Ui.Note(Tr.F($"Line {line.Line}: {Format.Sentence(error ? line.Error! : line.Warning!)}")));
             problems.Children.Add(row);
         }
     }
@@ -230,7 +230,7 @@ public sealed class RuleEditor
         items.AddRange(c.Items.Where(i => items.All(x => !x.Text.Equals(i.Text, StringComparison.OrdinalIgnoreCase))));
         foreach (var it in items.Take(30))
         {
-            var row = Ui.Stack(0, new TextBlock { Text = it.Text, FontFamily = edit.FontFamily }, Ui.Note(it.Detail ?? ""));
+            var row = Ui.Stack(0, new TextBlock { Text = it.Text, FontFamily = edit.FontFamily }, Ui.Note(Tr.Said(it.Detail ?? "")));
             list.Items.Add(new ListViewItem { Content = row, Tag = it, Padding = new Thickness(10, 4, 10, 4) });
         }
         if (list.Items.Count == 0) { popup.Hide(); return; }
