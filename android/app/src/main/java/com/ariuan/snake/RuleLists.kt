@@ -19,7 +19,7 @@ data class RuleList(
     /** The web address it came from; "": none. */
     val source: String = "",
     val domains: List<String> = emptyList(),
-    val asns: List<Int> = emptyList(),
+    val asns: List<Long> = emptyList(),
     val cidrs: List<String> = emptyList(),
     /** What this app does not know, kept as it came. */
     val rest: Map<String, String> = emptyMap(),
@@ -53,7 +53,7 @@ data class RuleList(
                     else -> null
                 }
             },
-            asns = of(RuleText.Kind.Asn).mapNotNull { it.toIntOrNull() }.distinct(),
+            asns = of(RuleText.Kind.Asn).mapNotNull { networkNumber(it) }.distinct(),
             cidrs = of(RuleText.Kind.Address).distinct(),
         )
     }
@@ -85,7 +85,7 @@ data class RuleList(
             description = o.optString("description"),
             source = o.optString("source"),
             domains = o.strings("domains"),
-            asns = o.ints("asns"),
+            asns = o.longs("asns"),
             cidrs = o.strings("cidrs"),
             rest = o.rest(known),
         )

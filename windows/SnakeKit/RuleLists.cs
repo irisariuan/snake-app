@@ -82,7 +82,7 @@ public static class RuleLists
     {
         List<string> domains = [];
         // Each once, in their order.
-        OrderedDictionary<int, bool> asns = [];
+        OrderedDictionary<long, bool> asns = [];
         OrderedDictionary<string, bool> cidrs = [];
         var number = 0;
         foreach (var line in text.Split('\n'))
@@ -101,7 +101,7 @@ public static class RuleLists
                     case RuleKind.Range: wrong = Tr.T("an address or range, such as 203.0.113.0/24"); break;
                     case RuleKind.Asn:
                         var digits = r.Value.StartsWith("as", StringComparison.OrdinalIgnoreCase) ? r.Value[2..] : r.Value;
-                        if (int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0) asns.TryAdd(n, true);
+                        if (uint.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0) asns.TryAdd(n, true);
                         else wrong = Tr.T("a network number, such as asn:13335");
                         break;
                     default: return Tr.F($"line {number}: apps go in the policy, not in a list");
