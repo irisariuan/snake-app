@@ -492,9 +492,9 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var aboveKill = above.kill ? Tr.T("refuse") : Tr.T("go out directly");
         var (tunnels, readTunnels) = Editors.TunnelOrder(c, f.Tunnels ?? [],
             aboveNames.Length == 0 ? Tr.T("None ticked: each policy chooses its own tunnels.")
-            : outermost ? Tr.F($"None ticked: the tunnels of the Default page are used ({aboveNames}).") : Tr.F($"None ticked: the tunnels of the folders above are used ({aboveNames})."));
+            : outermost ? Tr.F($"None ticked: the tunnels of the Default page are used ({aboveNames}).") : Tr.F($"None ticked: the tunnels of the folders above, or of the Default page, are used ({aboveNames})."));
         var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), f.KillSwitch,
-            outermost ? Tr.F($"As the Default page says (now: {aboveKill})") : Tr.F($"As the folders above say (now: {aboveKill})"),
+            outermost ? Tr.F($"As the Default page says (now: {aboveKill})") : Tr.F($"As the folders above or the Default page say (now: {aboveKill})"),
             Tr.T("Refuse the connections"), Tr.T("Let them go out directly"));
         var (leak, readLeak) = Editors.LeakEditor(f.Leak, above.leak, top: false);
         var problem = Editors.Problem();
