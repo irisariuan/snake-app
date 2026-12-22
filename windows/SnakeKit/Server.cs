@@ -36,6 +36,12 @@ public sealed class ServerConfig
     /// 0: that protocol is off.
     [JsonPropertyName("mamba_port")] public int MambaPort { get; set; }
     [JsonPropertyName("cobra_port")] public int CobraPort { get; set; }
+    /// Krait: devices and this computer find each other through the
+    /// meeting point (an https address); no port has to be open.
+    [JsonPropertyName("krait")] public bool Krait { get; set; }
+    [JsonPropertyName("krait_meet")] public string KraitMeet { get; set => field = value ?? ""; } = "";
+    /// Servers that tell this computer its public address (none: the default).
+    [JsonPropertyName("krait_stun")] public List<string> KraitStun { get; set => field = value ?? []; } = [];
     [JsonPropertyName("passthrough")] public bool Passthrough { get; set; }
     [JsonPropertyName("congestion")] public string Congestion { get; set => field = value ?? ""; } = "";
     [JsonPropertyName("mtu")] public int Mtu { get; set; }
@@ -55,7 +61,7 @@ public sealed class ServerConfig
 
     /// Never switched on and no port chosen: the helper then starts it
     /// with its default ports (Viper and Mamba).
-    [JsonIgnore] public bool IsNew => Cert.Length == 0 && Port == 0 && MambaPort == 0 && CobraPort == 0 && !NoViper;
+    [JsonIgnore] public bool IsNew => Cert.Length == 0 && Port == 0 && MambaPort == 0 && CobraPort == 0 && !Krait && !NoViper;
 
     /// Something is switched on.
     [JsonIgnore] public bool ServesAny => On || Gateway.On || OpenVpn.On || WireGuard.On;
@@ -80,6 +86,17 @@ public sealed class ServerConfig
     /// Whether a device has this name already (capitals do not count).
     public bool NameTaken(string name) => DeviceNames.Any(n => string.Equals(n, name.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    /// What to do on the router at home.
+    public string PortsNote(string here)
+    {
+        var ports = Protocols.Select(p => p.PortText).OfType<string>().ToList();
+        if (ports.Count == 0) return Tr.F($"Krait needs no port on your router. Devices find {here} through the meeting point, then connect to it directly.");
+        var list = string.Join(", ", ports);
+        return Krait
+            ? Tr.F($"To connect from outside your home, forward these ports to {here} on your router: {list}. Krait works without that.")
+            : Tr.F($"To connect from outside your home, forward these ports to {here} on your router: {list}.");
+    }
+
     /// The protocols that are on, with their ports.
     [JsonIgnore]
     public List<ServerProtocol> Protocols
@@ -90,6 +107,7 @@ public sealed class ServerConfig
             var mamba = IsNew ? DefaultMambaPort : MambaPort;
             var all = new List<ServerProtocol>();
             if (mamba != 0) all.Add(new(SnakeyProtocol.Mamba, mamba));
+            if (Krait) all.Add(new(SnakeyProtocol.Krait, null));
             if (CobraPort != 0) all.Add(new(SnakeyProtocol.Cobra, CobraPort));
             if (!NoViper) all.Add(new(SnakeyProtocol.Viper, port));
             if (Ws) all.Add(new(SnakeyProtocol.Boa, port));
@@ -99,10 +117,11 @@ public sealed class ServerConfig
 }
 
 /// A protocol the server offers.
-public sealed record ServerProtocol(SnakeyProtocol Kind, int Port)
+public sealed record ServerProtocol(SnakeyProtocol Kind, int? Port)
 {
-    /// "UDP 7443", as in a router's port forwarding.
-    public string PortText => (Kind is SnakeyProtocol.Mamba or SnakeyProtocol.Viper ? "UDP " : "TCP ") + Port;
+    /// "UDP 7443", as in a router's port forwarding. Null: no port that
+    /// devices must reach (Krait).
+    public string? PortText => Port is null ? null : (Kind is SnakeyProtocol.Mamba or SnakeyProtocol.Viper ? "UDP " : "TCP ") + Port;
 }
 
 /// A device the snakey server lets in.
@@ -251,13 +270,22 @@ public sealed class ServerStatus : PartStatus
     /// shown only when asked for.
     [JsonPropertyName("invite")] public string? Invite { get; set; }
     [JsonPropertyName("invite_error")] public string? InviteError { get; set; }
+    /// Whether Krait is on. Null: the helper is too old to have it.
+    [JsonPropertyName("krait")] public bool? Krait { get; set; }
+    /// The server's room at the meeting point, which its owner may have to
+    /// allow. Kept private: who knows it can see whether the server is on.
+    [JsonPropertyName("krait_room")] public string? KraitRoom { get; set; }
+    /// The server is at the meeting point: devices can find it.
+    [JsonPropertyName("krait_online")] public bool KraitOnline { get; set; }
+    /// How Krait goes, beside its name.
+    [JsonIgnore] public string KraitText => KraitOnline ? Tr.T("Ready, no port needed") : Tr.T("Connecting to the meeting point…");
     [JsonPropertyName("sessions")] public List<ServerSession> Sessions { get; set => field = value ?? []; } = [];
 }
 
 public sealed class ServerSession
 {
     [JsonPropertyName("device")] public string Device { get; set; } = "";
-    /// "mamba", "cobra", "quic" or "ws".
+    /// "mamba", "krait", "cobra", "quic" or "ws".
     [JsonPropertyName("transport")] public string Transport { get; set => field = value ?? ""; } = "";
 
     /// "Connected over Mamba".

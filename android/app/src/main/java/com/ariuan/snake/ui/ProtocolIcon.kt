@@ -19,6 +19,7 @@ import com.ariuan.snake.tr
 val SnakeyProtocol.iconRes: Int
     get() = when (this) {
         SnakeyProtocol.MAMBA -> R.drawable.ic_protocol_mamba
+        SnakeyProtocol.KRAIT -> R.drawable.ic_protocol_krait
         SnakeyProtocol.COBRA -> R.drawable.ic_protocol_cobra
         SnakeyProtocol.VIPER -> R.drawable.ic_protocol_viper
         SnakeyProtocol.BOA -> R.drawable.ic_protocol_boa
