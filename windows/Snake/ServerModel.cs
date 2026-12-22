@@ -44,6 +44,27 @@ public sealed partial class AppModel
         if (was != ServerProblem) Changed?.Invoke();
     }
 
+    /// Whether other devices use this computer as their server, asked of
+    /// the helper now. Null: no answer within a second, so not known.
+    public async Task<bool?> ServesOthers()
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+        try
+        {
+            // No config: nothing was ever set up.
+            return (await Helper.ServerAsync(limit.Token).WaitAsync(limit.Token)).Config?.ServesAny == true;
+        }
+        catch (HelperException e) when (e.Older)
+        {
+            // It cannot be a server yet.
+            return false;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     /// Shows a change of the server at once and saves it. Returns why it
     /// was refused, and so undone; null when it was saved. A setup that
     /// was saved but did not start is no refusal: the part that has the

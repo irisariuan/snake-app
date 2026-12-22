@@ -326,12 +326,12 @@ public sealed class MainWindow : Window
             // Nothing is routing: there is nothing to ask.
             if (model.Status is not (null or { Stopped: true }))
             {
-                // Whether it serves other devices now, unless the helper is slow.
-                await Task.WhenAny(model.RefreshServer(), Task.Delay(TimeSpan.FromSeconds(1)));
-                var serves = model.Server?.Config?.ServesAny == true;
+                var others = await model.ServesOthers();
+                // Not known: what was read last, for the words only.
+                var serves = others ?? model.Server?.Config?.ServesAny == true;
+                var alone = others == false;
                 var answer = ContentDialogResult.Primary;
-                // Not known (no answer in time): ask too.
-                var alone = model.Server?.Config is { ServesAny: false };
+                // Asks too when it is not known.
                 if (AsksBeforeQuitting || !alone)
                 {
                     Ui.AskToClose();
