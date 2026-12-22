@@ -46,7 +46,9 @@ extension ClientConfig {
         }
         while slug.hasSuffix("-") { slug.removeLast() }
         if slug.isEmpty { slug = "tunnel" }
-        let taken = Set(tunnels.map(\.id))
+        // The helper reads these two as the way out without a tunnel and no
+        // way at all.
+        let taken = Set(tunnels.map(\.id)).union(["direct", "block"])
         if !taken.contains(slug) { return slug }
         var n = 2
         while taken.contains("\(slug)-\(n)") { n += 1 }
