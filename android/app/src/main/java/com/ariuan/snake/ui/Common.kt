@@ -22,9 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.ariuan.snake.ACTION_BLOCK
 import com.ariuan.snake.ACTION_DIRECT
 import com.ariuan.snake.ACTION_TUNNEL
@@ -35,6 +32,7 @@ import com.ariuan.snake.BLOCK_NEVER
 import com.ariuan.snake.Config
 import com.ariuan.snake.DNS_ANNOUNCED
 import com.ariuan.snake.DnsChoice
+import com.ariuan.snake.DnsDraft
 import com.ariuan.snake.LEAK_IPV6_BLOCK
 import com.ariuan.snake.LEAK_IPV6_TUNNEL
 import com.ariuan.snake.Leak
@@ -56,8 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -290,7 +287,7 @@ private fun Encryption(dns: DnsChoice, known: Boolean, type: (DnsChoice) -> Unit
         label = { Text(tr("Certificate name")) },
         placeholder = { Text(dns.usualName ?: "dns.example.org") },
         supportingText = dns.missing?.let { { Text(it) } },
-        isError = dns.incomplete,
+        isError = dns.nameMissing,
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -306,30 +303,21 @@ private fun Encryption(dns: DnsChoice, known: Boolean, type: (DnsChoice) -> Unit
     }
 }
 
-private val DnsChoiceSaver = listSaver<DnsChoice, String>({ listOf(it.server, it.over, it.name, it.path) }, { DnsChoice(it[0], it[1], it[2], it[3]) })
-
 /**
  * Leak protection. base is what the level above gives (null: these are
- * the global settings, where unset is off).
+ * the global settings, where unset is off). draft lives with the page's
+ * other drafts: half a choice outlives a change of tab, and the page does
+ * not save while something of it is missing.
  */
 @Composable
-fun LeakFields(model: AppModel, config: Config, leak: Leak, inherited: Leak?, above: String, onChange: (Leak) -> Unit) {
+fun LeakFields(model: AppModel, config: Config, leak: Leak, inherited: Leak?, above: String, draft: DnsDraft, onDraft: (DnsDraft) -> Unit, onChange: (Leak) -> Unit) {
     val base = inherited?.let(config::withDeviceDns)
     // A value that a device-wide "for all" wins over shows as inherited, which is what it does.
     val shown = if (base == null) leak else config.chosen(leak)
-    // What is typed about the DNS server; leak has it once it is a whole setting.
-    var typed by rememberSaveable(stateSaver = DnsChoiceSaver) { mutableStateOf(DnsChoice.of(leak)) }
-    var typesOwn by rememberSaveable { mutableStateOf(typed.hasServer) }
-    // What leak held after that. It changed otherwise since (a refused save undone): that shows.
-    var kept by rememberSaveable(stateSaver = DnsChoiceSaver) { mutableStateOf(DnsChoice.of(leak)) }
-    val now = DnsChoice.of(leak)
-    val dns = if (now == kept) typed else now
-    val custom = if (now == kept) typesOwn else now.hasServer
-    fun type(c: DnsChoice, own: Boolean = true) {
+    val dns = draft.shown(leak)
+    fun type(c: DnsChoice) {
         val next = c.putInto(leak)
-        typed = c
-        typesOwn = own
-        kept = DnsChoice.of(next)
+        onDraft(DnsDraft(c, DnsChoice.of(next)))
         onChange(next)
     }
     val knowsOwn = knows(model, "own_dns")
@@ -351,15 +339,17 @@ fun LeakFields(model: AppModel, config: Config, leak: Leak, inherited: Leak?, ab
             }
             add("custom" to tr("Another server"))
         }
-        Choice(options, if (custom) "custom" else dns.server) { pick ->
-            type(DnsChoice(if (pick == "custom") "" else pick), own = pick == "custom")
+        Choice(options, if (dns.own) "custom" else dns.server) { pick ->
+            if (pick != "custom") type(DnsChoice(pick)) else if (!dns.own) type(DnsChoice(own = true))
         }
-        if (custom) {
+        if (dns.own) {
             OutlinedTextField(
                 value = dns.server,
                 onValueChange = { type(dns.copy(server = it.trim())) },
                 label = { Text(tr("Address")) },
                 placeholder = { Text("9.9.9.9") },
+                supportingText = dns.missing?.takeIf { !dns.nameMissing }?.let { { Text(it) } },
+                isError = dns.incomplete && !dns.nameMissing,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )

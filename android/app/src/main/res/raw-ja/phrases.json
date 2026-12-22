@@ -222,6 +222,7 @@
 "Edit again": "もう一度編集",
 "Edit computer": "コンピュータを編集",
 "Encrypted DNS": "暗号化 DNS",
+"Enter the address of the DNS server first: until then it stays as it was.": "先に DNS サーバーのアドレスを入力してください：それまでは元のままです。",
 "Enter the name on the certificate of {0} first: until then the DNS server stays as it was.": "先に {0} の証明書にある名前を入力してください：それまで DNS サーバーは元のままです。",
 "Enter these icons on the device": "デバイスでこれらのアイコンを入力",
 "Entered {0} of {1}": "{1} 個中 {0} 個を入力済み",
