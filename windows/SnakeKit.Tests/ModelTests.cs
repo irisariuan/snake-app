@@ -19,6 +19,9 @@ public class ModelTests
         Assert.Equal([4200000000], c.Policies[0].Asns);
         Assert.Equal([4200000000], c.RuleLists[0].Asns);
         Assert.Contains("4200000000", Json.Write(c.Policies[0]));
+        // The check without the helper: such a number can be typed, a larger one not.
+        Assert.Null(RulesText.FirstError(RulesText.Local("asn:4200000000\nasn:AS4294967295", RulesText.ModeSites, null), "Sites"));
+        Assert.StartsWith("Line 1 ", RulesText.FirstError(RulesText.Local("asn:4294967296", RulesText.ModeSites, null), "Sites"));
     }
 
     [Fact]
