@@ -41,9 +41,11 @@ other devices, as a router is: a snakey server (pair a device by icons),
 gateway mode for devices without an app, and an OpenVPN and a WireGuard
 server that hand out profiles.
 
-The Computers page (Mac) manages Snake on other computers of the same
-network, after pairing by icons: their Server page, pause, tunnels and
-policy switches. It also says which devices may manage this Mac.
+The Computers page (Mac and Windows; Settings > Computers on the iPhone,
+Router > Computers on Android) manages Snake on other computers of the
+same network, after pairing by icons: their Server page, pause, tunnels
+and policy switches. On a computer it also says which devices may manage
+it; a phone only manages others.
 
 ### Connected mode
 
