@@ -121,6 +121,7 @@ struct TunnelListEditor: View {
 
 /// Leak protection switches, each of which may be inherited.
 struct LeakEditor: View {
+    @Environment(AppModel.self) private var model
     @Binding var leak: Leak
     /// What the level above gives (nil: nothing is above).
     let inherited: Leak?
@@ -133,10 +134,14 @@ struct LeakEditor: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
         }
-        TriPicker(title: tr("Block DNS over TLS"), detail: tr("Port 853, also DNS over QUIC."), value: $leak.blockDoT,
-                  inherited: inherited.map { $0.blockDoT ?? false })
+        TriPicker(title: tr("Block DNS over TLS"), detail: tr("Port 853, also DNS over QUIC."), value: dot,
+                  inherited: above?.dot)
         TriPicker(title: tr("Block Known DNS over HTTPS"), detail: tr("Google, Cloudflare, Quad9 and other public resolvers, as on the router."),
-                  value: $leak.blockDoH, inherited: inherited.map { $0.blockDoH ?? false })
+                  value: doh, inherited: above?.doh)
+        if let above {
+            TriPicker(title: tr("Ask Firefox and iCloud Private Relay to Use Plain DNS"), detail: tr("For the names this policy takes, or its apps look up."),
+                      value: $leak.dohCanary, inherited: above.canary)
+        }
         TriPicker(title: tr("Block QUIC"), detail: tr("UDP 443. Browsers fall back to ordinary HTTPS."), value: $leak.blockQUIC,
                   inherited: inherited.map { $0.blockQUIC ?? false })
         Picker("IPv6", selection: Binding(get: { leak.ipv6 ?? "" }, set: { leak.ipv6 = $0.isEmpty ? nil : $0 })) {
@@ -144,6 +149,21 @@ struct LeakEditor: View {
             Text("Through the Tunnel").tag("tunnel")
             Text("Block").tag("block")
         }
+    }
+
+    /// What the encrypted DNS rows inherit (nil: nothing is above).
+    private var above: (dot: Bool, doh: Bool, canary: Bool)? { inherited.map(model.config.inheritedDNS) }
+
+    /// A value that a device-wide "for all apps" wins over shows as
+    /// inherited, which is what it does. One picked here wins.
+    private var dot: Binding<Bool?> {
+        guard inherited != nil else { return $leak.blockDoT }
+        return Binding(get: { model.config.chosen(leak).blockDoT }, set: { leak.choose(dot: $0) })
+    }
+
+    private var doh: Binding<Bool?> {
+        guard inherited != nil else { return $leak.blockDoH }
+        return Binding(get: { model.config.chosen(leak).blockDoH }, set: { leak.choose(doh: $0) })
     }
 }
 

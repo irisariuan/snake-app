@@ -84,7 +84,7 @@
 "Block" = "ブロック";
 "Block for All Apps" = "すべてのアプリでブロック";
 "Blocked" = "ブロック";
-"Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app." = "ブロックすると、アプリは通常の DNS に切り替わり、Snake がその名前のポリシーで選ばれたトンネルを通して応答します。「各ポリシーで設定」では、そのアプリを対象とするポリシーの漏洩防止設定を使います。";
+"Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these." = "ブロックすると、アプリは通常の DNS に切り替わり、Snake がその名前のポリシーで選ばれたトンネルを通して応答します。「各ポリシーで設定」では、そのアプリを対象とするポリシーの漏洩防止設定を使います。ポリシーやフォルダーでの選択は、これらより優先されます。";
 "By Name" = "名前で";
 "By Process ID" = "プロセス ID で";
 "Cancel" = "キャンセル";

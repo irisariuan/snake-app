@@ -69,7 +69,7 @@ struct AllAppsPage: View {
                     } header: {
                         Text("Encrypted DNS")
                     } footer: {
-                        Text("Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app.")
+                        Text("Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these.")
                     }
                 }
                 .formStyle(.grouped)
