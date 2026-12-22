@@ -46,6 +46,19 @@ data class HelperLog(val lines: List<LogLine> = emptyList()) {
     /** As text, to send to somebody: the times as numbers, so everybody reads the same. */
     val text: String get() = lines.joinToString("\n") { "${it.time.truncatedTo(ChronoUnit.SECONDS)} ${it.shown}" }
 
+    /**
+     * The newest part of the text, for another app: Android hands over 1 MB at
+     * most between apps, and the text goes along twice at two bytes a
+     * character (Intent copies EXTRA_TEXT into its ClipData).
+     */
+    val shareText: String
+        get() {
+            val all = text
+            if (all.length <= SHARE_MOST) return all
+            // From the start of a line.
+            return tr("The log is long: these are its newest lines.") + "\n" + all.takeLast(SHARE_MOST).substringAfter('\n')
+        }
+
     /** With the lines answered to after, unless others came meanwhile. */
     fun adding(new: List<LogLine>, after: Long): HelperLog {
         if (after != last || new.isEmpty()) return this
@@ -56,6 +69,7 @@ data class HelperLog(val lines: List<LogLine> = emptyList()) {
 
     companion object {
         const val MOST = 500
+        const val SHARE_MOST = 100_000
     }
 }
 
@@ -77,8 +91,15 @@ data class LookupQuestion(
             else -> tr("Sent through this tunnel only.")
         }
 
-    /** Without what was typed around the name: a pasted link asks for its site, and a name in other letters for the form DNS knows. */
-    val trimmed: LookupQuestion get() = copy(name = host(name.trim()), server = server.trim())
+    /**
+     * Without what was typed around the name: a pasted link asks for its site,
+     * and a name in other letters for the form DNS knows, which ascii gives
+     * (null when it has none).
+     */
+    fun trimmed(ascii: (String) -> String?): LookupQuestion {
+        val host = host(name.trim())
+        return copy(name = if (host.all { it.code < 128 }) host else ascii(host) ?: host, server = server.trim())
+    }
 
     fun toJson(): JSONObject = JSONObject().put("name", name).put("type", type).put("via", via).put("server", server)
 
@@ -100,12 +121,7 @@ data class LookupQuestion(
                 val parts = name.split(":")
                 if (parts.size == 2 && parts[1].all { it.isDigit() }) name = parts[0]
             }
-            if (name.all { it.code < 128 }) return name
-            return try {
-                java.net.IDN.toASCII(name, java.net.IDN.ALLOW_UNASSIGNED)
-            } catch (e: IllegalArgumentException) {
-                name
-            }
+            return name
         }
     }
 }

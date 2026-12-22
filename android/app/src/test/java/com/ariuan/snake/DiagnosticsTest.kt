@@ -41,13 +41,25 @@ class DiagnosticsTest {
 
     @Test
     fun questionIsTrimmed() {
-        assertEquals(LookupQuestion(name = "example.com", server = "9.9.9.9"), LookupQuestion(name = " example.com\n", server = " 9.9.9.9 ").trimmed)
+        assertEquals(LookupQuestion(name = "example.com", server = "9.9.9.9"), LookupQuestion(name = " example.com\n", server = " 9.9.9.9 ").trimmed { null })
         for ((typed, name) in mapOf(
             "https://www.example.com/a?b" to "www.example.com", "https://[2001:db8::1]/" to "2001:db8::1", "example.com/path" to "example.com",
             "example.com:8080" to "example.com", "https://me@a.example:443/?q=1#x" to "a.example", "2001:db8::1" to "2001:db8::1",
             "[2001:db8::1]:53" to "2001:db8::1", "\u65e5\u672c\u8a9e.jp" to "xn--wgv71a119e.jp", "_dmarc.example.com" to "_dmarc.example.com",
             "0/25.2.0.192.in-addr.arpa" to "0/25.2.0.192.in-addr.arpa", "https://a.example/x.arpa" to "a.example",
-        )) assertEquals(name, LookupQuestion(name = typed).trimmed.name)
+        )) assertEquals(name, LookupQuestion(name = typed).trimmed { java.net.IDN.toASCII(it) }.name)
+    }
+
+    @Test
+    fun aLongLogIsSharedInPart() {
+        val short = HelperLog(listOf(line(1), line(2)))
+        assertEquals(short.text, short.shareText)
+        val long = HelperLog((1L..500).map { LogLine(it, Instant.EPOCH, "$it " + "x".repeat(1000)) }).shareText
+        assertTrue(long.length in 98_000..100_100)
+        val lines = long.lines()
+        assertEquals("The log is long: these are its newest lines.", lines.first())
+        assertTrue(lines.drop(1).all { it.startsWith("1970-01-01T00:00:00Z ") && it.endsWith("x") })
+        assertTrue(lines.last().contains("Z 500 "))
     }
 
     @Test

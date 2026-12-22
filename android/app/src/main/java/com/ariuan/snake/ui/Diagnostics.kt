@@ -3,6 +3,7 @@
 package com.ariuan.snake.ui
 
 import android.content.Intent
+import android.icu.text.IDNA
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -99,8 +100,12 @@ internal fun DiagnosticsPage(model: AppModel, config: Config, snackbar: Snackbar
                 actions = {
                     IconButton(
                         onClick = {
-                            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, log.text)
-                            context.startActivity(Intent.createChooser(send, null))
+                            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, log.shareText)
+                            try {
+                                context.startActivity(Intent.createChooser(send, null))
+                            } catch (e: RuntimeException) {
+                                model.message.value = tr("Could not share the log")
+                            }
                         },
                         enabled = log.lines.isNotEmpty(),
                     ) { Icon(Icons.Filled.Share, contentDescription = tr("Share log")) }
@@ -153,7 +158,7 @@ private fun Lookup(model: AppModel, config: Config, scope: CoroutineScope, waiti
     }
 
     fun run() {
-        val q = question.trimmed
+        val q = question.trimmed(::asciiName)
         if (q.name.isEmpty() || asking != null) return
         ask(question)
         asking = scope.launch {
@@ -168,6 +173,11 @@ private fun Lookup(model: AppModel, config: Config, scope: CoroutineScope, waiti
                 }
             asking = null
         }
+    }
+
+    // The tunnel asked through may be gone.
+    LaunchedEffect(config.tunnels) {
+        if (question.via != LookupQuestion.DIRECT && question.via.isNotEmpty() && config.tunnel(question.via) == null) ask(question.copy(via = ""))
     }
 
     Column {
@@ -200,6 +210,16 @@ private fun Lookup(model: AppModel, config: Config, scope: CoroutineScope, waiti
             }
         }
     }
+}
+
+/**
+ * A name in other letters as DNS knows it, as browsers do it (UTS #46,
+ * nontransitional: java.net.IDN would ask for fass.de instead of faß.de).
+ */
+private fun asciiName(name: String): String? {
+    val info = IDNA.Info()
+    val out = IDNA.getUTS46Instance(IDNA.NONTRANSITIONAL_TO_ASCII).nameToASCII(name, StringBuilder(), info)
+    return out.toString().takeIf { !info.hasErrors() }
 }
 
 @Composable
