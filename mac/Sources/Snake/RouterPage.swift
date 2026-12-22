@@ -146,7 +146,7 @@ struct RouterPage: View {
     /// The saved routers, one section per group, filtered by the search.
     @ViewBuilder
     private var saved: some View {
-        let shown = model.config.routers.filter(matches)
+        let shown = model.config.routers.filter { $0.matches(search) }
         if model.config.routers.isEmpty {
             Section("My Routers") {
                 Text("No router saved yet. On the network of a snake router, compare its fingerprint and choose Save This Router.")
@@ -193,12 +193,6 @@ struct RouterPage: View {
             Button("Edit…") { editing = r }
             Button("Forget…", role: .destructive) { forgetting = r }
         }
-    }
-
-    private func matches(_ r: RouterLink) -> Bool {
-        let q = search.trimmingCharacters(in: .whitespaces)
-        if q.isEmpty { return true }
-        return ([r.name ?? "", r.group ?? ""] + r.tags).contains { $0.localizedCaseInsensitiveContains(q) }
     }
 
     static func title(_ r: RouterLink) -> String {
