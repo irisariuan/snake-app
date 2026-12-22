@@ -119,10 +119,9 @@
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %lld with the same names; a copy without one goes via the router when the router has a tunnel of %lld, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "拷贝的策略会放在以路由器命名的文件夹中，排在你其他策略之后。它们使用%1$lld上同名的隧道；没有同名隧道时，如果路由器设有%2$lld的隧道，则经由路由器，否则会以关闭状态保存，等你完成设置。在路由器自己的网络中，拷贝的策略会把流量交给路由器。隧道密钥和路由器的设备列表绝不会被拷贝。";
 "Copies the rules of the saved router of this network into your policies." = "将此网络中已保存路由器的规则拷贝到你的策略中。";
 "Copy" = "拷贝";
+"Copy Device Code" = "拷贝设备代码";
 "Copy Invite" = "拷贝邀请";
 "Copy Log" = "拷贝日志";
-"Copy Mamba Key" = "拷贝 Mamba 密钥";
-"Copy Pin" = "拷贝指纹";
 "Copy Policies from a Router" = "从路由器拷贝策略";
 "Copy Rule for %@" = "拷贝%1$@的规则";
 "Copy Rule for %lld" = "拷贝%1$lld的规则";
@@ -461,10 +460,10 @@
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "设备接受邀请后，会显示它的代码或指纹（sha256:…）。只有指纹时，它无法使用 Mamba、Krait 或 Cobra。";
 "The helper makes a new key for this device. The key stays on %@; the %@ gets only its public part, once the icons are right." = "辅助程序会为此设备生成新密钥。密钥留在%1$@上；图标正确后，%2$@只会得到公钥部分。";
 "The helper makes a new key for this device. The key stays on %@; the %lld gets only its public part, once the icons are right." = "辅助程序会为此设备生成新密钥。密钥留在%1$@上；图标正确后，%2$lld只会得到公钥部分。";
-"The helper makes a new key for this device. The key stays on %@; the server’s owner gets only its pin, which the next step shows." = "辅助程序会为此设备生成新密钥。密钥保留在%1$@上；服务器的所有者只会得到它的指纹，下一步会显示。";
+"The helper makes a new key for this device. The key stays on %@; the server’s owner gets only its device code, which the next step shows." = "辅助程序会为此设备生成新密钥。密钥保留在%1$@上；服务器的所有者只会得到它的设备代码，下一步会显示。";
 "The helper makes a new key for this device. The key stays on %lld; the %@ gets only its public part, once the icons are right." = "辅助程序会为此设备生成新密钥。密钥留在%1$lld上；图标正确后，%2$@只会得到公钥部分。";
 "The helper makes a new key for this device. The key stays on %lld; the %lld gets only its public part, once the icons are right." = "辅助程序会为此设备生成新密钥。密钥留在%1$lld上；图标正确后，%2$lld只会得到公钥部分。";
-"The helper makes a new key for this device. The key stays on %lld; the server’s owner gets only its pin, which the next step shows." = "辅助程序会为此设备生成新密钥。密钥保留在%1$lld上；服务器的所有者只会得到它的指纹，下一步会显示。";
+"The helper makes a new key for this device. The key stays on %lld; the server’s owner gets only its device code, which the next step shows." = "辅助程序会为此设备生成新密钥。密钥保留在%1$lld上；服务器的所有者只会得到它的设备代码，下一步会显示。";
 "The helper that is running is not the one inside this app." = "正在运行的辅助程序不是此 App 内附带的那个。";
 "The helper that is running is older and does not use it. Update the helper above." = "正在运行的辅助程序版本较旧，不会使用它。请更新上面的辅助程序。";
 "The icons show up here in a moment." = "图标马上会显示在这里。";
@@ -481,6 +480,7 @@
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "端口会写入每个客户端的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些客户端并重新添加。只有在没有客户端时才能更改网络。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "路由器尚未提供策略。在路由器的 Snake 页面编辑策略，并开启“Offer to the snake app on devices”。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的规则就像写在此策略里一样生效。要更改列表本身，请前往“规则列表”。";
+"The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "服务器只接受其所有者允许的设备，所以请把此设备代码交给所有者。如果服务器使用 snakey 程序，所有者运行“snakey device add”，并在提示时粘贴代码。如果是 snake 路由器或装有 Snake 的电脑，所有者用代码添加此设备。在此之前，隧道会自动不断重试。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$@上。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$lld上。";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says." = "流量通过隧道时，这些设置保护此策略的 App（策略未指定则为所有 App），就像路由器的防泄漏保护策略中的设备一样。继承：遵循文件夹设置，否则遵循“默认”页面。";

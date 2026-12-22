@@ -334,8 +334,6 @@
 "The profile “{0}” no longer exists.": "方案“{0}”已不存在。",
 "The router answers, but neither way of handing over connections works on this network.": "路由器有应答，但两种移交连接的方式在此网络中都不可用。",
 "The server is not running yet.": "服务器尚未运行。",
-"The server lets in only devices its owner allowed. On the server, run “snakey device add -name {0}”, paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.": "服务器只接受其所有者允许的设备。请在服务器上运行“snakey device add -name {0}”，粘贴此指纹，然后重新启动服务器。在此之前，隧道会显示服务器不认识此设备，并会自动不断重试。",
-"The server lets in only devices its owner allowed. On the server, run “snakey device add -name {0}”, paste this pin, then paste the Mamba key when it asks, and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.": "服务器只接受其所有者允许的设备。请在服务器上运行“snakey device add -name {0}”，粘贴此指纹，在提示时粘贴 Mamba 密钥，然后重新启动服务器。在此之前，隧道会显示服务器不认识此设备，并会自动不断重试。",
 "The server runs while Snake routes there.": "服务器在那里的 Snake 路由期间运行。",
 "The server’s settings file cannot be read, so nothing can be changed here: {0}": "无法读取服务器的设置文件，因此这里无法更改任何内容：{0}",
 "The tunnel's own": "隧道自带的",

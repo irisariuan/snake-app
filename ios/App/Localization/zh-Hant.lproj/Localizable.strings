@@ -100,9 +100,8 @@
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %lld with the same names; a copy without one goes via the router when the router has a tunnel of %@, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "拷貝的策略會放在以路由器命名的資料夾中，排在你其他策略之後。它們使用%1$lld上同名的通道；沒有同名通道時，如果路由器設有%2$@的通道，則經由路由器，否則會以關閉狀態儲存，等你完成設定。在路由器自己的網路中，拷貝的策略會把流量交給路由器。通道金鑰和路由器的裝置列表絕不會被拷貝。";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %lld with the same names; a copy without one goes via the router when the router has a tunnel of %lld, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "拷貝的策略會放在以路由器命名的資料夾中，排在你其他策略之後。它們使用%1$lld上同名的通道；沒有同名通道時，如果路由器設有%2$lld的通道，則經由路由器，否則會以關閉狀態儲存，等你完成設定。在路由器自己的網路中，拷貝的策略會把流量交給路由器。通道金鑰和路由器的裝置列表絕不會被拷貝。";
 "Copy" = "拷貝";
+"Copy Device Code" = "拷貝裝置代碼";
 "Copy Invite" = "拷貝邀請";
-"Copy Mamba Key" = "拷貝 Mamba 金鑰";
-"Copy Pin" = "拷貝指紋";
 "Copy Rule for %@" = "拷貝%1$@的規則";
 "Copy Rule for %lld" = "拷貝%1$lld的規則";
 "Copy from a Router" = "從路由器拷貝";
@@ -392,10 +391,10 @@
 "Snake is still switching." = "Snake 仍在切換。";
 "Snake makes a new key for %@. The key stays there; the %@ gets only its public part, once the icons are right." = "Snake 會為%1$@生成新金鑰。金鑰保留在那裡；圖示正確後，%2$@只會得到公鑰部分。";
 "Snake makes a new key for %@. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake 會為%1$@生成新金鑰。金鑰保留在那裡；圖示正確後，%2$lld只會得到公鑰部分。";
-"Snake makes a new key for %@. The key stays there; the server’s owner gets only its pin and Mamba key, which the next step shows." = "Snake 會為%1$@生成新金鑰。金鑰保留在那裡；伺服器的所有者只會得到它的指紋和 Mamba 金鑰，下一步會顯示。";
+"Snake makes a new key for %@. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake 會為%1$@生成新金鑰。金鑰保留在那裡；伺服器的所有者只會得到它的裝置代碼，下一步會顯示。";
 "Snake makes a new key for %lld. The key stays there; the %@ gets only its public part, once the icons are right." = "Snake 會為%1$lld生成新金鑰。金鑰保留在那裡；圖示正確後，%2$@只會得到公鑰部分。";
 "Snake makes a new key for %lld. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake 會為%1$lld生成新金鑰。金鑰保留在那裡；圖示正確後，%2$lld只會得到公鑰部分。";
-"Snake makes a new key for %lld. The key stays there; the server’s owner gets only its pin and Mamba key, which the next step shows." = "Snake 會為%1$lld生成新金鑰。金鑰保留在那裡；伺服器的所有者只會得到它的指紋和 Mamba 金鑰，下一步會顯示。";
+"Snake makes a new key for %lld. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake 會為%1$lld生成新金鑰。金鑰保留在那裡；伺服器的所有者只會得到它的裝置代碼，下一步會顯示。";
 "Snakey Invite" = "Snakey 邀請";
 "Snakey Protocols" = "Snakey 通訊協定";
 "Snakey Server" = "Snakey 伺服器";
@@ -441,6 +440,7 @@
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "連接埠會寫入每個用戶端的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些用戶端並重新加入。只有在沒有用戶端時才能更改網路。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "路由器尚未提供策略。在路由器的 Snake 頁面編輯策略，並開啟「Offer to the snake app on devices」。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的規則就像寫在此策略裡一樣生效。要更改列表本身，請前往「規則列表」。";
+"The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "伺服器只接受其所有者允許的裝置，所以請把此裝置代碼交給所有者。如果伺服器使用 snakey 程式，所有者執行「snakey device add」，並在提示時貼上代碼。如果是 snake 路由器或裝有 Snake 的電腦，所有者用代碼加入此裝置。在此之前，通道會自動不斷重試。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "匯入時的通道設定。它包含此通道的金鑰。儲存時核心會檢查它。";
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "此策略的流量透過通道時，這些設定會生效，與路由器的防洩漏相同。繼承：遵循資料夾設定，否則遵循「預設」頁面。";
