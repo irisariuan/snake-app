@@ -29,6 +29,8 @@ import com.ariuan.snake.ACTION_DIRECT
 import com.ariuan.snake.ACTION_TUNNEL
 import com.ariuan.snake.ACTION_VIA
 import com.ariuan.snake.AppModel
+import com.ariuan.snake.BLOCK_ALWAYS
+import com.ariuan.snake.BLOCK_NEVER
 import com.ariuan.snake.Config
 import com.ariuan.snake.DNS_ANNOUNCED
 import com.ariuan.snake.DnsChoice
