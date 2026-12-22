@@ -44,7 +44,8 @@ public class SaveQueueTests
                 },
                 () => Unsure++,
                 e => e.Message,
-                (has, sent) => has.SequenceEqual(sent));
+                (has, sent) => has.SequenceEqual(sent),
+                TimeSpan.FromMilliseconds(300));
         }
 
         public int WaitingCalls => held.Count;
@@ -255,7 +256,7 @@ public class SaveQueueTests
         var first = far.Queue.Add(["a"]);
         var second = far.Queue.Add(["a", "b"]);
         Assert.Equal(2, far.Queue.Unsent);
-        await Task.Delay(800);
+        while (far.Queue.Unsent == 2) await Task.Delay(20);
         // The first is with the helper, which has not answered it.
         Assert.False(first.IsCompleted);
         Assert.Equal(1, far.Queue.Unsent);
@@ -266,7 +267,13 @@ public class SaveQueueTests
         far.Go();
         Assert.True((await second).Saved);
         await Assert.ThrowsAsync<InvalidOperationException>(() => far.Queue.InTurn<int>(() => throw new InvalidOperationException()));
-        await Task.Delay(50);
+        while (far.Queue.Unsent > 0) await Task.Delay(5);
+        // Asking the helper for its state is no change.
+        var asking = new TaskCompletionSource<int>();
+        var asked = far.Queue.InTurn(() => asking.Task, change: false);
+        Assert.Equal(0, far.Queue.Unsent);
+        asking.SetResult(1);
+        Assert.Equal(1, await asked);
         Assert.Equal(0, far.Queue.Unsent);
     }
 }

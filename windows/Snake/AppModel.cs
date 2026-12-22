@@ -158,7 +158,7 @@ public sealed partial class AppModel
             await ReadStatus();
             Changed?.Invoke();
             return 0;
-        }),
+        }, change: false),
         (a, b) => Json.Write(a) == Json.Write(b));
     private StatusLine<HelperStatus>? line;
 

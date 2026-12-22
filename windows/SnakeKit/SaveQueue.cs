@@ -26,6 +26,7 @@ namespace SnakeKit;
 /// it), so the app should read it again when it can. Use it from one
 /// thread (the app's UI thread). holds says that what the helper has is
 /// what was sent: the save went through and only its answer was lost.
+/// reaches is how long a call may take to reach the helper (see Unsent).
 public sealed class SaveQueue<TConfig>(
     Func<TConfig> shown,
     Action<TConfig> show,
@@ -33,7 +34,8 @@ public sealed class SaveQueue<TConfig>(
     Func<Task<TConfig>> saved,
     Action unsure,
     Func<Exception, string> explain,
-    Func<TConfig, TConfig, bool>? holds = null)
+    Func<TConfig, TConfig, bool>? holds = null,
+    TimeSpan? reaches = null)
 {
     /// How a save ended. Why is null when the helper took the change.
     /// Undone: it was not sent, because a change before it was refused
@@ -68,17 +70,20 @@ public sealed class SaveQueue<TConfig>(
     /// without the app.
     public int Unsent { get; private set; }
 
-    /// How long a call gets to reach the helper, which is on this computer.
-    private static readonly TimeSpan Reaches = TimeSpan.FromMilliseconds(500);
+    /// A call that has not failed by then is with the helper: connecting to
+    /// it gives up after 2 s, for the save and for asking what it has then
+    /// (HelperClient).
+    private readonly TimeSpan reached = reaches ?? TimeSpan.FromSeconds(5);
 
     /// Runs work when everything queued before it has ended. A
     /// SemaphoreSlim does not do this: when several callers wait,
     /// "there is no guaranteed order, such as FIFO or LIFO" (.NET
-    /// documentation of SemaphoreSlim).
-    public Task<T> InTurn<T>(Func<Task<T>> work)
+    /// documentation of SemaphoreSlim). change: the work changes
+    /// something, so it counts as Unsent.
+    public Task<T> InTurn<T>(Func<Task<T>> work, bool change = true)
     {
         var previous = last;
-        Unsent++;
+        if (change) Unsent++;
         var mine = Next();
         last = mine;
         return mine;
@@ -89,7 +94,7 @@ public sealed class SaveQueue<TConfig>(
             try { await previous; }
             catch (Exception) { }
             var doing = Work();
-            _ = Sent(doing);
+            if (change) _ = Sent(doing);
             return await doing;
         }
 
@@ -97,7 +102,7 @@ public sealed class SaveQueue<TConfig>(
 
         async Task Sent(Task doing)
         {
-            await Task.WhenAny(doing, Task.Delay(Reaches));
+            await Task.WhenAny(doing, Task.Delay(reached));
             Unsent--;
         }
     }
