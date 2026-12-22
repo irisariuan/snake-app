@@ -226,6 +226,11 @@ struct ServerPairSheet: View {
                 Text("A device with an older version connected from \(older.from). It cannot take these icons, but you can compare its own.")
                 Button("Compare Icons Instead") { comparing = true }
             }
+        } else if comparing {
+            Section {
+                ServerWarning(text: "The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again.")
+                Button("Start Again") { again() }
+            }
         } else if p.olderRefused {
             Section {
                 Text("A device with an older version tried to connect. To compare icons with it, start again.")
