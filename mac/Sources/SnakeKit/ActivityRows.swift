@@ -53,7 +53,8 @@ extension FlowRecord {
         let name = app.shownName
         let program = app.owners.first { AppInfo.name(of: $0) == name } ?? app.path ?? ""
         if !program.isEmpty { out.append(RecordRule(subject: name, text: "app:" + AppInfo.bundle(of: program))) }
-        if let site = self.name, !site.isEmpty { out.append(RecordRule(subject: site, text: site)) }
+        // "printer" would be a whole top-level domain: policies refuse that.
+        if let site = self.name, site.trimmingCharacters(in: ["."]).contains(".") { out.append(RecordRule(subject: site, text: site)) }
         // A lookup's address is the DNS server's.
         if !isLookup, let address {
             out.append(RecordRule(subject: address, text: "cidr:\(address)/\(address.contains(":") ? 128 : 32)"))

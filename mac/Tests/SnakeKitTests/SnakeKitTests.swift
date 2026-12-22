@@ -1382,6 +1382,10 @@ final class OneShotServer: @unchecked Sendable {
         #expect(try rules(app, dst: "203.0.113.9:443").first == "app:/Applications/Safari.app")
     }
 
+    @Test func aNameWithoutADotIsNoSite() throws {
+        #expect(try rules("{}", dst: "192.168.1.9:631", name: "printer") == ["cidr:192.168.1.9/32"])
+    }
+
     @Test func aLookupHasNoAddressOfItsOwn() throws {
         // iOS names no app.
         #expect(try rules("{}", dst: "198.18.0.2:53", name: "example.org", lookup: true) == ["example.org"])
