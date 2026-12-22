@@ -56,14 +56,14 @@ public struct SaveLine: Sendable {
     }
 
     /// What a complaint starts with when nothing told whether the save was made.
-    public static let unsure = "This may not have been saved. "
+    public static let unsure = tr("This may not have been saved. ")
 
     /// The words for a refusal that took later changes with it ("" for none).
     public static func alsoUndone(_ later: Int) -> String {
         switch later {
         case ..<1: return ""
-        case 1: return " The change made after it was undone too."
-        default: return " The \(later) changes made after it were undone too."
+        case 1: return tr(" The change made after it was undone too.")
+        default: return tr(" The \(later) changes made after it were undone too.")
         }
     }
 }
@@ -87,10 +87,10 @@ public final class SaveQueue<Config, Answer> {
 
     /// What a change hears that was made before the screen showed a
     /// configuration read from the helper.
-    public static var notReadYet: String { "Snake has not loaded its settings yet. Try again in a moment." }
+    public static var notReadYet: String { tr("Snake has not loaded its settings yet. Try again in a moment.") }
 
     /// What `save` answers for a change that was undone before its turn.
-    public static var undoneWithEarlier: String { "A change made before it was refused, so this one was not saved." }
+    public static var undoneWithEarlier: String { tr("A change made before it was refused, so this one was not saved.") }
 
     private let shown: () -> Config
     private let show: (Config) -> Void

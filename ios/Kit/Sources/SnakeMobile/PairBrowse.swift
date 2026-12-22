@@ -29,7 +29,7 @@ public enum PairBrowse {
         public var errorDescription: String? {
             switch self {
             case .localNetworkDenied:
-                return "Snake may not look on this network. Allow Local Network for Snake in Settings > Apps > Snake, or enter the server’s address."
+                return tr("Snake may not look on this network. Allow Local Network for Snake in Settings > Apps > Snake, or enter the server’s address.")
             case .failed(let why):
                 return why
             }

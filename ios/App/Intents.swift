@@ -31,7 +31,7 @@ private extension AppModel {
     }
 
     func requireOn() throws {
-        guard routing else { throw SnakeIntentError(reason: "Snake is off. Turn it on first.") }
+        guard routing else { throw SnakeIntentError(reason: tr("Snake is off. Turn it on first.")) }
     }
 }
 
@@ -123,7 +123,7 @@ struct PauseSnake: AppIntent {
         } catch {
             throw SnakeIntentError(reason: error.localizedDescription.sentence)
         }
-        let text = paused?.text ?? "Paused"
+        let text = paused?.text ?? tr("Paused")
         return .result(dialog: "\(text).")
     }
 }
@@ -153,7 +153,7 @@ struct ResumeSnake: AppIntent {
 struct ProfileEntity: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Profile"
     static let defaultQuery = ProfileQuery()
-    static let automatic = ProfileEntity(id: 0, name: "Automatically")
+    static let automatic = ProfileEntity(id: 0, name: tr("Automatically"))
 
     let id: Int
     let name: String
@@ -203,7 +203,7 @@ struct SwitchProfile: AppIntent {
             let complaint = try await model.change { c in
                 c.adoptProfileSwitches()
                 if profile.id != 0, !c.profiles.contains(where: { $0.id == profile.id }) {
-                    throw SnakeIntentError(reason: "The profile “\(profile.name)” no longer exists.")
+                    throw SnakeIntentError(reason: tr("The profile “\(profile.name)” no longer exists."))
                 }
                 c.profilePick = profile.id == 0 ? nil : profile.id
             }
@@ -214,8 +214,8 @@ struct SwitchProfile: AppIntent {
             throw SnakeIntentError(reason: error.localizedDescription.sentence)
         }
         return .result(dialog: profile.id == 0
-            ? "Snake picks the profile automatically."
-            : "Snake runs the profile “\(profile.name)”.")
+            ? tr("Snake picks the profile automatically.")
+            : tr("Snake runs the profile “\(profile.name)”."))
     }
 }
 
@@ -232,12 +232,12 @@ struct GetSnakeStatus: AppIntent {
         var parts: [String] = []
         if model.routing {
             let s = await model.readStatus()
-            if let p = s?.paused { parts.append("Snake is on, \(p.text.lowercased())") } else { parts.append("Snake is on") }
-            if let profile = s?.profile { parts.append("profile “\(profile.name)” runs") }
+            if let p = s?.paused { parts.append(tr("Snake is on, \(p.text.lowercased())")) } else { parts.append(tr("Snake is on")) }
+            if let profile = s?.profile { parts.append(tr("profile “\(profile.name)” runs")) }
             let up = s?.tunnels.filter(\.running).count ?? 0
-            parts.append(up == 1 ? "1 tunnel connected" : "\(up) tunnels connected")
+            parts.append(up == 1 ? tr("1 tunnel connected") : tr("\(up) tunnels connected"))
         } else {
-            parts.append("Snake is off")
+            parts.append(tr("Snake is off"))
         }
         let text = parts.joined(separator: ", ") + "."
         return .result(value: text, dialog: "\(text)")

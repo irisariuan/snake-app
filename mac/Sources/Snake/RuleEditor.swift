@@ -48,7 +48,7 @@ struct RuleProblems: View {
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(bad.prefix(12), id: \.line) { l in
                     Label {
-                        Text(verbatim: "Line \(l.line): \(l.problem ?? "")")
+                        Text(verbatim: tr("Line \(l.line): \(said(l.problem ?? ""))"))
                     } icon: {
                         Image(systemName: l.error != nil ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
                             .foregroundStyle(l.error != nil ? .red : .orange)
@@ -56,7 +56,7 @@ struct RuleProblems: View {
                     .font(.caption)
                 }
                 if bad.count > 12 {
-                    Text(verbatim: "\(bad.count - 12) more")
+                    Text(verbatim: tr("\(bad.count - 12) more"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

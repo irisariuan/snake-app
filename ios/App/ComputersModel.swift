@@ -61,14 +61,14 @@ final class ComputersModel {
         line.add({ list in
             if let i = list.firstIndex(where: { $0.id == c.id }) { list[i] = c }
         }, send: { [helper] in try await helper.changeComputer(c.id, name: c.name, addr: c.addr) },
-        refused: { [weak app] in app?.undone("Changing “\(c.name)”", $0, $1) })
+        refused: { [weak app] in app?.undone(tr("Changing “\(c.name)”"), $0, $1) })
         finishInBackground(line.last)
     }
 
     func remove(_ c: Computer) {
         line.add({ $0.removeAll { $0.id == c.id } },
                  send: { [helper] in try await helper.removeComputer(c.id) },
-                 refused: { [weak app] in app?.undone("Removing “\(c.name)”", $0, $1) })
+                 refused: { [weak app] in app?.undone(tr("Removing “\(c.name)”"), $0, $1) })
         finishInBackground(line.last)
     }
 }
@@ -122,12 +122,12 @@ final class ComputerModel {
     /// The words for a failure. The core's own "not running" would be read
     /// as the other computer's.
     static func reason(_ error: Error) -> String {
-        if case HelperError.notRunning = error { return "Snake on this \(deviceName) did not answer." }
+        if case HelperError.notRunning = error { return tr("Snake on this \(deviceName) did not answer.") }
         return error.localizedDescription
     }
 
     private func say(_ text: String, draft: EditDraft? = nil) {
-        app?.say("On \(here)", text, draft: draft)
+        app?.say(tr("On \(here)"), text, draft: draft)
     }
 
     /// Reads its state, and for an older Snake there its policies' switches.
@@ -145,7 +145,7 @@ final class ComputerModel {
             if let i = list.firstIndex(where: { $0.id == p.id }) { list[i].on = on }
         }, send: { [helper] in try await helper.setPolicy(p.id, on: on) },
         refused: { [weak self] why, known in
-            self?.say(AppModel.undoneText("Turning “\(p.name)” \(on ? "on" : "off")", why, known))
+            self?.say(AppModel.undoneText(tr("Turning “\(p.name)” \(on ? tr("on") : tr("off"))"), why, known))
         })
         finishInBackground(policyLine.last)
     }
@@ -182,8 +182,8 @@ final class ComputerModel {
     private static func complaint(_ what: String, _ outcome: ServerEdits.Outcome) -> String? {
         switch outcome {
         case .saved, .trouble: nil
-        case .refused(let why): "\(what) was undone. \(ServerView.sentence(why))"
-        case .unknown(let why): "\(what) may not have worked. \(ServerView.sentence(why))"
+        case .refused(let why): tr("\(what) was undone. \(ServerView.sentence(why))")
+        case .unknown(let why): tr("\(what) may not have worked. \(ServerView.sentence(why))")
         }
     }
 
@@ -201,12 +201,12 @@ final class ComputerModel {
     }
 
     func removeServerDevice(_ d: ServerDevice) {
-        changeServer("Removing “\(d.name)”") { $0.devices.removeAll { $0.pin == d.pin } }
+        changeServer(tr("Removing “\(d.name)”")) { $0.devices.removeAll { $0.pin == d.pin } }
     }
 
     func removeVPNClient(_ client: VPNClient) {
         serverEdits.removeClient(client, done: { [weak self] in
-            if let why = Self.complaint("Removing “\(client.name)”", $0) { self?.say(why) }
+            if let why = Self.complaint(tr("Removing “\(client.name)”"), $0) { self?.say(why) }
         })
         finishInBackground(serverEdits.last)
     }
@@ -230,11 +230,11 @@ final class ComputerModel {
             let now = try? await helper.server()
             let told: String
             if was || (now != nil && !isThere(now?.config)) {
-                told = "“\(name)” was not added. \(why)"
+                told = tr("“\(name)” was not added. \(why)")
             } else if now != nil {
-                told = "“\(name)” was added, but its profile did not arrive. Remove it and add it again. \(why)"
+                told = tr("“\(name)” was added, but its profile did not arrive. Remove it and add it again. \(why)")
             } else {
-                told = "“\(name)” may have been added, but its profile did not arrive. If it is on the list, remove it and add it again. \(why)"
+                told = tr("“\(name)” may have been added, but its profile did not arrive. If it is on the list, remove it and add it again. \(why)")
             }
             newClient = nil
             if !shown.isShown { say(told) }
@@ -273,7 +273,7 @@ struct NewClient {
 
 extension AppModel {
     /// Where a page of it is: this device's own are tabs.
-    func page(_ name: String) -> String { computer == nil ? "\(name) tab" : "\(name) page of \(here)" }
+    func page(_ name: String) -> String { computer == nil ? tr("\(name) tab") : tr("\(name) page of \(here)") }
 
     /// Whether the editor of a refused save can open again: not once its
     /// computer was removed.
@@ -290,9 +290,9 @@ extension AppModel {
     func reason(_ error: Error) -> String { computer == nil ? error.localizedDescription : ComputerModel.reason(error) }
 
     /// The device the model is about, inside a sentence.
-    var here: String { computer.map { "“\($0.name)”" } ?? "this \(deviceName)" }
+    var here: String { computer.map { "“\($0.name)”" } ?? tr("this \(deviceName)") }
     /// The title of one of its pages.
-    func title(_ page: String) -> String { computer.map { "\(page) on \($0.name)" } ?? page }
+    func title(_ page: String) -> String { computer.map { tr("\(page) on \($0.name)") } ?? page }
     /// Its settings and activity can be reached: another computer's only
     /// with a newer Snake there, and while that routes.
     var fullAccess: Bool { computer == nil || status?.configRevision != nil }
@@ -300,11 +300,11 @@ extension AppModel {
     var ready: Bool { status != nil && (computer == nil || fullAccess && configRead) }
 
     static func undoneText(_ what: String, _ why: Error, _ known: Bool) -> String {
-        "\(what) \(known ? "was undone" : "may not have worked"). \(ComputerModel.reason(why).sentence)"
+        "\(what) \(known ? tr("was undone") : tr("may not have worked")). \(ComputerModel.reason(why).sentence)"
     }
 
     func undone(_ what: String, _ why: Error, _ known: Bool) {
-        say("Could Not Save", Self.undoneText(what, why, known))
+        say(tr("Could Not Save"), Self.undoneText(what, why, known))
     }
 }
 

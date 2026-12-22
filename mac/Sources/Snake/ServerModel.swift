@@ -37,8 +37,8 @@ extension AppModel {
     private static func complaint(_ what: String, _ outcome: ServerEdits.Outcome) -> String? {
         switch outcome {
         case .saved, .trouble: nil
-        case .refused(let why): "\(what) was undone. \(ServerView.sentence(why))"
-        case .unknown(let why): "\(what) may not have worked. \(ServerView.sentence(why))"
+        case .refused(let why): tr("\(what) was undone. \(ServerView.sentence(why))")
+        case .unknown(let why): tr("\(what) may not have worked. \(ServerView.sentence(why))")
         }
     }
 
@@ -56,11 +56,11 @@ extension AppModel {
     }
 
     func removeServerDevice(_ d: ServerDevice) {
-        changeServer("Removing “\(d.name)”") { $0.devices.removeAll { $0.pin == d.pin } }
+        changeServer(tr("Removing “\(d.name)”")) { $0.devices.removeAll { $0.pin == d.pin } }
     }
 
     func removeVPNClient(_ client: VPNClient) {
-        serverEdits.removeClient(client, done: { [weak self] in self?.serverEnded("Removing “\(client.name)”", $0) })
+        serverEdits.removeClient(client, done: { [weak self] in self?.serverEnded(tr("Removing “\(client.name)”"), $0) })
     }
 
     /// Adds a client of the OpenVPN or the WireGuard server. Its profile stays here until it is saved
@@ -81,11 +81,11 @@ extension AppModel {
             let told: String
             let refused = was || (now != nil && !isThere(now?.config))
             if refused {
-                told = "“\(name)” was not added. \(why)"
+                told = tr("“\(name)” was not added. \(why)")
             } else if now != nil {
-                told = "“\(name)” was added, but its profile did not arrive. Remove it and add it again. \(why)"
+                told = tr("“\(name)” was added, but its profile did not arrive. Remove it and add it again. \(why)")
             } else {
-                told = "“\(name)” may have been added, but its profile did not arrive. If it is on the list, remove it and add it again. \(why)"
+                told = tr("“\(name)” may have been added, but its profile did not arrive. If it is on the list, remove it and add it again. \(why)")
             }
             newClient = nil
             sheetRefused(told, shown: shown)

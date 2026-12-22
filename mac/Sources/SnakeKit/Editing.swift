@@ -126,10 +126,10 @@ public enum SnakeyProtocol: String, CaseIterable, Sendable {
     /// What it is, in a few words.
     public var summary: String {
         switch self {
-        case .mamba: "plain UDP, smallest overhead"
-        case .cobra: "several TCP connections, for networks that block UDP"
-        case .quic: "HTTP/3 over UDP"
-        case .ws: "WebSocket over TLS, works through a CDN"
+        case .mamba: tr("plain UDP, smallest overhead")
+        case .cobra: tr("several TCP connections, for networks that block UDP")
+        case .quic: tr("HTTP/3 over UDP")
+        case .ws: tr("WebSocket over TLS, works through a CDN")
         }
     }
 
@@ -262,7 +262,7 @@ extension Tunnel {
 
     /// What the passthrough switch does, as people read it.
     public static func passthroughNote(_ device: String) -> String {
-        "Passthrough: off by default. Mamba and Cobra then encrypt only the headers of traffic that is already encrypted (HTTPS, HTTP/3), which saves CPU. The tunnel no longer hides or checks those payloads: someone on the path sees the inner encrypted records and could change them without the tunnel noticing. It changes only what this \(device) sends."
+        tr("Passthrough: off by default. Mamba and Cobra then encrypt only the headers of traffic that is already encrypted (HTTPS, HTTP/3), which saves CPU. The tunnel no longer hides or checks those payloads: someone on the path sees the inner encrypted records and could change them without the tunnel noticing. It changes only what this \(device) sends.")
     }
 
     /// Whether a snakey tunnel paces what it sends on the fast path with

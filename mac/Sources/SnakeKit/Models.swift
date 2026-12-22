@@ -526,8 +526,8 @@ public struct PauseStatus: Codable, Equatable, Sendable {
 
     /// "Paused until 14:05" or "Paused until resumed".
     public var text: String {
-        guard let until else { return "Paused Until Resumed" }
-        return "Paused Until " + until.formatted(date: .omitted, time: .shortened)
+        guard let until else { return tr("Paused Until Resumed") }
+        return tr("Paused Until \(until.formatted(date: .omitted, time: .shortened))")
     }
 }
 
@@ -546,9 +546,9 @@ public struct ProfileStatus: Codable, Equatable, Sendable {
     /// Why, as shown to people.
     public var reason: String {
         switch why {
-        case "picked": "picked by hand"
-        case "router": "this network's router is linked to it"
-        default: "the default profile"
+        case "picked": tr("picked by hand")
+        case "router": tr("this network's router is linked to it")
+        default: tr("the default profile")
         }
     }
 }
@@ -582,8 +582,8 @@ public struct AppInfo: Codable, Equatable, Sendable {
 
     /// The second line under the name: "by its helper …" or "started by …".
     public var shownDetail: String? {
-        if worksFor != nil { return "by its helper \(displayName)" }
-        return startedBy.map { "started by \($0)" }
+        if worksFor != nil { return tr("by its helper \(displayName)") }
+        return startedBy.map { tr("started by \($0)") }
     }
 
     /// "Safari" for /Applications/Safari.app/Contents/MacOS/Safari.

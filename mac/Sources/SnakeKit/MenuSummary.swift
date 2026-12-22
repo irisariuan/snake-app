@@ -3,12 +3,12 @@ import Foundation
 extension HelperStatus {
     /// The mode in words, with where the Mac is in connected mode.
     public var modeText: String {
-        if stopped == true { return "Routing Stopped" }
-        guard mode == Mode.connected else { return "Isolated" }
+        if stopped == true { return tr("Routing Stopped") }
+        guard mode == Mode.connected else { return tr("Isolated") }
         switch home?.state {
-        case HomeStatus.home: return "Connected, at Home"
-        case HomeStatus.found: return "Connected, Router Not Chosen Yet"
-        default: return "Connected, Away from Home"
+        case HomeStatus.home: return tr("Connected, at Home")
+        case HomeStatus.found: return tr("Connected, Router Not Chosen Yet")
+        default: return tr("Connected, Away from Home")
         }
     }
 }
@@ -19,11 +19,11 @@ extension TunnelStatus {
 
     /// One word or short phrase for lists and menus.
     public var shortState: String {
-        if isRestarting { return "Restarting" }
-        if let error, !error.isEmpty { return error }
-        if !running { return "Off" }
-        if lastHandshake == nil { return "Waiting for the Server" }
-        return self.protocol.map { "Connected over \($0)" } ?? "Connected"
+        if isRestarting { return tr("Restarting") }
+        if let error, !error.isEmpty { return said(error) }
+        if !running { return tr("Off") }
+        if lastHandshake == nil { return tr("Waiting for the Server") }
+        return self.protocol.map { tr("Connected over \($0)") } ?? tr("Connected")
     }
 }
 
@@ -63,7 +63,7 @@ public struct MenuSummary: Equatable, Sendable {
         guard let status else {
             state = .noHelper
             symbol = "shield.slash"
-            title = "Helper Not Running"
+            title = tr("Helper Not Running")
             tunnels = []
             return
         }

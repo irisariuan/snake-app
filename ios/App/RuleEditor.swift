@@ -43,7 +43,7 @@ struct RuleProblems: View {
         let rows = problems
         ForEach(rows.prefix(12), id: \.line) { p in
             Label {
-                Text(verbatim: "Line \(p.line): \(p.text.sentence)")
+                Text(verbatim: tr("Line \(p.line): \(said(p.text).sentence)"))
             } icon: {
                 Image(systemName: p.error ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
                     .foregroundStyle(p.error ? .red : .orange)
@@ -51,7 +51,7 @@ struct RuleProblems: View {
             .font(.caption)
         }
         if rows.count > 12 {
-            Text(verbatim: "\(rows.count - 12) more")
+            Text(verbatim: tr("\(rows.count - 12) more"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -67,7 +67,7 @@ struct RuleProblems: View {
                 out.append(Problem(line: l.line, text: p, error: l.error != nil))
             } else if !matchesApps, let k = parsed[l.line]?.kind, k == .app || k == .leftOut {
                 // iOS tells no app which app owns a connection.
-                out.append(Problem(line: l.line, text: "app rules never match on \(deviceName)", error: false))
+                out.append(Problem(line: l.line, text: tr("app rules never match on \(deviceName)"), error: false))
             }
         }
         return out
@@ -400,7 +400,7 @@ struct SuggestionStrip: View {
                     .truncationMode(.middle)
                 if let detail = item.detail {
                     // The examples are for the wider lists on a computer.
-                    Text(verbatim: detail.components(separatedBy: ", such as ")[0])
+                    Text(verbatim: said(detail.components(separatedBy: ", such as ")[0]))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

@@ -15,7 +15,7 @@ public enum CoreError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .missing:
-            return "This build of the app has no routing core. Build it with scripts/build-core.sh."
+            return tr("This build of the app has no routing core. Build it with scripts/build-core.sh.")
         case .failed(let why):
             return why
         }
@@ -42,7 +42,7 @@ public final class TunnelCore: @unchecked Sendable {
         let host = Host(log: log)
         var error: NSError?
         guard let core = MobileOpen(directory.path, host, &error) else {
-            throw CoreError.failed(error?.localizedDescription ?? "The core could not be opened.")
+            throw CoreError.failed(error?.localizedDescription ?? tr("The core could not be opened."))
         }
         return TunnelCore(core: core, host: host)
     }
