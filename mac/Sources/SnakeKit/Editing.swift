@@ -523,6 +523,14 @@ extension ClientConfig {
         routers.removeAll { $0.key == key }
     }
 
+    /// Whether the device looks for its saved routers on each network, as
+    /// the helper decides it (snake-core WatchesRouters): in connected
+    /// mode, and while a policy goes through a router or a profile is
+    /// linked to one.
+    public var watchesRouters: Bool {
+        mode == Mode.connected || policies.contains { $0.action == "via" } || profiles.contains { !$0.routers.isEmpty }
+    }
+
     /// The saved router with this key.
     public func savedRouter(key: String) -> RouterLink? {
         routers.first { $0.key == key }
@@ -653,7 +661,10 @@ extension Leak {
     /// Fields set here win; the others come from below.
     public func over(_ base: Leak) -> Leak {
         var l = base
-        if dnsServer != nil { l.dnsServer = dnsServer }
+        // How a server is asked belongs to it.
+        if dnsServer != nil {
+            (l.dnsServer, l.dnsProtocol, l.dnsTLSName, l.dnsDoHPath) = (dnsServer, dnsProtocol, dnsTLSName, dnsDoHPath)
+        }
         if blockDoT != nil { (l.blockDoT, l.ownDoT) = (blockDoT, ownDoT) }
         if blockDoH != nil { (l.blockDoH, l.ownDoH) = (blockDoH, ownDoH) }
         if dohCanary != nil { l.dohCanary = dohCanary }

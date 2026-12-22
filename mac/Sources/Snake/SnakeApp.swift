@@ -39,6 +39,7 @@ struct SnakeApp: App {
         }
         .defaultSize(width: 980, height: 640)
         .commands {
+            CommandGroup(after: .appInfo) { CheckForUpdatesButton() }
             // In the app menu, just above Quit Snake.
             CommandGroup(before: .appTermination) {
                 Button("Restart Snake") { AppDelegate.restart() }

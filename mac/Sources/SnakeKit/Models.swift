@@ -101,9 +101,21 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     public var allTraffic: Bool?
     /// Its folder in the list.
     public var folder: String?
+    /// The country (two letters) its connections must come out in: a tunnel
+    /// known to come out elsewhere is not used. Nil: any.
+    public var country: String?
+    /// How it chooses among its tunnels: nil in their order, "latency" the
+    /// one that answers fastest.
+    public var selection: String?
+
+    /// It goes by speed (selection).
+    public var fastest: Bool {
+        get { selection == "latency" }
+        set { selection = newValue ? "latency" : nil }
+    }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, enabled, action, tunnels
+        case id, name, enabled, action, tunnels, selection
         case killSwitch = "kill_switch"
         case routerPolicy = "router_policy"
         case groupPolicies = "router_policies"
@@ -115,6 +127,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case otherRouters = "other_routers"
         case allTraffic = "all_traffic"
         case folder
+        case country = "expected_country"
     }
 
     public init(id: Int, name: String, enabled: Bool = true) {
@@ -230,6 +243,12 @@ public struct Folder: Codable, Equatable, Identifiable, Sendable {
 public struct Leak: Codable, Equatable, Sendable {
     /// Resolver asked through the tunnel instead of the one the tunnel's server announced.
     public var dnsServer: String?
+    /// How that one is asked: "dot" (over TLS), "doh" (over HTTPS), nil
+    /// unencrypted; the name on its certificate and the path of DNS over
+    /// HTTPS, nil the usual ones. They go with dnsServer (DNSChoice).
+    public var dnsProtocol: String?
+    public var dnsTLSName: String?
+    public var dnsDoHPath: String?
     public var blockDoT: Bool?
     public var blockDoH: Bool?
     /// blockDoT / blockDoH was chosen for this policy or folder, so it wins
@@ -246,6 +265,9 @@ public struct Leak: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case dnsServer = "dns_server"
+        case dnsProtocol = "dns_protocol"
+        case dnsTLSName = "dns_tls_name"
+        case dnsDoHPath = "dns_doh_path"
         case blockDoT = "block_dot"
         case blockDoH = "block_doh"
         case ownDoT = "own_dot"
@@ -412,11 +434,13 @@ public struct TunnelStatus: Codable, Equatable, Identifiable, Sendable {
     public var lastHandshake: Date?
     public var rx: UInt64
     public var tx: UInt64
+    /// What the checks found (nil: none yet, or an older helper).
+    public var health: TunnelHealth?
 
     enum CodingKeys: String, CodingKey {
         case id, name, type, running, error, `protocol`
         case lastHandshake = "last_handshake"
-        case rx, tx
+        case rx, tx, health
     }
 
     /// Restarting: closed and opening again (POST /v1/tunnels/{id}/restart).
@@ -474,9 +498,11 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var configRevision: String?
     /// In the answer to a save: the revision that save made.
     public var revision: String?
+    /// The settings it knows that older ones drop without a word.
+    public var features: [String]?
 
     enum CodingKeys: String, CodingKey {
-        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, paused, profile, policies, stats, unsupported
+        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, paused, profile, policies, stats, unsupported, features
         case configRevision = "config_revision"
         case revision
     }
@@ -513,6 +539,9 @@ public struct PolicyWay: Codable, Equatable, Sendable {
 public extension HelperStatus {
     /// The live way of a policy, when the helper says.
     func way(of id: Int) -> PolicyWay? { policies?.first { $0.id == id } }
+
+    /// Whether it keeps and applies a setting (snake-core daemon.features).
+    func knows(_ feature: String) -> Bool { features?.contains(feature) == true }
 }
 
 /// A named set of policies (snake-core config.Profile). The policy list is

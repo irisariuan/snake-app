@@ -680,6 +680,28 @@ final class AppModel {
         act(mark, failed: tr("Could not restart \(tunnelName(id)). ")) { [helper] in try await helper.restartTunnel(id: id) }
     }
 
+    /// The tunnels being checked now.
+    private(set) var checking: Set<String> = []
+
+    /// Checks a tunnel; its row says so at once, and then what was found.
+    func checkTunnel(_ id: String) {
+        guard checking.insert(id).inserted else { return }
+        Task {
+            do {
+                _ = try await helper.checkTunnel(id: id)
+                await refresh()
+            } catch {
+                alert = tr("Could not check \(tunnelName(id)). ") + error.localizedDescription
+            }
+            checking.remove(id)
+        }
+    }
+
+    /// The line of a tunnel's row about its health.
+    func healthText(_ t: TunnelStatus) -> String? {
+        checking.contains(t.id) ? tr("Checking…") : t.healthText
+    }
+
     func turnOn() {
         let mark = statusLine.begin { $0.stopped = nil }
         Task {

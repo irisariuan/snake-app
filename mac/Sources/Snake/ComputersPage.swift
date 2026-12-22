@@ -257,6 +257,7 @@ private struct ComputerPage: View {
                                 TunnelStatusRow(status: t)
                                     .contextMenu {
                                         Button("Restart") { model.restartTunnel(t.id) }
+                                        Button("Check Now") { model.checkTunnel(t.id) }.disabled(!t.running)
                                     }
                             }
                         }
@@ -303,7 +304,7 @@ private struct ComputerPage: View {
         (.policies, tr("Which apps and sites go through which tunnel")),
         (.lists, tr("Lists of sites that policies share")),
         (.profiles, tr("Sets of policies, by network")),
-        (.allApps, tr("Settings for every app")),
+        (.allApps, tr("Settings for every policy")),
         (.tunnels, tr("Add, change and remove its tunnels")),
         (.router, tr("Working with a snake router")),
         (.server, tr("Devices that connect through it")),

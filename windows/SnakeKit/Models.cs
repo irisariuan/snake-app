@@ -247,6 +247,12 @@ public sealed class ClientConfig
     [JsonPropertyName("tunnels")] public List<Tunnel> Tunnels { get; set => field = value ?? []; } = [];
     [JsonPropertyName("policies")] public List<Policy> Policies { get; set => field = value ?? []; } = [];
     [JsonPropertyName("rule_lists")] public List<RuleList> RuleLists { get; set => field = value ?? []; } = [];
+    /// Whether the device looks for its saved routers on each network, as
+    /// the helper decides it (snake-core WatchesRouters): in connected
+    /// mode, and while a policy goes through a router or a profile is
+    /// linked to one.
+    [JsonIgnore] public bool WatchesRouters =>
+        Mode == SnakeKit.Mode.Connected || Policies.Any(p => p.Kind == PolicyKind.Via) || Profiles.Any(p => p.Routers is { Count: > 0 });
     [JsonPropertyName("routers")] public List<RouterLink> Routers { get; set => field = value ?? []; } = [];
     /// The one saved router of older versions; the helper moves it into Routers.
     [JsonPropertyName("router")] public RouterLink? Router { get; set; }

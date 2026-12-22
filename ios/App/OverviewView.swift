@@ -71,9 +71,12 @@ struct OverviewView: View {
                             }
                         } label: {
                             Label(t.label, systemImage: symbol(t))
+                            if model.routing, let health = model.healthText(t) { Text(health) }
                         }
                         .contextMenu {
                             Button("Restart", systemImage: "arrow.clockwise") { model.restartTunnel(t.id) }
+                                .disabled(!model.canRestart(t.id))
+                            Button("Check Now", systemImage: "stethoscope") { model.checkTunnel(t.id) }
                                 .disabled(!model.canRestart(t.id))
                         }
                     }
@@ -86,7 +89,7 @@ struct OverviewView: View {
                     LabeledContent("Name Lookups", value: s.stats.dns.formatted())
                 }
                 if !s.unsupported.isEmpty {
-                    Section("Rules This Version Does Not Apply") {
+                    Section("Rules Not Applied") {
                         ForEach(s.unsupported, id: \.self) { Text(said($0)).font(.callout.monospaced()) }
                     }
                 }

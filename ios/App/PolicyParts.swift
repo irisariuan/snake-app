@@ -67,6 +67,8 @@ struct TunnelListEditor: View {
     @Binding var tunnels: [String]
     /// Shown while the list is empty and something above gives tunnels.
     var inherited: [String] = []
+    /// False: they are used by speed, so the top one is not the first choice.
+    var ordered = true
 
     var body: some View {
         if model.config.tunnels.isEmpty {
@@ -84,7 +86,7 @@ struct TunnelListEditor: View {
                     .foregroundStyle(.secondary)
                 VStack(alignment: .leading) {
                     Text(model.tunnelName(id))
-                    if index == 0 {
+                    if index == 0, ordered {
                         Text("First Choice")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -121,26 +123,81 @@ struct TunnelListEditor: View {
 
 /// Leak protection switches, each of which may be inherited.
 struct LeakEditor: View {
-    @Environment(AppModel.self) private var model
     @Binding var leak: Leak
     /// What the level above gives (nil: nothing is above).
     let inherited: Leak?
+    /// What is typed about the DNS server. Kept by the page, which does not
+    /// save while it is half a setting.
+    @Binding var draft: DNSDraft
+    @Environment(AppModel.self) private var model
+
+    private var dns: DNSChoice { draft.shown(leak) }
+
+    private func part<T>(_ field: WritableKeyPath<DNSChoice, T>) -> Binding<T> {
+        Binding(get: { dns[keyPath: field] }, set: {
+            var c = dns
+            c[keyPath: field] = $0
+            draft.type(c, into: &leak)
+        })
+    }
+
+    /// How a server of one's own is asked.
+    @ViewBuilder private var encryption: some View {
+        let known = model.status?.knows("dns_protocol") ?? true
+        Picker(selection: part(\.over)) {
+            Text("Unencrypted").tag(DNSChoice.Over.plain)
+            Text("Over TLS").tag(DNSChoice.Over.tls)
+            Text("Over HTTPS").tag(DNSChoice.Over.https)
+        } label: {
+            Text("Ask It")
+            Text(known ? tr("Through the tunnel either way. Encrypted, the tunnel's server cannot read or change the lookups.")
+                 : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+        }
+        .disabled(!known)
+        if dns.over != .plain {
+            LabeledContent("Certificate Name") {
+                TextField("Certificate Name", text: part(\.name), prompt: Text(verbatim: dns.usualName ?? "dns.example.org"))
+                    .multilineTextAlignment(.trailing)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
+            if dns.over == .https {
+                LabeledContent("Path") {
+                    TextField("Path", text: part(\.path), prompt: Text(verbatim: "/dns-query"))
+                        .multilineTextAlignment(.trailing)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+            }
+            if let missing = dns.missing {
+                Label(missing, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+                    .font(.caption)
+            }
+        }
+    }
 
     var body: some View {
         LabeledContent("DNS Server") {
-            TextField("DNS Server", text: Binding(get: { leak.dnsServer ?? "" }, set: { leak.dnsServer = $0.isEmpty ? nil : $0 }),
-                      prompt: Text(inherited?.dnsServer.map { tr("Inherit (\($0 == "announced" ? tr("the tunnel's own") : $0))") } ?? tr("The tunnel's own")))
+            TextField("DNS Server", text: part(\.server),
+                      prompt: Text(inherited.flatMap { $0.dnsServer == nil ? nil : tr("Inherit (\(DNSChoice($0).text))") } ?? tr("The tunnel's own")))
                 .multilineTextAlignment(.trailing)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
         }
+        if dns.hasServer { encryption }
         TriPicker(title: tr("Block DNS over TLS"), detail: tr("Port 853, also DNS over QUIC."), value: dot,
                   inherited: above?.dot)
+            .disabled(!takes(model.config.dotMode))
         TriPicker(title: tr("Block Known DNS over HTTPS"), detail: tr("Google, Cloudflare, Quad9 and other public resolvers, as on the router."),
                   value: doh, inherited: above?.doh)
+            .disabled(!takes(model.config.dohMode))
         if let above {
-            TriPicker(title: tr("Ask Firefox and iCloud Private Relay to Use Plain DNS"), detail: tr("For the names this policy takes, or its apps look up, with or without a tunnel."),
+            TriPicker(title: tr("Ask Firefox and iCloud Private Relay to Use Plain DNS"), detail: knowsOwn ? tr("For the names this policy takes, or its apps look up, with or without a tunnel.")
+                          : tr("The Snake that runs the policies is older and would not keep this. Update it first."),
                       value: $leak.dohCanary, inherited: above.canary)
+                .disabled(!knowsOwn)
         }
         TriPicker(title: tr("Block QUIC"), detail: tr("UDP 443. Browsers fall back to ordinary HTTPS."), value: $leak.blockQUIC,
                   inherited: inherited.map { $0.blockQUIC ?? false })
@@ -150,6 +207,12 @@ struct LeakEditor: View {
             Text("Block").tag("block")
         }
     }
+
+    private var knowsOwn: Bool { model.status?.knows("own_dns") ?? true }
+
+    /// Whether a value picked here counts: an older Snake lets a
+    /// device-wide "for all apps" win over it.
+    private func takes(_ mode: EncryptedDNS.Mode) -> Bool { inherited == nil || knowsOwn || mode == .policy }
 
     /// What the encrypted DNS rows inherit (nil: nothing is above).
     private var above: (dot: Bool, doh: Bool, canary: Bool)? { inherited.map(model.config.inheritedDNS) }
