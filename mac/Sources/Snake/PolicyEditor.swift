@@ -190,7 +190,7 @@ struct LeakEditor: View {
                   inherited: inherited.map { $0.blockQUIC ?? false })
         let knowsCalls = model.status?.knows("webrtc") ?? true
         TriPicker(title: tr("Calls Follow the Policy"),
-                  detail: knowsCalls ? tr("WebRTC. Calls and video chats begun on the policy's sites go its way too, so they do not show your real address.")
+                  detail: knowsCalls ? tr("WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.")
                       : tr("The Snake that runs the policies is older and would not keep this. Update it first."),
                   value: $leak.webRTC, inherited: inherited.map { $0.webRTC ?? false })
             .disabled(!knowsCalls)

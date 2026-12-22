@@ -413,7 +413,7 @@
 "Viper (UDP) and Boa (TCP) Port": "Viper(UDP) 및 Boa(TCP) 포트",
 "Viper Port (UDP)": "Viper 포트(UDP)",
 "Waiting for the Server": "서버를 기다리는 중",
-"WebRTC. Calls and video chats begun on the policy's sites go its way too, so they do not show your real address.": "WebRTC. 정책의 사이트에서 시작한 통화와 화상 채팅도 같은 경로로 보내므로 실제 주소가 드러나지 않습니다.",
+"WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.": "WebRTC. 정책의 사이트에서 시작한 통화와 화상 채팅도 같은 경로로 보내며, 이를 우회하지 않습니다.",
 "WebSocket over TLS, works through a CDN": "TLS 기반 WebSocket, CDN을 통해 작동",
 "Which apps and sites go through which tunnel": "어떤 앱과 사이트가 어떤 터널을 사용하는지",
 "With a Saved Router": "저장된 라우터와 함께 작동 중",

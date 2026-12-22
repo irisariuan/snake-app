@@ -1906,7 +1906,7 @@
   "Waiting for the server": "서버를 기다리는 중",
   "Web Address": "웹 주소",
   "Web Address (Optional)": "웹 주소(선택 사항)",
-  "WebRTC. Calls and video chats begun on the policy's sites go its way too, so they do not show your real address.": "WebRTC. 정책의 사이트에서 시작한 통화와 화상 채팅도 같은 경로로 보내므로 실제 주소가 드러나지 않습니다.",
+  "WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.": "WebRTC. 정책의 사이트에서 시작한 통화와 화상 채팅도 같은 경로로 보내며, 이를 우회하지 않습니다.",
   "WebSocket over TLS, works through a CDN": "TLS 기반 WebSocket, CDN을 통해 작동",
   "Well-known DNS over HTTPS servers": "잘 알려진 DNS over HTTPS 서버",
   "Went": "경로",

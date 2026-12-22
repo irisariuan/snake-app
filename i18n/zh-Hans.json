@@ -1906,7 +1906,7 @@
   "Waiting for the server": "正在等待服务器",
   "Web Address": "网址",
   "Web Address (Optional)": "网址（可选）",
-  "WebRTC. Calls and video chats begun on the policy's sites go its way too, so they do not show your real address.": "WebRTC。在策略的网站上发起的通话和视频聊天也走该策略的路径，因此不会暴露您的真实地址。",
+  "WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.": "WebRTC。在策略的网站上发起的通话和视频聊天也走该策略的路径，不会绕过它。",
   "WebSocket over TLS, works through a CDN": "基于 TLS 的 WebSocket，可通过 CDN 使用",
   "Well-known DNS over HTTPS servers": "知名的 DNS over HTTPS 服务器",
   "Went": "去向",

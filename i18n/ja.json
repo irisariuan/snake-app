@@ -1906,7 +1906,7 @@
   "Waiting for the server": "サーバーを待っています",
   "Web Address": "ウェブアドレス",
   "Web Address (Optional)": "ウェブアドレス（任意）",
-  "WebRTC. Calls and video chats begun on the policy's sites go its way too, so they do not show your real address.": "WebRTC。ポリシーのサイトで始めた通話やビデオチャットも同じ経路を通るため、実際のアドレスは知られません。",
+  "WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.": "WebRTC。ポリシーのサイトで始めた通話やビデオチャットも同じ経路を通り、迂回しません。",
   "WebSocket over TLS, works through a CDN": "TLS 上の WebSocket、CDN 経由でも使用可",
   "Well-known DNS over HTTPS servers": "有名な DNS over HTTPS サーバー",
   "Went": "経路",
