@@ -165,6 +165,12 @@ routing core is the same Go code as on the Mac, built as a library
   refuses stops Save with "Could not save" and the line. Comments and
   blank lines help while editing; the policy keeps only the rules. With
   an older core the boxes show plain text without suggestions.
+- An app line may name its app for site lines, so a policy takes only
+  some sites of it: `app[tag=web;route=false]:id:com.android.chrome` in
+  Apps, `app[tag=web]:youtube.com` in Sites and addresses. A site line
+  may also name its app itself: `app:(id:org.mozilla.firefox):example.com`.
+  The same on the Mac and on Windows; the iPhone keeps such lines but
+  they never match there. Needs snake-core PR 109.
 - "Copy this router's policies" (Router page, on a saved router's
   network) needs a router whose snake version offers its policies to
   the app.

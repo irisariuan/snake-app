@@ -58,26 +58,51 @@ public sealed class RuleItem
 /// The text the rule editors show, and back. The Apps box has one
 /// app: line per program (!app: for one the policy leaves out); the
 /// Sites box has sites, asn:N networks and cidr: address ranges, as the
-/// helper's rules check reads them.
+/// helper's rules check reads them. An app line may give the program a
+/// name (app[tag=web;route=false]:C:\...) that site lines use, so the
+/// policy takes only those sites of it (app[tag=web]:youtube.com); a site
+/// line may also name its program itself (app:(name:curl):example.com).
 public static class RulesText
 {
     public const string ModeApps = "apps", ModeSites = "sites";
 
     public static string Apps(Policy p) =>
-        string.Join("\n", p.Apps.Select(a => "app:" + a).Concat(p.ExcludeApps.Select(a => "!app:" + a)));
+        string.Join("\n", p.Apps.Select(AppLine).Concat(p.ExcludeApps.Select(a => "!app:" + a)));
 
     public static string Sites(Policy p) =>
         string.Join("\n", p.Domains
             .Concat(p.Asns.Select(a => "asn:" + a.ToString(CultureInfo.InvariantCulture)))
             .Concat(p.Cidrs.Select(c => "cidr:" + c)));
 
+    /// An app rule as a line: its options, if any, stand right after the word app.
+    private static string AppLine(string rule) => OptionsEnd(rule) > 0 ? "app" + rule : "app:" + rule;
+
+    /// The length of the options an app rule starts with ([tag=web]:), 0
+    /// for none (as config.OptionsEnd in the core).
+    public static int OptionsEnd(string rule)
+    {
+        if (!rule.StartsWith('[')) return 0;
+        var i = rule.IndexOf(']');
+        return i >= 0 && i + 1 < rule.Length && rule[i + 1] == ':' ? i + 2 : 0;
+    }
+
+    /// A line of the Sites box that is for one program: app[...]:SITE or
+    /// app:(APP RULE):SITE (with a ! in front it is one too, a wrong one).
+    private static bool IsAppSite(string t)
+    {
+        if (t.StartsWith('!')) t = t[1..];
+        return t.StartsWith("app[", StringComparison.OrdinalIgnoreCase)
+            || (t.StartsWith("app:", StringComparison.OrdinalIgnoreCase) && t[4..].TrimStart().StartsWith('('));
+    }
+
     /// The rule of a line without its comment; null for a blank or comment line.
     private static string? Rule(string line, bool app)
     {
         var t = line.Trim();
         if (t.Length == 0 || t.StartsWith('#')) return null;
-        // App rules may hold # (a file name); sites end at " #".
-        if (!app && t.IndexOf(" #", StringComparison.Ordinal) is var i and > 0) t = t[..i].TrimEnd();
+        // App rules may hold # (a file name), also in a site line for
+        // one program; other sites end at " #".
+        if (!app && !IsAppSite(t) && t.IndexOf(" #", StringComparison.Ordinal) is var i and > 0) t = t[..i].TrimEnd();
         return t;
     }
 
@@ -89,7 +114,9 @@ public static class RulesText
         foreach (var line in apps.Split('\n'))
         {
             if (Rule(line, app: true) is not { } t) continue;
-            if (t.StartsWith("!app:", StringComparison.OrdinalIgnoreCase)) rules.Add(new Rule(RuleKind.NotProgram, t[5..].Trim()));
+            if (t.StartsWith("!app[", StringComparison.OrdinalIgnoreCase)) rules.Add(new Rule(RuleKind.NotProgram, t[4..]));
+            else if (t.StartsWith("app[", StringComparison.OrdinalIgnoreCase)) rules.Add(new Rule(RuleKind.Program, t[3..]));
+            else if (t.StartsWith("!app:", StringComparison.OrdinalIgnoreCase)) rules.Add(new Rule(RuleKind.NotProgram, t[5..].Trim()));
             else if (t.StartsWith("app:", StringComparison.OrdinalIgnoreCase)) rules.Add(new Rule(RuleKind.Program, t[4..].Trim()));
         }
         foreach (var line in sites.Split('\n'))
@@ -150,13 +177,35 @@ public static class RulesText
             void Part(int from, int to, string kind) { if (to > from) ln.Parts.Add(new RulePart { Start = from, Len = to - from, Kind = kind }); }
             if (t.Length == 0) ln.Kind = "blank";
             else if (t.StartsWith('#')) { ln.Kind = "comment"; Part(lead, l.Length, RulePart.Comment); }
-            else if (lo.StartsWith("app:") || lo.StartsWith("!app:"))
+            else if (mode != ModeApps && IsAppSite(t))
+            {
+                ln.Kind = "site";
+                var at = lead;
+                if (t[0] == '!') { Part(at, at + 1, RulePart.Negate); at++; ln.Error = "put the ! before the site, such as app[tag=web]:!example.com"; }
+                Part(at, at + 3, RulePart.Keyword);
+                Part(at + 3, l.Length, RulePart.Domain);
+                if (l[at + 3] == '[' && OptionsEnd(l[(at + 3)..]) == 0) ln.Error ??= "end the tag with ]: as in app[tag=web]:example.com";
+            }
+            else if (lo.StartsWith("app:") || lo.StartsWith("!app:") || lo.StartsWith("app[") || lo.StartsWith("!app["))
             {
                 var at = lead;
                 ln.Kind = "app";
                 if (t[0] == '!') { ln.Kind = "leftout"; Part(at, at + 1, RulePart.Negate); at++; }
-                Part(at, at + 4, RulePart.Keyword);
-                at += 4;
+                if (l[at + 3] == '[')
+                {
+                    var n = OptionsEnd(l[(at + 3)..]);
+                    if (ln.Kind == "leftout") ln.Error = "a program the policy leaves out takes no options";
+                    else if (n == 0) ln.Error = "end the options with ]: as in app[tag=web]:";
+                    if (n == 0) n = 1;
+                    Part(at, at + 3, RulePart.Keyword);
+                    Part(at + 3, at + 3 + n, RulePart.Name);
+                    at += 3 + n;
+                }
+                else
+                {
+                    Part(at, at + 4, RulePart.Keyword);
+                    at += 4;
+                }
                 if (l[at..].TrimStart().StartsWith("children:", StringComparison.OrdinalIgnoreCase)) { at = l.IndexOf(':', at) + 1; Part(at - 9, at, RulePart.Keyword); }
                 var val = l[at..].Trim();
                 var colon = val.IndexOf(':');
