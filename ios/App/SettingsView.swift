@@ -216,7 +216,7 @@ struct GlobalSettingsView: View {
                 let known = model.status?.knows("sniff_sni") ?? true
                 Toggle(isOn: config(\.readsServerNames)) {
                     Text("Recognise Sites by Server Name")
-                    Text(known ? tr("For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443).")
+                    Text(known ? tr("For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443). Sites that hide their name (ECH) are not recognised.")
                          : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
                 }
                 .disabled(!known)
