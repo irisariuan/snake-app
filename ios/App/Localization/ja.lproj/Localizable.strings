@@ -306,6 +306,8 @@
 "Profiles" = "プロファイル";
 "Program" = "プログラム";
 "Protocol" = "プロトコル";
+"Reading %@…" = "%1$@を読み込み中…";
+"Reading %lld…" = "%1$lldを読み込み中…";
 "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking." = "保存した設定で接続し直します。これを通る接続は少しの間止まります。キルスイッチがオンなら、漏れずに待機します。";
 "Refresh" = "更新";
 "Remove" = "削除";

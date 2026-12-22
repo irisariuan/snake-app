@@ -28,13 +28,13 @@
 "Activity" = "活動";
 "Add" = "新增";
 "Add Policy" = "新增策略";
-"Add Rule List" = "加入規則列表";
+"Add Rule List" = "新增規則列表";
 "Add Tunnel" = "新增通道";
 "Add a Client" = "新增用戶端";
 "Add a Computer" = "新增電腦";
 "Add a Device by Code" = "用代碼新增裝置";
-"Add a List from the Web" = "從網路加入列表";
-"Add from the Web" = "從網路加入";
+"Add a List from the Web" = "從網路新增列表";
+"Add from the Web" = "從網路新增";
 "Address" = "位址";
 "Address for Devices" = "供裝置使用的位址";
 "Allow for All Apps" = "對所有 App 允許";
@@ -153,7 +153,7 @@
 "Everything There Goes Out Directly, Kill Switches Too" = "那裡的所有流量直接連線，斷網保護也不起作用";
 "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant." = "所有流量暫時直接連線，斷網保護也不起作用。通道保持連線，因此可以立即恢復。";
 "Everything goes out directly, kill switches too." = "所有流量直接連線，斷網保護也不起作用。";
-"Export" = "輸出";
+"Export" = "匯出";
 "Failed" = "失敗";
 "Fill in what you know. One field is enough." = "填寫你知道的內容。填一項就夠了。";
 "First Choice" = "首選";
@@ -224,7 +224,7 @@
 "Name, group or tag" = "名稱、群組或標籤";
 "New Folder" = "新建資料夾";
 "New Folder…" = "新建資料夾…";
-"New List" = "新增列表";
+"New List" = "新建列表";
 "New Profile" = "新建方案";
 "No %@ is waiting on this network." = "此網路中沒有等待配對的%1$@。";
 "No %lld is waiting on this network." = "此網路中沒有等待配對的%1$lld。";
@@ -236,7 +236,7 @@
 "No policies yet." = "還沒有策略。";
 "No policies." = "沒有策略。";
 "No profiles yet: every policy runs. Add a profile to run only some policies, for example one set at home and another away." = "還沒有方案：所有策略都會執行。新增方案可以只執行部分策略，例如在家一套、外出另一套。";
-"No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "還沒有規則列表。規則列表是一組網站和位址，可供多個策略共用，例如網路上的封鎖列表。";
+"No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "還沒有規則列表。規則列表是一組網站和位址，可供多個策略共用，例如網路上的阻擋列表。";
 "No saved routers yet. Save one under %@Routers while %@ is on its network." = "還沒有已儲存的路由器。當%2$@在路由器的網路中時，在%1$@「路由器」中儲存它。";
 "No saved routers yet. Save one under %@Routers while %lld is on its network." = "還沒有已儲存的路由器。當%2$lld在路由器的網路中時，在%1$@「路由器」中儲存它。";
 "No saved routers yet. Save one under %lldRouters while %@ is on its network." = "還沒有已儲存的路由器。當%2$@在路由器的網路中時，在%1$lld「路由器」中儲存它。";
@@ -306,6 +306,8 @@
 "Profiles" = "方案";
 "Program" = "程式";
 "Protocol" = "通訊協定";
+"Reading %@…" = "正在讀取 %1$@…";
+"Reading %lld…" = "正在讀取 %1$lld…";
 "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking." = "使用已儲存的設定重新連線。經過它的連線會短暫停頓；開啟斷網保護時，它們會等待而不會洩漏。";
 "Refresh" = "重新整理";
 "Remove" = "移除";
@@ -404,7 +406,7 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "請按相同順序點一下%1$lld顯示的七個圖示。同一圖示可能出現多次。";
 "Test" = "測試";
 "Test a Connection" = "測試連線";
-"The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的封鎖列表的網址。";
+"The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "裝置在那個網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";
 "The default profile runs away from the routers linked to a profile." = "不在關聯了方案的路由器網路中時，執行預設方案。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba or Cobra." = "裝置接受邀請後，會顯示它的代碼或指紋（sha256:…）。只有指紋時，它無法使用 Mamba 或 Cobra。";

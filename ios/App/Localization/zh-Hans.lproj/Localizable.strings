@@ -236,7 +236,7 @@
 "No policies yet." = "还没有策略。";
 "No policies." = "没有策略。";
 "No profiles yet: every policy runs. Add a profile to run only some policies, for example one set at home and another away." = "还没有方案：所有策略都会运行。添加方案可以只运行部分策略，例如在家一套、外出另一套。";
-"No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "还没有规则列表。规则列表是一组网站和地址，可供多个策略共用，例如网上的屏蔽列表。";
+"No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "还没有规则列表。规则列表是一组网站和地址，可供多个策略共用，例如网上的拦截列表。";
 "No saved routers yet. Save one under %@Routers while %@ is on its network." = "还没有已保存的路由器。当%2$@在路由器的网络中时，在%1$@“路由器”中保存它。";
 "No saved routers yet. Save one under %@Routers while %lld is on its network." = "还没有已保存的路由器。当%2$lld在路由器的网络中时，在%1$@“路由器”中保存它。";
 "No saved routers yet. Save one under %lldRouters while %@ is on its network." = "还没有已保存的路由器。当%2$@在路由器的网络中时，在%1$lld“路由器”中保存它。";
@@ -306,6 +306,8 @@
 "Profiles" = "方案";
 "Program" = "程序";
 "Protocol" = "协议";
+"Reading %@…" = "正在读取 %1$@…";
+"Reading %lld…" = "正在读取 %1$lld…";
 "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking." = "使用已保存的设置重新连接。经过它的连接会短暂停顿；开启断网保护时，它们会等待而不会泄漏。";
 "Refresh" = "刷新";
 "Remove" = "移除";
@@ -404,7 +406,7 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "请按相同顺序点按%1$lld显示的七个图标。同一图标可能出现多次。";
 "Test" = "测试";
 "Test a Connection" = "测试连接";
-"The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的屏蔽列表的网址。";
+"The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的拦截列表的网址。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "设备在那个网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。";
 "The default profile runs away from the routers linked to a profile." = "不在关联了方案的路由器网络中时，运行默认方案。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba or Cobra." = "设备接受邀请后，会显示它的代码或指纹（sha256:…）。只有指纹时，它无法使用 Mamba 或 Cobra。";

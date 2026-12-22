@@ -28,7 +28,7 @@
 "A policy's own setting wins over its folder's, and a folder's over the global settings." = "策略自己的设置优先于所在文件夹，文件夹的设置优先于全局设置。";
 "A router is in one group, for sorting the list. Groups do not change where traffic goes." = "一台路由器属于一个分组，用于整理列表。分组不会改变流量的去向。";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "一台路由器只能关联一个方案。在这里关联会解除它与其他方案的关联。";
-"A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "规则列表是一组网站和地址，可供多个策略共用，例如网上的屏蔽列表。";
+"A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "规则列表是一组网站和地址，可供多个策略共用，例如网上的拦截列表。";
 "A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device." = "有已开启的策略使用隧道时，隧道就会连接。双击隧道可以重新命名、编辑配置文件、设置用户名和密码，或查看 snakey 设备的指纹。";
 "A tunnel of %@ that ends at this router, such as its snakey server. Policies set to \"Via %@\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$@上终点为此路由器的隧道，例如连接其 snakey 服务器的隧道。设为“经由%2$@”的策略在离开此路由器的网络时会通过它发送流量，由此路由器自己的规则决定去向。";
 "A tunnel of %@ that ends at this router, such as its snakey server. Policies set to \"Via %lld\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$@上终点为此路由器的隧道，例如连接其 snakey 服务器的隧道。设为“经由%2$lld”的策略在离开此路由器的网络时会通过它发送流量，由此路由器自己的规则决定去向。";
@@ -356,6 +356,8 @@
 "Protocol" = "协议";
 "Puts a link to the app's snake command in /usr/local/bin, so Terminal can control the helper: snake status, snake activity -f, snake help for the rest. Move the app first if you keep it somewhere else: the link points inside it." = "在 /usr/local/bin 中放置指向 App 内 snake 命令的链接，这样就可以在“终端”中控制辅助程序：snake status、snake activity -f，其余请看 snake help。如果你把 App 放在别处，请先移动它：链接指向 App 内部。";
 "Quit Snake" = "退出 Snake";
+"Reading %@…" = "正在读取 %1$@…";
+"Reading %lld…" = "正在读取 %1$lld…";
 "Refresh" = "刷新";
 "Remove" = "移除";
 "Remove Command Line Tool…" = "移除命令行工具…";
@@ -440,7 +442,7 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "请按相同顺序点按%1$lld显示的七个图标。同一图标可能出现多次。";
 "Test" = "测试";
 "Test a Connection" = "测试连接";
-"The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的屏蔽列表的网址。";
+"The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的拦截列表的网址。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "设备在此网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。";
 "The default profile runs away from the routers linked to a profile." = "不在关联了方案的路由器网络中时，运行默认方案。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba or Cobra." = "设备接受邀请后，会显示它的代码或指纹（sha256:…）。只有指纹时，它无法使用 Mamba 或 Cobra。";

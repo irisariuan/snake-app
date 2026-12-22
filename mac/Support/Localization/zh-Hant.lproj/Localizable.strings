@@ -28,7 +28,7 @@
 "A policy's own setting wins over its folder's, and a folder's over the global settings." = "策略自己的設定優先於所在資料夾，資料夾的設定優先於全域設定。";
 "A router is in one group, for sorting the list. Groups do not change where traffic goes." = "一台路由器屬於一個群組，用於整理列表。群組不會改變流量的去向。";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "一台路由器只能關聯一個方案。在這裡關聯會解除它與其他方案的關聯。";
-"A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "規則列表是一組網站和位址，可供多個策略共用，例如網路上的封鎖列表。";
+"A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "規則列表是一組網站和位址，可供多個策略共用，例如網路上的阻擋列表。";
 "A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device." = "有已開啟的策略使用通道時，通道就會連線。按兩下通道可以重新命名、編輯設定檔、設定使用者名稱和密碼，或檢視 snakey 裝置的指紋。";
 "A tunnel of %@ that ends at this router, such as its snakey server. Policies set to \"Via %@\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$@上終點為此路由器的通道，例如連線其 snakey 伺服器的通道。設為「經由%2$@」的策略在離開此路由器的網路時會透過它傳送流量，由此路由器自己的規則決定去向。";
 "A tunnel of %@ that ends at this router, such as its snakey server. Policies set to \"Via %lld\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$@上終點為此路由器的通道，例如連線其 snakey 伺服器的通道。設為「經由%2$lld」的策略在離開此路由器的網路時會透過它傳送流量，由此路由器自己的規則決定去向。";
@@ -39,14 +39,14 @@
 "Add App…" = "新增 App…";
 "Add Folder…" = "新增資料夾…";
 "Add Policy" = "新增策略";
-"Add Rule List" = "加入規則列表";
+"Add Rule List" = "新增規則列表";
 "Add Running Process…" = "新增執行中的程序…";
 "Add Tunnel" = "新增通道";
 "Add a Client…" = "新增用戶端…";
 "Add a Computer…" = "新增電腦…";
 "Add a Device by Code" = "用代碼新增裝置";
-"Add a List from the Web" = "從網路加入列表";
-"Add from the Web…" = "從網路加入…";
+"Add a List from the Web" = "從網路新增列表";
+"Add from the Web…" = "從網路新增…";
 "Address" = "位址";
 "Address for Devices" = "供裝置使用的位址";
 "Address, Protocols and Ports" = "位址、通訊協定和連接埠";
@@ -173,7 +173,7 @@
 "Everything Goes Out Directly, Kill Switches Too" = "所有流量直接連線，斷網保護也不起作用";
 "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant." = "所有流量暫時直接連線，斷網保護也不起作用。通道保持連線，因此可以立即恢復。";
 "Existing Groups" = "現有群組";
-"Export…" = "輸出…";
+"Export…" = "匯出…";
 "Failed" = "失敗";
 "Fill in what you know. One field is enough." = "填寫你知道的內容。填一項就夠了。";
 "First Choice" = "首選";
@@ -203,7 +203,7 @@
 "Identifier" = "識別符號";
 "Import File…" = "匯入檔案…";
 "Import WireGuard or OpenVPN File…" = "匯入 WireGuard 或 OpenVPN 檔案…";
-"Import a File…" = "輸入檔案…";
+"Import a File…" = "匯入檔案…";
 "Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a snakey server by entering the icons it shows. The keys stay on %@." = "匯入 VPN 提供商或你自己伺服器的 WireGuard .conf 檔案或 OpenVPN .ovpn 檔案，或透過輸入 snakey 伺服器顯示的圖示與它配對。金鑰保留在%1$@上。";
 "Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a snakey server by entering the icons it shows. The keys stay on %lld." = "匯入 VPN 提供商或你自己伺服器的 WireGuard .conf 檔案或 OpenVPN .ovpn 檔案，或透過輸入 snakey 伺服器顯示的圖示與它配對。金鑰保留在%1$lld上。";
 "Import a tunnel on the Tunnels page first." = "請先在「通道」頁面匯入通道。";
@@ -256,8 +256,8 @@
 "Network Interface" = "網路介面";
 "Networks" = "網路";
 "New Folder" = "新建資料夾";
-"New List" = "新增列表";
-"New List…" = "新增列表…";
+"New List" = "新建列表";
+"New List…" = "新建列表…";
 "New Profile" = "新建方案";
 "New connections from %@ appear here." = "來自%1$@的新連線會顯示在這裡。";
 "New connections from %lld appear here." = "來自%1$lld的新連線會顯示在這裡。";
@@ -356,6 +356,8 @@
 "Protocol" = "通訊協定";
 "Puts a link to the app's snake command in /usr/local/bin, so Terminal can control the helper: snake status, snake activity -f, snake help for the rest. Move the app first if you keep it somewhere else: the link points inside it." = "在 /usr/local/bin 中放置指向 App 內 snake 命令的連結，這樣就可以在「終端機」中控制輔助程式：snake status、snake activity -f，其餘請看 snake help。如果你把 App 放在別處，請先移動它：連結指向 App 內部。";
 "Quit Snake" = "結束 Snake";
+"Reading %@…" = "正在讀取 %1$@…";
+"Reading %lld…" = "正在讀取 %1$lld…";
 "Refresh" = "重新整理";
 "Remove" = "移除";
 "Remove Command Line Tool…" = "移除命令列工具…";
@@ -440,7 +442,7 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "請按相同順序點一下%1$lld顯示的七個圖示。同一圖示可能出現多次。";
 "Test" = "測試";
 "Test a Connection" = "測試連線";
-"The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的封鎖列表的網址。";
+"The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "裝置在此網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";
 "The default profile runs away from the routers linked to a profile." = "不在關聯了方案的路由器網路中時，執行預設方案。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba or Cobra." = "裝置接受邀請後，會顯示它的代碼或指紋（sha256:…）。只有指紋時，它無法使用 Mamba 或 Cobra。";

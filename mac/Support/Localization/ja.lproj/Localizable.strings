@@ -356,6 +356,8 @@
 "Protocol" = "プロトコル";
 "Puts a link to the app's snake command in /usr/local/bin, so Terminal can control the helper: snake status, snake activity -f, snake help for the rest. Move the app first if you keep it somewhere else: the link points inside it." = "App の snake コマンドへのリンクを /usr/local/bin に作り、ターミナルからヘルパーを操作できるようにします：snake status、snake activity -f、そのほかは snake help。リンクは App の中を指すため、別の場所に置く場合は先に App を移動してください。";
 "Quit Snake" = "Snake を終了";
+"Reading %@…" = "%1$@を読み込み中…";
+"Reading %lld…" = "%1$lldを読み込み中…";
 "Refresh" = "更新";
 "Remove" = "削除";
 "Remove Command Line Tool…" = "コマンドラインツールを削除…";
