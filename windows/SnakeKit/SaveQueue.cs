@@ -24,20 +24,23 @@ namespace SnakeKit;
 /// shows what it showed before the change, which may not be what the
 /// helper has (a save can fail on the way back, after the helper took
 /// it), so the app should read it again when it can. Use it from one
-/// thread (the app's UI thread).
+/// thread (the app's UI thread). holds says that what the helper has is
+/// what was sent: the save went through and only its answer was lost.
 public sealed class SaveQueue<TConfig>(
     Func<TConfig> shown,
     Action<TConfig> show,
     Func<TConfig, Task> send,
     Func<Task<TConfig>> saved,
     Action unsure,
-    Func<Exception, string> explain)
+    Func<Exception, string> explain,
+    Func<TConfig, TConfig, bool>? holds = null)
 {
     /// How a save ended. Why is null when the helper took the change.
     /// Undone: it was not sent, because a change before it was refused
     /// and this one was made on top of it. Later: how many changes were
-    /// undone with this refused one.
-    public readonly record struct Outcome(string? Why, bool Undone, int Later = 0)
+    /// undone with this refused one. Unsure: the helper could not be asked
+    /// what it has, so it may have taken the change after all.
+    public readonly record struct Outcome(string? Why, bool Undone, int Later = 0, bool Unsure = false)
     {
         public bool Saved => Why is null;
     }
@@ -111,12 +114,17 @@ public sealed class SaveQueue<TConfig>(
                 var asked = true;
                 try { back = await saved(); }
                 catch (Exception) { asked = false; }
+                if (asked && holds?.Invoke(back, next) == true)
+                {
+                    if (number == made) show(back);
+                    return new Outcome(null, false);
+                }
                 // One step, without a wait: changes shown while the
                 // helper was asked are undone with this one.
                 rounds++;
                 show(back);
                 if (!asked) unsure();
-                return new Outcome(why, false, made - number);
+                return new Outcome(why, false, made - number, !asked);
             }
             // The helper may complete what it was given (an older form
             // moved, a folder added): its copy is shown, unless a newer

@@ -8,14 +8,13 @@ namespace Snake;
 /// may manage this one. All on the same network.
 public sealed class ComputersPage : LivePage
 {
-    private readonly Window window;
-    /// Shows a computer's page, or its Server page (true).
-    private readonly Action<AppModel, bool> open;
+    /// Shows a computer, or one of its pages, by the page's name.
+    private readonly Action<AppModel, string?> open;
     private bool shown;
 
-    public ComputersPage(AppModel model, Window window, Action<AppModel, bool> open) : base(model)
+    public ComputersPage(AppModel model, Action<AppModel, string?> open) : base(model)
     {
-        (this.window, this.open) = (window, open);
+        this.open = open;
         Loaded += async (_, _) =>
         {
             if (shown) return;
@@ -29,27 +28,25 @@ public sealed class ComputersPage : LivePage
         Unloaded += (_, _) => shown = false;
     }
 
-    /// The window's: a message can come after the person went to another page.
-    private XamlRoot Root => window.Content.XamlRoot;
-
-    public static Button Back(Action back) => Ui.Button("Back", "\uE72B", back);
+    public override bool NeedsSettings => false;
 
     protected override string Key() => Json.Write(new
     {
         Model.Problem, Known = Model.Status is not null, Model.Status?.Stopped, Model.Computers, Model.ComputersProblem, Model.Control, Model.ControlProblem,
     });
 
-    /// computers-computer, computers-server, computers-add, computers-pair (for pictures).
+    /// computers-add, computers-pair, computers-computer, or a page of a
+    /// computer, such as computers-server (for pictures).
     protected override async void Open(string[] what)
     {
         await Model.RefreshComputers();
         if (Model.Computers is not [var first, ..]) return;
         switch (what[0])
         {
-            case "computers-computer": open(Model.Remote(first), false); break;
-            case "computers-server": open(Model.Remote(first), true); break;
+            case "computers-computer": open(Model.Remote(first), null); break;
             case "computers-add": await PairingDialog.Show(Model, Root, toManage: true); break;
             case "computers-pair": await ServerDialogs.Pair(Model, Root, toManage: true); break;
+            case var page when page.StartsWith("computers-"): open(Model.Remote(first), page["computers-".Length..]); break;
         }
     }
 
@@ -75,7 +72,7 @@ public sealed class ComputersPage : LivePage
         if (list.Count == 0) page.Children.Add(Ui.Card(Ui.Text("No computer yet.")));
         foreach (var c in list)
             page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Computer, 20), Ui.Label(c.Name, c.Addr)), Ui.Across(8,
-                Ui.Button("Open", null, () => open(Model.Remote(c), false)),
+                Ui.Button("Open", null, () => open(Model.Remote(c), null)),
                 Ui.Button("Edit…", null, () => _ = Edit(c)),
                 Editors.Remove(() => _ = Remove(c.Name, "This computer can no longer manage it, until you pair again. This computer also stays on its list of devices: remove it there too.",
                     () => Model.RemoveComputer(c)))))));
@@ -106,7 +103,7 @@ public sealed class ComputersPage : LivePage
             if (toggle.IsOn != Model.Control?.On) _ = Change(Model.SetControl(toggle.IsOn));
         };
         var card = Ui.Card(Ui.Row(Ui.Label("Let other devices manage this computer",
-            "Only devices you pair here, and only on the same network. They can change the Server page, pause Snake, restart tunnels and switch policies on and off. They cannot see your tunnels' keys or your activity."), toggle));
+            "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels' keys, and change every setting. They cannot stop the helper or choose who manages this computer."), toggle));
         var rows = (StackPanel)card.Child;
         page.Children.Add(card);
         if (v.On && v.Status is { On: true, Error: { Length: > 0 } error })
@@ -148,32 +145,27 @@ public sealed class ComputersPage : LivePage
     }
 }
 
-/// One computer: its state, its policies' switches and the way to its
-/// Server page. Its model is the computer's.
+/// One computer: its state, and its pages, which are the ones of this
+/// computer. Its model is the computer's.
 public sealed class ComputerPage : LivePage
 {
-    private readonly Window window;
-    private readonly Action<AppModel?, bool> open;
-    private bool shown;
+    private readonly Action<string> open;
 
-    public ComputerPage(AppModel model, Window window, Action<AppModel?, bool> open) : base(model)
-    {
-        (this.window, this.open) = (window, open);
-        Loaded += async (_, _) =>
-        {
-            if (shown) return;
-            shown = true;
-            while (shown)
-            {
-                // Closed to the tray, nobody looks at the other computer.
-                if (window.AppWindow.IsVisible) await Model.Refresh();
-                await Task.Delay(2000);
-            }
-        };
-        Unloaded += (_, _) => shown = false;
-    }
+    /// open shows one of its pages, by the page's name.
+    public ComputerPage(AppModel model, Action<string> open) : base(model) => this.open = open;
 
-    private XamlRoot Root => window.Content.XamlRoot;
+    public override bool NeedsSettings => false;
+
+    private static readonly (string Page, string Title, string Glyph, string About)[] pages =
+    [
+        ("policies", "Policies", Ui.Glyph.Shield, "Which programs and sites go through which tunnel"),
+        ("tunnels", "Tunnels", Ui.Glyph.Vpn, "Add, change and remove its tunnels"),
+        ("profiles", "Profiles", "\uE77B", "Sets of policies, by network"),
+        ("router", "Routers", Ui.Glyph.Network, "Working with a snake router"),
+        ("server", "Server", Ui.Glyph.Server, "Devices that connect through it"),
+        ("activity", "Activity", Ui.Glyph.History, "The connections of its programs"),
+        ("settings", "Default", "\uE713", "Settings for every policy"),
+    ];
 
     protected override string Key()
     {
@@ -189,7 +181,6 @@ public sealed class ComputerPage : LivePage
 
     protected override void Build(StackPanel page)
     {
-        page.Children.Add(ComputersPage.Back(() => open(null, false)));
         page.Children.Add(Ui.Title(Model.Computer?.Name ?? ""));
         if (HelperProblem(page)) return;
         if (Model.Status is not { } s)
@@ -197,20 +188,29 @@ public sealed class ComputerPage : LivePage
             page.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text($"Connecting to {Model.Here}…")));
             return;
         }
-        page.Children.Add(s.Paused is { } p
-            ? Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Pause, 28), Ui.Stack(2, Ui.Big(p.Text(DateTimeOffset.Now)),
+        page.Children.Add(s.Paused is { } pause
+            ? Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Pause, 28), Ui.Stack(2, Ui.Big(pause.Text(DateTimeOffset.Now)),
                     Ui.Note("Everything there goes out directly, as if Snake were off: no policies, no kill switches."))),
                 Ui.Button("Resume", Ui.Glyph.Play, () => _ = Tell("could not resume", Model.SetPause(null)), accent: true)))
             : Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(s.Trouble ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(s.Trouble ? "A tunnel is not working" : "Routing"), Ui.Note($"{s.ModeText}. Helper {s.Version}."))),
                 OverviewPage.PauseMenu(m => _ = Tell("could not pause", Model.SetPause(m))))));
-        page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Server, 20), Ui.Label("Server", "Devices that connect through it")),
-            Ui.Button("Open", null, () => open(Model, true)))));
+        foreach (var p in pages.Where(p => Model.FullAccess || p.Page == "server"))
+        {
+            var button = Ui.Button("Open", null, () => open(p.Page));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, "Open " + p.Title);
+            page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(p.Glyph, 20), Ui.Label(p.Title, p.About)), button)));
+        }
 
-        page.Children.Add(Ui.Heading("Policies"));
-        if (Model.PolicySwitches is not { } list) page.Children.Add(Ui.Note("Asking…"));
-        else if (list.Count == 0) page.Children.Add(Ui.Card(Ui.Text("No policies.")));
-        else
-            foreach (var x in list) page.Children.Add(Ui.Card(Ui.Row(Ui.Label(x.Name, x.Detail), Switch(x))));
+        // All an older Snake lets another computer do with its policies.
+        if (!Model.FullAccess)
+        {
+            page.Children.Add(Ui.Note("Update Snake there to change its policies and tunnels and see its activity from this computer."));
+            page.Children.Add(Ui.Heading("Policies"));
+            if (Model.PolicySwitches is not { } list) page.Children.Add(Ui.Note("Asking…"));
+            else if (list.Count == 0) page.Children.Add(Ui.Card(Ui.Text("No policies.")));
+            else
+                foreach (var x in list) page.Children.Add(Ui.Card(Ui.Row(Ui.Label(x.Name, x.Detail), Switch(x))));
+        }
 
         if (s.Tunnels.Count > 0) page.Children.Add(Ui.Heading("Tunnels"));
         foreach (var t in s.Tunnels)

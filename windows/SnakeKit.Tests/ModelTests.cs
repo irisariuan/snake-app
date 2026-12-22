@@ -456,6 +456,18 @@ public class ModelTests
                         Assert.InRange(part.Start + part.Len, part.Start, n);
     }
 
+    // A program's line in the Sites box covers the program, as in the
+    // other apps; a site line for one program stays a site.
+    [Fact]
+    public void ProgramLinesInTheSitesBox()
+    {
+        var p = new Policy();
+        Assert.Null(Rule.Apply(p, RulesText.Read("app:name:git", "example.com\nAPP: C:\\a #1\\b.exe\n!app:name:curl\napp[tag=a]:example.org\napp:(name:x):example.net")));
+        Assert.Equal(["name:git", @"C:\a #1\b.exe"], p.Apps);
+        Assert.Equal(["name:curl"], p.ExcludeApps);
+        Assert.Equal(["example.com", "app[tag=a]:example.org", "app:(name:x):example.net"], p.Domains);
+    }
+
     [Fact]
     public void LocalRuleCheck()
     {

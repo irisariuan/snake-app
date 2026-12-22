@@ -20,9 +20,51 @@ public abstract class LivePage : UserControl
         {
             Model.Changed += Redraw;
             Redraw();
+            if (Back is not null) _ = Look();
         };
-        Unloaded += (_, _) => Model.Changed -= Redraw;
+        Unloaded += (_, _) =>
+        {
+            Model.Changed -= Redraw;
+            if (Model.Shown == this) Model.Shown = null;
+        };
     }
+
+    /// Leaves the page (one of another computer).
+    public Action? Back { get; init; }
+
+    /// The page shows the settings, or the activity too.
+    public virtual bool NeedsSettings => true;
+    public virtual bool NeedsActivity => false;
+
+    /// Another computer is only asked while a page about it is open. (This
+    /// one is asked all the time.)
+    private async Task Look()
+    {
+        if (Model.Shown == this) return;
+        Model.Shown = this;
+        while (Model.Shown == this)
+        {
+            // Closed to the tray, nobody looks at it.
+            if (MainWindow.Main.AppWindow.IsVisible) await Model.Refresh();
+            await Task.Delay(2000);
+        }
+    }
+
+    /// The window's: a message can come after the person went to another page.
+    protected static XamlRoot Root => MainWindow.Main.Content.XamlRoot;
+
+    /// The page's title, with the computer it is about.
+    protected string Titled(string title) => Model.Computer is null ? title : $"{title} on {Model.Here}";
+
+    /// A button that starts a change: only once the settings it is made on
+    /// are on screen.
+    protected Button Editing(Button b)
+    {
+        b.IsEnabled = Model.ConfigRead && Model.Problem is null;
+        return b;
+    }
+
+    private string FullKey() => $"{Model.Computer?.Name}\n{Model.ConfigRead}\n{Model.FullAccess}\n{Key()}";
 
     /// Everything the page shows, as text: when it changes, the page is built again.
     protected abstract string Key();
@@ -33,15 +75,16 @@ public abstract class LivePage : UserControl
     protected bool HoldRedraw { get; set; }
 
     /// Takes what the page shows now as up to date, without building it again.
-    protected void KeepAsShown() => shown = Key();
+    protected void KeepAsShown() => shown = FullKey();
 
     protected void Redraw()
     {
         if (HoldRedraw) return;
-        var key = Key();
+        var key = FullKey();
         if (key == shown) return;
         shown = key;
         body.Children.Clear();
+        if (Back is { } back) body.Children.Add(Ui.Button("Back", "\uE72B", back));
         Build(body);
         // SNAKE_OPEN opens one of the page's dialogs once its data is there (used for screenshots).
         if (!opened && Model.Loaded && Environment.GetEnvironmentVariable("SNAKE_OPEN") is { Length: > 0 } what)
@@ -66,7 +109,14 @@ public abstract class LivePage : UserControl
     /// The line every page shows instead of its content while the helper cannot be asked.
     protected bool HelperProblem(StackPanel page, Action<string>? show = null)
     {
-        if (Model.Problem is null) return false;
+        if (Model.Problem is null)
+        {
+            if (Model.Computer is null || !NeedsSettings || Model.ConfigRead) return false;
+            page.Children.Add(Model.Status is not null && !Model.FullAccess
+                ? Ui.Info(InfoBarSeverity.Warning, $"{Model.Here} has an older Snake", "Update Snake there to change its settings from this computer.")
+                : Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text($"Connecting to {Model.Here}…")));
+            return true;
+        }
         if (Model.Computer is not null)
         {
             page.Children.Add(Ui.Info(InfoBarSeverity.Warning, $"{Model.Here} cannot be reached", Model.Problem));

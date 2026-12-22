@@ -84,7 +84,8 @@ public sealed partial class AppModel
             // is older than the screen and would flick the change back
             // until its own answer came. The next round reads again.
             if (!Line.Take(status, mark)) return;
-            if (!Loaded || rereadConfig)
+            // Another app may have changed the settings.
+            if (!Loaded || rereadConfig || Outdated(status))
             {
                 // Taken off before the read, so a request made while it
                 // runs stays for the next round. Put back when the read
@@ -170,11 +171,36 @@ public sealed partial class AppModel
     private SaveQueue<ClientConfig> Saves => saves ??= new SaveQueue<ClientConfig>(
         () => Config,
         c => Config = c,
-        async next => saveAnswer = await Helper.SetConfigAsync(next),
+        async next =>
+        {
+            saveAnswer = null;
+            var c = next.Copy();
+            c.Revision = Based(next);
+            var answer = await Helper.SetConfigAsync(c);
+            revisions.Saved(c.Revision, answer.Revision);
+            saveAnswer = answer;
+        },
         () => Helper.ConfigAsync(),
         () => rereadConfig = true,
-        Why);
+        Why,
+        (has, sent) =>
+        {
+            if (!has.Holds(sent)) return false;
+            revisions.Saved(Based(sent), has.Revision);
+            return true;
+        });
     private SaveQueue<ClientConfig>? saves;
+
+    /// Which settings this app's saves made (see Revisions).
+    private readonly Revisions revisions = new();
+
+    /// The revision that settings are saved on. This computer's helper has
+    /// none while it routes nothing.
+    private string? Based(ClientConfig c) =>
+        Computer is null && Status is { ConfigRevision: null } ? null : revisions.Newest(c.Revision);
+
+    /// The helper has other settings than the screen.
+    private bool Outdated(HelperStatus now) => now.ConfigRevision is { } r && r != revisions.Newest(Config.Revision);
 
     /// After a refusal the helper could not say what it has: the next
     /// refresh reads its configuration again.
@@ -261,7 +287,10 @@ public sealed partial class AppModel
             // Not saved (refused, or undone with a change before it):
             // its guess goes off the screen, then the helper's own word.
             Line.Refused(mark);
-            return outcome.Undone ? outcome.Why : outcome.Why + SaveQueue<ClientConfig>.AlsoUndone(outcome.Later);
+            // The app waits for another computer's answer before it closes (see Settled).
+            if (Computer is not null) refusals++;
+            return outcome.Undone ? outcome.Why
+                : (outcome.Unsure ? "This may not have been saved. " : "") + outcome.Why + SaveQueue<ClientConfig>.AlsoUndone(outcome.Later);
         }
         finally
         {
@@ -301,10 +330,25 @@ public sealed partial class AppModel
     public async Task<string?> Save(Action<ClientConfig> change)
     {
         // Without the helper's settings in hand, a save would replace them with an empty set.
-        if (!Loaded) return Problem ?? "The helper's settings are not loaded yet.";
+        if (!ConfigRead) return Problem ?? "The helper's settings are not loaded yet.";
         var next = Config.Copy();
         change(next);
         return await SaveShown(next);
+    }
+
+    /// Watches the part of the settings that an editor changes: another app
+    /// may change it while the editor is open. Then the editor says so once,
+    /// and saving again replaces that change.
+    public Func<string?> Watch(Func<ClientConfig, object?> part)
+    {
+        var was = Json.Write(part(Config));
+        return () =>
+        {
+            var now = Json.Write(part(Config));
+            if (now == was) return null;
+            was = now;
+            return "This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it.";
+        };
     }
 
     /// Turns a policy on or off in the running profile (no profile: its
@@ -320,7 +364,7 @@ public sealed partial class AppModel
     /// back and returns the reason.
     public async Task<string?> PickProfile(int? id)
     {
-        if (!Loaded) return Problem ?? "The helper's settings are not loaded yet.";
+        if (!ConfigRead) return Problem ?? "The helper's settings are not loaded yet.";
         if (Config.ProfilePick == id) return null;
         var next = Config.Copy();
         next.ProfilePick = id;
@@ -335,14 +379,18 @@ public sealed partial class AppModel
     /// Shown at once; returns what the helper said when it could not.
     public async Task<string?> SetRouting(bool on)
     {
-        return await Optimistic(
+        var problem = await Optimistic(
             s =>
             {
                 s.Stopped = on ? null : true;
                 s.Paused = null;
-                if (!on) s.Tunnels = [];
+                // Stopped, it has no revision (see Based).
+                if (!on) (s.Tunnels, s.ConfigRevision) = ([], null);
             },
             async () => on ? await Helper.StartAsync() : await Helper.StopAsync());
+        // The settings have another revision since.
+        if (on && problem is null) await Refresh(withConfig: true);
+        return problem;
     }
 
     /// Pauses for some minutes (0: until resumed), or resumes (null).

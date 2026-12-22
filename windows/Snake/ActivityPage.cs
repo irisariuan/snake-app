@@ -7,6 +7,8 @@ namespace Snake;
 /// The newest connections and what was decided for each.
 public sealed class ActivityPage(AppModel model) : LivePage(model)
 {
+    public override bool NeedsActivity => true;
+
     protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.Abandoned, r.App.Pid, r.Way }).ToList() });
 
     // Controls are made anew on each build (WinUI refuses an element that
@@ -67,7 +69,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         }
         noResults = Ui.Note("No results");
         rows.Clear();
-        page.Children.Add(Ui.Row(Ui.Title("Activity"), Ui.Across(8, search, toggle)));
+        page.Children.Add(Ui.Row(Ui.Title(Titled("Activity")), Ui.Across(8, search, toggle)));
         if (HelperProblem(page)) return;
         var records = Model.Records.Where(r => lookups || !r.IsLookup).ToList();
         if (records.Count == 0)
@@ -75,7 +77,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
             page.Children.Add(Ui.Card(Ui.Text("No connections yet."), Ui.Note("Every connection a program opens shows here with the policy that decided it.")));
             return;
         }
-        page.Children.Add(Ui.Note("Newest first. Windows tries a refused connection three times, so a blocked one can show three times."));
+        page.Children.Add(Ui.Note("Newest first." + (Model.Computer is null ? " Windows tries a refused connection three times, so a blocked one can show three times." : "")));
         var openWhat = Environment.GetEnvironmentVariable("SNAKE_OPEN");
         var opened = false;
         foreach (var r in Enumerable.Reverse(records).Take(200))

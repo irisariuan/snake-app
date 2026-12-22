@@ -11,33 +11,26 @@ namespace Snake;
 public sealed class ServerPage : LivePage
 {
     private readonly Window window;
-    /// Leaves the page (of another computer).
-    private readonly Action? back;
     private bool shown;
 
-    public ServerPage(AppModel model, Window window, Action? back = null) : base(model)
+    public override bool NeedsSettings => false;
+
+    public ServerPage(AppModel model, Window window) : base(model)
     {
         this.window = window;
-        this.back = back;
         Loaded += async (_, _) =>
         {
             if (shown) return;
             shown = true;
             while (shown)
             {
-                // This computer's state is read all the time. Closed to
-                // the tray, nobody looks at another one.
                 var look = Model.Computer is null || window.AppWindow.IsVisible;
-                if (Model.Computer is not null && look) await Model.Refresh();
                 if (look && Model.Status is { Stopped: not true }) await Model.RefreshServer();
                 await Task.Delay(2000);
             }
         };
         Unloaded += (_, _) => shown = false;
     }
-
-    /// The window's: a message can come after the person went to another page.
-    private XamlRoot Root => window.Content.XamlRoot;
 
     protected override string Key() => Json.Write(new { Model.Problem, Known = Model.Status is not null, Model.Status?.Stopped, Model.Server, Model.ServerProblem });
 
@@ -60,8 +53,7 @@ public sealed class ServerPage : LivePage
     protected override void Build(StackPanel page)
     {
         var settings = Ui.Button("Server settings…", Ui.Glyph.Edit, () => _ = ServerDialogs.Settings(Model, Root));
-        if (back is not null) page.Children.Add(ComputersPage.Back(back));
-        page.Children.Add(Ui.Row(Ui.Title(Model.Computer is null ? "Server" : $"Server on {Model.Here}"), settings));
+        page.Children.Add(Ui.Row(Ui.Title(Titled("Server")), settings));
         settings.IsEnabled = false;
         if (HelperProblem(page)) return;
         if (Model.Status?.Stopped == true)

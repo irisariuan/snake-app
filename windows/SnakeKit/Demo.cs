@@ -116,6 +116,7 @@ public sealed partial class DemoHelper : IHelperApi
         }).ToList(),
         Stats = stopped ? new Totals() : new Totals { Direct = 1284, Tunnel = 342, Blocked = 17, Failed = 2, Dns = 911 },
         Policies = stopped ? null : DemoWays(),
+        ConfigRevision = stopped ? null : Revision,
     });
 
     /// Sample live ways in the helper's phrases (snake-core daemon/way.go).
@@ -218,10 +219,20 @@ public sealed partial class DemoHelper : IHelperApi
 
     public Task<HelperStatus> CheckHomeAsync(CancellationToken ct = default) => StatusAsync(ct);
 
-    public Task<ClientConfig> ConfigAsync(CancellationToken ct = default) => Task.FromResult(cfg.Copy());
+    /// Counts the changes of the settings, as the helper does.
+    private int revision = 1;
+    private string Revision => $"sample-{revision}";
 
-    public Task<HelperStatus> SetConfigAsync(ClientConfig config, CancellationToken ct = default)
+    public Task<ClientConfig> ConfigAsync(CancellationToken ct = default)
     {
+        var c = cfg.Copy();
+        c.Revision = Revision;
+        return Task.FromResult(c);
+    }
+
+    public async Task<HelperStatus> SetConfigAsync(ClientConfig config, CancellationToken ct = default)
+    {
+        if (config.Revision is { } from && from != Revision) throw new HelperException("the settings changed meanwhile: read them again and redo the change");
         var ids = config.Tunnels.Select(t => t.Id).ToHashSet();
         foreach (var p in config.Policies.Where(p => p.Kind == PolicyKind.Tunnel))
         {
@@ -229,7 +240,11 @@ public sealed partial class DemoHelper : IHelperApi
             foreach (var t in p.Tunnels.Where(t => !ids.Contains(t))) throw new HelperException($"policy \"{p.Name}\": unknown tunnel \"{t}\"");
         }
         cfg = config.Copy();
-        return StatusAsync(ct);
+        cfg.Revision = null;
+        revision++;
+        var s = await StatusAsync(ct);
+        s.Revision = Revision;
+        return s;
     }
 
     public Task<List<FlowRecord>> RecordsAsync(CancellationToken ct = default)

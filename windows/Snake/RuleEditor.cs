@@ -36,9 +36,13 @@ public sealed class RuleEditor
     /// The newest check of the text (null until the first answer).
     public RulesCheck? Last { get; private set; }
 
-    public RuleEditor(IHelperApi helper, string mode, string box, string text, string placeholder)
+    /// The rules are for this computer, so its files are offered.
+    private readonly bool filesHere;
+
+    public RuleEditor(IHelperApi helper, string mode, string box, string text, string placeholder, bool filesHere = true)
     {
         this.helper = helper;
+        this.filesHere = filesHere;
         this.mode = mode;
         this.box = box;
         edit = new RichEditBox
@@ -222,7 +226,7 @@ public sealed class RuleEditor
     {
         list.Items.Clear();
         if (c is null || c.Start < 0 || c.End > text.Length || c.Start > c.End) { popup.Hide(); return; }
-        var items = new List<RuleItem>(Paths(text[c.Start..c.End]));
+        var items = new List<RuleItem>(filesHere ? Paths(text[c.Start..c.End]) : []);
         items.AddRange(c.Items.Where(i => items.All(x => !x.Text.Equals(i.Text, StringComparison.OrdinalIgnoreCase))));
         foreach (var it in items.Take(30))
         {
