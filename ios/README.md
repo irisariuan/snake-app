@@ -82,6 +82,10 @@ account's owner has settled it.
 - Rules by app: iOS only tells a tunnel which app a connection belongs
   to on managed devices
   ([TN3134](https://developer.apple.com/documentation/technotes/tn3134-network-extension-provider-deployment)).
+  The rule editor does not suggest them and strikes such lines through
+  (Kit PhoneRules); the policy keeps them for computers. A policy with
+  an `app:` line (without `route=false`) covers only apps, so nothing in
+  it works on an iPhone.
 - Apple describes claiming all traffic and sending part of it on
   directly as an unsupported use of packet tunnels
   ([TN3120](https://developer.apple.com/documentation/technotes/tn3120-expected-use-cases-for-network-extension-packet-tunnel-providers));

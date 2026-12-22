@@ -1,4 +1,5 @@
 import SnakeKit
+import SnakeMobile
 import SwiftUI
 import UIKit
 
@@ -12,6 +13,9 @@ import UIKit
 /// - Checking: a line the core would refuse on save gets a red dotted
 ///   underline, one that likely does not do what was meant an orange
 ///   one; the reasons are listed under the editor.
+/// - Unsupported: a line that does nothing on an iPhone (PhoneRules) is
+///   struck through and explained there too. It stays in the policy for
+///   the computers that share it.
 /// - Suggestions: what can go at the cursor shows in a bar above the
 ///   keyboard (UIResponder.inputAccessoryView, the documented place for
 ///   custom controls on the system keyboard; iOS has no completion list
@@ -26,7 +30,7 @@ struct RuleEditor: View {
 
     var body: some View {
         RuleTextViewRepresentable(text: $text, check: $check, mode: mode, label: label, placeholder: placeholder,
-                                  helper: model.helper)
+                                  matchesApps: model.computer != nil, helper: model.helper)
             .frame(minHeight: 140)
         RuleProblems(check: check, text: text, matchesApps: model.computer != nil)
     }
@@ -40,6 +44,7 @@ struct RuleProblems: View {
     let matchesApps: Bool
 
     var body: some View {
+        if !matchesApps { unsupported }
         let rows = problems
         ForEach(rows.prefix(12), id: \.line) { p in
             Label {
@@ -57,17 +62,46 @@ struct RuleProblems: View {
         }
     }
 
+    /// The lines this device does not support, a row for each reason.
+    @ViewBuilder private var unsupported: some View {
+        let phone = PhoneRules(text)
+        if !phone.limiting.isEmpty {
+            row(tr("\(PhoneRules.name(phone.limiting)): this policy is only for apps, so nothing in it works on this \(deviceName), its sites included. Sites meant for this \(deviceName) too go in a policy without app: lines."))
+        }
+        ForEach(phone.groups, id: \.why) { g in
+            if g.why != .app || g.lines != phone.limiting {
+                row(g.why == .conditional
+                    ? tr("\(PhoneRules.name(g.lines)): not fully supported on this \(deviceName). \(Self.reason(g.why))")
+                    : tr("\(PhoneRules.name(g.lines)): not supported on this \(deviceName). \(Self.reason(g.why))"))
+            }
+        }
+    }
+
+    private func row(_ words: String) -> some View {
+        Label {
+            Text(verbatim: words)
+        } icon: {
+            Image(systemName: "nosign").foregroundStyle(.secondary)
+        }
+        .font(.caption)
+    }
+
+    private static func reason(_ why: PhoneRules.Why) -> String {
+        switch why {
+        case .app: tr("iOS does not tell Snake which app a connection is from.")
+        case .leftOut: tr("iOS does not tell Snake which app a connection is from, so the app is not left out here.")
+        case .appSite: tr("iOS does not tell Snake which app a connection is from, so a site for one app only is never matched.")
+        case .conditional: tr("Sites in the if: part count as plain sites. What then:, else: and route: say is not applied, and a site named there is not routed by a plain line either.")
+        }
+    }
+
     private struct Problem { var line: Int; var text: String; var error: Bool }
 
     private var problems: [Problem] {
         var out: [Problem] = []
-        let parsed = Dictionary(PolicyRules.parse(text).map { ($0.number, $0) }, uniquingKeysWith: { a, _ in a })
         for l in check.lines {
             if let p = l.problem {
                 out.append(Problem(line: l.line, text: p, error: l.error != nil))
-            } else if !matchesApps, let k = parsed[l.line]?.kind, k == .app || k == .leftOut {
-                // iOS tells no app which app owns a connection.
-                out.append(Problem(line: l.line, text: tr("app rules never match on \(deviceName)"), error: false))
             }
         }
         return out
@@ -97,6 +131,8 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
     let mode: RuleCheck.Mode
     let label: String
     let placeholder: String
+    /// The rules are for a computer, which tells which app a connection is of.
+    let matchesApps: Bool
     let helper: any HelperAPI
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -136,7 +172,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
                 guard let tv else { return }
                 tv.becomeFirstResponder()
                 tv.selectedRange = NSRange(location: (tv.text as NSString).length, length: 0)
-                tv.insertText("\nbad site.com\na")
+                tv.insertText("\nbad site.com\napp:(name:curl):example.com\na")
             }
         }
         return tv
@@ -206,6 +242,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
                 if let cursor, tv.isFirstResponder, tv.selectedRange == NSRange(location: cursor, length: 0) {
                     var c = result.completion
                     if c?.end != cursor { c = nil }
+                    if !self.parent.matchesApps { c = PhoneRules.completion(c, in: text) }
                     self.show(c)
                 } else {
                     self.show(nil)
@@ -225,6 +262,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
             }
             let selected = tv.selectedRange
             let all = NSRange(location: 0, length: ns.length)
+            let idle = parent.matchesApps ? [] : PhoneRules(tv.text).idle
             storage.beginEditing()
             storage.setAttributes([.font: RuleTextView.font, .foregroundColor: UIColor.label], range: all)
             for l in result.lines where l.line - 1 < starts.count && l.line >= 1 {
@@ -233,6 +271,13 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
                     let r = NSRange(location: base + p.start, length: p.len)
                     guard r.location >= 0, NSMaxRange(r) <= ns.length else { continue }
                     storage.addAttribute(.foregroundColor, value: RuleColors.color(p.kind), range: r)
+                }
+                if idle.contains(l.line) {
+                    let end = l.line < starts.count ? starts[l.line] - 1 : ns.length
+                    storage.addAttributes([
+                        .foregroundColor: UIColor.secondaryLabel,
+                        .strikethroughStyle: NSUnderlineStyle.single.rawValue,
+                    ], range: NSRange(location: base, length: max(end - base, 0)))
                 }
                 if let mark = l.mark, l.problem != nil {
                     var r = NSRange(location: base + mark.start, length: max(mark.len, 1))
