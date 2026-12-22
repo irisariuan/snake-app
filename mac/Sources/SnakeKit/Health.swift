@@ -28,7 +28,7 @@ public struct TunnelHealth: Codable, Equatable, Sendable {
         (self.checked, self.ok) = (checked, ok)
     }
 
-    static let olderHelper = tr("the running helper is older and cannot check a tunnel; update Snake there")
+    public static let olderHelper = tr("the running helper is older and cannot check a tunnel; update Snake there")
 
     /// One line for the tunnel's row.
     public var text: String {

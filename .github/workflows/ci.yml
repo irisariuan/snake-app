@@ -198,6 +198,7 @@ jobs:
           codesign --verify --deep --strict build/Snake.app
           plutil -lint build/Snake.app/Contents/Info.plist
           test "$(defaults read "$PWD/build/Snake.app/Contents/Info" CFBundleIdentifier)" = com.ariuan.snake
+          test "$(plutil -extract SnakeCommit raw build/Snake.app/Contents/Info.plist)" = "$(git rev-parse HEAD)"
       - name: the network extension builds (only a signed app carries it)
         run: |
           ext=build/xcode/Build/Products/Release/Snake.app/Contents/Library/SystemExtensions/com.ariuan.snake.proxy.systemextension

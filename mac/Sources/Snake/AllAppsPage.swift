@@ -11,6 +11,8 @@ struct AllAppsPage: View {
     /// The page's copy while a change waits to be saved; nil otherwise.
     /// Only the page's own settings are read from it (withDefaults).
     @State private var held: ClientConfig?
+    /// What is typed about the DNS server: saved once it is a whole setting.
+    @State private var dnsDraft = DNSDraft()
     /// The model keeps the same copy, so a quit within the 0.8 s can
     /// still save it (AppModel.saveShownAndWait).
     private var draft: ClientConfig? {
@@ -39,7 +41,7 @@ struct AllAppsPage: View {
                         Text("For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works.")
                     }
                     Section {
-                        LeakEditor(leak: setting(\.leak, empty: Leak()), inherited: nil)
+                        LeakEditor(leak: setting(\.leak, empty: Leak()), inherited: nil, draft: $dnsDraft)
                     } header: {
                         Text("Leak Protection")
                     } footer: {

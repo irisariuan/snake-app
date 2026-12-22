@@ -659,7 +659,10 @@ extension Leak {
     /// Fields set here win; the others come from below.
     public func over(_ base: Leak) -> Leak {
         var l = base
-        if dnsServer != nil { l.dnsServer = dnsServer }
+        // How a server is asked belongs to it.
+        if dnsServer != nil {
+            (l.dnsServer, l.dnsProtocol, l.dnsTLSName, l.dnsDoHPath) = (dnsServer, dnsProtocol, dnsTLSName, dnsDoHPath)
+        }
         if blockDoT != nil { l.blockDoT = blockDoT }
         if blockDoH != nil { l.blockDoH = blockDoH }
         if blockQUIC != nil { l.blockQUIC = blockQUIC }

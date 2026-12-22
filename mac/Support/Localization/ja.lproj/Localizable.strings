@@ -74,6 +74,7 @@
 "Apps" = "アプリ";
 "Ask Before Quitting" = "終了前に確認";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "Firefox と iCloud プライベートリレーに通常の DNS を使わせる";
+"Ask It" = "問い合わせ方法";
 "Asking the router…" = "ルーターに問い合わせ中…";
 "Automatic" = "自動";
 "Automatically" = "自動";
@@ -86,12 +87,17 @@
 "Block for All Apps" = "すべてのアプリでブロック";
 "Blocked" = "ブロック";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app." = "ブロックすると、アプリは通常の DNS に切り替わり、Snake がその名前のポリシーで選ばれたトンネルを通して応答します。「各ポリシーで設定」では、そのアプリを対象とするポリシーの漏洩防止設定を使います。";
+"Build Snake again from the newest code to get them." = "これらを取り込むには、最新のコードから Snake をもう一度ビルドしてください。";
+"Built from %@" = "ビルド元：%1$@";
+"Built from %lld" = "ビルド元：%1$lld";
 "By Name" = "名前で";
 "By Process ID" = "プロセス ID で";
 "Cancel" = "キャンセル";
 "Cannot Reach %@" = "%1$@に接続できません";
 "Cannot Reach %lld" = "%1$lldに接続できません";
+"Certificate Name" = "証明書の名前";
 "Check Now" = "今すぐ確認";
+"Check for Updates…" = "アップデートを確認…";
 "Choose Profile" = "プロファイルを選択";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "「ポリシー」ページで、ポリシーの中からこれらを選んでください。すると、このルーターのネットワークでは、そのポリシーの通信がそれに従います。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "ポリシーで使うリストは、ポリシーの編集画面で選びます。更新すると、ウェブアドレスからリストをもう一度ダウンロードします。ダウンロードはこのアプリの接続なので、あなたのポリシーに従います。";
@@ -232,6 +238,8 @@
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait ではルーターのポートを開く必要はありません。待ち合わせポイントは、デバイスに%1$@を引き合わせるインターネット上の小さなサーバーです。通信を運ばず、読むこともできません。モバイルネットワークによっては直接の経路が使えず、その場合デバイスはほかのプロトコルを使います。";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait ではルーターのポートを開く必要はありません。待ち合わせポイントは、デバイスに%1$lldを引き合わせるインターネット上の小さなサーバーです。通信を運ばず、読むこともできません。モバイルネットワークによっては直接の経路が使えず、その場合デバイスはほかのプロトコルを使います。";
 "Labels, separated by commas, for finding routers with the search field. They do not change where traffic goes." = "検索フィールドでルーターを探すためのラベル（コンマ区切り）。通信の行き先は変わりません。";
+"Last checked %@" = "最終確認：%1$@";
+"Last checked %lld" = "最終確認：%1$lld";
 "Leak Protection" = "漏洩防止";
 "Let %@ Apps Connect" = "%1$@ アプリの接続を許可";
 "Let %lld Apps Connect" = "%1$lld アプリの接続を許可";
@@ -243,6 +251,7 @@
 "Look Again" = "もう一度探す";
 "Look Up" = "検索";
 "Look Up a Name" = "名前を検索";
+"Look for a Newer Snake Every Day" = "新しい Snake を毎日確認";
 "Make a policy on the Policies page first." = "先に「ポリシー」ページでポリシーを作ってください。";
 "Mamba Key" = "Mamba の鍵";
 "Mamba Port (UDP)" = "Mamba ポート（UDP）";
@@ -322,6 +331,8 @@
 "Other Lookups Go" = "その他の検索の経路";
 "Other Routers" = "ほかのルーター";
 "Other Ways…" = "ほかの方法…";
+"Over HTTPS" = "HTTPS 経由";
+"Over TLS" = "TLS 経由";
 "Overview" = "概要";
 "Pace Uploads with BBR" = "アップロードの速度を BBR で調整";
 "Pace Viper with BBR" = "Viper の速度を BBR で調整";
@@ -339,6 +350,7 @@
 "Paste Snakey Invite…" = "Snakey の招待をペースト…";
 "Paste a copied rule into a policy’s rules on the Policies page." = "コピーしたルールを、「ポリシー」ページでポリシーのルールにペーストしてください。";
 "Paste the server’s invite line instead" = "代わりにサーバーの招待をペースト";
+"Path" = "パス";
 "Pause" = "一時停止";
 "Pause Length" = "一時停止の長さ";
 "Pause Routing" = "ルーティングを一時停止";
@@ -409,6 +421,7 @@
 "Saved As" = "保存名";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake がオンか一時停止中か、どのプロファイルが実行中かを伝えます。同じ内容をテキストで返します。";
 "Section" = "セクション";
+"See What Changed" = "変更内容を見る";
 "Send It" = "送信方法";
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "非公開で送ってください。これを持つ人にはここにサーバーがあることがわかりますが、接続できるのは下で追加したデバイスだけです。";
 "Server Not Available" = "サーバーを利用できません";
@@ -427,6 +440,7 @@
 "Sites and Addresses" = "サイトとアドレス";
 "Snake Is Off" = "Snake はオフです";
 "Snake Version" = "Snake のバージョン";
+"Snake asks GitHub which code is the newest. GitHub sees your address and the version you have. Nothing is downloaded or installed." = "Snake は最新のコードを GitHub に問い合わせます。GitHub にはあなたのアドレスと使用中のバージョンが見えます。ダウンロードやインストールは行いません。";
 "Snake follows your policies again." = "Snake は再びポリシーに従います。";
 "Snake is already off." = "Snake はすでにオフです。";
 "Snake is already on." = "Snake はすでにオンです。";
@@ -456,6 +470,8 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "%1$lldに表示された 7 つのアイコンを、同じ順番でタップしてください。同じアイコンが 2 回以上出ることもあります。";
 "Test" = "テスト";
 "Test a Connection" = "接続をテスト";
+"The Fastest" = "最も速いもの";
+"The Top One" = "一番上のもの";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "このネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";
 "The answer has more than this." = "回答にはこれ以外の内容もあります。";
@@ -496,6 +512,7 @@
 "This Mac Works" = "この Mac の動作";
 "This Mac can no longer manage it, until you pair again. This Mac also stays on its list of devices: remove it there too." = "もう一度ペアリングするまで、この Mac からは管理できなくなります。相手のデバイスリストにもこの Mac が残っています。そちらでも削除してください。";
 "This Network" = "このネットワーク";
+"This copy does not say which version it was built from, so it cannot be compared." = "このコピーにはどのバージョンからビルドされたかの記録がないため、比較できません。";
 "This copy of the app was built without the command line tool." = "この App はコマンドラインツールなしでビルドされています。";
 "This copy of the app was built without the helper, so it cannot install it." = "この App はヘルパーなしでビルドされているため、インストールできません。";
 "This happens after the app was updated. Updating replaces the installed helper with this app's own and restarts it; connections are interrupted for a moment." = "App のアップデート後に起こります。アップデートすると、インストール済みのヘルパーがこの App のものに置き換わって再起動します。接続は少しの間途切れます。";
@@ -522,7 +539,6 @@
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$lld」のように、その名前をポリシーのアプリに追加します。デバイスを Control キーを押しながらクリックすると削除できます。";
 "Tokyo" = "東京";
 "Trackers" = "トラッカー";
-"Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page." = "上から順に試し、使えない場合は次を使います。キルスイッチがオン：使えるトンネルがないとき、IPv6 と名前の検索を含めてこの通信をブロックします。オフ：直接通信します。このポリシーが「自分のトンネル」となっているルーターでも使います。空の場合：フォルダまたは「デフォルト」ページのトンネルを使います。";
 "Try Again" = "再試行";
 "Tunnel Name" = "トンネル名";
 "Tunnel Network" = "トンネルのネットワーク";
@@ -535,11 +551,14 @@
 "Turn On Snake" = "Snake をオンにする";
 "Type" = "種類";
 "Undo" = "取り消す";
+"Unencrypted" = "暗号化しない";
 "Until I Resume" = "再開するまで";
 "Until Resumed" = "再開するまで";
 "Update" = "アップデート";
 "Update Helper…" = "ヘルパーをアップデート…";
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "相手の Snake をアップデートすると、この Mac からポリシーとトンネルを変更したりアクティビティを見たりできます。";
+"Updates" = "アップデート";
+"Use First" = "最初に使うトンネル";
 "Use My Tunnels Below" = "下の「自分のトンネル」を使う";
 "Use an invite line instead" = "代わりに招待を使う";
 "Use in a Policy" = "ポリシーで使用";

@@ -22,6 +22,7 @@ struct PolicyEditor: View {
     @State private var policy: Policy
     @State private var rules: String
     @State private var leak: Leak
+    @State private var dnsDraft = DNSDraft()
     @State private var tab: Tab
     /// The router shown on the Routers tab ("": all the others).
     @State private var router = ""
@@ -51,6 +52,7 @@ struct PolicyEditor: View {
     /// An older helper would drop the country, and the policy would come out
     /// anywhere.
     private var knowsCountry: Bool { model.status?.knows("country") ?? true }
+    private var knowsSelection: Bool { model.status?.knows("selection") ?? true }
 
     private var lines: [PolicyRules.Line] { PolicyRules.parse(rules) }
 
@@ -223,12 +225,27 @@ struct PolicyEditor: View {
             Text("On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of \(model.here) to that router, and the router's own, current policies decide where it goes; nothing of them is copied here.")
         }
         Section {
-            TunnelListEditor(tunnels: $policy.tunnels, inherited: above.tunnels)
+            TunnelListEditor(tunnels: $policy.tunnels, inherited: above.tunnels, ordered: !policy.fastest)
             TriPicker(title: tr("Kill Switch"), value: $policy.killSwitch, inherited: above.killSwitch ?? false)
         } header: {
             Text("My Tunnels")
         } footer: {
-            Text("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page.")
+            Text(policy.fastest
+                ? tr("Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page.")
+                : tr("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page."))
+        }
+        Section {
+            Picker("Use First", selection: $policy.fastest) {
+                Text("The Top One").tag(false)
+                Text("The Fastest").tag(true)
+            }
+            .disabled(!knowsSelection)
+        } footer: {
+            Text(!knowsSelection
+                ? tr("The Snake that runs the policies is older and would not keep this. Update it first.")
+                : policy.fastest
+                ? tr("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
+                : tr("The tunnels are tried in the order above."))
         }
         Section {
             Picker("Must Come Out In", selection: Binding(get: { policy.country ?? "" },
@@ -319,7 +336,7 @@ struct PolicyEditor: View {
 
     @ViewBuilder private var leakTab: some View {
         Section {
-            LeakEditor(leak: $leak, inherited: above.leak ?? Leak())
+            LeakEditor(leak: $leak, inherited: above.leak ?? Leak(), draft: $dnsDraft)
         } header: {
             Text("Leak Protection")
         } footer: {
@@ -334,6 +351,11 @@ struct PolicyEditor: View {
         guard PolicyRules.apply(parsed, to: &p) else {
             complaint = PolicyRules.problems(parsed).first
             tab = .rules
+            return
+        }
+        if let missing = dnsDraft.shown(leak).missing {
+            complaint = missing
+            tab = .leak
             return
         }
         p.leak = leak.isEmpty ? nil : leak
@@ -397,6 +419,7 @@ struct SettingsEditor: View {
     @State private var tunnels: [String] = []
     @State private var killSwitch: Bool?
     @State private var leak = Leak()
+    @State private var dnsDraft = DNSDraft()
     @State private var complaint: String?
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
@@ -426,7 +449,7 @@ struct SettingsEditor: View {
                     Text("Used by policies that choose no tunnels of their own.")
                 }
                 Section {
-                    LeakEditor(leak: $leak, inherited: folder == nil ? nil : (fromAbove.leak ?? Leak()))
+                    LeakEditor(leak: $leak, inherited: folder == nil ? nil : (fromAbove.leak ?? Leak()), draft: $dnsDraft)
                 } header: {
                     Text("Leak Protection")
                 }
@@ -501,6 +524,10 @@ struct SettingsEditor: View {
     }
 
     private func save() {
+        if let missing = dnsDraft.shown(leak).missing {
+            complaint = missing
+            return
+        }
         var s = PolicySettings()
         s.tunnels = tunnels.isEmpty ? nil : tunnels
         s.killSwitch = killSwitch
