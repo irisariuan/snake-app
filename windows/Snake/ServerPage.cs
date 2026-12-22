@@ -99,8 +99,11 @@ public sealed class ServerPage : LivePage
                 ? Ui.Row(Ui.Text(Tr.T("Address for devices")), Ui.Button(Tr.T("Set…"), null, () => _ = ServerDialogs.Settings(Model, Root)))
                 : Value(Tr.T("Address for devices"), c.Host));
             foreach (var p in c.Protocols)
-                card.rows.Children.Add(Ui.Row(Ui.WithProtocol(p.Kind, Ui.Text(p.Kind.Shown())), Ui.Text(p.PortText)));
-            card.rows.Children.Add(Ui.Note(Tr.F($"To connect from outside your home, forward these ports to {Model.Here} on your router: {string.Join(", ", c.Protocols.Select(p => p.PortText))}. The server runs while Snake routes, also when its window is closed.")));
+                card.rows.Children.Add(Ui.Row(Ui.WithProtocol(p.Kind, Ui.Text(p.Kind.Shown())), Ui.Text(p.PortText ?? (view.Status.Running ? view.Status.KraitText : ""))));
+            if (c.Krait && view.Status.KraitRoom is { Length: > 0 } room)
+                card.rows.Children.Add(Ui.Row(Ui.Text(Tr.T("Room at the meeting point")), Ui.Button(Tr.T("Copy"), null, () => Ui.CopyPrivately(room))));
+            card.rows.Children.Add(Ui.Note(c.PortsNote(Model.Here) + " " +
+                Tr.T("The server runs while Snake routes, also when its window is closed.")));
         }
         if (!c.On && c.Devices.Count == 0) return;
 
