@@ -16,6 +16,13 @@ public enum HelperError: Error, LocalizedError, Equatable {
         case .badReply(let why): return tr("The helper's answer could not be read: \(why)")
         }
     }
+
+    /// The helper refused because it does not route now. Asked of its own
+    /// words: `localizedDescription` is in the person's language.
+    public static func notRouting(_ error: Error) -> Bool {
+        if case HelperError.refused(let why) = error { return why.contains("routing is stopped") }
+        return false
+    }
 }
 
 struct HTTPReply {

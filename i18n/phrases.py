@@ -58,7 +58,7 @@ SAME = re.compile(
     r"|[\w.\-+*/:=]*[./:=][\w.\-+*/:=…]*|(?:\{\d+\}|[\W\d])*)"
 )
 # Looks like something a person reads: two words, or an ellipsis.
-WORDS = re.compile(r"[a-z,)] [a-zA-Z“(]|[a-z]…")
+WORDS = re.compile(r"[a-z,):] [a-zA-Z“(]|\b[A-Z] [a-z]|\bA [A-Z]|[a-z]…|\([a-z]")
 NOT_SHOWN = re.compile(
     r"(?:fatalError|precondition|assert|print|NSLog|error|Log\.\w|log\.\w+|IllegalStateException|Exception|contains)\(.*$|debugDescription: $"
 )

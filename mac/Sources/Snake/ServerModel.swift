@@ -12,8 +12,7 @@ extension AppModel {
         } catch {
             // Just turned on, and not there yet (or turned off elsewhere,
             // which the status says in a moment): not a problem to show.
-            let why = error.localizedDescription
-            serverProblem = why.contains("routing is stopped") ? nil : why
+            serverProblem = HelperError.notRouting(error) ? nil : error.localizedDescription
         }
     }
 

@@ -22,7 +22,7 @@ struct SnakeMenu: View {
         Text(summary.title)
         ForEach(summary.tunnels, id: \.self) { line in
             // "Home: Connected over Mamba" gets the protocol's icon.
-            if let snake = SnakeyProtocol.allCases.first(where: { line.hasSuffix("over \($0.name)") }) {
+            if let snake = SnakeyProtocol.allCases.first(where: { line.hasSuffix(tr("Connected over \($0.name)")) }) {
                 Label { Text(line) } icon: { snake.icon() }
             } else {
                 Text(line)
@@ -328,7 +328,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             alert.messageText = tr("The \(client.vpn.name) Profile Is Not Saved")
             alert.informativeText = tr("“\(profile.name)” was added, and its profile exists only here. Without it you would have to remove the client and add it again. Save it on the Server page\(holder.computer == nil ? "" : tr(" of \(holder.here)")) first.")
         } else {
-            alert.messageText = tr("\(client.vpn == .openVPN ? tr("An OpenVPN") : "A WireGuard") Client Is Still Being Added")
+            alert.messageText = client.vpn == .openVPN
+                ? tr("An OpenVPN Client Is Still Being Added") : tr("A WireGuard Client Is Still Being Added")
             alert.informativeText = tr("Its profile comes in a moment and is given out only once. If you do not wait for it, you may have to remove the client and add it again.")
         }
         alert.addButton(withTitle: tr("Go Back"))

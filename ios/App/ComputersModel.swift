@@ -162,9 +162,8 @@ final class ComputerModel {
             try await serverEdits.refresh()
             if serverProblem != nil { serverProblem = nil }
         } catch {
-            let why = Self.reason(error)
             // The status says so in a moment.
-            serverProblem = why.contains("routing is stopped") ? nil : why
+            serverProblem = HelperError.notRouting(error) ? nil : Self.reason(error)
         }
     }
 
@@ -300,7 +299,8 @@ extension AppModel {
     var ready: Bool { status != nil && (computer == nil || fullAccess && configRead) }
 
     static func undoneText(_ what: String, _ why: Error, _ known: Bool) -> String {
-        "\(what) \(known ? tr("was undone") : tr("may not have worked")). \(ComputerModel.reason(why).sentence)"
+        let reason = ComputerModel.reason(why).sentence
+        return known ? tr("\(what) was undone. \(reason)") : tr("\(what) may not have worked. \(reason)")
     }
 
     func undone(_ what: String, _ why: Error, _ known: Bool) {

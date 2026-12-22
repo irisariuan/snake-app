@@ -59,7 +59,7 @@ struct ComputerServerView: View {
                 Form {
                     if let damaged = view.fileError {
                         Section {
-                            ServerWarning(text: tr("The server’s settings file cannot be read, so nothing can be changed here: \(damaged)"))
+                            ServerWarning(text: tr("The server’s settings file cannot be read, so nothing can be changed here: \(said(damaged))"))
                         }
                     }
                     snakey(view)

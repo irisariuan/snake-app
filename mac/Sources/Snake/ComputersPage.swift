@@ -164,7 +164,7 @@ struct ComputersPage: View {
                 }
             } else if let v = model.control {
                 if let damaged = v.fileError {
-                    ServerWarning(text: tr("The list of devices cannot be read, so nothing can be changed here: \(damaged)"))
+                    ServerWarning(text: tr("The list of devices cannot be read, so nothing can be changed here: \(said(damaged))"))
                 }
                 Toggle("Let Other Devices Manage This Mac", isOn: Binding(
                     get: { model.control?.on ?? false }, set: { model.setControl($0) }))

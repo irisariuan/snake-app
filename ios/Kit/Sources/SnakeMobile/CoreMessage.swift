@@ -186,7 +186,7 @@ public struct TransportHelper: HelperAPI {
     }
 
     public func setPolicy(_ id: Int, on: Bool) async throws -> [PolicySwitch] {
-        let list: [PolicySwitch]? = try await call("POST", "/v1/policies/\(id)", body: JSONEncoder().encode([tr("on"): on]), timeout: HelperClient.saveTimeout)
+        let list: [PolicySwitch]? = try await call("POST", "/v1/policies/\(id)", body: JSONEncoder().encode(["on": on]), timeout: HelperClient.saveTimeout)
         return list ?? []
     }
 

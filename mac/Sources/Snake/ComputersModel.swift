@@ -50,8 +50,7 @@ extension AppModel {
             controlProblem = nil
         } catch {
             // Just turned on, and not there yet (see refreshServer).
-            let why = error.localizedDescription
-            controlProblem = why.contains("routing is stopped") ? nil : why
+            controlProblem = HelperError.notRouting(error) ? nil : error.localizedDescription
         }
     }
 
@@ -125,7 +124,8 @@ extension AppModel {
     }
 
     private func undone(_ what: String, _ error: Error, _ known: Bool) {
-        tell("\(what) \(known ? tr("was undone") : tr("may not have worked")). \(ServerView.sentence(error.localizedDescription))")
+        let why = ServerView.sentence(error.localizedDescription)
+        tell(known ? tr("\(what) was undone. \(why)") : tr("\(what) may not have worked. \(why)"))
     }
 
     // MARK: Quit and restart

@@ -55,4 +55,12 @@ struct LocalizedTests {
         #expect(words.unicodeScalars.allSatisfy { !($0.isASCII && $0.properties.isAlphabetic) }, "\(words)")
         #expect(b.said("tunnel id \"Off\" is used twice").contains("Off"))
     }
+
+    /// Code that looks at a refusal asks the helper's words, not the
+    /// translated ones.
+    @Test func helperWordsInCode() {
+        #expect(HelperError.notRouting(HelperError.refused("routing is stopped; start it first (POST /v1/start)")))
+        #expect(!HelperError.notRouting(HelperError.refused("no such policy")))
+        #expect(!HelperError.notRouting(HelperError.notRunning("routing is stopped")))
+    }
 }

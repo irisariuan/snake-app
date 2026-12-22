@@ -392,15 +392,15 @@ struct TestSheet: View {
 
     private func describe(_ v: Verdict) -> String {
         guard v.matched else { return tr("No policy covers it. It goes out directly.") }
-        let policy = v.policyName.map { tr("Policy \"\($0)\"") } ?? "A policy"
-        let rule = v.rule.map { " (rule \($0))" } ?? ""
+        let policy = v.policyName.map { tr("Policy \"\($0)\"") } ?? tr("A policy")
+        let rule = v.rule.map { tr(" (rule \($0))") } ?? ""
         switch v.action {
         case "direct": return tr("\(policy)\(rule): it goes out directly.")
         case "block": return tr("\(policy)\(rule): it is blocked.")
         default:
             let tunnels = v.tunnels.map(model.tunnelName).joined(separator: tr(", then "))
             let fallback = v.killSwitch == true ? tr("blocked when no tunnel works") : tr("directly when no tunnel works")
-            return "\(policy)\(rule): through \(tunnels.isEmpty ? tr("no tunnel") : tunnels); \(fallback)."
+            return tr("\(policy)\(rule): through \(tunnels.isEmpty ? tr("no tunnel") : tunnels); \(fallback).")
         }
     }
 }

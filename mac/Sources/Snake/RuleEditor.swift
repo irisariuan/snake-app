@@ -257,7 +257,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
                     storage.addAttributes([
                         .underlineStyle: NSUnderlineStyle.thick.rawValue | NSUnderlineStyle.patternDot.rawValue,
                         .underlineColor: l.error != nil ? NSColor.systemRed : NSColor.systemOrange,
-                        .toolTip: problem,
+                        .toolTip: said(problem),
                     ], range: r)
                 }
             }
