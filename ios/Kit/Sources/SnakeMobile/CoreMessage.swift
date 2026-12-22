@@ -101,16 +101,16 @@ public struct TransportHelper: HelperAPI {
     }
 
     public func pairJoin(where: String, deviceName: String) async throws -> PairJoin {
-        let q = ["where": `where`, "name": deviceName]
+        let q = PairJoinRequest(where: `where`, name: deviceName)
         // Finding and greeting the server can take a few seconds.
         return try await call("POST", "/v1/snakey/pair/join", body: JSONEncoder().encode(q), timeout: 30)
     }
 
-    public func pairAnswer(id: String, match: Bool) async throws -> PairResult {
+    public func pairAnswer(id: String, _ answer: PairAnswer) async throws -> PairResult {
         let path = id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id
-        // The server's owner may take a while to tap their answer.
+        // An older server's owner may take a while to tap their answer.
         return try await call("POST", "/v1/snakey/pair/join/\(path)/answer",
-                              body: JSONEncoder().encode(["match": match]), timeout: 600)
+                              body: JSONEncoder().encode(answer), timeout: 600)
     }
 
     public func pause(minutes: Int) async throws -> HelperStatus {
@@ -157,11 +157,11 @@ public struct TransportHelper: HelperAPI {
     }
 
     public func computerPair(where: String, deviceName: String) async throws -> PairJoin {
-        try await call("POST", "/v1/computers/pair", body: JSONEncoder().encode(["where": `where`, "name": deviceName]), timeout: 30)
+        try await call("POST", "/v1/computers/pair", body: JSONEncoder().encode(PairJoinRequest(where: `where`, name: deviceName)), timeout: 30)
     }
 
-    public func computerPairAnswer(id: String, match: Bool) async throws -> ComputerPaired {
-        try await call("POST", "/v1/computers/pair/\(pathSegment(id))/answer", body: JSONEncoder().encode(["match": match]), timeout: 600)
+    public func computerPairAnswer(id: String, _ answer: PairAnswer) async throws -> ComputerPaired {
+        try await call("POST", "/v1/computers/pair/\(pathSegment(id))/answer", body: JSONEncoder().encode(answer), timeout: 600)
     }
 
     public func changeComputer(_ id: String, name: String, addr: String) async throws -> [Computer] {
@@ -199,7 +199,7 @@ public struct TransportHelper: HelperAPI {
     }
 
     public func serverPairStart(name: String) async throws -> ServerPairing {
-        try await call("POST", "/v1/server/pair", body: JSONEncoder().encode(["name": name]))
+        try await call("POST", "/v1/server/pair", body: JSONEncoder().encode(PairWaitRequest(name: name)))
     }
 
     public func serverPairStatus() async throws -> ServerPairing { try await call("GET", "/v1/server/pair") }

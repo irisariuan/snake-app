@@ -54,8 +54,38 @@ struct PairingTests {
         let no = try JSONDecoder().decode(PairResult.self, from: Data(#"{"error":"the server's owner said the icons differ"}"#.utf8))
         #expect(no.made == nil)
         let join = try JSONDecoder().decode(PairJoin.self, from: Data(#"{"id":"a1","icons":[{"n":3,"name":"Sidewinder"}]}"#.utf8))
-        #expect(join.icons == [.init(n: 3, name: "Sidewinder")])
+        #expect(join.icons == [.init(n: 3, name: "Sidewinder")] && !join.enter)
+        let enter = try JSONDecoder().decode(PairJoin.self, from: Data(#"{"id":"a1","enter":true,"icons":[]}"#.utf8))
+        #expect(enter == PairJoin(id: "a1", enter: true))
         let near = try JSONDecoder().decode([PairServer].self, from: Data(#"[{"name":"lab","addr":"10.0.0.2:7445"}]"#.utf8))
         #expect(near.first?.id == "10.0.0.2:7445")
+    }
+
+    @Test func requestsAreAsTheHelperReadsThem() throws {
+        func json(_ v: some Encodable) throws -> String {
+            let e = JSONEncoder()
+            e.outputFormatting = .sortedKeys
+            return String(decoding: try e.encode(v), as: UTF8.self)
+        }
+        #expect(try json(PairAnswer.icons([3, 0, 3])) == #"{"icons":[3,0,3]}"#)
+        #expect(try json(PairAnswer.match) == #"{"match":true}"#)
+        #expect(try json(PairAnswer.stop) == #"{"match":false}"#)
+        #expect(try json(PairJoinRequest(where: "h:1", name: "Mac")) == #"{"enter":true,"name":"Mac","where":"h:1"}"#)
+        #expect(try json(PairWaitRequest()) == #"{"enter":true,"name":""}"#)
+    }
+
+    @Test func entryHoldsSevenIcons() {
+        var e = PairEntry()
+        e.undo()
+        e.add(64)
+        e.add(-1)
+        #expect(e.numbers.isEmpty)
+        for n in [5, 5, 0, 63, 1, 2] { e.add(n) }
+        #expect(!e.isFull)
+        e.add(3)
+        e.add(4)
+        #expect(e.isFull && e.numbers == [5, 5, 0, 63, 1, 2, 3])
+        e.undo()
+        #expect(e.numbers == [5, 5, 0, 63, 1, 2] && !e.isFull)
     }
 }

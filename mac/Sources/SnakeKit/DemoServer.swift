@@ -71,6 +71,8 @@ extension DemoHelper {
         guard serverConfig.on else { throw HelperError.refused("switch the snakey server on first") }
         pairingAsked = 0
         var p = ServerPairing(id: "demo-\(UUID().uuidString)", state: .waiting)
+        // Always the same icons, so pictures match from run to run.
+        p.enter = DemoHelper.pairIcons([3, 14, 28, 37, 40, 55, 62])
         p.addresses = ["192.168.50.12:7445"]
         p.qr = Snakey.pairPrefix + "192.168.50.12:7445"
         p.nearby = true
@@ -78,18 +80,17 @@ extension DemoHelper {
         return p
     }
 
-    /// The device comes at the third look (at once with
-    /// SNAKE_TEST_EDIT=server-icons) and always agrees.
+    /// The device comes at the sixth look and enters the right icons. With
+    /// SNAKE_TEST_EDIT=server-icons an older device comes at once, which
+    /// compares them and always agrees; with server-pair none comes.
     public func serverPairStatus() async throws -> ServerPairing {
         guard var p = pairing else { throw HelperError.refused("no pairing in progress: start again") }
         pairingAsked += 1
-        let atOnce = ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "server-icons"
+        let older = ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "server-icons"
         let waits = ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "server-pair"
-        if p.state == .waiting, !waits, atOnce || pairingAsked >= 3 {
-            p.state = .icons
-            p.icons = [0, 9, 21, 28, 37, 48, 62].map { .init(n: $0, name: PairingIcon.all[$0].name) }
-            p.from = "192.168.50.40"
-        } else if p.state == .other {
+        if p.state == .waiting, older {
+            p.older = .init(from: "192.168.50.40", icons: DemoHelper.pairIcons([0, 9, 21, 28, 37, 48, 62]))
+        } else if p.state == .other || (p.state == .waiting && !waits && pairingAsked >= 6) {
             p.state = .done
             p.device = "Tablet"
             serverConfig.devices.append(ServerDevice(name: "Tablet", pin: "sha256:sample-\(p.id)", address: "10.98.0.\(serverConfig.devices.count + 2)"))
@@ -101,6 +102,8 @@ extension DemoHelper {
     public func serverPairAnswer(id: String, match: Bool) async throws -> ServerPairing {
         guard var p = pairing, p.id == id else { throw HelperError.refused("no pairing in progress: start again") }
         p.state = match ? .other : .failed
+        p.icons = p.older?.icons ?? []
+        p.older = nil
         if !match { p.error = "the icons differed, so nothing was paired" }
         pairing = p
         return p
