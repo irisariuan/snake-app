@@ -306,9 +306,8 @@ final class RuleTextView: UITextView {
     }
 }
 
-/// The suggestions above the keyboard: one strip of Liquid Glass, which
-/// blurs the page behind it so the words on it stay readable
-/// (https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views).
+/// The suggestions above the keyboard: one solid strip, so that the page
+/// behind it never runs through the words.
 /// Nothing shows, and taps reach the page, while there is nothing to suggest.
 final class SuggestionBar: UIView {
     /// The strip and the gaps around it. The text sizes stop growing
@@ -381,7 +380,10 @@ struct SuggestionStrip: View {
         .scrollIndicators(.hidden)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(.capsule)
-        .glassEffect(.regular, in: .capsule)
+        // Solid, not Liquid Glass: page text right behind glass still
+        // showed through the words (seen in the Simulator).
+        .background(Color(uiColor: .tertiarySystemBackground), in: .capsule)
+        .overlay { Capsule().strokeBorder(Color(uiColor: .separator)) }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
