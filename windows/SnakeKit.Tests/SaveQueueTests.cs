@@ -44,7 +44,8 @@ public class SaveQueueTests
                 },
                 () => Unsure++,
                 e => e.Message,
-                (has, sent) => has.SequenceEqual(sent));
+                (has, sent) => has.SequenceEqual(sent),
+                TimeSpan.FromMilliseconds(300));
         }
 
         public int WaitingCalls => held.Count;
@@ -243,5 +244,36 @@ public class SaveQueueTests
         far.Go();
         Assert.False(await reading);
         Assert.Equal("start a b", Words(far.Screen));
+    }
+
+    /// A change behind a slow save is lost when the app ends before its
+    /// turn; one that reached the helper is not, however long that takes.
+    [Fact]
+    public async Task AChangeBehindASlowSaveIsNotSentYet()
+    {
+        var far = new FarEnd { HoldSaves = true };
+        Assert.Equal(0, far.Queue.Unsent);
+        var first = far.Queue.Add(["a"]);
+        var second = far.Queue.Add(["a", "b"]);
+        Assert.Equal(2, far.Queue.Unsent);
+        while (far.Queue.Unsent == 2) await Task.Delay(20);
+        // The first is with the helper, which has not answered it.
+        Assert.False(first.IsCompleted);
+        Assert.Equal(1, far.Queue.Unsent);
+        far.Go();
+        Assert.True((await first).Saved);
+        while (far.WaitingCalls == 0) await Task.Delay(5);
+        Assert.Equal(["a", "a b"], far.Sent);
+        far.Go();
+        Assert.True((await second).Saved);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => far.Queue.InTurn<int>(() => throw new InvalidOperationException()));
+        while (far.Queue.Unsent > 0) await Task.Delay(5);
+        // Asking the helper for its state is no change.
+        var asking = new TaskCompletionSource<int>();
+        var asked = far.Queue.InTurn(() => asking.Task, change: false);
+        Assert.Equal(0, far.Queue.Unsent);
+        asking.SetResult(1);
+        Assert.Equal(1, await asked);
+        Assert.Equal(0, far.Queue.Unsent);
     }
 }

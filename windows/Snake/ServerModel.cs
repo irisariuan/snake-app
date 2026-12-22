@@ -68,10 +68,11 @@ public sealed partial class AppModel
     private IEnumerable<AppModel> All => [this, .. remotes.Values];
 
     /// Changes no helper has answered yet: of the server, of the lists on
-    /// the Computers page, and everything on another computer. (What
-    /// goes to this computer's helper besides was sent, and it goes on
-    /// without this app.)
-    private int Unanswered => Edits.Waiting + ComputersLine.Waiting + ControlLine.Waiting + PolicyLine.Waiting + (Computer is null ? 0 : Line.Waiting);
+    /// the Computers page, and everything on another computer. Of what
+    /// goes to this computer's helper besides, only what did not reach it
+    /// yet (a change waits while the one before it is saved, which can
+    /// take long): with the rest the helper goes on without this app.
+    private int Unanswered => Edits.Waiting + ComputersLine.Waiting + ControlLine.Waiting + PolicyLine.Waiting + (Computer is null ? Saves.Unsent : Line.Waiting);
 
     /// A change, or a client's profile, that would be lost if the app ended now.
     public bool Holds => All.Any(m => m.ProfileUnsaved || m.Unanswered > 0);
