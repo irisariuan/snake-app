@@ -48,6 +48,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Record
+import com.ariuan.snake.tr
+import com.ariuan.snake.said
+import com.ariuan.snake.capital
 
 private const val PREFS = "activity"
 private const val SHOW_LOOKUPS = "show_lookups"
@@ -77,10 +80,10 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Search") },
+                placeholder = { Text(tr("Search")) },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 trailingIcon = {
-                    if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, contentDescription = "Clear") }
+                    if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, contentDescription = tr("Clear")) }
                 },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
@@ -97,13 +100,13 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
         }
         when {
             records.isEmpty() -> Note(
-                if (routing) "Nothing yet. Each new connection and name lookup shows here with the app that made it and where it went."
-                else "Connections show here while Snake is on.",
+                if (routing) tr("Nothing yet. Each new connection and name lookup shows here with the app that made it and where it went.")
+                else tr("Connections show here while Snake is on."),
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
 
             rows.isEmpty() -> Note(
-                if (q.isNotEmpty()) "No results" else "Only name lookups so far. Turn on DNS to see them.",
+                if (q.isNotEmpty()) tr("No results") else tr("Only name lookups so far. Turn on DNS to see them."),
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
 
@@ -130,7 +133,7 @@ private fun matches(r: Record, q: String, model: AppModel, config: Config): Bool
 @Composable
 private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () -> Unit) {
     val known = r.app.isNotEmpty()
-    val label = if (known) model.label(r) else "Unknown app"
+    val label = if (known) model.label(r) else tr("Unknown app")
     if (r.lookup) {
         val color = if (r.via == "block") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
         ListItem(
@@ -147,7 +150,7 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (r.locked) LockIcon()
                     Text(
-                        listOfNotNull(r.asked(config), r.policyName.takeIf { it.isNotEmpty() }?.let { "policy $it" }, clock(r.time)).joinToString(" · "),
+                        listOfNotNull(r.asked(config), r.policyName.takeIf { it.isNotEmpty() }?.let { tr("policy {0}", it) }, clock(r.time)).joinToString(" · "),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         color = color,
@@ -170,21 +173,21 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
                     listOfNotNull(
                         r.dst.takeIf { r.name.isNotEmpty() },
                         r.network.uppercase(),
-                        r.policyName.takeIf { it.isNotEmpty() }?.let { "policy $it" },
+                        r.policyName.takeIf { it.isNotEmpty() }?.let { tr("policy {0}", it) },
                         clock(r.time),
                     ).joinToString(" · "),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (r.abandoned) {
-                    Text("Not used: the app connected another way", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Not used: the app connected another way"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else if (r.error.isNotEmpty()) {
-                    Text(r.error.replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.error)
+                    Text(capital(r.error), color = MaterialTheme.colorScheme.error)
                 } else if (r.noAnswer) {
-                    Text("No answer: it connected, but nothing came back", color = MaterialTheme.colorScheme.error)
+                    Text(tr("No answer: it connected, but nothing came back"), color = MaterialTheme.colorScheme.error)
                 }
                 // How it went, in the phrases of the Policies tab.
-                if (r.went.isNotEmpty()) Text(r.went, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (r.went.isNotEmpty()) Text(said(r.went), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         },
         trailingContent = {
@@ -203,46 +206,46 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
 private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: () -> Unit) {
     val rows = buildList {
         add(
-            "App" to when {
-                r.app.isEmpty() -> "Unknown (${if (model.there == null) "Android" else "the system there"} could not name it)"
+            tr("App") to when {
+                r.app.isEmpty() -> tr("Unknown ({0} could not name it)", if (model.there == null) tr("Android") else tr("the system there"))
                 r.program.isNotEmpty() -> "${model.label(r)}\n${r.program}"
                 else -> "${model.label(r)}\n${r.app}"
             },
         )
         if (r.lookup) {
-            add("Lookup" to r.name)
-            add("Server asked" to r.dst.ifEmpty { "None" })
+            add(tr("Lookup") to r.name)
+            add(tr("Server asked") to r.dst.ifEmpty { tr("None") })
             add(
-                "Answer" to when {
-                    r.via == "block" -> "No such name"
-                    r.answers.isEmpty() -> "No address"
+                tr("Answer") to when {
+                    r.via == "block" -> tr("No such name")
+                    r.answers.isEmpty() -> tr("No address")
                     else -> r.answers.joinToString("\n")
                 },
             )
-            add("Went" to r.asked(config))
+            add(tr("Went") to r.asked(config))
         } else {
-            if (r.name.isNotEmpty()) add("Name" to r.name)
-            add("Address" to "${r.dst} · ${r.network.uppercase()}")
+            if (r.name.isNotEmpty()) add(tr("Name") to r.name)
+            add(tr("Address") to "${r.dst} · ${r.network.uppercase()}")
         }
-        add("Time" to (clock(r.time) ?: r.time))
+        add(tr("Time") to (clock(r.time) ?: r.time))
         if (!r.lookup) {
             add(
-                "Decision" to when (r.action) {
-                    "block" -> "Block"
-                    "direct" -> "Direct"
-                    else -> "Tunnel" + if (r.tunnels.isNotEmpty()) ": " + r.tunnels.joinToString(", then ") { config.tunnelName(it) } else ""
-                } + if (r.killSwitch) " · kill switch on" else "",
+                tr("Decision") to when (r.action) {
+                    "block" -> tr("Block")
+                    "direct" -> tr("Direct")
+                    else -> tr("Tunnel") + if (r.tunnels.isNotEmpty()) ": " + r.tunnels.joinToString(tr(", then ")) { config.tunnelName(it) } else ""
+                } + if (r.killSwitch) tr(" · kill switch on") else "",
             )
         }
-        add("Policy" to r.policyName.ifEmpty { "None matched" })
-        if (r.rule.isNotEmpty()) add("Matched by" to r.rule)
-        if (!r.lookup) add("Went" to if (r.abandoned) "Not used: the app connected another way" else r.went.ifEmpty { config.viaName(r.via).ifEmpty { "nowhere" } })
-        if (r.error.isNotEmpty() && !r.abandoned) add("Problem" to r.error.replaceFirstChar { it.uppercase() })
-        if (r.noAnswer && r.error.isEmpty() && !r.abandoned) add("Problem" to "No answer: it connected, but nothing came back")
+        add(tr("Policy") to r.policyName.ifEmpty { tr("None matched") })
+        if (r.rule.isNotEmpty()) add(tr("Matched by") to r.rule)
+        if (!r.lookup) add(tr("Went") to if (r.abandoned) tr("Not used: the app connected another way") else said(r.went).ifEmpty { config.viaName(r.via).ifEmpty { tr("nowhere") } })
+        if (r.error.isNotEmpty() && !r.abandoned) add(tr("Problem") to capital(r.error))
+        if (r.noAnswer && r.error.isEmpty() && !r.abandoned) add(tr("Problem") to tr("No answer: it connected, but nothing came back"))
     }
     AlertDialog(
         onDismissRequest = onClose,
-        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onClose) { Text(tr("Close")) } },
         title = { Text(r.name.ifEmpty { r.dst }, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -257,11 +260,11 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: (
 
 @Composable
 private fun via(r: Record, config: Config): Pair<String, Color> = when {
-    r.abandoned -> "Not used" to MaterialTheme.colorScheme.onSurfaceVariant
-    r.via == "block" -> "Blocked" to MaterialTheme.colorScheme.error
-    r.via == "direct" -> "Direct" to MaterialTheme.colorScheme.onSurfaceVariant
-    r.straight -> "Server" to MaterialTheme.colorScheme.tertiary
-    r.via.startsWith("router") -> "Router" to MaterialTheme.colorScheme.tertiary
+    r.abandoned -> tr("Not used") to MaterialTheme.colorScheme.onSurfaceVariant
+    r.via == "block" -> tr("Blocked") to MaterialTheme.colorScheme.error
+    r.via == "direct" -> tr("Direct") to MaterialTheme.colorScheme.onSurfaceVariant
+    r.straight -> tr("Server") to MaterialTheme.colorScheme.tertiary
+    r.via.startsWith("router") -> tr("Router") to MaterialTheme.colorScheme.tertiary
     else -> config.viaName(r.via) to MaterialTheme.colorScheme.primary
 }
 
@@ -270,7 +273,7 @@ private fun via(r: Record, config: Config): Pair<String, Color> = when {
 private fun LockIcon(tint: Color = MaterialTheme.colorScheme.primary) {
     Icon(
         Icons.Filled.Lock,
-        contentDescription = "Protected",
+        contentDescription = tr("Protected"),
         tint = tint,
         modifier = Modifier.padding(end = 4.dp).size(14.dp),
     )

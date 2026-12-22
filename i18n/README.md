@@ -24,6 +24,7 @@ another order. A text without a translation shows in English.
    | Swift, in SwiftUI | `Text("Turn On")`, `Button("Cancel")`, `.help("…")`: nothing to do |
    | Swift, a `String` | `tr("Delete “\(name)”?")` |
    | Windows | `Tr.T("Cancel")`, `Tr.F($"Delete {name}?")` |
+   | Android | `tr("Delete {0}?", name)`; `mark("…")` where it is kept and `tr` where it is shown |
    | Text from the helper | `said(text)`, `Tr.Said(text)` |
 
    Whole sentences only: another language has another order.

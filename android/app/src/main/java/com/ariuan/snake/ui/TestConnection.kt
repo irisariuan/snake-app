@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.Verdict
+import com.ariuan.snake.said
+import com.ariuan.snake.tr
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -58,32 +60,32 @@ internal fun TestConnection(model: AppModel, config: Config, sample: Boolean = f
     LaunchedEffect(Unit) { if (sample) ask() }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Test a connection") },
+        title = { Text(tr("Test a connection")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("See which policy a connection would follow. Fill in what you know: one is enough.")
+                Text(tr("See which policy a connection would follow. Fill in what you know: one is enough."))
                 if (model.there == null) {
                     OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (app.isEmpty()) "Choose an app" else "App: ${model.label(app)}")
+                        Text(if (app.isEmpty()) tr("Choose an app") else tr("App: {0}", model.label(app)))
                     }
-                    if (app.isNotEmpty()) TextButton(onClick = { app = ""; changed() }) { Text("Any app") }
+                    if (app.isNotEmpty()) TextButton(onClick = { app = ""; changed() }) { Text(tr("Any app")) }
                 } else {
-                    Field("App", "Path of the program on ${model.here}", app) { app = it; changed() }
+                    Field(tr("App"), tr("Path of the program on {0}", model.here), app) { app = it; changed() }
                 }
-                Field("Site", "example.com", name, KeyboardType.Uri) { name = it; changed() }
-                Field("Address", "203.0.113.7", address) { address = it; changed() }
+                Field(tr("Site"), "example.com", name, KeyboardType.Uri) { name = it; changed() }
+                Field(tr("Address"), "203.0.113.7", address) { address = it; changed() }
                 answer?.onSuccess { Text(it.describe(config), style = MaterialTheme.typography.bodyLarge) }
-                    ?.onFailure { Text(it.message ?: "Could not test", color = MaterialTheme.colorScheme.error) }
+                    ?.onFailure { Text(it.message?.let(::said) ?: tr("Could not test"), color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
-            Button(onClick = ::ask, enabled = asking == null && listOf(app, name, address).any { it.isNotBlank() }) { Text("Test") }
+            Button(onClick = ::ask, enabled = asking == null && listOf(app, name, address).any { it.isNotBlank() }) { Text(tr("Test")) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("Close")) } },
     )
     // Last, so that it is on top also when the activity is made again.
     if (picking) {
-        AppPicker(model, "Choose an app", emptySet(), onDismiss = { picking = false }, single = true) {
+        AppPicker(model, tr("Choose an app"), emptySet(), onDismiss = { picking = false }, single = true) {
             app = it.first()
             changed()
             picking = false

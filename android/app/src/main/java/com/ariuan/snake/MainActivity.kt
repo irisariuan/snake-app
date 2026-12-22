@@ -15,6 +15,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Phrasebook.load(this)
         enableEdgeToEdge()
         // For pictures of the demo build (CI): open on a page, switched on.
         //   am start -n com.ariuan.snake.demo/com.ariuan.snake.MainActivity --es page policies --ez on true

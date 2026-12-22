@@ -74,6 +74,8 @@ NOT_TEXTS = {
     "Could Not Save", "Saving “{0}” was undone. Unknown tunnel “old”.", "Home Server", "Living Room PC",
     "start: {0} (not told: another switch followed)", "DNS over TLS", "DNS over HTTPS",
     "The core did not answer.", "no routing core",  # looked up in core.txt when shown
+    # Examples of rules to type.
+    "app:(id:com.android.chrome):example.com", "app:(name:curl):example.com",
 }
 
 
@@ -138,6 +140,7 @@ def apps():
     yield App("mac", ["mac/Sources/Snake", "mac/Sources/SnakeKit"], skip=demo)
     yield App("ios", ["ios/App", "ios/Kit/Sources/SnakeMobile", "mac/Sources/SnakeKit"],
               skip=demo | {"SelfTest.swift", "FileCore.swift"}, plist="ios/Snake.xcodeproj/project.pbxproj")
+    yield App("android", ["android/app/src/main/java"], skip={"PairingIconData.kt"})
     yield App("windows", ["windows/Snake", "windows/SnakeKit"],
               skip={"Demo.cs", "DemoServer.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
 

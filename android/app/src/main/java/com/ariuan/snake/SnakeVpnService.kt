@@ -313,7 +313,7 @@ class SnakeVpnService : VpnService() {
             )
         network?.let { builder.setUnderlyingNetworks(arrayOf(it)) }
         val pfd = builder.establish()
-            ?: throw IllegalStateException("Android has not allowed Snake to be the VPN (or another VPN is set as always-on)")
+            ?: throw IllegalStateException(tr("Android has not allowed Snake to be the VPN (or another VPN is set as always-on)"))
         // From here the core owns the descriptor and closes it.
         val atStart = network != null
         core.start(pfd.detachFd())
@@ -420,8 +420,8 @@ class SnakeVpnService : VpnService() {
     private fun foreground() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Routing", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shown while Snake routes this device's traffic"
+            NotificationChannel(CHANNEL, tr("Routing"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = tr("Shown while Snake routes this device's traffic")
                 setShowBadge(false)
             },
         )
@@ -459,15 +459,15 @@ class SnakeVpnService : VpnService() {
             val resume = PendingIntent.getService(
                 this, 2, Intent(this, SnakeVpnService::class.java).setAction(ACTION_RESUME), PendingIntent.FLAG_IMMUTABLE,
             )
-            b.addAction(Notification.Action.Builder(null, "Resume", resume).build())
+            b.addAction(Notification.Action.Builder(null, tr("Resume"), resume).build())
         } else {
             val pause = PendingIntent.getService(
                 this, 3, Intent(this, SnakeVpnService::class.java).setAction(ACTION_PAUSE).putExtra(EXTRA_MINUTES, NOTIFICATION_PAUSE_MINUTES),
                 PendingIntent.FLAG_IMMUTABLE,
             )
-            b.addAction(Notification.Action.Builder(null, "Pause 30 min", pause).build())
+            b.addAction(Notification.Action.Builder(null, tr("Pause 30 min"), pause).build())
         }
-        return b.addAction(Notification.Action.Builder(null, "Turn off", stop).build()).build()
+        return b.addAction(Notification.Action.Builder(null, tr("Turn off"), stop).build()).build()
     }
 
     private val ticker = Handler(android.os.Looper.getMainLooper())
