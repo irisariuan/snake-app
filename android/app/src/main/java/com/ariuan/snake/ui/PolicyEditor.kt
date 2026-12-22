@@ -214,7 +214,7 @@ fun PolicyEditor(
 
 /** A switch with its explanation beside it. */
 @Composable
-fun SwitchRow(title: String, text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+fun SwitchRow(title: String, text: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -225,7 +225,7 @@ fun SwitchRow(title: String, text: String, checked: Boolean, onChange: (Boolean)
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.padding(start = 12.dp))
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled, modifier = Modifier.padding(start = 12.dp))
     }
 }
 

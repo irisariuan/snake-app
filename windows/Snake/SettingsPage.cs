@@ -108,13 +108,16 @@ public sealed class SettingsPage : LivePage
             Header = Tr.T("Ask browsers to turn their own encrypted DNS off"), IsOn = c.DohCanary != false,
             OnContent = Tr.T("On: the names Firefox and iCloud Private Relay check are answered \"no such name\""), OffContent = Tr.T("Off"),
         };
+        var knowsNames = Model.Status?.Knows("sniff_sni") ?? true;
+        var names = new ToggleSwitch { Header = Tr.T("Recognise sites by server name"), IsOn = c.SniffSni == true, IsEnabled = knowsNames, OnContent = Tr.T("On"), OffContent = Tr.T("Off") };
         var otherDns = new ComboBox { Header = Tr.T("Other lookups go"), HorizontalAlignment = HorizontalAlignment.Stretch };
         otherDns.Items.Add(Tr.T("Directly"));
         foreach (var t in c.Tunnels) otherDns.Items.Add(Tr.F($"Through {t.Label}"));
         otherDns.SelectedIndex = Math.Max(0, c.Tunnels.FindIndex(t => t.Id == c.OtherDns) + 1);
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Tunnels")), Ui.Note(Tr.T("For policies that choose none.")), tunnels, kill)));
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Leak protection")), leak)));
-        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Encrypted DNS")), Ui.Note(Tr.F($"On {Model.Here}, for every app, or left to each policy's leak protection. A choice made in a policy or folder wins over these.")), dot, doh, canary)));
+        page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Encrypted DNS")), Ui.Note(Tr.F($"On {Model.Here}, for every app, or left to each policy's leak protection. A choice made in a policy or folder wins over these.")), dot, doh, canary, names,
+            knowsNames ? Ui.Note(Tr.T("For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443). Sites that hide their name (ECH) are not recognised.")) : Editors.Older(false))));
         var lookups = Ui.Stack(14, Ui.Heading(Tr.T("DNS lookups")), otherDns,
             Ui.Note(Tr.T("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, away from saved routers; if that tunnel can't answer, they go out directly.")));
         if (Model.Computer is null)
@@ -134,14 +137,16 @@ public sealed class SettingsPage : LivePage
             var bdot = Word(dot);
             var bdoh = Word(doh);
             bool? can = canary.IsOn ? null : false;
+            bool? sniff = names.IsOn ? true : null;
             var other = otherDns.SelectedIndex > 0 ? c.Tunnels[otherDns.SelectedIndex - 1].Id : null;
-            var form = Json.Write(new { global, bdot, bdoh, can, other });
+            var form = Json.Write(new { global, bdot, bdoh, can, sniff, other });
             return (form, cfg =>
             {
                 cfg.Global = global;
                 cfg.BlockDot = bdot;
                 cfg.BlockDoh = bdoh;
                 cfg.DohCanary = can;
+                cfg.SniffSni = sniff;
                 cfg.OtherDns = other;
             }, null);
         };

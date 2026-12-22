@@ -1249,6 +1249,7 @@
   "Ready, No Port Needed": "준비됨, 포트 필요 없음",
   "Ready, no port needed": "준비됨, 포트 필요 없음",
   "Recognise Sites by Server Name": "서버 이름으로 사이트 식별",
+  "Recognise sites by server name": "서버 이름으로 사이트 식별",
   "Reconnecting": "다시 연결 중",
   "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking.": "저장된 설정으로 다시 연결합니다. 이를 통한 연결이 잠시 멈춥니다. 킬 스위치가 켜져 있으면 유출되지 않고 기다립니다.",
   "Records about the servers that know the names there. They do not answer the question.": "그곳의 이름을 아는 서버에 대한 레코드입니다. 질문에 대한 답은 아닙니다.",

@@ -766,6 +766,14 @@ public class ModelTests
     }
 
     [Fact]
+    public void SitesByServerName()
+    {
+        Assert.Contains("\"sniff_sni\":true", Json.Write(new ClientConfig { SniffSni = true }));
+        Assert.DoesNotContain("sniff", Json.Write(new ClientConfig()));
+        Assert.True(Json.Read<ClientConfig>("""{"sniff_sni":true}""").SniffSni);
+    }
+
+    [Fact]
     public void CallsAreInherited()
     {
         Assert.True(new Leak().Over(new Leak { WebRtc = true }).WebRtc);

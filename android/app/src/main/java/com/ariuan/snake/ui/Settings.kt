@@ -186,6 +186,13 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
             tr("Answers the names Firefox and iCloud Private Relay check with \"no such name\", so they turn their own encrypted DNS off."),
             c.dohCanary ?: true,
         ) { c = c.copy(dohCanary = if (it) null else false) }
+        val knowsNames = knows(model, "sniff_sni")
+        SwitchRow(
+            tr("Recognise sites by server name"),
+            if (knowsNames) tr("For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443). Sites that hide their name (ECH) are not recognised.") else olderText(),
+            c.sniffSni,
+            enabled = knowsNames,
+        ) { c = c.copy(sniffSni = it) }
 
         SectionTitle(tr("Folders"))
         if (config.folders.isNotEmpty()) {

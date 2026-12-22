@@ -534,6 +534,7 @@ fun Config.withSettingsFrom(draft: Config, base: Config): Config {
         blockDot = pick { it.blockDot },
         blockDoh = pick { it.blockDoh },
         dohCanary = pick { it.dohCanary },
+        sniffSni = pick { it.sniffSni },
     )
 }
 
@@ -637,6 +638,8 @@ data class Config(
     val blockDoh: String = "",
     /** Answer the canary names so browsers turn their own encrypted DNS off. null: on. */
     val dohCanary: Boolean? = null,
+    /** Recognise sites by the server name a secure connection begins with. */
+    val sniffSni: Boolean = false,
     /** Away from saved routers, name lookups no policy takes go through this tunnel (id); "": directly. */
     val otherDns: String = "",
     /** Fill in what folders and policies leave unset. */
@@ -668,6 +671,7 @@ data class Config(
         if (blockDot.isNotEmpty()) put("block_dot", blockDot)
         if (blockDoh.isNotEmpty()) put("block_doh", blockDoh)
         dohCanary?.let { put("doh_canary", it) }
+        if (sniffSni) put("sniff_sni", true)
         if (otherDns.isNotEmpty()) put("other_dns", otherDns)
         if (!global.isEmpty) put("global", JSONObject().also { global.writeTo(it) })
         if (folders.isNotEmpty()) put("folders", JSONArray().also { a -> folders.forEach { a.put(it.toJson()) } })
@@ -801,7 +805,7 @@ data class Config(
     companion object {
         private val known = setOf(
             "version", "mode", "tunnels", "policies", "rule_lists", "routers", "router_port", "router", "block_dot", "block_doh",
-            "doh_canary", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick", "profile_switches",
+            "doh_canary", "sniff_sni", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick", "profile_switches",
         )
 
         fun parse(text: String): Config {
@@ -824,6 +828,7 @@ data class Config(
                 blockDot = o.optString("block_dot"),
                 blockDoh = o.optString("block_doh"),
                 dohCanary = o.optBool("doh_canary"),
+                sniffSni = o.optBoolean("sniff_sni"),
                 otherDns = o.optString("other_dns"),
                 global = Settings.from(o.optJSONObject("global")),
                 folders = o.objects("folders").map(Folder::from),
