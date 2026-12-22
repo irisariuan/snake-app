@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var removing = false
     @State private var showGlobal = false
     @State private var showComputers = false
+    @State private var showDiagnostics = false
     @State private var shownForTest = false
 
     var body: some View {
@@ -37,6 +38,12 @@ struct SettingsView: View {
                 NavigationLink("Computers") { ComputersView() }
             } footer: {
                 Text("Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router.")
+            }
+
+            Section {
+                NavigationLink("Diagnostics") { DiagnosticsView() }
+            } footer: {
+                Text("Look up a name in DNS, and read what Snake did lately.")
             }
 
             Section {
@@ -96,14 +103,19 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .navigationDestination(isPresented: $showGlobal) { GlobalSettingsView() }
         .navigationDestination(isPresented: $showComputers) { ComputersView() }
+        .navigationDestination(isPresented: $showDiagnostics) { DiagnosticsView() }
         .task {
-            // SNAKE_OPEN=global opens the global settings, computers… the
-            // Computers page (for pictures).
+            // SNAKE_OPEN=global opens the global settings, diagnostics and
+            // computers… those pages (for pictures).
             guard !shownForTest, let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"],
-                  open == "global" || open.hasPrefix("computers") else { return }
+                  open == "global" || open == "diagnostics" || open.hasPrefix("computers") else { return }
             shownForTest = true
             try? await Task.sleep(for: .seconds(1.5))
-            if open == "global" { showGlobal = true } else { showComputers = true }
+            switch open {
+            case "global": showGlobal = true
+            case "diagnostics": showDiagnostics = true
+            default: showComputers = true
+            }
         }
         .onAppear { resolvers = vpn.fallbackResolvers.joined(separator: ", ") }
         .confirmationDialog("Remove the VPN configuration?", isPresented: $removing, titleVisibility: .visible) {

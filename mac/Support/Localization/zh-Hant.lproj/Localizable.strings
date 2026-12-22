@@ -120,6 +120,7 @@
 "Copies the rules of the saved router of this network into your policies." = "將此網路中已儲存路由器的規則拷貝到你的策略中。";
 "Copy" = "拷貝";
 "Copy Invite" = "拷貝邀請";
+"Copy Log" = "拷貝日誌";
 "Copy Mamba Key" = "拷貝 Mamba 金鑰";
 "Copy Pin" = "拷貝指紋";
 "Copy Policies from a Router" = "從路由器拷貝策略";
@@ -237,7 +238,10 @@
 "Let Devices Connect to %lld" = "允許裝置連線到%1$lld";
 "Let Other Devices Manage This Mac" = "允許其他裝置管理這台 Mac";
 "Living Room TV" = "客廳電視";
+"Log" = "日誌";
 "Look Again" = "重新尋找";
+"Look Up" = "查詢";
+"Look Up a Name" = "查詢網域名稱";
 "Make a policy on the Policies page first." = "請先在「策略」頁面建立策略。";
 "Mamba Key" = "Mamba 金鑰";
 "Mamba Port (UDP)" = "Mamba 連接埠（UDP）";
@@ -283,6 +287,7 @@
 "No tunnel is in use. Import one on the Tunnels page and choose it in a policy." = "沒有正在使用的通道。請在「通道」頁面匯入一個，然後在策略中選擇它。";
 "None" = "無";
 "None (Every Policy)" = "無（所有策略）";
+"Nothing yet." = "尚無內容。";
 "Now linked to %@" = "當前關聯到%1$@";
 "Now linked to %lld" = "當前關聯到%1$lld";
 "Off" = "關閉";
@@ -361,6 +366,7 @@
 "Quit Snake" = "結束 Snake";
 "Reading %@…" = "正在讀取 %1$@…";
 "Reading %lld…" = "正在讀取 %1$lld…";
+"Records about the servers that know the names there. They do not answer the question." = "這些記錄說明哪些伺服器知道那裡的名稱，並不是對問題的回答。";
 "Refresh" = "重新整理";
 "Remove" = "移除";
 "Remove Command Line Tool…" = "移除命令列工具…";
@@ -401,6 +407,7 @@
 "Saved As" = "儲存名稱";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "告訴你 Snake 是開啟還是暫停，以及正在執行哪個方案。同時以文字形式返回。";
 "Section" = "部分";
+"Send It" = "傳送方式";
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "請私下發送：拿到它的人能看出這裡有伺服器回應，但只有你在下面新增的裝置才能連線。";
 "Server Not Available" = "伺服器不可用";
 "Server Settings" = "伺服器設定";
@@ -449,6 +456,7 @@
 "Test a Connection" = "測試連線";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "裝置在此網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";
+"The answer has more than this." = "回應中還有更多內容。";
 "The default profile runs away from the routers linked to a profile." = "不在關聯了方案的路由器網路中時，執行預設方案。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "裝置接受邀請後，會顯示它的代碼或指紋（sha256:…）。只有指紋時，它無法使用 Mamba、Krait 或 Cobra。";
 "The helper makes a new key for this device. The key stays on %@; the %@ gets only its public part, once the icons are right." = "輔助程式會為此裝置生成新金鑰。金鑰留在%1$@上；圖示正確後，%2$@只會得到公鑰部分。";
@@ -504,6 +512,8 @@
 "Through %lld" = "透過%1$lld";
 "Through a Tunnel" = "透過通道";
 "Through the Tunnel" = "透過通道";
+"Through “%@”" = "透過「%1$@」";
+"Through “%lld”" = "透過「%1$lld」";
 "Time" = "時間";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Control-click a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$@」。按住 Control 鍵點一下裝置即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$lld」。按住 Control 鍵點一下裝置即可移除。";
@@ -520,6 +530,7 @@
 "Turn Off Snake" = "關閉 Snake";
 "Turn On" = "開啟";
 "Turn On Snake" = "開啟 Snake";
+"Type" = "類型";
 "Undo" = "還原";
 "Until I Resume" = "直到我手動恢復";
 "Until Resumed" = "直到手動恢復";
@@ -540,9 +551,12 @@
 "Waiting for a device…" = "正在等待裝置…";
 "Web Address" = "網址";
 "Went" = "去向";
+"What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "輔助程式最近做了什麼，最新的在最前。日誌只保存在記憶體中。分享前請先看一遍：其中可能有你的通道、伺服器、策略和裝置的名稱以及位址。";
 "When No Profile Runs" = "沒有方案執行時";
 "When That Router Cannot Be Reached" = "無法連線該路由器時";
+"Where Your Policies Say" = "依你的策略";
 "While Serving" = "提供服務時";
+"Who Is Responsible" = "由誰負責";
 "WireGuard Server" = "WireGuard 伺服器";
 "With My Router (Connected)" = "與我的路由器協作（連線）";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";

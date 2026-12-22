@@ -552,3 +552,16 @@ expected ;then:ACTION after the if: condition (if:COND;then:route:EXPR)
 unexpected "{0}" at the end
 a regular expression stands in a line of its own
 blocking an address is written {0}
+
+# snake-core daemon/lookup.go, dnslookup
+the tunnel does not carry connections to {0}
+the DNS server must be an IP address, not {0}
+there is no such tunnel
+this is not a name DNS can look up
+{0} is not a kind of record Snake can ask for
+no answer in time
+the tunnel "{0}" is not running
+0 is not a port
+the answer is to another question
+a lookup sent as the policies say goes to port 53: choose a tunnel or a direct lookup for another port
+the tunnel "{0}" has an id with another meaning here: add it again under another name

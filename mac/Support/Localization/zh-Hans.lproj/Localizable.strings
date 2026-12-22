@@ -120,6 +120,7 @@
 "Copies the rules of the saved router of this network into your policies." = "将此网络中已保存路由器的规则拷贝到你的策略中。";
 "Copy" = "拷贝";
 "Copy Invite" = "拷贝邀请";
+"Copy Log" = "拷贝日志";
 "Copy Mamba Key" = "拷贝 Mamba 密钥";
 "Copy Pin" = "拷贝指纹";
 "Copy Policies from a Router" = "从路由器拷贝策略";
@@ -237,7 +238,10 @@
 "Let Devices Connect to %lld" = "允许设备连接到%1$lld";
 "Let Other Devices Manage This Mac" = "允许其他设备管理这台 Mac";
 "Living Room TV" = "客厅电视";
+"Log" = "日志";
 "Look Again" = "重新查找";
+"Look Up" = "查询";
+"Look Up a Name" = "查询域名";
 "Make a policy on the Policies page first." = "请先在“策略”页面创建策略。";
 "Mamba Key" = "Mamba 密钥";
 "Mamba Port (UDP)" = "Mamba 端口（UDP）";
@@ -283,6 +287,7 @@
 "No tunnel is in use. Import one on the Tunnels page and choose it in a policy." = "没有正在使用的隧道。请在“隧道”页面导入一个，然后在策略中选择它。";
 "None" = "无";
 "None (Every Policy)" = "无（所有策略）";
+"Nothing yet." = "暂无内容。";
 "Now linked to %@" = "当前关联到%1$@";
 "Now linked to %lld" = "当前关联到%1$lld";
 "Off" = "关闭";
@@ -361,6 +366,7 @@
 "Quit Snake" = "退出 Snake";
 "Reading %@…" = "正在读取 %1$@…";
 "Reading %lld…" = "正在读取 %1$lld…";
+"Records about the servers that know the names there. They do not answer the question." = "这些记录说明哪些服务器知道那里的名称，并不是对问题的回答。";
 "Refresh" = "刷新";
 "Remove" = "移除";
 "Remove Command Line Tool…" = "移除命令行工具…";
@@ -401,6 +407,7 @@
 "Saved As" = "保存名称";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "告诉你 Snake 是开启还是暂停，以及正在运行哪个方案。同时以文本形式返回。";
 "Section" = "部分";
+"Send It" = "发送方式";
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "请私下发送：拿到它的人能看出这里有服务器应答，但只有你在下面添加的设备才能连接。";
 "Server Not Available" = "服务器不可用";
 "Server Settings" = "服务器设置";
@@ -449,6 +456,7 @@
 "Test a Connection" = "测试连接";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的拦截列表的网址。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "设备在此网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。";
+"The answer has more than this." = "应答中还有更多内容。";
 "The default profile runs away from the routers linked to a profile." = "不在关联了方案的路由器网络中时，运行默认方案。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "设备接受邀请后，会显示它的代码或指纹（sha256:…）。只有指纹时，它无法使用 Mamba、Krait 或 Cobra。";
 "The helper makes a new key for this device. The key stays on %@; the %@ gets only its public part, once the icons are right." = "辅助程序会为此设备生成新密钥。密钥留在%1$@上；图标正确后，%2$@只会得到公钥部分。";
@@ -504,6 +512,8 @@
 "Through %lld" = "通过%1$lld";
 "Through a Tunnel" = "通过隧道";
 "Through the Tunnel" = "通过隧道";
+"Through “%@”" = "通过“%1$@”";
+"Through “%lld”" = "通过“%1$lld”";
 "Time" = "时间";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Control-click a device to remove it." = "要指定某台设备的行为，请将其名称添加到策略的 App 中，例如“device:%1$@”。按住 Control 键点按设备即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "要指定某台设备的行为，请将其名称添加到策略的 App 中，例如“device:%1$lld”。按住 Control 键点按设备即可移除。";
@@ -520,6 +530,7 @@
 "Turn Off Snake" = "关闭 Snake";
 "Turn On" = "开启";
 "Turn On Snake" = "开启 Snake";
+"Type" = "类型";
 "Undo" = "撤销";
 "Until I Resume" = "直到我手动恢复";
 "Until Resumed" = "直到手动恢复";
@@ -540,9 +551,12 @@
 "Waiting for a device…" = "正在等待设备…";
 "Web Address" = "网址";
 "Went" = "去向";
+"What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "辅助程序最近做了什么，最新的在最前。日志只保存在内存中。分享前请先看一遍：其中可能有你的隧道、服务器、策略和设备的名称以及地址。";
 "When No Profile Runs" = "没有方案运行时";
 "When That Router Cannot Be Reached" = "无法连接该路由器时";
+"Where Your Policies Say" = "按你的策略";
 "While Serving" = "提供服务时";
+"Who Is Responsible" = "由谁负责";
 "WireGuard Server" = "WireGuard 服务器";
 "With My Router (Connected)" = "与我的路由器协作（连接）";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填写网址后，“刷新”会重新下载列表并替换下面的规则。";

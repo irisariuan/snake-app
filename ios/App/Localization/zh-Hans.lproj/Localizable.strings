@@ -111,6 +111,7 @@
 "Could Not Test" = "无法测试";
 "DNS Lookups" = "DNS 查询";
 "DNS Server" = "DNS 服务器";
+"DNS Server (Automatic)" = "DNS 服务器（自动）";
 "Decision" = "决定";
 "Default" = "默认";
 "Default (Off)" = "默认（关闭）";
@@ -128,6 +129,7 @@
 "Devices" = "设备";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %@ to sleep." = "设备无法连接正在睡眠的电脑。显示器仍会关闭，合上盖子仍可能让%1$@进入睡眠。";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %lld to sleep." = "设备无法连接正在睡眠的电脑。显示器仍会关闭，合上盖子仍可能让%1$lld进入睡眠。";
+"Diagnostics" = "诊断";
 "Directly" = "直连";
 "Do These Match the %@’s Icons?" = "这些与%1$@的图标一致吗？";
 "Do These Match the %lld’s Icons?" = "这些与%1$lld的图标一致吗？";
@@ -206,7 +208,11 @@
 "Let %lld Apps Connect" = "允许 %1$lld App 连接";
 "Let Devices Connect to %@" = "允许设备连接到%1$@";
 "Let Devices Connect to %lld" = "允许设备连接到%1$lld";
+"Log" = "日志";
 "Look Again" = "重新查找";
+"Look Up" = "查询";
+"Look Up a Name" = "查询域名";
+"Look up a name in DNS, and read what Snake did lately." = "在 DNS 中查询域名，并查看 Snake 最近做了什么。";
 "Looking on this network…" = "正在此网络中查找…";
 "Mamba Key" = "Mamba 密钥";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router." = "像管理路由器一样，管理同一网络中的 Mac、Windows PC 或 Linux 电脑上的 Snake。";
@@ -223,6 +229,7 @@
 "Name a Device" = "为设备命名";
 "Name lookups that leave directly go to the resolvers of the network this %@ is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "直连发出的名称查询会发往这台%1$@所在网络的解析器。仅在 iOS 未告知是哪些解析器时才会使用这些，例如刚切换网络之后。";
 "Name lookups that leave directly go to the resolvers of the network this %lld is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "直连发出的名称查询会发往这台%1$lld所在网络的解析器。仅在 iOS 未告知是哪些解析器时才会使用这些，例如刚切换网络之后。";
+"Name or address" = "域名或地址";
 "Name, group or tag" = "名称、分组或标签";
 "New Folder" = "新建文件夹";
 "New Folder…" = "新建文件夹…";
@@ -249,6 +256,7 @@
 "None" = "无";
 "None (Every Policy)" = "无（所有策略）";
 "Not on the List Any More" = "已不在列表中";
+"Nothing yet." = "暂无内容。";
 "Now linked to %@" = "当前关联到%1$@";
 "Now linked to %lld" = "当前关联到%1$lld";
 "Off" = "关闭";
@@ -311,6 +319,7 @@
 "Reading %@…" = "正在读取 %1$@…";
 "Reading %lld…" = "正在读取 %1$lld…";
 "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking." = "使用已保存的设置重新连接。经过它的连接会短暂停顿；开启断网保护时，它们会等待而不会泄漏。";
+"Records about the servers that know the names there. They do not answer the question." = "这些记录说明哪些服务器知道那里的名称，并不是对问题的回答。";
 "Refresh" = "刷新";
 "Remove" = "移除";
 "Remove Name" = "移除名称";
@@ -349,6 +358,7 @@
 "Scan the %@’s QR Code" = "扫描%1$@的二维码";
 "Scan the %lld’s QR Code" = "扫描%1$lld的二维码";
 "Scan the QR Code" = "扫描二维码";
+"Send It" = "发送方式";
 "Send it privately: whoever has it can see that a server answers there, but only a device you add below can connect." = "请私下发送：拿到它的人能看出那里有服务器应答，但只有你在下面添加的设备才能连接。";
 "Sent Directly" = "直连发出";
 "Server" = "服务器";
@@ -359,6 +369,7 @@
 "Set" = "设置";
 "Set by Each Policy" = "由各策略决定";
 "Settings" = "设置";
+"Share Log" = "共享日志";
 "Show DNS Lookups" = "显示 DNS 查询";
 "Show QR Code" = "显示二维码";
 "Sign-In" = "登录";
@@ -411,6 +422,7 @@
 "Test a Connection" = "测试连接";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的拦截列表的网址。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "设备在那个网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。";
+"The answer has more than this." = "应答中还有更多内容。";
 "The default profile runs away from the routers linked to a profile." = "不在关联了方案的路由器网络中时，运行默认方案。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "设备接受邀请后，会显示它的代码或指纹（sha256:…）。只有指纹时，它无法使用 Mamba、Krait 或 Cobra。";
 "The icons show up here in a moment." = "图标马上会显示在这里。";
@@ -459,6 +471,8 @@
 "Through %lld" = "通过%1$lld";
 "Through a Tunnel" = "通过隧道";
 "Through the Tunnel" = "通过隧道";
+"Through “%@”" = "通过“%1$@”";
+"Through “%lld”" = "通过“%1$lld”";
 "Time" = "时间";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "要指定某台设备的行为，请将其名称添加到策略的 App 中，例如“device:%1$@”。轻扫设备即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "要指定某台设备的行为，请将其名称添加到策略的 App 中，例如“device:%1$lld”。轻扫设备即可移除。";
@@ -472,6 +486,7 @@
 "Turn Off Snake" = "关闭 Snake";
 "Turn On" = "开启";
 "Turn On Snake" = "开启 Snake";
+"Type" = "类型";
 "Undo" = "撤销";
 "Until I Resume" = "直到我手动恢复";
 "Until Resumed" = "直到手动恢复";
@@ -492,8 +507,10 @@
 "What is in it stays, one level up." = "其中的内容会保留，并上移一级。";
 "When No Profile Runs" = "没有方案运行时";
 "When That Router Cannot Be Reached" = "无法连接该路由器时";
+"Where Your Policies Say" = "按你的策略";
 "While Serving" = "提供服务时";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake 开启时，如果设备重新启动、网络变化或出现故障，iOS 会自动重新启动它。仍可在“概览”标签页中关闭 Snake。";
+"Who Is Responsible" = "由谁负责";
 "WireGuard Server" = "WireGuard 服务器";
 "With My Router (Connected)" = "与我的路由器协作（连接）";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填写网址后，“刷新”会重新下载列表并替换下面的规则。";
