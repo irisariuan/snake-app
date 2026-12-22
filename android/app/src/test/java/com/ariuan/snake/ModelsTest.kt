@@ -493,6 +493,16 @@ class ModelsTest {
     }
 
     @Test
+    fun sitesByServerName() {
+        val c = Config(sniffSni = true)
+        assertTrue(Config.parse(c.toJson().toString()).sniffSni)
+        assertFalse(Config().toJson().has("sniff_sni"))
+        // The Default page saves it, onto the latest settings.
+        assertTrue(Config(mode = MODE_CONNECTED).withSettingsFrom(c, Config()).sniffSni)
+        assertTrue(c.withSettingsFrom(Config(), Config()).sniffSni)
+    }
+
+    @Test
     fun callsAreInherited() {
         assertEquals(true, Leak().over(Leak(webRtc = true)).webRtc)
         assertEquals(false, Leak(webRtc = false).over(Leak(webRtc = true)).webRtc)

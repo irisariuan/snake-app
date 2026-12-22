@@ -1250,6 +1250,7 @@
   "Ready, No Port Needed": "就緒，不需要連接埠",
   "Ready, no port needed": "就緒，不需要連接埠",
   "Recognise Sites by Server Name": "依伺服器名稱識別網站",
+  "Recognise sites by server name": "依伺服器名稱識別網站",
   "Reconnecting": "正在重新連線",
   "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking.": "使用已儲存的設定重新連線。經過它的連線會短暫停頓；開啟斷網保護時，它們會等待而不會洩漏。",
   "Records about the servers that know the names there. They do not answer the question.": "這些記錄說明哪些伺服器知道那裡的名稱，並不是對問題的回答。",

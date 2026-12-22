@@ -1250,6 +1250,7 @@
   "Ready, No Port Needed": "準備完了、ポート不要",
   "Ready, no port needed": "準備完了、ポート不要",
   "Recognise Sites by Server Name": "サーバー名でサイトを識別",
+  "Recognise sites by server name": "サーバー名でサイトを識別",
   "Reconnecting": "再接続中",
   "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking.": "保存した設定で接続し直します。これを通る接続は少しの間止まります。キルスイッチがオンなら、漏れずに待機します。",
   "Records about the servers that know the names there. They do not answer the question.": "そこの名前を管理するサーバーについてのレコードです。質問への回答ではありません。",
