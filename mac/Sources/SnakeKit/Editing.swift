@@ -46,7 +46,9 @@ extension ClientConfig {
         }
         while slug.hasSuffix("-") { slug.removeLast() }
         if slug.isEmpty { slug = "tunnel" }
-        let taken = Set(tunnels.map(\.id))
+        // The helper reads these two as the way out without a tunnel and no
+        // way at all.
+        let taken = Set(tunnels.map(\.id)).union(["direct", "block"])
         if !taken.contains(slug) { return slug }
         var n = 2
         while taken.contains("\(slug)-\(n)") { n += 1 }
@@ -315,6 +317,14 @@ extension Tunnel {
         guard let part = try? JSONDecoder().decode(Part.self, from: Data(conf.utf8)),
               let pin = part.pin, !pin.isEmpty else { return nil }
         return (part.name ?? "", pin)
+    }
+
+    /// What this device hands to the server's owner: its name, its pin and
+    /// its Mamba key in one line. Public keys only. nil when the tunnel
+    /// is not snakey.
+    public var snakeyDeviceCode: String? {
+        guard let device = snakeyDevice else { return nil }
+        return Snakey.deviceCode(name: device.name, pin: device.pin, mambaKey: snakeyMambaKey)
     }
 
     /// True when an OpenVPN profile asks for a user name and password:

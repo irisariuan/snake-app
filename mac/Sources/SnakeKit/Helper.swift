@@ -46,6 +46,10 @@ public protocol HelperAPI: ComputersAPI {
     func readList(_ text: String) async throws -> RuleListImport
     /// A rule list as the text of a .rules file.
     func listText(_ list: RuleList) async throws -> String
+    /// Asks DNS about a name, the way the question says and no other.
+    func lookup(_ question: LookupQuestion) async throws -> LookupAnswer
+    /// What the helper reported after a line of its log (0: all it has).
+    func logs(after seq: Int64) async throws -> [LogLine]
     /// Closes one tunnel and opens it again with a new session. Answers
     /// at once; the tunnel's error is "restarting" until it is back.
     func restartTunnel(id: String) async throws -> HelperStatus
@@ -97,6 +101,12 @@ extension HelperAPI {
     }
     public func listText(_ list: RuleList) async throws -> String {
         throw HelperError.refused(RuleList.olderHelper)
+    }
+    public func lookup(_ question: LookupQuestion) async throws -> LookupAnswer {
+        throw HelperError.refused(LookupAnswer.olderHelper)
+    }
+    public func logs(after seq: Int64) async throws -> [LogLine] {
+        throw HelperError.refused(HelperLog.olderHelper)
     }
     public func restartTunnel(id: String) async throws -> HelperStatus {
         throw HelperError.refused(tr("restarting a tunnel is not available here yet"))
@@ -303,6 +313,22 @@ public struct HelperClient: HelperAPI {
             return a.text
         } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(RuleList.olderHelper)
+        }
+    }
+
+    public func lookup(_ question: LookupQuestion) async throws -> LookupAnswer {
+        do {
+            return try await call("POST", "/v1/lookup", body: JSONEncoder().encode(question), timeout: 60)
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(LookupAnswer.olderHelper)
+        }
+    }
+
+    public func logs(after seq: Int64) async throws -> [LogLine] {
+        do {
+            return try await call("GET", "/v1/logs?after=\(seq)")
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(HelperLog.olderHelper)
         }
     }
 

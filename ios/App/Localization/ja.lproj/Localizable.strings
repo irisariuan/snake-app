@@ -100,9 +100,8 @@
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %lld with the same names; a copy without one goes via the router when the router has a tunnel of %@, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "コピーは、ルーター名のフォルダに入り、ほかのポリシーの後に置かれます。コピーは%1$lldにある同じ名前のトンネルを使います。同じ名前のトンネルがない場合、ルーターに%2$@のトンネルがあればルーター経由になり、なければオフの状態で保存されるので、あとで設定を完了してください。ルーター自身のネットワークでは、コピーは通信をルーターに任せます。トンネルの鍵とルーターのデバイスリストはコピーされません。";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %lld with the same names; a copy without one goes via the router when the router has a tunnel of %lld, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "コピーは、ルーター名のフォルダに入り、ほかのポリシーの後に置かれます。コピーは%1$lldにある同じ名前のトンネルを使います。同じ名前のトンネルがない場合、ルーターに%2$lldのトンネルがあればルーター経由になり、なければオフの状態で保存されるので、あとで設定を完了してください。ルーター自身のネットワークでは、コピーは通信をルーターに任せます。トンネルの鍵とルーターのデバイスリストはコピーされません。";
 "Copy" = "コピー";
+"Copy Device Code" = "デバイスコードをコピー";
 "Copy Invite" = "招待をコピー";
-"Copy Mamba Key" = "Mamba の鍵をコピー";
-"Copy Pin" = "ピンをコピー";
 "Copy Rule for %@" = "%1$@のルールをコピー";
 "Copy Rule for %lld" = "%1$lldのルールをコピー";
 "Copy from a Router" = "ルーターからコピー";
@@ -111,6 +110,7 @@
 "Could Not Test" = "テストできませんでした";
 "DNS Lookups" = "DNS 検索";
 "DNS Server" = "DNS サーバー";
+"DNS Server (Automatic)" = "DNS サーバー（自動）";
 "Decision" = "判定";
 "Default" = "デフォルト";
 "Default (Off)" = "デフォルト（オフ）";
@@ -128,6 +128,7 @@
 "Devices" = "デバイス";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %@ to sleep." = "スリープ中のコンピュータにはデバイスから接続できません。ディスプレイは通常どおりオフになり、ふたを閉じると%1$@はスリープすることがあります。";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %lld to sleep." = "スリープ中のコンピュータにはデバイスから接続できません。ディスプレイは通常どおりオフになり、ふたを閉じると%1$lldはスリープすることがあります。";
+"Diagnostics" = "診断";
 "Directly" = "直接";
 "Do These Match the %@’s Icons?" = "これらは%1$@のアイコンと一致しますか？";
 "Do These Match the %lld’s Icons?" = "これらは%1$lldのアイコンと一致しますか？";
@@ -206,7 +207,11 @@
 "Let %lld Apps Connect" = "%1$lld アプリの接続を許可";
 "Let Devices Connect to %@" = "デバイスから%1$@への接続を許可";
 "Let Devices Connect to %lld" = "デバイスから%1$lldへの接続を許可";
+"Log" = "ログ";
 "Look Again" = "もう一度探す";
+"Look Up" = "検索";
+"Look Up a Name" = "名前を検索";
+"Look up a name in DNS, and read what Snake did lately." = "DNS で名前を検索したり、Snake の最近の動作を確認したりできます。";
 "Looking on this network…" = "このネットワークで探しています…";
 "Mamba Key" = "Mamba の鍵";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router." = "ルーターと同じように、同じネットワーク上の Mac、Windows PC、Linux コンピュータの Snake を管理します。";
@@ -223,6 +228,7 @@
 "Name a Device" = "デバイスに名前を付ける";
 "Name lookups that leave directly go to the resolvers of the network this %@ is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "直接送られる名前の検索は、この%1$@がいるネットワークのリゾルバに届きます。これらは、ネットワークの変更直後など、iOS がそのリゾルバを知らせないときだけ使われます。";
 "Name lookups that leave directly go to the resolvers of the network this %lld is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "直接送られる名前の検索は、この%1$lldがいるネットワークのリゾルバに届きます。これらは、ネットワークの変更直後など、iOS がそのリゾルバを知らせないときだけ使われます。";
+"Name or address" = "名前またはアドレス";
 "Name, group or tag" = "名前、グループ、タグ";
 "New Folder" = "新規フォルダ";
 "New Folder…" = "新規フォルダ…";
@@ -249,6 +255,7 @@
 "None" = "なし";
 "None (Every Policy)" = "なし（すべてのポリシー）";
 "Not on the List Any More" = "リストにもうありません";
+"Nothing yet." = "まだ何もありません。";
 "Now linked to %@" = "現在の関連付け：%1$@";
 "Now linked to %lld" = "現在の関連付け：%1$lld";
 "Off" = "オフ";
@@ -311,6 +318,7 @@
 "Reading %@…" = "%1$@を読み込み中…";
 "Reading %lld…" = "%1$lldを読み込み中…";
 "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking." = "保存した設定で接続し直します。これを通る接続は少しの間止まります。キルスイッチがオンなら、漏れずに待機します。";
+"Records about the servers that know the names there. They do not answer the question." = "そこの名前を管理するサーバーについてのレコードです。質問への回答ではありません。";
 "Refresh" = "更新";
 "Remove" = "削除";
 "Remove Name" = "名前を削除";
@@ -349,6 +357,7 @@
 "Scan the %@’s QR Code" = "%1$@の QR コードを読み取る";
 "Scan the %lld’s QR Code" = "%1$lldの QR コードを読み取る";
 "Scan the QR Code" = "QR コードを読み取る";
+"Send It" = "送信方法";
 "Send it privately: whoever has it can see that a server answers there, but only a device you add below can connect." = "非公開で送ってください。これを持つ人にはそこにサーバーがあることがわかりますが、接続できるのは下で追加したデバイスだけです。";
 "Sent Directly" = "直接送信";
 "Server" = "サーバー";
@@ -359,6 +368,7 @@
 "Set" = "設定";
 "Set by Each Policy" = "各ポリシーで設定";
 "Settings" = "設定";
+"Share Log" = "ログを共有";
 "Show DNS Lookups" = "DNS 検索を表示";
 "Show QR Code" = "QR コードを表示";
 "Sign-In" = "サインイン";
@@ -381,10 +391,10 @@
 "Snake is still switching." = "Snake は切り替え中です。";
 "Snake makes a new key for %@. The key stays there; the %@ gets only its public part, once the icons are right." = "Snake が%1$@用の新しい鍵を作ります。鍵はそこに残ります。アイコンが正しければ、%2$@に渡るのは公開部分だけです。";
 "Snake makes a new key for %@. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake が%1$@用の新しい鍵を作ります。鍵はそこに残ります。アイコンが正しければ、%2$lldに渡るのは公開部分だけです。";
-"Snake makes a new key for %@. The key stays there; the server’s owner gets only its pin and Mamba key, which the next step shows." = "Snake が%1$@用の新しい鍵を作ります。鍵はそこに残ります。サーバーの所有者に渡すのはピンと Mamba の鍵だけで、次の手順で表示されます。";
+"Snake makes a new key for %@. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake が%1$@用の新しい鍵を作ります。鍵はそこに残ります。サーバーの所有者に渡すのはデバイスコードだけで、次の手順で表示されます。";
 "Snake makes a new key for %lld. The key stays there; the %@ gets only its public part, once the icons are right." = "Snake が%1$lld用の新しい鍵を作ります。鍵はそこに残ります。アイコンが正しければ、%2$@に渡るのは公開部分だけです。";
 "Snake makes a new key for %lld. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake が%1$lld用の新しい鍵を作ります。鍵はそこに残ります。アイコンが正しければ、%2$lldに渡るのは公開部分だけです。";
-"Snake makes a new key for %lld. The key stays there; the server’s owner gets only its pin and Mamba key, which the next step shows." = "Snake が%1$lld用の新しい鍵を作ります。鍵はそこに残ります。サーバーの所有者に渡すのはピンと Mamba の鍵だけで、次の手順で表示されます。";
+"Snake makes a new key for %lld. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake が%1$lld用の新しい鍵を作ります。鍵はそこに残ります。サーバーの所有者に渡すのはデバイスコードだけで、次の手順で表示されます。";
 "Snakey Invite" = "Snakey の招待";
 "Snakey Protocols" = "Snakey プロトコル";
 "Snakey Server" = "Snakey サーバー";
@@ -411,6 +421,7 @@
 "Test a Connection" = "接続をテスト";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "そのネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";
+"The answer has more than this." = "回答にはこれ以外の内容もあります。";
 "The default profile runs away from the routers linked to a profile." = "プロファイルを関連付けたルーターから離れると、デフォルトのプロファイルが動作します。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "デバイスは招待を受け取ると、コードまたはピン（sha256:…）を表示します。ピンだけでは Mamba、Krait、Cobra を使えません。";
 "The icons show up here in a moment." = "まもなくここにアイコンが表示されます。";
@@ -429,6 +440,7 @@
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "ポートは各クライアントのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのクライアントを削除して追加し直してください。ネットワークを変更できるのは、クライアントがないときだけです。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "ルーターが公開しているポリシーはまだありません。ルーターの Snake ページでポリシーを編集し、「Offer to the snake app on devices」をオンにしてください。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "リストのルールは、このポリシーに書かれているのと同じように働きます。リスト自体は「ルールリスト」で変更します。";
+"The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "サーバーは、所有者が許可したデバイスだけを受け入れます。このデバイスコードを所有者に渡してください。snakey プログラムのサーバーでは、所有者が「snakey device add」を実行し、求められたらコードをペーストします。snake ルーターや Snake の入ったコンピュータでは、所有者がコードでデバイスを追加します。それまで、トンネルは自動的に再試行を続けます。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "読み込んだときのトンネル設定です。このトンネルの鍵が含まれます。保存時にコアが確認します。";
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the global settings say." = "このポリシーの通信がトンネルを通っている間に適用されます。ルーターの漏洩防止と同じです。継承：フォルダの設定、なければ全体設定に従います。";
@@ -459,6 +471,8 @@
 "Through %lld" = "%1$lld 経由";
 "Through a Tunnel" = "トンネル経由";
 "Through the Tunnel" = "トンネル経由";
+"Through “%@”" = "「%1$@」を通す";
+"Through “%lld”" = "「%1$lld」を通す";
 "Time" = "時刻";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$@」のように、その名前をポリシーのアプリに追加します。デバイスをスワイプすると削除できます。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$lld」のように、その名前をポリシーのアプリに追加します。デバイスをスワイプすると削除できます。";
@@ -472,6 +486,7 @@
 "Turn Off Snake" = "Snake をオフにする";
 "Turn On" = "オンにする";
 "Turn On Snake" = "Snake をオンにする";
+"Type" = "種類";
 "Undo" = "取り消す";
 "Until I Resume" = "再開するまで";
 "Until Resumed" = "再開するまで";
@@ -492,8 +507,10 @@
 "What is in it stays, one level up." = "中身は 1 つ上の階層に残ります。";
 "When No Profile Runs" = "プロファイルが動いていないとき";
 "When That Router Cannot Be Reached" = "そのルーターに接続できないとき";
+"Where Your Policies Say" = "ポリシーに従う";
 "While Serving" = "サーバー動作中";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake がオンの間は、再起動、ネットワークの変更、障害の後に iOS が自動的に起動し直します。「概要」タブで Snake をオフにすれば、オフになります。";
+"Who Is Responsible" = "担当サーバー";
 "WireGuard Server" = "WireGuard サーバー";
 "With My Router (Connected)" = "自分のルーターと連携（接続）";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "ウェブアドレスがあると、「更新」でリストをもう一度ダウンロードし、下のルールを置き換えます。";

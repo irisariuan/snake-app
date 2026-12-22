@@ -100,9 +100,8 @@
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %lld with the same names; a copy without one goes via the router when the router has a tunnel of %@, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "복사본은 라우터 이름의 폴더에 들어가며 다른 정책 뒤에 놓입니다. 복사본은 %1$lld에 있는 같은 이름의 터널을 사용합니다. 같은 이름의 터널이 없으면 라우터에 %2$@의 터널이 있을 때 라우터를 경유하고, 없으면 꺼진 상태로 저장되어 나중에 완료할 수 있습니다. 라우터 자체 네트워크에서는 복사본이 트래픽을 라우터에 맡깁니다. 터널 키와 라우터의 기기 목록은 절대 복사되지 않습니다.";
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %lld with the same names; a copy without one goes via the router when the router has a tunnel of %lld, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "복사본은 라우터 이름의 폴더에 들어가며 다른 정책 뒤에 놓입니다. 복사본은 %1$lld에 있는 같은 이름의 터널을 사용합니다. 같은 이름의 터널이 없으면 라우터에 %2$lld의 터널이 있을 때 라우터를 경유하고, 없으면 꺼진 상태로 저장되어 나중에 완료할 수 있습니다. 라우터 자체 네트워크에서는 복사본이 트래픽을 라우터에 맡깁니다. 터널 키와 라우터의 기기 목록은 절대 복사되지 않습니다.";
 "Copy" = "복사";
+"Copy Device Code" = "기기 코드 복사";
 "Copy Invite" = "초대 복사";
-"Copy Mamba Key" = "Mamba 키 복사";
-"Copy Pin" = "핀 복사";
 "Copy Rule for %@" = "%1$@의 규칙 복사";
 "Copy Rule for %lld" = "%1$lld의 규칙 복사";
 "Copy from a Router" = "라우터에서 복사";
@@ -111,6 +110,7 @@
 "Could Not Test" = "테스트할 수 없음";
 "DNS Lookups" = "DNS 조회";
 "DNS Server" = "DNS 서버";
+"DNS Server (Automatic)" = "DNS 서버(자동)";
 "Decision" = "결정";
 "Default" = "기본값";
 "Default (Off)" = "기본값(끔)";
@@ -128,6 +128,7 @@
 "Devices" = "기기";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %@ to sleep." = "기기는 잠자는 컴퓨터에 연결할 수 없습니다. 디스플레이는 계속 꺼지며, 덮개를 닫으면 %1$@이(가) 잠자기 상태가 될 수 있습니다.";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %lld to sleep." = "기기는 잠자는 컴퓨터에 연결할 수 없습니다. 디스플레이는 계속 꺼지며, 덮개를 닫으면 %1$lld이(가) 잠자기 상태가 될 수 있습니다.";
+"Diagnostics" = "진단";
 "Directly" = "직접";
 "Do These Match the %@’s Icons?" = "이 아이콘이 %1$@의 아이콘과 일치합니까?";
 "Do These Match the %lld’s Icons?" = "이 아이콘이 %1$lld의 아이콘과 일치합니까?";
@@ -206,7 +207,11 @@
 "Let %lld Apps Connect" = "%1$lld 앱의 연결 허용";
 "Let Devices Connect to %@" = "기기가 %1$@에 연결하도록 허용";
 "Let Devices Connect to %lld" = "기기가 %1$lld에 연결하도록 허용";
+"Log" = "로그";
 "Look Again" = "다시 찾기";
+"Look Up" = "조회";
+"Look Up a Name" = "이름 조회";
+"Look up a name in DNS, and read what Snake did lately." = "DNS에서 이름을 조회하고 Snake가 최근에 한 일을 봅니다.";
 "Looking on this network…" = "이 네트워크에서 찾는 중…";
 "Mamba Key" = "Mamba 키";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router." = "라우터를 관리하듯이 같은 네트워크에 있는 Mac, Windows PC 또는 Linux 컴퓨터의 Snake를 관리합니다.";
@@ -223,6 +228,7 @@
 "Name a Device" = "기기 이름 지정";
 "Name lookups that leave directly go to the resolvers of the network this %@ is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "직접 나가는 이름 조회는 이 %1$@이(가) 있는 네트워크의 리졸버로 갑니다. 이 항목은 네트워크가 바뀐 직후처럼 iOS가 리졸버를 알려 주지 않을 때만 사용됩니다.";
 "Name lookups that leave directly go to the resolvers of the network this %lld is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "직접 나가는 이름 조회는 이 %1$lld이(가) 있는 네트워크의 리졸버로 갑니다. 이 항목은 네트워크가 바뀐 직후처럼 iOS가 리졸버를 알려 주지 않을 때만 사용됩니다.";
+"Name or address" = "이름 또는 주소";
 "Name, group or tag" = "이름, 그룹 또는 태그";
 "New Folder" = "새로운 폴더";
 "New Folder…" = "새로운 폴더…";
@@ -249,6 +255,7 @@
 "None" = "없음";
 "None (Every Policy)" = "없음(모든 정책)";
 "Not on the List Any More" = "더 이상 목록에 없음";
+"Nothing yet." = "아직 없습니다.";
 "Now linked to %@" = "현재 %1$@에 연결됨";
 "Now linked to %lld" = "현재 %1$lld에 연결됨";
 "Off" = "끔";
@@ -311,6 +318,7 @@
 "Reading %@…" = "%1$@ 읽는 중…";
 "Reading %lld…" = "%1$lld 읽는 중…";
 "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking." = "저장된 설정으로 다시 연결합니다. 이를 통한 연결이 잠시 멈춥니다. 킬 스위치가 켜져 있으면 유출되지 않고 기다립니다.";
+"Records about the servers that know the names there. They do not answer the question." = "그곳의 이름을 아는 서버에 대한 레코드입니다. 질문에 대한 답은 아닙니다.";
 "Refresh" = "새로 고침";
 "Remove" = "제거";
 "Remove Name" = "이름 제거";
@@ -349,6 +357,7 @@
 "Scan the %@’s QR Code" = "%1$@의 QR 코드 스캔";
 "Scan the %lld’s QR Code" = "%1$lld의 QR 코드 스캔";
 "Scan the QR Code" = "QR 코드 스캔";
+"Send It" = "보내는 길";
 "Send it privately: whoever has it can see that a server answers there, but only a device you add below can connect." = "비공개로 보내십시오. 초대를 가진 사람은 그곳에 응답하는 서버가 있음을 알 수 있지만, 아래에서 추가한 기기만 연결할 수 있습니다.";
 "Sent Directly" = "직접 전송됨";
 "Server" = "서버";
@@ -359,6 +368,7 @@
 "Set" = "설정";
 "Set by Each Policy" = "정책별 설정";
 "Settings" = "설정";
+"Share Log" = "로그 공유";
 "Show DNS Lookups" = "DNS 조회 보기";
 "Show QR Code" = "QR 코드 보기";
 "Sign-In" = "로그인";
@@ -381,10 +391,10 @@
 "Snake is still switching." = "Snake가 아직 전환 중입니다.";
 "Snake makes a new key for %@. The key stays there; the %@ gets only its public part, once the icons are right." = "Snake가 %1$@의 새 키를 만듭니다. 키는 그곳에 남습니다. 아이콘이 맞으면 %2$@에는 공개 부분만 전달됩니다.";
 "Snake makes a new key for %@. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake가 %1$@의 새 키를 만듭니다. 키는 그곳에 남습니다. 아이콘이 맞으면 %2$lld에는 공개 부분만 전달됩니다.";
-"Snake makes a new key for %@. The key stays there; the server’s owner gets only its pin and Mamba key, which the next step shows." = "Snake가 %1$@의 새 키를 만듭니다. 키는 그곳에 남습니다. 서버 소유자는 핀과 Mamba 키만 받으며, 다음 단계에 표시됩니다.";
+"Snake makes a new key for %@. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake가 %1$@의 새 키를 만듭니다. 키는 그곳에 남습니다. 서버 소유자는 기기 코드만 받으며, 다음 단계에 표시됩니다.";
 "Snake makes a new key for %lld. The key stays there; the %@ gets only its public part, once the icons are right." = "Snake가 %1$lld의 새 키를 만듭니다. 키는 그곳에 남습니다. 아이콘이 맞으면 %2$@에는 공개 부분만 전달됩니다.";
 "Snake makes a new key for %lld. The key stays there; the %lld gets only its public part, once the icons are right." = "Snake가 %1$lld의 새 키를 만듭니다. 키는 그곳에 남습니다. 아이콘이 맞으면 %2$lld에는 공개 부분만 전달됩니다.";
-"Snake makes a new key for %lld. The key stays there; the server’s owner gets only its pin and Mamba key, which the next step shows." = "Snake가 %1$lld의 새 키를 만듭니다. 키는 그곳에 남습니다. 서버 소유자는 핀과 Mamba 키만 받으며, 다음 단계에 표시됩니다.";
+"Snake makes a new key for %lld. The key stays there; the server’s owner gets only its device code, which the next step shows." = "Snake가 %1$lld의 새 키를 만듭니다. 키는 그곳에 남습니다. 서버 소유자는 기기 코드만 받으며, 다음 단계에 표시됩니다.";
 "Snakey Invite" = "Snakey 초대";
 "Snakey Protocols" = "Snakey 프로토콜";
 "Snakey Server" = "Snakey 서버";
@@ -411,6 +421,7 @@
 "Test a Connection" = "연결 테스트";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 파일, 또는 AdBlock·hosts·dnsmasq 형식 차단 목록의 주소입니다.";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "해당 네트워크에서의 기기 주소이며, 기기의 네트워크 설정에 표시됩니다. 이후 규칙과 활동 페이지에서 이 이름을 사용합니다.";
+"The answer has more than this." = "응답에는 이보다 더 많은 내용이 있습니다.";
 "The default profile runs away from the routers linked to a profile." = "프로필에 연결된 라우터에서 벗어나면 기본 프로필이 실행됩니다.";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "기기가 초대를 받으면 코드 또는 핀(sha256:…)을 표시합니다. 핀만으로는 Mamba, Krait, Cobra를 사용할 수 없습니다.";
 "The icons show up here in a moment." = "잠시 후 아이콘이 여기에 표시됩니다.";
@@ -429,6 +440,7 @@
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "포트는 각 클라이언트의 프로필에 기록됩니다. 여기를 변경하면 이전에 전달한 프로필이 작동하지 않습니다. 해당 클라이언트를 제거하고 다시 추가하십시오. 클라이언트가 없을 때만 네트워크를 변경할 수 있습니다.";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "라우터가 아직 정책을 제공하지 않습니다. 라우터의 Snake 페이지에서 정책을 편집하고 “Offer to the snake app on devices”를 켜십시오.";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "목록의 규칙은 이 정책에 직접 적은 것과 똑같이 적용됩니다. 목록 자체는 ‘규칙 목록’에서 바꾸십시오.";
+"The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "서버는 소유자가 허용한 기기만 받아들이므로 이 기기 코드를 소유자에게 전달하십시오. snakey 프로그램을 쓰는 서버에서는 소유자가 “snakey device add”를 실행하고, 요청하면 코드를 붙여넣습니다. snake 라우터나 Snake가 있는 컴퓨터에서는 소유자가 코드로 이 기기를 추가합니다. 그때까지 이 터널은 자동으로 계속 시도합니다.";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트.";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "가져온 그대로의 터널 구성입니다. 이 터널의 키가 들어 있습니다. 저장할 때 코어가 확인합니다.";
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the global settings say." = "이 정책의 트래픽이 터널을 통과하는 동안 적용되며, 라우터의 유출 방지와 같습니다. 상속: 폴더 설정을, 없으면 전역 설정을 따릅니다.";
@@ -459,6 +471,8 @@
 "Through %lld" = "%1$lld을(를) 통해";
 "Through a Tunnel" = "터널 경유";
 "Through the Tunnel" = "터널을 통해";
+"Through “%@”" = "“%1$@” 통과";
+"Through “%lld”" = "“%1$lld” 통과";
 "Time" = "시간";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "기기 하나의 동작을 선택하려면 “device:%1$@”처럼 해당 이름을 정책의 앱에 추가하십시오. 기기를 쓸어넘겨 제거하십시오.";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "기기 하나의 동작을 선택하려면 “device:%1$lld”처럼 해당 이름을 정책의 앱에 추가하십시오. 기기를 쓸어넘겨 제거하십시오.";
@@ -472,6 +486,7 @@
 "Turn Off Snake" = "Snake 끄기";
 "Turn On" = "켜기";
 "Turn On Snake" = "Snake 켜기";
+"Type" = "유형";
 "Undo" = "실행 취소";
 "Until I Resume" = "재개할 때까지";
 "Until Resumed" = "재개할 때까지";
@@ -492,8 +507,10 @@
 "What is in it stays, one level up." = "안에 있는 항목은 한 단계 위에 남습니다.";
 "When No Profile Runs" = "실행 중인 프로필이 없을 때";
 "When That Router Cannot Be Reached" = "해당 라우터에 연결할 수 없을 때";
+"Where Your Policies Say" = "정책에 따라";
 "While Serving" = "서비스 제공 중";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake가 켜져 있는 동안에는 재시동, 네트워크 변경 또는 오류 후에 iOS가 자동으로 다시 시작합니다. 개요 탭에서 Snake를 끄면 여전히 꺼집니다.";
+"Who Is Responsible" = "담당 서버";
 "WireGuard Server" = "WireGuard 서버";
 "With My Router (Connected)" = "내 라우터와 함께(연결)";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "웹 주소가 있으면 ‘새로 고침’이 목록을 다시 다운로드해 아래 규칙을 바꿉니다.";

@@ -178,6 +178,7 @@ func fixture(_ name: String) throws -> Data {
         var c = ClientConfig()
         #expect(c.tunnelID(for: "Home Office (WG)") == "home-office-wg")
         #expect(c.tunnelID(for: "東京") == "tunnel")
+        #expect(c.tunnelID(for: "Direct") == "direct-2" && c.tunnelID(for: "block") == "block-2")
         let t = c.addTunnel(fileName: "/tmp/Home Office.conf", text: "[Interface]\n")
         #expect(t.id == "home-office" && t.type == "wireguard" && t.name == "Home Office")
         let u = c.addTunnel(fileName: "home office.ovpn", text: "client\n")

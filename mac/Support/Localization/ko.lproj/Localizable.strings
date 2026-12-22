@@ -119,9 +119,9 @@
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %lld with the same names; a copy without one goes via the router when the router has a tunnel of %lld, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "복사본은 라우터 이름의 폴더에 들어가며 다른 정책 뒤에 놓입니다. 복사본은 %1$lld에 있는 같은 이름의 터널을 사용합니다. 같은 이름의 터널이 없으면 라우터에 %2$lld의 터널이 있을 때 라우터를 경유하고, 없으면 꺼진 상태로 저장되어 나중에 완료할 수 있습니다. 라우터 자체 네트워크에서는 복사본이 트래픽을 라우터에 맡깁니다. 터널 키와 라우터의 기기 목록은 절대 복사되지 않습니다.";
 "Copies the rules of the saved router of this network into your policies." = "이 네트워크에 저장된 라우터의 규칙을 내 정책으로 복사합니다.";
 "Copy" = "복사";
+"Copy Device Code" = "기기 코드 복사";
 "Copy Invite" = "초대 복사";
-"Copy Mamba Key" = "Mamba 키 복사";
-"Copy Pin" = "핀 복사";
+"Copy Log" = "로그 복사";
 "Copy Policies from a Router" = "라우터에서 정책 복사";
 "Copy Rule for %@" = "%1$@의 규칙 복사";
 "Copy Rule for %lld" = "%1$lld의 규칙 복사";
@@ -237,7 +237,10 @@
 "Let Devices Connect to %lld" = "기기가 %1$lld에 연결하도록 허용";
 "Let Other Devices Manage This Mac" = "다른 기기가 이 Mac을 관리하도록 허용";
 "Living Room TV" = "거실 TV";
+"Log" = "로그";
 "Look Again" = "다시 찾기";
+"Look Up" = "조회";
+"Look Up a Name" = "이름 조회";
 "Make a policy on the Policies page first." = "먼저 정책 페이지에서 정책을 만드십시오.";
 "Mamba Key" = "Mamba 키";
 "Mamba Port (UDP)" = "Mamba 포트(UDP)";
@@ -283,6 +286,7 @@
 "No tunnel is in use. Import one on the Tunnels page and choose it in a policy." = "사용 중인 터널이 없습니다. 터널 페이지에서 가져온 다음 정책에서 선택하십시오.";
 "None" = "없음";
 "None (Every Policy)" = "없음(모든 정책)";
+"Nothing yet." = "아직 없습니다.";
 "Now linked to %@" = "현재 %1$@에 연결됨";
 "Now linked to %lld" = "현재 %1$lld에 연결됨";
 "Off" = "끔";
@@ -361,6 +365,7 @@
 "Quit Snake" = "Snake 종료";
 "Reading %@…" = "%1$@ 읽는 중…";
 "Reading %lld…" = "%1$lld 읽는 중…";
+"Records about the servers that know the names there. They do not answer the question." = "그곳의 이름을 아는 서버에 대한 레코드입니다. 질문에 대한 답은 아닙니다.";
 "Refresh" = "새로 고침";
 "Remove" = "제거";
 "Remove Command Line Tool…" = "명령어 라인 도구 제거…";
@@ -401,6 +406,7 @@
 "Saved As" = "저장된 이름";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake가 켜져 있는지, 일시 정지되었는지, 어떤 프로필이 실행 중인지 알려 줍니다. 같은 내용을 텍스트로 반환합니다.";
 "Section" = "섹션";
+"Send It" = "보내는 길";
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "비공개로 보내십시오. 초대를 가진 사람은 여기에 응답하는 서버가 있음을 알 수 있지만, 아래에서 추가한 기기만 연결할 수 있습니다.";
 "Server Not Available" = "서버를 사용할 수 없음";
 "Server Settings" = "서버 설정";
@@ -449,14 +455,15 @@
 "Test a Connection" = "연결 테스트";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 파일, 또는 AdBlock·hosts·dnsmasq 형식 차단 목록의 주소입니다.";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "이 네트워크에서의 기기 주소이며, 기기의 네트워크 설정에 표시됩니다. 이후 규칙과 활동 페이지에서 이 이름을 사용합니다.";
+"The answer has more than this." = "응답에는 이보다 더 많은 내용이 있습니다.";
 "The default profile runs away from the routers linked to a profile." = "프로필에 연결된 라우터에서 벗어나면 기본 프로필이 실행됩니다.";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "기기가 초대를 받으면 코드 또는 핀(sha256:…)을 표시합니다. 핀만으로는 Mamba, Krait, Cobra를 사용할 수 없습니다.";
 "The helper makes a new key for this device. The key stays on %@; the %@ gets only its public part, once the icons are right." = "도우미가 이 기기의 새 키를 만듭니다. 키는 %1$@에 남습니다. 아이콘이 맞으면 %2$@에는 공개 부분만 전달됩니다.";
 "The helper makes a new key for this device. The key stays on %@; the %lld gets only its public part, once the icons are right." = "도우미가 이 기기의 새 키를 만듭니다. 키는 %1$@에 남습니다. 아이콘이 맞으면 %2$lld에는 공개 부분만 전달됩니다.";
-"The helper makes a new key for this device. The key stays on %@; the server’s owner gets only its pin, which the next step shows." = "도우미가 이 기기의 새 키를 만듭니다. 키는 %1$@에 남습니다. 서버 소유자는 핀만 받으며, 다음 단계에 표시됩니다.";
+"The helper makes a new key for this device. The key stays on %@; the server’s owner gets only its device code, which the next step shows." = "도우미가 이 기기의 새 키를 만듭니다. 키는 %1$@에 남습니다. 서버 소유자는 기기 코드만 받으며, 다음 단계에 표시됩니다.";
 "The helper makes a new key for this device. The key stays on %lld; the %@ gets only its public part, once the icons are right." = "도우미가 이 기기의 새 키를 만듭니다. 키는 %1$lld에 남습니다. 아이콘이 맞으면 %2$@에는 공개 부분만 전달됩니다.";
 "The helper makes a new key for this device. The key stays on %lld; the %lld gets only its public part, once the icons are right." = "도우미가 이 기기의 새 키를 만듭니다. 키는 %1$lld에 남습니다. 아이콘이 맞으면 %2$lld에는 공개 부분만 전달됩니다.";
-"The helper makes a new key for this device. The key stays on %lld; the server’s owner gets only its pin, which the next step shows." = "도우미가 이 기기의 새 키를 만듭니다. 키는 %1$lld에 남습니다. 서버 소유자는 핀만 받으며, 다음 단계에 표시됩니다.";
+"The helper makes a new key for this device. The key stays on %lld; the server’s owner gets only its device code, which the next step shows." = "도우미가 이 기기의 새 키를 만듭니다. 키는 %1$lld에 남습니다. 서버 소유자는 기기 코드만 받으며, 다음 단계에 표시됩니다.";
 "The helper that is running is not the one inside this app." = "실행 중인 도우미가 이 앱에 포함된 도우미가 아닙니다.";
 "The helper that is running is older and does not use it. Update the helper above." = "실행 중인 도우미가 오래되어 이를 사용하지 않습니다. 위에서 도우미를 업데이트하십시오.";
 "The icons show up here in a moment." = "잠시 후 아이콘이 여기에 표시됩니다.";
@@ -473,6 +480,7 @@
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "포트는 각 클라이언트의 프로필에 기록됩니다. 여기를 변경하면 이전에 전달한 프로필이 작동하지 않습니다. 해당 클라이언트를 제거하고 다시 추가하십시오. 클라이언트가 없을 때만 네트워크를 변경할 수 있습니다.";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "라우터가 아직 정책을 제공하지 않습니다. 라우터의 Snake 페이지에서 정책을 편집하고 “Offer to the snake app on devices”를 켜십시오.";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "목록의 규칙은 이 정책에 직접 적은 것과 똑같이 적용됩니다. 목록 자체는 ‘규칙 목록’에서 바꾸십시오.";
+"The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "서버는 소유자가 허용한 기기만 받아들이므로 이 기기 코드를 소유자에게 전달하십시오. snakey 프로그램을 쓰는 서버에서는 소유자가 “snakey device add”를 실행하고, 요청하면 코드를 붙여넣습니다. snake 라우터나 Snake가 있는 컴퓨터에서는 소유자가 코드로 이 기기를 추가합니다. 그때까지 이 터널은 자동으로 계속 시도합니다.";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트. 이 터널의 키가 들어 있으며, 키는 %1$@에 남습니다.";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트. 이 터널의 키가 들어 있으며, 키는 %1$lld에 남습니다.";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the global settings say." = "트래픽이 터널을 통과하는 동안 이 정책의 앱(정책에 앱이 없으면 모든 앱)에 적용됩니다. 라우터의 유출 방지가 정책의 기기를 보호하는 것과 같습니다. 상속: 폴더 설정을, 없으면 전역 설정을 따릅니다.";
@@ -504,6 +512,8 @@
 "Through %lld" = "%1$lld을(를) 통해";
 "Through a Tunnel" = "터널 경유";
 "Through the Tunnel" = "터널을 통해";
+"Through “%@”" = "“%1$@” 통과";
+"Through “%lld”" = "“%1$lld” 통과";
 "Time" = "시간";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Control-click a device to remove it." = "기기 하나의 동작을 선택하려면 “device:%1$@”처럼 해당 이름을 정책의 앱에 추가하십시오. 기기를 Control-클릭하여 제거하십시오.";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "기기 하나의 동작을 선택하려면 “device:%1$lld”처럼 해당 이름을 정책의 앱에 추가하십시오. 기기를 Control-클릭하여 제거하십시오.";
@@ -520,6 +530,7 @@
 "Turn Off Snake" = "Snake 끄기";
 "Turn On" = "켜기";
 "Turn On Snake" = "Snake 켜기";
+"Type" = "유형";
 "Undo" = "실행 취소";
 "Until I Resume" = "재개할 때까지";
 "Until Resumed" = "재개할 때까지";
@@ -540,9 +551,12 @@
 "Waiting for a device…" = "기기를 기다리는 중…";
 "Web Address" = "웹 주소";
 "Went" = "경로";
+"What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses." = "도우미가 최근에 한 일이며 최신 항목이 먼저 나옵니다. 로그는 메모리에만 보관됩니다. 공유하기 전에 읽어 보십시오. 터널, 서버, 정책, 기기의 이름과 주소가 들어 있을 수 있습니다.";
 "When No Profile Runs" = "실행 중인 프로필이 없을 때";
 "When That Router Cannot Be Reached" = "해당 라우터에 연결할 수 없을 때";
+"Where Your Policies Say" = "정책에 따라";
 "While Serving" = "서비스 제공 중";
+"Who Is Responsible" = "담당 서버";
 "WireGuard Server" = "WireGuard 서버";
 "With My Router (Connected)" = "내 라우터와 함께(연결)";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "웹 주소가 있으면 ‘새로 고침’이 목록을 다시 다운로드해 아래 규칙을 바꿉니다.";
