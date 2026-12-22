@@ -92,7 +92,7 @@ import com.ariuan.snake.policyRows
 import com.ariuan.snake.stepRow
 
 @Composable
-fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit, startOrdering: Boolean = false, onDefault: (() -> Unit)? = null) {
+fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit, startOrdering: Boolean = false, startTesting: Boolean = false, onDefault: (() -> Unit)? = null) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -100,6 +100,8 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
             .padding(bottom = 96.dp),
     ) {
         var ordering by rememberSaveable { mutableStateOf(startOrdering) }
+        var testing by rememberSaveable { mutableStateOf(startTesting) }
+        if (testing) TestConnection(model, config, sample = startTesting && model.demo) { testing = false }
         ProfileRow(config, status, onProfiles, onDefault)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -115,6 +117,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                 TextButton(onClick = { ordering = !ordering }) { Text(if (ordering) "Done" else "Reorder") }
             }
         }
+        TextButton(onClick = { testing = true }) { Text("Test a connection") }
         // Each profile keeps its own switches: the rows show the running one's.
         val shown = config.shownProfile(status)
         @Composable
