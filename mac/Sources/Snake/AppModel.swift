@@ -101,13 +101,13 @@ final class AppModel {
         return reopenBase ?? config
     }
 
-    /// Before an editor saves: another app may have changed the same
-    /// `part` of the configuration while it was open. Then it says so
+    /// Before an editor saves: the same `part` of the configuration may
+    /// have changed while it was open (in another app, or the menu bar). Then it says so
     /// once, and saving again replaces that change.
     func changedElsewhere(_ base: inout ClientConfig?, _ part: (ClientConfig) -> ClientConfig) -> String? {
         guard let was = base, !part(was).same(as: part(config)) else { return nil }
         base = config
-        return "Another app changed or removed this while it was open here. Save again to replace that change, or cancel to keep it."
+        return "This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it."
     }
 
     let helper: any HelperAPI
@@ -220,9 +220,15 @@ final class AppModel {
         recordsAsked += 1
         let round = recordsAsked
         let r = try await helper.records()
-        guard round > recordsShown, computer == nil || shownPage == .activity else { return }
+        // Not once the page was left: its loop is cancelled then.
+        guard round > recordsShown, computer == nil || shownPage == .activity && !Task.isCancelled else { return }
         recordsShown = round
         if records != r { records = r }
+    }
+
+    /// Another computer's activity is kept only while its page shows.
+    func forgetRecords() {
+        if !records.isEmpty { records = [] }
     }
 
     /// The same for a computer this Mac manages. It is on a network that
@@ -237,7 +243,7 @@ final class AppModel {
                 try await readConfig(s)
                 if page == .activity { try await readRecords() }
             }
-            if shownPage != .activity, !records.isEmpty { records = [] }
+            if shownPage != .activity { forgetRecords() }
             statusLine.take(s, askedAt: mark)
             guard statusLine.isNewestReading(mark) else { return }
             problem = nil
@@ -402,6 +408,9 @@ final class AppModel {
         shown: { [weak self] in self?.config ?? ClientConfig() },
         show: { [weak self] in self?.config = $0 },
         send: { [weak self, helper = self.helper] in
+            // The quit sent all there was (an alert it shows lets the
+            // main thread run again).
+            while self?.sentByQuit == true { try await Task.sleep(for: .seconds(60)) }
             // Saves go out one at a time, so one mark is enough.
             self?.saveSent = self?.statusLine.mark
             let c = self?.based($0) ?? $0
@@ -424,7 +433,12 @@ final class AppModel {
         saved: { [helper = self.helper] in try await Self.settings(of: helper) },
         // The next reading takes the configuration from the helper again.
         unsure: { [weak self] in self?.haveConfig = false },
-        explain: { [weak self] in $0.localizedDescription + (self?.olderHelperHint ?? "") })
+        explain: { [weak self] in $0.localizedDescription + (self?.olderHelperHint ?? "") },
+        holds: { [weak self] has, sent in
+            guard let self, has.same(as: sent) else { return false }
+            self.revisions.saved(from: self.based(sent).revision, made: has.revision)
+            return true
+        })
 
     /// The settings a helper has.
     private nonisolated static func settings(of helper: any HelperAPI) async throws -> ClientConfig {
@@ -438,6 +452,8 @@ final class AppModel {
 
     /// Which settings this app's saves made (see Revisions).
     @ObservationIgnored private var revisions = Revisions()
+    /// A quit took over what the saves in line had to send.
+    @ObservationIgnored private var sentByQuit = false
     /// The configuration on its way to the helper now.
     @ObservationIgnored private var saveUnderWay: (config: ClientConfig, answer: Task<HelperStatus, Error>)?
 
@@ -802,18 +818,19 @@ final class AppModel {
         guard haveConfig || computer != nil && configRead,
               let shown = DefaultPage.unsent(shown: config, draft: defaultsDraft, waiting: saves.waiting)
         else { return .done }
+        sentByQuit = true
         let helper = helper, new = based(shown), before = saveUnderWay
         let done = DispatchSemaphore(value: 0)
         let answer = QuitAnswerBox()
         Task.detached {
             do {
                 var new = new, saved = false
-                // The save under way ends first: this one is made on it.
+                // The save under way goes first: this one is made on it.
                 if let before {
                     do {
-                        let s = try await before.answer.value
+                        let made = try await Self.revision(of: before.config, answer: before.answer, at: helper)
                         saved = new.same(as: before.config)
-                        if new.revision != nil { new.revision = s.revision }
+                        if new.revision != nil { new.revision = made }
                     } catch {
                         if case HelperError.refused = error { throw error }
                         // Its answer was lost: this one is sent all the same.
@@ -831,6 +848,26 @@ final class AppModel {
         guard done.wait(timeout: end) == .success else { return .unanswered }
         if let why = answer.refusal { return .refused(why + olderHelperHint) }
         return .done
+    }
+
+    /// The revision a save made. Its answer comes only once the tunnels are
+    /// up, which can take longer than a quit waits; the helper has the
+    /// settings before that.
+    private nonisolated static func revision(of sent: ClientConfig, answer: Task<HelperStatus, Error>, at helper: any HelperAPI) async throws -> String? {
+        let (first, tell) = AsyncStream.makeStream(of: Result<String?, Error>.self)
+        let look = Task {
+            while !Task.isCancelled, sent.revision != nil {
+                if let has = try? await settings(of: helper), has.revision != sent.revision, has.same(as: sent) {
+                    tell.yield(.success(has.revision))
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+        defer { look.cancel() }
+        Task { tell.yield(await answer.result.map(\.revision)) }
+        for await r in first { return try r.get() }
+        return nil
     }
 
     /// Quitting: routing stops until the app opens again. Gives up after

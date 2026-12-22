@@ -274,6 +274,8 @@ struct ProfileEditor: View {
         if !isNew, let changed = model.changedElsewhere(&base, { c in
             var part = ClientConfig()
             part.profiles = c.profiles.filter { $0.id == profile.id }
+            // A deleted policy may still be on its list.
+            for i in part.profiles.indices { part.profiles[i].policies.removeAll { id in !c.policies.contains { $0.id == id } } }
             part.defaultProfile = c.defaultProfile == profile.id ? profile.id : nil
             return part
         }) {

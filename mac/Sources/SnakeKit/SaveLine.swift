@@ -93,6 +93,7 @@ public final class SaveQueue<Config, Answer> {
     private let saved: () async throws -> Config
     private let unsure: () -> Void
     private let explain: (Error) -> String
+    private let holds: (_ has: Config, _ sent: Config) -> Bool
 
     private var line = SaveLine()
     /// The screen shows a configuration that was read from the helper.
@@ -116,12 +117,15 @@ public final class SaveQueue<Config, Answer> {
     ///     may not be what the helper has (a save can fail on the way
     ///     back, after the helper took it): read it again when you can.
     ///   - explain: the words for a refusal.
+    ///   - holds: what the helper has is what was sent: the save went
+    ///     through and only its answer was lost.
     ///   - read: the screen already shows a configuration read from
     ///     the helper (false for an app: `reread` and `change` read it).
     public init(shown: @escaping () -> Config, show: @escaping (Config) -> Void,
                 send: @escaping (Config) async throws -> Answer, took: @escaping (Answer) -> Void,
                 saved: @escaping () async throws -> Config, unsure: @escaping () -> Void,
-                explain: @escaping (Error) -> String, read: Bool = false) {
+                explain: @escaping (Error) -> String,
+                holds: @escaping (_ has: Config, _ sent: Config) -> Bool = { _, _ in false }, read: Bool = false) {
         self.shown = shown
         self.show = show
         self.send = send
@@ -129,6 +133,7 @@ public final class SaveQueue<Config, Answer> {
         self.saved = saved
         self.unsure = unsure
         self.explain = explain
+        self.holds = holds
         self.read = read
     }
 
@@ -171,6 +176,11 @@ public final class SaveQueue<Config, Answer> {
                 // What the helper really has, or what was shown before
                 // this change when the helper cannot be asked.
                 let has = try? await saved()
+                if let has, holds(has, new) {
+                    if line.isNewest(ticket) { show(has) }
+                    done(.saved)
+                    return
+                }
                 // One step, without a pause: changes shown while the
                 // helper was asked are undone with this one.
                 let later = line.refuse(ticket)

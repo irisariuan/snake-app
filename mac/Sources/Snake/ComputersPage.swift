@@ -71,6 +71,7 @@ struct ComputersPage: View {
                             await there.refresh()
                             try? await Task.sleep(for: .seconds(2))
                         }
+                        there.forgetRecords()
                     }
                     // Another computer's page is another page: its task
                     // and its sheets are not this one's.
