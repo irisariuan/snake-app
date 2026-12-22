@@ -162,7 +162,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         ) { c = c.copy(global = c.global.copy(killSwitch = it)) }
 
         SectionTitle(tr("Leak protection"))
-        LeakFields(c.global.leak, null, "") { c = c.copy(global = c.global.copy(leak = it)) }
+        LeakFields(c, c.global.leak, null, "") { c = c.copy(global = c.global.copy(leak = it)) }
 
         SectionTitle(tr("DNS lookups"))
         Text(tr("Other lookups go"), style = MaterialTheme.typography.titleMedium)
@@ -180,7 +180,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         Choice(modes, c.blockDot.ifEmpty { BLOCK_POLICY }) { c = c.copy(blockDot = if (it == BLOCK_POLICY) "" else it) }
         Text(tr("DNS over HTTPS"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
         Choice(modes, c.blockDoh.ifEmpty { BLOCK_POLICY }) { c = c.copy(blockDoh = if (it == BLOCK_POLICY) "" else it) }
-        Note(tr("Block for all: for every app, with or without a policy. Allow for all: overrides every policy. Blocked, apps fall back to ordinary DNS, which Snake answers."))
+        Note(tr("Block for all: for every app, with or without a policy. Allow for all: blocked for no app. A choice made in a policy or folder wins over these. Blocked, apps fall back to ordinary DNS, which Snake answers."))
         SwitchRow(
             tr("Ask browsers to use ordinary DNS"),
             tr("Answers the names Firefox and iCloud Private Relay check with \"no such name\", so they turn their own encrypted DNS off."),
@@ -285,7 +285,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
         SectionTitle(tr("Tunnels for its policies that choose none"))
         TunnelOrder(model, config, f.settings.tunnels) { f = f.copy(settings = f.settings.copy(tunnels = it)) }
         // What is left open comes from the folder it is in (and outward), else the global settings.
-        val base = if (f.parent.isEmpty()) config.global else config.inherited(Policy(id = 0, name = "", folder = f.parent))
+        val base = config.inherited(Policy(id = 0, name = "", folder = f.parent))
         val baseName = if (f.parent.isEmpty()) tr("As the Default page") else tr("As \u201c{0}\u201d", f.parent)
         if (f.settings.tunnels.isEmpty() && base.tunnels.isNotEmpty()) {
             Note(tr("None chosen here, so these are used: {0}.", base.tunnels.joinToString(tr(", then ")) { config.tunnelName(it) }))
@@ -297,7 +297,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
         ) { f = f.copy(settings = f.settings.copy(killSwitch = it)) }
 
         SectionTitle(tr("Leak protection"))
-        LeakFields(f.settings.leak, base.leak, baseName) { f = f.copy(settings = f.settings.copy(leak = it)) }
+        LeakFields(config, f.settings.leak, base.leak, baseName) { f = f.copy(settings = f.settings.copy(leak = it)) }
 
         if (original != null) {
             Spacer(Modifier.height(16.dp))
