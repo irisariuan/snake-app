@@ -60,6 +60,7 @@ import com.ariuan.snake.PairJoin
 import com.ariuan.snake.PairServer
 import com.ariuan.snake.SNAKEY_PAIR_PREFIX
 import com.ariuan.snake.SNAKE_CONTROL_PREFIX
+import com.ariuan.snake.Snake
 import com.ariuan.snake.TYPE_SNAKEY
 import com.ariuan.snake.reason
 import com.ariuan.snake.snakeControlTarget
@@ -206,9 +207,9 @@ internal fun SnakeyPairForm(
     val prefix = if (toManage) SNAKE_CONTROL_PREFIX else SNAKEY_PAIR_PREFIX
     fun targetOf(text: String) = if (toManage) snakeControlTarget(text) else snakeyPairTarget(text)
 
-    // In the model's scope always: a late "no" must still go out.
+    // Not in the screen's scope: a late "no" must still go out.
     fun refuse(join: PairJoin) {
-        model.viewModelScope.launch { if (toManage) model.computers.answer(join.id, false) else model.pairAnswer(join.id, false) }
+        Snake.scope.launch { if (toManage) model.computers.answer(join.id, false) else model.pairAnswer(join.id, false) }
     }
 
     fun look() {
@@ -228,9 +229,9 @@ internal fun SnakeyPairForm(
         step = PairStep.Connecting(if (target.startsWith(prefix)) "the $other" else target)
         val mine = ++attempts.current
         val who = device.trim()
-        // In the model's scope: the answer to a late join must still go out
+        // Not in the screen's scope: the answer to a late join must still go out
         // after the page is gone.
-        model.viewModelScope.launch {
+        Snake.scope.launch {
             val result = if (toManage) model.computers.join(target, who) else model.pairJoin(target, who)
             val current = !attempts.gone && attempts.current == mine && step is PairStep.Connecting
             result.fold(
@@ -258,7 +259,7 @@ internal fun SnakeyPairForm(
         step = PairStep.Confirming(join)
         val called = name.trim()
         if (toManage) {
-            model.viewModelScope.launch {
+            Snake.scope.launch {
                 model.computers.answer(join.id, true).fold(
                     onSuccess = { made ->
                         done = true

@@ -85,14 +85,21 @@ internal suspend fun <T> outcomeOf(block: suspend () -> T): Result<T> = try {
 
 internal val Throwable.reason: String get() = sentence(message ?: toString())
 
-/** The computers this device manages, and the pages opened about them. Main thread only. */
+/**
+ * The computers this device manages, and the pages opened about them. One
+ * for the whole process (Snake.computers): a change on its way, a wait to
+ * be ended and a VPN profile that exists nowhere else outlive the screen.
+ * Main thread only.
+ */
 class ComputersModel(
     private val calls: CoreCalls,
     private val scope: CoroutineScope,
+    /** Gets what could not be done, to show in a dialog. */
     private val report: (Problem) -> Unit,
-    /** Another page: nothing is typed in it yet. */
-    private val clearDrafts: () -> Unit = {},
 ) {
+    /** Called for another page: nothing is typed in it yet. The screen's model sets it. */
+    var clearDrafts: () -> Unit = {}
+
     val list = MutableStateFlow<List<Computer>?>(null)
     val problem = MutableStateFlow<String?>(null)
 
@@ -164,6 +171,9 @@ class ComputersModel(
     fun model(id: String): ComputerModel? = remotes[id] ?: list.value?.firstOrNull { it.id == id }?.let { c ->
         ComputerModel(c, calls.remote(id), scope, report).also { remotes[id] = it }
     }
+
+    /** The screen is gone for good: no computer is left open to pairing. */
+    fun closed() = remotes.values.forEach { it.pairing.close() }
 
     /** Just paired: on the list at once. */
     fun added(c: Computer) = line.took(list.value.orEmpty().filter { it.id != c.id } + c)

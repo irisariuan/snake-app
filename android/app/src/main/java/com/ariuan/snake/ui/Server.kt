@@ -55,7 +55,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.ComputerModel
 import com.ariuan.snake.ComputerPlace
@@ -68,6 +67,7 @@ import com.ariuan.snake.ServerPairing
 import com.ariuan.snake.ServerSettings
 import com.ariuan.snake.ServerView
 import com.ariuan.snake.ServerVpn
+import com.ariuan.snake.Snake
 import com.ariuan.snake.SnakeyProtocol
 import com.ariuan.snake.VpnClient
 import com.ariuan.snake.outcomeOf
@@ -106,7 +106,7 @@ internal fun ServerPage(computers: ComputersModel, there: ComputerModel, snackba
             status == null -> ComputerMissing(there)
             status?.running == false -> Note("Snake is off. ${there.here} serves other devices only while Snake routes.")
             view != null -> Parts(computers, there, view) { removing = it }
-            why != null -> Warning(why)
+            why != null -> WarningLine(why)
             else -> Waiting("Reading its server\u2026")
         }
     }
@@ -120,7 +120,7 @@ private fun Parts(computers: ComputersModel, there: ComputerModel, view: ServerV
     val c = view.config ?: ServerConfig()
     // With a damaged setup the helper refuses every change.
     val usable = view.fileError.isEmpty()
-    if (!usable) Warning("The server's settings file cannot be read, so nothing can be changed here: ${view.fileError}")
+    if (!usable) WarningLine("The server's settings file cannot be read, so nothing can be changed here: ${view.fileError}")
 
     @Composable
     fun Flag(title: String, checked: Boolean, what: String, change: (ServerConfig, Boolean) -> ServerConfig) = Group {
@@ -238,15 +238,15 @@ private fun Parts(computers: ComputersModel, there: ComputerModel, view: ServerV
 
     SectionTitle("While serving")
     Flag("Keep $here awake", !c.allowSleep, "\u201cKeep $here awake\u201d") { s, on -> s.copy(allowSleep = !on) }
-    if (c.servesAny && !c.allowSleep && view.awakeError.isNotEmpty()) Warning("$here may fall asleep: ${view.awakeError}")
-    if (view.firewallError.isNotEmpty()) Warning(view.firewallError)
+    if (c.servesAny && !c.allowSleep && view.awakeError.isNotEmpty()) WarningLine("$here may fall asleep: ${view.awakeError}")
+    if (view.firewallError.isNotEmpty()) WarningLine(view.firewallError)
     Note("Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put $here to sleep.")
 }
 
 /** How a part goes, or what is wrong in red. */
 @Composable
 private fun PartState(status: PartStatus, wanted: Boolean) {
-    if (status.on && status.error.isNotEmpty()) Warning(status.error) else Line("State", status.text(wanted))
+    if (status.on && status.error.isNotEmpty()) WarningLine(status.error) else Line("State", status.text(wanted))
 }
 
 /** A name with its value at the other end. */
@@ -289,7 +289,7 @@ internal fun ServerSettingsPage(model: AppModel, there: ComputerModel, place: Co
         },
         onBack = onBack,
     ) {
-        problem?.let { Warning(it) }
+        problem?.let { WarningLine(it) }
         SectionTitle("For devices away from home")
         Field("Address", s.host, "home.example.org or 203.0.113.7", KeyboardType.Uri) { s = s.copy(host = it) }
         Note("The name or public address devices reach $here at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of $here there.")
@@ -333,7 +333,7 @@ internal fun ServerSettingsPage(model: AppModel, there: ComputerModel, place: Co
             }
         }
         // Again beside the last fields: the top of the page is off the screen there.
-        problem?.let { Warning(it) }
+        problem?.let { WarningLine(it) }
     }
 }
 
@@ -359,7 +359,7 @@ internal fun ServerPairPage(computers: ComputersModel, there: ComputerModel, sna
         val why = complaint
         when {
             why != null -> {
-                Warning(why)
+                WarningLine(why)
                 FilledTonalButton(onClick = { wait.again() }) { Text("Try again") }
             }
             p == null -> Waiting("Getting ready\u2026")
@@ -455,7 +455,7 @@ internal fun ServerInvitePage(model: AppModel, there: ComputerModel, snackbar: S
         } else if (config.host.isEmpty()) {
             Note("An invite holds the address of ${there.here}. Enter it in Server settings first.")
         } else {
-            Warning(view.inviteError.ifEmpty { "The server is not running yet." })
+            WarningLine(view.inviteError.ifEmpty { "The server is not running yet." })
         }
         Note("Send it privately: whoever has it can see that a server answers there, but only a device you add below can connect.")
 
@@ -469,7 +469,7 @@ internal fun ServerInvitePage(model: AppModel, there: ComputerModel, snackbar: S
         )
         Field("Name", name, device?.name?.ifEmpty { null } ?: "Phone", enabled = !working) { name = it }
         Note("The device shows its code, or its pin (sha256:\u2026), after it took the invite. With a pin alone it cannot use Mamba or Cobra.")
-        (complaint ?: problem)?.let { Warning(it) }
+        (complaint ?: problem)?.let { WarningLine(it) }
         Button(
             onClick = {
                 val added = device?.copy(name = chosen) ?: return@Button
@@ -503,7 +503,7 @@ internal fun GatewayDevicePage(model: AppModel, there: ComputerModel, snackbar: 
         Field("Name", name, "Living Room TV", enabled = !working) { name = it }
         Field("Address", address, "192.168.1.31", KeyboardType.Uri, enabled = !working) { address = it }
         Note("The address the device has on that network; its network settings show it. Rules and the Activity page then use the name.")
-        (complaint ?: if (taken) "Another device has this name. Choose another one." else null)?.let { Warning(it) }
+        (complaint ?: if (taken) "Another device has this name. Choose another one." else null)?.let { WarningLine(it) }
         Button(
             onClick = {
                 val d = GatewayDevice(name.trim(), address.trim())
@@ -558,8 +558,8 @@ internal fun VpnClientPage(model: AppModel, there: ComputerModel, asked: ServerV
         val profile = there.newClient.value?.profile
         if (uri == null || profile == null) return@rememberLauncherForActivityResult
         val app = context.applicationContext
-        // In the model's scope: it ends also when the phone is turned meanwhile.
-        model.viewModelScope.launch {
+        // It ends also when the screen goes meanwhile.
+        Snake.scope.launch {
             outcomeOf {
                 withContext(Dispatchers.IO) {
                     // "wt": a file that was there before is emptied first.
@@ -579,7 +579,7 @@ internal fun VpnClientPage(model: AppModel, there: ComputerModel, asked: ServerV
             Text("\u201c${made.name}\u201d was added.", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
             Button(onClick = { saver.launch(made.fileName) }) { Text(if (new?.saved == true) "Save again" else "Save profile") }
             Note("Open the file in the device's ${vpn.title} app. It holds the device's key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now.")
-            saveTrouble?.let { Warning(it) }
+            saveTrouble?.let { WarningLine(it) }
             // The WireGuard phone apps scan a .conf as it is.
             if (vpn == ServerVpn.WIREGUARD) {
                 if (codeShown) {
@@ -600,7 +600,7 @@ internal fun VpnClientPage(model: AppModel, there: ComputerModel, asked: ServerV
                 config.nameTaken(name) -> "Another device has this name. Choose another one."
                 else -> ServerSettings.hostProblem(host)
             }
-            (complaint ?: problem)?.let { Warning(it) }
+            (complaint ?: problem)?.let { WarningLine(it) }
             Button(
                 onClick = { model.computers.addClient(there, vpn, name.trim(), host.trim()) },
                 enabled = !working && name.isNotBlank() && host.isNotBlank() && problem == null,

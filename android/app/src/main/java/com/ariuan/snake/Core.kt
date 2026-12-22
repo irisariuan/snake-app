@@ -1,6 +1,10 @@
 package com.ariuan.snake
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 
@@ -71,6 +75,20 @@ object Snake : CoreHost {
     /** The system's always-on and "block connections without VPN" settings, known while routing. */
     val alwaysOn = MutableStateFlow(false)
     val lockdown = MutableStateFlow(false)
+
+    /** For what must end also when the screen is gone meanwhile. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** What could not be done on a computer: waits here until a screen shows it. */
+    val computerProblems = Channel<Problem>(Channel.UNLIMITED)
+
+    private var computersOrNull: ComputersModel? = null
+
+    /** The computers this phone manages. Main thread only. */
+    fun computers(context: Context): ComputersModel = computersOrNull ?: run {
+        val app = context.applicationContext
+        ComputersModel(CoreCalls({ core(app) }), scope, { computerProblems.trySend(it) }).also { computersOrNull = it }
+    }
 
     private val logLines = ArrayDeque<String>()
 

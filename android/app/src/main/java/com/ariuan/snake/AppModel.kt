@@ -60,7 +60,20 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val demo: Boolean get() = core.demo
 
     /** Other computers with Snake that this phone manages. */
-    val computers = ComputersModel(CoreCalls({ core }), viewModelScope, ::report, drafts::clear)
+    val computers = Snake.computers(app)
+    private val clearDrafts: () -> Unit = { drafts.clear() }
+
+    init {
+        computers.clearDrafts = clearDrafts
+        viewModelScope.launch { for (p in Snake.computerProblems) report(p) }
+    }
+
+    override fun onCleared() {
+        // Unless a new screen is there already.
+        if (computers.clearDrafts !== clearDrafts) return
+        computers.clearDrafts = {}
+        computers.closed()
+    }
 
     private val labels = ConcurrentHashMap<String, String>()
     private val icons = ConcurrentHashMap<String, Drawable>()

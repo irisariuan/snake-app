@@ -51,6 +51,7 @@ import com.ariuan.snake.ComputerModel
 import com.ariuan.snake.ComputerPlace
 import com.ariuan.snake.ComputersModel
 import com.ariuan.snake.Config
+import com.ariuan.snake.PAUSE_CHOICES
 import com.ariuan.snake.ServerSettings
 import com.ariuan.snake.ServerVpn
 import com.ariuan.snake.Status
@@ -158,7 +159,7 @@ private fun ComputersList(computers: ComputersModel, snackbar: SnackbarHostState
     EditorPage("Computers", snackbar, canSave = false, onSave = null, onBack = onDone) {
         val all = list
         when {
-            all == null && problem != null -> Warning(problem ?: "")
+            all == null && problem != null -> WarningLine(problem ?: "")
             all == null -> Waiting("Reading the list\u2026")
             all.isEmpty() -> Note("No computer yet.")
             else -> Group {
@@ -190,7 +191,7 @@ private fun ComputerEditor(model: AppModel, computer: Computer, snackbar: Snackb
     ) {
         Field("Name", name) { name = it }
         Field("Address", addr, placeholder = "192.168.1.20:7446", keyboard = KeyboardType.Uri) { addr = it }
-        Note("The name is only for this phone. Change the address when the computer got another one on the network. Its name there, such as studio.local, keeps working.")
+        Note("The name is only for this phone. Change the address when the computer got another one on the network.")
         OutlinedButton(onClick = { removing = true }, modifier = Modifier.padding(top = 12.dp)) { Text("Remove this computer") }
     }
     if (removing) {
@@ -211,7 +212,7 @@ internal fun ComputerMissing(there: ComputerModel) {
     val problem by there.problem.collectAsStateWithLifecycle()
     problem?.let {
         Text("Cannot reach ${there.here}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
-        Warning(it)
+        WarningLine(it)
     } ?: Waiting("Connecting to ${there.here}\u2026")
 }
 
@@ -317,7 +318,7 @@ internal fun Waiting(text: String) {
 }
 
 @Composable
-internal fun Warning(text: String) {
+internal fun WarningLine(text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
         Text(sentence(text), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
