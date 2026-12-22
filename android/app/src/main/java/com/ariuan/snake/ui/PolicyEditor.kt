@@ -26,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -80,19 +79,18 @@ import com.ariuan.snake.Status
 import com.ariuan.snake.appRule
 import com.ariuan.snake.countries
 import com.ariuan.snake.countryName
-import com.ariuan.snake.locationOf
 import com.ariuan.snake.packageOfRule
 import com.ariuan.snake.Problem
 import com.ariuan.snake.RULES_APPS
 import com.ariuan.snake.RULES_SITES
 import com.ariuan.snake.RuleCheck
 import com.ariuan.snake.RuleText
-import com.ariuan.snake.rules
 import com.ariuan.snake.typedRule
 import com.ariuan.snake.with
-import com.ariuan.snake.without
 import com.ariuan.snake.tr
 import com.ariuan.snake.mark
+import com.ariuan.snake.ruleCounts
+import com.ariuan.snake.ruleList
 import com.ariuan.snake.said
 import androidx.compose.material3.Tab as TabItem
 
@@ -253,7 +251,7 @@ internal class RuleBoxes(
 )
 
 /** Why the rules of a box cannot be saved ("Line 3 of Sites: …"), or null. */
-private fun rulesProblem(box: String, mode: String, text: String, check: RuleCheck?): String? {
+internal fun rulesProblem(box: String, mode: String, text: String, check: RuleCheck?): String? {
     check?.lines?.firstOrNull { it.error.isNotEmpty() }?.let { return tr("Line {0} of {1}: {2}.", it.line, box, said(it.error)) }
     return RuleText.parse(text, mode).firstOrNull { it.problem != null }?.let { tr("Line {0} of {1} needs {2}.", it.number, box, it.problem) }
 }
@@ -365,10 +363,17 @@ private fun RulesTab(
     Note(
         tr("One rule per line; words and sites seen lately are suggested as you type, and a wavy underline marks a line that needs fixing. example.com is a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=web]:example.com is a site for the apps with that tag only, {0} for one app that needs no line above.", if (there == null) "app:(id:com.android.chrome):example.com" else "app:(name:curl):example.com"),
     )
-    val lists = p.rules.filter { it.kind == RuleKind.RuleList }
+    // The lists to choose from; one that is gone still shows, to be switched off.
+    val lists = config.ruleLists.map { it.name } + p.lists.filter { config.ruleList(it) == null }
     if (lists.isNotEmpty()) {
+        val counts = remember(config.ruleLists) { config.ruleCounts }
         SectionTitle(tr("Rule lists"))
-        RuleRows(model, lists) { set(p.without(it)) }
+        lists.forEach { name ->
+            SwitchRow(name, counts[name]?.let { rulesText(it) } ?: tr("No longer saved"), name in p.lists) { on ->
+                set(p.copy(lists = if (on) p.lists + name else p.lists - name))
+            }
+        }
+        Note(tr("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule lists."))
     }
 
     val knowsDrop = knows(model, "drop_mode")
@@ -398,42 +403,6 @@ private fun RulesTab(
                 picking = null
             },
         )
-    }
-}
-
-/** Rule rows with a button to remove each. */
-@Composable
-private fun RuleRows(model: AppModel, rules: List<Rule>, onRemove: (Rule) -> Unit) {
-    if (rules.isEmpty()) return
-    Group {
-        rules.forEachIndexed { i, rule ->
-            val pkg = if (rule.kind == RuleKind.App || rule.kind == RuleKind.ExcludedApp) packageOfRule(rule.value) else null
-            val title = when {
-                pkg != null -> model.label(pkg)
-                rule.kind == RuleKind.Asn -> "AS${rule.value}"
-                else -> rule.value
-            }
-            GroupItem(
-                index = i,
-                count = rules.size,
-                title = title,
-                supporting = when {
-                    pkg != null -> "${rule.kind.label} · $pkg"
-                    locationOf(rule.value) == "folder" -> tr("{0}s installed in this folder", rule.kind.label)
-                    locationOf(rule.value) == "exact" -> tr("{0} with exactly this file", rule.kind.label)
-                    locationOf(rule.value) == "where" -> tr("{0}s whose install path fits this pattern", rule.kind.label)
-                    else -> rule.kind.label
-                },
-                leading = if (pkg != null) {
-                    { AppIcon(model.icon(pkg), title) }
-                } else {
-                    null
-                },
-                trailing = {
-                    IconButton(onClick = { onRemove(rule) }) { Icon(Icons.Filled.Close, contentDescription = tr("Remove")) }
-                },
-            )
-        }
     }
 }
 

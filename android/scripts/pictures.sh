@@ -79,6 +79,8 @@ shot computers-add --es page router --es screen computers-add
 shot computers-pair --es page router --es screen computers-pair
 shot computers-client --es page router --es screen computers-client
 shot overview-paused --es page overview --ez on true --ei pause 30
+shot rule-lists --es page policies --ez on true --es screen lists
+shot rule-list --es page policies --ez on true --es screen list
 shot profiles --es page policies --ez on true --es screen profiles
 shot profile --es page policies --ez on true --es screen profile
 # Restart: a new process opens the app again, with routing back on.

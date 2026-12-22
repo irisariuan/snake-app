@@ -365,6 +365,7 @@ private fun PageThere(computers: ComputersModel, there: ComputerModel, page: Com
                     ComputerPage.POLICIES -> PoliciesScreen(
                         config, status, model,
                         onProfiles = { edit(Editing.OfProfiles) },
+                        onLists = { edit(Editing.OfLists) },
                         onEdit = { edit(Editing.OfPolicy(it)) },
                         onFolder = { edit(Editing.OfFolder(it, false)) },
                         onDefault = { edit(Editing.OfSettings) },

@@ -673,7 +673,7 @@ jobs:
           $crash = Join-Path $env:TEMP 'snake-crash.txt'
           $trace = Join-Path $env:TEMP 'snake-trace.txt'
           # A page, or a page with one of its dialogs open (SNAKE_OPEN).
-          $shots = 'overview', 'policies', 'tunnels', 'profiles', 'profiles=profile:2=profile-edit', 'overview=paused=overview-paused', 'router', 'activity', 'settings', 'helper',
+          $shots = 'overview', 'policies', 'tunnels', 'profiles', 'profiles=profile:2=profile-edit', 'lists', 'lists=list:Trackers=list-edit', 'overview=paused=overview-paused', 'router', 'activity', 'settings', 'helper',
             'policies=collapse=policies-collapsed', 'policies=policy:1:0=policy-rules', 'policies=policy:2:0:try=policy-rules-check', 'policies=policy:4:1=policy-away', 'policies=policy:1:2=policy-routers',
             'policies=policy:2:3=policy-leak', 'policies=folder:Work=folder', 'policies=test=policies-test', 'policies=folder:Meetings=folder-nested', 'policies=drag=policies-drag',
             'router=router=router-sheet', 'router=copy=router-copy', 'tunnels=tunnel:office=tunnel-edit', 'tunnels=invite=tunnel-invite', 'tunnels=pair=tunnel-pair', 'tunnels=pair-icons=tunnel-pair-icons', 'tunnels=tunnel:lab=tunnel-snakey', 'tunnels=tunnel:lab:protocols=tunnel-protocols', 'tunnels=added=snakey-added', 'tunnels=remove:home=tunnel-in-use',

@@ -79,6 +79,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         synchronized(waitingProblems) { problem.value = waitingProblems.poll() }
     }
 
+    /** Files and downloads that are being read into rule lists. */
+    val lists = RuleListWork(this)
+
     val demo: Boolean get() = there == null && calls.core().demo
 
     /** Other computers with Snake that this phone manages. */
@@ -725,6 +728,20 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         } catch (e: PackageManager.NameNotFoundException) {
             null
         }
+    }
+
+    /** What the core reads from a rule list's file, in one of the common formats. */
+    suspend fun readList(text: String): RuleListImport = RuleListImport.parse(listCall("/lists/read", JSONObject().put("text", text)))
+
+    /** A list as the text of a .rules file. */
+    suspend fun listText(list: RuleList): String = JSONObject(listCall("/lists/text", list.toJson())).getString("text")
+
+    private suspend fun listCall(path: String, body: JSONObject): String = withContext(Dispatchers.IO) {
+        val r = calls.raw("POST", path, body.toString())
+        // A plain "404 page not found": the route does not exist there.
+        if (r.status == 404 && !r.body.trimStart().startsWith("{")) throw Exception(tr("the running helper is older and cannot read rule lists; update Snake there"))
+        if (!r.ok) throw Exception(apiError(r.body))
+        r.body
     }
 
     /**

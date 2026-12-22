@@ -26,6 +26,10 @@ public partial interface IHelperApi
     Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default);
     /// Asks through a tunnel whether it answers and where it comes out.
     Task<TunnelHealth> CheckTunnelAsync(string id, CancellationToken ct = default);
+    /// Reads a rule list's file, in one of the common formats. Nothing is saved.
+    Task<RuleListImport> ReadListAsync(string text, CancellationToken ct = default);
+    /// A list as the text of a .rules file.
+    Task<string> ListTextAsync(RuleList list, CancellationToken ct = default);
     /// Ends the helper so Windows starts it again (the service's recovery
     /// action): the app's Restart. Routing is down until it is back.
     Task RestartHelperAsync(CancellationToken ct = default);
@@ -191,6 +195,21 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
         catch (HelperException e) when (e.Older)
         {
             throw new HelperException(Tr.T("the running helper is older and cannot check a tunnel; update Snake there"));
+        }
+    }
+
+    public Task<RuleListImport> ReadListAsync(string text, CancellationToken ct = default) =>
+        Lists(Call<RuleListImport>(HttpMethod.Post, "/v1/lists/read", Json.Write(new { text }), 60, ct));
+
+    public async Task<string> ListTextAsync(RuleList list, CancellationToken ct = default) =>
+        (await Lists(Call<RuleListText>(HttpMethod.Post, "/v1/lists/text", Json.Write(list), 60, ct))).Text;
+
+    private static async Task<T> Lists<T>(Task<T> call)
+    {
+        try { return await call; }
+        catch (HelperException e) when (e.Older)
+        {
+            throw new HelperException(Tr.T("the running helper is older and cannot read rule lists; update Snake there"));
         }
     }
 

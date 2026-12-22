@@ -93,7 +93,7 @@ import com.ariuan.snake.stepRow
 import com.ariuan.snake.tr
 
 @Composable
-fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit, startOrdering: Boolean = false, startTesting: Boolean = false, onDefault: (() -> Unit)? = null) {
+fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onLists: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit, startOrdering: Boolean = false, startTesting: Boolean = false, onDefault: (() -> Unit)? = null) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -103,7 +103,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
         var ordering by rememberSaveable { mutableStateOf(startOrdering) }
         var testing by rememberSaveable { mutableStateOf(startTesting) }
         if (testing) TestConnection(model, config, sample = startTesting && model.demo) { testing = false }
-        ProfileRow(config, status, onProfiles, onDefault)
+        ProfileRow(config, status, onProfiles, onLists, onDefault)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Note(

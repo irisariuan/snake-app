@@ -72,10 +72,10 @@ const val BLOCK_NEVER = "never"
 // What the core writes and this app does not know yet is kept as it
 // came (key -> JSON text) and written back, so a newer core's settings
 // survive being saved by this app.
-private fun JSONObject.rest(known: Set<String>): Map<String, String> =
+internal fun JSONObject.rest(known: Set<String>): Map<String, String> =
     keys().asSequence().filter { it !in known }.associateWith { k -> JSONObject().put("v", get(k)).toString() }
 
-private fun JSONObject.putRest(rest: Map<String, String>) {
+internal fun JSONObject.putRest(rest: Map<String, String>) {
     rest.forEach { (k, v) -> put(k, JSONObject(v).get("v")) }
 }
 
@@ -641,8 +641,8 @@ data class Config(
     val mode: String = MODE_ISOLATED,
     val tunnels: List<Tunnel> = emptyList(),
     val policies: List<Policy> = emptyList(),
-    /** Rule lists are kept as they came: this app does not edit them yet. */
-    val ruleLists: String = "[]",
+    /** Named sets of site rules that several policies can use. */
+    val ruleLists: List<RuleList> = emptyList(),
     /** The saved routers. */
     val routers: List<RouterLink> = emptyList(),
     /** Where a router that is not saved yet is looked for (0: the default port). */
@@ -679,7 +679,7 @@ data class Config(
         put("mode", mode)
         put("tunnels", JSONArray().also { a -> tunnels.forEach { a.put(it.toJson()) } })
         put("policies", JSONArray().also { a -> policies.forEach { a.put(it.toJson()) } })
-        put("rule_lists", JSONArray(ruleLists))
+        put("rule_lists", JSONArray().also { a -> ruleLists.forEach { a.put(it.toJson()) } })
         if (routers.isNotEmpty()) put("routers", JSONArray().also { a -> routers.forEach { a.put(it.toJson()) } })
         if (routerPort != 0) put("router_port", routerPort)
         if (blockDot.isNotEmpty()) put("block_dot", blockDot)
@@ -836,7 +836,7 @@ data class Config(
                 mode = o.optString("mode", MODE_ISOLATED),
                 tunnels = o.objects("tunnels").map(Tunnel::from),
                 policies = o.objects("policies").map(Policy::from),
-                ruleLists = (o.optJSONArray("rule_lists") ?: JSONArray()).toString(),
+                ruleLists = o.objects("rule_lists").map(RuleList::from),
                 routers = routers,
                 routerPort = o.optInt("router_port").takeIf { it != 0 } ?: (old?.port ?: 0),
                 blockDot = o.optString("block_dot"),

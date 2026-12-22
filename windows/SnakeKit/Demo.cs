@@ -56,6 +56,11 @@ public sealed partial class DemoHelper : IHelperApi
                 new Tunnel { Id = "office", Name = "Office", Type = TunnelType.OpenVPN, Conf = "client\nauth-user-pass\n", Username = "alice", Password = "secret" },
                 new Tunnel { Id = "lab", Name = "Lab", Type = TunnelType.Snakey, Conf = SnakeyConf },
             ],
+            RuleLists =
+            [
+                new RuleList { Name = "Trackers", Source = "https://lists.example.org/trackers.rules", Domains = ["# Made by example.org", "ads.example.com", "*.track.example.net"], Cidrs = ["203.0.113.0/24"] },
+                new RuleList { Name = "Video sites", Domains = ["video.example", "**.stream.example"], Asns = [64496] },
+            ],
             Policies =
             [
                 new Policy
@@ -64,7 +69,7 @@ public sealed partial class DemoHelper : IHelperApi
                     AtRouters = new() { [RouterKey] = new Place { Action = Words.RouterPolicy, RouterPolicy = "Tokyo Apps" } },
                     Apps = [@"children:C:\Program Files\Google\Chrome\Application", "name:msedge"],
                 },
-                new Policy { Id = 2, Name = "Work sites", Folder = "Work", Tunnels = ["office"], KillSwitch = false, Domains = ["example.org", "*.example.net"], Cidrs = ["10.20.0.0/16"], Asns = [64500] },
+                new Policy { Id = 2, Name = "Work sites", Folder = "Work", Tunnels = ["office"], KillSwitch = false, Domains = ["example.org", "*.example.net"], Cidrs = ["10.20.0.0/16"], Asns = [64500], Lists = ["Video sites"] },
                 new Policy { Id = 4, Name = "Work tools", Folder = "Meetings", Action = Words.Via, Via = RouterKey, ViaFallback = Words.FallbackBlock, Apps = ["name:/^teams.*$/"] },
                 new Policy { Id = 3, Name = "No updates on hotspot", Enabled = false, Action = Words.Block, Apps = ["name:MoUsoCoreWorker"] },
                 new Policy { Id = 5, Name = "Everything else", Tunnels = ["home"], AllTraffic = true },
@@ -169,6 +174,19 @@ public sealed partial class DemoHelper : IHelperApi
         await Task.Delay(700, ct);
         return health[id] = new TunnelHealth { Ok = true, RttMs = 23, ExitIp = "203.0.113.9", Country = "JP" };
     }
+
+    /// Reads .rules files and simple AdBlock lines.
+    public Task<RuleListImport> ReadListAsync(string text, CancellationToken ct = default)
+    {
+        var lines = text.Split('\n').Select(l => l.Trim()).ToList();
+        var got = new RuleListImport();
+        got.List.Name = lines.Find(l => l.StartsWith("@name "))?[6..] ?? "";
+        var rules = lines.Where(l => !l.StartsWith('@')).Select(l => l.StartsWith("||") && l.EndsWith('^') ? l[2..^1] : l);
+        return got.List.SetText(string.Join("\n", rules)) is { } problem ? throw new HelperException(problem) : Task.FromResult(got);
+    }
+
+    public Task<string> ListTextAsync(RuleList list, CancellationToken ct = default) =>
+        Task.FromResult($"# snake rules v1\n@name {list.Name}\n\n{list.Text()}\n");
 
     /// Sample data: nothing to restart.
     public Task RestartHelperAsync(CancellationToken ct = default) => Task.CompletedTask;
