@@ -168,6 +168,7 @@ struct SnakeyPairSheet: View {
             }
         }
         .interactiveDismissDisabled(step != .choose)
+        .holdsNotices()
         .task { await look() }
         .task {
             if let connectAtOnce { connect(connectAtOnce) }
@@ -341,6 +342,8 @@ struct SnakeyPairSheet: View {
         Task {
             do {
                 if toManage {
+                    let time = BackgroundTime(for: "Pair with a computer")
+                    defer { time.end() }
                     let result = try await model.helper.computerPairAnswer(id: join.id, match: true)
                     guard let made = result.computer else {
                         step = .choose

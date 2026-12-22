@@ -55,12 +55,14 @@ final class ComputersModel {
             if let i = list.firstIndex(where: { $0.id == c.id }) { list[i] = c }
         }, send: { [helper] in try await helper.changeComputer(c.id, name: c.name, addr: c.addr) },
         refused: { [weak app] in app?.undone("Changing “\(c.name)”", $0, $1) })
+        finish(line.last)
     }
 
     func remove(_ c: Computer) {
         line.add({ $0.removeAll { $0.id == c.id } },
                  send: { [helper] in try await helper.removeComputer(c.id) },
                  refused: { [weak app] in app?.undone("Removing “\(c.name)”", $0, $1) })
+        finish(line.last)
     }
 }
 
@@ -97,7 +99,7 @@ final class ComputerModel {
         read: { [helper] in try await helper.server() },
         write: { [helper] in try await helper.setServer($0) },
         remove: { [helper] in try await helper.removeVPNClient($0, name: $1) },
-        explain: { $0.localizedDescription }, patience: ComputerModel.patience)
+        explain: { ComputerModel.reason($0) }, patience: ComputerModel.patience)
 
     init(_ computer: Computer, helper: any HelperAPI, app: AppModel) {
         self.computer = computer
@@ -107,6 +109,13 @@ final class ComputerModel {
 
     /// The computer inside a sentence.
     var here: String { "“\(computer.name)”" }
+
+    /// The words for a failure. The core's own "not running" would be read
+    /// as the other computer's.
+    static func reason(_ error: Error) -> String {
+        if case HelperError.notRunning = error { return "Snake on this \(deviceName) did not answer." }
+        return error.localizedDescription
+    }
 
     private func say(_ text: String, draft: EditDraft? = nil) {
         app?.say("On \(here)", text, draft: draft)
@@ -124,7 +133,7 @@ final class ComputerModel {
         } catch {
             guard statusLine.failed(mark) else { return }
             misses += 1
-            problem = error.localizedDescription
+            problem = Self.reason(error)
             if misses > Self.patience {
                 status = nil
                 policies = nil
@@ -136,14 +145,15 @@ final class ComputerModel {
     private func act(_ guess: @escaping (inout HelperStatus) -> Void, failed: String,
                      _ call: @escaping @Sendable () async throws -> HelperStatus) {
         let mark = statusLine.begin(guess)
-        let previous = last
+        let previous = last, time = BackgroundTime(for: "Change Snake on another computer")
         last = Task {
+            defer { time.end() }
             await previous?.value
             do {
                 statusLine.took(mark, try await call())
             } catch {
                 statusLine.refused(mark)
-                say("\(failed) \(error.localizedDescription.sentence)")
+                say("\(failed) \(Self.reason(error).sentence)")
             }
         }
     }
@@ -173,6 +183,7 @@ final class ComputerModel {
         refused: { [weak self] why, known in
             self?.say(AppModel.undoneText("Turning “\(p.name)” \(on ? "on" : "off")", why, known))
         })
+        finish(policyLine.last)
     }
 
     // MARK: Its server
@@ -184,7 +195,7 @@ final class ComputerModel {
             try await serverEdits.refresh()
             if serverProblem != nil { serverProblem = nil }
         } catch {
-            let why = error.localizedDescription
+            let why = Self.reason(error)
             // The status says so in a moment.
             serverProblem = why.contains("routing is stopped") ? nil : why
         }
@@ -198,6 +209,7 @@ final class ComputerModel {
             guard let self, let why = Self.complaint(what, $0) else { return }
             say(why, draft: draft.map { .server(self, $0) })
         })
+        finish(serverEdits.last)
     }
 
     private static func complaint(_ what: String, _ outcome: ServerEdits.Outcome) -> String? {
@@ -213,6 +225,7 @@ final class ComputerModel {
     func saveServer(_ what: String, shown: SheetShown, _ edit: @escaping ServerEdits.Edit) async -> String? {
         let outcome = await withCheckedContinuation { answer in
             serverEdits.add(edit, done: { answer.resume(returning: $0) })
+            finish(serverEdits.last)
         }
         guard let told = Self.complaint(what, outcome) else { return nil }
         if !shown.isShown { say(told) }
@@ -228,12 +241,15 @@ final class ComputerModel {
         serverEdits.removeClient(client, done: { [weak self] in
             if let why = Self.complaint("Removing “\(client.name)”", $0) { self?.say(why) }
         })
+        finish(serverEdits.last)
     }
 
     /// Adds a client of the OpenVPN or the WireGuard server. Its profile
     /// stays in `newClient` until the person is done with it: it exists
     /// nowhere else. Returns the complaint.
     func addVPNClient(_ vpn: ServerVPN, name: String, host: String, shown: SheetShown) async -> String? {
+        let time = BackgroundTime(for: "Add a client")
+        defer { time.end() }
         newClient = NewClient(vpn: vpn, profile: nil)
         func isThere(_ c: ServerConfig?) -> Bool {
             c?.clients(of: vpn).contains { $0.name.caseInsensitiveCompare(name) == .orderedSame } ?? false
@@ -243,7 +259,7 @@ final class ComputerModel {
             newClient?.profile = try await helper.addVPNClient(vpn, name: name, host: host)
         } catch {
             // Its answer may be what got lost, and the profile with it.
-            let why = ServerView.sentence(error.localizedDescription)
+            let why = ServerView.sentence(Self.reason(error))
             let now = try? await helper.server()
             let told: String
             if was || (now != nil && !isThere(now?.config)) {
@@ -259,6 +275,16 @@ final class ComputerModel {
         }
         await refreshServer()
         return nil
+    }
+}
+
+/// A change on its way to another computer takes a while: it goes on, for
+/// as long as iOS allows, when the app is left.
+@MainActor private func finish(_ change: Task<Void, Never>?) {
+    let time = BackgroundTime(for: "Change Snake on another computer")
+    Task {
+        await change?.value
+        time.end()
     }
 }
 
@@ -280,7 +306,7 @@ struct NewClient {
 
 extension AppModel {
     static func undoneText(_ what: String, _ why: Error, _ known: Bool) -> String {
-        "\(what) \(known ? "was undone" : "may not have worked"). \(why.localizedDescription.sentence)"
+        "\(what) \(known ? "was undone" : "may not have worked"). \(ComputerModel.reason(why).sentence)"
     }
 
     func undone(_ what: String, _ why: Error, _ known: Bool) {
@@ -289,9 +315,20 @@ extension AppModel {
 }
 
 extension View {
+    /// Alerts wait until this sheet is gone.
+    func holdsNotices() -> some View { modifier(HoldsNotices()) }
+
     /// Repeats `work` every two seconds while the view shows and the app
     /// is not in the background.
     func polling(_ work: @escaping @MainActor () async -> Void) -> some View { modifier(Polling(work: work)) }
+}
+
+private struct HoldsNotices: ViewModifier {
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        content.onAppear { app.sheetCame() }.onDisappear { app.sheetWent() }
+    }
 }
 
 private struct Polling: ViewModifier {

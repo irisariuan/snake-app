@@ -157,7 +157,8 @@ private struct ComputerView: View {
     @Environment(ComputerModel.self) private var model
 
     var body: some View {
-        Group {
+        // Not a Group, which hands the polling to what it shows now.
+        ZStack {
             if let s = model.status {
                 List {
                     if let p = s.paused {
@@ -280,6 +281,7 @@ private struct ComputerSheet: View {
                 }
             }
         }
+        .holdsNotices()
     }
 
     private var trimmed: Computer {

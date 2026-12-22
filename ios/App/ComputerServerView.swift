@@ -44,7 +44,9 @@ struct ComputerServerView: View {
     }
 
     var body: some View {
-        Group {
+        // Not a Group: that hands the sheets and the polling to whatever
+        // it shows now, and an open sheet would go when that changes.
+        ZStack {
             if model.status == nil {
                 ComputerMissing()
             } else if model.status?.stopped == true {
@@ -181,7 +183,7 @@ struct ComputerServerView: View {
             Text("Snakey Server")
         } footer: {
             Text(c.on
-                ? "To connect from outside your home, forward these ports to \(model.here) on your router: \(c.protocols.map(\.portText).joined(separator: ", ")). Quitting Snake there stops the server."
+                ? "To connect from outside your home, forward these ports to \(model.here) on your router: \(c.protocols.map(\.portText).joined(separator: ", ")). The server runs while Snake routes there."
                 : "Devices with Snake connect to \(model.here) from anywhere, and their connections go through its policies.")
         }
     }

@@ -114,11 +114,12 @@ struct ServerSettingsSheet: View {
                 }
             }
         }
+        .holdsNotices()
     }
 
     private func save() {
         let s = settings
-        model.changeServer("Saving the server’s settings", draft: .server(s)) { s.apply(to: &$0) }
+        model.changeServer("Saving the server’s settings", draft: s) { s.apply(to: &$0) }
         dismiss()
     }
 }
@@ -197,6 +198,7 @@ struct ServerPairSheet: View {
                 }
             }
         }
+        .holdsNotices()
         // Cancelled when the sheet closes, and started afresh by Try Again.
         .task(id: round) { await wait() }
     }
@@ -435,6 +437,7 @@ struct ServerInviteSheet: View {
                 }
             }
         }
+        .holdsNotices()
         .onDisappear { shown.isShown = false }
     }
 
@@ -496,6 +499,7 @@ struct GatewayDeviceSheet: View {
                 }
             }
         }
+        .holdsNotices()
         .onDisappear { shown.isShown = false }
     }
 
@@ -532,6 +536,7 @@ struct VPNClientSheet: View {
     @State private var codeShown = ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "computers-client"
     @State private var leaving = false
     @State private var saving = false
+    @Environment(\.scenePhase) private var phase
     @State private var finished = false
     @State private var shown = SheetShown()
 
@@ -555,7 +560,10 @@ struct VPNClientSheet: View {
                     // The WireGuard phone apps scan a .conf as it is.
                     if vpn == .wireGuard {
                         Section {
-                            if codeShown {
+                            if codeShown, phase != .active {
+                                // iOS takes a picture for the app switcher: not of the key.
+                                Label("Hidden", systemImage: "qrcode")
+                            } else if codeShown {
                                 QRCode(text: made.profile, label: "QR code with the profile of “\(made.name)”", size: 260)
                                     .frame(maxWidth: .infinity)
                             } else {
@@ -597,6 +605,7 @@ struct VPNClientSheet: View {
                 }
             }
         }
+        .holdsNotices()
         .interactiveDismissDisabled(working || (made != nil && !saved))
         .onDisappear {
             shown.isShown = false
