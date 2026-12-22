@@ -300,7 +300,7 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","features":["country","selection"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["country","selection","dns_protocol"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))

@@ -61,6 +61,7 @@
 "App rules never match on %@." = "앱 규칙은 %1$@에서 일치하지 않습니다.";
 "App rules never match on %lld." = "앱 규칙은 %1$lld에서 일치하지 않습니다.";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "Firefox와 iCloud 비공개 릴레이에 일반 DNS를 사용하도록 요청";
+"Ask It" = "조회 방식";
 "Asking the router…" = "라우터에 요청하는 중…";
 "Automatic" = "자동";
 "Automatically" = "자동";
@@ -76,6 +77,7 @@
 "Cancel" = "취소";
 "Cannot Reach %@" = "%1$@에 연결할 수 없음";
 "Cannot Reach %lld" = "%1$lld에 연결할 수 없음";
+"Certificate Name" = "인증서 이름";
 "Check Now" = "지금 확인";
 "Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies and folders; a folder moves with all in it. Dropped among a folder's rows, a row goes into that folder. To put one at the end of a folder, touch and hold it and choose Move To." = "위에서부터 확인하며, 연결과 처음으로 일치하는 정책이 결정합니다. “편집”을 탭하여 정책과 폴더를 이동하십시오. 폴더는 안에 있는 모든 항목과 함께 이동합니다. 폴더의 행 사이에 놓으면 해당 폴더로 들어갑니다. 폴더의 맨 끝에 넣으려면 길게 터치하고 “이동”을 선택하십시오.";
 "Choose Profile" = "프로필 선택";
@@ -284,6 +286,8 @@
 "Or scan this in a phone’s WireGuard app. Whoever sees the code can connect as this device." = "또는 휴대폰의 WireGuard 앱에서 이 코드를 스캔하십시오. 코드를 본 사람은 누구나 이 기기로 연결할 수 있습니다.";
 "Other Lookups Go" = "기타 조회 경로";
 "Other Ways" = "다른 방법";
+"Over HTTPS" = "HTTPS 사용";
+"Over TLS" = "TLS 사용";
 "Overview" = "개요";
 "Pace Uploads with BBR" = "BBR로 업로드 속도 조절";
 "Pace Viper with BBR" = "BBR로 Viper 속도 조절";
@@ -297,6 +301,7 @@
 "Paste a Configuration" = "구성 붙여넣기";
 "Paste a Snakey Invite" = "Snakey 초대 붙여넣기";
 "Paste a copied rule into a policy’s rules." = "복사한 규칙을 정책의 규칙에 붙여넣으십시오.";
+"Path" = "경로";
 "Path of the app’s program on %@" = "%1$@에 있는 앱 프로그램의 경로";
 "Path of the app’s program on %lld" = "%1$lld에 있는 앱 프로그램의 경로";
 "Pause" = "일시 정지";
@@ -492,6 +497,7 @@
 "Turn On Snake" = "Snake 켜기";
 "Type" = "유형";
 "Undo" = "실행 취소";
+"Unencrypted" = "암호화 안 함";
 "Until I Resume" = "재개할 때까지";
 "Until Resumed" = "재개할 때까지";
 "Use First" = "먼저 사용할 터널";

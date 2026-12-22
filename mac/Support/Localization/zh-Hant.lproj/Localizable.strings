@@ -74,6 +74,7 @@
 "Apps" = "App";
 "Ask Before Quitting" = "結束前詢問";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "要求 Firefox 和 iCloud 專用代理使用普通 DNS";
+"Ask It" = "查詢方式";
 "Asking the router…" = "正在詢問路由器…";
 "Automatic" = "自動";
 "Automatically" = "自動";
@@ -94,6 +95,7 @@
 "Cancel" = "取消";
 "Cannot Reach %@" = "無法連線到%1$@";
 "Cannot Reach %lld" = "無法連線到%1$lld";
+"Certificate Name" = "憑證名稱";
 "Check Now" = "立即檢查";
 "Check for Updates…" = "檢查更新…";
 "Choose Profile" = "選取方案";
@@ -329,6 +331,8 @@
 "Other Lookups Go" = "其他查詢的去向";
 "Other Routers" = "其他路由器";
 "Other Ways…" = "其他方式…";
+"Over HTTPS" = "透過 HTTPS";
+"Over TLS" = "透過 TLS";
 "Overview" = "概覽";
 "Pace Uploads with BBR" = "上傳使用 BBR 控速";
 "Pace Viper with BBR" = "Viper 使用 BBR 控速";
@@ -346,6 +350,7 @@
 "Paste Snakey Invite…" = "貼上 Snakey 邀請…";
 "Paste a copied rule into a policy’s rules on the Policies page." = "將拷貝的規則貼上到「策略」頁面中某個策略的規則裡。";
 "Paste the server’s invite line instead" = "改為貼上伺服器的邀請";
+"Path" = "路徑";
 "Pause" = "暫停";
 "Pause Length" = "暫停持續時間";
 "Pause Routing" = "暫停路由";
@@ -546,6 +551,7 @@
 "Turn On Snake" = "開啟 Snake";
 "Type" = "類型";
 "Undo" = "還原";
+"Unencrypted" = "不加密";
 "Until I Resume" = "直到我手動恢復";
 "Until Resumed" = "直到手動恢復";
 "Update" = "更新";

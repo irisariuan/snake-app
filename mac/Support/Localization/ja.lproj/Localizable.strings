@@ -74,6 +74,7 @@
 "Apps" = "アプリ";
 "Ask Before Quitting" = "終了前に確認";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "Firefox と iCloud プライベートリレーに通常の DNS を使わせる";
+"Ask It" = "問い合わせ方法";
 "Asking the router…" = "ルーターに問い合わせ中…";
 "Automatic" = "自動";
 "Automatically" = "自動";
@@ -94,6 +95,7 @@
 "Cancel" = "キャンセル";
 "Cannot Reach %@" = "%1$@に接続できません";
 "Cannot Reach %lld" = "%1$lldに接続できません";
+"Certificate Name" = "証明書の名前";
 "Check Now" = "今すぐ確認";
 "Check for Updates…" = "アップデートを確認…";
 "Choose Profile" = "プロファイルを選択";
@@ -329,6 +331,8 @@
 "Other Lookups Go" = "その他の検索の経路";
 "Other Routers" = "ほかのルーター";
 "Other Ways…" = "ほかの方法…";
+"Over HTTPS" = "HTTPS 経由";
+"Over TLS" = "TLS 経由";
 "Overview" = "概要";
 "Pace Uploads with BBR" = "アップロードの速度を BBR で調整";
 "Pace Viper with BBR" = "Viper の速度を BBR で調整";
@@ -346,6 +350,7 @@
 "Paste Snakey Invite…" = "Snakey の招待をペースト…";
 "Paste a copied rule into a policy’s rules on the Policies page." = "コピーしたルールを、「ポリシー」ページでポリシーのルールにペーストしてください。";
 "Paste the server’s invite line instead" = "代わりにサーバーの招待をペースト";
+"Path" = "パス";
 "Pause" = "一時停止";
 "Pause Length" = "一時停止の長さ";
 "Pause Routing" = "ルーティングを一時停止";
@@ -546,6 +551,7 @@
 "Turn On Snake" = "Snake をオンにする";
 "Type" = "種類";
 "Undo" = "取り消す";
+"Unencrypted" = "暗号化しない";
 "Until I Resume" = "再開するまで";
 "Until Resumed" = "再開するまで";
 "Update" = "アップデート";

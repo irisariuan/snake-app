@@ -243,6 +243,12 @@ public struct Folder: Codable, Equatable, Identifiable, Sendable {
 public struct Leak: Codable, Equatable, Sendable {
     /// Resolver asked through the tunnel instead of the one the tunnel's server announced.
     public var dnsServer: String?
+    /// How that one is asked: "dot" (over TLS), "doh" (over HTTPS), nil
+    /// unencrypted; the name on its certificate and the path of DNS over
+    /// HTTPS, nil the usual ones. They go with dnsServer (DNSChoice).
+    public var dnsProtocol: String?
+    public var dnsTLSName: String?
+    public var dnsDoHPath: String?
     public var blockDoT: Bool?
     public var blockDoH: Bool?
     public var blockQUIC: Bool?
@@ -251,6 +257,9 @@ public struct Leak: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case dnsServer = "dns_server"
+        case dnsProtocol = "dns_protocol"
+        case dnsTLSName = "dns_tls_name"
+        case dnsDoHPath = "dns_doh_path"
         case blockDoT = "block_dot"
         case blockDoH = "block_doh"
         case blockQUIC = "block_quic"

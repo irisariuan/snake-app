@@ -74,6 +74,7 @@
 "Apps" = "앱";
 "Ask Before Quitting" = "종료하기 전에 묻기";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "Firefox와 iCloud 비공개 릴레이에 일반 DNS를 사용하도록 요청";
+"Ask It" = "조회 방식";
 "Asking the router…" = "라우터에 요청하는 중…";
 "Automatic" = "자동";
 "Automatically" = "자동";
@@ -94,6 +95,7 @@
 "Cancel" = "취소";
 "Cannot Reach %@" = "%1$@에 연결할 수 없음";
 "Cannot Reach %lld" = "%1$lld에 연결할 수 없음";
+"Certificate Name" = "인증서 이름";
 "Check Now" = "지금 확인";
 "Check for Updates…" = "업데이트 확인…";
 "Choose Profile" = "프로필 선택";
@@ -329,6 +331,8 @@
 "Other Lookups Go" = "기타 조회 경로";
 "Other Routers" = "기타 라우터";
 "Other Ways…" = "다른 방법…";
+"Over HTTPS" = "HTTPS 사용";
+"Over TLS" = "TLS 사용";
 "Overview" = "개요";
 "Pace Uploads with BBR" = "BBR로 업로드 속도 조절";
 "Pace Viper with BBR" = "BBR로 Viper 속도 조절";
@@ -346,6 +350,7 @@
 "Paste Snakey Invite…" = "Snakey 초대 붙여넣기…";
 "Paste a copied rule into a policy’s rules on the Policies page." = "복사한 규칙을 정책 페이지에서 정책의 규칙에 붙여넣으십시오.";
 "Paste the server’s invite line instead" = "대신 서버의 초대 줄 붙여넣기";
+"Path" = "경로";
 "Pause" = "일시 정지";
 "Pause Length" = "일시 정지 시간";
 "Pause Routing" = "라우팅 일시 정지";
@@ -546,6 +551,7 @@
 "Turn On Snake" = "Snake 켜기";
 "Type" = "유형";
 "Undo" = "실행 취소";
+"Unencrypted" = "암호화 안 함";
 "Until I Resume" = "재개할 때까지";
 "Until Resumed" = "재개할 때까지";
 "Update" = "업데이트";

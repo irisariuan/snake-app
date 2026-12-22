@@ -126,15 +126,67 @@ struct LeakEditor: View {
     @Binding var leak: Leak
     /// What the level above gives (nil: nothing is above).
     let inherited: Leak?
+    /// What is typed about the DNS server. Kept by the page, which does not
+    /// save while it is half a setting.
+    @Binding var draft: DNSDraft
+    @Environment(AppModel.self) private var model
+
+    private var dns: DNSChoice { draft.shown(leak) }
+
+    private func part<T>(_ field: WritableKeyPath<DNSChoice, T>) -> Binding<T> {
+        Binding(get: { dns[keyPath: field] }, set: {
+            var c = dns
+            c[keyPath: field] = $0
+            draft.type(c, into: &leak)
+        })
+    }
+
+    /// How a server of one's own is asked.
+    @ViewBuilder private var encryption: some View {
+        let known = model.status?.knows("dns_protocol") ?? true
+        Picker(selection: part(\.over)) {
+            Text("Unencrypted").tag(DNSChoice.Over.plain)
+            Text("Over TLS").tag(DNSChoice.Over.tls)
+            Text("Over HTTPS").tag(DNSChoice.Over.https)
+        } label: {
+            Text("Ask It")
+            Text(known ? tr("Through the tunnel either way. Encrypted, the tunnel's server cannot read or change the lookups.")
+                 : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+        }
+        .disabled(!known)
+        if dns.over != .plain {
+            LabeledContent("Certificate Name") {
+                TextField("Certificate Name", text: part(\.name), prompt: Text(verbatim: dns.usualName ?? "dns.example.org"))
+                    .multilineTextAlignment(.trailing)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
+            if dns.over == .https {
+                LabeledContent("Path") {
+                    TextField("Path", text: part(\.path), prompt: Text(verbatim: "/dns-query"))
+                        .multilineTextAlignment(.trailing)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+            }
+            if let missing = dns.missing {
+                Label(missing, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+                    .font(.caption)
+            }
+        }
+    }
 
     var body: some View {
         LabeledContent("DNS Server") {
-            TextField("DNS Server", text: Binding(get: { leak.dnsServer ?? "" }, set: { leak.dnsServer = $0.isEmpty ? nil : $0 }),
-                      prompt: Text(inherited?.dnsServer.map { tr("Inherit (\($0 == "announced" ? tr("the tunnel's own") : $0))") } ?? tr("The tunnel's own")))
+            TextField("DNS Server", text: part(\.server),
+                      prompt: Text(inherited.flatMap { $0.dnsServer == nil ? nil : tr("Inherit (\(DNSChoice($0).text))") } ?? tr("The tunnel's own")))
                 .multilineTextAlignment(.trailing)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
         }
+        if dns.hasServer { encryption }
         TriPicker(title: tr("Block DNS over TLS"), detail: tr("Port 853, also DNS over QUIC."), value: $leak.blockDoT,
                   inherited: inherited.map { $0.blockDoT ?? false })
         TriPicker(title: tr("Block Known DNS over HTTPS"), detail: tr("Google, Cloudflare, Quad9 and other public resolvers, as on the router."),
