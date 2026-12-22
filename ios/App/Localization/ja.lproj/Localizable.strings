@@ -72,6 +72,7 @@
 "Block" = "ブロック";
 "Block for All Apps" = "すべてのアプリでブロック";
 "Blocked" = "ブロック";
+"Blocked Connections Are" = "ブロックした接続の扱い";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches. A choice made in a policy or folder wins over these." = "ブロックすると、アプリは通常の DNS に切り替わり、Snake がその名前のポリシーで選ばれたトンネルを通して応答します。「各ポリシーで設定」では、一致したポリシーの漏洩防止設定を使います。ポリシーやフォルダでの選択は、これらより優先されます。";
 "Camera Not Allowed" = "カメラが許可されていません";
 "Cancel" = "キャンセル";
@@ -168,6 +169,7 @@
 "For 30 Minutes" = "30 分間";
 "For 5 Minutes" = "5 分間";
 "For Devices Away from Home" = "外出先のデバイス用";
+"For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "drop: ルールと、ブロックするポリシーに適用されます。応答しない場合、接続は開いたまま何も返さないため、アプリはブロックされたことに気づかず待ち続けます。ルールごとに指定することもできます：drop[type=pretend]:ads.example.com または drop[type=reject]:ads.example.com。";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "独自に設定していないポリシーとフォルダに使います。ポリシー自身の設定はフォルダの設定より優先され、フォルダの設定はここの設定より優先されます。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "独自のトンネルを選んでいないポリシーに使います。キルスイッチがオンの場合、これらのトンネルがどれも使えない間、該当する通信はブロックされます。";
 "Forget" = "登録を解除";
@@ -207,6 +209,7 @@
 "Labels, separated by commas, to find routers with the search field. They do not change where traffic goes." = "検索フィールドでルーターを見つけるためのラベル。コンマ（,）で区切ります。通信の経路は変わりません。";
 "Leak Protection" = "漏洩防止";
 "Leaks" = "漏洩";
+"Left Unanswered" = "応答しない";
 "Let %@ Apps Connect" = "%1$@ アプリの接続を許可";
 "Let %lld Apps Connect" = "%1$lld アプリの接続を許可";
 "Let Devices Connect to %@" = "デバイスから%1$@への接続を許可";
@@ -329,6 +332,7 @@
 "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking." = "保存した設定で接続し直します。これを通る接続は少しの間止まります。キルスイッチがオンなら、漏れずに待機します。";
 "Records about the servers that know the names there. They do not answer the question." = "そこの名前を管理するサーバーについてのレコードです。質問への回答ではありません。";
 "Refresh" = "更新";
+"Refused at Once" = "すぐに拒否";
 "Remove" = "削除";
 "Remove Name" = "名前を削除";
 "Remove the VPN Configuration" = "VPN 構成を削除";
@@ -429,6 +433,7 @@
 "Test" = "テスト";
 "Test a Connection" = "接続をテスト";
 "The Fastest" = "最も速いもの";
+"The Snake that runs the policies is older and would not keep this. Update it first." = "ポリシーを実行している Snake が古いため、この設定は保存されません。先にアップデートしてください。";
 "The Top One" = "一番上のもの";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "そのネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";

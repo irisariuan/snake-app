@@ -207,7 +207,8 @@ private class DemoCore : CoreApi {
                 .put(
                     "policies",
                     JSONArray()
-                        .put(JSONObject().put("id", 4).put("name", "Tokyo apps").put("tag", 27).put("tunnels", JSONArray().put("wgc1")).put("restricted", false))
+                        .put(JSONObject().put("id", 4).put("name", "Tokyo apps").put("tag", 27).put("tunnels", JSONArray().put("wgc1").put("wgc3")).put("restricted", false)
+                            .put("choices", JSONArray().put(JSONObject().put("id", 9).put("tunnel", "wgc3").put("name", "Osaka").put("active", "wgc3"))))
                         .put(JSONObject().put("id", 6).put("name", "Work").put("tag", 5).put("tunnels", JSONArray().put("wgx2")).put("restricted", true)),
                 )
         }

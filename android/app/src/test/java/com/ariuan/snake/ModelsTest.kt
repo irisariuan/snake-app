@@ -444,7 +444,7 @@ class ModelsTest {
     /** Every setting of snake-core's config.Config, as it writes them. */
     private val everySetting = """{"version":7,"mode":"x","tunnels":[
         {"id":"x","name":"x","type":"x","enabled":true,"conf":"x","username":"x","password":"x"}],
-        "policies":[{"id":7,"name":"x","enabled":true,"action":"x","via":"x","via_fallback":"x","at_routers":{"x":{"action":"x","via":"x","router_policy":"x"}},"other_routers":{"action":"x","via":"x","router_policy":"x"},"tunnels":["x"],"router_policy":"x","router_policies":{"x":"x"},"kill_switch":false,"apps":["x"],"exclude_apps":["x"],"domains":["x"],"asns":[7],"cidrs":["x"],"lists":["x"],
+        "policies":[{"id":7,"name":"x","enabled":true,"action":"x","via":"x","via_fallback":"x","at_routers":{"x":{"action":"x","via":"x","router_policy":"x","router_tunnel":"x"}},"other_routers":{"action":"x","via":"x","router_policy":"x","router_tunnel":"x"},"tunnels":["x"],"router_policy":"x","router_policies":{"x":"x"},"kill_switch":false,"apps":["x"],"exclude_apps":["x"],"domains":["x"],"asns":[7],"cidrs":["x"],"lists":["x"],
         "leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x","dns_protocol":"dot","dns_tls_name":"x","dns_doh_path":"x","own_dot":true,"own_doh":true,"doh_canary":false},"all_traffic":true,"folder":"x"}],
         "rule_lists":[{"name":"x","description":"x","source":"x","domains":["x"],"asns":[7],"cidrs":["x"]}],"routers":[{"key":"x","name":"x","port":7,"group":"x","tags":["x"],"tunnel":"x","policies":{"7":"x"},"offered":["x"]}],"router_port":7,"block_dot":"x","block_doh":"x","doh_canary":false,"other_dns":"x",
         "global":{"tunnels":["x"],"kill_switch":false,"leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x","dns_protocol":"dot","dns_tls_name":"x","dns_doh_path":"x","own_dot":true,"own_doh":true,"doh_canary":false}},
@@ -472,7 +472,7 @@ class ModelsTest {
         val text = """{"tunnels":[{"id":"a","new":1}],
             "global":{"new":1,"leak":{$asked,"webrtc":true}},
             "folders":[{"name":"F","new":1,"leak":{$asked}}],
-            "policies":[{"id":1,"name":"P","new":1,"leak":{$asked,"webrtc":false},"at_routers":{"k":{"action":"router_policy","router_policy":"A","router_tunnel":"2"}},"other_routers":{"action":"direct","new":1}}],
+            "policies":[{"id":1,"name":"P","new":1,"leak":{$asked,"webrtc":false},"at_routers":{"k":{"action":"router_policy","router_policy":"A","router_tunnel":"2","new":1}},"other_routers":{"action":"direct","new":1}}],
             "routers":[{"key":"k","new":1}],"profiles":[{"id":1,"name":"H","new":1}],"new":1}"""
         fun check(there: Any?, kept: Any?, at: String) {
             when (there) {
@@ -1079,6 +1079,20 @@ class ModelsTest {
             val r = x.policyRows()
             assertEquals(x, x.stepRow(r, r.indexOf(row), up))
         }
+    }
+
+    @Test
+    fun pickedRouterTunnel() {
+        val pl = Place(PLACE_ROUTER_POLICY, routerPolicy = "Tokyo", routerTunnel = "wgc3")
+        assertEquals("wgc3", pl.toJson().optString("router_tunnel"))
+        assertEquals(pl, Place.from(pl.toJson()))
+        assertFalse(Place(ACTION_DIRECT, routerTunnel = "wgc3").toJson().has("router_tunnel"))
+        assertFalse(Config.answer("""{"policies":[{"id":1,"at_routers":{"k":{"action":"direct","router_tunnel":"A"}}}]}""").newer)
+        val home = Status.parse(
+            """{"home":{"state":"home","policies":[{"id":4,"name":"Tokyo","choices":[{"id":9,"tunnel":"wgc3","name":"Osaka","active":"wgc3"},{"id":10,"tunnel":"wgc4","active":"wgc3"}]},{"id":5,"name":"Old"}]}}""",
+        ).home
+        assertEquals(listOf(RouterChoice("wgc3", "Osaka"), RouterChoice("wgc4", "wgc4", usable = false)), home.policies[0].choices)
+        assertEquals(emptyList<RouterChoice>(), home.policies[1].choices)
     }
 
     @Test

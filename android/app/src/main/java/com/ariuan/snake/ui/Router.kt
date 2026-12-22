@@ -347,7 +347,7 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 12.dp),
             )
-            PlaceChooser(model, c, place, r, tr("As at other routers"), names) { pl ->
+            PlaceChooser(model, c, place, r, tr("As at other routers"), names, if (here) status.home.policies else emptyList()) { pl ->
                 c = c.copy(
                     policies = c.policies.map {
                         if (it.id == p.id) it.copy(atRouters = if (pl.isSet) it.atRouters + (key to pl) else it.atRouters - key) else it
