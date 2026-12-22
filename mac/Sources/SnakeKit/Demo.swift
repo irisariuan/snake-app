@@ -11,6 +11,8 @@ public actor DemoHelper: HelperAPI {
     private var pausedForever = false
     /// Tunnels being restarted, until when.
     private var restarting: [String: Date] = [:]
+    /// What the checks asked for found.
+    private var health: [String: TunnelHealth] = [:]
     /// The server's setup, and the pairing under way.
     var serverConfig = DemoHelper.sampleServer()
     var pairing: ServerPairing?
@@ -31,7 +33,7 @@ public actor DemoHelper: HelperAPI {
             Tunnel(id: "office", name: "Office", type: TunnelType.openVPN, conf: "client\nauth-user-pass\n",
                    username: "alice", password: "secret"),
             Tunnel(id: "my-server", name: "My Server", type: TunnelType.snakey,
-                   conf: #"{"name":"MacBook","pin":"sha256:9f2c41d07a6be8351c0d5e7fa2b4c69810e3d7f5a4b2c6e8091a3b5c7d9e1f20","quic":{"addr":"203.0.113.7:443","knock_key":"(sample)"},"ws":{"url":"wss://cdn.example.com/a"},"mamba":{"addr":"203.0.113.7:7443","server_key":"(sample)","key":"(sample)","pub":"q3V9mJ0pWc2nT8yR4bL6eA1sD7fG5hK0jZ2xC9vB8nM="}}"#),
+                   conf: #"{"name":"MacBook","pin":"sha256:nyxB0Hpr6DUcDV5+orTGmBDj1/Wkssjoiq7nn2eHyIA","quic":{"addr":"203.0.113.7:443","knock_key":"(sample)"},"ws":{"url":"wss://cdn.example.com/a"},"mamba":{"addr":"203.0.113.7:7443","server_key":"(sample)","key":"(sample)","pub":"q3V9mJ0pWc2nT8yR4bL6eA1sD7fG5hK0jZ2xC9vB8nM="}}"#),
         ]
         var browser = Policy(id: 1, name: "Browsers")
         browser.tunnels = ["tokyo", "home"]
@@ -214,6 +216,14 @@ public actor DemoHelper: HelperAPI {
     /// Sample data: nothing to restart.
     public func restartHelper() async throws {}
 
+    public func checkTunnel(id: String) async throws -> TunnelHealth {
+        try await Task.sleep(for: .milliseconds(700))
+        var h = TunnelHealth()
+        (h.rttMs, h.exitIP, h.country) = (23, "203.0.113.9", "JP")
+        health[id] = h
+        return h
+    }
+
     public func restartTunnel(id: String) async throws -> HelperStatus {
         guard cfg.tunnels.contains(where: { $0.id == id }) else { throw HelperError.refused("no tunnel \"\(id)\"") }
         restarting[id] = Date().addingTimeInterval(2)
@@ -235,7 +245,7 @@ public actor DemoHelper: HelperAPI {
         guard Snakey.invite(in: invite) != nil else {
             throw HelperError.refused("an invite starts with \(Snakey.invitePrefix)")
         }
-        let pin = "sha256:9f2c41d07a6be8351c0d5e7fa2b4c69810e3d7f5a4b2c6e8091a3b5c7d9e1f20"
+        let pin = "sha256:nyxB0Hpr6DUcDV5+orTGmBDj1/Wkssjoiq7nn2eHyIA"
         return SnakeyImport(conf: #"{"name":"\#(deviceName)","pin":"\#(pin)"}"#, pin: pin)
     }
 
@@ -266,7 +276,7 @@ public actor DemoHelper: HelperAPI {
     public func pairAnswer(id: String, _ answer: PairAnswer) async throws -> PairResult {
         try await Task.sleep(for: .milliseconds(800))
         guard answer != .stop else { return PairResult(error: "the icons differed, so nothing was paired") }
-        let pin = "sha256:4b7e19c0d25a8f3361e0b9d7c4a2f58103e6d9b7a5c4e2f1908d3b6a7c5e9f02"
+        let pin = "sha256:S34ZwNJajzNh4LnXxKL1gQPm2belxOLxkI07anxenwI"
         return PairResult(conf: #"{"name":"Mac","pin":"\#(pin)"}"#, pin: pin, listed: "Mac")
     }
 
@@ -292,10 +302,12 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["country"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
-        return try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
+        var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
+        for i in status.tunnels.indices { status.tunnels[i].health = health[status.tunnels[i].id] }
+        return status
     }
 
     /// Sample live ways in the helper's phrases (snake-core daemon/way.go):

@@ -320,10 +320,10 @@ private fun RulesTab(
     }
     if (there != null) {
         Note(
-            tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a comment. After app: write the path of the app or its program on {0}; other ways to name one are suggested as you type. app[tag=web;route=false]: and a path only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. No apps: the policy covers every app.", there.here),
+            tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write the path of the app or its program on {0}; other ways to name one are suggested as you type. app[tag=web;route=false]: and a path only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. No apps: the policy covers every app.", there.here),
         )
     } else Note(
-        tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a comment. After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), exact:/path/base.apk (that file) or where:pattern (** is any number of folders). Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. app[tag=web;route=false]:id:com.android.chrome only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. Without route=false the app is covered as usual; apps with the same tag are a group. No apps: the policy covers every app."),
+        tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), exact:/path/base.apk (that file) or where:pattern (** is any number of folders). Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. app[tag=web;route=false]:id:com.android.chrome only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. Without route=false the app is covered as usual; apps with the same tag are a group. No apps: the policy covers every app."),
     )
     // The apps named by package, with their icons, to see at a glance which they are.
     val named = p.apps.mapNotNull { packageOfRule(it) } + p.excludeApps.mapNotNull { packageOfRule(it) }
@@ -354,7 +354,7 @@ private fun RulesTab(
         appsText = rules.apps,
     )
     Note(
-        tr("One rule per line; words and sites seen lately are suggested as you type, and a wavy underline marks a line that needs fixing. example.com is a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=web]:example.com is a site for the apps with that tag only, {0} for one app that needs no line above.", if (there == null) "app:(id:com.android.chrome):example.com" else "app:(name:curl):example.com"),
+        tr("One rule per line; words and sites seen lately are suggested as you type, and a wavy underline marks a line that needs fixing. example.com is a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=web]:example.com is a site for the apps with that tag only, {0} for one app that needs no line above.", if (there == null) "app:(id:com.android.chrome):example.com" else "app:(name:curl):example.com"),
     )
     val lists = p.rules.filter { it.kind == RuleKind.RuleList }
     if (lists.isNotEmpty()) {
@@ -480,7 +480,7 @@ private fun AwayTab(model: AppModel, config: Config, p: Policy, set: (Policy) ->
     ) { set(p.copy(action = if (it == ACTION_TUNNEL) "" else it)) }
 
     val inherited = config.inherited(p)
-    val above = if (config.folder(p.folder) != null) tr("As the folder") else tr("As the global settings")
+    val above = if (config.folder(p.folder) != null) tr("As the folder") else tr("As the Default page")
     val usesTunnels = p.effectiveAction == ACTION_TUNNEL || (p.effectiveAction == ACTION_VIA && p.viaFallback != FALLBACK_BLOCK)
 
     if (p.effectiveAction == ACTION_VIA) {
@@ -513,7 +513,7 @@ private fun AwayTab(model: AppModel, config: Config, p: Policy, set: (Policy) ->
                 if (inherited.tunnels.isEmpty()) tr("No tunnel is chosen, here or in the settings above this policy.")
                 else inherited.tunnels.joinToString(tr(", then ")) { config.tunnelName(it) }.let {
                     if (config.folder(p.folder) != null) tr("None chosen here, so it uses {0}, as the folder says.", it)
-                    else tr("None chosen here, so it uses {0}, as the global settings say.", it)
+                    else tr("None chosen here, so it uses {0}, as the Default page says.", it)
                 },
             )
         }
@@ -596,7 +596,7 @@ private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Polic
 /** Leak protection of this policy's traffic. */
 @Composable
 private fun LeakTab(config: Config, p: Policy, set: (Policy) -> Unit) {
-    val above = if (config.folder(p.folder) != null) tr("As the folder") else tr("As the global settings")
+    val above = if (config.folder(p.folder) != null) tr("As the folder") else tr("As the Default page")
     Note(
         tr("Covers this policy's apps (every app when it names none) while the policy sends traffic through a tunnel."),
         Modifier.padding(bottom = 4.dp),
@@ -608,7 +608,7 @@ private fun LeakTab(config: Config, p: Policy, set: (Policy) -> Unit) {
         if (config.blockDoh == BLOCK_ALWAYS) add(tr("DNS over HTTPS is refused for every app"))
         if (config.blockDoh == BLOCK_NEVER) add(tr("DNS over HTTPS is never refused"))
     }
-    if (wide.isNotEmpty()) Note(tr("The device-wide settings win here: ") + wide.joinToString("; ") + ".")
+    if (wide.isNotEmpty()) Note(tr("The Default page wins here: ") + wide.joinToString("; ") + ".")
 }
 
 /** Every installed app with a tick box; apps the person can open come first. */
