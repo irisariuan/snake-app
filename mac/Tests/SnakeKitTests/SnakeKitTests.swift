@@ -1153,6 +1153,32 @@ final class OneShotServer: @unchecked Sendable {
         #expect(PolicyTree(nested()).path(of: .policy(4)) == ["A", "B", "C"])
     }
 
+    /// The tunnel picked in a router's policy: written and read as the core
+    /// does, dropped with its policy, and looked up only at that router.
+    @Test func pickedRouterTunnel() throws {
+        var pl = Place(action: .routerPolicy, routerPolicy: "Tokyo", routerTunnel: "wgc3")
+        let json = String(decoding: try JSONEncoder().encode(pl), as: UTF8.self)
+        #expect(json.contains(#""router_tunnel":"wgc3""#))
+        #expect(try JSONDecoder().decode(Place.self, from: Data(json.utf8)) == pl)
+
+        let home = try JSONDecoder().decode(HomeStatus.self, from: Data(#"""
+            {"state":"home","key":"K","checked":"2026-12-22T10:00:00Z","policies":[{"id":4,"name":"Tokyo","tag":27,"tunnels":["wgc1","wgc3"],"active":"wgc1",
+            "choices":[{"id":9,"tunnel":"wgc3","name":"Osaka","active":"wgc1"}]},{"id":5,"name":"Old","tag":25,"tunnels":["wgc1"]}]}
+            """#.utf8))
+        let rp = try #require(home.offered(pl, at: "K"))
+        #expect(rp.activeName == nil && rp.choice("wgc3")?.shown == "Osaka" && rp.choice("wgc3")?.usable == false)
+        var inUse = rp
+        inUse.active = "wgc3"
+        #expect(inUse.activeName == "Osaka")
+        #expect(home.offered(pl, at: "") == rp && home.offered(pl, at: "other") == nil)
+        #expect(home.policies[1].choices.isEmpty && home.policies[1].activeName == nil)
+
+        pl.choose(routerPolicy: "Tokyo")
+        #expect(pl.routerTunnel == "wgc3")
+        pl.choose(routerPolicy: "Old")
+        #expect(pl == Place(action: .routerPolicy, routerPolicy: "Old"))
+    }
+
     @Test func emptyFoldersKeepTheirPlace() {
         var c = sample()
         // E between 1 and F, then first, then inside F after 3.

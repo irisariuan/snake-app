@@ -65,8 +65,6 @@ import com.ariuan.snake.ACTION_DIRECT
 import com.ariuan.snake.ACTION_TUNNEL
 import com.ariuan.snake.ACTION_VIA
 import com.ariuan.snake.AppModel
-import com.ariuan.snake.BLOCK_ALWAYS
-import com.ariuan.snake.BLOCK_NEVER
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
 import com.ariuan.snake.FALLBACK_BLOCK
@@ -601,14 +599,7 @@ private fun LeakTab(config: Config, p: Policy, set: (Policy) -> Unit) {
         tr("Covers this policy's apps (every app when it names none) while the policy sends traffic through a tunnel."),
         Modifier.padding(bottom = 4.dp),
     )
-    LeakFields(p.leak, config.inherited(p).leak, above) { set(p.copy(leak = it)) }
-    val wide = buildList {
-        if (config.blockDot == BLOCK_ALWAYS) add(tr("DNS over TLS is refused for every app"))
-        if (config.blockDot == BLOCK_NEVER) add(tr("DNS over TLS is never refused"))
-        if (config.blockDoh == BLOCK_ALWAYS) add(tr("DNS over HTTPS is refused for every app"))
-        if (config.blockDoh == BLOCK_NEVER) add(tr("DNS over HTTPS is never refused"))
-    }
-    if (wide.isNotEmpty()) Note(tr("The Default page wins here: ") + wide.joinToString("; ") + ".")
+    LeakFields(config, p.leak, config.inherited(p).leak, above) { set(p.copy(leak = it)) }
 }
 
 /** Every installed app with a tick box; apps the person can open come first. */

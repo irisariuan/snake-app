@@ -183,7 +183,7 @@ class ModelsTest {
           {"id":4,"name":"D","enabled":true,"tunnels":["tokyo"]}],
          "rule_lists":[],"block_dot":"always","doh_canary":false,"other_dns":"tokyo",
          "global":{"tunnels":["tokyo"],"kill_switch":true,"leak":{"block_dot":true,"dns_server":"9.9.9.9"}},
-         "folders":[{"name":"Office","off":true,"tunnels":["office"],"leak":{"dns_server":"announced","block_dot":false}},{"name":"Empty"}],
+         "folders":[{"name":"Office","off":true,"tunnels":["office"],"leak":{"dns_server":"announced","block_dot":false,"own_dot":true}},{"name":"Empty"}],
          "routers":[{"key":"$key","name":"Flat","group":"Home","tunnel":"tokyo","offered":["Tokyo apps"],"policies":{"4":"Old"}}]}
     """
 
@@ -418,14 +418,37 @@ class ModelsTest {
         assertEquals(elsewhere.copy(otherDns = "office"), both)
     }
 
+    /** As TestEncryptedDNSOwnChoice in snake-core (decide/leak_test.go). */
+    @Test
+    fun aPolicysOwnEncryptedDnsWins() {
+        val p = Policy(1, "P", folder = "F", leak = Leak(blockDot = true))
+        fun of(mode: String, p: Policy, folder: Leak = Leak(), global: Leak = Leak()): Triple<Boolean?, Boolean?, Boolean?> {
+            val c = Config(blockDot = mode, policies = listOf(p), folders = listOf(Folder("F", settings = Settings(leak = folder))), global = Settings(leak = global))
+            val above = c.withDeviceDns(c.inherited(p).leak)
+            return Triple(c.chosen(p.leak).blockDot, above.blockDot, above.dohCanary)
+        }
+        // A value nobody chose for this policy counts only while policies decide.
+        assertEquals(Triple(true, false, true), of("", p))
+        assertEquals(Triple(null, false, true), of(BLOCK_NEVER, p))
+        assertEquals(Triple(null, true, true), of(BLOCK_ALWAYS, p.copy(leak = Leak(blockDot = false))))
+        // One chosen wins, and is saved so.
+        val own = Leak().choosingDot(false)
+        assertEquals(false, of(BLOCK_ALWAYS, p.copy(leak = own)).first)
+        assertEquals(own, Leak.from(own.toJson()))
+        assertTrue(own.choosingDot(null).isEmpty)
+        // The folder's own choice comes next; the global settings cannot win.
+        assertEquals(Triple(null, false, false), of(BLOCK_ALWAYS, p, folder = own.copy(dohCanary = false)))
+        assertEquals(Triple(null, true, true), of(BLOCK_ALWAYS, p, global = own.copy(dohCanary = false)))
+    }
+
     /** Every setting of snake-core's config.Config, as it writes them. */
     private val everySetting = """{"version":7,"mode":"x","tunnels":[
         {"id":"x","name":"x","type":"x","enabled":true,"conf":"x","username":"x","password":"x"}],
         "policies":[{"id":7,"name":"x","enabled":true,"action":"x","via":"x","via_fallback":"x","at_routers":{"x":{"action":"x","via":"x","router_policy":"x"}},"other_routers":{"action":"x","via":"x","router_policy":"x"},"tunnels":["x"],"router_policy":"x","router_policies":{"x":"x"},"kill_switch":false,"apps":["x"],"exclude_apps":["x"],"domains":["x"],"asns":[7],"cidrs":["x"],"lists":["x"],
-        "leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x"},"all_traffic":true,"folder":"x"}],
+        "leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x","own_dot":true,"own_doh":true,"doh_canary":false},"all_traffic":true,"folder":"x"}],
         "rule_lists":[{"name":"x","description":"x","source":"x","domains":["x"],"asns":[7],"cidrs":["x"]}],"routers":[{"key":"x","name":"x","port":7,"group":"x","tags":["x"],"tunnel":"x","policies":{"7":"x"},"offered":["x"]}],"router_port":7,"block_dot":"x","block_doh":"x","doh_canary":false,"other_dns":"x",
-        "global":{"tunnels":["x"],"kill_switch":false,"leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x"}},
-        "folders":[{"name":"x","off":true,"parent":"x","at":7,"tunnels":["x"],"kill_switch":false,"leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x"}}],"profiles":[{"id":7,"name":"x","routers":["x"],"policies":[7]}],"default_profile":7,"profile_pick":7,"profile_switches":true}"""
+        "global":{"tunnels":["x"],"kill_switch":false,"leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x","own_dot":true,"own_doh":true,"doh_canary":false}},
+        "folders":[{"name":"x","off":true,"parent":"x","at":7,"tunnels":["x"],"kill_switch":false,"leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x","own_dot":true,"own_doh":true,"doh_canary":false}}],"profiles":[{"id":7,"name":"x","routers":["x"],"policies":[7]}],"default_profile":7,"profile_pick":7,"profile_switches":true}"""
 
     @Test
     fun aComputersSettingsAreKeptWhole() {
