@@ -79,7 +79,7 @@ public partial interface IHelperApi
     Task<List<Computer>> ChangeComputerAsync(string id, string name, string addr, CancellationToken ct = default);
     Task<List<Computer>> RemoveComputerAsync(string id, CancellationToken ct = default);
     /// The helper of a computer this device manages. It refuses what can
-    /// be done only on the computer itself (its configuration, activity).
+    /// be done only on the computer itself (stopping it, who manages it).
     IHelperApi Remote(string id);
 
     Task<List<PolicySwitch>> PoliciesAsync(CancellationToken ct = default);
@@ -244,6 +244,7 @@ public sealed partial class DemoHelper
     public async Task<List<PolicySwitch>> SetPolicyAsync(int id, bool on, CancellationToken ct = default)
     {
         cfg.SetSwitch(id, on, cfg.ShownProfile(await StatusAsync(ct)));
+        revision++;
         return await PoliciesAsync(ct);
     }
 

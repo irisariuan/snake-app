@@ -270,6 +270,9 @@ public sealed class ClientConfig
     /// is the set that is on in it). Unset: an older app's configuration,
     /// see Editing.AdoptProfileSwitches.
     [JsonPropertyName("profile_switches")] public bool? ProfileSwitches { get; set; }
+    /// Which of the helper's settings these are, or were made from (null:
+    /// it does not say). Not part of the settings themselves.
+    [JsonPropertyName("revision")] public string? Revision { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     /// A copy that shares nothing with this one, for editing.
@@ -393,6 +396,11 @@ public sealed class HelperStatus
     /// How each policy's connections go right now (null: an older helper).
     [JsonPropertyName("policies")] public List<PolicyWay>? Policies { get; set; }
     [JsonPropertyName("unsupported")] public List<string> Unsupported { get; set => field = value ?? []; } = [];
+    /// The revision of the settings the helper has now (null: it routes
+    /// nothing, or is an older one).
+    [JsonPropertyName("config_revision")] public string? ConfigRevision { get; set; }
+    /// In the answer to a save: the revision that save made.
+    [JsonPropertyName("revision")] public string? Revision { get; set; }
 
     [JsonIgnore]
     public string ModeText => Home?.State switch
