@@ -120,8 +120,21 @@ data class Leak(
     val blockQuic: Boolean? = null,
     /** LEAK_IPV6_TUNNEL, LEAK_IPV6_BLOCK or "" (unset). */
     val ipv6: String = "",
+    /**
+     * blockDot / blockDoh was chosen for this policy or folder, so it wins over the device-wide mode
+     * too. Without it "block for all" and "allow for all" win over the value.
+     */
+    val ownDot: Boolean = false,
+    val ownDoh: Boolean = false,
+    /** Whether browsers are asked to use ordinary DNS, for this policy's lookups; null: as the level above. */
+    val dohCanary: Boolean? = null,
 ) {
     val isEmpty: Boolean get() = this == Leak()
+
+    /** The person's choice for this policy or folder: it wins over the device-wide setting. */
+    fun choosingDot(on: Boolean?) = copy(blockDot = on, ownDot = on != null)
+
+    fun choosingDoh(on: Boolean?) = copy(blockDoh = on, ownDoh = on != null)
 
     fun toJson(): JSONObject = JSONObject().apply {
         if (dnsServer.isNotEmpty()) put("dns_server", dnsServer)
@@ -129,6 +142,9 @@ data class Leak(
         blockDoh?.let { put("block_doh", it) }
         blockQuic?.let { put("block_quic", it) }
         if (ipv6.isNotEmpty()) put("ipv6", ipv6)
+        if (ownDot) put("own_dot", true)
+        if (ownDoh) put("own_doh", true)
+        dohCanary?.let { put("doh_canary", it) }
     }
 
     /** This on top of base: the set fields win (the core's Leak.Over). */
@@ -138,11 +154,15 @@ data class Leak(
         blockDoh ?: base.blockDoh,
         blockQuic ?: base.blockQuic,
         ipv6.ifEmpty { base.ipv6 },
+        ownDot = if (blockDot != null) ownDot else base.ownDot,
+        ownDoh = if (blockDoh != null) ownDoh else base.ownDoh,
+        dohCanary = dohCanary ?: base.dohCanary,
     )
 
     companion object {
         fun from(o: JSONObject?) = if (o == null) Leak() else Leak(
             o.optString("dns_server"), o.optBool("block_dot"), o.optBool("block_doh"), o.optBool("block_quic"), o.optString("ipv6"),
+            o.optBoolean("own_dot"), o.optBoolean("own_doh"), o.optBool("doh_canary"),
         )
     }
 }
@@ -637,14 +657,36 @@ data class Config(
     val routerGroups: List<String> get() = routers.map { it.group }.filter { it.isNotEmpty() }.distinct()
 
     /** What a policy inherits: its folder's settings on top of the global ones (the core's Config.Effective). */
-    fun inherited(p: Policy): Settings = folderChain(p.folder).asReversed().fold(global) { base, f ->
+    fun inherited(p: Policy): Settings = folderChain(p.folder).asReversed().fold(
+        // The global settings cannot win over the device-wide mode.
+        global.copy(leak = chosen(global.leak.copy(ownDot = false, ownDoh = false, dohCanary = null))),
+    ) { base, f ->
         // Outermost first, so the innermost folder has the last word (the core's Config.Effective).
         Settings(
             tunnels = f.settings.tunnels.ifEmpty { base.tunnels },
             killSwitch = f.settings.killSwitch ?: base.killSwitch,
-            leak = f.settings.leak.over(base.leak),
+            leak = chosen(f.settings.leak).over(base.leak),
         )
     }
+
+    /**
+     * leak without the encrypted DNS values that a device-wide "for all" wins over (the core's
+     * Config.chosen): they count as not set.
+     */
+    fun chosen(leak: Leak): Leak {
+        fun wins(mode: String) = mode == BLOCK_ALWAYS || mode == BLOCK_NEVER
+        return leak.copy(
+            blockDot = leak.blockDot.takeUnless { wins(blockDot) && !leak.ownDot },
+            blockDoh = leak.blockDoh.takeUnless { wins(blockDoh) && !leak.ownDoh },
+        )
+    }
+
+    /** above (from inherited) with what the encrypted DNS settings not set there come to. */
+    fun withDeviceDns(above: Leak): Leak = above.copy(
+        blockDot = above.blockDot ?: (blockDot == BLOCK_ALWAYS),
+        blockDoh = above.blockDoh ?: (blockDoh == BLOCK_ALWAYS),
+        dohCanary = above.dohCanary ?: dohCanary ?: true,
+    )
 
     /** The folder named name and the folders it is in, innermost first. A loop or a missing folder ends it. */
     fun folderChain(name: String): List<Folder> {

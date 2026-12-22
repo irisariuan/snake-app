@@ -70,12 +70,20 @@ public sealed class Leak
     [JsonPropertyName("dns_server")] public string? DnsServer { get; set; }
     [JsonPropertyName("block_dot")] public bool? BlockDot { get; set; }
     [JsonPropertyName("block_doh")] public bool? BlockDoh { get; set; }
+    /// BlockDot / BlockDoh was chosen for this policy or folder, so it wins
+    /// over the device-wide mode too. Without it "block for all" and
+    /// "allow for all" win over the value.
+    [JsonPropertyName("own_dot")] public bool? OwnDot { get; set; }
+    [JsonPropertyName("own_doh")] public bool? OwnDoh { get; set; }
+    /// Whether browsers are asked to turn their own encrypted DNS off, for
+    /// this policy's lookups. null: as the level above.
+    [JsonPropertyName("doh_canary")] public bool? DohCanary { get; set; }
     [JsonPropertyName("block_quic")] public bool? BlockQuic { get; set; }
     [JsonPropertyName("ipv6")] public string? Ipv6 { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     [JsonIgnore]
-    public bool IsEmpty => string.IsNullOrEmpty(DnsServer) && BlockDot is null && BlockDoh is null && BlockQuic is null && string.IsNullOrEmpty(Ipv6) && Extra is null;
+    public bool IsEmpty => string.IsNullOrEmpty(DnsServer) && BlockDot is null && BlockDoh is null && OwnDot is null && OwnDoh is null && DohCanary is null && BlockQuic is null && string.IsNullOrEmpty(Ipv6) && Extra is null;
 
     /// This on top of a base: the fields set here win.
     public Leak Over(Leak? b) => new()
@@ -83,6 +91,9 @@ public sealed class Leak
         DnsServer = string.IsNullOrEmpty(DnsServer) ? b?.DnsServer : DnsServer,
         BlockDot = BlockDot ?? b?.BlockDot,
         BlockDoh = BlockDoh ?? b?.BlockDoh,
+        OwnDot = BlockDot is null ? b?.OwnDot : OwnDot,
+        OwnDoh = BlockDoh is null ? b?.OwnDoh : OwnDoh,
+        DohCanary = DohCanary ?? b?.DohCanary,
         BlockQuic = BlockQuic ?? b?.BlockQuic,
         Ipv6 = string.IsNullOrEmpty(Ipv6) ? b?.Ipv6 : Ipv6,
     };
