@@ -461,7 +461,7 @@ struct RouterView: View {
                 }
                 if !searching { network(home) }
                 myRouters
-                if !searching, model.config.mode == Mode.connected { offered(home) }
+                if !searching { offered(home) }
             } else {
                 Section { CoreMissing() }
             }
@@ -608,24 +608,21 @@ struct RouterView: View {
         }
     }
 
-    private static func whyLooking(_ here: String) -> String {
-        tr("\(here.sentence) works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.")
-    }
-
     static func advice(_ home: HomeStatus, saved: Bool, alone: Bool, here: String) -> String {
         switch home.state {
         case HomeStatus.home:
             if home.marking == nil {
                 return tr("The router answers, but neither way of handing over connections works on this network.")
             }
-            if alone { return whyLooking(here) }
             return tr("This network is home. The tunnels of \(here) rest; the router carries the traffic.")
         case HomeStatus.found:
             return saved
                 ? tr("This router is not one of the saved ones, so \(here) works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\") before you save it.")
                 : tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair.")
         default:
-            if alone { return whyLooking(here) }
+            if alone {
+                return tr("\(here.sentence) works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.")
+            }
             let why = home.error.map { " (\(said($0)))" } ?? ""
             return tr("No home router on this network\(why). \(here.sentence) uses its own tunnels.")
         }

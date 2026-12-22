@@ -96,7 +96,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             return@Column
         }
 
-        if (!connected) Note(tr("{0} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.", model.here.replaceFirstChar { it.uppercase() }))
+        if (!connected && home.state != "home") Note(tr("{0} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.", model.here.replaceFirstChar { it.uppercase() }))
         SectionTitle(tr("This network"))
         Group {
             val rows = buildList {
@@ -140,7 +140,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             Note(tr("Compare the fingerprint with the one the router shows in its policy editor (\"Offer to the snake app on devices\") before you use it."))
         }
 
-        if (connected && home.policies.isNotEmpty()) {
+        if (home.policies.isNotEmpty()) {
             SectionTitle(tr("Policies the router offers"))
             Group {
                 home.policies.forEachIndexed { i, p ->

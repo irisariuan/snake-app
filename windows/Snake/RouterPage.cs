@@ -79,7 +79,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
                     string.Join(", ", home.Missing) + Tr.T(". Connections of your policies that use them follow the kill switch.")));
         }
 
-        if (looks && !connected)
+        if (looks && !connected && home.State != HomeStatus.Home)
             page.Children.Add(Ui.Note(Tr.F($"{Model.HereFirst} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.")));
 
         page.Children.Add(Ui.Heading(Tr.T("Saved routers")));
@@ -102,7 +102,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
                 Ui.Across(8, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = EditRouter(key, isNew: false)), Editors.Remove(() => _ = Forget(key))))));
         }
 
-        if (connected && home.State == HomeStatus.Home && home.Policies.Count > 0)
+        if (home.State == HomeStatus.Home && home.Policies.Count > 0)
         {
             page.Children.Add(Ui.Heading(Tr.T("Policies this router offers")));
             page.Children.Add(Ui.Note(Tr.F($"Choose one for a policy of {Model.Here}: Edit on the router above, or the policy's \"Routers\" tab.")));
