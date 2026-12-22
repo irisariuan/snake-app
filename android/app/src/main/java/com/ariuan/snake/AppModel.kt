@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.MutableState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -86,12 +87,14 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
 
     init {
         if (there == null) {
+            Snake.screen = this
             computers.clearDrafts = clearDrafts
             scope.launch { for (p in Snake.computerProblems) report(p) }
         }
     }
 
     override fun onCleared() {
+        if (Snake.screen === this) Snake.screen = null
         // Unless a new screen is there already.
         if (there != null || computers.clearDrafts !== clearDrafts) return
         computers.clearDrafts = {}
@@ -333,7 +336,8 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             return ended(SaveQueue.Outcome.Undone, null)
         }
         val ticket = saves.add(new)
-        scope.launch {
+        // Not in viewModelScope: a change on its way is saved also when the screen goes.
+        (there?.scope ?: Snake.scope).launch {
             val (outcome, answer) = saving.withLock {
                 withContext(Dispatchers.IO) {
                     saveAnswer = null
@@ -498,6 +502,45 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         there?.refresh(settings = true)
     }
 
+    /**
+     * Adds the tunnel of a pairing: the server has let this device in, so
+     * it must be saved, also when this model's screen is gone by now.
+     * done gets its id, or null when it was not saved (a dialog says why).
+     */
+    suspend fun addPaired(name: String, made: SnakeyImport, done: (String?) -> Unit) {
+        readBeforeAdding()
+        // This phone's settings belong to the model on screen: it would
+        // save its own over a change made past it.
+        var on = if (there != null) this else Snake.screen
+        while (on != null && on !== this && !on.loaded.value) {
+            delay(100)
+            on = Snake.screen
+        }
+        if (on != null) {
+            val (next, t) = on.config.value.withSnakey(name, made)
+            on.save(next) { ok -> done(t.id.takeIf { ok }) }
+            return
+        }
+        var id: String? = null
+        val why = withContext(Dispatchers.IO) {
+            try {
+                val has = calls.raw("GET", "/config")
+                if (!has.ok) return@withContext apiError(has.body)
+                val (next, t) = parsed(has.body).withSnakey(name, made)
+                val r = calls.raw("PUT", "/config", next.toJson().toString())
+                if (!r.ok) return@withContext apiError(r.body)
+                id = t.id
+                null
+            } catch (e: Throwable) {
+                e.message ?: e.toString()
+            }
+        }
+        // A screen that came meanwhile may have read the settings before.
+        Snake.screen?.reread = true
+        if (why != null) Snake.computerProblems.trySend(Problem(tr("Could not save"), tr("The server let this phone in, but the tunnel \u201c{0}\u201d was not saved. {1}", name, sentence(said(why)))))
+        done(id)
+    }
+
     /** An invite is being turned into a tunnel: the invite form says "Adding…" until it is done. */
     val inviting = MutableStateFlow(false)
 
@@ -567,10 +610,10 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
     }
 
-    /** Connects to a waiting server (address or "snakey-pair:" line); answers the 7 icons to compare. */
+    /** Connects to a waiting server (address or "snakey-pair:" line); then the person enters its 7 icons, or compares them. */
     suspend fun pairJoin(where: String, deviceName: String): Result<PairJoin> = withContext(Dispatchers.IO) {
         try {
-            val r = calls.raw("POST", "/snakey/pair/join", JSONObject().put("where", where).put("name", deviceName).toString())
+            val r = calls.raw("POST", "/snakey/pair/join", PairJoin.request(where, deviceName).toString())
             if (r.ok) Result.success(PairJoin.parse(r.body)) else Result.failure(Exception(apiError(r.body)))
         } catch (e: Throwable) {
             Result.failure(e)
@@ -578,13 +621,13 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     }
 
     /**
-     * The person's answer to the icons. On a match on both sides the result
-     * is the tunnel to add (nothing is saved); otherwise why not. The call
-     * waits for the server's owner to answer too.
+     * The person's answer to a pairing. With the right icons the result is
+     * the tunnel to add (nothing is saved); otherwise why not. When icons
+     * are compared, the call waits for the server's owner to answer too.
      */
-    suspend fun pairAnswer(id: String, match: Boolean): Result<SnakeyImport> = withContext(Dispatchers.IO) {
+    suspend fun pairAnswer(id: String, answer: PairAnswer): Result<SnakeyImport> = withContext(Dispatchers.IO) {
         try {
-            val r = calls.raw("POST", "/snakey/pair/join/${android.net.Uri.encode(id)}/answer", JSONObject().put("match", match).toString())
+            val r = calls.raw("POST", "/snakey/pair/join/${android.net.Uri.encode(id)}/answer", answer.json().toString())
             val o = JSONObject(r.body)
             when {
                 !r.ok -> Result.failure(Exception(apiError(r.body)))

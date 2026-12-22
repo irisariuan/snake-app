@@ -347,7 +347,7 @@ val Policy.rules: List<Rule>
 fun Policy.with(r: Rule): Policy = when (r.kind) {
     RuleKind.App -> copy(apps = (apps + r.value).distinct(), excludeApps = excludeApps - r.value)
     RuleKind.ExcludedApp -> copy(excludeApps = (excludeApps + r.value).distinct(), apps = apps - r.value)
-    RuleKind.Site -> copy(domains = (domains + r.value).distinct())
+    RuleKind.Site -> if (r.value in domains) this else copy(domains = domains + r.value)
     RuleKind.Asn -> r.value.toIntOrNull()?.let { copy(asns = (asns + it).distinct()) } ?: this
     RuleKind.Range -> copy(cidrs = (cidrs + r.value).distinct())
     RuleKind.RuleList -> copy(lists = (lists + r.value).distinct())
@@ -1227,16 +1227,62 @@ internal fun pairTarget(text: String, prefix: String): String? {
     return t
 }
 
-/** A pairing that shows its icons and waits for the person's answer (POST /v1/snakey/pair/join). */
-data class PairJoin(val id: String, val icons: List<Icon>) {
+/** A pairing that is connected and waits for the person's answer (POST /v1/snakey/pair/join). */
+data class PairJoin(
+    val id: String,
+    val icons: List<Icon>,
+    /**
+     * The person enters the icons the server shows. Otherwise the server or
+     * the helper is older, and the person compares icons.
+     */
+    val enter: Boolean = false,
+) {
     data class Icon(val n: Int, val name: String)
 
     companion object {
         fun parse(text: String): PairJoin {
             val o = JSONObject(text)
             val a = o.optJSONArray("icons") ?: JSONArray()
-            return PairJoin(o.optString("id"), (0 until a.length()).map { a.getJSONObject(it).let { i -> Icon(i.optInt("n"), i.optString("name")) } })
+            return PairJoin(o.optString("id"), (0 until a.length()).map { a.getJSONObject(it).let { i -> Icon(i.optInt("n"), i.optString("name")) } }, o.optBoolean("enter"))
         }
+
+        /**
+         * What starts a pairing on this device. "enter" says that this app
+         * can take the icons; an older helper ignores it.
+         */
+        fun request(where: String, deviceName: String): JSONObject = JSONObject().put("where", where).put("name", deviceName).put("enter", true)
+    }
+}
+
+/** The person's answer to a pairing. */
+sealed interface PairAnswer {
+    /** The compared icons match. */
+    data object Match : PairAnswer
+
+    /** They differ, or the person stopped: nothing is shared. */
+    data object Stop : PairAnswer
+
+    /** The numbers of the icons entered (PairJoin.enter). */
+    data class Icons(val numbers: List<Int>) : PairAnswer
+
+    fun json(): JSONObject = when (this) {
+        Match -> JSONObject().put("match", true)
+        Stop -> JSONObject().put("match", false)
+        is Icons -> JSONObject().put("icons", JSONArray(numbers))
+    }
+}
+
+/** The icons the person has tapped so far, in order; the same icon may come more than once. */
+data class PairEntry(val numbers: List<Int> = emptyList()) {
+    val isFull: Boolean get() = numbers.size == COUNT
+
+    fun add(n: Int): PairEntry = if (isFull) this else PairEntry(numbers + n)
+
+    fun undo(): PairEntry = PairEntry(numbers.dropLast(1))
+
+    companion object {
+        /** How many icons a server shows (snakey-protocol pair.IconCount). */
+        const val COUNT = 7
     }
 }
 

@@ -103,13 +103,14 @@ object RuleText {
      */
     fun apply(apps: String, sites: String, p: Policy): Policy {
         val lines = (parse(apps, RULES_APPS) + parse(sites, RULES_SITES)).filter { it.problem == null }
-        fun of(k: Kind) = lines.filter { it.kind == k }.map { it.value }.distinct()
+        fun of(k: Kind) = lines.filter { it.kind == k }.map { it.value }
         return p.copy(
-            apps = of(Kind.App),
-            excludeApps = of(Kind.LeftOut),
+            apps = of(Kind.App).distinct(),
+            excludeApps = of(Kind.LeftOut).distinct(),
+            // Repeats stay: an if: rule may span lines and name a site twice.
             domains = of(Kind.Site),
             asns = of(Kind.Asn).mapNotNull { it.toIntOrNull() }.distinct(),
-            cidrs = of(Kind.Address),
+            cidrs = of(Kind.Address).distinct(),
         )
     }
 

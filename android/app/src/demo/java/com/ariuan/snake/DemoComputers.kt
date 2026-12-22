@@ -52,8 +52,8 @@ internal class DemoComputers {
             parts[0] == "remote" && parts[1] == "studio" -> all(method, parts.drop(2), body) ?: remote(method, parts.drop(2), body)
             parts[0] == "remote" -> remote(method, parts.drop(2), body)
             parts.getOrNull(1) == "nearby" -> ok("""[{"name":"Studio","addr":"192.168.50.12:7447"}]""")
-            parts.getOrNull(1) == "pair" && parts.size == 2 -> ok(JSONObject().put("id", "demo").put("icons", icons))
-            parts.getOrNull(1) == "pair" -> if (body.optBoolean("match")) {
+            parts.getOrNull(1) == "pair" && parts.size == 2 -> ok(if (body.optString("where").contains("older")) JSONObject().put("id", "demo").put("icons", icons) else JSONObject().put("id", "demo").put("enter", true))
+            parts.getOrNull(1) == "pair" -> if (body.optBoolean("match") || body.has("icons")) {
                 val c = Computer("laptop", "Laptop", "192.168.50.23:7446")
                 if (list.none { it.id == c.id }) list += c
                 ok(json(c))
@@ -189,7 +189,7 @@ internal class DemoComputers {
             .put("openvpn", part(c.openVpnOn)).put("wireguard", part(c.wireGuardOn)).put("serving", JSONObject().put("awake", true))
     }
 
-    /** The device comes at the tenth look and always agrees. */
+    /** The device comes at the tenth look and enters the right icons. */
     private fun pair(method: String, parts: List<String>, body: JSONObject): ApiResult {
         val p = pairing
         val next = when {
@@ -198,10 +198,8 @@ internal class DemoComputers {
                 ServerPairing("demo", ServerPairing.WAITING)
             }
             p == null -> return refused("no pairing in progress: start again")
-            parts.getOrNull(1) == "answer" -> p.copy(state = if (body.optBoolean("match")) ServerPairing.OTHER else "failed")
             parts.getOrNull(1) == "cancel" -> p.copy(state = "canceled")
-            p.state == ServerPairing.WAITING && ++looks >= 10 -> p.copy(state = ServerPairing.ICONS)
-            p.state == ServerPairing.OTHER -> {
+            p.state == ServerPairing.WAITING && ++looks >= 10 -> {
                 server = server.copy(devices = server.devices + ServerDevice("Tablet", "sha256:sample-tablet", address = "10.98.0.4"))
                 p.copy(state = ServerPairing.DONE, device = "Tablet")
             }
@@ -211,7 +209,7 @@ internal class DemoComputers {
         return ok(
             JSONObject().put("id", next.id).put("state", next.state).put("device", next.device).put("nearby", true)
                 .put("addresses", JSONArray().put("192.168.50.12:7445")).put("qr", "snakey-pair:192.168.50.12:7445")
-                .also { if (next.state == ServerPairing.ICONS || next.state == ServerPairing.OTHER) it.put("icons", icons) },
+                .also { if (next.state == ServerPairing.WAITING) it.put("enter", icons) },
         )
     }
 }

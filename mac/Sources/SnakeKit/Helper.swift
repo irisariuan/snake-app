@@ -291,7 +291,7 @@ public struct HelperClient: HelperAPI {
     public func readList(_ text: String) async throws -> RuleListImport {
         do {
             return try await call("POST", "/v1/lists/read", body: JSONEncoder().encode(["text": text]), timeout: 60)
-        } catch HelperError.refused(let why) where RuleList.isOlder(why) {
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(RuleList.olderHelper)
         }
     }
@@ -301,7 +301,7 @@ public struct HelperClient: HelperAPI {
         do {
             let a: Answer = try await call("POST", "/v1/lists/text", body: JSONEncoder().encode(list), timeout: 60)
             return a.text
-        } catch HelperError.refused(let why) where RuleList.isOlder(why) {
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(RuleList.olderHelper)
         }
     }

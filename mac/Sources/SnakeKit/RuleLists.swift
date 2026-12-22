@@ -56,11 +56,6 @@ public struct RuleListImport: Codable, Equatable, Sendable {
 }
 
 extension RuleList {
-    /// Whether a refusal says that the helper does not know the call; one
-    /// that is managed from here words it as something not allowed.
-    static func isOlder(_ why: String) -> Bool {
-        why == tr("The helper answered \(404).") || why == "this can only be done on the computer itself"
-    }
     public static let olderHelper = tr("the running helper is older and cannot read rule lists; update Snake there")
     /// The longest list an app shows as text to edit, in lines.
     public static let editMax = 5000

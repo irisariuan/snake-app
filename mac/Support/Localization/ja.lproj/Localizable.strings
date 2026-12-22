@@ -227,6 +227,8 @@
 "Key Fingerprint" = "鍵のフィンガープリント";
 "Kill Switch" = "キルスイッチ";
 "Kind" = "種類";
+"Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait ではルーターのポートを開く必要はありません。待ち合わせポイントは、デバイスに%1$@を引き合わせるインターネット上の小さなサーバーです。通信を運ばず、読むこともできません。モバイルネットワークによっては直接の経路が使えず、その場合デバイスはほかのプロトコルを使います。";
+"Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait ではルーターのポートを開く必要はありません。待ち合わせポイントは、デバイスに%1$lldを引き合わせるインターネット上の小さなサーバーです。通信を運ばず、読むこともできません。モバイルネットワークによっては直接の経路が使えず、その場合デバイスはほかのプロトコルを使います。";
 "Labels, separated by commas, for finding routers with the search field. They do not change where traffic goes." = "検索フィールドでルーターを探すためのラベル（コンマ区切り）。通信の行き先は変わりません。";
 "Leak Protection" = "漏洩防止";
 "Let %@ Apps Connect" = "%1$@ アプリの接続を許可";
@@ -241,6 +243,7 @@
 "Mamba Port (UDP)" = "Mamba ポート（UDP）";
 "Manage Snake on another Mac, a Windows PC or a Linux computer on the same network, as you manage a router. Control-click a computer to change or remove it." = "ルーターと同じように、同じネットワーク上の別の Mac、Windows PC、Linux コンピュータの Snake を管理します。コンピュータを Control キーを押しながらクリックすると、変更や削除ができます。";
 "Matched Rule" = "一致したルール";
+"Meeting Point" = "待ち合わせポイント";
 "Mode" = "モード";
 "More" = "その他";
 "Move Down" = "下へ移動";
@@ -374,6 +377,7 @@
 "Resume Routing" = "ルーティングを再開";
 "Resume Routing There" = "相手のルーティングを再開";
 "Resume Snake" = "Snake を再開";
+"Room at the Meeting Point" = "待ち合わせポイントのルーム";
 "Route All Traffic" = "すべての通信をルーティング";
 "Router" = "ルーター";
 "Router (Gateway)" = "ルーター（ゲートウェイ）";
@@ -389,6 +393,7 @@
 "Running Now" = "実行中";
 "Runs on These Routers' Networks" = "これらのルーターのネットワークで実行";
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "1 つのプロファイルをどこでも使うか、「自動」で、今いる場所のルーターに関連付けたプロファイル（なければデフォルト）を使います。";
+"STUN Servers" = "STUN サーバー";
 "Same as This App's" = "この App と同じ";
 "Sample data is shown. No helper is in use." = "サンプルデータを表示しています。ヘルパーは使っていません。";
 "Save" = "保存";
@@ -445,7 +450,7 @@
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "このネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";
 "The default profile runs away from the routers linked to a profile." = "プロファイルを関連付けたルーターから離れると、デフォルトのプロファイルが動作します。";
-"The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba or Cobra." = "デバイスは招待を受け取ると、コードまたはピン（sha256:…）を表示します。ピンだけでは Mamba と Cobra を使えません。";
+"The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "デバイスは招待を受け取ると、コードまたはピン（sha256:…）を表示します。ピンだけでは Mamba、Krait、Cobra を使えません。";
 "The helper makes a new key for this device. The key stays on %@; the %@ gets only its public part, once the icons are right." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$@に残ります。アイコンが正しければ、%2$@に渡るのは公開部分だけです。";
 "The helper makes a new key for this device. The key stays on %@; the %lld gets only its public part, once the icons are right." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$@に残ります。アイコンが正しければ、%2$lldに渡るのは公開部分だけです。";
 "The helper makes a new key for this device. The key stays on %@; the server’s owner gets only its pin, which the next step shows." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$@に残ります。サーバーの所有者に渡すのはピンだけで、次の手順で表示されます。";
@@ -459,10 +464,10 @@
 "The name is only for this Mac. Change the address when the computer got another one on the network. Its name there, such as studio.local, keeps working." = "この名前はこの Mac だけで使われます。ネットワーク上でコンピュータのアドレスが変わったら、アドレスを変更してください。studio.local のようなネットワーク上の名前は、そのまま使い続けられます。";
 "The name or address the device reaches %@ at. It is written into the profile." = "デバイスが%1$@に接続するための名前またはアドレス。プロファイルに書き込まれます。";
 "The name or address the device reaches %lld at. It is written into the profile." = "デバイスが%1$lldに接続するための名前またはアドレス。プロファイルに書き込まれます。";
-"The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of %@ there." = "デバイスが%1$@に接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$@のアドレスを使います。";
-"The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of %lld there." = "デバイスが%1$@に接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$lldのアドレスを使います。";
-"The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of %@ there." = "デバイスが%1$lldに接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$@のアドレスを使います。";
-"The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of %lld there." = "デバイスが%1$lldに接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$lldのアドレスを使います。";
+"The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "デバイスが%1$@に接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合や、外からは Krait だけで接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$@のアドレスを使います。";
+"The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "デバイスが%1$@に接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合や、外からは Krait だけで接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$lldのアドレスを使います。";
+"The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "デバイスが%1$lldに接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合や、外からは Krait だけで接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$@のアドレスを使います。";
+"The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "デバイスが%1$lldに接続するための名前または公開アドレス（ポートなし）。自分のネットワーク内でのみ接続する場合や、外からは Krait だけで接続する場合は空のままにします。ペアリングしたデバイスは、そこでの%2$lldのアドレスを使います。";
 "The policies keep the order of the Policies page: the first that matches a connection decides." = "ポリシーの順番は「ポリシー」ページと同じです。接続に最初に一致したものが使われます。";
 "The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again." = "ポートと UDP／TCP の別は、各クライアントのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのクライアントを削除して追加し直してください。";
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "ポートは各クライアントのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのクライアントを削除して追加し直してください。ネットワークを変更できるのは、クライアントがないときだけです。";

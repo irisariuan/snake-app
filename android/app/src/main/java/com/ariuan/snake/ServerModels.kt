@@ -241,7 +241,7 @@ data class ServerView(
     }
 }
 
-/** The server waiting for one device to pair by icons (snake-core snakey/wait.go). */
+/** The server waiting for one device to pair by icons (snake-core snakey/wait.go). An older helper only compares: enter stays empty. */
 data class ServerPairing(
     val id: String,
     val state: String,
@@ -253,11 +253,26 @@ data class ServerPairing(
     val qr: String = "",
     /** Devices on this network can find the server by themselves. */
     val nearby: Boolean = false,
+    /** The icons to enter on the device. */
+    val enter: List<PairJoin.Icon> = emptyList(),
+    /** A device that cannot take them waits: its icons can be compared instead. */
+    val older: Older? = null,
+    /** Such a device came, but this wait can no longer compare. */
+    val olderRefused: Boolean = false,
 ) {
+    data class Older(val from: String, val icons: List<PairJoin.Icon>)
+
+    /** The icons to compare now, if any. chosen: the person wants to compare an older device's. */
+    fun compared(chosen: Boolean): List<PairJoin.Icon>? = when {
+        state == ICONS || state == OTHER -> icons
+        state == WAITING && chosen -> older?.icons
+        else -> null
+    }
+
     val isOver: Boolean get() = state != WAITING && state != ICONS && state != OTHER
 
     companion object {
-        /** No device yet; icons shown; matched here, the device has not answered; paired. Anything else ends the wait. */
+        /** No device yet, or an older one waits; icons shown; matched here, the device has not answered; paired. Anything else ends the wait. */
         const val WAITING = "waiting"
         const val ICONS = "icons"
         const val OTHER = "other"
@@ -267,10 +282,13 @@ data class ServerPairing(
             val o = JSONObject(text)
             return ServerPairing(
                 o.optString("id"), o.optString("state"),
-                o.objects("icons").map { PairJoin.Icon(it.optInt("n"), it.optString("name")) },
+                icons(o, "icons"),
                 o.optString("device"), o.optString("error"), o.strings("addresses"), o.optString("qr"), o.optBoolean("nearby"),
+                icons(o, "enter"), o.optJSONObject("older")?.let { Older(it.optString("from"), icons(it, "icons")) }, o.optBoolean("older_refused"),
             )
         }
+
+        private fun icons(o: JSONObject, key: String) = o.objects(key).map { PairJoin.Icon(it.optInt("n"), it.optString("name")) }
     }
 }
 

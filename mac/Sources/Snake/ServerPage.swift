@@ -1,3 +1,4 @@
+import AppKit
 import SnakeKit
 import SwiftUI
 
@@ -190,9 +191,21 @@ struct ServerPage: View {
                 }
                 ForEach(c.protocols) { p in
                     LabeledContent {
-                        Text(p.portText).monospacedDigit()
+                        if let port = p.portText {
+                            Text(port).monospacedDigit()
+                        } else if view.status.running {
+                            Text(view.status.kraitText)
+                        }
                     } label: {
                         ProtocolLabel(snake: p.kind)
+                    }
+                }
+                if c.krait, let room = view.status.kraitRoom, !room.isEmpty {
+                    LabeledContent("Room at the Meeting Point") {
+                        Button("Copy") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(room, forType: .string)
+                        }
                     }
                 }
             }
@@ -200,7 +213,7 @@ struct ServerPage: View {
             Text("Snakey Server")
         } footer: {
             Text(c.on
-                ? tr("To connect from outside your home, forward these ports to \(model.here) on your router: \(c.protocols.map(\.portText).joined(separator: ", ")). \(model.computer == nil ? tr("Quitting Snake stops the server.") : tr("The server runs while Snake routes there."))")
+                ? "\(c.portsNote(here: model.here)) \(model.computer == nil ? tr("Quitting Snake stops the server.") : tr("The server runs while Snake routes there."))"
                 : tr("Devices with Snake connect to \(model.here) from anywhere, and their connections go through its policies."))
         }
     }

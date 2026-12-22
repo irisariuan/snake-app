@@ -227,6 +227,8 @@
 "Key Fingerprint" = "金鑰指紋";
 "Kill Switch" = "斷網保護";
 "Kind" = "類型";
+"Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上開放連接埠。會合點是網際網路上的一台小型伺服器，用來讓裝置找到%1$@；它不傳輸流量，也無法讀取任何流量。有些行動網路不允許直接的路徑：那裡的裝置會使用其他通訊協定。";
+"Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上開放連接埠。會合點是網際網路上的一台小型伺服器，用來讓裝置找到%1$lld；它不傳輸流量，也無法讀取任何流量。有些行動網路不允許直接的路徑：那裡的裝置會使用其他通訊協定。";
 "Labels, separated by commas, for finding routers with the search field. They do not change where traffic goes." = "以逗號分隔的標籤，便於用搜索欄尋找路由器。它們不會改變流量的去向。";
 "Leak Protection" = "防洩漏";
 "Let %@ Apps Connect" = "允許 %1$@ App 連線";
@@ -241,6 +243,7 @@
 "Mamba Port (UDP)" = "Mamba 連接埠（UDP）";
 "Manage Snake on another Mac, a Windows PC or a Linux computer on the same network, as you manage a router. Control-click a computer to change or remove it." = "像管理路由器一樣，管理同一網路中另一台 Mac、Windows PC 或 Linux 電腦上的 Snake。按住 Control 鍵點一下電腦即可更改或移除。";
 "Matched Rule" = "符合的規則";
+"Meeting Point" = "會合點";
 "Mode" = "模式";
 "More" = "更多";
 "Move Down" = "下移";
@@ -374,6 +377,7 @@
 "Resume Routing" = "恢復路由";
 "Resume Routing There" = "恢復那裡的路由";
 "Resume Snake" = "恢復 Snake";
+"Room at the Meeting Point" = "會合點中的房間";
 "Route All Traffic" = "路由所有流量";
 "Router" = "路由器";
 "Router (Gateway)" = "路由器（閘道）";
@@ -389,6 +393,7 @@
 "Running Now" = "正在執行";
 "Runs on These Routers' Networks" = "在這些路由器的網路中執行";
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "在所有網路執行某一個方案，或選擇「自動」：執行與當前路由器關聯的方案，否則執行預設方案。";
+"STUN Servers" = "STUN 伺服器";
 "Same as This App's" = "與此 App 的相同";
 "Sample data is shown. No helper is in use." = "當前顯示的是範例資料。未使用輔助程式。";
 "Save" = "儲存";
@@ -445,7 +450,7 @@
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "裝置在此網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";
 "The default profile runs away from the routers linked to a profile." = "不在關聯了方案的路由器網路中時，執行預設方案。";
-"The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba or Cobra." = "裝置接受邀請後，會顯示它的代碼或指紋（sha256:…）。只有指紋時，它無法使用 Mamba 或 Cobra。";
+"The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "裝置接受邀請後，會顯示它的代碼或指紋（sha256:…）。只有指紋時，它無法使用 Mamba、Krait 或 Cobra。";
 "The helper makes a new key for this device. The key stays on %@; the %@ gets only its public part, once the icons are right." = "輔助程式會為此裝置生成新金鑰。金鑰留在%1$@上；圖示正確後，%2$@只會得到公鑰部分。";
 "The helper makes a new key for this device. The key stays on %@; the %lld gets only its public part, once the icons are right." = "輔助程式會為此裝置生成新金鑰。金鑰留在%1$@上；圖示正確後，%2$lld只會得到公鑰部分。";
 "The helper makes a new key for this device. The key stays on %@; the server’s owner gets only its pin, which the next step shows." = "輔助程式會為此裝置生成新金鑰。金鑰保留在%1$@上；伺服器的所有者只會得到它的指紋，下一步會顯示。";
@@ -459,10 +464,10 @@
 "The name is only for this Mac. Change the address when the computer got another one on the network. Its name there, such as studio.local, keeps working." = "該名稱僅在這台 Mac 上使用。如果電腦在網路中換了位址，請更改這裡的位址。它在網路中的名稱（例如 studio.local）會一直有效。";
 "The name or address the device reaches %@ at. It is written into the profile." = "裝置用來連線%1$@的名稱或位址。它會寫入設定檔。";
 "The name or address the device reaches %lld at. It is written into the profile." = "裝置用來連線%1$lld的名稱或位址。它會寫入設定檔。";
-"The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of %@ there." = "裝置用來連線%1$@的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，請留空：你配對的裝置會使用%2$@在該網路中的位址。";
-"The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of %lld there." = "裝置用來連線%1$@的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，請留空：你配對的裝置會使用%2$lld在該網路中的位址。";
-"The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of %@ there." = "裝置用來連線%1$lld的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，請留空：你配對的裝置會使用%2$@在該網路中的位址。";
-"The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of %lld there." = "裝置用來連線%1$lld的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，請留空：你配對的裝置會使用%2$lld在該網路中的位址。";
+"The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "裝置用來連線%1$@的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，或在外面只透過 Krait 連線，請留空：你配對的裝置會使用%2$@在該網路中的位址。";
+"The name or public address devices reach %@ at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "裝置用來連線%1$@的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，或在外面只透過 Krait 連線，請留空：你配對的裝置會使用%2$lld在該網路中的位址。";
+"The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %@ there." = "裝置用來連線%1$lld的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，或在外面只透過 Krait 連線，請留空：你配對的裝置會使用%2$@在該網路中的位址。";
+"The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "裝置用來連線%1$lld的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，或在外面只透過 Krait 連線，請留空：你配對的裝置會使用%2$lld在該網路中的位址。";
 "The policies keep the order of the Policies page: the first that matches a connection decides." = "策略保持「策略」頁面中的順序：第一個符合連線的策略說了算。";
 "The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again." = "連接埠以及 UDP 或 TCP 會寫入每個用戶端的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些用戶端並重新加入。";
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "連接埠會寫入每個用戶端的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些用戶端並重新加入。只有在沒有用戶端時才能更改網路。";

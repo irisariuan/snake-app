@@ -51,6 +51,7 @@ in `phrases.py`.
 | directly | 直连 | 直接連線 | 直接 | 직접 |
 | pin | 指纹 | 指紋 | ピン | 핀 |
 | lookup | 查询 | 查詢 | 検索 | 조회 |
+| meeting point (Krait) | 会合点 | 會合點 | 待ち合わせポイント | 만남 지점 |
 
-Names stay as they are: Snake, Snakey, WireGuard, OpenVPN, Mamba, Cobra,
-Viper, Boa. So do the words people type in rules (`app:`, `route=false`).
+Names stay as they are: Snake, Snakey, WireGuard, OpenVPN, Mamba, Krait,
+Cobra, Viper, Boa. So do the words people type in rules (`app:`, `route=false`).

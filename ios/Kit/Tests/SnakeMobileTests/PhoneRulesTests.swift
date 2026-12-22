@@ -29,14 +29,11 @@ import Testing
     #expect(PhoneRules("app[route = 0; tag=web]:/x\nexample.com").limiting.isEmpty)
 }
 
-@Test func conditionalRulesSpanLines() {
-    let r = PhoneRules("if:(a.example\nb.example);\nthen:route:c.example\nelse:drop:d.example # note\nexample.com\nroute[ttl=5]:e.example")
-    #expect(r.lines == [1: .conditional, 2: .conditional, 3: .conditional, 4: .conditional, 6: .conditional])
-    // Its if: part still works.
+// The core applies if: and route: rules on a phone too.
+@Test func conditionalRulesWorkOnThePhone() {
+    let r = PhoneRules("if:or:(a.example,\nb.example);\nthen:route:c.example\nelse:drop:d.example # note\nroute[ttl=5m]:e.example")
+    #expect(r.lines.isEmpty)
     #expect(r.idle.isEmpty)
-    // Comments, blank lines and other kinds of rule are not part of it.
-    #expect(PhoneRules("if:a.example;\n# note\n\nthen:route:b.example").lines == [1: .conditional, 4: .conditional])
-    #expect(PhoneRules("if:a.example;then:route:b.example;\nasn:13335").lines == [1: .conditional])
     #expect(PhoneRules("if:a.example;then:route:b.example;\napp:/x").limiting == [2])
 }
 

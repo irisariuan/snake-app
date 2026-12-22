@@ -254,9 +254,9 @@ struct PolicyEditor: View {
     /// The profiles this policy is in (ids); read from the configuration on appear.
     @State private var inProfiles: Set<Int> = []
     @State private var profilesRead = false
-    /// The configuration the draft was made from.
     /// How many rules each rule list has.
     @State private var ruleCounts: [String: Int] = [:]
+    /// The configuration the draft was made from.
     @State private var base: ClientConfig?
     private let isNew: Bool
 
