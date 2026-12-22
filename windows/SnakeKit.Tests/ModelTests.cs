@@ -766,6 +766,15 @@ public class ModelTests
     }
 
     [Fact]
+    public void CallsAreInherited()
+    {
+        Assert.True(new Leak().Over(new Leak { WebRtc = true }).WebRtc);
+        Assert.False(new Leak { WebRtc = false }.Over(new Leak { WebRtc = true }).WebRtc);
+        Assert.False(new Leak { WebRtc = false }.IsEmpty);
+        Assert.True(new ClientConfig().NewPolicy().Leak!.WebRtc);
+    }
+
+    [Fact]
     public void BlockedConnectionsStaySilent()
     {
         var p = new Policy { Pretends = true };

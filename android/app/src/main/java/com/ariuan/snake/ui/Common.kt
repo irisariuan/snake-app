@@ -385,6 +385,12 @@ fun LeakFields(model: AppModel, config: Config, leak: Leak, inherited: Leak?, ab
         tr("UDP port 443. Browsers fall back to TCP, where Snake can read the site's name."),
         leak.blockQuic, base?.let { it.blockQuic ?: false }, above,
     ) { onChange(leak.copy(blockQuic = it)) }
+    val knowsCalls = knows(model, "webrtc")
+    TriState(
+        tr("Calls follow the policy"),
+        if (knowsCalls) tr("WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.") else olderText(),
+        leak.webRtc, base?.let { it.webRtc ?: false }, above, enabled = knowsCalls,
+    ) { onChange(leak.copy(webRtc = it)) }
     Column(Modifier.padding(top = 12.dp)) {
         Text("IPv6", style = MaterialTheme.typography.titleMedium)
         Text(

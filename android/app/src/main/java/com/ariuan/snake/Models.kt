@@ -151,6 +151,8 @@ data class Leak(
     val dnsProtocol: String = "",
     val dnsTlsName: String = "",
     val dnsDohPath: String = "",
+    /** Calls (WebRTC) an app begins while it uses the policy's sites go the policy's way too. */
+    val webRtc: Boolean? = null,
     val rest: Map<String, String> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = this == Leak()
@@ -173,6 +175,7 @@ data class Leak(
         if (dnsProtocol.isNotEmpty()) put("dns_protocol", dnsProtocol)
         if (dnsTlsName.isNotEmpty()) put("dns_tls_name", dnsTlsName)
         if (dnsDohPath.isNotEmpty()) put("dns_doh_path", dnsDohPath)
+        webRtc?.let { put("webrtc", it) }
     }
 
     /** This on top of base: the set fields win (the core's Leak.Over). */
@@ -188,18 +191,19 @@ data class Leak(
         dnsProtocol = if (dnsServer.isNotEmpty()) dnsProtocol else base.dnsProtocol,
         dnsTlsName = if (dnsServer.isNotEmpty()) dnsTlsName else base.dnsTlsName,
         dnsDohPath = if (dnsServer.isNotEmpty()) dnsDohPath else base.dnsDohPath,
+        webRtc = webRtc ?: base.webRtc,
     )
 
     companion object {
         private val known = setOf(
             "dns_server", "block_dot", "block_doh", "block_quic", "ipv6", "own_dot", "own_doh", "doh_canary",
-            "dns_protocol", "dns_tls_name", "dns_doh_path",
+            "dns_protocol", "dns_tls_name", "dns_doh_path", "webrtc",
         )
 
         fun from(o: JSONObject?) = if (o == null) Leak() else Leak(
             o.optString("dns_server"), o.optBool("block_dot"), o.optBool("block_doh"), o.optBool("block_quic"), o.optString("ipv6"),
             o.optBoolean("own_dot"), o.optBoolean("own_doh"), o.optBool("doh_canary"),
-            o.optString("dns_protocol"), o.optString("dns_tls_name"), o.optString("dns_doh_path"), o.rest(known),
+            o.optString("dns_protocol"), o.optString("dns_tls_name"), o.optString("dns_doh_path"), o.optBool("webrtc"), o.rest(known),
         )
     }
 }
@@ -776,11 +780,12 @@ data class Config(
         return if (prof != null) policyId in prof.policies else policies.firstOrNull { it.id == policyId }?.enabled ?: false
     }
 
-    /** A policy with the kill switch on, as new policies start. */
+    /** A policy with the kill switch on and calls going its way, as new policies start. */
     fun newPolicy(): Policy = Policy(
         id = (policies.maxOfOrNull { it.id } ?: 0) + 1,
         name = "",
         killSwitch = true,
+        leak = Leak(webRtc = true),
     )
 
     /** An id for a new tunnel, from its name: lower case letters, digits and dashes. */
