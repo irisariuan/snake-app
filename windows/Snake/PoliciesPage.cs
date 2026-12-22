@@ -227,7 +227,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         folder.Text = p.Folder ?? "";
         var all = new CheckBox { Content = "Route all traffic", IsChecked = p.AllTraffic == true };
         var apps = new RuleEditor(Model.Helper, RulesText.ModeApps, "Apps", RulesText.Apps(p), @"app:C:\Program Files\App\app.exe");
-        var sites = new RuleEditor(Model.Helper, RulesText.ModeSites, "Sites", RulesText.Sites(p), "example.com");
+        var sites = new RuleEditor(Model.Helper, RulesText.ModeSites, "Sites", RulesText.Sites(p), "example.com") { Apps = apps };
         var pick = Ui.Button("Add app…", Ui.Glyph.OpenFile, () => { });
         pick.Click += async (_, _) =>
         {
@@ -268,11 +268,12 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 Header = "How to write app rules", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 Content = Ui.Stack(6,
                     Ui.Note(@"app:C:\Program Files\App\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts."),
-                    Ui.Note(@"By location: app:folder:C:\Tools takes every program in that folder and the folders inside it, app:exact:C:\Tools\a.exe that one file, and app:where: a pattern over the whole path, ignoring case. In a pattern * ? [a-z] stay inside one folder name and ** spans folders (where:C:\Users\*\Downloads\**), where:~text means the path contains the text, and where:re: starts a regular expression.")),
+                    Ui.Note(@"By location: app:folder:C:\Tools takes every program in that folder and the folders inside it, app:exact:C:\Tools\a.exe that one file, and app:where: a pattern over the whole path, ignoring case. In a pattern * ? [a-z] stay inside one folder name and ** spans folders (where:C:\Users\*\Downloads\**), where:~text means the path contains the text, and where:re: starts a regular expression."),
+                    Ui.Note(@"Only some sites of a program: app[tag=web;route=false]:C:\Program Files\App\app.exe gives the program a name, and lines such as app[tag=web]:example.com under Sites say what is routed for it. Without route=false the program is covered as usual. Programs with the same tag are a group.")),
             },
             apps.View, Ui.Across(8, pick, running, pickFolder),
             Ui.Heading("Sites"),
-            Ui.Note("Names (example.com, *.example.org), networks (asn:13335) and address ranges (cidr:203.0.113.0/24)."),
+            Ui.Note("Names (example.com, *.example.org), networks (asn:13335) and address ranges (cidr:203.0.113.0/24). app[tag=web]:example.com is for the programs with that tag only, app:(name:curl):example.com for one program that needs no line above."),
             sites.View);
         if (listBoxes.Count > 0)
         {

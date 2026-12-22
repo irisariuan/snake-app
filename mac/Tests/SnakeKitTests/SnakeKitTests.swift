@@ -263,6 +263,64 @@ func fixture(_ name: String) throws -> Data {
         #expect(AppRules.setChildren(on, false) == ["/Applications/iTerm.app", "name:code", "/usr/bin/make"])
     }
 
+    /// Options of app lines, and sites for one app.
+    @Test func appSites() {
+        var p = Policy(id: 1, name: "p")
+        p.apps = ["[route=false,tag=web]:/Applications/Safari.app", "[tag=web]:Google Chrome", "name:git"]
+        p.excludeApps = ["curl"]
+        p.domains = ["app[tag=web]:youtube.com", "app:(name:ssh):192.0.2.1", "app[tag=web]:/^a/", "app[tag=web]:cidr:192.0.2.0/24", "example.com"]
+        p.cidrs = ["203.0.113.0/24"]
+
+        // Two boxes (Mac): kept as written.
+        let apps = PolicyRules.appsText(of: p), sites = PolicyRules.sitesText(of: p)
+        #expect(apps == "app[route=false,tag=web]:/Applications/Safari.app\napp[tag=web]:Google Chrome\napp:name:git\n!app:curl")
+        #expect(sites.hasPrefix("app[tag=web]:youtube.com\napp:(name:ssh):192.0.2.1\n"))
+        var back = Policy(id: 1, name: "p")
+        #expect(PolicyRules.apply(PolicyRules.parse(apps, mode: .apps) + PolicyRules.parse(sites, mode: .sites), to: &back))
+        #expect(back.apps == p.apps && back.excludeApps == p.excludeApps && back.domains == p.domains && back.cidrs == p.cidrs)
+
+        // One text (iPhone): the same rules, written so neither kind reads as the other.
+        back = Policy(id: 1, name: "p")
+        #expect(PolicyRules.apply(PolicyRules.parse(PolicyRules.text(of: p)), to: &back))
+        #expect(back.apps == ["[route=false,tag=web]:/Applications/Safari.app", "[tag=web]:name:Google Chrome", "name:git"])
+        #expect(back.domains == ["app[tag=web]:youtube.com", "app:(name:ssh):192.0.2.1", "app[tag=web]:re:^a", "app[tag=web]:cidr:192.0.2.0/24", "example.com"])
+        // Saving again changes nothing more.
+        #expect(PolicyRules.text(of: back) == PolicyRules.text(of: p))
+
+        #expect(PolicyRules.parse("app:(old) tool")[0].kind == .app)
+        #expect(PolicyRules.parse("app[tag=a;route=false]:Safari")[0].kind == .app)
+        #expect(PolicyRules.parse("app[tag=a").allSatisfy { $0.kind == .site })
+        #expect(PolicyRules.parse("!app[tag=a]:curl", mode: .apps)[0].kind == .leftOut)
+        #expect(PolicyRules.parse("app[Tag=a]:name:x", mode: .sites)[0].kind == .site)
+        #expect(PolicyRules.parse("app:name:x", mode: .sites)[0].kind == .app)
+
+        // A site line in the Apps box would match nothing: refused.
+        #expect(PolicyRules.parse("app:(name:curl):example.com", mode: .apps)[0].problem != nil)
+        #expect(PolicyRules.parse("app:(old) tool", mode: .apps)[0].problem == nil)
+        var odd = Policy(id: 1, name: "p")
+        odd.apps = ["(old):tool.com"]
+        #expect(PolicyRules.parse(PolicyRules.text(of: odd))[0].kind == .app)
+        #expect(AppRules.setChildren(["[tag=a]curl", "[Cc]url"], true) == ["[tag=a]curl", "children:[Cc]url"])
+        #expect(AppRules.setChildren(["(name:curl):example.com", "(old) tool"], true) == ["(name:curl):example.com", "children:(old) tool"])
+
+        // The children switch leaves the options in front.
+        let rules = PolicyRules.appRules(in: apps)
+        let on = AppRules.setChildren(rules, true)
+        #expect(on[0] == "[route=false,tag=web]:children:/Applications/Safari.app" && AppRules.allHaveChildren(on))
+        #expect(AppRules.setChildren(on, false) == rules)
+        #expect(PolicyRules.replacingAppRules(in: apps, with: on).hasPrefix("app[route=false,tag=web]:children:/App"))
+
+        for mode in [RuleCheck.Mode.any, .apps, .sites] {
+            for n in 0...apps.count {
+                let text = String(apps.prefix(n))
+                for l in RuleCheck.local(text, mode: mode, cursor: n).lines {
+                    let len = text.components(separatedBy: "\n")[l.line - 1].utf16.count
+                    #expect(l.parts.allSatisfy { $0.start >= 0 && $0.len >= 0 && $0.start + $0.len <= len })
+                }
+            }
+        }
+    }
+
     @Test func adminCommand() {
         #expect(AdminCommand.shellQuote("it's") == #"'it'\''s'"#)
         let s = AdminCommand.appleScript(["/Applications/My \"App\".app/Contents/Resources/snaked", "install"])

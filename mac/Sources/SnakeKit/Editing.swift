@@ -388,8 +388,15 @@ extension UInt64 {
 public enum AppRules {
     static let prefix = "children:"
 
+    /// The options a rule starts with ([tag=safari]:), and the rest.
+    private static func split(_ rule: String) -> (options: String, rest: String) {
+        let t = rule.trimmingCharacters(in: .whitespaces)
+        guard let end = PolicyRules.optionsEnd(t) else { return ("", t) }
+        return (String(t[..<end]), t[end...].trimmingCharacters(in: .whitespaces))
+    }
+
     public static func hasChildren(_ rule: String) -> Bool {
-        rule.trimmingCharacters(in: .whitespaces).lowercased().hasPrefix(prefix)
+        split(rule).rest.lowercased().hasPrefix(prefix)
     }
 
     /// True when there are rules and every one has the option.
@@ -400,11 +407,16 @@ public enum AppRules {
     /// Puts the option on every rule, or takes it off.
     public static func setChildren(_ rules: [String], _ on: Bool) -> [String] {
         rules.map { rule in
-            var bare = rule.trimmingCharacters(in: .whitespaces)
+            let parts = split(rule)
+            // Options without their ]: are an error to fix first.
+            if parts.options.isEmpty, parts.rest.hasPrefix("["), parts.rest.contains("=") { return rule }
+            // So is a site line for one app, (APP):SITE.
+            if parts.options.isEmpty, PolicyRules.isAppSite(PolicyRules.appPrefix + parts.rest, mode: .any) { return rule }
+            var bare = parts.rest
             if hasChildren(bare) {
                 bare = String(bare.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
             }
-            return on ? prefix + bare : bare
+            return parts.options + (on ? prefix + bare : bare)
         }
     }
 }
