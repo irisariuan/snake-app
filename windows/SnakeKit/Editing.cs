@@ -96,7 +96,7 @@ public static class Editing
         if (c.ProfilePick == id) c.ProfilePick = null;
     }
 
-    public static Policy NewPolicy(this ClientConfig c) => new() { Id = c.NextPolicyId(), Name = "", KillSwitch = true };
+    public static Policy NewPolicy(this ClientConfig c) => new() { Id = c.NextPolicyId(), Name = "", KillSwitch = true, Leak = new Leak { WebRtc = true } };
 
     public static Folder? FolderOf(this ClientConfig c, Policy p) =>
         string.IsNullOrEmpty(p.Folder) ? null : c.Folders.FirstOrDefault(f => f.Name == p.Folder);

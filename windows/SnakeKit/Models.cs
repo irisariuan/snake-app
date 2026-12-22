@@ -86,10 +86,13 @@ public sealed class Leak
     [JsonPropertyName("dns_protocol")] public string? DnsProtocol { get; set; }
     [JsonPropertyName("dns_tls_name")] public string? DnsTlsName { get; set; }
     [JsonPropertyName("dns_doh_path")] public string? DnsDohPath { get; set; }
+    /// Calls (WebRTC) a program begins while it uses the policy's sites go
+    /// the policy's way too.
+    [JsonPropertyName("webrtc")] public bool? WebRtc { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     [JsonIgnore]
-    public bool IsEmpty => string.IsNullOrEmpty(DnsServer) && BlockDot is null && BlockDoh is null && OwnDot is null && OwnDoh is null && DohCanary is null && BlockQuic is null && string.IsNullOrEmpty(Ipv6) && Extra is null;
+    public bool IsEmpty => string.IsNullOrEmpty(DnsServer) && BlockDot is null && BlockDoh is null && OwnDot is null && OwnDoh is null && DohCanary is null && BlockQuic is null && WebRtc is null && string.IsNullOrEmpty(Ipv6) && Extra is null;
 
     /// This on top of a base: the fields set here win.
     public Leak Over(Leak? b) => new()
@@ -104,6 +107,7 @@ public sealed class Leak
         OwnDoh = BlockDoh is null ? b?.OwnDoh : OwnDoh,
         DohCanary = DohCanary ?? b?.DohCanary,
         BlockQuic = BlockQuic ?? b?.BlockQuic,
+        WebRtc = WebRtc ?? b?.WebRtc,
         Ipv6 = string.IsNullOrEmpty(Ipv6) ? b?.Ipv6 : Ipv6,
     };
 }

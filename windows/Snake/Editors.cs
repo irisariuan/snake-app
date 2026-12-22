@@ -150,6 +150,10 @@ public static class Editors
         var older = Older(top || knowsOwn);
         canary.Visibility = top ? Visibility.Collapsed : Visibility.Visible;
         var (quic, readQuic) = Tri(Tr.T("QUIC (UDP port 443)"), own.BlockQuic, As(above?.BlockQuic == true ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse: browsers use TCP instead"), Tr.T("Allow"));
+        var knowsCalls = status?.Knows("webrtc") ?? true;
+        var (calls, readCalls) = Tri(Tr.T("Calls follow the policy"), own.WebRtc, top ? Tr.T("Off (default)") : As(above?.WebRtc == true ? Tr.T("on") : Tr.T("off")));
+        calls.IsEnabled = knowsCalls;
+        var callsNote = knowsCalls ? Ui.Note(Tr.T("WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.")) : Older(false);
         var v6 = new ComboBox { Header = "IPv6", HorizontalAlignment = HorizontalAlignment.Stretch };
         var aboveV6 = above?.Ipv6 == Words.Ipv6Block ? Tr.T("refused") : Tr.T("through the tunnel where it can carry it");
         v6.Items.Add(top ? Tr.T("Through the tunnel where it can carry it (default)") : Tr.F($"As above (now: {aboveV6})"));
@@ -159,10 +163,10 @@ public static class Editors
 
         var view = Ui.Stack(12,
             Ui.Note(Tr.T("Leak protection applies while a policy sends its connections through a tunnel. Refused encrypted DNS makes programs fall back to ordinary lookups, which follow the policy.")),
-            dns, server, encrypted, dot, doh, canary, older, quic, v6);
+            dns, server, encrypted, dot, doh, canary, older, quic, calls, callsNote, v6);
         return (view, () =>
         {
-            var l = new Leak { BlockDot = readDot(), BlockDoh = readDoh(), BlockQuic = readQuic(), Extra = own.Extra };
+            var l = new Leak { BlockDot = readDot(), BlockDoh = readDoh(), BlockQuic = readQuic(), WebRtc = readCalls(), Extra = own.Extra };
             if (top) (l.OwnDot, l.OwnDoh, l.DohCanary) = (own.OwnDot, own.OwnDoh, own.DohCanary);
             else
             {
