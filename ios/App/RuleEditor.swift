@@ -265,6 +265,9 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
             show(nil)
             // Through UITextInput, so undo and the delegate see it.
             tv.replace(range, withText: item.text)
+            // Apple documents textViewDidChange for the user's changes only:
+            // make sure the text is taken over and checked.
+            if parent.text != tv.text { textViewDidChange(tv) }
         }
     }
 }
