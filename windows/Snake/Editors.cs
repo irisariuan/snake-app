@@ -264,29 +264,60 @@ public static class Editors
         return d;
     }
 
-    /// Runs save when the person presses the dialog's main button. The
-    /// dialog stays open with the reason when save returns one.
-    public static void OnSave(ContentDialog dialog, InfoBar problem, Func<Task<string?>> save)
+    /// Runs save when the person presses the dialog's main button. A
+    /// reason from save itself (something typed is wrong) keeps the dialog
+    /// open and shows it. A change that is on its way (Saved.Behind) is on
+    /// screen already, so the dialog closes at once; when the helper
+    /// refuses it, a message says why and offers "Edit again", which shows
+    /// this same dialog again with everything typed in it.
+    public static void OnSave(ContentDialog dialog, InfoBar problem, Func<Task<Saved>> save) =>
+        dialog.PrimaryButtonClick += (_, args) => _ = Run(dialog, problem, args, save);
+
+    /// The same for the dialog's second button (Delete, Remove folder).
+    public static void OnSecond(ContentDialog dialog, InfoBar problem, Func<Saved> save) =>
+        dialog.SecondaryButtonClick += (_, args) => _ = Run(dialog, problem, args, () => Task.FromResult(save()));
+
+    private static async Task Run(ContentDialog dialog, InfoBar problem, ContentDialogButtonClickEventArgs args, Func<Task<Saved>> save)
     {
-        dialog.PrimaryButtonClick += async (_, args) =>
+        var wait = args.GetDeferral();
+        try
         {
-            var wait = args.GetDeferral();
-            try
-            {
-                var said = await save();
-                if (said is not null)
-                {
-                    problem.Message = said;
-                    problem.IsOpen = true;
-                    args.Cancel = true;
-                }
-            }
-            finally
-            {
-                wait.Complete();
-            }
-        };
+            var saved = await save();
+            // Refused before it was sent (nothing to save it on yet).
+            var said = saved.Sending is { IsCompletedSuccessfully: true } done ? done.Result : saved.Problem;
+            problem.Message = said ?? "";
+            problem.IsOpen = said is not null;
+            args.Cancel = said is not null;
+            if (said is null && saved.Sending is { } sending) _ = Follow(dialog, problem, saved, sending);
+        }
+        finally
+        {
+            wait.Complete();
+        }
+    }
+
+    /// Waits for the helper's answer to a closed dialog's change.
+    private static async Task Follow(ContentDialog dialog, InfoBar problem, Saved saved, Task<string?> sending)
+    {
+        // While it was open its title may have said that a question waited.
+        var title = dialog.Title;
+        if (await sending is not { } why) return;
+        if (!await Ui.Refused(dialog.XamlRoot, saved.Title, Tr.F($"{saved.What} was undone. {why}"))) return;
+        problem.Message = why;
+        problem.IsOpen = true;
+        dialog.Title = Ui.WithoutAsk(title);
+        await Ui.InTurn(dialog);
     }
 
     public static InfoBar Problem() => new() { Severity = InfoBarSeverity.Error, IsClosable = false, IsOpen = false, Title = Tr.T("Could not save") };
+}
+
+/// What a dialog's save gives back: a problem that keeps the dialog open,
+/// nothing (done), or a change already on screen that is still being saved.
+public readonly record struct Saved(string? Problem, Task<string?>? Sending = null, string What = "", string Title = "")
+{
+    public static implicit operator Saved(string? problem) => new(problem);
+
+    /// what: "Saving “Work”", for the message when it is refused.
+    public static Saved Behind(AppModel model, string what, Task<string?> sending) => new(null, sending, what, model.NotSaved);
 }

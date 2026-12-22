@@ -132,7 +132,7 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
             p.Policies = policyBoxes.Where(b => b.box.IsChecked == true).Select(b => b.id).ToList();
             var linked = routerBoxes.Where(b => b.box.IsChecked == true).Select(b => b.key).ToList();
             p.Routers = null;
-            return await Model.Save(cfg =>
+            return Saved.Behind(Model, Tr.F($"Saving the profile \u201c{n}\u201d"), Model.Save(cfg =>
             {
                 // The number may have been taken meanwhile, by another app.
                 if (id is null) p.Id = cfg.NextProfileId();
@@ -144,18 +144,12 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
                 foreach (var key in linked) cfg.LinkRouter(key, p.Id);
                 if (isDefault.IsChecked == true) cfg.DefaultProfile = p.Id;
                 else if (cfg.DefaultProfile == p.Id) cfg.DefaultProfile = null;
-            });
+            }));
         });
         if (id is not null)
         {
             dialog.SecondaryButtonText = Tr.T("Delete");
-            dialog.SecondaryButtonClick += async (_, args) =>
-            {
-                var d = args.GetDeferral();
-                var said = await Model.Save(cfg => cfg.RemoveProfile(p.Id));
-                if (said is not null) { args.Cancel = true; problem.Message = said; problem.IsOpen = true; }
-                d.Complete();
-            };
+            Editors.OnSecond(dialog, problem, () => Saved.Behind(Model, Tr.F($"Deleting the profile \u201c{p.Name}\u201d"), Model.Save(cfg => cfg.RemoveProfile(p.Id))));
         }
         await Ui.InTurn(dialog);
         Rebuild();
