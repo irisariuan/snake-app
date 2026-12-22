@@ -74,7 +74,6 @@ NOT_TEXTS = {
     "Could Not Save", "Saving “{0}” was undone. Unknown tunnel “old”.", "Home Server", "Living Room PC",
     "start: {0} (not told: another switch followed)", "DNS over TLS", "DNS over HTTPS",
     "The core did not answer.", "no routing core",  # looked up in core.txt when shown
-    "Put snaked.exe and wintun.dll in the app's helper folder (scripts\\build.ps1 does",
 }
 
 
@@ -114,7 +113,7 @@ class App:
                     self.direct.setdefault(l.key, (where, l.args))
             elif (
                 not skipped and WORDS.search(l.key) and not NOT_SHOWN.search(line)
-                and l.key not in NOT_TEXTS and not re.search(r"SNAKE_|^/|^Content-", l.key)
+                and l.key not in NOT_TEXTS and not re.search(r"SNAKE_|^/|^Content-|^\^|xmlns=", l.key)
             ):
                 self.unmarked.append(f"{where}: {l.key[:80]!r}")
 
@@ -139,6 +138,8 @@ def apps():
     yield App("mac", ["mac/Sources/Snake", "mac/Sources/SnakeKit"], skip=demo)
     yield App("ios", ["ios/App", "ios/Kit/Sources/SnakeMobile", "mac/Sources/SnakeKit"],
               skip=demo | {"SelfTest.swift", "FileCore.swift"}, plist="ios/Snake.xcodeproj/project.pbxproj")
+    yield App("windows", ["windows/Snake", "windows/SnakeKit"],
+              skip={"Demo.cs", "DemoServer.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
 
 
 def core_keys():

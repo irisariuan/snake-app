@@ -19,7 +19,7 @@ public static class PairingDialog
     /// for a tunnel.
     public static async Task Show(AppModel model, XamlRoot root, Func<Task>? otherWay = null, string? connectAtOnce = null, bool toManage = false)
     {
-        var other = toManage ? "computer" : "server";
+        var other = toManage ? Tr.T("computer") : Tr.T("server");
         var step = Step.Choose;
         PairJoin? join = null;
         var done = false;
@@ -33,12 +33,12 @@ public static class PairingDialog
         var attempt = 0;
         using var closing = new CancellationTokenSource();
 
-        var name = new TextBox { Header = "Tunnel name", Text = "Snakey" };
-        var device = new TextBox { Header = toManage ? "This computer's name on the other one" : $"Name of {model.Here} on the server", Text = model.DeviceName };
-        var address = new TextBox { Header = "Address", PlaceholderText = toManage ? "192.168.1.20" : "example.com or 203.0.113.7", IsSpellCheckEnabled = false };
+        var name = new TextBox { Header = Tr.T("Tunnel name"), Text = "Snakey" };
+        var device = new TextBox { Header = toManage ? Tr.T("This computer's name on the other one") : Tr.F($"Name of {model.Here} on the server"), Text = model.DeviceName };
+        var address = new TextBox { Header = Tr.T("Address"), PlaceholderText = toManage ? "192.168.1.20" : Tr.T("example.com or 203.0.113.7"), IsSpellCheckEnabled = false };
         var body = new StackPanel { Spacing = 12 };
-        var dialog = Editors.Dialog(root, toManage ? "Add a computer" : "Pair with a snakey server", body);
-        dialog.CloseButtonText = "Cancel";
+        var dialog = Editors.Dialog(root, toManage ? Tr.T("Add a computer") : Tr.T("Pair with a snakey server"), body);
+        dialog.CloseButtonText = Tr.T("Cancel");
 
         bool NamesOk() => (toManage || name.Text.Trim().Length > 0) && device.Text.Trim().Length > 0;
 
@@ -46,66 +46,66 @@ public static class PairingDialog
         {
             body.Children.Clear();
             if (complaint is not null)
-                body.Children.Add(new InfoBar { Severity = InfoBarSeverity.Error, IsClosable = false, IsOpen = true, Title = "Not paired", Message = complaint });
+                body.Children.Add(new InfoBar { Severity = InfoBarSeverity.Error, IsClosable = false, IsOpen = true, Title = Tr.T("Not paired"), Message = complaint });
             // While confirming, the server may already have added this
             // computer: the tunnel is saved when it answers, so no Cancel.
-            dialog.CloseButtonText = step == Step.Confirming ? "" : "Cancel";
+            dialog.CloseButtonText = step == Step.Confirming ? "" : Tr.T("Cancel");
             switch (step)
             {
                 case Step.Choose:
                     dialog.PrimaryButtonText = "";
-                    dialog.SecondaryButtonText = otherWay is null ? "" : "Other ways…";
-                    body.Children.Add(Ui.Heading(toManage ? "Computers waiting nearby" : "Servers waiting nearby"));
+                    dialog.SecondaryButtonText = otherWay is null ? "" : Tr.T("Other ways…");
+                    body.Children.Add(Ui.Heading(toManage ? Tr.T("Computers waiting nearby") : Tr.T("Servers waiting nearby")));
                     if (nearby.Count == 0)
                         body.Children.Add(looking
-                            ? Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Note("Looking on this network…"))
-                            : Ui.Note($"No {other} is waiting on this network."));
+                            ? Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Note(Tr.T("Looking on this network…")))
+                            : Ui.Note(Tr.F($"No {other} is waiting on this network.")));
                     foreach (var server in nearby)
                     {
                         var where = server.Addr;
-                        body.Children.Add(Ui.Card(Ui.Row(Ui.Label(server.Name, server.Addr), Ui.Button("Pair", null, () => Connect(where), accent: true))));
+                        body.Children.Add(Ui.Card(Ui.Row(Ui.Label(server.Name, server.Addr), Ui.Button(Tr.T("Pair"), null, () => Connect(where), accent: true))));
                     }
-                    body.Children.Add(Ui.Button("Look again", Ui.Glyph.Refresh, () => _ = Look()));
+                    body.Children.Add(Ui.Button(Tr.T("Look again"), Ui.Glyph.Refresh, () => _ = Look()));
                     body.Children.Add(Ui.Note(toManage
-                        ? "On the other computer, first open Computers in Snake, switch on that other devices may manage it and choose Pair a device. On Linux: \u201csnake control on\u201d, then \u201csnake control pair\u201d."
-                        : "On the server, start pairing first: \u201cPair a device\u201d on the router's snakey server, or \u201csnakey device pair\u201d on a computer."));
-                    body.Children.Add(Ui.Heading("Or enter its address"));
+                        ? Tr.T("On the other computer, first open Computers in Snake, switch on that other devices may manage it and choose Pair a device. On Linux: \u201csnake control on\u201d, then \u201csnake control pair\u201d.")
+                        : Tr.T("On the server, start pairing first: \u201cPair a device\u201d on the router's snakey server, or \u201csnakey device pair\u201d on a computer.")));
+                    body.Children.Add(Ui.Heading(Tr.T("Or enter its address")));
                     body.Children.Add(address);
-                    body.Children.Add(Ui.Button("Connect", null, () =>
+                    body.Children.Add(Ui.Button(Tr.T("Connect"), null, () =>
                     {
                         if ((toManage ? Snakey.ControlTarget(address.Text) : Snakey.PairTarget(address.Text)) is { } t) Connect(t);
                     }));
                     body.Children.Add(Ui.Note(toManage
-                        ? "The other computer shows it under its QR code. Both must be on the same network."
-                        : "Away from the server's network: its public address or name. The server shows it under its QR code; a \u201csnakey-pair:\u201d line works too."));
-                    body.Children.Add(Ui.Heading(toManage ? "Name" : "Names"));
+                        ? Tr.T("The other computer shows it under its QR code. Both must be on the same network.")
+                        : Tr.T("Away from the server's network: its public address or name. The server shows it under its QR code; a \u201csnakey-pair:\u201d line works too.")));
+                    body.Children.Add(Ui.Heading(toManage ? Tr.T("Name") : Tr.T("Names")));
                     if (!toManage) body.Children.Add(name);
                     body.Children.Add(device);
-                    body.Children.Add(Ui.Note($"The helper makes a new key for {model.Here}. The key stays on {model.Here}; the {other} gets only its public part, after both sides say the icons match."));
+                    body.Children.Add(Ui.Note(Tr.F($"The helper makes a new key for {model.Here}. The key stays on {model.Here}; the {other} gets only its public part, after both sides say the icons match.")));
                     break;
                 case Step.Connecting:
                     dialog.PrimaryButtonText = "";
                     dialog.SecondaryButtonText = "";
-                    body.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text($"Connecting to {shownWhere}…")));
-                    body.Children.Add(Ui.Note("The icons show up here in a moment."));
+                    body.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(Tr.F($"Connecting to {shownWhere}…"))));
+                    body.Children.Add(Ui.Note(Tr.T("The icons show up here in a moment.")));
                     break;
                 case Step.Icons:
                 case Step.Confirming:
-                    body.Children.Add(Ui.Heading($"Do these match the {other}'s icons?"));
+                    body.Children.Add(Ui.Heading(Tr.F($"Do these match the {other}'s icons?")));
                     body.Children.Add(IconRow(join!.Icons));
                     if (step == Step.Confirming)
                     {
                         dialog.PrimaryButtonText = "";
                         dialog.SecondaryButtonText = "";
-                        body.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text($"They match here. Waiting for the {other}'s side…")));
+                        body.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(Tr.F($"They match here. Waiting for the {other}'s side…"))));
                     }
                     else
                     {
-                        dialog.PrimaryButtonText = "They match";
-                        dialog.SecondaryButtonText = "They differ";
+                        dialog.PrimaryButtonText = Tr.T("They match");
+                        dialog.SecondaryButtonText = Tr.T("They differ");
                         dialog.DefaultButton = ContentDialogButton.Primary;
                     }
-                    body.Children.Add(Ui.Note($"Compare all seven, in this order, with the {other}'s screen. If any differ, someone may be in between: press They differ and nothing is shared."));
+                    body.Children.Add(Ui.Note(Tr.F($"Compare all seven, in this order, with the {other}'s screen. If any differ, someone may be in between: press They differ and nothing is shared.")));
                     break;
             }
         }
@@ -115,7 +115,7 @@ public static class PairingDialog
             looking = true;
             Show();
             try { nearby = await (toManage ? model.Helper.ComputersNearbyAsync() : model.Helper.PairNearbyAsync()); }
-            catch (Exception e) when (step == Step.Choose) { complaint = e.Message; }
+            catch (Exception e) when (step == Step.Choose) { complaint = Format.Sentence(e.Message); }
             catch (Exception) { }
             looking = false;
             if (step == Step.Choose) Show();
@@ -125,14 +125,14 @@ public static class PairingDialog
         {
             if (!NamesOk())
             {
-                complaint = toManage ? "Give this computer a name." : $"Give the tunnel and {model.Here} a name.";
+                complaint = toManage ? Tr.T("Give this computer a name.") : Tr.F($"Give the tunnel and {model.Here} a name.");
                 Show();
                 return;
             }
             // At once: the dialog moves on; it comes back with a message if this fails.
             complaint = null;
             step = Step.Connecting;
-            shownWhere = target.StartsWith(Snakey.PairPrefix) || target.StartsWith(Snakey.ControlPrefix) ? "the " + other : target;
+            shownWhere = target.StartsWith(Snakey.PairPrefix) || target.StartsWith(Snakey.ControlPrefix) ? Tr.F($"the {other}") : target;
             Show();
             _ = Join(target, device.Text.Trim(), ++attempt);
         }
@@ -155,7 +155,7 @@ public static class PairingDialog
             {
                 if (closing.IsCancellationRequested || mine != attempt || step != Step.Connecting) return;
                 step = Step.Choose;
-                complaint = "Could not pair: " + e.Message;
+                complaint = Tr.F($"Could not pair: {Tr.Said(e.Message)}");
             }
             Show();
         }
@@ -173,7 +173,7 @@ public static class PairingDialog
                     if (paired.Made is not { } computer)
                     {
                         step = Step.Choose;
-                        complaint = "Not paired: " + (paired.Error ?? "the computer did not answer") + ".";
+                        complaint = Tr.F($"Not paired: {Tr.Said(paired.Error ?? Tr.T("the computer did not answer"))}.");
                         Show();
                         return;
                     }
@@ -186,7 +186,7 @@ public static class PairingDialog
                 if (result.Made is not { } made)
                 {
                     step = Step.Choose;
-                    complaint = "Not paired: " + (result.Error ?? "the server did not answer") + ".";
+                    complaint = Tr.F($"Not paired: {Tr.Said(result.Error ?? Tr.T("the server did not answer"))}.");
                     Show();
                     return;
                 }
@@ -205,7 +205,7 @@ public static class PairingDialog
             catch (Exception e)
             {
                 step = Step.Choose;
-                complaint = "Not paired: " + e.Message;
+                complaint = Tr.F($"Not paired: {Tr.Said(e.Message)}.");
                 Show();
             }
         }
@@ -232,7 +232,7 @@ public static class PairingDialog
             // At once: nothing is shared, back to the start.
             var j = join;
             step = Step.Choose;
-            complaint = "Stopped: the icons differed, so nothing was shared. Start pairing again on the " + other + ".";
+            complaint = Tr.F($"Stopped: the icons differed, so nothing was shared. Start pairing again on the {other}.");
             Show();
             Decline(j);
         };

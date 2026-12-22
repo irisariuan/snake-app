@@ -109,7 +109,7 @@ public static class Ui
     public static UIElement Copyable(string label, string value)
     {
         var text = new TextBlock { Text = value, IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap, FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas") };
-        return Stack(4, Note(label), Row(text, Button("Copy", null, () => Copy(value))));
+        return Stack(4, Note(label), Row(text, Button(Tr.T("Copy"), null, () => Copy(value))));
     }
 
     /// How wide a line of body text is, for columns sized to their content.
@@ -229,7 +229,7 @@ public static class Ui
     {
         var d = new ContentDialog
         {
-            XamlRoot = root, Title = title, Content = Text(message), PrimaryButtonText = yes, CloseButtonText = "Cancel",
+            XamlRoot = root, Title = title, Content = Text(message), PrimaryButtonText = yes, CloseButtonText = Tr.T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         return await InTurn(d) == ContentDialogResult.Primary;
@@ -273,7 +273,7 @@ public static class Ui
     /// waits for it to be closed.
     public static void AskToClose()
     {
-        const string ask = " (close this first)";
+        var ask = Tr.T(" (close this first)");
         if (open is { Title: string title } && !title.EndsWith(ask)) open.Title = title + ask;
     }
 }

@@ -23,7 +23,8 @@ another order. A text without a translation shows in English.
    |---|---|
    | Swift, in SwiftUI | `Text("Turn On")`, `Button("Cancel")`, `.help("…")`: nothing to do |
    | Swift, a `String` | `tr("Delete “\(name)”?")` |
-   | Text from the helper | `said(text)` |
+   | Windows | `Tr.T("Cancel")`, `Tr.F($"Delete {name}?")` |
+   | Text from the helper | `said(text)`, `Tr.Said(text)` |
 
    Whole sentences only: another language has another order.
 2. `python3 i18n/phrases.py --missing` prints what has no translation.

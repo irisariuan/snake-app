@@ -52,7 +52,7 @@ public sealed class ComputersPage : LivePage
 
     protected override void Build(StackPanel page)
     {
-        page.Children.Add(Ui.Title("Computers"));
+        page.Children.Add(Ui.Title(Tr.T("Computers")));
         if (HelperProblem(page)) return;
         Others(page);
         ThisOne(page);
@@ -60,67 +60,67 @@ public sealed class ComputersPage : LivePage
 
     private void Others(StackPanel page)
     {
-        var add = Ui.Button("Add a computer…", Ui.Glyph.Add, () => _ = PairingDialog.Show(Model, Root, toManage: true), accent: true);
+        var add = Ui.Button(Tr.T("Add a computer…"), Ui.Glyph.Add, () => _ = PairingDialog.Show(Model, Root, toManage: true), accent: true);
         add.IsEnabled = Model.Computers is not null;
-        page.Children.Add(Ui.Row(Ui.Heading("Computers you manage"), add));
-        page.Children.Add(Ui.Note("Manage Snake on another PC, a Mac or a Linux computer on the same network, as you manage a router."));
+        page.Children.Add(Ui.Row(Ui.Heading(Tr.T("Computers you manage")), add));
+        page.Children.Add(Ui.Note(Tr.T("Manage Snake on another PC, a Mac or a Linux computer on the same network, as you manage a router.")));
         if (Model.Computers is not { } list)
         {
-            page.Children.Add(Model.ComputersProblem is { } why ? Ui.Info(InfoBarSeverity.Warning, "Computers are not available", why) : Ui.Note("Asking the helper…"));
+            page.Children.Add(Model.ComputersProblem is { } why ? Ui.Info(InfoBarSeverity.Warning, Tr.T("Computers are not available"), why) : Ui.Note(Tr.T("Asking the helper…")));
             return;
         }
-        if (list.Count == 0) page.Children.Add(Ui.Card(Ui.Text("No computer yet.")));
+        if (list.Count == 0) page.Children.Add(Ui.Card(Ui.Text(Tr.T("No computer yet."))));
         foreach (var c in list)
             page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Computer, 20), Ui.Label(c.Name, c.Addr)), Ui.Across(8,
-                Ui.Button("Open", null, () => open(Model.Remote(c), null)),
-                Ui.Button("Edit…", null, () => _ = Edit(c)),
-                Editors.Remove(() => _ = Remove(c.Name, "This computer can no longer manage it, until you pair again. This computer also stays on its list of devices: remove it there too.",
+                Ui.Button(Tr.T("Open"), null, () => open(Model.Remote(c), null)),
+                Ui.Button(Tr.T("Edit…"), null, () => _ = Edit(c)),
+                Editors.Remove(() => _ = Remove(c.Name, Tr.T("This computer can no longer manage it, until you pair again. This computer also stays on its list of devices: remove it there too."),
                     () => Model.RemoveComputer(c)))))));
     }
 
     private void ThisOne(StackPanel page)
     {
-        page.Children.Add(Ui.Heading("This computer"));
+        page.Children.Add(Ui.Heading(Tr.T("This computer")));
         if (Model.Status?.Stopped == true)
         {
-            page.Children.Add(Ui.Info(InfoBarSeverity.Informational, "Routing is stopped", "No device can manage this computer until routing starts on the Overview page."));
+            page.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Routing is stopped"), Tr.T("No device can manage this computer until routing starts on the Overview page.")));
             return;
         }
         if (Model.Control is not { } v)
         {
-            page.Children.Add(Model.ControlProblem is { } why ? Ui.Info(InfoBarSeverity.Warning, "Not available", why) : Ui.Note("Asking the helper…"));
+            page.Children.Add(Model.ControlProblem is { } why ? Ui.Info(InfoBarSeverity.Warning, Tr.T("Not available"), why) : Ui.Note(Tr.T("Asking the helper…")));
             return;
         }
         if (v.FileError is { } damaged)
         {
-            page.Children.Add(Ui.Info(InfoBarSeverity.Error, "The list of devices cannot be read, so nothing can be changed here", damaged));
+            page.Children.Add(Ui.Info(InfoBarSeverity.Error, Tr.T("The list of devices cannot be read, so nothing can be changed here"), Tr.Said(damaged)));
             return;
         }
-        var toggle = new ToggleSwitch { IsOn = v.On, OnContent = "On", OffContent = "Off" };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle, "Let other devices manage this computer");
+        var toggle = new ToggleSwitch { IsOn = v.On, OnContent = Tr.T("On"), OffContent = Tr.T("Off") };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle, Tr.T("Let other devices manage this computer"));
         toggle.Toggled += (_, _) =>
         {
             if (toggle.IsOn != Model.Control?.On) _ = Change(Model.SetControl(toggle.IsOn));
         };
-        var card = Ui.Card(Ui.Row(Ui.Label("Let other devices manage this computer",
-            "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels' keys, and change every setting. They cannot stop the helper or choose who manages this computer."), toggle));
+        var card = Ui.Card(Ui.Row(Ui.Label(Tr.T("Let other devices manage this computer"),
+            Tr.T("Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels' keys, and change every setting. They cannot stop the helper or choose who manages this computer.")), toggle));
         var rows = (StackPanel)card.Child;
         page.Children.Add(card);
         if (v.On && v.Status is { On: true, Error: { Length: > 0 } error })
-            rows.Children.Add(Ui.Info(InfoBarSeverity.Error, "Not running", Format.Sentence(error)));
+            rows.Children.Add(Ui.Info(InfoBarSeverity.Error, Tr.T("Not running"), Format.Sentence(error)));
         foreach (var c in v.Controllers)
             rows.Children.Add(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Devices, 20), Ui.Label(c.Name)),
-                Editors.Remove(() => _ = Remove(c.Name, "It can no longer manage this computer, until you pair it again.", () => Model.RemoveController(c)))));
+                Editors.Remove(() => _ = Remove(c.Name, Tr.T("It can no longer manage this computer, until you pair it again."), () => Model.RemoveController(c)))));
         if (!v.On) return;
         // The helper pairs only once it listens.
-        var pair = Ui.Button("Pair a device…", Ui.Glyph.Link, () => _ = ServerDialogs.Pair(Model, Root, toManage: true));
+        var pair = Ui.Button(Tr.T("Pair a device…"), Ui.Glyph.Link, () => _ = ServerDialogs.Pair(Model, Root, toManage: true));
         pair.IsEnabled = v.Status.Running;
         rows.Children.Add(pair);
     }
 
     private async Task Remove(string name, string message, Func<Task<string?>> remove)
     {
-        if (await Ui.Confirm(Root, $"Remove \u201c{name}\u201d?", message, "Remove")) await Change(remove());
+        if (await Ui.Confirm(Root, Tr.F($"Remove \u201c{name}\u201d?"), message, Tr.T("Remove"))) await Change(remove());
     }
 
     private async Task Change(Task<string?> change)
@@ -128,16 +128,16 @@ public sealed class ComputersPage : LivePage
         if (await change is not { } problem) return;
         // The helper may have what was shown before: the page is then not redrawn by itself.
         Rebuild();
-        await Ui.Tell(Root, "Could not save", problem);
+        await Ui.Tell(Root, Tr.T("Could not save"), problem);
     }
 
     /// A computer's name on this one, and its address.
     private async Task Edit(Computer c)
     {
-        var name = new TextBox { Header = "Name", Text = c.Name };
-        var address = new TextBox { Header = "Address", Text = c.Addr, PlaceholderText = "192.168.1.20:7446", IsSpellCheckEnabled = false };
-        var dialog = Editors.Dialog(Root, "Edit computer", Ui.Stack(12, name, address,
-            Ui.Note("The name is only for this computer. Change the address when the other one got another address on the network. Its name there, such as studio.local, keeps working.")));
+        var name = new TextBox { Header = Tr.T("Name"), Text = c.Name };
+        var address = new TextBox { Header = Tr.T("Address"), Text = c.Addr, PlaceholderText = "192.168.1.20:7446", IsSpellCheckEnabled = false };
+        var dialog = Editors.Dialog(Root, Tr.T("Edit computer"), Ui.Stack(12, name, address,
+            Ui.Note(Tr.T("The name is only for this computer. Change the address when the other one got another address on the network. Its name there, such as studio.local, keeps working."))));
         void Check() => dialog.IsPrimaryButtonEnabled = name.Text.Trim().Length > 0 && address.Text.Trim().Length > 0;
         name.TextChanged += (_, _) => Check();
         address.TextChanged += (_, _) => Check();
@@ -158,13 +158,13 @@ public sealed class ComputerPage : LivePage
 
     private static readonly (string Page, string Title, string Glyph, string About)[] pages =
     [
-        ("policies", "Policies", Ui.Glyph.Shield, "Which programs and sites go through which tunnel"),
-        ("tunnels", "Tunnels", Ui.Glyph.Vpn, "Add, change and remove its tunnels"),
-        ("profiles", "Profiles", "\uE77B", "Sets of policies, by network"),
-        ("router", "Routers", Ui.Glyph.Network, "Working with a snake router"),
-        ("server", "Server", Ui.Glyph.Server, "Devices that connect through it"),
-        ("activity", "Activity", Ui.Glyph.History, "The connections of its programs"),
-        ("settings", "Default", "\uE713", "Settings for every policy"),
+        ("policies", Tr.T("Policies"), Ui.Glyph.Shield, Tr.T("Which programs and sites go through which tunnel")),
+        ("tunnels", Tr.T("Tunnels"), Ui.Glyph.Vpn, Tr.T("Add, change and remove its tunnels")),
+        ("profiles", Tr.T("Profiles"), "\uE77B", Tr.T("Sets of policies, by network")),
+        ("router", Tr.T("Routers"), Ui.Glyph.Network, Tr.T("Working with a snake router")),
+        ("server", Tr.T("Server"), Ui.Glyph.Server, Tr.T("Devices that connect through it")),
+        ("activity", Tr.T("Activity"), Ui.Glyph.History, Tr.T("The connections of its programs")),
+        ("settings", Tr.T("Default"), "\uE713", Tr.T("Settings for every policy")),
     ];
 
     protected override string Key()
@@ -185,37 +185,37 @@ public sealed class ComputerPage : LivePage
         if (HelperProblem(page)) return;
         if (Model.Status is not { } s)
         {
-            page.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text($"Connecting to {Model.Here}…")));
+            page.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(Tr.F($"Connecting to {Model.Here}…"))));
             return;
         }
         page.Children.Add(s.Paused is { } pause
             ? Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.Pause, 28), Ui.Stack(2, Ui.Big(pause.Text(DateTimeOffset.Now)),
-                    Ui.Note("Everything there goes out directly, as if Snake were off: no policies, no kill switches."))),
-                Ui.Button("Resume", Ui.Glyph.Play, () => _ = Tell("could not resume", Model.SetPause(null)), accent: true)))
-            : Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(s.Trouble ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(s.Trouble ? "A tunnel is not working" : "Routing"), Ui.Note($"{s.ModeText}. Helper {s.Version}."))),
-                OverviewPage.PauseMenu(m => _ = Tell("could not pause", Model.SetPause(m))))));
+                    Ui.Note(Tr.T("Everything there goes out directly, as if Snake were off: no policies, no kill switches.")))),
+                Ui.Button(Tr.T("Resume"), Ui.Glyph.Play, () => _ = Tell(Tr.T("could not resume"), Model.SetPause(null)), accent: true)))
+            : Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(s.Trouble ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(s.Trouble ? Tr.T("A tunnel is not working") : Tr.T("Routing")), Ui.Note(Tr.F($"{s.ModeText}. Helper {s.Version}.")))),
+                OverviewPage.PauseMenu(m => _ = Tell(Tr.T("could not pause"), Model.SetPause(m))))));
         foreach (var p in pages.Where(p => Model.FullAccess || p.Page == "server"))
         {
-            var button = Ui.Button("Open", null, () => open(p.Page));
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, "Open " + p.Title);
+            var button = Ui.Button(Tr.T("Open"), null, () => open(p.Page));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, Tr.F($"Open {p.Title}"));
             page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(p.Glyph, 20), Ui.Label(p.Title, p.About)), button)));
         }
 
         // All an older Snake lets another computer do with its policies.
         if (!Model.FullAccess)
         {
-            page.Children.Add(Ui.Note("Update Snake there to change its policies and tunnels and see its activity from this computer."));
-            page.Children.Add(Ui.Heading("Policies"));
-            if (Model.PolicySwitches is not { } list) page.Children.Add(Ui.Note("Asking…"));
-            else if (list.Count == 0) page.Children.Add(Ui.Card(Ui.Text("No policies.")));
+            page.Children.Add(Ui.Note(Tr.T("Update Snake there to change its policies and tunnels and see its activity from this computer.")));
+            page.Children.Add(Ui.Heading(Tr.T("Policies")));
+            if (Model.PolicySwitches is not { } list) page.Children.Add(Ui.Note(Tr.T("Asking…")));
+            else if (list.Count == 0) page.Children.Add(Ui.Card(Ui.Text(Tr.T("No policies."))));
             else
                 foreach (var x in list) page.Children.Add(Ui.Card(Ui.Row(Ui.Label(x.Name, x.Detail), Switch(x))));
         }
 
-        if (s.Tunnels.Count > 0) page.Children.Add(Ui.Heading("Tunnels"));
+        if (s.Tunnels.Count > 0) page.Children.Add(Ui.Heading(Tr.T("Tunnels")));
         foreach (var t in s.Tunnels)
         {
-            var restart = Ui.Button("Restart", Ui.Glyph.Refresh, () => _ = Tell($"could not restart \u201c{t.Label}\u201d", Model.RestartTunnel(t.Id)));
+            var restart = Ui.Button(Tr.T("Restart"), Ui.Glyph.Refresh, () => _ = Tell(Tr.F($"could not restart \u201c{t.Label}\u201d"), Model.RestartTunnel(t.Id)));
             restart.IsEnabled = t.Running && !t.IsRestarting;
             page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(t.Healthy ? Ui.Glyph.Completed : t.Running ? Ui.Glyph.Warning : Ui.Glyph.Blocked, 20), Ui.Label(t.Label, t.ShortState)), restart)));
         }
@@ -223,12 +223,12 @@ public sealed class ComputerPage : LivePage
 
     private ToggleSwitch Switch(PolicySwitch p)
     {
-        var toggle = new ToggleSwitch { IsOn = p.On, OnContent = "On", OffContent = "Off" };
+        var toggle = new ToggleSwitch { IsOn = p.On, OnContent = Tr.T("On"), OffContent = Tr.T("Off") };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle, p.Name);
         toggle.Toggled += (_, _) =>
         {
             if (Model.PolicySwitches?.Find(x => x.Id == p.Id) is { } now && now.On != toggle.IsOn)
-                _ = Tell($"could not switch \u201c{p.Name}\u201d {(toggle.IsOn ? "on" : "off")}", Model.SwitchPolicy(p, toggle.IsOn));
+                _ = Tell(Tr.F($"could not switch \u201c{p.Name}\u201d {(toggle.IsOn ? Tr.T("on") : Tr.T("off"))}"), Model.SwitchPolicy(p, toggle.IsOn));
         };
         return toggle;
     }
