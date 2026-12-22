@@ -30,6 +30,8 @@ struct PolicyEditor: View {
     /// The profiles this policy is in (ids); read from the configuration on appear.
     @State private var inProfiles: Set<Int> = []
     @State private var profilesRead = false
+    /// How many rules each rule list has.
+    @State private var ruleCounts: [String: Int] = [:]
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
     private let isNew: Bool
@@ -79,6 +81,7 @@ struct PolicyEditor: View {
                 }
             }
             .onAppear {
+                ruleCounts = model.config.ruleCounts
                 guard !profilesRead else { return }
                 profilesRead = true
                 base = model.editorBase()
@@ -165,6 +168,34 @@ struct PolicyEditor: View {
                 ? tr("A line that is struck through is not supported on this \(deviceName). It stays in the policy: app rules work on the computers that share it.")
                 : tr("app: and the path of a program on \(model.here) an app, !app: an app left out. app[tag=web;route=false]: and a path only gives that app a name: then just the lines app[tag=web]:example.com are routed for it.")))
         }
+        if !listNames.isEmpty {
+            Section {
+                ForEach(listNames, id: \.self) { name in
+                    Toggle(isOn: Binding(
+                        get: { policy.lists.contains(name) },
+                        set: { on in
+                            policy.lists.removeAll { $0 == name }
+                            if on { policy.lists.append(name) }
+                        })) {
+                        Text(name)
+                        if let n = ruleCounts[name] {
+                            Text(n == 1 ? tr("1 rule") : tr("\(n) rules"))
+                        }
+                    }
+                }
+            } header: {
+                Text("Rule Lists")
+            } footer: {
+                Text("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists.")
+            }
+        }
+    }
+
+    /// The rule lists to choose from; one that is gone still shows, to be
+    /// switched off.
+    private var listNames: [String] {
+        let names = model.config.ruleLists.map(\.name)
+        return names + policy.lists.filter { !names.contains($0) }
     }
 
     // MARK: Away: on no saved router's network

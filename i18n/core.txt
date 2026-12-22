@@ -516,3 +516,39 @@ no such host
 {0}: permission denied
 {0}: no such file or directory
 {0}: {1}
+
+# snake-core rules/list.go
+the list has more than {0} rules, too many for a phone
+the list has too many rules with patterns (*, regular expressions, if:)
+there is no rule in it
+this does not look like a rule list: most of its lines are no rules
+the line is too long
+a list cannot use the tag of a policy's app
+the rule has no end, or is too long
+the list has more than {0} networks (asn:)
+the rule has no end
+an address in a rule has no %
+only one of !, drop: and session: can stand in front of a rule
+the settings are too large to save: a rule list has too many rules
+the rule lists have more than {0} rules together, too many for a phone (a list counts once for each policy that uses it)
+"{0}" is not a rule
+"{0}" is not a name
+empty rule
+invalid domain "{0}"
+regex must be written /.../
+bad regex: {0}
+keyword must be non-empty and contain no spaces
+use * (one label) or ** (any labels)
+"{0}" would match a whole top-level domain; use **.{1} if you really mean it
+invalid ASN "{0}"
+invalid CIDR/IP "{0}"
+unknown directive @{0} (ignored)
+! and drop: cannot be combined; write !name to exempt a name from drop rules
+drop: must be followed by a domain rule, asn: or cidr:
+session: must be followed by a domain rule (a session starts with a DNS lookup)
+unknown option "{0}" (ttl, onlookup, share, set, type)
+if: needs at least one condition that is not negated
+expected ;then:ACTION after the if: condition (if:COND;then:route:EXPR)
+unexpected "{0}" at the end
+a regular expression stands in a line of its own
+blocking an address is written {0}

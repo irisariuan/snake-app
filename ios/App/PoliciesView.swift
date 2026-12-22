@@ -10,6 +10,7 @@ struct PoliciesView: View {
     @State private var namingFolder = false
     @State private var folderName = ""
     @State private var showProfiles = false
+    @State private var showLists = false
 
     /// A policy open in the editor.
     struct Draft: Identifiable {
@@ -38,6 +39,11 @@ struct PoliciesView: View {
                             ProfilesView().environment(model)
                         } label: {
                             Text(model.config.profiles.isEmpty ? tr("Add a Profile") : tr("Manage Profiles"))
+                        }
+                        NavigationLink {
+                            RuleListsView().environment(model)
+                        } label: {
+                            LabeledContent("Rule Lists", value: model.config.ruleLists.isEmpty ? tr("None") : "\(model.config.ruleLists.count)")
                         }
                     } footer: {
                         if !model.config.profiles.isEmpty {
@@ -113,6 +119,7 @@ struct PoliciesView: View {
         }
         .navigationTitle(model.title(tr("Policies")))
         .navigationDestination(isPresented: $showProfiles) { ProfilesView().environment(model) }
+        .navigationDestination(isPresented: $showLists) { RuleListsView().environment(model) }
         .reads(.settings, of: model)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -150,6 +157,11 @@ struct PoliciesView: View {
             if open == "profiles" || open == "profile" {
                 try? await Task.sleep(for: .seconds(1.5))
                 showProfiles = true
+                return
+            }
+            if open == "lists" || open == "list" {
+                try? await Task.sleep(for: .seconds(1.5))
+                showLists = true
                 return
             }
             if open == "nested" {
@@ -306,6 +318,11 @@ struct PolicyRow: View {
     /// (PolicyWayText: the helper's phrases, the same on every app).
     private var summary: String {
         var what = policy.allTraffic == true ? tr("All traffic") : PolicyRules.summary(PolicyRules.parse(PolicyRules.text(of: policy)))
+        if policy.allTraffic != true, !policy.lists.isEmpty {
+            let lists = policy.lists.count == 1 ? tr("1 rule list") : tr("\(policy.lists.count) rule lists")
+            what = policy.domains.isEmpty && policy.asns.isEmpty && policy.cidrs.isEmpty && policy.apps.isEmpty && policy.excludeApps.isEmpty
+                ? lists.sentence : what + " · " + lists
+        }
         if what.isEmpty { what = tr("Nothing chosen yet") }
         if model.computer == nil {
             let phone = PhoneRules(PolicyRules.text(of: policy))

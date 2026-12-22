@@ -23,6 +23,7 @@ struct ContentView: View {
             switch model.page ?? .overview {
             case .overview: OverviewPage().pageMinimum()
             case .policies: PoliciesPage().pageMinimum(searchField: true)
+            case .lists: RuleListsPage().pageMinimum()
             case .profiles: ProfilesPage().pageMinimum()
             case .allApps: AllAppsPage().pageMinimum()
             case .tunnels: TunnelsPage().pageMinimum()

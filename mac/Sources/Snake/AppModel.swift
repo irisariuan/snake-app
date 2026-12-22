@@ -3,7 +3,7 @@ import Observation
 import SnakeKit
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview, policies, profiles, allApps, tunnels, router, server, computers, activity, helper
+    case overview, policies, lists, profiles, allApps, tunnels, router, server, computers, activity, helper
 
     var id: Self { self }
 
@@ -11,6 +11,7 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return tr("Overview")
         case .policies: return tr("Policies")
+        case .lists: return tr("Rule Lists")
         case .profiles: return tr("Profiles")
         case .allApps: return tr("Default")
         case .tunnels: return tr("Tunnels")
@@ -26,6 +27,7 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "gauge.with.dots.needle.50percent"
         case .policies: return "arrow.triangle.branch"
+        case .lists: return "list.bullet.clipboard"
         case .profiles: return "rectangle.stack"
         case .allApps: return "square.grid.2x2"
         case .tunnels: return "lock.shield"
@@ -933,9 +935,11 @@ enum EditDraft {
     case router(RouterLink)
     case profile(Profile, isNew: Bool)
     case server(ServerSettings)
+    case list(RuleListDraft)
 
     var page: Page {
         switch self {
+        case .list: return .lists
         case .policy, .settings: return .policies
         case .tunnel: return .tunnels
         case .router: return .router

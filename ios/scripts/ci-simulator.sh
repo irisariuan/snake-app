@@ -74,7 +74,7 @@ shot policies-nested 4 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=n
 shot refused 4 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=refused
 shot tunnel-restarting 3 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=restart
 shot paused 6 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=paused
-for open in profiles profile; do
+for open in profiles profile lists list; do
 	shot "$open" 6 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=$open
 done
 shot tunnel-snakey 5 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=snakey

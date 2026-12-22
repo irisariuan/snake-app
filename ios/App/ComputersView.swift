@@ -124,11 +124,12 @@ enum ComputerPlace: Hashable {
 
 /// The pages this device has for itself too.
 enum ComputerPage: CaseIterable {
-    case policies, profiles, tunnels, routers, standard, activity
+    case policies, lists, profiles, tunnels, routers, standard, activity
 
     var title: String {
         switch self {
         case .policies: tr("Policies")
+        case .lists: tr("Rule Lists")
         case .profiles: tr("Profiles")
         case .tunnels: tr("Tunnels")
         case .routers: tr("Routers")
@@ -140,6 +141,7 @@ enum ComputerPage: CaseIterable {
     var symbol: String {
         switch self {
         case .policies: "arrow.triangle.branch"
+        case .lists: "list.bullet.clipboard"
         case .profiles: "rectangle.stack"
         case .tunnels: "lock.shield"
         case .routers: "wifi.router"
@@ -163,6 +165,7 @@ private struct ComputerPlaceView: View {
                     Group {
                         switch page {
                         case .policies: PoliciesView(of: c.id)
+                        case .lists: RuleListsView()
                         case .profiles: ProfilesView()
                         case .tunnels: TunnelsView()
                         case .routers: RouterView()

@@ -28,10 +28,13 @@
 "Activity" = "アクティビティ";
 "Add" = "追加";
 "Add Policy" = "ポリシーを追加";
+"Add Rule List" = "ルールリストを追加";
 "Add Tunnel" = "トンネルを追加";
 "Add a Client" = "クライアントを追加";
 "Add a Computer" = "コンピュータを追加";
 "Add a Device by Code" = "コードでデバイスを追加";
+"Add a List from the Web" = "ウェブからリストを追加";
+"Add from the Web" = "ウェブから追加";
 "Address" = "アドレス";
 "Address for Devices" = "デバイス用のアドレス";
 "Allow for All Apps" = "すべてのアプリで許可";
@@ -77,6 +80,7 @@
 "Choose a router to give it its own answer. Routers without one follow All Other Routers." = "ルーターを選んで個別に設定します。個別に設定していないルーターは「ほかのすべてのルーター」に従います。";
 "Choose one of these in a policy on the %@. The traffic of that policy then follows it at home." = "%1$@のポリシーで、これらの 1 つを選んでください。すると、自宅ではそのポリシーの通信がそれに従います。";
 "Choose one of these in a policy on the %lld. The traffic of that policy then follows it at home." = "%1$lldのポリシーで、これらの 1 つを選んでください。すると、自宅ではそのポリシーの通信がそれに従います。";
+"Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies. Touch and hold a list for more." = "ポリシーで使うリストは、ポリシーの編集画面で選びます。更新すると、ウェブアドレスからリストをもう一度ダウンロードします。ダウンロードはこのアプリの接続なので、あなたのポリシーに従います。リストを長押しすると、ほかの操作が表示されます。";
 "Choose…" = "選択…";
 "Chosen Here but Not Offered" = "ここで選択したが公開されていないもの";
 "Close" = "閉じる";
@@ -117,6 +121,8 @@
 "Delete Profile" = "プロファイルを削除";
 "Delete the profile “%@”?" = "プロファイル「%1$@」を削除しますか？";
 "Delete the profile “%lld”?" = "プロファイル「%1$lld」を削除しますか？";
+"Delete the rule list “%@”?" = "ルールリスト「%1$@」を削除しますか？";
+"Delete the rule list “%lld”?" = "ルールリスト「%1$lld」を削除しますか？";
 "Device Code" = "デバイスコード";
 "Device Name" = "デバイス名";
 "Devices" = "デバイス";
@@ -127,6 +133,7 @@
 "Do These Match the %lld’s Icons?" = "これらは%1$lldのアイコンと一致しますか？";
 "Do These Match the Device’s Icons?" = "これらはデバイスのアイコンと一致しますか？";
 "Done" = "完了";
+"Download" = "ダウンロード";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "各ポリシーのオン／オフはプロファイルごとに保存されます。プロファイルを切り替えると、下のポリシーも切り替わります。番号の順序はすべてのプロファイルで共通です。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "各ポリシーのオン／オフはプロファイルごとに保存されます。プロファイルを切り替えると、ポリシーも切り替わります。ポリシー一覧のスイッチは、今実行中のプロファイルを変更します。";
 "Edit" = "編集";
@@ -146,6 +153,7 @@
 "Everything There Goes Out Directly, Kill Switches Too" = "相手側はすべて直接通信（キルスイッチも無効）";
 "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant." = "しばらくの間、すべてが直接通信します。キルスイッチも働きません。トンネルは接続されたままなので、すぐに再開できます。";
 "Everything goes out directly, kill switches too." = "すべてが直接通信します。キルスイッチも働きません。";
+"Export" = "書き出す";
 "Failed" = "失敗";
 "Fill in what you know. One field is enough." = "わかる項目を入力してください。1 つだけでも十分です。";
 "First Choice" = "第 1 候補";
@@ -218,6 +226,7 @@
 "Name, group or tag" = "名前、グループ、タグ";
 "New Folder" = "新規フォルダ";
 "New Folder…" = "新規フォルダ…";
+"New List" = "新規リスト";
 "New Profile" = "新規プロファイル";
 "No %@ is waiting on this network." = "このネットワークで待機中の%1$@はありません。";
 "No %lld is waiting on this network." = "このネットワークで待機中の%1$lldはありません。";
@@ -229,6 +238,7 @@
 "No policies yet." = "ポリシーはまだありません。";
 "No policies." = "ポリシーはありません。";
 "No profiles yet: every policy runs. Add a profile to run only some policies, for example one set at home and another away." = "プロファイルはまだありません。すべてのポリシーが動作します。プロファイルを追加すると、一部のポリシーだけを動かせます。たとえば、自宅用と外出用に分けられます。";
+"No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "ルールリストはまだありません。ルールリストは、複数のポリシーで使えるサイトとアドレスの集まりです。たとえば、ウェブで公開されているブロックリストなどです。";
 "No saved routers yet. Save one under %@Routers while %@ is on its network." = "保存したルーターはまだありません。%2$@がルーターのネットワークにあるときに、%1$@「ルーター」で保存してください。";
 "No saved routers yet. Save one under %@Routers while %lld is on its network." = "保存したルーターはまだありません。%2$lldがルーターのネットワークにあるときに、%1$@「ルーター」で保存してください。";
 "No saved routers yet. Save one under %lldRouters while %@ is on its network." = "保存したルーターはまだありません。%2$@がルーターのネットワークにあるときに、%1$lld「ルーター」で保存してください。";
@@ -255,6 +265,7 @@
 "One of the tunnels of %@ that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$@のトンネルのうち、このルーター（の VPN サーバー）につながるもの。「経由」でこのルーターを指定したポリシーは、%2$lldが外出先にあるときこのトンネルで通信を送り、そこからはルーター自身のポリシーが経路を決めます。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "%1$lldのトンネルのうち、このルーター（の VPN サーバー）につながるもの。「経由」でこのルーターを指定したポリシーは、%2$@が外出先にあるときこのトンネルで通信を送り、そこからはルーター自身のポリシーが経路を決めます。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$lldのトンネルのうち、このルーター（の VPN サーバー）につながるもの。「経由」でこのルーターを指定したポリシーは、%2$lldが外出先にあるときこのトンネルで通信を送り、そこからはルーター自身のポリシーが経路を決めます。";
+"One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "ポリシーと同じく、1 行に 1 ルールです。example.com はサイトとそのサブドメイン、asn:13335 はネットワーク、cidr:203.0.113.0/24 またはアドレスだけならアドレス範囲、# はコメントです。";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "デバイスの %1$@ アプリでこのファイルを開いてください。デバイスの鍵が入っているため、非公開で移し、その後は削除してください。Snake は控えを残しません。今すぐ保存してください。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "デバイスの %1$lld アプリでこのファイルを開いてください。デバイスの鍵が入っているため、非公開で移し、その後は削除してください。Snake は控えを残しません。今すぐ保存してください。";
 "OpenVPN Server" = "OpenVPN サーバー";
@@ -297,7 +308,10 @@
 "Profiles" = "プロファイル";
 "Program" = "プログラム";
 "Protocol" = "プロトコル";
+"Reading %@…" = "%1$@を読み込み中…";
+"Reading %lld…" = "%1$lldを読み込み中…";
 "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking." = "保存した設定で接続し直します。これを通る接続は少しの間止まります。キルスイッチがオンなら、漏れずに待機します。";
+"Refresh" = "更新";
 "Remove" = "削除";
 "Remove Name" = "名前を削除";
 "Remove the VPN Configuration" = "VPN 構成を削除";
@@ -322,6 +336,7 @@
 "Routers with Their Own Setting" = "個別に設定したルーター";
 "Routing Core" = "ルーティングコア";
 "Rule" = "ルール";
+"Rule Lists" = "ルールリスト";
 "Rules" = "ルール";
 "Rules This Version Does Not Apply" = "このバージョンでは適用されないルール";
 "Running" = "実行中";
@@ -394,6 +409,7 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "%1$lldに表示された 7 つのアイコンを、同じ順番でタップしてください。同じアイコンが 2 回以上出ることもあります。";
 "Test" = "テスト";
 "Test a Connection" = "接続をテスト";
+"The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "そのネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";
 "The default profile runs away from the routers linked to a profile." = "プロファイルを関連付けたルーターから離れると、デフォルトのプロファイルが動作します。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "デバイスは招待を受け取ると、コードまたはピン（sha256:…）を表示します。ピンだけでは Mamba、Krait、Cobra を使えません。";
@@ -412,6 +428,7 @@
 "The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again." = "ポートと UDP／TCP の別は、各クライアントのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのクライアントを削除して追加し直してください。";
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "ポートは各クライアントのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのクライアントを削除して追加し直してください。ネットワークを変更できるのは、クライアントがないときだけです。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "ルーターが公開しているポリシーはまだありません。ルーターの Snake ページでポリシーを編集し、「Offer to the snake app on devices」をオンにしてください。";
+"The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "リストのルールは、このポリシーに書かれているのと同じように働きます。リスト自体は「ルールリスト」で変更します。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "読み込んだときのトンネル設定です。このトンネルの鍵が含まれます。保存時にコアが確認します。";
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the global settings say." = "このポリシーの通信がトンネルを通っている間に適用されます。ルーターの漏洩防止と同じです。継承：フォルダの設定、なければ全体設定に従います。";
@@ -427,6 +444,8 @@
 "This %lld can no longer manage it, until you pair again. It also stays on that computer’s list of devices: remove it there too." = "もう一度ペアリングするまで、この%1$lldからは管理できなくなります。相手のコンピュータのデバイスリストにも残っています。そちらでも削除してください。";
 "This %lld cannot scan codes (it needs an A12 chip or later and a camera)." = "この%1$lldではコードを読み取れません（A12 以降のチップとカメラが必要です）。";
 "This build has no app group, so the tunnel cannot read the configuration. It needs signing with the paid developer account." = "このビルドには App グループがないため、トンネルが設定を読み取れません。有料のデベロッパアカウントでの署名が必要です。";
+"This list has %@ rules, too many to edit here." = "このリストには %1$@ 件のルールがあり、多すぎるためここでは編集できません。";
+"This list has %lld rules, too many to edit here." = "このリストには %1$lld 件のルールがあり、多すぎるためここでは編集できません。";
 "This router has no policies to copy." = "このルーターにはコピーできるポリシーがありません。";
 "This router has no tunnel of %@ yet: choose one for it under %@Routers." = "このルーターには%1$@のトンネルがまだありません。%2$@「ルーター」で選んでください。";
 "This router has no tunnel of %@ yet: choose one for it under %lldRouters." = "このルーターには%1$@のトンネルがまだありません。%2$lld「ルーター」で選んでください。";
@@ -466,6 +485,7 @@
 "Via %@" = "%1$@ 経由";
 "Via %lld" = "%1$lld 経由";
 "Waiting for a device…" = "デバイスを待っています…";
+"Web Address (Optional)" = "ウェブアドレス（任意）";
 "Went" = "経路";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %@." = "ポリシー自身やフォルダで別に設定していない場合に従う内容と、%1$@全体の暗号化 DNS。";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %lld." = "ポリシー自身やフォルダで別に設定していない場合に従う内容と、%1$lld全体の暗号化 DNS。";
@@ -476,6 +496,7 @@
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake がオンの間は、再起動、ネットワークの変更、障害の後に iOS が自動的に起動し直します。「概要」タブで Snake をオフにすれば、オフになります。";
 "WireGuard Server" = "WireGuard サーバー";
 "With My Router (Connected)" = "自分のルーターと連携（接続）";
+"With a web address, Refresh downloads the list again and replaces the rules below." = "ウェブアドレスがあると、「更新」でリストをもう一度ダウンロードし、下のルールを置き換えます。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS では、アプリが自分を閉じて開き直すことはできません。Snake のルーティングを停止して開始し直し、すべてを読み込み直します。その間、アプリは直接接続します。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS は接続元のアプリを知らせないため、表示されません。";
 "living room, Wi-Fi 7" = "リビング, Wi-Fi 7";

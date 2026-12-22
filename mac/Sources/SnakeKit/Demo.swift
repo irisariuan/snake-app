@@ -56,6 +56,15 @@ public actor DemoHelper: HelperAPI {
         rest.tunnels = ["home"]
         c.policies = [browser, work, games, rest]
         c.folders = [Folder(name: "Work")]
+        var ads = RuleList(name: "Trackers")
+        ads.source = "https://lists.example.org/trackers.rules"
+        ads.domains = ["# Made by example.org", "ads.example.com", "*.track.example.net", "~telemetry"]
+        ads.cidrs = ["203.0.113.0/24"]
+        var video = RuleList(name: "Video Sites")
+        video.domains = ["video.example", "**.stream.example"]
+        video.asns = [64496]
+        c.ruleLists = [ads, video]
+        c.policies[1].lists = ["Video Sites"]
         // SNAKE_TEST_FOLDERS=1: a folder in a folder and an empty one, for
         // trying drags: 1, Work[2, Clients[5]], 3, Later[], 4.
         if ProcessInfo.processInfo.environment["SNAKE_TEST_FOLDERS"] == "1" {
@@ -154,6 +163,24 @@ public actor DemoHelper: HelperAPI {
             return p
         }
     }
+
+    /// The simple lines of the helper's reader, for sample data.
+    public func readList(_ text: String) async throws -> RuleListImport {
+        var list = RuleList(name: ""), rules: [String] = []
+        for line in text.split(whereSeparator: \.isNewline).map({ $0.trimmingCharacters(in: .whitespaces) }) {
+            if line.hasPrefix("@name ") {
+                list.name = String(line.dropFirst(6))
+            } else if line.hasPrefix("||"), line.hasSuffix("^") {
+                rules.append(String(line.dropFirst(2).dropLast()))
+            } else {
+                rules.append(line)
+            }
+        }
+        if let problem = list.setText(rules.joined(separator: "\n")) { throw HelperError.refused(problem) }
+        return RuleListImport(list: list)
+    }
+
+    public func listText(_ list: RuleList) async throws -> String { "# snake rules v1\n@name \(list.name)\n\n\(list.text)\n" }
 
     public func startRouting() async throws -> HelperStatus {
         stopped = false

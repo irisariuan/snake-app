@@ -611,10 +611,11 @@ enum EditDraft {
     case router(RouterLink)
     /// The server settings of a computer this device manages.
     case server(ComputerModel, ServerSettings)
+    case list(RuleListDraft)
 
     @MainActor var tab: AppTab {
         switch self {
-        case .policy, .folder, .profile: return .policies
+        case .policy, .folder, .profile, .list: return .policies
         case .tunnel: return .tunnels
         case .server, .router: return .settings
         }

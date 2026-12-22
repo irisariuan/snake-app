@@ -28,10 +28,13 @@
 "Activity" = "活動";
 "Add" = "新增";
 "Add Policy" = "新增策略";
+"Add Rule List" = "新增規則列表";
 "Add Tunnel" = "新增通道";
 "Add a Client" = "新增用戶端";
 "Add a Computer" = "新增電腦";
 "Add a Device by Code" = "用代碼新增裝置";
+"Add a List from the Web" = "從網路新增列表";
+"Add from the Web" = "從網路新增";
 "Address" = "位址";
 "Address for Devices" = "供裝置使用的位址";
 "Allow for All Apps" = "對所有 App 允許";
@@ -77,6 +80,7 @@
 "Choose a router to give it its own answer. Routers without one follow All Other Routers." = "選擇一台路由器，為它單獨設定。未單獨設定的路由器遵循「所有其他路由器」。";
 "Choose one of these in a policy on the %@. The traffic of that policy then follows it at home." = "在%1$@的策略中選擇其中一個。這樣，該策略的流量在家時就會遵循它。";
 "Choose one of these in a policy on the %lld. The traffic of that policy then follows it at home." = "在%1$lld的策略中選擇其中一個。這樣，該策略的流量在家時就會遵循它。";
+"Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies. Touch and hold a list for more." = "在策略的編輯器中選擇它使用的列表。重新整理會從網址再次下載列表。下載是此 App 自己的連線，因此會遵循你的策略。按住列表可查看更多操作。";
 "Choose…" = "選取…";
 "Chosen Here but Not Offered" = "已在此選擇但未提供";
 "Close" = "關閉";
@@ -117,6 +121,8 @@
 "Delete Profile" = "刪除方案";
 "Delete the profile “%@”?" = "要刪除方案「%1$@」嗎？";
 "Delete the profile “%lld”?" = "要刪除方案「%1$lld」嗎？";
+"Delete the rule list “%@”?" = "要刪除規則列表「%1$@」嗎？";
+"Delete the rule list “%lld”?" = "要刪除規則列表「%1$lld」嗎？";
 "Device Code" = "裝置代碼";
 "Device Name" = "裝置名稱";
 "Devices" = "裝置";
@@ -127,6 +133,7 @@
 "Do These Match the %lld’s Icons?" = "這些與%1$lld的圖示一致嗎？";
 "Do These Match the Device’s Icons?" = "這些與裝置的圖示一致嗎？";
 "Done" = "完成";
+"Download" = "下載";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "每個方案都單獨記錄各策略的開關：切換方案也會切換下面的策略。所有方案的編號順序相同。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "每個方案都單獨記錄各策略的開關：切換方案也會切換策略。策略列表中的開關更改的是當前執行的方案。";
 "Edit" = "編輯";
@@ -146,6 +153,7 @@
 "Everything There Goes Out Directly, Kill Switches Too" = "那裡的所有流量直接連線，斷網保護也不起作用";
 "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant." = "所有流量暫時直接連線，斷網保護也不起作用。通道保持連線，因此可以立即恢復。";
 "Everything goes out directly, kill switches too." = "所有流量直接連線，斷網保護也不起作用。";
+"Export" = "匯出";
 "Failed" = "失敗";
 "Fill in what you know. One field is enough." = "填寫你知道的內容。填一項就夠了。";
 "First Choice" = "首選";
@@ -218,6 +226,7 @@
 "Name, group or tag" = "名稱、群組或標籤";
 "New Folder" = "新建資料夾";
 "New Folder…" = "新建資料夾…";
+"New List" = "新建列表";
 "New Profile" = "新建方案";
 "No %@ is waiting on this network." = "此網路中沒有等待配對的%1$@。";
 "No %lld is waiting on this network." = "此網路中沒有等待配對的%1$lld。";
@@ -229,6 +238,7 @@
 "No policies yet." = "還沒有策略。";
 "No policies." = "沒有策略。";
 "No profiles yet: every policy runs. Add a profile to run only some policies, for example one set at home and another away." = "還沒有方案：所有策略都會執行。新增方案可以只執行部分策略，例如在家一套、外出另一套。";
+"No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "還沒有規則列表。規則列表是一組網站和位址，可供多個策略共用，例如網路上的阻擋列表。";
 "No saved routers yet. Save one under %@Routers while %@ is on its network." = "還沒有已儲存的路由器。當%2$@在路由器的網路中時，在%1$@「路由器」中儲存它。";
 "No saved routers yet. Save one under %@Routers while %lld is on its network." = "還沒有已儲存的路由器。當%2$lld在路由器的網路中時，在%1$@「路由器」中儲存它。";
 "No saved routers yet. Save one under %lldRouters while %@ is on its network." = "還沒有已儲存的路由器。當%2$@在路由器的網路中時，在%1$lld「路由器」中儲存它。";
@@ -255,6 +265,7 @@
 "One of the tunnels of %@ that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$@上終點為此路由器（其 VPN 伺服器）的一個通道。設為經由此路由器的策略會在%2$lld外出時透過它傳送流量，再由路由器自己的策略進行路由。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "%1$lld上終點為此路由器（其 VPN 伺服器）的一個通道。設為經由此路由器的策略會在%2$@外出時透過它傳送流量，再由路由器自己的策略進行路由。";
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$lld上終點為此路由器（其 VPN 伺服器）的一個通道。設為經由此路由器的策略會在%2$lld外出時透過它傳送流量，再由路由器自己的策略進行路由。";
+"One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "請在裝置的 %1$@ App 中打開該檔案。它包含裝置的金鑰，請私下傳送，用完後刪除。Snake 不保留副本，請立即儲存。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "請在裝置的 %1$lld App 中打開該檔案。它包含裝置的金鑰，請私下傳送，用完後刪除。Snake 不保留副本，請立即儲存。";
 "OpenVPN Server" = "OpenVPN 伺服器";
@@ -297,7 +308,10 @@
 "Profiles" = "方案";
 "Program" = "程式";
 "Protocol" = "通訊協定";
+"Reading %@…" = "正在讀取 %1$@…";
+"Reading %lld…" = "正在讀取 %1$lld…";
 "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking." = "使用已儲存的設定重新連線。經過它的連線會短暫停頓；開啟斷網保護時，它們會等待而不會洩漏。";
+"Refresh" = "重新整理";
 "Remove" = "移除";
 "Remove Name" = "移除名稱";
 "Remove the VPN Configuration" = "移除 VPN 設定";
@@ -322,6 +336,7 @@
 "Routers with Their Own Setting" = "單獨設定的路由器";
 "Routing Core" = "路由核心";
 "Rule" = "規則";
+"Rule Lists" = "規則列表";
 "Rules" = "規則";
 "Rules This Version Does Not Apply" = "此版本不會應用的規則";
 "Running" = "正在執行";
@@ -394,6 +409,7 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "請按相同順序點一下%1$lld顯示的七個圖示。同一圖示可能出現多次。";
 "Test" = "測試";
 "Test a Connection" = "測試連線";
+"The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "裝置在那個網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";
 "The default profile runs away from the routers linked to a profile." = "不在關聯了方案的路由器網路中時，執行預設方案。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "裝置接受邀請後，會顯示它的代碼或指紋（sha256:…）。只有指紋時，它無法使用 Mamba、Krait 或 Cobra。";
@@ -412,6 +428,7 @@
 "The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again." = "連接埠以及 UDP 或 TCP 會寫入每個用戶端的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些用戶端並重新加入。";
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "連接埠會寫入每個用戶端的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些用戶端並重新加入。只有在沒有用戶端時才能更改網路。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "路由器尚未提供策略。在路由器的 Snake 頁面編輯策略，並開啟「Offer to the snake app on devices」。";
+"The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的規則就像寫在此策略裡一樣生效。要更改列表本身，請前往「規則列表」。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "匯入時的通道設定。它包含此通道的金鑰。儲存時核心會檢查它。";
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the global settings say." = "此策略的流量透過通道時，這些設定會生效，與路由器的防洩漏相同。繼承：遵循資料夾設定，否則遵循全域設定。";
@@ -427,6 +444,8 @@
 "This %lld can no longer manage it, until you pair again. It also stays on that computer’s list of devices: remove it there too." = "重新配對之前，這台%1$lld無法再管理它。它也仍在那台電腦的裝置列表中，請在那邊一併移除。";
 "This %lld cannot scan codes (it needs an A12 chip or later and a camera)." = "這台%1$lld無法掃描 QR Code（需要 A12 或更新的晶片以及相機）。";
 "This build has no app group, so the tunnel cannot read the configuration. It needs signing with the paid developer account." = "此組建沒有 App 組，因此通道無法讀取設定。需要使用付費開發者帳號簽章。";
+"This list has %@ rules, too many to edit here." = "此列表有 %1$@ 條規則，太多，無法在這裡編輯。";
+"This list has %lld rules, too many to edit here." = "此列表有 %1$lld 條規則，太多，無法在這裡編輯。";
 "This router has no policies to copy." = "此路由器沒有可拷貝的策略。";
 "This router has no tunnel of %@ yet: choose one for it under %@Routers." = "此路由器還沒有%1$@的通道：請在%2$@「路由器」中為它選擇。";
 "This router has no tunnel of %@ yet: choose one for it under %lldRouters." = "此路由器還沒有%1$@的通道：請在%2$lld「路由器」中為它選擇。";
@@ -466,6 +485,7 @@
 "Via %@" = "經由%1$@";
 "Via %lld" = "經由%1$lld";
 "Waiting for a device…" = "正在等待裝置…";
+"Web Address (Optional)" = "網址（選填）";
 "Went" = "去向";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %@." = "所有策略在自身或資料夾沒有另行設定時遵循的內容，以及整台%1$@的加密 DNS。";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %lld." = "所有策略在自身或資料夾沒有另行設定時遵循的內容，以及整台%1$lld的加密 DNS。";
@@ -476,6 +496,7 @@
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake 開啟時，如果裝置重新啟動、網路變化或出現故障，iOS 會自動重新啟動它。仍可在「概覽」分頁中關閉 Snake。";
 "WireGuard Server" = "WireGuard 伺服器";
 "With My Router (Connected)" = "與我的路由器協作（連線）";
+"With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS 不允許 App 自行關閉並重新打開。此操作會停止 Snake 的路由並重新啟動，然後重新讀取所有內容。在此期間，App 會直接連線。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS 不會告知連線來自哪個 App，因此這裡不顯示。";
 "living room, Wi-Fi 7" = "客廳，Wi-Fi 7";

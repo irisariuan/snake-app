@@ -28,6 +28,7 @@
 "A policy's own setting wins over its folder's, and a folder's over the global settings." = "策略自己的设置优先于所在文件夹，文件夹的设置优先于全局设置。";
 "A router is in one group, for sorting the list. Groups do not change where traffic goes." = "一台路由器属于一个分组，用于整理列表。分组不会改变流量的去向。";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "一台路由器只能关联一个方案。在这里关联会解除它与其他方案的关联。";
+"A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "规则列表是一组网站和地址，可供多个策略共用，例如网上的拦截列表。";
 "A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device." = "有已开启的策略使用隧道时，隧道就会连接。双击隧道可以重新命名、编辑配置文件、设置用户名和密码，或查看 snakey 设备的指纹。";
 "A tunnel of %@ that ends at this router, such as its snakey server. Policies set to \"Via %@\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$@上终点为此路由器的隧道，例如连接其 snakey 服务器的隧道。设为“经由%2$@”的策略在离开此路由器的网络时会通过它发送流量，由此路由器自己的规则决定去向。";
 "A tunnel of %@ that ends at this router, such as its snakey server. Policies set to \"Via %lld\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$@上终点为此路由器的隧道，例如连接其 snakey 服务器的隧道。设为“经由%2$lld”的策略在离开此路由器的网络时会通过它发送流量，由此路由器自己的规则决定去向。";
@@ -38,11 +39,14 @@
 "Add App…" = "添加 App…";
 "Add Folder…" = "添加文件夹…";
 "Add Policy" = "添加策略";
+"Add Rule List" = "添加规则列表";
 "Add Running Process…" = "添加正在运行的进程…";
 "Add Tunnel" = "添加隧道";
 "Add a Client…" = "添加客户端…";
 "Add a Computer…" = "添加电脑…";
 "Add a Device by Code" = "用代码添加设备";
+"Add a List from the Web" = "从网络添加列表";
+"Add from the Web…" = "从网络添加…";
 "Address" = "地址";
 "Address for Devices" = "供设备使用的地址";
 "Address, Protocols and Ports" = "地址、协议和端口";
@@ -88,6 +92,7 @@
 "Cannot Reach %lld" = "无法连接到%1$lld";
 "Choose Profile" = "选取方案";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "在“策略”页面的策略中选择其中一个。这样，该策略的流量在此路由器的网络中就会遵循它。";
+"Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "在策略的编辑器中选择它使用的列表。刷新会从网址重新下载列表。下载是此应用自己的连接，因此遵循你的策略。";
 "Choose…" = "选取…";
 "Chosen Here but Not Offered" = "已在此选择但未提供";
 "Clients’ Network" = "客户端网络";
@@ -132,6 +137,8 @@
 "Delete Profile…" = "删除方案…";
 "Delete the profile “%@”?" = "要删除方案“%1$@”吗？";
 "Delete the profile “%lld”?" = "要删除方案“%1$lld”吗？";
+"Delete the rule list “%@”?" = "要删除规则列表“%1$@”吗？";
+"Delete the rule list “%lld”?" = "要删除规则列表“%1$lld”吗？";
 "Delete…" = "删除…";
 "Device Code" = "设备代码";
 "Device Name" = "设备名称";
@@ -145,6 +152,7 @@
 "Do these match the device’s icons?" = "这些与设备的图标一致吗？";
 "Done" = "完成";
 "Double-click a profile to choose its policies and routers. A policy can be in several profiles." = "双击方案即可选择其策略和路由器。一个策略可以属于多个方案。";
+"Download" = "下载";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "每个方案都单独记录各策略的开关：切换方案也会切换策略。策略列表中的开关更改的是当前运行的方案。";
 "Edit Again" = "再次编辑";
 "Edit Computer" = "编辑电脑";
@@ -165,6 +173,7 @@
 "Everything Goes Out Directly, Kill Switches Too" = "所有流量直连，断网保护也不起作用";
 "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant." = "所有流量暂时直连，断网保护也不起作用。隧道保持连接，因此可以立即恢复。";
 "Existing Groups" = "现有分组";
+"Export…" = "导出…";
 "Failed" = "失败";
 "Fill in what you know. One field is enough." = "填写你知道的内容。填一项就够了。";
 "First Choice" = "首选";
@@ -194,6 +203,7 @@
 "Identifier" = "标识符";
 "Import File…" = "导入文件…";
 "Import WireGuard or OpenVPN File…" = "导入 WireGuard 或 OpenVPN 文件…";
+"Import a File…" = "导入文件…";
 "Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a snakey server by entering the icons it shows. The keys stay on %@." = "导入 VPN 提供商或你自己服务器的 WireGuard .conf 文件或 OpenVPN .ovpn 文件，或通过输入 snakey 服务器显示的图标与它配对。密钥保留在%1$@上。";
 "Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a snakey server by entering the icons it shows. The keys stay on %lld." = "导入 VPN 提供商或你自己服务器的 WireGuard .conf 文件或 OpenVPN .ovpn 文件，或通过输入 snakey 服务器显示的图标与它配对。密钥保留在%1$lld上。";
 "Import a tunnel on the Tunnels page first." = "请先在“隧道”页面导入隧道。";
@@ -235,6 +245,7 @@
 "Matched Rule" = "匹配的规则";
 "Meeting Point" = "会合点";
 "Mode" = "模式";
+"More" = "更多";
 "Move Down" = "下移";
 "Move Up" = "上移";
 "My Routers" = "我的路由器";
@@ -248,11 +259,14 @@
 "Network Interface" = "网络接口";
 "Networks" = "网络";
 "New Folder" = "新建文件夹";
+"New List" = "新建列表";
+"New List…" = "新建列表…";
 "New Profile" = "新建方案";
 "New connections from %@ appear here." = "来自%1$@的新连接会显示在这里。";
 "New connections from %lld appear here." = "来自%1$lld的新连接会显示在这里。";
 "No Connections Yet" = "暂无连接";
 "No Policies" = "没有策略";
+"No Rule Lists" = "没有规则列表";
 "No Tunnels" = "没有隧道";
 "No computer yet." = "还没有电脑。";
 "No device yet." = "还没有设备。";
@@ -287,12 +301,14 @@
 "On this network it finds %lld by itself. A phone can scan the code too." = "在此网络中，设备会自动找到%1$lld。手机也可以扫描二维码。";
 "One app per line. app: an app this policy covers, !app: an app it leaves out, # a comment. After app: write a path (that file, or anything inside that app or folder), folder:/path (every program in that folder), exact:/path (that file only), where:/Users/*/Downloads/** (a pattern over the whole path: * within one folder, ** across folders; also where:~text and where:re:regex), name:Google Chrome* or name:~chrome or name:/regex/ (the program's name), or pid:4321. app[tag=safari;route=false]:/Applications/Safari.app only gives Safari a name: then just the lines app[tag=safari]:… under Sites and Addresses are routed for it. Without route=false the app is covered as usual; apps with the same tag are a group. No apps: the policy covers every app." = "每行一个 App。app: 表示此策略覆盖的 App，!app: 表示排除的 App，# 表示注释。在 app: 后写路径（该文件，或该 App、文件夹内的任何内容）、folder:/path（该文件夹中的所有程序）、exact:/path（仅该文件）、where:/Users/*/Downloads/**（匹配整个路径的模式：* 限于一个文件夹内，** 跨文件夹；也可用 where:~text 和 where:re:regex）、name:Google Chrome*、name:~chrome 或 name:/regex/（程序名称），或 pid:4321。app[tag=safari;route=false]:/Applications/Safari.app 只给 Safari 起一个名称：这样只有“网站和地址”下的 app[tag=safari]:… 行会对它生效。不写 route=false 时，该 App 照常被覆盖；标签相同的 App 为一组。没有 App：策略覆盖所有 App。";
 "One of the Router's Policies" = "路由器的某个策略";
+"One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一条规则，与策略中相同：example.com 表示网站及其子域名，asn:13335 表示一个网络，cidr:203.0.113.0/24 或直接写地址表示地址段，# 表示注释。";
 "One rule per line; words, sites and paths are suggested as you type (F5 shows them again), and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=safari]:example.com is a site for the apps with that tag only, app:(name:curl):example.com for one app that needs no line above." = "每行一条规则；输入时会提示关键词、网站和路径（按 F5 重新显示），带点状下划线的行需要修正。example.com 表示网站及其子域名（.example.com 仅表示子域名，与路由器上相同），asn:13335 表示一个网络，cidr:203.0.113.0/24 或单独的地址表示一个范围，# 表示注释。上面列有 App 时，仅限这些 App 访问的这些网站；这里没有规则时，则为这些 App 的所有流量。app[tag=safari]:example.com 表示仅对带有该标签的 App 生效的网站，app:(name:curl):example.com 用于上面无需单独列出的某个 App。";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "仅限你在这里配对的设备，且仅限同一网络。它们几乎可以做你在这里能做的一切：查看你的活动和隧道密钥，并更改所有设置。它们不能停止辅助程序，也不能选择谁来管理这台 Mac。按住 Control 键点按设备即可移除。";
 "Open Snake" = "打开 Snake";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "请在设备的 %1$@ App 中打开该文件。它包含设备的密钥，请私下传送，用完后删除。Snake 不保留副本，请立即保存。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "请在设备的 %1$lld App 中打开该文件。它包含设备的密钥，请私下传送，用完后删除。Snake 不保留副本，请立即保存。";
 "OpenVPN Server" = "OpenVPN 服务器";
+"Optional" = "可选";
 "Or Enter Its Address" = "或输入其地址";
 "Or Enter This Address There" = "或在设备上输入此地址";
 "Or scan this in a phone’s WireGuard app. Whoever sees the code can connect as this device." = "或在手机的 WireGuard App 中扫描它。任何看到二维码的人都能以此设备的身份连接。";
@@ -343,6 +359,9 @@
 "Protocol" = "协议";
 "Puts a link to the app's snake command in /usr/local/bin, so Terminal can control the helper: snake status, snake activity -f, snake help for the rest. Move the app first if you keep it somewhere else: the link points inside it." = "在 /usr/local/bin 中放置指向 App 内 snake 命令的链接，这样就可以在“终端”中控制辅助程序：snake status、snake activity -f，其余请看 snake help。如果你把 App 放在别处，请先移动它：链接指向 App 内部。";
 "Quit Snake" = "退出 Snake";
+"Reading %@…" = "正在读取 %1$@…";
+"Reading %lld…" = "正在读取 %1$lld…";
+"Refresh" = "刷新";
 "Remove" = "移除";
 "Remove Command Line Tool…" = "移除命令行工具…";
 "Remove Helper…" = "移除辅助程序…";
@@ -366,6 +385,7 @@
 "Router's Policy" = "路由器的策略";
 "Routers" = "路由器";
 "Routing" = "路由";
+"Rule Lists" = "规则列表";
 "Rules" = "规则";
 "Rules Not Applied Yet" = "尚未应用的规则";
 "Running" = "正在运行";
@@ -427,6 +447,7 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "请按相同顺序点按%1$lld显示的七个图标。同一图标可能出现多次。";
 "Test" = "测试";
 "Test a Connection" = "测试连接";
+"The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的拦截列表的网址。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "设备在此网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。";
 "The default profile runs away from the routers linked to a profile." = "不在关联了方案的路由器网络中时，运行默认方案。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "设备接受邀请后，会显示它的代码或指纹（sha256:…）。只有指纹时，它无法使用 Mamba、Krait 或 Cobra。";
@@ -451,6 +472,7 @@
 "The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again." = "端口以及 UDP 或 TCP 会写入每个客户端的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些客户端并重新添加。";
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "端口会写入每个客户端的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些客户端并重新添加。只有在没有客户端时才能更改网络。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "路由器尚未提供策略。在路由器的 Snake 页面编辑策略，并开启“Offer to the snake app on devices”。";
+"The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的规则就像写在此策略里一样生效。要更改列表本身，请前往“规则列表”。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$@上。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$lld上。";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the global settings say." = "流量通过隧道时，这些设置保护此策略的 App（策略未指定则为所有 App），就像路由器的防泄漏保护策略中的设备一样。继承：遵循文件夹设置，否则遵循全局设置。";
@@ -468,6 +490,8 @@
 "This happens after the app was updated. Updating replaces the installed helper with this app's own and restarts it; connections are interrupted for a moment." = "App 更新后会出现这种情况。更新会用此 App 自带的辅助程序替换已安装的并重新启动它；连接会短暂中断。";
 "This helper is too old for connected mode. %@" = "此辅助程序版本太旧，不支持连接模式。%1$@";
 "This helper is too old for connected mode. %lld" = "此辅助程序版本太旧，不支持连接模式。%1$lld";
+"This list has %@ rules, too many to edit here." = "此列表有 %1$@ 条规则，太多，无法在这里编辑。";
+"This list has %lld rules, too many to edit here." = "此列表有 %1$lld 条规则，太多，无法在这里编辑。";
 "This router follows the Other Routers setting." = "此路由器遵循“其他路由器”设置。";
 "This router has no policies to copy." = "此路由器没有可拷贝的策略。";
 "This router has no tunnel of %@ yet: set one in its sheet on the Routers page." = "此路由器还没有%1$@的隧道：请在“路由器”页面的路由器详情中设置。";
@@ -484,6 +508,7 @@
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Control-click a device to remove it." = "要指定某台设备的行为，请将其名称添加到策略的 App 中，例如“device:%1$@”。按住 Control 键点按设备即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "要指定某台设备的行为，请将其名称添加到策略的 App 中，例如“device:%1$lld”。按住 Control 键点按设备即可移除。";
 "Tokyo" = "东京";
+"Trackers" = "跟踪器";
 "Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels." = "从上到下依次尝试：上一个不可用时使用下一个。断网保护开启：没有可用隧道时拦截这些流量，包括 IPv6 和名称查询；关闭：直连发出。此策略设为“我的隧道”的路由器上也会使用。留空：使用文件夹或全局的隧道。";
 "Try Again" = "重试";
 "Tunnel Name" = "隧道名称";
@@ -513,12 +538,14 @@
 "Via %@" = "经由%1$@";
 "Via %lld" = "经由%1$lld";
 "Waiting for a device…" = "正在等待设备…";
+"Web Address" = "网址";
 "Went" = "去向";
 "When No Profile Runs" = "没有方案运行时";
 "When That Router Cannot Be Reached" = "无法连接该路由器时";
 "While Serving" = "提供服务时";
 "WireGuard Server" = "WireGuard 服务器";
 "With My Router (Connected)" = "与我的路由器协作（连接）";
+"With a web address, Refresh downloads the list again and replaces the rules below." = "填写网址后，“刷新”会重新下载列表并替换下面的规则。";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "显示菜单栏图标时，关闭窗口会让 Snake 从程序坞消失并留在菜单栏。不显示时，关闭窗口会退出 Snake。退出 Snake 会停止路由，直到再次打开 Snake。";
 "Works For" = "代表";
 "connected over %@" = "已连接（%1$@）";

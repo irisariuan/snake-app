@@ -73,6 +73,7 @@ NOT_TEXTS = {
     "Add a client", "Pair with a computer", "Save Default settings", ", such as ", "routing is stopped",
     "Could Not Save", "Saving “{0}” was undone. Unknown tunnel “old”.", "Home Server", "Living Room PC",
     "start: {0} (not told: another switch followed)", "DNS over TLS", "DNS over HTTPS",
+    "this can only be done on the computer itself",  # compared with an answer
     "The core did not answer.", "no routing core",  # looked up in core.txt when shown
     # Examples of rules to type.
     "app:(id:com.android.chrome):example.com", "app:(name:curl):example.com",
