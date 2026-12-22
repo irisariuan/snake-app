@@ -288,10 +288,41 @@ public static class Editing
         var file = AppInfo.NameOf(fileName);
         var dot = file.LastIndexOf('.');
         var name = dot > 0 ? file[..dot] : file;
-        var type = file.EndsWith(".ovpn", StringComparison.OrdinalIgnoreCase) ? TunnelType.OpenVPN : TunnelType.WireGuard;
+        return c.AddTunnel(name, file.EndsWith(".ovpn", StringComparison.OrdinalIgnoreCase) ? TunnelType.OpenVPN : TunnelType.WireGuard, text);
+    }
+
+    /// Adds a tunnel from pasted text: the text says which kind it is.
+    public static Tunnel AddPasted(this ClientConfig c, string name, string text) =>
+        c.AddTunnel(name.Trim(), TunnelProfile.TypeOf(text), TunnelProfile.Tidied(text));
+
+    private static Tunnel AddTunnel(this ClientConfig c, string name, string type, string text)
+    {
         var t = new Tunnel { Id = c.TunnelIdFor(name), Name = c.FreeName(name, type), Type = type, Conf = text };
         c.Tunnels.Add(t);
         return t;
+    }
+}
+
+/// The text of a WireGuard or OpenVPN file.
+public static class TunnelProfile
+{
+    /// WireGuard's text has an [Interface] section; OpenVPN's has none.
+    public static string TypeOf(string text) =>
+        Lines.Split(text).Any(l => l.StartsWith("[interface]", StringComparison.OrdinalIgnoreCase)) ? TunnelType.WireGuard : TunnelType.OpenVPN;
+
+    /// Whether text can be a tunnel's: not something else that was on the
+    /// clipboard.
+    public static bool LooksRight(string text) => TypeOf(text) == TunnelType.WireGuard ||
+        Lines.Split(text).Any(l => l.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is [var first, _, ..] && first.Equals("remote", StringComparison.OrdinalIgnoreCase));
+
+    /// The text as it is saved: typographic quotes and dashes that came
+    /// along are turned back, line ends are plain (a text box has bare
+    /// carriage returns), and it ends with one line break.
+    public static string Tidied(string text)
+    {
+        text = text.Replace("\r\n", "\n").Replace('\r', '\n').Replace('\u201C', '"').Replace('\u201D', '"').Replace('\u2018', '\'').Replace('\u2019', '\'')
+            .Replace("\u2014", "--").TrimEnd('\n');
+        return text.Length > 0 ? text + "\n" : "";
     }
 }
 
