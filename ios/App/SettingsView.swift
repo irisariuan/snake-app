@@ -8,6 +8,8 @@ struct SettingsView: View {
     @State private var resolvers = ""
     @State private var removing = false
     @State private var showGlobal = false
+    @State private var showComputers = false
+    @State private var shownForTest = false
 
     var body: some View {
         @Bindable var vpn = vpn
@@ -29,6 +31,12 @@ struct SettingsView: View {
                 Text("Mode")
             } footer: {
                 Text("Alone: this \(deviceName) uses its own tunnels everywhere. With my router: at home the router carries the traffic and this \(deviceName) tells it which policy each connection follows; away from home it uses its own tunnels.")
+            }
+
+            Section {
+                NavigationLink("Computers") { ComputersView() }
+            } footer: {
+                Text("Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router.")
             }
 
             Section {
@@ -87,11 +95,15 @@ struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .navigationDestination(isPresented: $showGlobal) { GlobalSettingsView() }
+        .navigationDestination(isPresented: $showComputers) { ComputersView() }
         .task {
-            // SNAKE_OPEN=global opens the global settings (for pictures).
-            guard ProcessInfo.processInfo.environment["SNAKE_OPEN"] == "global" else { return }
+            // SNAKE_OPEN=global opens the global settings, computers… the
+            // Computers page (for pictures).
+            guard !shownForTest, let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"],
+                  open == "global" || open.hasPrefix("computers") else { return }
+            shownForTest = true
             try? await Task.sleep(for: .seconds(1.5))
-            showGlobal = true
+            if open == "global" { showGlobal = true } else { showComputers = true }
         }
         .onAppear { resolvers = vpn.fallbackResolvers.joined(separator: ", ") }
         .confirmationDialog("Remove the VPN configuration?", isPresented: $removing, titleVisibility: .visible) {

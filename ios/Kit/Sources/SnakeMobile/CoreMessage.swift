@@ -55,6 +55,9 @@ public protocol CoreTransport: Sendable {
 public struct TransportHelper: HelperAPI {
     public var transport: any CoreTransport
 
+    /// The computer the calls are for, by its id; nil: this device's core.
+    private var computer: String?
+
     public init(transport: any CoreTransport) { self.transport = transport }
 
     public func status() async throws -> HelperStatus { try await call("GET", "/v1/status") }
@@ -132,12 +135,95 @@ public struct TransportHelper: HelperAPI {
         }
     }
 
+    // MARK: Other computers (SnakeKit Computers.swift). Who may manage
+    // this device is not here: a phone only manages.
+
+    public func computers() async throws -> [Computer] {
+        let list: [Computer]? = try await call("GET", "/v1/computers")
+        return list ?? []
+    }
+
+    /// Found by the app, as in `pairNearby`.
+    public func computersNearby() async throws -> [PairServer] {
+        try await PairBrowse.find(PairBrowse.controlServiceType)
+    }
+
+    public func computerPair(where: String, deviceName: String) async throws -> PairJoin {
+        try await call("POST", "/v1/computers/pair", body: JSONEncoder().encode(["where": `where`, "name": deviceName]), timeout: 30)
+    }
+
+    public func computerPairAnswer(id: String, match: Bool) async throws -> ComputerPaired {
+        try await call("POST", "/v1/computers/pair/\(pathSegment(id))/answer", body: JSONEncoder().encode(["match": match]), timeout: 600)
+    }
+
+    public func changeComputer(_ id: String, name: String, addr: String) async throws -> [Computer] {
+        let _: Computer = try await call("PUT", "/v1/computers/\(pathSegment(id))", body: JSONEncoder().encode(["name": name, "addr": addr]))
+        return try await computers()
+    }
+
+    public func removeComputer(_ id: String) async throws -> [Computer] {
+        let list: [Computer]? = try await call("DELETE", "/v1/computers/\(pathSegment(id))")
+        return list ?? []
+    }
+
+    public func remote(_ id: String) -> (any HelperAPI)? {
+        var there = self
+        there.computer = id
+        return there
+    }
+
+    public func policies() async throws -> [PolicySwitch] {
+        let list: [PolicySwitch]? = try await call("GET", "/v1/policies")
+        return list ?? []
+    }
+
+    public func setPolicy(_ id: Int, on: Bool) async throws -> [PolicySwitch] {
+        let list: [PolicySwitch]? = try await call("POST", "/v1/policies/\(id)", body: JSONEncoder().encode(["on": on]), timeout: HelperClient.saveTimeout)
+        return list ?? []
+    }
+
+    // A managed computer's server (SnakeKit Server.swift).
+
+    public func server() async throws -> ServerView { try await call("GET", "/v1/server") }
+
+    public func setServer(_ config: ServerConfig) async throws -> ServerView {
+        try await call("PUT", "/v1/server", body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
+    }
+
+    public func serverPairStart(name: String) async throws -> ServerPairing {
+        try await call("POST", "/v1/server/pair", body: JSONEncoder().encode(["name": name]))
+    }
+
+    public func serverPairStatus() async throws -> ServerPairing { try await call("GET", "/v1/server/pair") }
+
+    public func serverPairAnswer(id: String, match: Bool) async throws -> ServerPairing {
+        try await call("POST", "/v1/server/pair/\(pathSegment(id))/answer", body: JSONEncoder().encode(["match": match]))
+    }
+
+    public func serverPairCancel(id: String) async throws {
+        let _: ServerPairing = try await call("POST", "/v1/server/pair/\(pathSegment(id))/cancel")
+    }
+
+    public func removeVPNClient(_ vpn: ServerVPN, name: String) async throws -> ServerView {
+        try await call("DELETE", "/v1/server/\(vpn.rawValue)/clients/\(pathSegment(name))", timeout: HelperClient.saveTimeout)
+    }
+
+    public func addVPNClient(_ vpn: ServerVPN, name: String, host: String) async throws -> VPNProfile {
+        // The profile is handed out once, so its answer is waited for
+        // as long as a save's.
+        var made: VPNProfile = try await call("POST", "/v1/server/\(vpn.rawValue)/clients",
+                                              body: JSONEncoder().encode(["name": name, "host": host]), timeout: HelperClient.saveTimeout)
+        made.vpn = vpn
+        return made
+    }
+
     private func call<T: Decodable & Sendable>(_ method: String, _ path: String, body: Data? = nil,
                                                timeout: Int = 15) async throws -> T {
+        let (path, timeout) = HelperClient.route(path, timeout: timeout, computer: computer)
         let reply = try await transport.call(CoreRequest(method: method, path: path, body: body), timeout: timeout)
         guard (200..<300).contains(reply.status) else {
-            let said = try? JSONDecoder().decode([String: String].self, from: reply.body)
-            throw HelperError.refused(said?["error"] ?? "The core answered \(reply.status).")
+            let said = try? JSONDecoder().decode(HelperSaid.self, from: reply.body)
+            throw HelperError.refused(said?.error ?? "The core answered \(reply.status).")
         }
         do {
             return try GoTime.decoder().decode(T.self, from: reply.body)

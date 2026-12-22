@@ -61,6 +61,9 @@ final class AppModel {
         }
     }
 
+    /// The computers this device manages (ComputersModel.swift).
+    @ObservationIgnored private(set) lazy var computers = ComputersModel(app: self)
+
     let helper: any HelperAPI
     let vpn: VPNController
     let demo: Bool
@@ -469,11 +472,14 @@ enum EditDraft {
     case folder(String, Folder)
     case tunnel(Tunnel)
     case profile(Profile, isNew: Bool, isDefault: Bool)
+    /// The server settings of a computer this device manages.
+    case server(ComputerModel, ServerSettings)
 
-    var tab: AppTab {
+    @MainActor var tab: AppTab {
         switch self {
         case .policy, .folder, .profile: return .policies
         case .tunnel: return .tunnels
+        case .server: return .settings
         }
     }
 }

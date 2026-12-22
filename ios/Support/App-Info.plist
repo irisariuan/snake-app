@@ -2,10 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Bonjour service types the app browses (TN3179): snakey servers waiting for a device to pair. -->
+	<!-- Bonjour service types the app browses (TN3179): snakey servers waiting for a device to pair, and computers waiting for one to manage them. -->
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_snakey-pair._tcp</string>
+		<string>_snake-control._tcp</string>
 	</array>
 </dict>
 </plist>

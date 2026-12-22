@@ -403,7 +403,7 @@ public struct HelperClient: HelperAPI {
 
     /// Where a call goes, and how long it may take: this helper gives a
     /// computer's helper its own time first.
-    static func route(_ target: String, timeout: Int, computer: String?) -> (target: String, timeout: Int) {
+    public static func route(_ target: String, timeout: Int, computer: String?) -> (target: String, timeout: Int) {
         guard let computer, target.hasPrefix("/v1/") else { return (target, timeout) }
         return ("/v1/remote/\(pathSegment(computer))/" + target.dropFirst("/v1/".count), timeout + 10)
     }
@@ -429,4 +429,4 @@ public struct HelperClient: HelperAPI {
 }
 
 /// An error answer: {"error": "..."}, with other keys beside it at times.
-struct HelperSaid: Decodable { var error: String }
+public struct HelperSaid: Decodable, Sendable { public var error: String }

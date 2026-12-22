@@ -82,6 +82,9 @@ for open in pair pair-icons; do
 	shot "$open" 6 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=$open
 done
 shot global-settings 5 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=global
+for open in computers computers-computer computers-server computers-add computers-pair computers-client; do
+	shot "$open" 7 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=$open
+done
 # Dark mode: only the part that takes this picture switches.
 if [ $((n % PART_N + 1)) -eq "$PART_I" ]; then
 	xcrun simctl ui "$udid" appearance dark || true

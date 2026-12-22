@@ -291,8 +291,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Snake;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_FILE = "Support/App-Info.plist";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Snake scans the QR code a snakey server shows when you pair with it.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Snake looks for your home router and for snakey servers waiting to pair on this network.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Snake scans the QR code a snakey server or a computer shows when you pair with it.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Snake looks for your home router, for snakey servers waiting to pair, and for computers you manage with it on this network.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -317,8 +317,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Snake;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_FILE = "Support/App-Info.plist";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Snake scans the QR code a snakey server shows when you pair with it.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Snake looks for your home router and for snakey servers waiting to pair on this network.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Snake scans the QR code a snakey server or a computer shows when you pair with it.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Snake looks for your home router, for snakey servers waiting to pair, and for computers you manage with it on this network.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
