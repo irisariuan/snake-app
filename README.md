@@ -69,6 +69,21 @@ router never gives its tunnel keys to the Mac. Pairing is one click: the
 page shows the key fingerprint of the snake router it found, and
 "Use This Router as Home" saves that key.
 
+## Rules that depend on what is open
+
+All four apps apply the router's `if:` and `route:` rules (its README,
+"Conditional rules"):
+
+    if:or:(netflix.com, hulu.com);
+    then:drop:or:(tracker.com, ads.com);
+    else:route:or:(tracker.com, ads.com)
+
+While this device has a connection to Netflix or Hulu, the two sites are
+blocked; else they go where the policy sends its sites. The core decides
+at each new connection, a router at each name lookup. Connections already
+open stay as they are. `type=pretend` refuses at once here, `share=`
+knows only `global`, and such a rule cannot be for one app (`app[tag=…]:`).
+
 ## Windows
 
 A WinUI 3 app (Windows App SDK, C#, .NET 10). It is not packaged: the

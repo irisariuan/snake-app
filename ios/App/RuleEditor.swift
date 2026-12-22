@@ -70,7 +70,7 @@ struct RuleProblems: View {
         }
         ForEach(phone.groups, id: \.why) { g in
             if g.why != .app || g.lines != phone.limiting {
-                row("\(PhoneRules.name(g.lines)): not \(g.why == .conditional ? "fully " : "")supported on this \(deviceName). \(Self.reason(g.why))")
+                row("\(PhoneRules.name(g.lines)): not supported on this \(deviceName). \(Self.reason(g.why))")
             }
         }
     }
@@ -89,7 +89,6 @@ struct RuleProblems: View {
         case .app: "iOS does not tell Snake which app a connection is from."
         case .leftOut: "iOS does not tell Snake which app a connection is from, so the app is not left out here."
         case .appSite: "iOS does not tell Snake which app a connection is from, so a site for one app only is never matched."
-        case .conditional: "Sites in the if: part count as plain sites. What then:, else: and route: say is not applied, and a site named there is not routed by a plain line either."
         }
     }
 

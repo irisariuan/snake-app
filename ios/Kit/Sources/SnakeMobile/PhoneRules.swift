@@ -16,12 +16,9 @@ public struct PhoneRules: Equatable, Sendable {
         case leftOut
         /// app[tag=…]:SITE or app:(…):SITE, a site for one app.
         case appSite
-        /// if: and route: rules, which only a router applies in full. The
-        /// core still takes the sites in the if: part as plain ones.
-        case conditional
     }
 
-    /// The lines that are not (fully) supported, by number (from 1).
+    /// The lines that are not supported, by number (from 1).
     public private(set) var lines: [Int: Why] = [:]
     /// The lines that limit the policy to apps (app: without route=false).
     /// With one of them the policy covers nothing at all here, not even
@@ -33,23 +30,9 @@ public struct PhoneRules: Equatable, Sendable {
 
     public init(_ text: String) {
         let parsed = PolicyRules.parse(text)
-        var open: (depth: Int, more: Bool)? // within an if: or route: rule
         for l in parsed {
-            let t = l.text.trimmingCharacters(in: .whitespaces)
-            let lower = t.lowercased()
+            let lower = l.text.trimmingCharacters(in: .whitespaces).lowercased()
             let appSite = l.kind == .site && (lower.hasPrefix("app[") || lower.hasPrefix("app:"))
-            // Such a rule may go on over several lines (match.Group in the
-            // router's code). Only the plain site lines count: the others
-            // are saved apart from them.
-            if l.kind == .site, !appSite, let o = open {
-                let rule = Self.withoutComment(t)
-                if o.depth > 0 || o.more || [";", "then:", "else:", "finally:"].contains(where: lower.hasPrefix) {
-                    lines[l.number] = .conditional
-                    open = Self.after(rule, depth: o.depth)
-                    continue
-                }
-                open = nil
-            }
             switch l.kind {
             case .app:
                 lines[l.number] = .app
@@ -58,14 +41,11 @@ public struct PhoneRules: Equatable, Sendable {
                 lines[l.number] = .leftOut
             case .site where appSite:
                 lines[l.number] = .appSite
-            case .site where lower.hasPrefix("if:") || lower.hasPrefix("route:") || lower.hasPrefix("route["):
-                lines[l.number] = .conditional
-                open = Self.after(Self.withoutComment(t), depth: 0)
             default:
                 break
             }
         }
-        idle = limiting.isEmpty ? Set(lines.filter { $0.value != .conditional }.keys)
+        idle = limiting.isEmpty ? Set(lines.keys)
             : Set(parsed.filter { $0.kind != .blank && $0.kind != .comment }.map(\.number))
     }
 
@@ -116,14 +96,5 @@ public struct PhoneRules: Equatable, Sendable {
                 let p = option.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
                 return p.count == 2 && p[0] == "route" && (p[1] == "false" || p[1] == "0")
             }
-    }
-
-    private static func withoutComment(_ t: String) -> String {
-        guard let r = t.range(of: " #") else { return t }
-        return t[..<r.lowerBound].trimmingCharacters(in: .whitespaces)
-    }
-
-    private static func after(_ rule: String, depth: Int) -> (depth: Int, more: Bool) {
-        (rule.reduce(depth) { $0 + ($1 == "(" ? 1 : $1 == ")" ? -1 : 0) }, rule.hasSuffix(";"))
     }
 }
