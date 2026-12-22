@@ -752,6 +752,7 @@
   "Kill Switch": "断网保护",
   "Kill switch": "断网保护",
   "Kill switch for the whole device": "整台设备的断网保护",
+  "Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels.": "断网保护开启：没有可用隧道时拦截这些流量，包括 IPv6 和名称查询；关闭：直连发出。此策略设为“我的隧道”的路由器上也会使用。留空：使用文件夹或全局的隧道。",
   "Kill switch: when no tunnel works": "断网保护：没有可用隧道时",
   "Kind": "类型",
   "Known DNS over HTTPS": "已知的 DNS over HTTPS",

@@ -481,7 +481,6 @@
 "Time" = "时间";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "要指定某台设备的行为，请将其名称添加到策略的 App 中，例如“device:%1$@”。轻扫设备即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "要指定某台设备的行为，请将其名称添加到策略的 App 中，例如“device:%1$lld”。轻扫设备即可移除。";
-"Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels." = "从上到下依次尝试：上一个不可用时使用下一个。断网保护开启：没有可用隧道时拦截这些流量，包括 IPv6 和名称查询；关闭：直连发出。此策略设为“我的隧道”的路由器上也会使用。留空：使用文件夹或全局的隧道。";
 "Try Again" = "重试";
 "Tunnel" = "隧道";
 "Tunnel Name" = "隧道名称";

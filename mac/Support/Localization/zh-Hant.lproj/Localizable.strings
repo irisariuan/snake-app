@@ -524,7 +524,6 @@
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$lld」。按住 Control 鍵點一下裝置即可移除。";
 "Tokyo" = "東京";
 "Trackers" = "追蹤器";
-"Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels." = "從上到下依次嘗試：上一個不可用時使用下一個。斷網保護開啟：沒有可用通道時阻擋這些流量，包括 IPv6 和名稱查詢；關閉：直接發出。此策略設為「我的通道」的路由器上也會使用。留空：使用資料夾或全域的通道。";
 "Try Again" = "重試";
 "Tunnel Name" = "通道名稱";
 "Tunnel Network" = "通道網路";

@@ -752,6 +752,7 @@
   "Kill Switch": "キルスイッチ",
   "Kill switch": "キルスイッチ",
   "Kill switch for the whole device": "デバイス全体のキルスイッチ",
+  "Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels.": "キルスイッチがオン：使えるトンネルがないとき、IPv6 と名前の検索を含めてこの通信をブロックします。オフ：直接通信します。このポリシーが「自分のトンネル」となっているルーターでも使います。空の場合：フォルダまたは全体設定のトンネルを使います。",
   "Kill switch: when no tunnel works": "キルスイッチ：使えるトンネルがないとき",
   "Kind": "種類",
   "Known DNS over HTTPS": "既知の DNS over HTTPS",

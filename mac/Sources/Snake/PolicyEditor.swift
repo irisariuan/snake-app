@@ -275,6 +275,7 @@ struct PolicyEditor: View {
     /// An older helper would drop the country, and the policy would come out
     /// anywhere.
     private var knowsCountry: Bool { model.status?.knows("country") ?? true }
+    private var knowsSelection: Bool { model.status?.knows("selection") ?? true }
 
     private var lines: [PolicyRules.Line] { PolicyRules.parse(rules, mode: .sites) }
     private var appLines: [PolicyRules.Line] { PolicyRules.parse(apps, mode: .apps) }
@@ -502,16 +503,20 @@ struct PolicyEditor: View {
         } header: {
             Text("My Tunnels")
         } footer: {
-            Text("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels.")
+            Text(policy.fastest
+                ? tr("Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels.")
+                : tr("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels."))
         }
         Section {
             Picker("Use First", selection: $policy.fastest) {
                 Text("The Top One").tag(false)
                 Text("The Fastest").tag(true)
             }
-            .disabled(!(model.status?.knows("selection") ?? true))
+            .disabled(!knowsSelection)
         } footer: {
-            Text(policy.fastest
+            Text(!knowsSelection
+                ? tr("The Snake that runs the policies is older and would not keep this. Update it first.")
+                : policy.fastest
                 ? tr("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
                 : tr("The tunnels are tried in the order above."))
         }

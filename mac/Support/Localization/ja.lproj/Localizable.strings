@@ -524,7 +524,6 @@
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$lld」のように、その名前をポリシーのアプリに追加します。デバイスを Control キーを押しながらクリックすると削除できます。";
 "Tokyo" = "東京";
 "Trackers" = "トラッカー";
-"Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels." = "上から順に試し、使えない場合は次を使います。キルスイッチがオン：使えるトンネルがないとき、IPv6 と名前の検索を含めてこの通信をブロックします。オフ：直接通信します。このポリシーが「自分のトンネル」となっているルーターでも使います。空の場合：フォルダまたは全体設定のトンネルを使います。";
 "Try Again" = "再試行";
 "Tunnel Name" = "トンネル名";
 "Tunnel Network" = "トンネルのネットワーク";

@@ -752,6 +752,7 @@
   "Kill Switch": "킬 스위치",
   "Kill switch": "킬 스위치",
   "Kill switch for the whole device": "기기 전체의 킬 스위치",
+  "Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels.": "킬 스위치 켬: 작동하는 터널이 없으면 IPv6와 이름 조회를 포함하여 이 트래픽을 차단합니다. 끔: 직접 나갑니다. 이 정책이 “내 터널”로 설정된 라우터에서도 사용됩니다. 비어 있음: 폴더 또는 전역 터널을 사용합니다.",
   "Kill switch: when no tunnel works": "킬 스위치: 작동하는 터널이 없을 때",
   "Kind": "종류",
   "Known DNS over HTTPS": "알려진 DNS over HTTPS",
