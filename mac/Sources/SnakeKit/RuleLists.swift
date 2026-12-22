@@ -48,15 +48,15 @@ public struct RuleListImport: Codable, Equatable, Sendable {
     /// What was left out, for the person: nil when nothing was.
     public var note: String? {
         guard leftOutCount > 0 else { return nil }
-        let lines = leftOut.prefix(3).map { "Line \($0.line): \($0.error)" }
+        let lines = leftOut.prefix(3).map { tr("Line \($0.line): \(said($0.error))") }
         let more = leftOutCount - lines.count
-        return (leftOutCount == 1 ? "1 line is no rule and was left out." : "\(leftOutCount) lines are no rules and were left out.")
-            + lines.map { "\n" + $0 }.joined() + (more > 0 && !lines.isEmpty ? "\nand \(more) more" : "")
+        return (leftOutCount == 1 ? tr("1 line is no rule and was left out.") : tr("\(leftOutCount) lines are no rules and were left out."))
+            + lines.map { "\n" + $0 }.joined() + (more > 0 && !lines.isEmpty ? "\n" + tr("and \(more) more") : "")
     }
 }
 
 extension RuleList {
-    public static let olderHelper = "the running helper is older and cannot read rule lists; update Snake there"
+    public static let olderHelper = tr("the running helper is older and cannot read rule lists; update Snake there")
     /// The longest list an app shows as text to edit.
     public static let editMax = 5000
 
@@ -76,7 +76,7 @@ extension RuleList {
         let lines = PolicyRules.parse(text, mode: .sites)
         if let problem = PolicyRules.problems(lines).first { return problem }
         if let app = lines.first(where: { $0.kind == .app || $0.kind == .leftOut }) {
-            return "line \(app.number): apps go in the policy, not in a list"
+            return tr("line \(app.number): apps go in the policy, not in a list")
         }
         var p = Policy(id: 0, name: "")
         _ = PolicyRules.apply(lines, to: &p)
@@ -136,12 +136,12 @@ extension ClientConfig {
         list.name = list.name.trimmingCharacters(in: .whitespacesAndNewlines)
         list.source = list.source?.trimmingCharacters(in: .whitespacesAndNewlines)
         if list.source?.isEmpty == true { list.source = nil }
-        if list.name.isEmpty { return "The list needs a name." }
+        if list.name.isEmpty { return tr("The list needs a name.") }
         if let source = list.source, RuleListDownload.address(source) == nil {
-            return "The web address must start with https://."
+            return tr("The web address must start with https://.")
         }
         if list.name != old, ruleLists.contains(where: { $0.name == list.name }) {
-            return "There is a rule list named “\(list.name)” already."
+            return tr("There is a rule list named “\(list.name)” already.")
         }
         guard let old, let i = ruleLists.firstIndex(where: { $0.name == old }) else {
             ruleLists.append(list)
@@ -189,7 +189,7 @@ public enum RuleListDownload {
     static let megabytes = 5
     #endif
     public static let maxBytes = megabytes << 20
-    private static var tooLong: HelperError { .refused("the file is larger than \(megabytes) MB") }
+    private static var tooLong: HelperError { .refused(tr("the file is larger than \(megabytes) MB")) }
 
     /// The address, when it is one a list can come from.
     public static func address(_ text: String) -> URL? {
@@ -207,7 +207,7 @@ public enum RuleListDownload {
     /// The text of a file, or why it is none.
     public static func text(_ data: Data) throws -> String {
         guard data.count <= maxBytes else { throw tooLong }
-        guard let text = String(data: data, encoding: .utf8) else { throw HelperError.refused("the file is not a text file") }
+        guard let text = String(data: data, encoding: .utf8) else { throw HelperError.refused(tr("the file is not a text file")) }
         return text
     }
 
@@ -234,7 +234,7 @@ public enum RuleListDownload {
         defer { session.invalidateAndCancel() }
         let (bytes, answer) = try await session.bytes(from: url)
         if let http = answer as? HTTPURLResponse, http.statusCode != 200 {
-            throw HelperError.refused("the site answered \(http.statusCode)")
+            throw HelperError.refused(tr("the site answered \(http.statusCode)"))
         }
         var data = Data()
         data.reserveCapacity(min(max(0, Int(answer.expectedContentLength)), maxBytes))

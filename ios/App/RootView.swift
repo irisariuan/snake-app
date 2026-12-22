@@ -91,7 +91,7 @@ struct CoreMissing: View {
             ContentUnavailableView {
                 Label("Snake Is Not Answering", systemImage: "shield.slash")
             } description: {
-                Text(model.problem ?? "Reading the state…")
+                Text(model.problem ?? tr("Reading the state…"))
             }
         } else if model.status != nil, !model.fullAccess {
             // Its settings are out of reach while it routes nothing.

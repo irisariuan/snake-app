@@ -13,14 +13,14 @@ enum PlaceText {
 
     static func describe(_ pl: Place, in c: ClientConfig) -> String {
         switch pl.kind {
-        case .tunnel: return "My tunnels"
+        case .tunnel: return tr("My tunnels")
         case .via:
-            let name = c.savedRouter(key: pl.via ?? "").map(RouterPage.title) ?? "a router"
-            return "Via \(name)"
-        case .direct: return "Directly"
-        case .block: return "Blocked"
-        case .routerPolicy: return "Router's \"\(pl.routerPolicy ?? "")\""
-        case .routerDecides, nil: return "Router decides"
+            let name = c.savedRouter(key: pl.via ?? "").map(RouterPage.title) ?? tr("a router")
+            return tr("Via \(name)")
+        case .direct: return tr("Directly")
+        case .block: return tr("Blocked")
+        case .routerPolicy: return tr("Router's \"\(pl.routerPolicy ?? "")\"")
+        case .routerDecides, nil: return tr("Router decides")
         }
     }
 }
@@ -51,7 +51,7 @@ struct TriPicker: View {
     var body: some View {
         Picker(selection: Binding(get: { Tri(value) }, set: { value = $0.value })) {
             if let inherited {
-                Text("Inherit (\(inherited ? "On" : "Off"))").tag(Tri.inherit)
+                Text("Inherit (\(inherited ? tr("On") : tr("Off")))").tag(Tri.inherit)
             } else {
                 Text("Default (Off)").tag(Tri.inherit)
             }
@@ -77,7 +77,7 @@ struct TunnelListEditor: View {
                 .foregroundStyle(.secondary)
         }
         if tunnels.isEmpty && !inherited.isEmpty {
-            LabeledContent("Inherited", value: inherited.map(model.tunnelName).joined(separator: ", then "))
+            LabeledContent("Inherited", value: inherited.map(model.tunnelName).joined(separator: tr(", then ")))
                 .foregroundStyle(.secondary)
         }
         ForEach(Array(tunnels.enumerated()), id: \.element) { index, id in
@@ -130,15 +130,15 @@ struct LeakEditor: View {
 
     var body: some View {
         TextField("DNS Server", text: Binding(get: { leak.dnsServer ?? "" }, set: { leak.dnsServer = $0.isEmpty ? nil : $0 }),
-                  prompt: Text(inherited?.dnsServer.map { "Inherit (\($0 == "announced" ? "the tunnel's own" : $0))" } ?? "The tunnel's own"))
-        TriPicker(title: "Block DNS over TLS", detail: "Port 853, also DNS over QUIC.", value: $leak.blockDoT,
+                  prompt: Text(inherited?.dnsServer.map { tr("Inherit (\($0 == "announced" ? tr("the tunnel's own") : $0))") } ?? tr("The tunnel's own")))
+        TriPicker(title: tr("Block DNS over TLS"), detail: tr("Port 853, also DNS over QUIC."), value: $leak.blockDoT,
                   inherited: inherited.map { $0.blockDoT ?? false })
-        TriPicker(title: "Block Known DNS over HTTPS", detail: "Google, Cloudflare, Quad9 and other public resolvers, as on the router.",
+        TriPicker(title: tr("Block Known DNS over HTTPS"), detail: tr("Google, Cloudflare, Quad9 and other public resolvers, as on the router."),
                   value: $leak.blockDoH, inherited: inherited.map { $0.blockDoH ?? false })
-        TriPicker(title: "Block QUIC", detail: "UDP 443. Browsers fall back to ordinary HTTPS.", value: $leak.blockQUIC,
+        TriPicker(title: tr("Block QUIC"), detail: tr("UDP 443. Browsers fall back to ordinary HTTPS."), value: $leak.blockQUIC,
                   inherited: inherited.map { $0.blockQUIC ?? false })
         Picker("IPv6", selection: Binding(get: { leak.ipv6 ?? "" }, set: { leak.ipv6 = $0.isEmpty ? nil : $0 })) {
-            Text(inherited.map { "Inherit (\($0.ipv6 == "block" ? "Block" : "Through the Tunnel"))" } ?? "Default (Through the Tunnel)").tag("")
+            Text(inherited.map { tr("Inherit (\($0.ipv6 == "block" ? tr("Block") : tr("Through the Tunnel")))") } ?? tr("Default (Through the Tunnel)")).tag("")
             Text("Through the Tunnel").tag("tunnel")
             Text("Block").tag("block")
         }
@@ -224,7 +224,16 @@ struct PolicyEditor: View {
     @Environment(\.dismiss) private var dismiss
 
     enum Tab: String, Hashable, CaseIterable {
-        case rules = "Rules", away = "Away", routers = "Routers", leak = "Leak Protection"
+        case rules, away, routers, leak
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .rules: "Rules"
+            case .away: "Away"
+            case .routers: "Routers"
+            case .leak: "Leak Protection"
+            }
+        }
     }
 
     @State private var policy: Policy
@@ -282,7 +291,7 @@ struct PolicyEditor: View {
                     Section {
                         Picker("Section", selection: $tab) {
                             ForEach(Tab.allCases, id: \.self) { t in
-                                Text(t.rawValue).tag(t)
+                                Text(t.title).tag(t)
                             }
                         }
                         .pickerStyle(.segmented)
@@ -304,7 +313,7 @@ struct PolicyEditor: View {
                         .padding(8)
                 }
             }
-            .navigationTitle(isNew ? "New Policy" : "Edit Policy")
+            .navigationTitle(isNew ? tr("New Policy") : tr("Edit Policy"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -378,7 +387,7 @@ struct PolicyEditor: View {
         appSections
         let parsed = lines
         Section {
-            RuleEditor(text: $rules, mode: .sites, apps: apps, label: "Rules", placeholder: "example.com")
+            RuleEditor(text: $rules, mode: .sites, apps: apps, label: tr("Rules"), placeholder: "example.com")
             Text(PolicyRules.summary(parsed))
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -398,7 +407,7 @@ struct PolicyEditor: View {
                         })) {
                         Text(name)
                         if let list = model.config.ruleLists.first(where: { $0.name == name }) {
-                            Text(list.count == 1 ? "1 rule" : "\(list.count) rules")
+                            Text(list.count == 1 ? tr("1 rule") : tr("\(list.count) rules"))
                         }
                     }
                 }
@@ -422,7 +431,7 @@ struct PolicyEditor: View {
     @ViewBuilder private var appSections: some View {
         let parsed = appLines
         Section {
-            RuleEditor(text: $apps, mode: .apps, label: "Apps", placeholder: "app:/Applications/Safari.app")
+            RuleEditor(text: $apps, mode: .apps, label: tr("Apps"), placeholder: "app:/Applications/Safari.app")
             HStack {
                 Text(PolicyRules.summary(parsed))
                     .font(.caption)
@@ -462,7 +471,7 @@ struct PolicyEditor: View {
 
     @ViewBuilder private var awayTab: some View {
         Section {
-            PlacePicker(title: "Matching Traffic Goes",
+            PlacePicker(title: tr("Matching Traffic Goes"),
                         place: Binding(get: { Place(action: policy.awayAction, via: policy.via) },
                                        set: { policy.awayAction = $0.kind ?? .tunnel; policy.via = $0.via }),
                         router: nil, unset: nil)
@@ -480,7 +489,7 @@ struct PolicyEditor: View {
         }
         Section {
             TunnelListEditor(tunnels: $policy.tunnels, inherited: above.tunnels)
-            TriPicker(title: "Kill Switch", value: $policy.killSwitch, inherited: above.killSwitch ?? false)
+            TriPicker(title: tr("Kill Switch"), value: $policy.killSwitch, inherited: above.killSwitch ?? false)
         } header: {
             Text("My Tunnels")
         } footer: {
@@ -497,7 +506,7 @@ struct PolicyEditor: View {
                 Text("Other Routers").tag("")
                 if !model.config.routers.isEmpty { Divider() }
                 ForEach(model.config.routers) { r in
-                    Text(policy.atRouters?[r.key] != nil ? "\(RouterPage.title(r)) (set up)" : RouterPage.title(r)).tag(r.key)
+                    Text(policy.atRouters?[r.key] != nil ? tr("\(RouterPage.title(r)) (set up)") : RouterPage.title(r)).tag(r.key)
                 }
             }
         } footer: {
@@ -508,7 +517,7 @@ struct PolicyEditor: View {
         if let r = model.config.routers.first(where: { $0.key == routerShown }) {
             if policy.atRouters?[r.key] != nil {
                 Section {
-                    PlacePicker(title: "Matching Traffic Goes", place: atBinding(r.key), router: r, unset: nil)
+                    PlacePicker(title: tr("Matching Traffic Goes"), place: atBinding(r.key), router: r, unset: nil)
                     Button("Use the Other Routers Setting Here", role: .destructive) {
                         var map = policy.atRouters ?? [:]
                         map.removeValue(forKey: r.key)
@@ -532,11 +541,11 @@ struct PolicyEditor: View {
             }
         } else {
             Section {
-                PlacePicker(title: "Matching Traffic Goes",
+                PlacePicker(title: tr("Matching Traffic Goes"),
                             place: Binding(get: { policy.otherRouters ?? Place() },
                                            set: { policy.otherRouters = $0.kind == nil ? nil : $0 }),
-                            router: RouterLink(key: "", name: "any router"),
-                            unset: policy.awayAction == .tunnel ? "Default (Router Decides)" : "Default (Same as Away)")
+                            router: RouterLink(key: "", name: tr("any router")),
+                            unset: policy.awayAction == .tunnel ? tr("Default (Router Decides)") : tr("Default (Same as Away)"))
             } header: {
                 Text("On Other Saved Routers' Networks")
             } footer: {
@@ -564,12 +573,12 @@ struct PolicyEditor: View {
         var p = policy
         p.name = p.name.trimmingCharacters(in: .whitespaces)
         if let problem = PolicyRules.problems(appLines).first {
-            complaint = "Apps, " + problem
+            complaint = tr("Apps, ") + problem
             tab = .rules
             return
         }
         if let problem = PolicyRules.problems(lines).first {
-            complaint = "Rules, " + problem
+            complaint = tr("Rules, ") + problem
             tab = .rules
             return
         }
@@ -590,7 +599,7 @@ struct PolicyEditor: View {
             q.name == p.name && !was.policies.contains { $0.id == q.id }
         }) {
             base = model.config
-            complaint = "“\(p.name)” is on the list already. Save again to add another one, or cancel to keep that one."
+            complaint = tr("“\(p.name)” is on the list already. Save again to add another one, or cancel to keep that one.")
             return
         }
         var c = model.config
@@ -607,7 +616,7 @@ struct PolicyEditor: View {
         c.setProfiles(inProfiles, for: p.id)
         c.groupFolders()
         // Shown at once; a refusal is undone with an alert (AppModel.apply).
-        model.apply(c, what: "Saving “\(p.name)”", draft: .policy(p, isNew: isNew), base: base)
+        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew), base: base)
         dismiss()
     }
 }
@@ -640,7 +649,7 @@ struct SettingsEditor: View {
                 }
                 Section {
                     TunnelListEditor(tunnels: $tunnels, inherited: folder == nil ? [] : (fromAbove.tunnels))
-                    TriPicker(title: "Kill Switch", value: $killSwitch,
+                    TriPicker(title: tr("Kill Switch"), value: $killSwitch,
                               inherited: folder == nil ? nil : (fromAbove.killSwitch ?? false))
                 } header: {
                     Text("Tunnels")
@@ -663,7 +672,7 @@ struct SettingsEditor: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(folder.map { "Folder \($0)" } ?? "Global Settings")
+            .navigationTitle(folder.map { tr("Folder \($0)") } ?? tr("Global Settings"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 if folder != nil {
@@ -747,7 +756,7 @@ struct SettingsEditor: View {
         var typed = Folder(name: name)
         typed.off = off ? true : nil
         typed.settings = s
-        model.apply(c, what: folder.map { "Saving the folder “\($0)”" } ?? "Saving the global settings",
+        model.apply(c, what: folder.map { tr("Saving the folder “\($0)”") } ?? tr("Saving the global settings"),
                     draft: .settings(folder: folder, typed), base: base)
         dismiss()
     }
@@ -766,7 +775,7 @@ struct SettingsEditor: View {
             c.folders[i].parent = up
         }
         c.groupFolders()
-        model.apply(c, what: "Deleting the folder “\(folder)”")
+        model.apply(c, what: tr("Deleting the folder “\(folder)”"))
         dismiss()
     }
 }
@@ -799,7 +808,7 @@ struct CopySheet: View {
                             }
                         }
                     } header: {
-                        Text("Policies of \(copies.router ?? "the Router")")
+                        Text("Policies of \(copies.router ?? tr("the Router"))")
                     } footer: {
                         Text("Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of \(model.here) with the same names; a copy without one goes via the router when the router has a tunnel of \(model.here), else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied.")
                     }
@@ -836,9 +845,9 @@ struct CopySheet: View {
     private func summary(_ p: CopyPolicy) -> String {
         var parts: [String] = []
         let places = p.domains.count + p.asns.count + p.cidrs.count
-        parts.append(places == 1 ? "1 rule" : "\(places) rules")
-        if !p.tunnels.isEmpty { parts.append("through " + p.tunnels.joined(separator: ", then ")) }
-        if !p.enabled { parts.append("off") }
+        parts.append(places == 1 ? tr("1 rule") : tr("\(places) rules"))
+        if !p.tunnels.isEmpty { parts.append(tr("through ") + p.tunnels.joined(separator: tr(", then "))) }
+        if !p.enabled { parts.append(tr("off")) }
         return parts.joined(separator: ", ")
     }
 
@@ -849,7 +858,7 @@ struct CopySheet: View {
                 let pols = try await model.helper.copyPolicies(names: Array(picked))
                 var c = model.config
                 c.addCopies(pols)
-                if let complaint = await model.save(c, sheet: "Copying the router's policies", shown: shown) {
+                if let complaint = await model.save(c, sheet: tr("Copying the router's policies"), shown: shown) {
                     problem = complaint
                 } else {
                     dismiss()

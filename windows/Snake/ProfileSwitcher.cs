@@ -37,7 +37,7 @@ public sealed class ProfileSwitcher : DropDownButton
         text.Children.Add(detail);
         Content = Ui.Lead(Ui.Icon("", 20), text);
         AutomationProperties.SetAutomationId(this, "profile-switcher");
-        ToolTipService.SetToolTip(this, "Switch profile");
+        ToolTipService.SetToolTip(this, Tr.T("Switch profile"));
         var menu = new MenuFlyout();
         // Built when it opens, so it always lists the profiles as they are.
         menu.Opening += (_, _) => Fill(menu);
@@ -51,10 +51,10 @@ public sealed class ProfileSwitcher : DropDownButton
         var c = model.Config;
         var shown = c.ShownProfile(model.Status);
         var running = c.Profiles.FirstOrDefault(p => p.Id == shown);
-        title.Text = running?.Name ?? (c.Profiles.Count == 0 ? "No profile" : "Every policy");
-        detail.Text = c.Profiles.Count == 0 ? "Every policy runs" : c.ProfilePick is not null ? "Picked by hand" : "Automatically";
+        title.Text = running?.Name ?? (c.Profiles.Count == 0 ? Tr.T("No profile") : Tr.T("Every policy"));
+        detail.Text = c.Profiles.Count == 0 ? Tr.T("Every policy runs") : c.ProfilePick is not null ? Tr.T("Picked by hand") : Tr.T("Automatically");
         IsEnabled = model.Loaded;
-        AutomationProperties.SetName(this, $"Profile: {title.Text}, {detail.Text}");
+        AutomationProperties.SetName(this, Tr.F($"Profile: {title.Text}, {detail.Text}"));
     }
 
     private void Fill(MenuFlyout menu)
@@ -65,13 +65,13 @@ public sealed class ProfileSwitcher : DropDownButton
         {
             var auto = c.Copy();
             auto.ProfilePick = null;
-            var autoName = auto.ProfileAt(model.Status.HomeRouterKey()).profile?.Name ?? "every policy";
-            menu.Items.Add(Choice($"Automatically ({autoName})", c.ProfilePick is null || c.Profiles.All(p => p.Id != c.ProfilePick), null));
+            var autoName = auto.ProfileAt(model.Status.HomeRouterKey()).profile?.Name ?? Tr.T("every policy");
+            menu.Items.Add(Choice(Tr.F($"Automatically ({autoName})"), c.ProfilePick is null || c.Profiles.All(p => p.Id != c.ProfilePick), null));
             menu.Items.Add(new MenuFlyoutSeparator());
-            foreach (var p in c.Profiles) menu.Items.Add(Choice(p.Name.Length > 0 ? p.Name : $"Profile {p.Id}", c.ProfilePick == p.Id, p.Id));
+            foreach (var p in c.Profiles) menu.Items.Add(Choice(p.Name.Length > 0 ? p.Name : Tr.F($"Profile {p.Id}"), c.ProfilePick == p.Id, p.Id));
             menu.Items.Add(new MenuFlyoutSeparator());
         }
-        var open = new MenuFlyoutItem { Text = c.Profiles.Count == 0 ? "Add a profile" : "Manage profiles" };
+        var open = new MenuFlyoutItem { Text = c.Profiles.Count == 0 ? Tr.T("Add a profile") : Tr.T("Manage profiles") };
         open.Click += (_, _) => manage();
         menu.Items.Add(open);
     }
@@ -83,7 +83,7 @@ public sealed class ProfileSwitcher : DropDownButton
         {
             // Undone with a refused change before it: that one's message already said so.
             if (await model.PickProfile(id) is { } problem && problem != AppModel.UndoneWithEarlier)
-                await Ui.Tell(XamlRoot, "Could not switch profile", problem);
+                await Ui.Tell(XamlRoot, Tr.T("Could not switch profile"), problem);
         };
         return item;
     }

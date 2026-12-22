@@ -5,19 +5,19 @@ import SwiftUI
 enum PlaceText {
     static func title(_ r: RouterLink) -> String {
         if let name = r.name, !name.isEmpty { return name }
-        return "Router " + (RouterLink.fingerprint(of: r.key) ?? "")
+        return tr("Router ") + (RouterLink.fingerprint(of: r.key) ?? "")
     }
 
     static func describe(_ pl: Place, in c: ClientConfig) -> String {
         switch pl.kind {
-        case .tunnel: return "My tunnels"
+        case .tunnel: return tr("My tunnels")
         case .via:
-            let name = c.savedRouter(key: pl.via ?? "").map(title) ?? "a router"
-            return "Via \(name)"
-        case .direct: return "Directly"
-        case .block: return "Blocked"
-        case .routerPolicy: return "Router's \"\(pl.routerPolicy ?? "")\""
-        case .routerDecides, nil: return "Router decides"
+            let name = c.savedRouter(key: pl.via ?? "").map(title) ?? tr("a router")
+            return tr("Via \(name)")
+        case .direct: return tr("Directly")
+        case .block: return tr("Blocked")
+        case .routerPolicy: return tr("Router's \"\(pl.routerPolicy ?? "")\"")
+        case .routerDecides, nil: return tr("Router decides")
         }
     }
 }
@@ -48,7 +48,7 @@ struct TriPicker: View {
     var body: some View {
         Picker(selection: Binding(get: { Tri(value) }, set: { value = $0.value })) {
             if let inherited {
-                Text("Inherit (\(inherited ? "On" : "Off"))").tag(Tri.inherit)
+                Text("Inherit (\(inherited ? tr("On") : tr("Off")))").tag(Tri.inherit)
             } else {
                 Text("Default (Off)").tag(Tri.inherit)
             }
@@ -70,11 +70,11 @@ struct TunnelListEditor: View {
 
     var body: some View {
         if model.config.tunnels.isEmpty {
-            Text("Import a tunnel on the \(model.page("Tunnels")) first.")
+            Text("Import a tunnel on the \(model.page(tr("Tunnels"))) first.")
                 .foregroundStyle(.secondary)
         }
         if tunnels.isEmpty && !inherited.isEmpty {
-            LabeledContent("Inherited", value: inherited.map(model.tunnelName).joined(separator: ", then "))
+            LabeledContent("Inherited", value: inherited.map(model.tunnelName).joined(separator: tr(", then ")))
                 .foregroundStyle(.secondary)
         }
         ForEach(Array(tunnels.enumerated()), id: \.element) { index, id in
@@ -128,19 +128,19 @@ struct LeakEditor: View {
     var body: some View {
         LabeledContent("DNS Server") {
             TextField("DNS Server", text: Binding(get: { leak.dnsServer ?? "" }, set: { leak.dnsServer = $0.isEmpty ? nil : $0 }),
-                      prompt: Text(inherited?.dnsServer.map { "Inherit (\($0 == "announced" ? "the tunnel's own" : $0))" } ?? "The tunnel's own"))
+                      prompt: Text(inherited?.dnsServer.map { tr("Inherit (\($0 == "announced" ? tr("the tunnel's own") : $0))") } ?? tr("The tunnel's own")))
                 .multilineTextAlignment(.trailing)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
         }
-        TriPicker(title: "Block DNS over TLS", detail: "Port 853, also DNS over QUIC.", value: $leak.blockDoT,
+        TriPicker(title: tr("Block DNS over TLS"), detail: tr("Port 853, also DNS over QUIC."), value: $leak.blockDoT,
                   inherited: inherited.map { $0.blockDoT ?? false })
-        TriPicker(title: "Block Known DNS over HTTPS", detail: "Google, Cloudflare, Quad9 and other public resolvers, as on the router.",
+        TriPicker(title: tr("Block Known DNS over HTTPS"), detail: tr("Google, Cloudflare, Quad9 and other public resolvers, as on the router."),
                   value: $leak.blockDoH, inherited: inherited.map { $0.blockDoH ?? false })
-        TriPicker(title: "Block QUIC", detail: "UDP 443. Browsers fall back to ordinary HTTPS.", value: $leak.blockQUIC,
+        TriPicker(title: tr("Block QUIC"), detail: tr("UDP 443. Browsers fall back to ordinary HTTPS."), value: $leak.blockQUIC,
                   inherited: inherited.map { $0.blockQUIC ?? false })
         Picker("IPv6", selection: Binding(get: { leak.ipv6 ?? "" }, set: { leak.ipv6 = $0.isEmpty ? nil : $0 })) {
-            Text(inherited.map { "Inherit (\($0.ipv6 == "block" ? "Block" : "Through the Tunnel"))" } ?? "Default (Through the Tunnel)").tag("")
+            Text(inherited.map { tr("Inherit (\($0.ipv6 == "block" ? tr("Block") : tr("Through the Tunnel")))") } ?? tr("Default (Through the Tunnel)")).tag("")
             Text("Through the Tunnel").tag("tunnel")
             Text("Block").tag("block")
         }
@@ -181,7 +181,7 @@ struct PlacePicker: View {
             }
         }
         if place.kind == .via, let key = place.via, model.config.savedRouter(key: key)?.tunnel == nil {
-            Label("This router has no tunnel of \(model.here) yet: choose one for it under \(model.computer == nil ? "Settings, " : "")Routers.",
+            Label("This router has no tunnel of \(model.here) yet: choose one for it under \(model.computer == nil ? tr("Settings, ") : "")Routers.",
                   systemImage: "exclamationmark.triangle")
                 .foregroundStyle(.orange)
                 .font(.caption)
@@ -252,7 +252,7 @@ struct RulesPreview: View {
     private func label(_ k: PolicyRules.Kind) -> String {
         switch k {
         case .app: return "app"
-        case .leftOut: return "left out"
+        case .leftOut: return tr("left out")
         case .site: return "site"
         case .asn: return "network"
         case .address: return "address"

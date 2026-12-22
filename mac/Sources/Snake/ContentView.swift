@@ -142,7 +142,7 @@ struct OverviewPage: View {
                     }
                     Section("Routing") {
                         LabeledContent("Mode", value: s.modeText)
-                        LabeledContent("Policies", value: "\(model.config.policiesOn(in: model.shownProfile)) on")
+                        LabeledContent("Policies", value: tr("\(model.config.policiesOn(in: model.shownProfile)) on"))
                         LabeledContent("Interface", value: s.interface)
                         LabeledContent("Helper Version", value: s.version)
                     }
@@ -168,7 +168,7 @@ struct OverviewPage: View {
                     if !s.unsupported.isEmpty {
                         Section("Rules Not Applied Yet") {
                             ForEach(s.unsupported, id: \.self) { rule in
-                                Text(rule).monospaced()
+                                Text(said(rule)).monospaced()
                             }
                         }
                     }
@@ -217,10 +217,10 @@ struct TunnelStatusRow: View {
     }
 
     private var state: String {
-        if status.isRestarting { return "Restarting…" }
-        if let error = status.error, !error.isEmpty { return error }
-        guard status.running else { return "Off" }
-        guard let seen = status.lastHandshake else { return "Waiting for the Server" }
-        return "Connected, last contact \(seen.formatted(.relative(presentation: .numeric)))"
+        if status.isRestarting { return tr("Restarting…") }
+        if let error = status.error, !error.isEmpty { return said(error) }
+        guard status.running else { return tr("Off") }
+        guard let seen = status.lastHandshake else { return tr("Waiting for the Server") }
+        return tr("Connected, last contact \(seen.formatted(.relative(presentation: .numeric)))")
     }
 }

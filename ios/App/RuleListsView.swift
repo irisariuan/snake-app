@@ -61,7 +61,7 @@ struct RuleListsView: View {
         }
         .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
                       document: exporting, contentType: .data, defaultFilename: exporting?.name) { result in
-            if case .failure(let error) = result { model.alert = "The list was not saved: \(model.reason(error))" }
+            if case .failure(let error) = result { model.alert = tr("The list was not saved: \(model.reason(error))") }
         }
         .confirmationDialog("Delete the rule list “\(deleting ?? "")”?",
                             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -122,13 +122,13 @@ struct RuleListsView: View {
     }
 
     private func detail(_ list: RuleList, users: [Policy]) -> String {
-        var parts = [list.count == 1 ? "1 rule" : "\(list.count) rules"]
+        var parts = [list.count == 1 ? tr("1 rule") : tr("\(list.count) rules")]
         switch users.count {
-        case 0: parts.append("no policy uses it")
-        case 1: parts.append("used by “\(users[0].name)”")
-        default: parts.append("used by \(users.count) policies")
+        case 0: parts.append(tr("no policy uses it"))
+        case 1: parts.append(tr("used by “\(users[0].name)”"))
+        default: parts.append(tr("used by \(users.count) policies"))
         }
-        if let site = list.site { parts.append("from \(site)") }
+        if let site = list.site { parts.append(tr("from \(site)")) }
         return parts.joined(separator: " · ")
     }
 
@@ -137,17 +137,17 @@ struct RuleListsView: View {
     private func delete(_ name: String) {
         var c = model.config
         guard c.removeList(name) else {
-            model.alert = "A policy uses the rule list “\(name)” now, so it stays."
+            model.alert = tr("A policy uses the rule list “\(name)” now, so it stays.")
             return
         }
         said[name] = nil
-        model.apply(c, what: "Deleting the rule list “\(name)”")
+        model.apply(c, what: tr("Deleting the rule list “\(name)”"))
     }
 
     private func download() {
         let typed = address
         guard let url = RuleListDownload.address(typed) else {
-            model.alert = "The web address must start with https://."
+            model.alert = tr("The web address must start with https://.")
             return
         }
         address = ""
@@ -176,13 +176,13 @@ struct RuleListsView: View {
                 // The settings as they are now, not as they were when it began.
                 var c = model.config
                 guard c.refreshList(name, with: got) else {
-                    said[name] = "Nothing new"
+                    said[name] = tr("Nothing new")
                     return
                 }
-                said[name] = "Refreshed"
-                model.apply(c, what: "Refreshing “\(name)”", notSaved: { _ in said[name] = nil })
+                said[name] = tr("Refreshed")
+                model.apply(c, what: tr("Refreshing “\(name)”"), notSaved: { _ in said[name] = nil })
             } catch {
-                said[name] = "Not refreshed: \(model.reason(error))"
+                said[name] = tr("Not refreshed: \(model.reason(error))")
             }
         }
     }
@@ -192,7 +192,7 @@ struct RuleListsView: View {
             do {
                 exporting = RulesFile(name: list.fileName, text: try await model.helper.listText(list))
             } catch {
-                model.alert = "The list was not saved: \(model.reason(error))"
+                model.alert = tr("The list was not saved: \(model.reason(error))")
             }
         }
     }
@@ -250,7 +250,7 @@ struct RuleListEditor: View {
                         Text("This list has \(draft.list.count) rules, too many to edit here.")
                             .foregroundStyle(.secondary)
                     } else {
-                        RuleEditor(text: $rules, mode: .sites, label: "Rules", placeholder: "example.com")
+                        RuleEditor(text: $rules, mode: .sites, label: tr("Rules"), placeholder: "example.com")
                         Text(PolicyRules.summary(PolicyRules.parse(rules, mode: .sites)))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -272,7 +272,7 @@ struct RuleListEditor: View {
                     }
                 }
             }
-            .navigationTitle(draft.old == nil ? "New Rule List" : "Rule List")
+            .navigationTitle(draft.old == nil ? tr("New Rule List") : tr("Rule List"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -291,7 +291,7 @@ struct RuleListEditor: View {
     private func save() {
         var typed = draft
         if !long, let problem = typed.list.setText(rules) {
-            complaint = "Rules, " + problem
+            complaint = tr("Rules, ") + problem
             return
         }
         if let old = draft.old, let changed = model.changedElsewhere(&base, { c in
@@ -308,7 +308,7 @@ struct RuleListEditor: View {
             return
         }
         // Shown at once; a refusal is undone with an alert (AppModel.apply).
-        model.apply(c, what: "Saving the rule list “\(typed.list.name)”", draft: .list(typed), base: base)
+        model.apply(c, what: tr("Saving the rule list “\(typed.list.name)”"), draft: .list(typed), base: base)
         dismiss()
     }
 }

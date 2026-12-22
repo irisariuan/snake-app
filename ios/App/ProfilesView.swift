@@ -21,7 +21,7 @@ struct ProfilesView: View {
                             Text(p.reason).font(.caption).foregroundStyle(.secondary)
                         }
                     } else {
-                        Text(c.profiles.isEmpty ? "Every Policy" : "Every Policy (no profile applies)")
+                        Text(c.profiles.isEmpty ? tr("Every Policy") : tr("Every Policy (no profile applies)"))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -64,7 +64,7 @@ struct ProfilesView: View {
         }
         .disabled(!model.ready)
         .overlay { if model.computer != nil, !model.ready { CoreMissing().frame(maxWidth: .infinity, maxHeight: .infinity).background(.background) } }
-        .navigationTitle(model.title("Profiles"))
+        .navigationTitle(model.title(tr("Profiles")))
         .reads(.settings, of: model)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -121,11 +121,11 @@ private struct ProfileRow: View {
 
     private var detail: String {
         let n = profile.policies.count
-        let policies = n == 1 ? "1 policy" : "\(n) policies"
+        let policies = n == 1 ? tr("1 policy") : tr("\(n) policies")
         let routers = profile.routers.compactMap { key in
             model.config.routers.first { $0.key == key }.map(PlaceText.title)
         }
-        return routers.isEmpty ? policies : policies + ", runs on " + routers.joined(separator: ", ")
+        return routers.isEmpty ? policies : policies + tr(", runs on ") + routers.joined(separator: ", ")
     }
 }
 
@@ -161,7 +161,7 @@ struct ProfileEditor: View {
                 }
                 Section {
                     if model.config.routers.isEmpty {
-                        Text("No saved routers. Save one under \(model.computer == nil ? "Settings, " : "")Routers to switch profiles by network.")
+                        Text("No saved routers. Save one under \(model.computer == nil ? tr("Settings, ") : "")Routers to switch profiles by network.")
                             .foregroundStyle(.secondary)
                     }
                     ForEach(model.config.routers) { r in
@@ -188,20 +188,20 @@ struct ProfileEditor: View {
                                 .filter { $0.id != profile.id && $0.policies.contains(p.id) }
                                 .map(\.name)
                             if !others.isEmpty {
-                                Text("Also in " + others.joined(separator: ", "))
+                                Text(tr("Also in ") + others.joined(separator: ", "))
                             }
                         }
                     }
                 } header: {
                     Text("Policies")
                 } footer: {
-                    Text("The policies keep the order of the \(model.page("Policies")): the first that matches a connection decides.")
+                    Text("The policies keep the order of the \(model.page(tr("Policies"))): the first that matches a connection decides.")
                 }
                 if !isNew {
                     Section {
                         Button("Delete Profile", role: .destructive) { deleting = true }
                     } footer: {
-                        Text("Its policies stay on the \(model.page("Policies")).")
+                        Text("Its policies stay on the \(model.page(tr("Policies"))).")
                     }
                 }
                 if let complaint {
@@ -210,7 +210,7 @@ struct ProfileEditor: View {
                     }
                 }
             }
-            .navigationTitle(isNew ? "New Profile" : "Profile")
+            .navigationTitle(isNew ? tr("New Profile") : tr("Profile"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -222,7 +222,7 @@ struct ProfileEditor: View {
             .confirmationDialog("Delete the profile “\(profile.name)”?", isPresented: $deleting, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { delete() }
             } message: {
-                Text("Its policies stay on the \(model.page("Policies")).")
+                Text("Its policies stay on the \(model.page(tr("Policies"))).")
             }
         }
         .onAppear {
@@ -286,14 +286,14 @@ struct ProfileEditor: View {
         }
         var typed = profile
         typed.name = p.name
-        model.apply(c, what: "Saving the profile “\(p.name)”", draft: .profile(typed, isNew: isNew, isDefault: isDefault), base: base)
+        model.apply(c, what: tr("Saving the profile “\(p.name)”"), draft: .profile(typed, isNew: isNew, isDefault: isDefault), base: base)
         dismiss()
     }
 
     private func delete() {
         var c = model.config
         c.removeProfile(id: profile.id)
-        model.apply(c, what: "Deleting the profile “\(profile.name)”")
+        model.apply(c, what: tr("Deleting the profile “\(profile.name)”"))
         dismiss()
     }
 }

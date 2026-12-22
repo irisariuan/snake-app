@@ -77,16 +77,16 @@ extension HelperAPI {
     public func startRouting() async throws -> HelperStatus { try await status() }
     public func stopRouting() async throws -> HelperStatus { try await status() }
     public func copies() async throws -> RouterCopies {
-        throw HelperError.refused("copying a router's policies is not available here yet")
+        throw HelperError.refused(tr("copying a router's policies is not available here yet"))
     }
     public func pause(minutes: Int) async throws -> HelperStatus {
-        throw HelperError.refused("pausing is not available here yet")
+        throw HelperError.refused(tr("pausing is not available here yet"))
     }
     public func resume() async throws -> HelperStatus {
-        throw HelperError.refused("pausing is not available here yet")
+        throw HelperError.refused(tr("pausing is not available here yet"))
     }
     public func copyPolicies(names: [String]) async throws -> [Policy] {
-        throw HelperError.refused("copying a router's policies is not available here yet")
+        throw HelperError.refused(tr("copying a router's policies is not available here yet"))
     }
     public func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck {
         RuleCheck.local(text, mode: mode, cursor: cursor)
@@ -98,43 +98,43 @@ extension HelperAPI {
         throw HelperError.refused(RuleList.olderHelper)
     }
     public func restartTunnel(id: String) async throws -> HelperStatus {
-        throw HelperError.refused("restarting a tunnel is not available here yet")
+        throw HelperError.refused(tr("restarting a tunnel is not available here yet"))
     }
     public func restartHelper() async throws {
-        throw HelperError.refused("restarting the helper is not available here")
+        throw HelperError.refused(tr("restarting the helper is not available here"))
     }
     public func pairNearby() async throws -> [PairServer] {
-        throw HelperError.refused("pairing by icons is not available here yet")
+        throw HelperError.refused(tr("pairing by icons is not available here yet"))
     }
     public func pairJoin(where: String, deviceName: String) async throws -> PairJoin {
-        throw HelperError.refused("pairing by icons is not available here yet")
+        throw HelperError.refused(tr("pairing by icons is not available here yet"))
     }
     public func pairAnswer(id: String, match: Bool) async throws -> PairResult {
-        throw HelperError.refused("pairing by icons is not available here yet")
+        throw HelperError.refused(tr("pairing by icons is not available here yet"))
     }
     public func server() async throws -> ServerView {
-        throw HelperError.refused("serving other devices is not available here")
+        throw HelperError.refused(tr("serving other devices is not available here"))
     }
     public func setServer(_ config: ServerConfig) async throws -> ServerView {
-        throw HelperError.refused("serving other devices is not available here")
+        throw HelperError.refused(tr("serving other devices is not available here"))
     }
     public func serverPairStart(name: String) async throws -> ServerPairing {
-        throw HelperError.refused("serving other devices is not available here")
+        throw HelperError.refused(tr("serving other devices is not available here"))
     }
     public func serverPairStatus() async throws -> ServerPairing {
-        throw HelperError.refused("serving other devices is not available here")
+        throw HelperError.refused(tr("serving other devices is not available here"))
     }
     public func serverPairAnswer(id: String, match: Bool) async throws -> ServerPairing {
-        throw HelperError.refused("serving other devices is not available here")
+        throw HelperError.refused(tr("serving other devices is not available here"))
     }
     public func serverPairCancel(id: String) async throws {
-        throw HelperError.refused("serving other devices is not available here")
+        throw HelperError.refused(tr("serving other devices is not available here"))
     }
     public func addVPNClient(_ vpn: ServerVPN, name: String, host: String) async throws -> VPNProfile {
-        throw HelperError.refused("serving other devices is not available here")
+        throw HelperError.refused(tr("serving other devices is not available here"))
     }
     public func removeVPNClient(_ vpn: ServerVPN, name: String) async throws -> ServerView {
-        throw HelperError.refused("serving other devices is not available here")
+        throw HelperError.refused(tr("serving other devices is not available here"))
     }
 }
 
@@ -194,7 +194,7 @@ public struct HelperClient: HelperAPI {
 
     public func setConfig(_ config: ClientConfig) async throws -> HelperStatus {
         guard !config.newer else {
-            throw HelperError.refused("the settings hold something this version of Snake does not know and would remove; update Snake on this Mac")
+            throw HelperError.refused(tr("the settings hold something this version of Snake does not know and would remove; update Snake on this Mac"))
         }
         let target = "/v1/config" + (config.revision.map { "?revision=" + pathSegment($0) } ?? "")
         // The helper answers once the tunnels have started, which can take
@@ -229,7 +229,7 @@ public struct HelperClient: HelperAPI {
         do {
             return try await call("GET", "/v1/snakey/pair/nearby")
         } catch HelperError.refused(let why) where why.contains("404") {
-            throw HelperError.refused("This helper is older and cannot pair by icons; update it on the Helper page.")
+            throw HelperError.refused(tr("This helper is older and cannot pair by icons; update it on the Helper page."))
         }
     }
 
@@ -268,7 +268,7 @@ public struct HelperClient: HelperAPI {
             let _: Answer = try await call("POST", "/v1/restart", timeout: 5)
         } catch HelperError.refused(let why) where why.contains("404") || why.contains("503") || why.lowercased().contains("not found") || why.contains("POST /v1/start") {
             // A helper from before this call (404 while routing, 503 while stopped).
-            throw HelperError.refused("This helper is older and cannot restart itself; update it on the Helper page.")
+            throw HelperError.refused(tr("This helper is older and cannot restart itself; update it on the Helper page."))
         }
     }
 
@@ -320,7 +320,7 @@ public struct HelperClient: HelperAPI {
         do {
             return try await call("GET", "/v1/server")
         } catch HelperError.refused(let why) where why.contains("404") {
-            throw HelperError.refused("This helper is older and cannot serve other devices; update it on the Helper page.")
+            throw HelperError.refused(tr("This helper is older and cannot serve other devices; update it on the Helper page."))
         }
     }
 
@@ -363,7 +363,7 @@ public struct HelperClient: HelperAPI {
             let list: [Computer]? = try await call("GET", "/v1/computers")
             return list ?? []
         } catch HelperError.refused(let why) where why.contains("404") {
-            throw HelperError.refused("This helper is older and cannot manage other computers; update it on the Helper page.")
+            throw HelperError.refused(tr("This helper is older and cannot manage other computers; update it on the Helper page."))
         }
     }
 
@@ -407,7 +407,7 @@ public struct HelperClient: HelperAPI {
         do {
             return try await call("GET", "/v1/control")
         } catch HelperError.refused(let why) where why.contains("404") {
-            throw HelperError.refused("This helper is older and cannot be managed from other devices; update it on the Helper page.")
+            throw HelperError.refused(tr("This helper is older and cannot be managed from other devices; update it on the Helper page."))
         }
     }
 
@@ -462,7 +462,7 @@ public struct HelperClient: HelperAPI {
         }.value
         guard (200..<300).contains(reply.status) else {
             let said = try? JSONDecoder().decode(HelperSaid.self, from: reply.body)
-            throw HelperError.refused(said?.error ?? "The helper answered \(reply.status).")
+            throw HelperError.refused(said?.error ?? tr("The helper answered \(reply.status)."))
         }
         return reply.body
     }

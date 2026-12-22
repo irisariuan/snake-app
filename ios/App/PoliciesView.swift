@@ -38,7 +38,7 @@ struct PoliciesView: View {
                         NavigationLink {
                             ProfilesView().environment(model)
                         } label: {
-                            Text(model.config.profiles.isEmpty ? "Add a Profile" : "Manage Profiles")
+                            Text(model.config.profiles.isEmpty ? tr("Add a Profile") : tr("Manage Profiles"))
                         }
                         NavigationLink {
                             RuleListsView().environment(model)
@@ -94,7 +94,7 @@ struct PoliciesView: View {
                                 }
                                 let names = c.policies.filter { ids.contains($0.id) }.map(\.name)
                                 c.policies.removeAll { ids.contains($0.id) }
-                                model.apply(c, what: names.count == 1 ? "Deleting “\(names[0])”" : "Deleting \(names.count) policies")
+                                model.apply(c, what: names.count == 1 ? tr("Deleting “\(names[0])”") : tr("Deleting \(names.count) policies"))
                             }
                             .onMove { from, to in
                                 guard let f = from.first else { return }
@@ -112,12 +112,12 @@ struct PoliciesView: View {
                             namingFolder = true
                         }
                     } footer: {
-                        Text("A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from \(model.computer == nil ? "Settings, " : "")Default. Tap a folder's name to change it.")
+                        Text("A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from \(model.computer == nil ? tr("Settings, ") : "")Default. Tap a folder's name to change it.")
                     }
                 }
             }
         }
-        .navigationTitle(model.title("Policies"))
+        .navigationTitle(model.title(tr("Policies")))
         .navigationDestination(isPresented: $showProfiles) { ProfilesView().environment(model) }
         .navigationDestination(isPresented: $showLists) { RuleListsView().environment(model) }
         .reads(.settings, of: model)
@@ -211,8 +211,8 @@ struct PoliciesView: View {
 
     private func movingText(_ row: PolicyListRow) -> String {
         switch row {
-        case .folder(let name): return "Moving the folder “\(name)”"
-        case .policy(let id): return "Moving “\(model.config.policies.first { $0.id == id }?.name ?? "")”"
+        case .folder(let name): return tr("Moving the folder “\(name)”")
+        case .policy(let id): return tr("Moving “\(model.config.policies.first { $0.id == id }?.name ?? "")”")
         }
     }
 
@@ -239,14 +239,14 @@ struct PoliciesView: View {
         guard !name.isEmpty, !model.config.folders.contains(where: { $0.name == name }) else { return }
         var c = model.config
         c.folders.append(Folder(name: name))
-        model.apply(c, what: "Adding the folder “\(name)”")
+        model.apply(c, what: tr("Adding the folder “\(name)”"))
     }
 
     private func folderDetail(_ name: String) -> String {
         // Policies in it at any depth.
         let n = model.config.policies.filter { model.config.folder($0.folder, isIn: name) }.count
         let off = model.config.folders.first { $0.name == name }?.off == true
-        return (n == 1 ? "1 policy" : "\(n) policies") + (off ? ", off" : "")
+        return (n == 1 ? tr("1 policy") : tr("\(n) policies")) + (off ? tr(", off") : "")
     }
 }
 
@@ -269,7 +269,7 @@ struct FolderRow: View {
                     .frame(width: 20)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(isOpen ? "Close \(name)" : "Open \(name)")
+            .accessibilityLabel(isOpen ? tr("Close \(name)") : tr("Open \(name)"))
             Button(action: edit) {
                 LabeledContent {
                     Text(detail)
@@ -297,7 +297,7 @@ struct PolicyRow: View {
                 .foregroundStyle(.secondary)
             Button(action: edit) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(policy.name.isEmpty ? "Unnamed" : policy.name)
+                    Text(policy.name.isEmpty ? tr("Unnamed") : policy.name)
                         .foregroundStyle(.primary)
                     Text(summary)
                         .font(.caption)
@@ -317,19 +317,19 @@ struct PolicyRow: View {
     /// What the policy covers, then how its connections go right now
     /// (PolicyWayText: the helper's phrases, the same on every app).
     private var summary: String {
-        var what = policy.allTraffic == true ? "All traffic" : PolicyRules.summary(PolicyRules.parse(PolicyRules.text(of: policy)))
+        var what = policy.allTraffic == true ? tr("All traffic") : PolicyRules.summary(PolicyRules.parse(PolicyRules.text(of: policy)))
         if policy.allTraffic != true, !policy.lists.isEmpty {
-            let lists = policy.lists.count == 1 ? "1 rule list" : "\(policy.lists.count) rule lists"
+            let lists = policy.lists.count == 1 ? tr("1 rule list") : tr("\(policy.lists.count) rule lists")
             what = policy.domains.isEmpty && policy.asns.isEmpty && policy.cidrs.isEmpty && policy.apps.isEmpty && policy.excludeApps.isEmpty
                 ? lists.sentence : what + " · " + lists
         }
-        if what.isEmpty { what = "Nothing chosen yet" }
+        if what.isEmpty { what = tr("Nothing chosen yet") }
         if model.computer == nil {
             let phone = PhoneRules(PolicyRules.text(of: policy))
             if !phone.limiting.isEmpty {
-                what += " (only for apps: does nothing on this \(deviceName))"
+                what += tr(" (only for apps: does nothing on this \(deviceName))")
             } else if !phone.idle.isEmpty {
-                what += " (\(phone.idle.count) not supported on this \(deviceName))"
+                what += tr(" (\(phone.idle.count) not supported on this \(deviceName))")
             }
         }
         guard let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return what }

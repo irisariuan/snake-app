@@ -21,8 +21,8 @@ struct TunnelsPage: View {
     private var deletingTitle: String {
         guard let t = deleting else { return "" }
         return model.config.policies(using: t.id).isEmpty
-            ? "Delete the tunnel “\(t.label)”?"
-            : "Could Not Delete “\(t.label)”"
+            ? tr("Delete the tunnel “\(t.label)”?")
+            : tr("Could Not Delete “\(t.label)”")
     }
 
     var body: some View {
@@ -102,13 +102,13 @@ struct TunnelsPage: View {
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                 guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-                    model.alert = "\(url.lastPathComponent) is not a text file."
+                    model.alert = tr("\(url.lastPathComponent) is not a text file.")
                     return
                 }
                 let added = c.addTunnel(fileName: url.lastPathComponent, text: text)
                 if added.missesSignIn && needsSignIn == nil { needsSignIn = added }
             }
-            model.apply(c, what: "Adding the tunnel")
+            model.apply(c, what: tr("Adding the tunnel"))
             // An OpenVPN profile that asks for a sign-in: ask for it right away.
             editing = needsSignIn
         }
@@ -167,7 +167,7 @@ struct TunnelsPage: View {
             if users.isEmpty {
                 Text("Its keys are removed from \(model.here).")
             } else {
-                Text("This tunnel is still in use by \(users.map { "“\($0)”" }.formatted(.list(type: .and))). Take it out of \(users.count == 1 ? "that policy" : "those policies") first.")
+                Text("This tunnel is still in use by \(users.map { "“\($0)”" }.formatted(.list(type: .and))). Take it out of \(users.count == 1 ? tr("that policy") : tr("those policies")) first.")
             }
         }
     }
@@ -206,26 +206,26 @@ struct TunnelRow: View {
 
     /// The snakey protocol a connected tunnel uses, as the state line says it.
     private var connectedOver: SnakeyProtocol? {
-        guard let name = status?.protocol, state.hasPrefix("connected over") else { return nil }
+        guard let name = status?.protocol, state.contains(tr(" over \(name)")) else { return nil }
         return SnakeyProtocol(name: name)
     }
 
     private var state: String {
         if tunnel.isOpenVPN && model.status?.openvpn == false {
-            return "this helper was built without OpenVPN"
+            return tr("this helper was built without OpenVPN")
         }
         if tunnel.isSnakey && model.status?.snakey == false {
-            return "this helper cannot run snakey tunnels"
+            return tr("this helper cannot run snakey tunnels")
         }
-        if tunnel.missesSignIn { return "needs a user name and password" }
-        if !tunnel.enabled { return "off" }
-        guard let status else { return "not used by a policy that is on" }
-        if status.isRestarting { return "restarting…" }
-        if let error = status.error, !error.isEmpty { return error }
-        if !status.running { return "stopped" }
-        guard let seen = status.lastHandshake else { return "waiting for the server" }
-        let over = status.protocol.map { " over \($0)" } ?? ""
-        return "connected\(over), last contact \(seen.formatted(.relative(presentation: .numeric)))"
+        if tunnel.missesSignIn { return tr("needs a user name and password") }
+        if !tunnel.enabled { return tr("off") }
+        guard let status else { return tr("not used by a policy that is on") }
+        if status.isRestarting { return tr("restarting…") }
+        if let error = status.error, !error.isEmpty { return said(error) }
+        if !status.running { return tr("stopped") }
+        guard let seen = status.lastHandshake else { return tr("waiting for the server") }
+        let over = status.protocol.map { tr(" over \($0)") } ?? ""
+        return tr("connected\(over), last contact \(seen.formatted(.relative(presentation: .numeric)))")
     }
 }
 
@@ -292,11 +292,11 @@ struct TunnelEditor: View {
                             }
                         }
                     } header: {
-                        Text(model.computer == nil ? "This Device" : model.hereFirst)
+                        Text(model.computer == nil ? tr("This Device") : model.hereFirst)
                     } footer: {
                         Text(tunnel.snakeyMambaKey == nil
-                             ? "The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself."
-                             : "The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin, then paste the Mamba key when it asks, and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.")
+                             ? tr("The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.")
+                             : tr("The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin, then paste the Mamba key when it asks, and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself."))
                     }
                     let offered = tunnel.snakeyProtocols
                     if !offered.isEmpty {
@@ -322,7 +322,7 @@ struct TunnelEditor: View {
                         } header: {
                             Text("Connection")
                         } footer: {
-                            Text("Automatic tries \(offered.map(\.name).joined(separator: ", then ")), and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed.\n\nPace Uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what \(model.here) sends over Viper." + (tunnel.snakeyPassthrough == nil ? "" : "\n\n" + Tunnel.passthroughNote(model.computer == nil ? "Mac" : "computer")))
+                            Text(tr("Automatic tries \(offered.map(\.name).joined(separator: tr(", then "))), and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed.\n\nPace Uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what \(model.here) sends over Viper.") + (tunnel.snakeyPassthrough == nil ? "" : "\n\n" + Tunnel.passthroughNote(model.computer == nil ? tr("Mac") : tr("computer"))))
                         }
                     }
                 }
@@ -349,12 +349,12 @@ struct TunnelEditor: View {
                             .font(.callout.monospaced())
                             .autocorrectionDisabled()
                             .frame(minHeight: 220)
-                            .accessibilityLabel("Profile")
+                            .accessibilityLabel("VPN Profile")
                     } label: {
                         Button {
                             withAnimation { showsProfile.toggle() }
                         } label: {
-                            Text("Profile")
+                            Text("VPN Profile")
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .contentShape(Rectangle())
                         }
@@ -371,7 +371,7 @@ struct TunnelEditor: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(tunnel.name.isEmpty ? "Tunnel" : tunnel.label)
+            .navigationTitle(tunnel.name.isEmpty ? tr("Tunnel") : tunnel.label)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -393,19 +393,19 @@ struct TunnelEditor: View {
     private var profileNote: String {
         let what: String
         switch tunnel.type {
-        case TunnelType.openVPN: what = "the text of the .ovpn file"
-        case TunnelType.snakey: what = "what the helper made from the invite, with this device’s key"
-        default: what = "the text of the WireGuard .conf file"
+        case TunnelType.openVPN: what = tr("the text of the .ovpn file")
+        case TunnelType.snakey: what = tr("what the helper made from the invite, with this device’s key")
+        default: what = tr("the text of the WireGuard .conf file")
         }
-        return "The profile is \(what). It holds this tunnel’s keys, so open it only where nobody else can see the screen. A change takes effect when you save: the tunnel then connects again with the new text, and its line in the list says what is wrong if the text cannot be used."
+        return tr("The profile is \(what). It holds this tunnel’s keys, so open it only where nobody else can see the screen. A change takes effect when you save: the tunnel then connects again with the new text, and its line in the list says what is wrong if the text cannot be used.")
     }
 
     private var signInNote: String {
-        let kept = "The helper keeps them in its settings file, which only an administrator of \(model.here) can read."
+        let kept = tr("The helper keeps them in its settings file, which only an administrator of \(model.here) can read.")
         if tunnel.asksForSignIn {
-            return "This server asks for a user name and password. " + kept
+            return tr("This server asks for a user name and password. ") + kept
         }
-        return "This profile does not ask for a user name and password, so these can stay empty. " + kept
+        return tr("This profile does not ask for a user name and password, so these can stay empty. ") + kept
     }
 
     private func save() {
@@ -432,7 +432,7 @@ struct TunnelEditor: View {
         } else {
             c.tunnels.append(t)
         }
-        model.apply(c, what: "Saving “\(t.name)”", draft: .tunnel(t), base: base)
+        model.apply(c, what: tr("Saving “\(t.name)”"), draft: .tunnel(t), base: base)
         dismiss()
     }
 }
@@ -499,11 +499,11 @@ struct PasteSheet: View {
 
     private func add() {
         guard Snakey.invite(in: text) == nil else {
-            complaint = "This is a snakey invite. Add it with Paste Snakey Invite in the Add Tunnel menu."
+            complaint = tr("This is a snakey invite. Add it with Paste Snakey Invite in the Add Tunnel menu.")
             return
         }
         guard TunnelProfile.looksRight(text) else {
-            complaint = "This is not the text of a WireGuard or OpenVPN file: it has neither an [Interface] section nor a remote line."
+            complaint = tr("This is not the text of a WireGuard or OpenVPN file: it has neither an [Interface] section nor a remote line.")
             return
         }
         working = true
@@ -512,7 +512,7 @@ struct PasteSheet: View {
             defer { working = false }
             var c = model.config
             let tunnel = c.addTunnel(name: name, text: text)
-            if let refused = await model.save(c, sheet: "Adding the tunnel", shown: shown) {
+            if let refused = await model.save(c, sheet: tr("Adding the tunnel"), shown: shown) {
                 complaint = refused
                 return
             }
@@ -557,7 +557,7 @@ struct SnakeyInviteSheet: View {
                 }
                 Section {
                     TextField("Tunnel Name", text: $name)
-                    TextField(model.computer == nil ? "This Device’s Name" : "Name of \(model.here)", text: Binding(get: { device }, set: { typedDevice = $0 }))
+                    TextField(model.computer == nil ? tr("This Device’s Name") : tr("Name of \(model.here)"), text: Binding(get: { device }, set: { typedDevice = $0 }))
                 } footer: {
                     Text("The helper makes a new key for this device. The key stays on \(model.here); the server’s owner gets only its pin, which the next step shows.")
                 }
@@ -597,7 +597,7 @@ struct SnakeyInviteSheet: View {
                 let made = try await model.helper.importSnakey(invite: line, deviceName: trimmed(device))
                 var c = model.config
                 let tunnel = c.addSnakey(name: trimmed(name), made: made)
-                if let refused = await model.save(c, sheet: "Adding the tunnel", shown: shown) {
+                if let refused = await model.save(c, sheet: tr("Adding the tunnel"), shown: shown) {
                     complaint = refused
                     return
                 }

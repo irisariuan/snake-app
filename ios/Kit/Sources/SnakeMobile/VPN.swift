@@ -109,12 +109,12 @@ public final class VPNController {
 
     public var statusText: String {
         switch status {
-        case .connected: return "On"
-        case .connecting: return "Starting"
-        case .disconnecting: return "Stopping"
-        case .reasserting: return "Reconnecting"
-        case .disconnected: return "Off"
-        default: return installed ? "Off" : "Not Set Up"
+        case .connected: return tr("On")
+        case .connecting: return tr("Starting")
+        case .disconnecting: return tr("Stopping")
+        case .reasserting: return tr("Reconnecting")
+        case .disconnected: return tr("Off")
+        default: return installed ? tr("Off") : tr("Not Set Up")
         }
     }
 
@@ -448,7 +448,7 @@ public final class VPNController {
 
     static func explain(_ error: Error) -> String {
         #if targetEnvironment(simulator)
-        return "The Simulator has no VPN support. The policies and tunnels can be edited here; routing needs a real iPhone."
+        return tr("The Simulator has no VPN support. The policies and tunnels can be edited here; routing needs a real iPhone.")
         #else
         return error.localizedDescription
         #endif
@@ -478,11 +478,11 @@ public struct ProviderTransport: CoreTransport {
             // The system does not call back when the extension goes
             // away in the middle of a call.
             DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(timeout)) {
-                if once.first() { c.resume(throwing: HelperError.notRunning("The tunnel did not answer.")) }
+                if once.first() { c.resume(throwing: HelperError.notRunning(tr("The tunnel did not answer."))) }
             }
         }
         guard let data, let reply = CoreReply.decode(data) else {
-            throw HelperError.notRunning("The tunnel did not answer.")
+            throw HelperError.notRunning(tr("The tunnel did not answer."))
         }
         return reply
     }

@@ -55,7 +55,7 @@ struct PoliciesPage: View {
         .navigationTitle(model.title(.policies))
         // Whose switches the list shows: the running profile's.
         .navigationSubtitle(model.shownProfile.flatMap { id in model.config.profiles.first { $0.id == id } }
-            .map { "Switches of “\($0.name)”" } ?? "")
+            .map { tr("Switches of “\($0.name)”") } ?? "")
         .toolbar {
             ToolbarItem {
                 Button("Test a Connection", systemImage: "questionmark.circle") { testing = true }
@@ -172,15 +172,15 @@ enum PolicySummary {
     static func text(_ policy: Policy, model: AppModel) -> String {
         var what: [String] = []
         if policy.allTraffic == true {
-            what.append(policy.apps.isEmpty ? "all traffic" : "all traffic of " + (policy.apps.count == 1 ? "1 app" : "\(policy.apps.count) apps"))
+            what.append(policy.apps.isEmpty ? tr("all traffic") : tr("all traffic of ") + (policy.apps.count == 1 ? tr("1 app") : tr("\(policy.apps.count) apps")))
         } else if !policy.apps.isEmpty {
-            what.append(policy.apps.count == 1 ? "1 app" : "\(policy.apps.count) apps")
+            what.append(policy.apps.count == 1 ? tr("1 app") : tr("\(policy.apps.count) apps"))
         }
         let places = policy.domains.count + policy.cidrs.count + policy.asns.count
-        if places > 0 { what.append(places == 1 ? "1 site or address" : "\(places) sites or addresses") }
-        if !policy.lists.isEmpty { what.append(policy.lists.count == 1 ? "1 rule list" : "\(policy.lists.count) rule lists") }
-        if what.isEmpty { what.append("nothing chosen yet") }
-        var line = what.joined(separator: " and ")
+        if places > 0 { what.append(places == 1 ? tr("1 site or address") : tr("\(places) sites or addresses")) }
+        if !policy.lists.isEmpty { what.append(policy.lists.count == 1 ? tr("1 rule list") : tr("\(policy.lists.count) rule lists")) }
+        if what.isEmpty { what.append(tr("nothing chosen yet")) }
+        var line = what.joined(separator: tr(" and "))
         line = line.prefix(1).uppercased() + line.dropFirst()
         guard let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return line }
         return line + " · " + way
