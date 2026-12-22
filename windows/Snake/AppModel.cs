@@ -239,8 +239,8 @@ public sealed partial class AppModel
                 {
                     if (!ended) Line.Refused(mark);
                     ended = true;
-                    // The app waits for another computer's answer before it closes (see Settled).
-                    if (Computer is not null) refusals++;
+                    // The app may be waiting for it before it closes (see Settled).
+                    refusals++;
                     return Why(e);
                 }
             });
@@ -287,8 +287,8 @@ public sealed partial class AppModel
             // Not saved (refused, or undone with a change before it):
             // its guess goes off the screen, then the helper's own word.
             Line.Refused(mark);
-            // The app waits for another computer's answer before it closes (see Settled).
-            if (Computer is not null) refusals++;
+            // The app may be waiting for it before it closes (see Settled).
+            refusals++;
             return outcome.Undone ? outcome.Why
                 : (outcome.Unsure ? "This may not have been saved. " : "") + outcome.Why + SaveQueue<ClientConfig>.AlsoUndone(outcome.Later);
         }

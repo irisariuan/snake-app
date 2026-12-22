@@ -62,6 +62,15 @@ public sealed class SaveQueue<TConfig>(
     private int waiting;
     private Task last = Task.CompletedTask;
 
+    /// Work that would be lost if the app ended now: it waits for its turn
+    /// behind other work, or its turn came so lately that the call may not
+    /// have reached the helper. The helper finishes a call that reached it
+    /// without the app.
+    public int Unsent { get; private set; }
+
+    /// How long a call gets to reach the helper, which is on this computer.
+    private static readonly TimeSpan Reaches = TimeSpan.FromMilliseconds(500);
+
     /// Runs work when everything queued before it has ended. A
     /// SemaphoreSlim does not do this: when several callers wait,
     /// "there is no guaranteed order, such as FIFO or LIFO" (.NET
@@ -69,6 +78,7 @@ public sealed class SaveQueue<TConfig>(
     public Task<T> InTurn<T>(Func<Task<T>> work)
     {
         var previous = last;
+        Unsent++;
         var mine = Next();
         last = mine;
         return mine;
@@ -78,7 +88,17 @@ public sealed class SaveQueue<TConfig>(
             // Its own caller heard how it ended.
             try { await previous; }
             catch (Exception) { }
-            return await work();
+            var doing = Work();
+            _ = Sent(doing);
+            return await doing;
+        }
+
+        async Task<T> Work() => await work();
+
+        async Task Sent(Task doing)
+        {
+            await Task.WhenAny(doing, Task.Delay(Reaches));
+            Unsent--;
         }
     }
 
