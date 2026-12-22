@@ -27,14 +27,14 @@ struct PoliciesView: View {
 
     var body: some View {
         Group {
-            if model.status == nil {
+            if !model.ready {
                 CoreMissing()
             } else {
                 List {
                     Section {
                         ProfileSwitcher()
                         NavigationLink {
-                            ProfilesView()
+                            ProfilesView().environment(model)
                         } label: {
                             Text(model.config.profiles.isEmpty ? "Add a Profile" : "Manage Profiles")
                         }
@@ -105,28 +105,29 @@ struct PoliciesView: View {
                             namingFolder = true
                         }
                     } footer: {
-                        Text("A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from Settings, Default. Tap a folder's name to change it.")
+                        Text("A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from \(model.computer == nil ? "Settings, " : "")Default. Tap a folder's name to change it.")
                     }
                 }
             }
         }
-        .navigationTitle("Policies")
-        .navigationDestination(isPresented: $showProfiles) { ProfilesView() }
+        .navigationTitle(model.title("Policies"))
+        .navigationDestination(isPresented: $showProfiles) { ProfilesView().environment(model) }
+        .reads(.settings, of: model)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                if !model.config.policies.isEmpty { EditButton() }
+                if model.ready, !model.config.policies.isEmpty { EditButton() }
             }
             ToolbarItem {
                 Menu("More", systemImage: "ellipsis") {
                     Button("Test a Connection", systemImage: "questionmark.circle") { testing = true }
                     Button("Copy from a Router", systemImage: "square.on.square") { copying = true }
                 }
-                .disabled(model.status == nil)
+                .disabled(!model.ready)
             }
             ToolbarSpacer(.fixed)
             ToolbarItem(placement: .primaryAction) {
                 Button("Add Policy", systemImage: "plus") { add() }
-                    .disabled(model.status == nil)
+                    .disabled(!model.ready)
             }
         }
         .sheet(item: $editing) { draft in
@@ -203,7 +204,12 @@ struct PoliciesView: View {
     }
 
     /// Folders shown closed (only their row), kept between launches.
-    @AppStorage("closedFolders") private var closedFolders = ""
+    @AppStorage private var closedFolders: String
+
+    /// `computer`: the id of the one the page is about (nil: this device).
+    init(of computer: String? = nil) {
+        _closedFolders = AppStorage(wrappedValue: "", computer.map { "closedFolders-\($0)" } ?? "closedFolders")
+    }
 
     private var closedSet: Set<String> {
         Set(closedFolders.split(separator: "\n").map(String.init))
@@ -300,7 +306,7 @@ struct PolicyRow: View {
     private var summary: String {
         var what = policy.allTraffic == true ? "All traffic" : PolicyRules.summary(PolicyRules.parse(PolicyRules.text(of: policy)))
         if what.isEmpty { what = "Nothing chosen yet" }
-        if !policy.apps.isEmpty { what += " (app rules never match on \(deviceName))" }
+        if model.computer == nil, !policy.apps.isEmpty { what += " (app rules never match on \(deviceName))" }
         guard let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return what }
         return what + " · " + way
     }
@@ -309,6 +315,8 @@ struct PolicyRow: View {
 struct TestSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    /// Another computer tells which app a connection is of.
+    @State private var program = ""
     @State private var name = ""
     @State private var address = ""
     @State private var answer: String?
@@ -318,6 +326,11 @@ struct TestSheet: View {
         NavigationStack {
             Form {
                 Section {
+                    if model.computer != nil {
+                        TextField("App", text: $program, prompt: Text("Path of the app’s program on \(model.here)"))
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    }
                     TextField("Site", text: $name, prompt: Text("example.com"))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -356,7 +369,7 @@ struct TestSheet: View {
         Task {
             do {
                 let v = try await model.helper.test(
-                    appPath: "",
+                    appPath: program.trimmingCharacters(in: .whitespaces),
                     name: name.trimmingCharacters(in: .whitespaces),
                     address: address.trimmingCharacters(in: .whitespaces))
                 complaint = nil

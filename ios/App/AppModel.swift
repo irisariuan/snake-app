@@ -29,17 +29,47 @@ final class AppModel {
     var alert: String? {
         get { notice?.text }
         set {
-            if let newValue { notices.append(Notice(title: "Snake", text: newValue)) } else { dismissNotice(notice?.id) }
+            if let newValue { say("Snake", newValue) } else { dismissNotice(notice?.id) }
         }
     }
     /// An editor to open again with a refused draft ("Edit Again").
     var reopen: Reopen?
+    /// What that editor started from the first time.
+    @ObservationIgnored private var reopenBase: ClientConfig?
+    /// The computer the model is about, when it is not this device's own
+    /// (ComputersModel.swift), and the app's model, which shows its alerts.
+    var computer: Computer?
+    @ObservationIgnored weak var parent: AppModel?
+    /// The settings were read at least once.
+    private(set) var configRead = false
+    /// Readings of the computer that failed since one came back.
+    @ObservationIgnored private var misses = 0
+    /// Its actions go out one after another.
+    @ObservationIgnored private var lastAction: Task<Void, Never>?
     /// True for a moment after an alert closed (see dismissNotice).
     private var holding = false
 
     /// Queues an alert.
-    func say(_ title: String, _ text: String, draft: EditDraft? = nil) {
-        notices.append(Notice(title: title, text: text, draft: draft))
+    func say(_ title: String, _ text: String, draft: EditDraft? = nil, base: ClientConfig? = nil) {
+        guard let parent else { return notices.append(Notice(title: title, text: text, draft: draft, base: base)) }
+        // The title names the computer.
+        let what = ["Snake", "Could Not Save"].contains(title) ? "" : title.lowercased().sentence + ". "
+        parent.notices.append(Notice(title: "On \(here)", text: what + text.sentence, draft: draft, base: base, there: self))
+    }
+
+    /// An editor opens: the configuration its draft was made from.
+    func editorBase() -> ClientConfig {
+        defer { reopenBase = nil }
+        return reopenBase ?? config
+    }
+
+    /// Before an editor saves: the same `part` of the configuration may
+    /// have changed while it was open (in another app or window). Then it
+    /// says so once, and saving again replaces that change.
+    func changedElsewhere(_ base: inout ClientConfig?, _ part: (ClientConfig) -> ClientConfig) -> String? {
+        guard let was = base, !part(was).same(as: part(config)) else { return nil }
+        base = config
+        return "This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it."
     }
 
     /// Takes the alert on screen away. The next one waits a moment, so
@@ -48,6 +78,7 @@ final class AppModel {
     func dismissNotice(_ id: UUID?, editAgain: Bool = false) {
         guard let first = notices.first, first.id == id, !holding else { return }
         let again = editAgain ? first.draft : nil
+        if again != nil { (first.there ?? self).reopenBase = first.base }
         notices.removeFirst()
         holding = true
         Task { [weak self] in
@@ -55,8 +86,8 @@ final class AppModel {
             try? await Task.sleep(for: .milliseconds(350))
             self?.holding = false
             if let again {
-                self?.tab = again.tab
-                self?.reopen = Reopen(draft: again)
+                self?.tab = first.there == nil ? again.tab : .settings
+                self?.reopen = Reopen(draft: again, there: first.there)
             }
         }
     }
@@ -138,7 +169,59 @@ final class AppModel {
         loop = nil
     }
 
+    /// What a page about another computer needs read.
+    enum Need { case state, settings, activity }
+
+    /// The same for another computer: its keys and activity only for a
+    /// page that shows them. A Wi-Fi may lose a call, so what is known
+    /// stays on screen while a few readings in a row do not come back.
+    func refresh(there need: Need) async {
+        let mark = statusLine.mark
+        do {
+            let s = try await helper.status()
+            if s.configRevision != nil, need != .state {
+                try await readConfig(s)
+                if need == .activity { try await readRecords() }
+            }
+            // While a save waits, its answer brings the state.
+            if saves.waiting == 0 { statusLine.take(s, askedAt: mark) } else { statusLine.passed(mark) }
+            guard statusLine.isNewestReading(mark) else { return }
+            if problem != nil { problem = nil }
+            misses = 0
+        } catch {
+            // Not the end of the page's own reading.
+            guard !Task.isCancelled, statusLine.failed(mark) else { return }
+            misses += 1
+            problem = ComputerModel.reason(error)
+            if misses > ComputerModel.patience { status = nil }
+        }
+    }
+
+    /// Reads the settings the first time, and again when the helper has
+    /// others than the screen: another app may have changed them.
+    private func readConfig(_ s: HelperStatus) async throws {
+        guard !haveConfig || s.configRevision != revisions.newest(config.revision), try await saves.reread() else { return }
+        haveConfig = true
+        if !configRead { configRead = true }
+    }
+
+    private func readRecords() async throws {
+        recordsAsked += 1
+        let round = recordsAsked
+        let r = try await helper.records()
+        // Not once the page was left: its reading is cancelled then.
+        guard round > recordsShown, !Task.isCancelled else { return }
+        recordsShown = round
+        if records != r { records = r }
+    }
+
+    /// Another computer's activity is kept only while its page shows.
+    func forgetRecords() {
+        if computer != nil, !records.isEmpty { records = [] }
+    }
+
     func refresh() async {
+        if computer != nil { return await refresh(there: .state) }
         let mark = statusLine.mark
         do {
             let s = try await helper.status()
@@ -204,7 +287,9 @@ final class AppModel {
     /// the core's complaint (the change is then undone), or nil when it
     /// was saved and applied.
     func save(_ new: ClientConfig) async -> String? {
-        await saves.save(new)
+        let time = computer.map { _ in BackgroundTime(for: "Change Snake on another computer") }
+        defer { time?.end() }
+        return await saves.save(new)
     }
 
     /// A change made away from the screen (a Shortcut), which may run
@@ -223,10 +308,11 @@ final class AppModel {
     ///
     /// `draft` is what the person typed: the alert then offers "Edit
     /// Again", which opens the editor with it, so nothing typed is lost.
+    /// `base` is the configuration its editor started from.
     /// `onSaved` runs once the core took the change. `notSaved` runs
     /// when it was undone: `refused` is true when the core refused this
     /// change, false when it went with a refused one before it.
-    func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, onSaved: (() -> Void)? = nil,
+    func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, base: ClientConfig? = nil, onSaved: (() -> Void)? = nil,
                notSaved: ((_ refused: Bool) -> Void)? = nil) {
         saves.add(new) { [weak self] outcome in
             let undone = what.map { "\($0) was undone. " } ?? "That change was undone. "
@@ -235,18 +321,19 @@ final class AppModel {
                 onSaved?()
             case .refused(let why, let later):
                 notSaved?(true)
-                self?.say("Could Not Save", undone + why.sentence + SaveLine.alsoUndone(later), draft: draft)
+                self?.say("Could Not Save", undone + why.sentence + SaveLine.alsoUndone(later), draft: draft, base: base)
             case .unknown(let why, let later):
                 notSaved?(true)
-                self?.say("Could Not Save", "\(what ?? "That change") may not have worked. " + why.sentence + SaveLine.alsoUndone(later), draft: draft)
+                self?.say("Could Not Save", "\(what ?? "That change") may not have worked. " + why.sentence + SaveLine.alsoUndone(later), draft: draft, base: base)
             case .undone:
                 notSaved?(false)
                 // The refusal before it already said so; an editor's
                 // draft gets its own alert, so it can be opened again.
                 guard draft != nil else { return }
-                self?.say("Could Not Save", undone + SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier, draft: draft)
+                self?.say("Could Not Save", undone + SaveQueue<ClientConfig, HelperStatus>.undoneWithEarlier, draft: draft, base: base)
             }
         }
+        if computer != nil { finishInBackground(saves.last) }
     }
 
     /// The changes on screen that the core has not answered yet, and
@@ -258,7 +345,11 @@ final class AppModel {
         send: { [weak self, helper = self.helper] in
             // Saves go out one at a time, so one mark is enough.
             self?.saveSent = self?.statusLine.mark
-            return try await helper.setConfig($0)
+            self?.saveAnswer = nil
+            let c = self?.based($0) ?? $0
+            let s = try await helper.setConfig(c)
+            self?.revisions.saved(from: c.revision, made: s.revision)
+            return s
         },
         took: { [weak self] in
             // The state that came with the answer: not over an action's
@@ -266,30 +357,61 @@ final class AppModel {
             self?.saveAnswer = $0
             if let self, let sent = self.saveSent { self.statusLine.answer($0, sentAt: sent) }
             // Profile names in spoken Shortcuts phrases.
-            SnakeShortcuts.updateAppShortcutParameters()
+            if self?.computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
         },
         saved: { [helper = self.helper] in
             var c = try await helper.config()
+            // Another computer's may still be of an older version.
+            c.moveOldRouter()
+            c.movePoliciesToRouters()
             c.adoptProfileSwitches()
             return c
         },
         // The next reading takes the configuration from the core again.
         unsure: { [weak self] in self?.haveConfig = false },
-        explain: { $0.localizedDescription })
+        explain: { [weak self] in self?.computer == nil ? $0.localizedDescription : ComputerModel.reason($0) },
+        holds: { [weak self] has, sent in
+            guard let self, has.holds(sent) else { return false }
+            self.revisions.saved(from: self.based(sent).revision, made: has.revision)
+            return true
+        })
+
+    /// Which settings this app's saves made (see Revisions).
+    @ObservationIgnored private var revisions = Revisions()
+
+    /// A configuration to save, with the revision it is saved on. Nobody
+    /// else changes this device's own.
+    private func based(_ c: ClientConfig) -> ClientConfig {
+        var c = c
+        c.revision = computer == nil ? nil : revisions.newest(c.revision)
+        return c
+    }
+
+    /// Changes the computer has not answered yet.
+    var waiting: Bool { saves.waiting > 0 || acting > 0 }
+    @ObservationIgnored private var acting = 0
 
     /// Runs a core action after showing its expected result; on failure
     /// the previous state comes back with the reason.
     private func optimistic(_ expected: @escaping (inout HelperStatus) -> Void, title: String,
                             _ call: @escaping () async throws -> HelperStatus) {
         let mark = statusLine.begin(expected)
-        Task {
+        let previous = computer == nil ? nil : lastAction
+        acting += 1
+        let task = Task {
+            defer { acting -= 1 }
+            await previous?.value
             do {
                 let s = try await call()
                 statusLine.took(mark, s)
             } catch {
                 statusLine.refused(mark)
-                say(title, error.localizedDescription)
+                say(title, computer == nil ? error.localizedDescription : ComputerModel.reason(error))
             }
+        }
+        if computer != nil {
+            lastAction = task
+            finishInBackground(task)
         }
     }
 
@@ -349,7 +471,7 @@ final class AppModel {
             do {
                 _ = try await answer { try await helper.checkHome() }
             } catch {
-                alert = error.localizedDescription
+                alert = computer == nil ? error.localizedDescription : ComputerModel.reason(error)
             }
         }
     }
@@ -390,7 +512,10 @@ final class AppModel {
     /// The VPN is on (in the demo: always). Right after the switch is
     /// flipped, what the person asked for, until the system agrees or
     /// refuses.
-    var routing: Bool { demo || (line.wish ?? vpn.isOn) }
+    var routing: Bool {
+        if computer != nil { return status.map { $0.stopped != true } ?? false }
+        return demo || (line.wish ?? vpn.isOn)
+    }
 
     /// The switch shows the wish at once. Flipped again while the
     /// system is still changing, only the wish changes: the change under
@@ -466,15 +591,20 @@ struct Notice: Identifiable {
     let title: String
     let text: String
     var draft: EditDraft?
+    /// What its editor started from.
+    var base: ClientConfig?
+    /// The computer it is about.
+    var there: AppModel?
 }
 
 /// What an editor held when its save was refused.
 enum EditDraft {
-    case policy(Policy, isNew: Bool)
+    case policy(Policy, isNew: Bool, inProfiles: Set<Int>? = nil)
     /// A folder's settings, under the folder's name before the edit.
     case folder(String, Folder)
     case tunnel(Tunnel)
     case profile(Profile, isNew: Bool, isDefault: Bool)
+    case router(RouterLink)
     /// The server settings of a computer this device manages.
     case server(ComputerModel, ServerSettings)
 
@@ -482,7 +612,7 @@ enum EditDraft {
         switch self {
         case .policy, .folder, .profile: return .policies
         case .tunnel: return .tunnels
-        case .server: return .settings
+        case .server, .router: return .settings
         }
     }
 }
@@ -491,6 +621,7 @@ enum EditDraft {
 struct Reopen: Identifiable, Equatable {
     let id = UUID()
     let draft: EditDraft
+    var there: AppModel?
 
     static func == (a: Reopen, b: Reopen) -> Bool { a.id == b.id }
 }

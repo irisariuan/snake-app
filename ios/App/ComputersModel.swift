@@ -34,10 +34,17 @@ final class ComputersModel {
     /// Their models follow the list.
     private func show(_ new: [Computer]?) {
         if list != new { list = new }
-        for c in new ?? [] where remotes[c.id]?.computer != c { remotes[c.id]?.computer = c }
+        guard let new else { return }
+        for c in new where remotes[c.id]?.computer != c { remotes[c.id]?.computer = c }
+        // A removed computer's keys and activity are not kept.
+        for (id, m) in remotes where !new.contains(where: { $0.id == id }) && !m.waiting && m.newClient == nil {
+            remotes[id] = nil
+        }
     }
 
     func model(of c: Computer) -> ComputerModel? {
+        // A list that could not be read says nothing about it.
+        if let list, !list.contains(where: { $0.id == c.id }) { return nil }
         if let m = remotes[c.id] { return m }
         guard let app, let there = helper.remote(c.id) else { return nil }
         let m = ComputerModel(c, helper: there, app: app)
@@ -55,42 +62,42 @@ final class ComputersModel {
             if let i = list.firstIndex(where: { $0.id == c.id }) { list[i] = c }
         }, send: { [helper] in try await helper.changeComputer(c.id, name: c.name, addr: c.addr) },
         refused: { [weak app] in app?.undone("Changing “\(c.name)”", $0, $1) })
-        finish(line.last)
+        finishInBackground(line.last)
     }
 
     func remove(_ c: Computer) {
         line.add({ $0.removeAll { $0.id == c.id } },
                  send: { [helper] in try await helper.removeComputer(c.id) },
                  refused: { [weak app] in app?.undone("Removing “\(c.name)”", $0, $1) })
-        finish(line.last)
+        finishInBackground(line.last)
     }
 }
 
-/// One of them. A Wi-Fi may lose a call: what is known stays on screen
-/// while a few readings in a row do not come back.
+/// One of them: its server, and an older Snake's policies.
 @MainActor
 @Observable
 final class ComputerModel {
-    var computer: Computer
-    private(set) var status: HelperStatus?
-    private(set) var problem: String?
+    var computer: Computer {
+        get { pages.computer! }
+        set { pages.computer = newValue }
+    }
+    var status: HelperStatus? { pages.status }
+    var problem: String? { pages.problem }
     private(set) var policies: [PolicySwitch]?
     private(set) var server: ServerView?
     private(set) var serverProblem: String?
     /// A client just added, whose profile exists nowhere else.
     var newClient: NewClient?
 
+    /// Its state, settings and activity: the model behind the pages that
+    /// this device has for itself too.
+    let pages: AppModel
     @ObservationIgnored let helper: any HelperAPI
     @ObservationIgnored private weak var app: AppModel?
-    @ObservationIgnored private var misses = 0
-    /// Pause, resume and restarts go out one after another.
-    @ObservationIgnored private var last: Task<Void, Never>?
-    private static let patience = 2
+    /// Readings in a row that may fail before what is known goes off the
+    /// screen.
+    static let patience = 2
 
-    @ObservationIgnored private lazy var statusLine = StatusLine<HelperStatus>(
-        shown: { [weak self] in self?.status },
-        show: { [weak self] in if self?.status != $0 { self?.status = $0 } },
-        reread: { [weak self] in Task { await self?.refresh() } })
     @ObservationIgnored private lazy var policyLine = EditLine<[PolicySwitch]>(
         show: { [weak self] in if self?.policies != $0 { self?.policies = $0 } },
         read: { [helper] in try await helper.policies() }, patience: ComputerModel.patience)
@@ -102,9 +109,11 @@ final class ComputerModel {
         explain: { ComputerModel.reason($0) }, patience: ComputerModel.patience)
 
     init(_ computer: Computer, helper: any HelperAPI, app: AppModel) {
-        self.computer = computer
         self.helper = helper
         self.app = app
+        pages = AppModel(helper: helper, vpn: app.vpn, demo: app.demo)
+        pages.computer = computer
+        pages.parent = app
     }
 
     /// The computer inside a sentence.
@@ -121,59 +130,14 @@ final class ComputerModel {
         app?.say("On \(here)", text, draft: draft)
     }
 
+    /// Reads its state, and for an older Snake there its policies' switches.
     func refresh() async {
-        let mark = statusLine.mark
-        do {
-            let s = try await helper.status()
-            statusLine.take(s, askedAt: mark)
-            guard statusLine.isNewestReading(mark) else { return }
-            if problem != nil { problem = nil }
-            misses = 0
+        await pages.refresh(there: .state)
+        if status == nil {
+            policies = nil
+        } else if !pages.fullAccess, problem == nil, !Task.isCancelled {
             try? await policyLine.refresh()
-        } catch {
-            guard statusLine.failed(mark) else { return }
-            misses += 1
-            problem = Self.reason(error)
-            if misses > Self.patience {
-                status = nil
-                policies = nil
-            }
         }
-    }
-
-    /// An action, shown at once; a refusal takes it back with a message.
-    private func act(_ guess: @escaping (inout HelperStatus) -> Void, failed: String,
-                     _ call: @escaping @Sendable () async throws -> HelperStatus) {
-        let mark = statusLine.begin(guess)
-        let previous = last, time = BackgroundTime(for: "Change Snake on another computer")
-        last = Task {
-            defer { time.end() }
-            await previous?.value
-            do {
-                statusLine.took(mark, try await call())
-            } catch {
-                statusLine.refused(mark)
-                say("\(failed) \(Self.reason(error).sentence)")
-            }
-        }
-    }
-
-    func pause(minutes: Int) {
-        let until = minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil
-        act({ $0.paused = PauseStatus(until: until) }, failed: "Could not pause.") { [helper] in try await helper.pause(minutes: minutes) }
-    }
-
-    func resume() {
-        act({ $0.paused = nil }, failed: "Could not resume.") { [helper] in try await helper.resume() }
-    }
-
-    func restartTunnel(_ t: TunnelStatus) {
-        act({ s in
-            if let i = s.tunnels.firstIndex(where: { $0.id == t.id }) {
-                s.tunnels[i].error = "restarting"
-                s.tunnels[i].lastHandshake = nil
-            }
-        }, failed: "Could not restart “\(t.label)”.") { [helper] in try await helper.restartTunnel(id: t.id) }
     }
 
     func setPolicy(_ p: PolicySwitch, on: Bool) {
@@ -183,8 +147,11 @@ final class ComputerModel {
         refused: { [weak self] why, known in
             self?.say(AppModel.undoneText("Turning “\(p.name)” \(on ? "on" : "off")", why, known))
         })
-        finish(policyLine.last)
+        finishInBackground(policyLine.last)
     }
+
+    /// Changes it has not answered yet.
+    var waiting: Bool { pages.waiting || policyLine.waiting > 0 || serverEdits.waiting > 0 }
 
     // MARK: Its server
 
@@ -209,7 +176,7 @@ final class ComputerModel {
             guard let self, let why = Self.complaint(what, $0) else { return }
             say(why, draft: draft.map { .server(self, $0) })
         })
-        finish(serverEdits.last)
+        finishInBackground(serverEdits.last)
     }
 
     private static func complaint(_ what: String, _ outcome: ServerEdits.Outcome) -> String? {
@@ -225,7 +192,7 @@ final class ComputerModel {
     func saveServer(_ what: String, shown: SheetShown, _ edit: @escaping ServerEdits.Edit) async -> String? {
         let outcome = await withCheckedContinuation { (answer: CheckedContinuation<ServerEdits.Outcome, Never>) in
             serverEdits.add(edit, done: { answer.resume(returning: $0) })
-            finish(serverEdits.last)
+            finishInBackground(serverEdits.last)
         }
         guard let told = Self.complaint(what, outcome) else { return nil }
         if !shown.isShown { say(told) }
@@ -241,7 +208,7 @@ final class ComputerModel {
         serverEdits.removeClient(client, done: { [weak self] in
             if let why = Self.complaint("Removing “\(client.name)”", $0) { self?.say(why) }
         })
-        finish(serverEdits.last)
+        finishInBackground(serverEdits.last)
     }
 
     /// Adds a client of the OpenVPN or the WireGuard server. Its profile
@@ -280,7 +247,7 @@ final class ComputerModel {
 
 /// A change on its way to another computer takes a while: it goes on, for
 /// as long as iOS allows, when the app is left.
-@MainActor private func finish(_ change: Task<Void, Never>?) {
+@MainActor func finishInBackground(_ change: Task<Void, Never>?) {
     let time = BackgroundTime(for: "Change Snake on another computer")
     Task {
         await change?.value
@@ -305,6 +272,16 @@ struct NewClient {
 }
 
 extension AppModel {
+    /// The device the model is about, inside a sentence.
+    var here: String { computer.map { "“\($0.name)”" } ?? "this \(deviceName)" }
+    /// The title of one of its pages.
+    func title(_ page: String) -> String { computer.map { "\(page) on \($0.name)" } ?? page }
+    /// Its settings and activity can be reached: another computer's only
+    /// with a newer Snake there, and while that routes.
+    var fullAccess: Bool { computer == nil || status?.configRevision != nil }
+    /// There is something to show and to change.
+    var ready: Bool { status != nil && (computer == nil || fullAccess && configRead) }
+
     static func undoneText(_ what: String, _ why: Error, _ known: Bool) -> String {
         "\(what) \(known ? "was undone" : "may not have worked"). \(ComputerModel.reason(why).sentence)"
     }
@@ -347,6 +324,15 @@ private struct HoldsNotices: ViewModifier {
 
     func body(content: Content) -> some View {
         content.onAppear { sheets.came() }.onDisappear { sheets.went() }
+    }
+}
+
+extension View {
+    /// On a page both this device and the computers have: keeps what it
+    /// shows of another computer read while it is open.
+    func reads(_ need: AppModel.Need, of model: AppModel) -> some View {
+        polling { if model.computer != nil { await model.refresh(there: need) } }
+            .onDisappear { model.forgetRecords() }
     }
 }
 

@@ -62,10 +62,17 @@ public struct TransportHelper: HelperAPI {
 
     public func status() async throws -> HelperStatus { try await call("GET", "/v1/status") }
 
-    public func config() async throws -> ClientConfig { try await call("GET", "/v1/config") }
+    public func config() async throws -> ClientConfig {
+        let said = try await answer("GET", "/v1/config")
+        do { return try ClientConfig.answer(said) } catch { throw HelperError.badReply("\(error)") }
+    }
 
     public func setConfig(_ config: ClientConfig) async throws -> HelperStatus {
-        try await call("PUT", "/v1/config", body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
+        guard !config.newer else {
+            throw HelperError.refused("the settings hold something this version of Snake does not know and would remove; update Snake on this device")
+        }
+        let path = "/v1/config" + (config.revision.map { "?revision=" + pathSegment($0) } ?? "")
+        return try await call("PUT", path, body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
     }
 
     public func records() async throws -> [FlowRecord] {
@@ -87,9 +94,10 @@ public struct TransportHelper: HelperAPI {
 
     /// Servers waiting to pair: found by the app with Bonjour, not by the
     /// core (iOS allows multicast only with Apple's multicast
-    /// entitlement; see PairBrowse).
+    /// entitlement; see PairBrowse). A computer looks around itself.
     public func pairNearby() async throws -> [PairServer] {
-        try await PairBrowse.find()
+        if computer != nil { return try await call("GET", "/v1/snakey/pair/nearby") }
+        return try await PairBrowse.find()
     }
 
     public func pairJoin(where: String, deviceName: String) async throws -> PairJoin {
@@ -219,16 +227,21 @@ public struct TransportHelper: HelperAPI {
 
     private func call<T: Decodable & Sendable>(_ method: String, _ path: String, body: Data? = nil,
                                                timeout: Int = 15) async throws -> T {
+        let said = try await answer(method, path, body: body, timeout: timeout)
+        do {
+            return try GoTime.decoder().decode(T.self, from: said)
+        } catch {
+            throw HelperError.badReply("\(error)")
+        }
+    }
+
+    private func answer(_ method: String, _ path: String, body: Data? = nil, timeout: Int = 15) async throws -> Data {
         let (path, timeout) = HelperClient.route(path, timeout: timeout, computer: computer)
         let reply = try await transport.call(CoreRequest(method: method, path: path, body: body), timeout: timeout)
         guard (200..<300).contains(reply.status) else {
             let said = try? JSONDecoder().decode(HelperSaid.self, from: reply.body)
             throw HelperError.refused(said?.error ?? "The core answered \(reply.status).")
         }
-        do {
-            return try GoTime.decoder().decode(T.self, from: reply.body)
-        } catch {
-            throw HelperError.badReply("\(error)")
-        }
+        return reply.body
     }
 }

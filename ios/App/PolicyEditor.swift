@@ -21,10 +21,16 @@ struct PolicyEditor: View {
     /// The profiles this policy is in (ids); read from the configuration on appear.
     @State private var inProfiles: Set<Int> = []
     @State private var profilesRead = false
+    /// The configuration the draft was made from.
+    @State private var base: ClientConfig?
     private let isNew: Bool
 
-    init(policy: Policy, isNew: Bool, tab: Tab = .rules) {
+    /// The profiles as chosen before a refused save.
+    private let typedProfiles: Set<Int>?
+
+    init(policy: Policy, isNew: Bool, tab: Tab = .rules, inProfiles: Set<Int>? = nil) {
         self.isNew = isNew
+        typedProfiles = inProfiles
         _tab = State(initialValue: tab)
         _policy = State(initialValue: policy)
         _rules = State(initialValue: PolicyRules.text(of: policy))
@@ -66,8 +72,11 @@ struct PolicyEditor: View {
             .onAppear {
                 guard !profilesRead else { return }
                 profilesRead = true
+                base = model.editorBase()
                 let c = model.config
-                if isNew {
+                if let typedProfiles {
+                    inProfiles = typedProfiles
+                } else if isNew {
                     // A new policy joins the profile running now, so it works
                     // where it is made (or the default profile).
                     if let id = model.status?.profile?.id ?? c.defaultProfile { inProfiles = [id] }
@@ -142,7 +151,9 @@ struct PolicyEditor: View {
         } header: {
             Text("Rules")
         } footer: {
-            Text("One rule per line; words are suggested above the keyboard as you type, and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. Lines with app: or !app: come from a computer and never match here: iOS does not tell an app like this one which app or process owns a connection.")
+            Text("One rule per line; words are suggested above the keyboard as you type, and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. " + (model.computer == nil
+                ? "Lines with app: or !app: come from a computer and never match here: iOS does not tell an app like this one which app or process owns a connection."
+                : "app: and the path of a program on \(model.here) an app, !app: an app left out."))
         }
     }
 
@@ -164,7 +175,7 @@ struct PolicyEditor: View {
         } header: {
             Text("Away from My Routers")
         } footer: {
-            Text("On any network that is not one of your saved routers'. Via a router: the traffic goes through this device's tunnel to that router, and the router's own, current policies decide where it goes; nothing of them is copied here.")
+            Text("On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of \(model.here) to that router, and the router's own, current policies decide where it goes; nothing of them is copied here.")
         }
         Section {
             TunnelListEditor(tunnels: $policy.tunnels, inherited: above.tunnels)
@@ -198,7 +209,7 @@ struct PolicyEditor: View {
             }
         } footer: {
             if model.config.routers.isEmpty {
-                Text("No saved routers yet. Save one under Settings, Routers while this \(deviceName) is on its network.")
+                Text("No saved routers yet. Save one under \(model.computer == nil ? "Settings, " : "")Routers while \(model.here) is on its network.")
             } else {
                 Text("Choose a router to give it its own answer. Routers without one follow All Other Routers.")
             }
@@ -270,7 +281,27 @@ struct PolicyEditor: View {
             return
         }
         p.leak = leak.isEmpty ? nil : leak
+        if !isNew, let changed = model.changedElsewhere(&base, { c in
+            var part = ClientConfig()
+            part.policies = c.policies.filter { $0.id == p.id }
+            part.profiles = c.profiles(using: p.id).sorted().map { Profile(id: $0, name: "") }
+            return part
+        }) {
+            complaint = changed
+            return
+        }
+        // One of this name came while the editor was open: also when this
+        // one was saved before and only the answer was lost.
+        if isNew, let was = base, model.config.policies.contains(where: { q in
+            q.name == p.name && !was.policies.contains { $0.id == q.id }
+        }) {
+            base = model.config
+            complaint = "“\(p.name)” is on the list already. Save again to add another one, or cancel to keep that one."
+            return
+        }
         var c = model.config
+        // The number may have been taken meanwhile, by another app.
+        if isNew { p.id = c.nextPolicyID }
         if let f = p.folder, !c.folders.contains(where: { $0.name == f }) {
             c.folders.append(Folder(name: f))
         }
@@ -283,7 +314,7 @@ struct PolicyEditor: View {
         c.groupFolders()
         // Shown at once; a refusal is undone with an alert that offers
         // to edit it again.
-        model.apply(c, what: "Saving “\(p.name)”", draft: .policy(p, isNew: isNew))
+        model.apply(c, what: "Saving “\(p.name)”", draft: .policy(p, isNew: isNew, inProfiles: inProfiles), base: base)
         dismiss()
     }
 
@@ -311,6 +342,8 @@ struct SettingsEditor: View {
     @State private var killSwitch: Bool?
     @State private var leak = Leak()
     @State private var complaint: String?
+    /// The configuration the draft was made from.
+    @State private var base: ClientConfig?
 
     var body: some View {
         NavigationStack {
@@ -388,6 +421,8 @@ struct SettingsEditor: View {
     }
 
     private func load() {
+        guard base == nil else { return }
+        base = model.editorBase()
         let s: PolicySettings
         if let draft {
             name = draft.name
@@ -413,6 +448,14 @@ struct SettingsEditor: View {
         s.tunnels = tunnels.isEmpty ? nil : tunnels
         s.killSwitch = killSwitch
         s.leak = leak.isEmpty ? nil : leak
+        if let changed = model.changedElsewhere(&base, { c in
+            var part = ClientConfig()
+            if folder == nil { part.global = c.global } else { part.folders = c.folders.filter { $0.name == folder } }
+            return part
+        }) {
+            complaint = changed
+            return
+        }
         var c = model.config
         if let folder {
             let newName = name.trimmingCharacters(in: .whitespaces)
@@ -446,7 +489,7 @@ struct SettingsEditor: View {
             typed.off = off ? true : nil
             typed.parent = parent.isEmpty ? nil : parent
             typed.settings = s
-            model.apply(c, what: "Saving the folder “\(folder)”", draft: .folder(folder, typed))
+            model.apply(c, what: "Saving the folder “\(folder)”", draft: .folder(folder, typed), base: base)
         } else {
             model.apply(c, what: "Saving the defaults")
         }
@@ -500,7 +543,7 @@ struct CopySheet: View {
                     } header: {
                         Text("Policies of \(copies.router ?? "the Router")")
                     } footer: {
-                        Text("Copies go into a folder named after the router, after your other policies. Their tunnels are this device's tunnels with the same names; a copy without one goes via the router when the router has a tunnel of this device, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied.")
+                        Text("Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of \(model.here) with the same names; a copy without one goes via the router when the router has a tunnel of \(model.here), else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied.")
                     }
                 } else if problem == nil {
                     ProgressView("Asking the router…")

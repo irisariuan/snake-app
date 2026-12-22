@@ -49,13 +49,19 @@ struct RootView: View {
         }
         .sheet(item: $model.reopen) { r in
             // "Edit Again" after a refused save: the editor with what was typed.
-            switch r.draft {
-            case .policy(let p, let isNew): PolicyEditor(policy: p, isNew: isNew)
-            case .folder(let name, let typed): SettingsEditor(folder: name, draft: typed)
-            case .tunnel(let t): TunnelEditor(tunnel: t)
-            case .profile(let p, let isNew, let isDefault): ProfileEditor(profile: p, isNew: isNew, isDefault: isDefault)
-            case .server(let there, let s): ServerSettingsSheet(settings: s).environment(there)
+            let shown = r.there ?? model
+            Group {
+                switch r.draft {
+                case .policy(let p, let isNew, let profiles): PolicyEditor(policy: p, isNew: isNew, inProfiles: profiles)
+                case .folder(let name, let typed): SettingsEditor(folder: name, draft: typed)
+                case .tunnel(let t): TunnelEditor(tunnel: t)
+                case .profile(let p, let isNew, let isDefault): ProfileEditor(profile: p, isNew: isNew, isDefault: isDefault)
+                case .server(let there, let s): ServerSettingsSheet(settings: s).environment(there)
+                case .router(let r): NavigationStack { RouterDetail(key: r.key, draft: r) }
+                }
             }
+            .environment(shown)
+            .reads(.settings, of: shown)
         }
         .environment(sheets)
         .task {
@@ -80,10 +86,24 @@ struct CoreMissing: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        ContentUnavailableView {
-            Label("Snake Is Not Answering", systemImage: "shield.slash")
-        } description: {
-            Text(model.problem ?? "Reading the state…")
+        if model.computer == nil {
+            ContentUnavailableView {
+                Label("Snake Is Not Answering", systemImage: "shield.slash")
+            } description: {
+                Text(model.problem ?? "Reading the state…")
+            }
+        } else if model.status != nil, !model.fullAccess {
+            // Its settings are out of reach while it routes nothing.
+            ContentUnavailableView("Snake Is Off on \(model.here)", systemImage: "shield.slash",
+                                   description: Text("Its settings can be changed from here while it is on."))
+        } else if model.status == nil, let why = model.problem {
+            ContentUnavailableView {
+                Label("Cannot Reach \(model.here)", systemImage: "desktopcomputer.trianglebadge.exclamationmark")
+            } description: {
+                Text(why.sentence)
+            }
+        } else {
+            ProgressView("Connecting to \(model.here)…")
         }
     }
 }

@@ -94,7 +94,9 @@ struct SnakeyPairSheet: View {
 
     @State private var step = Step.choose
     @State private var name = "Snakey"
-    @State private var device = UIDevice.current.name
+    /// nil: the device's own name.
+    @State private var typedDevice: String?
+    private var device: String { typedDevice ?? model.computer?.name ?? UIDevice.current.name }
     @State private var address = ""
     @State private var nearby: [PairServer] = []
     @State private var looking = false
@@ -245,9 +247,9 @@ struct SnakeyPairSheet: View {
         }
         Section {
             if !toManage { TextField("Tunnel Name", text: $name) }
-            TextField("This Device’s Name", text: $device)
+            TextField(model.computer == nil ? "This Device’s Name" : "Name of \(model.here)", text: Binding(get: { device }, set: { typedDevice = $0 }))
         } footer: {
-            Text("Snake makes a new key for this \(deviceName). The key stays here; the \(other) gets only its public part, after both sides say the icons match.")
+            Text("Snake makes a new key for \(model.here). The key stays there; the \(other) gets only its public part, after both sides say the icons match.")
         }
     }
 

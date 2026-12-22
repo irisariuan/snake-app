@@ -162,6 +162,22 @@ private actor Recorder: CoreTransport {
     #expect(calls[1].timeout == calls[0].timeout + 10)
 }
 
+@Test func savesNameTheRevisionTheyWereMadeFrom() async throws {
+    let read = Recorder(200, #"{"version":1,"mode":"isolated","revision":"a b"}"#)
+    var config = try await #require(TransportHelper(transport: read).remote("x")).config()
+    #expect(config.revision == "a b")
+    let save = Recorder(200, #"{"version":"1","mode":"isolated","interface":"","stats":{},"revision":"c"}"#)
+    let there = try #require(TransportHelper(transport: save).remote("x"))
+    #expect(try await there.setConfig(config).revision == "c")
+    #expect(await save.calls.map(\.request.path) == ["/v1/remote/x/config?revision=a%20b"])
+    let body = try #require(await save.calls.first?.request.body)
+    #expect(!String(decoding: body, as: UTF8.self).contains("revision"))
+    // One that would lose what a newer Snake there set is not sent.
+    config.newer = true
+    await #expect(throws: HelperError.self) { try await there.setConfig(config) }
+    #expect(await save.calls.count == 1)
+}
+
 @Test func refusalOfAnotherComputerIsItsReason() async throws {
     // "refused" comes beside "error" there.
     let core = Recorder(502, #"{"error":"no such tunnel","refused":true}"#)
