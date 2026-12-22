@@ -1138,4 +1138,25 @@ class ModelsTest {
         assertFalse(Config(profiles = listOf(Profile(id = 1, name = "Home"))).watchesRouters)
         assertTrue(Config(profiles = listOf(Profile(id = 1, name = "Home", routers = listOf("key")))).watchesRouters)
     }
+
+    @Test
+    fun rulesOfARecord() {
+        fun record(json: String) = Record.parseList("[$json]").single()
+        val phone = record("""{"app":{"id":"com.android.chrome"},"dst":"[2001:db8::1]:443","name":"github.com","took_ms":2345}""")
+        assertEquals("2.3 s", phone.took)
+        assertEquals(
+            listOf("Chrome" to "app:id:com.android.chrome", "github.com" to "github.com", "2001:db8::1" to "cidr:2001:db8::1/128"),
+            phone.rules("Chrome"),
+        )
+        // A lookup's address is the DNS server's; one word is no site.
+        val lookup = record("""{"dst":"192.0.2.1:53","name":"printer","lookup":true,"took_ms":0}""")
+        assertEquals("0 ms", lookup.took)
+        assertTrue(lookup.rules("Unknown app").isEmpty())
+        // On a Mac: Safari, not WebKit's process that works for it.
+        val mac = record("""{"app":{"path":"/System/WebKit.framework/com.apple.WebKit.Networking","owners":["/Applications/Safari.app/Contents/MacOS/Safari"]},"dst":"203.0.113.9:443"}""")
+        assertNull(mac.took)
+        assertEquals(listOf("Safari" to "app:/Applications/Safari.app", "203.0.113.9" to "cidr:203.0.113.9/32"), mac.rules(mac.programName))
+        val windows = record("""{"app":{"path":"C:\\Tools\\a.exe"},"dst":""}""")
+        assertEquals(listOf("a" to "app:C:\\Tools\\a.exe"), windows.rules(windows.programName))
+    }
 }

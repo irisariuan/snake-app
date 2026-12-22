@@ -10,6 +10,13 @@ public class ModelTests
     private static ClientConfig Places() =>
         Json.Read<ClientConfig>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "config-places.json")));
 
+    [Theory]
+    [InlineData("""{"took_ms":120}""", "120 ms")]
+    [InlineData("""{"took_ms":0}""", "0 ms")]
+    [InlineData("""{"took_ms":2345}""", "2.3 s")]
+    [InlineData("{}", null)]
+    public void HowLongTheAnswerTook(string json, string? text) => Assert.Equal(text, Json.Read<FlowRecord>(json).Took);
+
     [Fact]
     public void ReadsWhatTheCoreWrites()
     {

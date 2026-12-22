@@ -263,9 +263,9 @@ public sealed partial class DemoHelper : IHelperApi
     {
         var now = DateTimeOffset.Now;
         FlowRecord Rec(int secondsAgo, string net, AppInfo app, string dst, string? name, Verdict v, string via, string? error = null, string? way = null, bool? straight = null) =>
-            new() { Time = now.AddSeconds(-secondsAgo), Network = net, App = app, Dst = dst, Name = name, Verdict = v, Via = via, Error = error, Way = way, Straight = straight };
+            new() { Time = now.AddSeconds(-secondsAgo), Network = net, App = app, Dst = dst, Name = name, Verdict = v, Via = via, Error = error, Way = way, Straight = straight, TookMs = secondsAgo * 137 };
         FlowRecord Ask(int secondsAgo, AppInfo app, string name, Verdict v, string via, params string[] answers) =>
-            new() { Time = now.AddSeconds(-secondsAgo), Network = "udp", App = app, Dst = "198.18.0.2:53", Name = name, Verdict = v, Via = via, Lookup = true, Answers = answers.Length > 0 ? [.. answers] : null };
+            new() { Time = now.AddSeconds(-secondsAgo), Network = "udp", App = app, Dst = "198.18.0.2:53", Name = name, Verdict = v, Via = via, Lookup = true, Answers = answers.Length > 0 ? [.. answers] : null, TookMs = secondsAgo + 4 };
         List<FlowRecord> all =
         [
             Ask(41, new AppInfo { Pid = 1680, Path = @"C:\Windows\System32\svchost.exe" }, "github.com", new Verdict { Action = "direct" }, "direct", "140.82.112.3"),
