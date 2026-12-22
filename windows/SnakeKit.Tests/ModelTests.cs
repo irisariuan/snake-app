@@ -10,6 +10,17 @@ public class ModelTests
     private static ClientConfig Places() =>
         Json.Read<ClientConfig>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "config-places.json")));
 
+    /// Network numbers have 32 bits: the settings still load with one
+    /// that is larger than an int holds.
+    [Fact]
+    public void LargeNetworkNumbers()
+    {
+        var c = Json.Read<ClientConfig>("""{"policies":[{"id":1,"name":"x","asns":[4200000000]}],"rule_lists":[{"name":"l","asns":[4200000000]}]}""");
+        Assert.Equal([4200000000], c.Policies[0].Asns);
+        Assert.Equal([4200000000], c.RuleLists[0].Asns);
+        Assert.Contains("4200000000", Json.Write(c.Policies[0]));
+    }
+
     [Fact]
     public void ReadsWhatTheCoreWrites()
     {

@@ -120,6 +120,8 @@ public class KitTests
     {
         Assert.Equal(["a", "b c"], Lines.Split(" a \r\n\r\n b c \n"));
         Assert.Equal([13335, 15169, 32934], Lines.Asns("13335, AS15169 as32934"));
+        Assert.Equal([4200000000, 4294967295], Lines.Asns("4200000000 AS4294967295"));
+        Assert.Null(Lines.Asns("4294967296"));
         Assert.Null(Lines.Asns("13335, x"));
         Assert.Empty(Lines.Asns("")!);
     }
