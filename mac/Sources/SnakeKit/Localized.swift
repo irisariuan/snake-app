@@ -124,9 +124,14 @@ public final class Phrasebook: @unchecked Sendable {
         guard depth < 4 else { return text }
         for p in patterns {
             if let values = Self.match(text, p.parts) {
-                return Self.fill(p.text, values.enumerated().map { i, value in
+                let words = values.enumerated().map { i, value in
                     Self.named(p.parts[i], p.parts[i + 1]) ? value : translated(value, depth: depth + 1)
-                })
+                }
+                // "{0}: {1}" fits any text with a colon. When it finds
+                // nothing to translate, the text is not the helper's: a
+                // name, or one of the app's own that is translated already.
+                if words == values, !p.parts.contains(where: { $0.contains(where: \.isLetter) }) { return text }
+                return Self.fill(p.text, words)
             }
         }
         return text

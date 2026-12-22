@@ -115,6 +115,8 @@
 "Copy Mamba Key" = "Mamba の鍵をコピー";
 "Copy Pin" = "ピンをコピー";
 "Copy Policies from a Router" = "ルーターからポリシーをコピー";
+"Copy Rule for %@" = "%1$@のルールをコピー";
+"Copy Rule for %lld" = "%1$lldのルールをコピー";
 "Could Not Save" = "保存できませんでした";
 "DNS Lookups" = "DNS 検索";
 "DNS Server" = "DNS サーバー";
@@ -296,6 +298,7 @@
 "Password" = "パスワード";
 "Paste" = "ペースト";
 "Paste Snakey Invite…" = "Snakey の招待をペースト…";
+"Paste a copied rule into a policy’s rules on the Policies page." = "コピーしたルールを、「ポリシー」ページでポリシーのルールにペーストしてください。";
 "Paste the server’s invite line instead" = "代わりにサーバーの招待をペースト";
 "Pause" = "一時停止";
 "Pause Length" = "一時停止の長さ";
@@ -475,6 +478,7 @@
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "相手の Snake をアップデートすると、この Mac からポリシーとトンネルを変更したりアクティビティを見たりできます。";
 "Use My Tunnels Below" = "下の「自分のトンネル」を使う";
 "Use an invite line instead" = "代わりに招待を使う";
+"Use in a Policy" = "ポリシーで使用";
 "Use macOS’s Network Extension" = "macOS のネットワーク機能拡張を使う";
 "Use the Other Routers Setting Here" = "ここでは「ほかのルーター」の設定を使う";
 "Used by policies that choose no tunnels of their own." = "独自のトンネルを選んでいないポリシーで使われます。";

@@ -326,6 +326,7 @@ struct RouterDetail: View {
     @State private var name = ""
     @State private var group = ""
     @State private var tunnel = ""
+    @State private var tags = ""
     @State private var loaded = false
 
     var body: some View {
@@ -344,6 +345,13 @@ struct RouterDetail: View {
                 }
             } footer: {
                 Text("One of the tunnels of \(model.here) that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when \(model.here) is away, and the router's own policies route it from there.")
+            }
+            Section {
+                TextField("Tags", text: $tags, prompt: Text("living room, Wi-Fi 7"))
+            } header: {
+                Text("Tags")
+            } footer: {
+                Text("Labels, separated by commas, to find routers with the search field. They do not change where traffic goes.")
             }
             if let complaint {
                 Section("Could Not Save") {
@@ -374,6 +382,7 @@ struct RouterDetail: View {
             name = r.name ?? ""
             group = r.group ?? ""
             tunnel = r.tunnel ?? ""
+            tags = Tags.join(r.tags)
         }
     }
 
@@ -393,6 +402,7 @@ struct RouterDetail: View {
         r.name = name
         r.group = group
         r.tunnel = tunnel.isEmpty ? nil : tunnel
+        r.tags = Tags.split(tags)
         c.saveRouter(r)
         model.apply(c, what: tr("Saving the router"), draft: .router(r), base: base)
         dismiss()
@@ -404,10 +414,13 @@ struct RouterDetail: View {
 /// follows. The router never gives its tunnel keys to the device.
 struct RouterView: View {
     @Environment(AppModel.self) private var model
+    @State private var search = ""
+    /// While something is typed, only the saved routers it finds show.
+    private var searching: Bool { model.config.mode == Mode.connected && !search.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         Form {
-            if model.computer != nil, model.ready {
+            if model.computer != nil, model.ready, !searching {
                 Section {
                     Picker("\(model.computer?.name ?? "") Works", selection: Binding(
                         get: { model.config.mode == Mode.connected ? Mode.connected : Mode.isolated },
@@ -426,18 +439,21 @@ struct RouterView: View {
             if model.computer != nil, model.ready, model.config.mode != Mode.connected {
                 EmptyView()
             } else if model.ready, let home = model.status?.home {
-                if !model.routing {
+                if !model.routing, !searching {
                     Section {
                         Label("Snake is off. Switch it on to look for the router on this network.", systemImage: "info.circle")
                             .foregroundStyle(.secondary)
                     }
                 }
-                router(home)
+                if !searching { network(home) }
+                myRouters
+                if !searching { offered(home) }
             } else {
                 Section { CoreMissing() }
             }
         }
         .navigationTitle(model.title(tr("Routers")))
+        .searchable(text: $search, prompt: "Name, group or tag")
         .reads(.settings, of: model)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -456,7 +472,7 @@ struct RouterView: View {
     }
 
     @ViewBuilder
-    private func router(_ home: HomeStatus) -> some View {
+    private func network(_ home: HomeStatus) -> some View {
         Section {
             LabeledContent("State", value: Self.state(home))
             if let address = home.router {
@@ -485,9 +501,16 @@ struct RouterView: View {
         } footer: {
             Text(Self.advice(home, saved: !saved.isEmpty, here: model.here))
         }
-        if !saved.isEmpty {
+    }
+
+    @ViewBuilder
+    private var myRouters: some View {
+        let saved = self.saved, shown = saved.filter { $0.matches(search) }
+        if searching, shown.isEmpty {
+            ContentUnavailableView.search(text: search)
+        } else if !saved.isEmpty {
             Section {
-                ForEach(saved) { r in
+                ForEach(shown) { r in
                     NavigationLink {
                         RouterDetail(key: r.key).environment(model)
                     } label: {
@@ -498,6 +521,10 @@ struct RouterView: View {
                                 Text(PlaceText.title(r))
                                 Text(RouterLink.fingerprint(of: r.key) ?? "").font(.caption).monospaced()
                                     .foregroundStyle(.secondary)
+                                if !r.tags.isEmpty {
+                                    Text(r.tags.joined(separator: " · ")).font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }
@@ -516,6 +543,10 @@ struct RouterView: View {
                 Text("A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of \(model.here) to it; swipe to forget it.")
             }
         }
+    }
+
+    @ViewBuilder
+    private func offered(_ home: HomeStatus) -> some View {
         if home.state != HomeStatus.away, home.state != HomeStatus.off {
             Section {
                 if home.policies.isEmpty {

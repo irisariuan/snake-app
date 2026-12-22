@@ -47,6 +47,7 @@
 "Another %lld tunnel is already called “%@”. Choose another name." = "“%2$@”(이)라는 다른 %1$lld 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %lld tunnel is already called “%lld”. Choose another name." = "“%2$lld”(이)라는 다른 %1$lld 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Answer" = "응답";
+"Answered In" = "응답 시간";
 "Answers %@ with \"no such name\"." = "%1$@에 “해당 이름 없음”으로 응답합니다.";
 "Answers %lld with \"no such name\"." = "%1$lld에 “해당 이름 없음”으로 응답합니다.";
 "App" = "앱";
@@ -96,6 +97,8 @@
 "Copy Invite" = "초대 복사";
 "Copy Mamba Key" = "Mamba 키 복사";
 "Copy Pin" = "핀 복사";
+"Copy Rule for %@" = "%1$@의 규칙 복사";
+"Copy Rule for %lld" = "%1$lld의 규칙 복사";
 "Copy from a Router" = "라우터에서 복사";
 "Could Not Add" = "추가할 수 없음";
 "Could Not Save" = "저장할 수 없음";
@@ -132,8 +135,8 @@
 "Every Policy" = "모든 정책";
 "Every app there goes out directly, as if Snake were off; kill switches too." = "Snake가 꺼진 것처럼 그곳의 모든 앱이 직접 나갑니다. 킬 스위치도 작동하지 않습니다.";
 "Every destination except the local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "로컬 네트워크를 제외한 모든 목적지. 목록의 맨 위에 두면 일반 VPN처럼 작동하고, 맨 아래에 두면 다른 정책이 맡지 않은 트래픽을 처리합니다.";
-"Everything Goes Out Directly, Kill Switches Too" = "모든 트래픽이 직접 나감(킬 스위치 포함)";
-"Everything There Goes Out Directly, Kill Switches Too" = "그곳의 모든 트래픽이 직접 나감(킬 스위치 포함)";
+"Everything Goes Out Directly, Kill Switches Too" = "모든 트래픽이 직접 나감(킬 스위치도 작동하지 않음)";
+"Everything There Goes Out Directly, Kill Switches Too" = "그곳의 모든 트래픽이 직접 나감(킬 스위치도 작동하지 않음)";
 "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant." = "잠시 동안 모든 트래픽이 직접 나가며 킬 스위치도 작동하지 않습니다. 터널이 연결된 상태로 유지되어 즉시 재개됩니다.";
 "Everything goes out directly, kill switches too." = "모든 트래픽이 직접 나가며 킬 스위치도 작동하지 않습니다.";
 "Failed" = "실패";
@@ -178,6 +181,7 @@
 "Key Fingerprint" = "키 지문";
 "Kill Switch" = "킬 스위치";
 "Kind" = "종류";
+"Labels, separated by commas, to find routers with the search field. They do not change where traffic goes." = "검색 필드에서 라우터를 찾기 위한 레이블이며, 쉼표(,)로 구분합니다. 트래픽의 경로는 바뀌지 않습니다.";
 "Leak Protection" = "유출 방지";
 "Leaks" = "유출";
 "Let %@ Apps Connect" = "%1$@ 앱의 연결 허용";
@@ -201,6 +205,7 @@
 "Name a Device" = "기기 이름 지정";
 "Name lookups that leave directly go to the resolvers of the network this %@ is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "직접 나가는 이름 조회는 이 %1$@이(가) 있는 네트워크의 리졸버로 갑니다. 이 항목은 네트워크가 바뀐 직후처럼 iOS가 리졸버를 알려 주지 않을 때만 사용됩니다.";
 "Name lookups that leave directly go to the resolvers of the network this %lld is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "직접 나가는 이름 조회는 이 %1$lld이(가) 있는 네트워크의 리졸버로 갑니다. 이 항목은 네트워크가 바뀐 직후처럼 iOS가 리졸버를 알려 주지 않을 때만 사용됩니다.";
+"Name, group or tag" = "이름, 그룹 또는 태그";
 "New Folder" = "새로운 폴더";
 "New Folder…" = "새로운 폴더…";
 "New Profile" = "새로운 프로필";
@@ -258,6 +263,7 @@
 "Password" = "암호";
 "Paste a Configuration" = "구성 붙여넣기";
 "Paste a Snakey Invite" = "Snakey 초대 붙여넣기";
+"Paste a copied rule into a policy’s rules." = "복사한 규칙을 정책의 규칙에 붙여넣으십시오.";
 "Path of the app’s program on %@" = "%1$@에 있는 앱 프로그램의 경로";
 "Path of the app’s program on %lld" = "%1$lld에 있는 앱 프로그램의 경로";
 "Pause" = "일시 정지";
@@ -367,6 +373,7 @@
 "Switch Snake to ${profile}" = "Snake를 ${profile}(으)로 전환";
 "Switches Snake's VPN off. Nothing is routed or blocked until it is on again." = "Snake의 VPN을 끕니다. 다시 켤 때까지 아무것도 라우팅되거나 차단되지 않습니다.";
 "Switches Snake's VPN on, so this device's traffic follows your policies." = "Snake의 VPN을 켜서 이 기기의 트래픽이 정책을 따르게 합니다.";
+"Tags" = "태그";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "설정 > VPN에서 Snake를 제거합니다. 정책과 터널은 앱에 남습니다.";
 "Tap a profile to choose its policies and routers. A policy can be in several profiles." = "프로필을 탭하여 정책과 라우터를 선택하십시오. 하나의 정책이 여러 프로필에 속할 수 있습니다.";
 "Test" = "테스트";
@@ -433,6 +440,7 @@
 "Until I Resume" = "재개할 때까지";
 "Until Resumed" = "재개할 때까지";
 "Use My Tunnels Below" = "아래의 내 터널 사용";
+"Use in a Policy" = "정책에서 사용";
 "Used by" = "사용하는 정책";
 "Used by policies that choose no tunnels of their own." = "자체 터널을 선택하지 않은 정책에 사용됩니다.";
 "User Name" = "사용자 이름";
@@ -452,6 +460,7 @@
 "With My Router (Connected)" = "내 라우터와 함께(연결)";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS는 앱이 스스로 닫고 다시 여는 것을 허용하지 않습니다. Snake의 라우팅을 중지했다가 다시 시작한 다음 모든 내용을 새로 읽습니다. 그 순간에는 앱이 직접 연결됩니다.";
 "iOS does not tell which app made a connection, so none is shown." = "iOS는 어떤 앱이 연결했는지 알려 주지 않으므로 표시되지 않습니다.";
+"living room, Wi-Fi 7" = "거실, Wi-Fi 7";
 "“%@” can now connect to %@." = "이제 “%1$@”에서 %2$@에 연결할 수 있습니다.";
 "“%@” can now connect to %lld." = "이제 “%1$@”에서 %2$lld에 연결할 수 있습니다.";
 "“%@” was added." = "“%1$@”을(를) 추가했습니다.";

@@ -32,6 +32,8 @@ struct LocalizedTests {
         // A name somebody gave is not a text, whatever it says.
         #expect(b.said("no tunnel \"Off\"") == "没有隧道“Off”")
         #expect(b.said("something new") == "something new")
+        // Translated already, with a colon to type in it.
+        #expect(b.said("选项以 ]: 结尾") == "选项以 ]: 结尾")
         #expect(b.said("") == "")
         #expect(book().said("no answer") == "no answer")
     }

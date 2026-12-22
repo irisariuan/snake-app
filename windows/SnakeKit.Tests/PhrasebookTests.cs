@@ -33,6 +33,8 @@ public class PhrasebookTests
         // A name somebody gave is not a text, whatever it says.
         Assert.Equal("没有隧道“Off”", b.Said("no tunnel \"Off\""));
         Assert.Equal("something new", b.Said("something new"));
+        // Translated already, with a colon to type in it.
+        Assert.Equal("选项以 ]: 结尾", b.Said("选项以 ]: 结尾"));
         Assert.Equal("", b.Said(""));
     }
 

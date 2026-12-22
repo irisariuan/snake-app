@@ -217,7 +217,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         var kind = t.IsOpenVPN ? Tr.T("OpenVPN profile (.ovpn)") : t.Type == TunnelType.Snakey ? Tr.T("snakey profile") : Tr.T("WireGuard profile (.conf)");
         form.Children.Add(new Expander
         {
-            Header = Tr.T("Profile"), IsExpanded = showProfile, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Header = Tr.T("VPN profile"), IsExpanded = showProfile, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Content = Ui.Stack(8, Ui.Note(Tr.F($"The {kind} holds this tunnel's keys. Change an address, a port or a setting here instead of importing the file again.")), conf),
         });
         var dialog = Editors.Dialog(Root, Tr.T("Edit tunnel"), form);

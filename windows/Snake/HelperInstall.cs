@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Security.Principal;
+using Tr = SnakeKit.Tr;
 
 namespace Snake;
 

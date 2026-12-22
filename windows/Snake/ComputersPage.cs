@@ -197,7 +197,7 @@ public sealed class ComputerPage : LivePage
         foreach (var p in pages.Where(p => Model.FullAccess || p.Page == "server"))
         {
             var button = Ui.Button(Tr.T("Open"), null, () => open(p.Page));
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, Tr.F($"Open {p.Title}"));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, Tr.F($"Open the page {p.Title}"));
             page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(p.Glyph, 20), Ui.Label(p.Title, p.About)), button)));
         }
 

@@ -467,6 +467,29 @@ public sealed class Verdict
     [JsonPropertyName("via")] public string? Via { get; set; }
     /// Where it was decided: "away", else the saved router's name.
     [JsonPropertyName("place")] public string? Place { get; set; }
+
+    /// A test's answer in words.
+    public string Describe(ClientConfig config)
+    {
+        if (!Matched) return Tr.T("No policy matches it. It goes out directly.");
+        // The policy and what took the connection: "Policy “Work” (all traffic)".
+        var who = (string.IsNullOrEmpty(PolicyName) ? Tr.T("A policy") : Tr.F($"Policy \u201c{PolicyName}\u201d"))
+            + Rule switch { null or "" => "", "app" => Tr.T(" (the program itself)"), "all" => Tr.T(" (all traffic)"), var r => Tr.F($" (rule {r})") };
+        // For a saved router, the policy's own tunnels can follow the
+        // router's: they do not lead to it.
+        var router = string.IsNullOrEmpty(Via) ? null : Via;
+        var tunnels = string.Join(Tr.T(", then "), Tunnels.Select(config.TunnelLabel));
+        var fallback = KillSwitch == true ? Tr.T(" When no tunnel works, it is blocked.") : Tr.T(" When no tunnel works, it goes out directly.");
+        var what = Action switch
+        {
+            Words.Block => Tr.F($"{who} blocks it."),
+            Words.Direct => Tr.F($"{who} sends it out directly."),
+            "router" => string.IsNullOrEmpty(RouterPolicy) ? Tr.F($"{who} leaves it to the router.") : Tr.F($"{who} hands it to the router\u2019s policy \u201c{RouterPolicy}\u201d."),
+            _ when Tunnels.Count == 0 => router is null ? Tr.F($"{who} has no tunnel to send it through.") : Tr.F($"{who} is for the router \u201c{router}\u201d, but has no tunnel to it."),
+            _ => (router is null ? Tr.F($"{who} sends it through {tunnels}.") : Tr.F($"{who} is for the router \u201c{router}\u201d and tries {tunnels}.")) + fallback,
+        };
+        return what + (string.IsNullOrEmpty(Place) || Place == "away" ? "" : "\n" + Tr.F($"Decided for the network of \u201c{Place}\u201d."));
+    }
 }
 
 /// One decided connection.
