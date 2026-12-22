@@ -100,6 +100,7 @@
 "Deleting the profile “{0}”": "プロファイル「{0}」の削除",
 "Devices that connect through it": "これを通して接続するデバイス",
 "Devices with Snake connect to {0} from anywhere, and their connections go through its policies.": "Snake のあるデバイスはどこからでも{0}に接続でき、その接続には{0}のポリシーが適用されます。",
+"Direct": "直接",
 "Directly": "直接",
 "Each client gets a profile of its own for its {0} app. From outside your home, forward {1} to {2} on your router. Control-click a client to remove it.": "クライアントごとに、{0} アプリ用の専用プロファイルが渡されます。自宅の外から接続するには、ルーターで {1} を{2}に転送してください。クライアントを Control キーを押しながらクリックすると削除できます。",
 "Each policy says what it does here in its Routers tab.": "各ポリシーのここでの動作は、「ルーター」タブで設定します。",

@@ -100,6 +100,7 @@
 "Deleting the profile “{0}”": "프로필 “{0}” 삭제",
 "Devices that connect through it": "이를 통해 연결하는 기기",
 "Devices with Snake connect to {0} from anywhere, and their connections go through its policies.": "Snake가 있는 기기는 어디서나 {0}에 연결하며, 해당 연결에 그곳의 정책이 적용됩니다.",
+"Direct": "직접",
 "Directly": "직접",
 "Each client gets a profile of its own for its {0} app. From outside your home, forward {1} to {2} on your router. Control-click a client to remove it.": "각 클라이언트는 {0} 앱용 프로필을 따로 받습니다. 집 밖에서 연결하려면 라우터에서 {1}을(를) {2}(으)로 포워딩하십시오. 클라이언트를 Control-클릭하여 제거하십시오.",
 "Each policy says what it does here in its Routers tab.": "각 정책이 여기에서 하는 일은 라우터 탭에 있습니다.",

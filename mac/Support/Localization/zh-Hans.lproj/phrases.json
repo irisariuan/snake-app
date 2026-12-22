@@ -100,6 +100,7 @@
 "Deleting the profile “{0}”": "删除方案“{0}”",
 "Devices that connect through it": "通过它连接的设备",
 "Devices with Snake connect to {0} from anywhere, and their connections go through its policies.": "装有 Snake 的设备可以从任何地方连接到{0}，它们的连接遵循其策略。",
+"Direct": "直连",
 "Directly": "直连",
 "Each client gets a profile of its own for its {0} app. From outside your home, forward {1} to {2} on your router. Control-click a client to remove it.": "每个客户端都有自己的配置文件，用于其 {0} App。要从家外连接，请在路由器上将 {1} 转发到{2}。按住 Control 键点按客户端即可移除。",
 "Each policy says what it does here in its Routers tab.": "每个策略在“路由器”标签页中说明它在这里的行为。",
