@@ -507,6 +507,8 @@ struct SnakeyInviteSheet: View {
     @State private var invite = ""
     @State private var working = false
     @State private var complaint: String?
+    /// Off once the sheet is closed: a refusal then becomes an alert.
+    @State private var shown = SheetShown()
 
     var body: some View {
         NavigationStack {
@@ -540,7 +542,7 @@ struct SnakeyInviteSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") { shown.isShown = false; dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") { add() }
@@ -549,6 +551,7 @@ struct SnakeyInviteSheet: View {
             }
         }
         .holdsNotices()
+        .onDisappear { shown.isShown = false }
     }
 
     private func trimmed(_ text: String) -> String {
@@ -562,13 +565,17 @@ struct SnakeyInviteSheet: View {
             defer { working = false }
             do {
                 let made = try await model.helper.importSnakey(invite: line, deviceName: trimmed(device))
+                // Canceled before anything was changed.
+                guard shown.isShown else { return }
                 var c = model.config
                 let tunnel = c.addSnakey(name: trimmed(name), made: made)
                 if let refused = await model.save(c) {
                     complaint = refused
+                    if !shown.isShown { model.say("Could Not Save", "Adding “\(tunnel.label)”: \(refused)") }
                     return
                 }
-                added(tunnel)
+                // After Cancel it is in the list, and its editor does not open.
+                if shown.isShown { added(tunnel) }
                 dismiss()
             } catch {
                 complaint = model.reason(error)
