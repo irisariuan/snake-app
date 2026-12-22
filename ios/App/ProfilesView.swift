@@ -195,13 +195,13 @@ struct ProfileEditor: View {
                 } header: {
                     Text("Policies")
                 } footer: {
-                    Text("The policies keep the order of the Policies tab: the first that matches a connection decides.")
+                    Text("The policies keep the order of the \(model.page("Policies")): the first that matches a connection decides.")
                 }
                 if !isNew {
                     Section {
                         Button("Delete Profile", role: .destructive) { deleting = true }
                     } footer: {
-                        Text("Its policies stay on the Policies tab.")
+                        Text("Its policies stay on the \(model.page("Policies")).")
                     }
                 }
                 if let complaint {
@@ -222,7 +222,7 @@ struct ProfileEditor: View {
             .confirmationDialog("Delete the profile “\(profile.name)”?", isPresented: $deleting, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { delete() }
             } message: {
-                Text("Its policies stay on the Policies tab.")
+                Text("Its policies stay on the \(model.page("Policies")).")
             }
         }
         .onAppear {
@@ -231,6 +231,7 @@ struct ProfileEditor: View {
             base = model.editorBase()
             isDefault = typedDefault ?? (profile.id != 0 && model.config.defaultProfile == profile.id)
         }
+        .holdsNotices()
     }
 
     private func otherProfile(linkedTo key: String) -> Profile? {

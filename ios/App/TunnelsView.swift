@@ -15,7 +15,8 @@ struct TunnelsView: View {
     @State private var deleting: Tunnel?
 
     var body: some View {
-        Group {
+        // Not a Group: an open sheet would go when what it shows changes.
+        ZStack {
             if !model.ready {
                 CoreMissing()
             } else if model.config.tunnels.isEmpty {
@@ -407,6 +408,7 @@ struct TunnelEditor: View {
             }
         }
         .onAppear { if base == nil { base = model.editorBase() } }
+        .holdsNotices()
     }
 
     private var nameTaken: Bool {
@@ -485,6 +487,7 @@ struct PasteSheet: View {
                 }
             }
         }
+        .holdsNotices()
     }
 }
 
@@ -545,6 +548,7 @@ struct SnakeyInviteSheet: View {
                 }
             }
         }
+        .holdsNotices()
     }
 
     private func trimmed(_ text: String) -> String {
@@ -567,7 +571,7 @@ struct SnakeyInviteSheet: View {
                 added(tunnel)
                 dismiss()
             } catch {
-                complaint = error.localizedDescription
+                complaint = model.reason(error)
             }
         }
     }

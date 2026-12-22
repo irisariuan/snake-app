@@ -107,6 +107,7 @@ struct PolicyEditor: View {
                 }
             }
         }
+        .holdsNotices()
     }
 
     // MARK: Rules: what the policy catches
@@ -402,6 +403,7 @@ struct SettingsEditor: View {
             }
         }
         .onAppear(perform: load)
+        .holdsNotices()
     }
 
     /// What this folder inherits, as picked under Inside: from that
@@ -568,9 +570,10 @@ struct CopySheet: View {
                 copies = c
                 picked = Set(c.policies.map(\.name))
             } catch {
-                problem = error.localizedDescription
+                problem = model.reason(error)
             }
         }
+        .holdsNotices()
     }
 
     private func summary(_ p: CopyPolicy) -> String {
@@ -595,7 +598,7 @@ struct CopySheet: View {
                     dismiss()
                 }
             } catch {
-                problem = error.localizedDescription
+                problem = model.reason(error)
             }
             working = false
         }

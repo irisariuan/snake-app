@@ -26,7 +26,8 @@ struct PoliciesView: View {
     }
 
     var body: some View {
-        Group {
+        // Not a Group: an open sheet would go when what it shows changes.
+        ZStack {
             if !model.ready {
                 CoreMissing()
             } else {
@@ -363,6 +364,7 @@ struct TestSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .holdsNotices()
     }
 
     private func run() {
@@ -376,7 +378,7 @@ struct TestSheet: View {
                 answer = describe(v)
             } catch {
                 answer = nil
-                complaint = error.localizedDescription
+                complaint = model.reason(error)
             }
         }
     }

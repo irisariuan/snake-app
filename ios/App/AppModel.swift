@@ -369,7 +369,7 @@ final class AppModel {
         },
         // The next reading takes the configuration from the core again.
         unsure: { [weak self] in self?.haveConfig = false },
-        explain: { [weak self] in self?.computer == nil ? $0.localizedDescription : ComputerModel.reason($0) },
+        explain: { [weak self] in self?.reason($0) ?? $0.localizedDescription },
         holds: { [weak self] has, sent in
             guard let self, has.holds(sent) else { return false }
             self.revisions.saved(from: self.based(sent).revision, made: has.revision)
@@ -406,7 +406,7 @@ final class AppModel {
                 statusLine.took(mark, s)
             } catch {
                 statusLine.refused(mark)
-                say(title, computer == nil ? error.localizedDescription : ComputerModel.reason(error))
+                say(title, reason(error))
             }
         }
         if computer != nil {
@@ -471,7 +471,7 @@ final class AppModel {
             do {
                 _ = try await answer { try await helper.checkHome() }
             } catch {
-                alert = computer == nil ? error.localizedDescription : ComputerModel.reason(error)
+                alert = reason(error)
             }
         }
     }

@@ -272,6 +272,21 @@ struct NewClient {
 }
 
 extension AppModel {
+    /// Where a page of it is: this device's own are tabs.
+    func page(_ name: String) -> String { computer == nil ? "\(name) tab" : "\(name) page of \(here)" }
+
+    /// Whether the editor of a refused save can open again: not once its
+    /// computer was removed.
+    func canEditAgain(_ notice: Notice) -> Bool {
+        guard notice.draft != nil else { return false }
+        guard let id = notice.there?.computer?.id, let list = computers.list else { return true }
+        return list.contains { $0.id == id }
+    }
+
+    /// Why a call failed. With a computer it is this device's own Snake
+    /// that may not answer, not the computer's.
+    func reason(_ error: Error) -> String { computer == nil ? error.localizedDescription : ComputerModel.reason(error) }
+
     /// The device the model is about, inside a sentence.
     var here: String { computer.map { "“\($0.name)”" } ?? "this \(deviceName)" }
     /// The title of one of its pages.

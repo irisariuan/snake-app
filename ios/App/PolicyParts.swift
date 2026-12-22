@@ -70,7 +70,7 @@ struct TunnelListEditor: View {
 
     var body: some View {
         if model.config.tunnels.isEmpty {
-            Text("Import a tunnel on the Tunnels tab first.")
+            Text("Import a tunnel on the \(model.page("Tunnels")) first.")
                 .foregroundStyle(.secondary)
         }
         if tunnels.isEmpty && !inherited.isEmpty {

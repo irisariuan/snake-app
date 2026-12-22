@@ -234,7 +234,7 @@ private struct ComputerView: View {
                         Text("Server: the devices that connect through \(model.here)."
                             + (model.pages.fullAccess || s.stopped == true ? "" : " Update Snake there to change its policies and tunnels and see its activity from this \(deviceName)."))
                     }
-                    if !model.pages.fullAccess {
+                    if !model.pages.fullAccess && s.stopped != true {
                         Section("Policies") {
                             if let list = model.policies {
                                 if list.isEmpty { Text("No policies.").foregroundStyle(.secondary) }

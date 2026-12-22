@@ -26,7 +26,8 @@ struct ActivityView: View {
     }
 
     var body: some View {
-        Group {
+        // Not a Group: an open sheet would go when what it shows changes.
+        ZStack {
             if !model.ready {
                 CoreMissing()
             } else {
@@ -224,5 +225,6 @@ struct RecordDetail: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .holdsNotices()
     }
 }

@@ -55,6 +55,9 @@ public struct SaveLine: Sendable {
         return shown - ticket.number
     }
 
+    /// What a complaint starts with when nothing told whether the save was made.
+    public static let unsure = "This may not have been saved. "
+
     /// The words for a refusal that took later changes with it ("" for none).
     public static func alsoUndone(_ later: Int) -> String {
         switch later {
@@ -244,7 +247,7 @@ public final class SaveQueue<Config, Answer> {
                 switch outcome {
                 case .saved: answer.resume(returning: nil)
                 case .refused(let why, let later): answer.resume(returning: why + SaveLine.alsoUndone(later))
-                case .unknown(let why, let later): answer.resume(returning: "This may not have been saved. " + why + SaveLine.alsoUndone(later))
+                case .unknown(let why, let later): answer.resume(returning: SaveLine.unsure + why + SaveLine.alsoUndone(later))
                 case .undone: answer.resume(returning: Self.undoneWithEarlier)
                 }
             }

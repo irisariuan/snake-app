@@ -38,7 +38,7 @@ struct RootView: View {
             presenting: notice
         ) { notice in
             // A refused save: open the editor again with what was typed.
-            if notice.draft != nil {
+            if model.canEditAgain(notice) {
                 Button("Edit Again") { model.dismissNotice(notice.id, editAgain: true) }
             }
             Button("OK", role: .cancel) {}

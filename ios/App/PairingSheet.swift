@@ -299,7 +299,7 @@ struct SnakeyPairSheet: View {
         do {
             nearby = try await toManage ? model.helper.computersNearby() : model.helper.pairNearby()
         } catch {
-            if step == .choose { complaint = error.localizedDescription }
+            if step == .choose { complaint = model.reason(error) }
         }
     }
 
@@ -327,7 +327,7 @@ struct SnakeyPairSheet: View {
             } catch {
                 guard !attempts.gone, attempts.current == mine, case .connecting = step else { return }
                 step = .choose
-                complaint = "Could not pair: \(error.localizedDescription)"
+                complaint = "Could not pair: \(model.reason(error))"
             }
         }
     }
@@ -375,7 +375,7 @@ struct SnakeyPairSheet: View {
                 dismiss()
             } catch {
                 step = .choose
-                complaint = "Not paired: \(error.localizedDescription)"
+                complaint = "Not paired: \(model.reason(error))"
             }
         }
     }

@@ -274,7 +274,9 @@ struct GlobalSettingsView: View {
 
     @MainActor
     private static func tell(_ complaint: String, _ model: AppModel) {
-        model.say("Could Not Save", "Your change to the defaults was undone. " + complaint.sentence)
+        model.say("Could Not Save", complaint.hasPrefix(SaveLine.unsure)
+            ? "Your change to the defaults may not have been saved. " + complaint.dropFirst(SaveLine.unsure.count)
+            : "Your change to the defaults was undone. " + complaint.sentence)
     }
 
     private var current: ClientConfig { draft.map { model.config.withDefaults(of: $0) } ?? model.config }
@@ -530,7 +532,7 @@ struct RouterView: View {
             } header: {
                 Text("Offered by the Router")
             } footer: {
-                Text("Choose one of these in a policy on the Policies tab. The traffic of that policy then follows it at home.")
+                Text("Choose one of these in a policy on the \(model.page("Policies")). The traffic of that policy then follows it at home.")
             }
         }
         if !home.missing.isEmpty {
