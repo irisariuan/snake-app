@@ -27,7 +27,7 @@ public sealed class SettingsPage : LivePage
         {
             timer.Stop();
             // The last edit is not lost with the page.
-            if (read?.Invoke() is { form: { } form, apply: { } apply } && form != saved && form != sending) _ = SaveLeft(apply);
+            if (read?.Invoke() is { form: { } form, apply: { } apply } && form != (sending ?? saved)) _ = SaveLeft(apply);
         };
     }
 
