@@ -97,6 +97,7 @@
 "Compare all seven, in this order, with the device’s screen. If any differ, someone may be in between: choose They Differ and nothing is shared." = "請按此順序將全部七個圖示與裝置螢幕上的比較。如有任何不同，可能有人在中間：選擇「不一致」，就不會共享任何內容。";
 "Computers" = "電腦";
 "Computers You Manage" = "你管理的電腦";
+"Configuration" = "設定";
 "Connect" = "連線";
 "Connecting to %@…" = "正在連線到%1$@…";
 "Connecting to %lld…" = "正在連線到%1$lld…";
@@ -150,8 +151,8 @@
 "Ends a pause: your policies apply again." = "結束暫停：你的策略重新生效。";
 "Every app goes out directly, as if Snake were off; kill switches too. Tunnels stay connected." = "所有 App 都會直接連線，如同 Snake 已關閉；斷網保護也不起作用。通道保持連線。";
 "Every app there goes out directly, as if Snake were off; kill switches too." = "那裡的所有 App 都會直接連線，如同 Snake 已關閉；斷網保護也不起作用。";
-"Every destination of the policy's apps (of every app when none are listed), except the local network of %@. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "策略中 App（未列出則為所有 App）的所有目標，%1$@的本地網路除外。排在第一時，效果如同普通 VPN；排在最後時，處理其他策略未接管的流量。";
-"Every destination of the policy's apps (of every app when none are listed), except the local network of %lld. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "策略中 App（未列出則為所有 App）的所有目標，%1$lld的本地網路除外。排在第一時，效果如同普通 VPN；排在最後時，處理其他策略未接管的流量。";
+"Every destination of the policy's apps (of every app when none are listed), except the local network of %@. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "策略中 App（未列出則為所有 App）的所有目標，%1$@的區域網路除外。排在第一時，效果如同普通 VPN；排在最後時，處理其他策略未接管的流量。";
+"Every destination of the policy's apps (of every app when none are listed), except the local network of %lld. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "策略中 App（未列出則為所有 App）的所有目標，%1$lld的區域網路除外。排在第一時，效果如同普通 VPN；排在最後時，處理其他策略未接管的流量。";
 "Every saved router not set up on its own above. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "上面沒有單獨設定的所有已儲存路由器。由路由器決定：流量原樣發出，由該路由器自己的規則進行路由。路由器的某個策略：無論在哪台路由器上，都使用該名稱的策略。";
 "Everything" = "全部";
 "Everything Goes Out Directly, Kill Switches Too" = "所有流量直接連線，斷網保護也不起作用";
@@ -171,10 +172,10 @@
 "For example the commands run in a terminal, or the tools an editor runs." = "例如在終端機中執行的命令，或編輯器執行的工具。";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "用於沒有自行設定的策略和資料夾。策略自己的設定優先於所在資料夾，資料夾的設定優先於這裡。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "用於沒有自行選擇通道的策略。開啟斷網保護後，這些通道都不可用時，相應流量會被阻擋。";
-"Forget" = "忽略";
-"Forget the router “%@”?" = "要忽略路由器「%1$@」嗎？";
-"Forget the router “%lld”?" = "要忽略路由器「%1$lld」嗎？";
-"Forget…" = "忽略…";
+"Forget" = "移除";
+"Forget the router “%@”?" = "要移除路由器「%1$@」嗎？";
+"Forget the router “%lld”?" = "要移除路由器「%1$lld」嗎？";
+"Forget…" = "移除…";
 "Gateway" = "閘道";
 "Get Snake Status" = "取得 Snake 狀態";
 "Getting ready…" = "正在準備…";
@@ -208,7 +209,7 @@
 "Key Fingerprint" = "金鑰指紋";
 "Kill Switch" = "斷網保護";
 "Kind" = "類型";
-"Labels, separated by commas, for finding routers with the search field. They do not change where traffic goes." = "以逗號分隔的標籤，便於用搜索欄查詢路由器。它們不會改變流量的去向。";
+"Labels, separated by commas, for finding routers with the search field. They do not change where traffic goes." = "以逗號分隔的標籤，便於用搜索欄尋找路由器。它們不會改變流量的去向。";
 "Leak Protection" = "防洩漏";
 "Let %@ Apps Connect" = "允許 %1$@ App 連線";
 "Let %lld Apps Connect" = "允許 %1$lld App 連線";
@@ -216,7 +217,7 @@
 "Let Devices Connect to %lld" = "允許裝置連線到%1$lld";
 "Let Other Devices Manage This Mac" = "允許其他裝置管理這台 Mac";
 "Living Room TV" = "客廳電視";
-"Look Again" = "重新查詢";
+"Look Again" = "重新尋找";
 "Make a policy on the Policies page first." = "請先在「策略」頁面建立策略。";
 "Mamba Key" = "Mamba 金鑰";
 "Mamba Port (UDP)" = "Mamba 連接埠（UDP）";
@@ -297,6 +298,8 @@
 "Passthrough" = "直通";
 "Password" = "密碼";
 "Paste" = "貼上";
+"Paste Configuration" = "貼上設定";
+"Paste Configuration…" = "貼上設定…";
 "Paste Snakey Invite…" = "貼上 Snakey 邀請…";
 "Paste a copied rule into a policy’s rules on the Policies page." = "將拷貝的規則貼上到「策略」頁面中某個策略的規則裡。";
 "Paste the server’s invite line instead" = "改為貼上伺服器的邀請";
@@ -430,6 +433,8 @@
 "The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again." = "連接埠以及 UDP 或 TCP 會寫入每個用戶端的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些用戶端並重新加入。";
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "連接埠會寫入每個用戶端的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些用戶端並重新加入。只有在沒有用戶端時才能更改網路。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "路由器尚未提供策略。在路由器的 Snake 頁面編輯策略，並開啟「Offer to the snake app on devices」。";
+"The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。其中包含此通道的金鑰，金鑰保留在%1$@上。";
+"The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。其中包含此通道的金鑰，金鑰保留在%1$lld上。";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the global settings say." = "流量透過通道時，這些設定保護此策略的 App（策略未指定則為所有 App），就像路由器的防洩漏保護策略中的裝置一樣。繼承：遵循資料夾設定，否則遵循全域設定。";
 "They Differ" = "不一致";
 "They Match" = "一致";
@@ -460,6 +465,7 @@
 "Time" = "時間";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Control-click a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$@」。按住 Control 鍵點一下裝置即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$lld」。按住 Control 鍵點一下裝置即可移除。";
+"Tokyo" = "東京";
 "Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels." = "從上到下依次嘗試：上一個不可用時使用下一個。斷網保護開啟：沒有可用通道時阻擋這些流量，包括 IPv6 和名稱查詢；關閉：直接發出。此策略設為「我的通道」的路由器上也會使用。留空：使用資料夾或全域的通道。";
 "Try Again" = "重試";
 "Tunnel Name" = "通道名稱";
@@ -483,6 +489,7 @@
 "Use the Other Routers Setting Here" = "這裡使用「其他路由器」設定";
 "Used by policies that choose no tunnels of their own." = "用於沒有自行選擇通道的策略。";
 "User Name" = "使用者名稱";
+"VPN Profile" = "設定檔";
 "Version" = "版本";
 "Via %@" = "經由%1$@";
 "Via %lld" = "經由%1$lld";

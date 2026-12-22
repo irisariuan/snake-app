@@ -329,7 +329,7 @@ fun TunnelEditor(
             } else {
                 Spacer(Modifier.height(8.dp))
                 ListItem(
-                    headlineContent = { Text(tr("Profile")) },
+                    headlineContent = { Text(tr("VPN profile")) },
                     trailingContent = {
                         Icon(
                             if (showProfile) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,

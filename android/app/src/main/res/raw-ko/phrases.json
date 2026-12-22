@@ -618,6 +618,7 @@
 "Used when the ones above do not work": "위의 터널이 작동하지 않을 때 사용",
 "Used, in this order, by policies that choose none of their own.": "자체 터널을 선택하지 않은 정책이 이 순서로 사용합니다.",
 "User name": "사용자 이름",
+"VPN profile": "프로필",
 "Version": "버전",
 "Viper (UDP) and Boa (TCP) port": "Viper(UDP) 및 Boa(TCP) 포트",
 "Viper port (UDP)": "Viper 포트(UDP)",

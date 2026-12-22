@@ -618,6 +618,7 @@
 "Used when the ones above do not work": "上のものが使えないときに使用",
 "Used, in this order, by policies that choose none of their own.": "独自に選んでいないポリシーが、この順番で使います。",
 "User name": "ユーザー名",
+"VPN profile": "プロファイル",
 "Version": "バージョン",
 "Viper (UDP) and Boa (TCP) port": "Viper（UDP）と Boa（TCP）のポート",
 "Viper port (UDP)": "Viper ポート（UDP）",

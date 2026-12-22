@@ -97,6 +97,7 @@
 "Compare all seven, in this order, with the device’s screen. If any differ, someone may be in between: choose They Differ and nothing is shared." = "7 つすべてを、この順番でデバイスの画面と比べてください。1 つでも違う場合は、誰かが間に入っている可能性があります。「違う」を選べば、何も共有されません。";
 "Computers" = "コンピュータ";
 "Computers You Manage" = "管理しているコンピュータ";
+"Configuration" = "設定";
 "Connect" = "接続";
 "Connecting to %@…" = "%1$@に接続中…";
 "Connecting to %lld…" = "%1$lldに接続中…";
@@ -297,6 +298,8 @@
 "Passthrough" = "パススルー";
 "Password" = "パスワード";
 "Paste" = "ペースト";
+"Paste Configuration" = "設定をペースト";
+"Paste Configuration…" = "設定をペースト…";
 "Paste Snakey Invite…" = "Snakey の招待をペースト…";
 "Paste a copied rule into a policy’s rules on the Policies page." = "コピーしたルールを、「ポリシー」ページでポリシーのルールにペーストしてください。";
 "Paste the server’s invite line instead" = "代わりにサーバーの招待をペースト";
@@ -430,6 +433,8 @@
 "The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again." = "ポートと UDP／TCP の別は、各クライアントのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのクライアントを削除して追加し直してください。";
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "ポートは各クライアントのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのクライアントを削除して追加し直してください。ネットワークを変更できるのは、クライアントがないときだけです。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "ルーターが公開しているポリシーはまだありません。ルーターの Snake ページでポリシーを編集し、「Offer to the snake app on devices」をオンにしてください。";
+"The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$@に残ります。";
+"The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$lldに残ります。";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the global settings say." = "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。継承：フォルダの設定、なければ全体設定に従います。";
 "They Differ" = "違う";
 "They Match" = "一致する";
@@ -460,6 +465,7 @@
 "Time" = "時刻";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Control-click a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$@」のように、その名前をポリシーのアプリに追加します。デバイスを Control キーを押しながらクリックすると削除できます。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$lld」のように、その名前をポリシーのアプリに追加します。デバイスを Control キーを押しながらクリックすると削除できます。";
+"Tokyo" = "東京";
 "Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels." = "上から順に試し、使えない場合は次を使います。キルスイッチがオン：使えるトンネルがないとき、IPv6 と名前の検索を含めてこの通信をブロックします。オフ：直接通信します。このポリシーが「自分のトンネル」となっているルーターでも使います。空の場合：フォルダまたは全体設定のトンネルを使います。";
 "Try Again" = "再試行";
 "Tunnel Name" = "トンネル名";
@@ -483,6 +489,7 @@
 "Use the Other Routers Setting Here" = "ここでは「ほかのルーター」の設定を使う";
 "Used by policies that choose no tunnels of their own." = "独自のトンネルを選んでいないポリシーで使われます。";
 "User Name" = "ユーザー名";
+"VPN Profile" = "プロファイル";
 "Version" = "バージョン";
 "Via %@" = "%1$@ 経由";
 "Via %lld" = "%1$lld 経由";
