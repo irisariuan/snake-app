@@ -301,6 +301,7 @@ func fixture(_ name: String) throws -> Data {
         odd.apps = ["(old):tool.com"]
         #expect(PolicyRules.parse(PolicyRules.text(of: odd))[0].kind == .app)
         #expect(AppRules.setChildren(["[tag=a]curl", "[Cc]url"], true) == ["[tag=a]curl", "children:[Cc]url"])
+        #expect(AppRules.setChildren(["(name:curl):example.com", "(old) tool"], true) == ["(name:curl):example.com", "children:(old) tool"])
 
         // The children switch leaves the options in front.
         let rules = PolicyRules.appRules(in: apps)

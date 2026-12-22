@@ -410,6 +410,8 @@ public enum AppRules {
             let parts = split(rule)
             // Options without their ]: are an error to fix first.
             if parts.options.isEmpty, parts.rest.hasPrefix("["), parts.rest.contains("=") { return rule }
+            // So is a site line for one app, (APP):SITE.
+            if parts.options.isEmpty, PolicyRules.isAppSite(PolicyRules.appPrefix + parts.rest, mode: .any) { return rule }
             var bare = parts.rest
             if hasChildren(bare) {
                 bare = String(bare.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)

@@ -57,6 +57,9 @@ import com.ariuan.snake.mergeCompletions
 import com.ariuan.snake.packageCompletion
 import kotlinx.coroutines.delay
 
+// A sites line that names an app rule in brackets: app:(...
+private val appSiteLine = Regex("app:\\s*\\(", RegexOption.IGNORE_CASE)
+
 /**
  * A rule box: one rule per line, coloured by the core's rule checker,
  * with a wavy underline under a line that needs fixing (red: saving
@@ -95,7 +98,7 @@ fun RuleEditor(
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var dismissedAt by remember { mutableStateOf<TextFieldValue?>(null) }
     // The sites box needs the installed apps only for app:( lines.
-    val needsApps = mode == com.ariuan.snake.RULES_APPS || value.text.contains("app:(", ignoreCase = true)
+    val needsApps = mode == com.ariuan.snake.RULES_APPS || appSiteLine.containsMatchIn(value.text)
     val apps by produceState(initialValue = emptyList<com.ariuan.snake.InstalledApp>(), needsApps) {
         if (needsApps && this.value.isEmpty()) this.value = model.installedApps()
     }
