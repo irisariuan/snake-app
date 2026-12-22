@@ -34,7 +34,7 @@ public static class PairingDialog
         using var closing = new CancellationTokenSource();
 
         var name = new TextBox { Header = "Tunnel name", Text = "Snakey" };
-        var device = new TextBox { Header = $"This computer's name on the {other}", Text = Environment.MachineName };
+        var device = new TextBox { Header = toManage ? "This computer's name on the other one" : "This computer's name on the server", Text = Environment.MachineName };
         var address = new TextBox { Header = "Address", PlaceholderText = toManage ? "192.168.1.20" : "example.com or 203.0.113.7", IsSpellCheckEnabled = false };
         var body = new StackPanel { Spacing = 12 };
         var dialog = Editors.Dialog(root, toManage ? "Add a computer" : "Pair with a snakey server", body);
