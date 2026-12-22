@@ -34,7 +34,7 @@ public static class PairingDialog
         using var closing = new CancellationTokenSource();
 
         var name = new TextBox { Header = "Tunnel name", Text = "Snakey" };
-        var device = new TextBox { Header = toManage ? "This computer's name on the other one" : "This computer's name on the server", Text = Environment.MachineName };
+        var device = new TextBox { Header = toManage ? "This computer's name on the other one" : $"Name of {model.Here} on the server", Text = model.DeviceName };
         var address = new TextBox { Header = "Address", PlaceholderText = toManage ? "192.168.1.20" : "example.com or 203.0.113.7", IsSpellCheckEnabled = false };
         var body = new StackPanel { Spacing = 12 };
         var dialog = Editors.Dialog(root, toManage ? "Add a computer" : "Pair with a snakey server", body);
@@ -81,7 +81,7 @@ public static class PairingDialog
                     body.Children.Add(Ui.Heading(toManage ? "Name" : "Names"));
                     if (!toManage) body.Children.Add(name);
                     body.Children.Add(device);
-                    body.Children.Add(Ui.Note($"The helper makes a new key for this computer. The key stays here; the {other} gets only its public part, after both sides say the icons match."));
+                    body.Children.Add(Ui.Note($"The helper makes a new key for {model.Here}. The key stays on {model.Here}; the {other} gets only its public part, after both sides say the icons match."));
                     break;
                 case Step.Connecting:
                     dialog.PrimaryButtonText = "";
@@ -125,7 +125,7 @@ public static class PairingDialog
         {
             if (!NamesOk())
             {
-                complaint = toManage ? "Give this computer a name." : "Give the tunnel and this computer a name.";
+                complaint = toManage ? "Give this computer a name." : $"Give the tunnel and {model.Here} a name.";
                 Show();
                 return;
             }

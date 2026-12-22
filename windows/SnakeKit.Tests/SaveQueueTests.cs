@@ -12,6 +12,8 @@ public class SaveQueueTests
         public HashSet<string> Refused = [];
         /// Every configuration that reached the helper, in order.
         public List<string> Sent = [];
+        /// The helper takes a save, and its answer does not arrive.
+        public bool LoseAnswers;
         /// The helper cannot be asked what it has.
         public bool Down;
         /// How often the queue said the screen may not show what the helper has.
@@ -32,6 +34,7 @@ public class SaveQueueTests
                     await Wait(HoldSaves);
                     if (next.FirstOrDefault(Refused.Contains) is { } word) throw new InvalidOperationException("no " + word);
                     Has = next;
+                    if (LoseAnswers) throw new IOException("lost");
                 },
                 async () =>
                 {
@@ -40,7 +43,8 @@ public class SaveQueueTests
                     return Has;
                 },
                 () => Unsure++,
-                e => e.Message);
+                e => e.Message,
+                (has, sent) => has.SequenceEqual(sent));
         }
 
         public int WaitingCalls => held.Count;
@@ -65,6 +69,23 @@ public class SaveQueueTests
     {
         Assert.True(save.IsCompleted, "the save has not ended yet");
         return await save;
+    }
+
+    /// The helper took the change and only the answer was lost: it is not
+    /// told as undone, and the change made after it goes on.
+    [Fact]
+    public async Task ALostAnswerIsNoRefusal()
+    {
+        var far = new FarEnd { LoseAnswers = true, HoldSaves = true };
+        var first = far.Queue.Add(["a"]);
+        var second = far.Queue.Add(["a", "b"]);
+        far.Go();
+        Assert.True((await Ended(first)).Saved);
+        Assert.Equal("a b", Words(far.Screen));
+        far.Go();
+        Assert.True((await Ended(second)).Saved);
+        Assert.Equal(["a", "a b"], far.Sent);
+        Assert.Equal("a b", Words(far.Screen));
     }
 
     /// The bug this guards: the answer to an older save was shown while

@@ -20,7 +20,6 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
     {
         // Shown at once (the model changes before the helper answers).
         var problem = await Model.SetRouting(on);
-        if (on && problem is null) await Model.Refresh(withConfig: true);
         if (problem is not null) await Ui.Tell(XamlRoot, on ? "Routing could not start" : "Routing could not stop", problem);
     }
 

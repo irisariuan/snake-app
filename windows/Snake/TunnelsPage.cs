@@ -24,11 +24,11 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
 
     protected override void Build(StackPanel page)
     {
-        page.Children.Add(Ui.Row(Ui.Title("Tunnels"), Ui.Across(8,
+        page.Children.Add(Ui.Row(Ui.Title(Titled("Tunnels")), Ui.Across(8,
             Ui.Button("Pair with a snakey server…", Ui.Glyph.Link, () => _ = Pair()),
             Ui.Button("Import profile…", Ui.Glyph.OpenFile, () => _ = Import(), accent: true))));
         if (HelperProblem(page)) return;
-        page.Children.Add(Ui.Note("A tunnel is a VPN connection this computer makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a snakey server by matching icons (its invite works too, under Other ways), then choose the tunnel in a policy."));
+        page.Children.Add(Ui.Note($"A tunnel is a VPN connection {Model.Here} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a snakey server by matching icons (its invite works too, under Other ways), then choose the tunnel in a policy."));
         if (Model.Config.Tunnels.Any(t => t.Type == TunnelType.Snakey) && Model.Status is { Stopped: not true, Snakey: false })
             page.Children.Add(Ui.Info(InfoBarSeverity.Warning, "Snakey tunnels do not work with this helper", "They stay off. WireGuard tunnels work."));
         if (Model.Config.Tunnels.Any(t => t.IsOpenVPN) && Model.Status?.OpenVPN == false)
@@ -53,7 +53,10 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             {
                 var want = on.IsOn;
                 if (Model.Config.Tunnels.FirstOrDefault(x => x.Id == id)?.Enabled == want) return;
-                await Report(await Model.Save(c => c.Tunnels.First(x => x.Id == id).Enabled = want));
+                await Report(await Model.Save(c =>
+                {
+                    if (c.Tunnels.Find(x => x.Id == id) is { } x) x.Enabled = want;
+                }));
             };
             var used = Model.Config.PoliciesUsing(t.Id);
             page.Children.Add(Ui.Card(Ui.Row(
@@ -79,7 +82,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     private async Task DoRestart(string id)
     {
         var label = Model.Config.TunnelLabel(id);
-        if (await Model.RestartTunnel(id) is { } problem) await Ui.Tell(XamlRoot, $"Could not restart \u201c{label}\u201d", problem);
+        if (await Model.RestartTunnel(id) is { } problem) await Ui.Tell(Root, $"Could not restart \u201c{label}\u201d", problem);
         Rebuild();
     }
 
@@ -100,14 +103,14 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         }
         catch (Exception e)
         {
-            await Ui.Tell(XamlRoot, "The file could not be read", e.Message);
+            await Ui.Tell(Root, "The file could not be read", e.Message);
             return;
         }
         string? id = null;
         var problem = await Model.Save(c => id = c.AddTunnel(picked.Path, text).Id);
         if (problem is not null)
         {
-            await Ui.Tell(XamlRoot, "The profile was not accepted", problem);
+            await Ui.Tell(Root, "The profile was not accepted", problem);
             return;
         }
         Rebuild();
@@ -121,6 +124,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     {
         var t = Model.Config.Tunnels.FirstOrDefault(x => x.Id == id);
         if (t is null) return;
+        var changed = Model.Watch(c => c.Tunnels.Find(x => x.Id == id));
         var name = new TextBox { Header = "Name", Text = t.Name };
         var user = new TextBox { Header = "User name", Text = t.Username ?? "" };
         var pass = new PasswordBox { Header = "Password", Password = t.Password ?? "" };
@@ -164,7 +168,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                 }
                 if (t.SnakeyUsesBbr() is { } uses)
                 {
-                    bbr = new ToggleSwitch { Header = "BBR on Viper", IsOn = uses, OnContent = "On: paces what this computer sends (can help on a lossy uplink)", OffContent = "Off" };
+                    bbr = new ToggleSwitch { Header = "BBR on Viper", IsOn = uses, OnContent = $"On: paces what {Model.Here} sends (can help on a lossy uplink)", OffContent = "Off" };
                     var b = bbr;
                     void ShowBbr()
                     {
@@ -193,13 +197,13 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             }
             if (t.SnakeyDevice() is { } dev)
             {
-                form.Children.Add(Ui.Heading("This computer"));
+                form.Children.Add(Ui.Heading(Model.HereFirst));
                 if (dev.name.Length > 0) form.Children.Add(Ui.Note("Name: " + dev.name));
                 form.Children.Add(Ui.Copyable("Pin", dev.pin));
                 if (t.SnakeyMambaKey() is { } mk) form.Children.Add(Ui.Copyable("Mamba key", mk));
                 form.Children.Add(Ui.Note(t.SnakeyMambaKey() is null
-                    ? "The server's owner allows this computer with: snakey device add <name> <pin>"
-                    : "The server's owner allows this computer with: snakey device add <name> <pin> <Mamba key>"));
+                    ? $"The server's owner allows {Model.Here} with: snakey device add <name> <pin>"
+                    : $"The server's owner allows {Model.Here} with: snakey device add <name> <pin> <Mamba key>"));
             }
         }
         // The profile holds keys: it is only shown when asked for.
@@ -216,10 +220,12 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             Header = "Profile", IsExpanded = showProfile, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Content = Ui.Stack(8, Ui.Note("The " + kind + " holds this tunnel's keys. Change an address, a port or a setting here instead of importing the file again."), conf),
         });
-        var dialog = Editors.Dialog(XamlRoot, "Edit tunnel", form);
-        Editors.OnSave(dialog, problem, () => Taken(name.Text) is { } why ? Task.FromResult<string?>(why) : Model.Save(c =>
+        var dialog = Editors.Dialog(Root, "Edit tunnel", form);
+        Editors.OnSave(dialog, problem, () => (Taken(name.Text) ?? changed()) is { } why ? Task.FromResult<string?>(why) : Model.Save(c =>
         {
-            var x = c.Tunnels.First(y => y.Id == id);
+            var x = c.Tunnels.Find(y => y.Id == id);
+            // Removed in another app meanwhile: added again.
+            if (x is null) c.Tunnels.Add(x = Json.Read<Tunnel>(Json.Write(t)));
             if (name.Text.Trim().Length > 0) x.Name = name.Text.Trim();
             // The text box keeps lines apart with a carriage return alone.
             var text = conf.Text.ReplaceLineEndings("\n");
@@ -243,7 +249,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     /// the invite dialog.
     private async Task Pair(string? connectAtOnce = null)
     {
-        await PairingDialog.Show(Model, XamlRoot, Invite, connectAtOnce);
+        await PairingDialog.Show(Model, Root, Invite, connectAtOnce);
         Rebuild();
     }
 
@@ -254,11 +260,11 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     {
         var invite = new TextBox { Header = "Invite", PlaceholderText = "snakey-invite:…", AcceptsReturn = false, IsSpellCheckEnabled = false };
         var name = new TextBox { Header = "Tunnel name", PlaceholderText = "Home server" };
-        var device = new TextBox { Header = "This computer's name on the server", Text = Environment.MachineName };
+        var device = new TextBox { Header = $"Name of {Model.Here} on the server", Text = Model.DeviceName };
         var problem = Editors.Problem();
         var form = Ui.Stack(12, problem, invite, name, device,
             Ui.Note("The server's owner makes the invite on the server (snakey device add, or the router's snake page)."));
-        var dialog = Editors.Dialog(XamlRoot, "Add a snakey tunnel", form);
+        var dialog = Editors.Dialog(Root, "Add a snakey tunnel", form);
         dialog.PrimaryButtonText = "Add";
         SnakeyImport? added = null;
         Editors.OnSave(dialog, problem, async () =>
@@ -286,7 +292,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     /// After an invite: what the server's owner has to add, with copy buttons.
     private async Task Added(SnakeyImport made)
     {
-        var form = Ui.Stack(12, Ui.Text("The tunnel is added. The server lets this computer in once its owner adds it there."),
+        var form = Ui.Stack(12, Ui.Text($"The tunnel is added. The server lets {Model.Here} in once its owner adds it there."),
             Ui.Copyable("Pin", made.Pin));
         if (!string.IsNullOrEmpty(made.MambaKey))
         {
@@ -294,7 +300,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             form.Children.Add(Ui.Note("On the server: snakey device add <name> <pin> <Mamba key>. The Mamba key goes after the pin."));
         }
         else form.Children.Add(Ui.Note("On the server: snakey device add <name> <pin>"));
-        var dialog = Editors.Dialog(XamlRoot, "Tell the server about this computer", form);
+        var dialog = Editors.Dialog(Root, $"Tell the server about {Model.Here}", form);
         dialog.PrimaryButtonText = "";
         dialog.CloseButtonText = "Done";
         dialog.DefaultButton = ContentDialogButton.Close;
@@ -309,18 +315,18 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         var used = Model.Config.PoliciesUsing(id);
         if (used.Count > 0)
         {
-            await Ui.Tell(XamlRoot, $"Could not remove \u201c{t.Label}\u201d",
+            await Ui.Tell(Root, $"Could not remove \u201c{t.Label}\u201d",
                 $"This tunnel is still in use by {Format.Quoted(used)}. Take it out of {(used.Count == 1 ? "that policy" : "those policies")} first.");
             return;
         }
-        if (!await Ui.Confirm(XamlRoot, $"Remove \u201c{t.Label}\u201d?", "No policy uses it.", "Remove")) return;
+        if (!await Ui.Confirm(Root, $"Remove \u201c{t.Label}\u201d?", "No policy uses it.", "Remove")) return;
         await Report(await Model.Save(c => c.RemoveTunnel(id)));
     }
 
     private async Task Report(string? problem)
     {
         // Undone with a refused change before it: that one's message already said so.
-        if (problem is not null && problem != AppModel.UndoneWithEarlier) await Ui.Tell(XamlRoot, "Could not save", problem);
+        if (problem is not null && problem != AppModel.UndoneWithEarlier) await Ui.Tell(Root, Model.NotSaved, problem);
         Rebuild();
     }
 }
