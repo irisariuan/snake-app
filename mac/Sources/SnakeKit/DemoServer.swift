@@ -9,6 +9,8 @@ extension DemoHelper {
         c.cert = "(sample)"
         c.port = ServerConfig.defaultPort
         c.mambaPort = ServerConfig.defaultMambaPort
+        c.krait = true
+        c.kraitMeet = "https://meet.example.org"
         c.devices = [
             ServerDevice(name: "Phone", pin: "sha256:sample-phone", mambaKey: "(sample)", address: "10.98.0.2"),
             ServerDevice(name: "Work Laptop", pin: "sha256:sample-laptop", mambaKey: "(sample)", address: "10.98.0.3"),
@@ -27,8 +29,13 @@ extension DemoHelper {
         var v = ServerView(config: c)
         v.status.on = c.on
         v.status.running = c.on
+        v.status.krait = c.on && c.krait
+        if c.on, c.krait {
+            v.status.kraitOnline = true
+            v.status.kraitRoom = String(repeating: "0a1b2c3d", count: 8)
+        }
         if c.on {
-            if c.host.isEmpty {
+            if c.host.isEmpty && !c.krait {
                 v.status.inviteError = "no host: enter the name or address devices reach this computer at"
             } else {
                 v.status.invite = Snakey.invitePrefix + "c2FtcGxlLWludml0ZQ"

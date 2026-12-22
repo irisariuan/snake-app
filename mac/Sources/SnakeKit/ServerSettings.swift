@@ -9,6 +9,11 @@ public struct ServerSettings: Equatable, Sendable {
     public var mambaPort: String
     public var cobra: Bool
     public var cobraPort: String
+    public var krait: Bool
+    /// The meeting point's address, https://…
+    public var kraitMeet: String
+    /// STUN servers, as host:port (none: the default).
+    public var kraitSTUN: String
     public var viper: Bool
     public var boa: Bool
     /// Viper's UDP and Boa's TCP port.
@@ -36,6 +41,9 @@ public struct ServerSettings: Equatable, Sendable {
         mambaPort = String(c.mambaPort != 0 ? c.mambaPort : ServerConfig.defaultMambaPort)
         cobra = c.cobraPort != 0
         cobraPort = String(c.cobraPort != 0 ? c.cobraPort : ServerConfig.defaultCobraPort)
+        krait = c.krait
+        kraitMeet = c.kraitMeet
+        kraitSTUN = c.kraitSTUN.joined(separator: ", ")
         viper = !c.noViper
         boa = c.ws
         port = String(c.port != 0 ? c.port : ServerConfig.defaultPort)
@@ -61,6 +69,9 @@ public struct ServerSettings: Equatable, Sendable {
         c.host = Self.tidy(host)
         c.mambaPort = mamba ? Self.number(mambaPort) ?? 0 : 0
         c.cobraPort = cobra ? Self.number(cobraPort) ?? 0 : 0
+        c.krait = krait
+        c.kraitMeet = Self.tidy(kraitMeet)
+        c.kraitSTUN = Self.list(kraitSTUN)
         c.noViper = !viper
         c.ws = boa
         c.port = Self.number(port) ?? ServerConfig.defaultPort
@@ -79,15 +90,18 @@ public struct ServerSettings: Equatable, Sendable {
         c.wireGuard.network = Self.tidy(wireGuardNetwork)
     }
 
-    var routeList: [String] {
-        routes.split { $0 == "," || $0.isWhitespace }.map(String.init)
+    var routeList: [String] { Self.list(routes) }
+
+    private static func list(_ text: String) -> [String] {
+        text.split { $0 == "," || $0.isWhitespace }.map(String.init)
     }
 
     /// What is wrong with the form, or nil. The helper checks the rest
     /// (addresses that overlap a network, for example).
     public var problem: String? {
         if let p = Self.hostProblem(host) { return p }
-        guard mamba || cobra || viper || boa else { return "Turn on at least one protocol." }
+        guard mamba || krait || cobra || viper || boa else { return "Turn on at least one protocol." }
+        if krait, let p = Self.meetProblem(kraitMeet) { return p }
         // Two programs cannot listen on one port of the same kind. A
         // server that is off does not hold its ports against another.
         typealias Used = [Int: [(name: String, by: Server)]]
@@ -124,6 +138,18 @@ public struct ServerSettings: Equatable, Sendable {
         let h = tidy(text)
         if h.contains(where: { $0 == "/" || $0.isWhitespace }) || h.hasPrefix("[") || h.filter({ $0 == ":" }).count == 1 {
             return "Write the address without https:// and without a port."
+        }
+        return nil
+    }
+
+    /// The meeting point's address. The helper checks it further, and
+    /// takes http:// for one on the home network.
+    static func meetProblem(_ text: String) -> String? {
+        let url = tidy(text)
+        if url.isEmpty { return "Krait needs a meeting point. Enter its address, such as https://meet.example.org." }
+        guard !url.contains(where: \.isWhitespace), let u = URLComponents(string: url),
+              ["https", "http"].contains(u.scheme?.lowercased()), u.host?.isEmpty == false else {
+            return "Write the meeting point’s whole address, such as https://meet.example.org."
         }
         return nil
     }
