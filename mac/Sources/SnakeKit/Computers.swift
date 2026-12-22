@@ -168,6 +168,6 @@ extension Snakey {
 }
 
 /// Text as one part of a path.
-func pathSegment(_ text: String) -> String {
+public func pathSegment(_ text: String) -> String {
     text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? text
 }

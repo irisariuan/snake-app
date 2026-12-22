@@ -137,3 +137,34 @@ private func order(_ c: ClientConfig) -> [Int] { c.policies.map(\.id) }
     #expect(c.folders(for: .folder("Work")).isEmpty)
     #expect(c.folders(for: .policy(4)) == ["Work", "Inner"])
 }
+
+/// Writes down the calls and answers them all the same way.
+private actor Recorder: CoreTransport {
+    var calls: [(request: CoreRequest, timeout: Int)] = []
+    let reply: CoreReply
+    init(_ status: Int, _ body: String) { reply = CoreReply(status: status, body: Data(body.utf8)) }
+    func call(_ request: CoreRequest, timeout: Int) async throws -> CoreReply {
+        calls.append((request, timeout))
+        return reply
+    }
+}
+
+@Test func callsForAnotherComputerNameIt() async throws {
+    let core = Recorder(200, "[]")
+    let here = TransportHelper(transport: core)
+    let there = try #require(here.remote("a/b"))
+    _ = try await here.computers()
+    _ = try await there.policies()
+    _ = try await there.setPolicy(3, on: true)
+    let calls = await core.calls
+    #expect(calls.map(\.request.path) == ["/v1/computers", "/v1/remote/a%2Fb/policies", "/v1/remote/a%2Fb/policies/3"])
+    // The computer gets the call's own time, and the core some more.
+    #expect(calls[1].timeout == calls[0].timeout + 10)
+}
+
+@Test func refusalOfAnotherComputerIsItsReason() async throws {
+    // "refused" comes beside "error" there.
+    let core = Recorder(502, #"{"error":"no such tunnel","refused":true}"#)
+    let there = try #require(TransportHelper(transport: core).remote("x"))
+    await #expect(throws: HelperError.refused("no such tunnel")) { try await there.restartTunnel(id: "t") }
+}

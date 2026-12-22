@@ -7,7 +7,7 @@ content).
 
 | Folder | What |
 | --- | --- |
-| `App/` | The app (SwiftUI): Overview, Policies, Tunnels, Activity, Settings |
+| `App/` | The app (SwiftUI): Overview, Policies, Tunnels, Activity, Settings (with Computers: other computers with Snake that this device manages) |
 | `Tunnel/` | The packet tunnel extension the system starts when Snake is on |
 | `Kit/` | Swift package `SnakeMobile`: what both share (uses `SnakeKit` from `../mac`) |
 | `Support/` | Entitlements and the extension's Info.plist |

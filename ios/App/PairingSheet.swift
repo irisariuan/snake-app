@@ -78,9 +78,11 @@ struct SnakeyPairSheet: View {
     /// Connect to this address at once (pictures in CI).
     var connectAtOnce: String? = nil
     /// Called with the tunnel once it is saved.
-    let added: (Tunnel) -> Void
+    var added: (Tunnel) -> Void = { _ in }
     /// "Other Ways": the invite sheet.
-    let otherWay: () -> Void
+    var otherWay: () -> Void = {}
+    /// Pair with a computer to manage it, instead of a server for a tunnel.
+    var toManage = false
 
     private enum Step: Equatable {
         case choose
@@ -136,7 +138,7 @@ struct SnakeyPairSheet: View {
                     }
                 }
             }
-            .navigationTitle("Pair with a Server")
+            .navigationTitle(toManage ? "Add a Computer" : "Pair with a Server")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -145,7 +147,7 @@ struct SnakeyPairSheet: View {
                     Button("Cancel") { cancel() }
                         .disabled(isConfirming)
                 }
-                if step == .choose {
+                if step == .choose, !toManage {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Other Ways") {
                             dismiss()
@@ -157,10 +159,10 @@ struct SnakeyPairSheet: View {
             .sheet(isPresented: $scanning) {
                 QRScanSheet { text in
                     scanning = false
-                    if let target = Snakey.pairTarget(in: text), target.hasPrefix(Snakey.pairPrefix) {
+                    if let target = target(in: text), target.hasPrefix(toManage ? Snakey.controlPrefix : Snakey.pairPrefix) {
                         connect(target)
                     } else {
-                        complaint = "That QR code is not a snakey server’s pairing code."
+                        complaint = toManage ? "That QR code is not the code of a computer waiting under Computers." : "That QR code is not a snakey server’s pairing code."
                     }
                 }
             }
@@ -174,8 +176,7 @@ struct SnakeyPairSheet: View {
             attempts.gone = true
             // Closed while the server waits for an answer: tell it no.
             if !done, case .icons(let join) = step {
-                let helper = model.helper
-                Task { _ = try? await helper.pairAnswer(id: join.id, match: false) }
+                decline(join)
             }
         }
     }
@@ -189,7 +190,7 @@ struct SnakeyPairSheet: View {
                         Text("Looking on this network…").foregroundStyle(.secondary)
                     }
                 } else {
-                    Text("No server is waiting on this network.").foregroundStyle(.secondary)
+                    Text("No \(other) is waiting on this network.").foregroundStyle(.secondary)
                 }
             }
             ForEach(nearby) { server in
@@ -199,7 +200,7 @@ struct SnakeyPairSheet: View {
                     LabeledContent {
                         Text(server.addr).font(.footnote.monospaced())
                     } label: {
-                        Label(server.name, systemImage: "server.rack")
+                        Label(server.name, systemImage: toManage ? "desktopcomputer" : "server.rack")
                     }
                 }
                 .disabled(!namesOK)
@@ -207,12 +208,14 @@ struct SnakeyPairSheet: View {
             Button("Look Again", systemImage: "arrow.clockwise") { Task { await look() } }
                 .disabled(looking)
         } header: {
-            Text("Servers Waiting Nearby")
+            Text(toManage ? "Computers Waiting Nearby" : "Servers Waiting Nearby")
         } footer: {
-            Text("On the server, start pairing first: “Pair a device” on the router’s snakey server, or “snakey device pair” on a computer.")
+            Text(toManage
+                ? "On the computer, first open Computers in Snake, switch on that other devices may manage it and choose Pair a Device. On Linux: “snake control on”, then “snake control pair”."
+                : "On the server, start pairing first: “Pair a device” on the router’s snakey server, or “snakey device pair” on a computer.")
         }
         Section {
-            Button("Scan the Server’s QR Code", systemImage: "qrcode.viewfinder") { scanning = true }
+            Button("Scan the \(toManage ? "Computer" : "Server")’s QR Code", systemImage: "qrcode.viewfinder") { scanning = true }
                 .disabled(!QRScanSheet.canScan || !namesOK)
         } footer: {
             if !QRScanSheet.canScan {
@@ -220,7 +223,7 @@ struct SnakeyPairSheet: View {
             }
         }
         Section {
-            TextField("Address", text: $address, prompt: Text("example.com or 203.0.113.7"))
+            TextField("Address", text: $address, prompt: Text(toManage ? "192.168.1.20" : "example.com or 203.0.113.7"))
                 .font(.callout.monospaced())
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -231,17 +234,19 @@ struct SnakeyPairSheet: View {
                 if let first = strings.first { address = first }
             }
             Button("Connect") { connectTyped() }
-                .disabled(Snakey.pairTarget(in: address) == nil || !namesOK)
+                .disabled(target(in: address) == nil || !namesOK)
         } header: {
             Text("Or Enter Its Address")
         } footer: {
-            Text("Away from the server’s network: its public address or name. The server shows it under its QR code; a “snakey-pair:” line works too.")
+            Text(toManage
+                ? "The computer shows it under its QR code. Both must be on the same network."
+                : "Away from the server’s network: its public address or name. The server shows it under its QR code; a “snakey-pair:” line works too.")
         }
         Section {
-            TextField("Tunnel Name", text: $name)
+            if !toManage { TextField("Tunnel Name", text: $name) }
             TextField("This Device’s Name", text: $device)
         } footer: {
-            Text("Snake makes a new key for this \(deviceName). The key stays here; the server gets only its public part, after both sides say the icons match.")
+            Text("Snake makes a new key for this \(deviceName). The key stays here; the \(other) gets only its public part, after both sides say the icons match.")
         }
     }
 
@@ -252,7 +257,7 @@ struct SnakeyPairSheet: View {
             if answered {
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text("They match here. Waiting for the server’s side…")
+                    Text("They match here. Waiting for the \(other)’s side…")
                 }
             } else {
                 Button("They Match") { answer(join, match: true) }
@@ -262,9 +267,9 @@ struct SnakeyPairSheet: View {
                     .frame(maxWidth: .infinity)
             }
         } header: {
-            Text("Do These Match the Server’s Icons?")
+            Text("Do These Match the \(toManage ? "Computer" : "Server")’s Icons?")
         } footer: {
-            Text("Compare all seven, in this order, with the server’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared.")
+            Text("Compare all seven, in this order, with the \(other)’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared.")
         }
     }
 
@@ -277,36 +282,42 @@ struct SnakeyPairSheet: View {
         return false
     }
 
-    private var namesOK: Bool { !trimmed(name).isEmpty && !trimmed(device).isEmpty }
+    private var namesOK: Bool { (toManage || !trimmed(name).isEmpty) && !trimmed(device).isEmpty }
+
+    private var other: String { toManage ? "computer" : "server" }
+
+    private func target(in text: String) -> String? {
+        toManage ? Snakey.controlTarget(in: text) : Snakey.pairTarget(in: text)
+    }
 
     private func look() async {
         looking = true
         defer { looking = false }
         do {
-            nearby = try await model.helper.pairNearby()
+            nearby = try await toManage ? model.helper.computersNearby() : model.helper.pairNearby()
         } catch {
             if step == .choose { complaint = error.localizedDescription }
         }
     }
 
     private func connectTyped() {
-        guard let target = Snakey.pairTarget(in: address), namesOK else { return }
+        guard let target = target(in: address), namesOK else { return }
         connect(target)
     }
 
     private func connect(_ target: String) {
         // At once: the sheet moves on; it comes back with a message if this fails.
         complaint = nil
-        step = .connecting(target.hasPrefix(Snakey.pairPrefix) ? "the server" : target)
+        step = .connecting(target.hasPrefix(Snakey.pairPrefix) || target.hasPrefix(Snakey.controlPrefix) ? "the \(other)" : target)
         let who = trimmed(device)
         attempts.current += 1
-        let mine = self.attempts.current, attempts = self.attempts, helper = model.helper
+        let mine = self.attempts.current, attempts = self.attempts, helper = model.helper, toManage = toManage
         Task {
             do {
-                let join = try await helper.pairJoin(where: target, deviceName: who)
+                let join = try await toManage ? helper.computerPair(where: target, deviceName: who) : helper.pairJoin(where: target, deviceName: who)
                 guard !attempts.gone, attempts.current == mine, case .connecting = step else {
                     // Nobody looks at these icons any more.
-                    _ = try? await helper.pairAnswer(id: join.id, match: false)
+                    decline(join)
                     return
                 }
                 step = .icons(join)
@@ -322,13 +333,25 @@ struct SnakeyPairSheet: View {
         if !match {
             // At once: nothing is shared, back to the start.
             step = .choose
-            complaint = "Stopped: the icons differed, so nothing was shared. Start pairing again on the server."
-            Task { _ = try? await model.helper.pairAnswer(id: join.id, match: false) }
+            complaint = "Stopped: the icons differed, so nothing was shared. Start pairing again on the \(other)."
+            decline(join)
             return
         }
         step = .confirming(join)
         Task {
             do {
+                if toManage {
+                    let result = try await model.helper.computerPairAnswer(id: join.id, match: true)
+                    guard let made = result.computer else {
+                        step = .choose
+                        complaint = "Not paired: \(result.error ?? "the computer did not answer")."
+                        return
+                    }
+                    done = true
+                    model.computers.added(made)
+                    dismiss()
+                    return
+                }
                 let result = try await model.helper.pairAnswer(id: join.id, match: true)
                 guard let made = result.made else {
                     step = .choose
@@ -352,11 +375,23 @@ struct SnakeyPairSheet: View {
         }
     }
 
+    /// Tells the other side no: nothing is shared.
+    private func decline(_ join: PairJoin) {
+        let helper = model.helper, toManage = toManage
+        Task {
+            if toManage {
+                _ = try? await helper.computerPairAnswer(id: join.id, match: false)
+            } else {
+                _ = try? await helper.pairAnswer(id: join.id, match: false)
+            }
+        }
+    }
+
     private func cancel() {
         attempts.gone = true
         if case .icons(let join) = step {
             done = true
-            Task { _ = try? await model.helper.pairAnswer(id: join.id, match: false) }
+            decline(join)
         }
         dismiss()
     }
@@ -383,7 +418,7 @@ struct QRScanSheet: View {
                     ProgressView()
                 } else {
                     ContentUnavailableView("Camera Not Allowed", systemImage: "camera",
-                                           description: Text("Allow the camera for Snake in Settings > Apps > Snake, or enter the server’s address."))
+                                           description: Text("Allow the camera for Snake in Settings > Apps > Snake, or enter the address."))
                 }
             }
             .task {

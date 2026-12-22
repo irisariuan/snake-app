@@ -50,6 +50,7 @@ struct RootView: View {
             case .folder(let name, let typed): SettingsEditor(folder: name, draft: typed)
             case .tunnel(let t): TunnelEditor(tunnel: t)
             case .profile(let p, let isNew, let isDefault): ProfileEditor(profile: p, isNew: isNew, isDefault: isDefault)
+            case .server(let there, let s): ServerSettingsSheet(settings: s).environment(there)
             }
         }
         .task {

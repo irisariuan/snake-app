@@ -36,10 +36,13 @@ public enum PairBrowse {
         }
     }
 
+    /// And a computer that waits for a device to manage it.
+    public static let controlServiceType = "_snake-control._tcp"
+
     /// The servers that answer within wait, each with an IPv4 address and
     /// port the core can connect to.
-    public static func find(wait: Duration = .seconds(2)) async throws -> [PairServer] {
-        let services = try await browse(wait: wait)
+    public static func find(_ type: String = serviceType, wait: Duration = .seconds(2)) async throws -> [PairServer] {
+        let services = try await browse(type, wait: wait)
         var out: [PairServer] = []
         for s in services {
             if let addr = await resolve(s, timeout: 3), !out.contains(where: { $0.addr == addr }) {
@@ -56,9 +59,9 @@ public enum PairBrowse {
         var interfaceIndex: UInt32
     }
 
-    static func browse(wait: Duration) async throws -> [Service] {
+    static func browse(_ type: String, wait: Duration) async throws -> [Service] {
         let queue = DispatchQueue(label: "snake.pair.browse")
-        let browser = NWBrowser(for: .bonjour(type: serviceType, domain: nil), using: NWParameters())
+        let browser = NWBrowser(for: .bonjour(type: type, domain: nil), using: NWParameters())
         let box = Box<[Service]>([])
         let denied = Box<Bool>(false)
         browser.browseResultsChangedHandler = { results, _ in
