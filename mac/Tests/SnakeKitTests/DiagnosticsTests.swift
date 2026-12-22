@@ -23,6 +23,8 @@ import Testing
     @Test func whatDoesNotShowIsWrittenOut() {
         let odd = LogLine(seq: 1, time: Date(timeIntervalSince1970: 0), text: "a\nb\u{202e}c é日")
         #expect(odd.shown == #"a\u{a}b\u{202e}c é日"#)
+        let joined = LogLine(seq: 2, time: Date(timeIntervalSince1970: 0), text: "👩\u{200d}💻 می\u{200c}خواهم")
+        #expect(joined.shown == joined.text)
         #expect(LookupAnswer.Entry(name: "a", type: "TXT", ttl: 1, data: "x\r\ny").shownData == #"x\u{d}\u{a}y"#)
     }
 
@@ -31,7 +33,8 @@ import Testing
         #expect(LookupQuestion(name: "https://www.example.com/a?b").trimmed.name == "www.example.com")
         #expect(LookupQuestion(name: "https://[2001:db8::1]/").trimmed.name == "2001:db8::1")
         for (typed, name) in ["example.com/path": "example.com", "example.com:8080": "example.com", "https://me@a.example:443/?q=1#x": "a.example",
-                              "2001:db8::1": "2001:db8::1", "[2001:db8::1]:53": "2001:db8::1", "日本語.jp": "xn--wgv71a119e.jp", "_dmarc.example.com": "_dmarc.example.com"] {
+                              "2001:db8::1": "2001:db8::1", "[2001:db8::1]:53": "2001:db8::1", "日本語.jp": "xn--wgv71a119e.jp", "_dmarc.example.com": "_dmarc.example.com",
+                              "0/25.2.0.192.in-addr.arpa": "0/25.2.0.192.in-addr.arpa", "https://a.example/x.arpa": "a.example"] {
             #expect(LookupQuestion(name: typed).trimmed.name == name)
         }
     }
@@ -51,6 +54,9 @@ import Testing
     @Test func noAnswer() throws {
         let a = try JSONDecoder().decode(LookupAnswer.self, from: Data(#"{"name":"x.example","type":"A","via":"","took_ms":0,"records":null,"error":"no tunnel could ask"}"#.utf8))
         #expect(a.problem == "No tunnel could ask" && a.way { $0 } == "Not sent")
+        var cut = LookupAnswer(name: "a", type: "A", rcode: "NOERROR")
+        cut.cut = true
+        #expect(cut.problem == "The answer could not be read.")
         #expect(LookupAnswer(name: "a", type: "MX", rcode: "NOERROR").problem == "The name exists, but it has no record of this type.")
         #expect(LookupAnswer(name: "a", type: "A", rcode: "NXDOMAIN").problem == "There is no such name.")
         #expect(LookupAnswer(name: "a", type: "A", via: "block", rcode: "NXDOMAIN").problem == "Snake itself answered that there is no such name.")

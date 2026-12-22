@@ -26,6 +26,9 @@ public struct HelperLog: Equatable, Sendable {
     static let most = 500
 
     public private(set) var lines: [LogLine] = []
+    /// The log as text, to send to somebody: the times as numbers, so
+    /// everybody reads the same. Kept, as a page asks for it often.
+    public private(set) var text = ""
 
     public init() {}
 
@@ -40,12 +43,7 @@ public struct HelperLog: Equatable, Sendable {
         if first.seq <= last { lines = [] }
         lines += new
         if lines.count > Self.most { lines.removeFirst(lines.count - Self.most) }
-    }
-
-    /// The log as text, to send to somebody: the times as numbers, so
-    /// everybody reads the same.
-    public var text: String {
-        lines.map { "\($0.time.formatted(.iso8601)) \($0.shown)" }.joined(separator: "\n")
+        text = lines.map { "\($0.time.formatted(.iso8601)) \($0.shown)" }.joined(separator: "\n")
     }
 }
 
@@ -91,7 +89,12 @@ public struct LookupQuestion: Codable, Equatable, Sendable {
 
     private static func host(_ typed: String) -> String {
         var name = typed
-        if let scheme = name.range(of: "://") { name = String(name[scheme.upperBound...]) }
+        if let scheme = name.range(of: "://") {
+            name = String(name[scheme.upperBound...])
+        } else if name.lowercased().hasSuffix(".arpa") || name.lowercased().hasSuffix(".arpa.") {
+            // A part of a network's reverse zone has a "/" in its name (RFC 2317).
+            return name
+        }
         name = String(name.prefix { !"/?#".contains($0) })
         if let user = name.lastIndex(of: "@") { name = String(name[name.index(after: user)...]) }
         if name.hasPrefix("["), let end = name.firstIndex(of: "]") {
@@ -172,7 +175,9 @@ public struct LookupAnswer: Codable, Equatable, Sendable {
         if let error, !error.isEmpty { return said(error).capitalizedStart }
         if via == "block", rcode == "NXDOMAIN" { return tr("Snake itself answered that there is no such name.") }
         switch rcode {
-        case "NOERROR", nil: return answers.isEmpty ? tr("The name exists, but it has no record of this type.") : nil
+        case "NOERROR", nil:
+            guard answers.isEmpty else { return nil }
+            return cut == true ? tr("The answer could not be read.") : tr("The name exists, but it has no record of this type.")
         case "NXDOMAIN": return tr("There is no such name.")
         case "SERVFAIL": return tr("The DNS server could not find it out.")
         case "REFUSED": return tr("The DNS server refused to answer.")
@@ -210,6 +215,8 @@ private extension String {
     var escapingControls: String {
         let odd: (Unicode.Scalar) -> Bool = {
             switch $0.properties.generalCategory {
+            // What joins emoji, and letters of Persian, belongs to the text.
+            case .format where $0.value == 0x200C || $0.value == 0x200D: false
             case .control, .format, .lineSeparator, .paragraphSeparator: true
             default: false
             }

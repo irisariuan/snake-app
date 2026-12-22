@@ -308,6 +308,7 @@
 "The DNS server answered {0}.": "DNS 伺服器回應 {0}。",
 "The DNS server could not find it out.": "DNS 伺服器未能查到。",
 "The DNS server refused to answer.": "DNS 伺服器拒絕回答。",
+"The answer could not be read.": "無法讀取回應。",
 "The command failed.": "命令執行失敗。",
 "The connections of its apps": "其 App 的連線",
 "The core answered {0}.": "核心返回 {0}。",
