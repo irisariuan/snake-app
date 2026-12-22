@@ -37,8 +37,6 @@ final class SystemProxy: NSObject {
     /// What the person last chose here. Answers of the system are acted
     /// on for this, not for what was chosen when it was asked.
     @ObservationIgnored private var wanted = false
-    /// It was on when the app opened, and not touched since.
-    @ObservationIgnored private var resumed = false
     @ObservationIgnored private var manager: NETransparentProxyManager?
     /// The request on its way (one at a time), and whether it waits for
     /// the person's approval.
@@ -55,7 +53,6 @@ final class SystemProxy: NSObject {
         Task {
             guard let saved = try? await Self.saved(), saved.isEnabled, !wanted else { return }
             wanted = true
-            resumed = true
             state = .turningOn
             follow(saved)
             activate()
@@ -65,8 +62,8 @@ final class SystemProxy: NSObject {
     func set(on: Bool) {
         guard on != wanted else { return }
         wanted = on
-        resumed = false
         started = false
+        restarted = .distantPast
         problem = nil
         if on {
             state = .turningOn
@@ -121,29 +118,37 @@ final class SystemProxy: NSObject {
     }
 
     private func turnOff() async {
+        var found: NETransparentProxyManager?
         do {
-            guard let m = try await Self.saved(), !wanted else { return }
-            m.connection.stopVPNTunnel()
+            found = try await Self.saved()
+            guard let m = found, !wanted else { return }
             m.isEnabled = false
             try await m.saveToPreferences()
+            // Turned on again meanwhile: that saves it as on after this.
+            guard !wanted else { return }
+            m.connection.stopVPNTunnel()
         } catch {
             guard !wanted else { return }
             problem = "It could not be turned off: \(error.localizedDescription) You can also turn it off in System Settings, under Network > VPN & Filters."
+            // The switch shows what is: still on, if it runs.
+            guard let m = found, m.connection.status == .connected else { return }
             wanted = true
-            show()
+            started = true
+            follow(m)
         }
     }
 
-    private func failed(_ why: String) {
+    /// configured: this copy of the app had its configuration saved.
+    private func failed(_ why: String, configured: Bool = true) {
         guard wanted else { return }
         wanted = false
         started = false
         state = .off
         problem = why
-        // Not left half on: it would start with the app again. But one
-        // that worked before is not taken away: this may be a second copy
-        // of the app, opened from another folder.
-        if !resumed { Task { await turnOff() } }
+        // Not left half on: it would start with the app again. But when
+        // not even the extension was accepted, a configuration that is
+        // there belongs to another copy of the app, and works.
+        if configured { Task { await turnOff() } }
     }
 
     private func follow(_ m: NETransparentProxyManager) {
@@ -160,7 +165,10 @@ final class SystemProxy: NSObject {
 
     /// It stopped by itself: once more, unless that was just tried.
     private func startAgain() {
-        guard wanted, started, let manager, manager.connection.status == .disconnected else { return }
+        guard wanted, started, let manager else { return }
+        // "Doesn't exist in the preferences or isn't enabled."
+        if manager.connection.status == .invalid { return failed("It was turned off in System Settings.") }
+        guard manager.connection.status == .disconnected else { return }
         guard restarted.timeIntervalSinceNow < -60 else {
             return failed("It stopped by itself. Connections go through the helper as before.")
         }
@@ -216,7 +224,7 @@ extension SystemProxy: OSSystemExtensionRequestDelegate {
         MainActor.assumeIsolated {
             self.request = nil
             unapproved = false
-            failed(why)
+            failed(why, configured: false)
         }
     }
 

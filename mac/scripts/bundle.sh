@@ -41,14 +41,23 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 # actions. SWIFT_BUILD=1 picks that way on purpose.
 xcode_ok=""
 identity=-
-# Leaves out whatever may be a person's name: every quoted text but the
-# app's own ids, mail addresses, certificates, home folders.
-nameless() {
-	perl -CSD -Mutf8 -pe '
-		s/[\w.%+-]+\@[\w.-]+/<mail>/g;
-		s/(Apple Development|Developer ID Application|Mac Developer|Apple Distribution): .*/$1: <name>/g;
-		s/(["“\x27‘])(?!com\.(ariuan|apple)\.)[^"”\x27’]*(["”\x27’])/$1<left out>$3/g;
-		s{/Users/[^/\s]+}{~}g'
+# Says why a signed build failed. What Xcode and codesign write can name
+# the person, their account, team and certificates, so none of it is
+# repeated: only errors in this project's own files, and what is known.
+explain_signing() {
+	grep -oE "/mac/(Sources|Extension)/[A-Za-z/]+\.swift:[0-9]+:[0-9]+: error: [^\"]*" "$1" | sort -u | head -20
+	while read -r line; do
+		! grep -qiE "${line%|*}" "$1" || echo "- ${line##*|}"
+	done <<-'EOF'
+		do not support the|Personal development team|this team cannot sign a network extension: it needs the paid developer program
+		No Account for Team|Xcode has no account for this team id: Xcode > Settings > Accounts
+		No profiles for|Xcode could not make a provisioning profile
+		No signing certificate|there is no development certificate: Xcode > Settings > Accounts > Manage Certificates
+		license agreement|PLA Update|the developer program's agreement waits to be accepted on developer.apple.com
+		Undefined symbol|the linker misses something
+		errSecInternalComponent|User interaction is not allowed|the keychain is locked, or not allowed to be used here: run this in Terminal
+		ambiguous|the certificate is in the keychain more than once
+	EOF
 }
 if [ -n "${TEAM:-}" ]; then
 	dd="$out/xcode-signed"
@@ -59,9 +68,8 @@ if [ -n "${TEAM:-}" ]; then
 		-allowProvisioningUpdates -allowProvisioningDeviceRegistration \
 		DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" SNAKE_SIGNED=YES \
 		CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d.%H%M)" build > "$out/xcodebuild.log" 2>&1; then
-		# The log may name the account, its team and certificates.
-		grep -E "error:|BUILD|ld:" "$out/xcodebuild.log" | sort -u | head -40 | nameless >&2
-		echo "the signed build failed; the whole log is $out/xcodebuild.log" >&2
+		explain_signing "$out/xcodebuild.log" >&2
+		echo "the signed build failed; the whole log is $out/xcodebuild.log (it may name your account)" >&2
 		exit 1
 	fi
 	rm -rf "$app"
@@ -109,7 +117,7 @@ if [ -n "${SNAKED:-}" ]; then
 	# snake-core's scripts/build-mac-helper.sh, or set ALLOW_NO_OPENVPN=1.
 	if command -v go >/dev/null 2>&1 && [ -z "${ALLOW_NO_OPENVPN:-}" ] \
 		&& ! go version -m "$SNAKED" | grep -q 'tags=.*openvpn3'; then
-		echo "$SNAKED was built without OpenVPN." >&2
+		echo "$(basename "$SNAKED") was built without OpenVPN." >&2
 		echo "Build it in snake-core with:  sh scripts/build-mac-helper.sh" >&2
 		echo "(or set ALLOW_NO_OPENVPN=1 to bundle it anyway)" >&2
 		exit 1
@@ -141,7 +149,7 @@ if [ -n "${SNAKED:-}" ]; then
 		# Which OpenSSL is linked in ("library versions: OpenSSL 3.x.y").
 		"$ovpn" --version > "$app/Contents/Resources/openvpn-licence/VERSION.txt" || true
 	else
-		echo "note: no openvpn next to $SNAKED; the app is built without it (no OpenVPN server)" >&2
+		echo "note: no openvpn next to $(basename "$SNAKED"); the app is built without it (no OpenVPN server)" >&2
 	fi
 	# The command line tool, built next to the helper by snake-core's
 	# scripts/build-mac-helper.sh (or named with SNAKE_CLI=...).
@@ -151,7 +159,7 @@ if [ -n "${SNAKE_CLI:-}" ] && [ -f "$SNAKE_CLI" ]; then
 	cp "$SNAKE_CLI" "$app/Contents/Resources/snake"
 	chmod 755 "$app/Contents/Resources/snake"
 elif [ -n "${SNAKED:-}" ]; then
-	echo "note: no command line tool at $SNAKE_CLI; the app is built without it" >&2
+	echo "note: no command line tool $(basename "$SNAKE_CLI"); the app is built without it" >&2
 fi
 # The app icon is an Icon Composer file (Support/Snake.icon, made by the
 # project's owner; the original is in the snake repository). Xcode's
@@ -190,7 +198,7 @@ if xcrun --find actool >/dev/null 2>&1; then
 		/usr/libexec/PlistBuddy -c "Merge $work/icon.plist" "$app/Contents/Info.plist"
 		echo "icon ($how): $(ls "$work/out" | tr '\n' ' ')"
 	else
-		cat "$work/log" >&2
+		sed "s|/Users/[^/]*|~|g" "$work/log" >&2
 		echo "warning: the app icon could not be compiled; the app gets the default icon" >&2
 	fi
 	rm -rf "$work"
@@ -208,7 +216,13 @@ else
 		codesign --force --sign "$identity" --entitlements "$signing/entitlements.plist" "$app" \
 			&& codesign --verify --deep --strict "$app"
 	}
-	seal > "$signing/log" 2>&1 || { nameless < "$signing/log" >&2; echo "signing the app failed" >&2; exit 1; }
+	seal > "$signing/log" 2>&1 || {
+		cp "$signing/log" "$out/codesign.log"
+		rm -rf "$signing"
+		explain_signing "$out/codesign.log" >&2
+		echo "signing the app failed; the log is $out/codesign.log (it may name your account)" >&2
+		exit 1
+	}
 	rm -rf "$signing"
 	echo "move it to /Applications, open it, and turn the extension on on the Helper page"
 fi
