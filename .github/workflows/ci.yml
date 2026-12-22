@@ -3,18 +3,91 @@ on:
   push:
     branches: [main]
   pull_request:
+    # "closed" (merged ones too) only stops the pull request's older run,
+    # see concurrency below: every job skips itself then.
+    types: [opened, synchronize, reopened, closed]
 permissions:
   contents: read
+# A pull request's new push stops its older run. On main the run in
+# progress finishes (it fills the caches the pull requests read), and of
+# the runs waiting behind it only the newest stays. The number, not
+# github.ref, names a pull request: once merged its ref is main.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 # Every job is kept under 7 minutes of run time where the runner allows
 # it (timeout-minutes): long jobs are split into jobs that run side by
 # side (or after the build they need), each with the same checks as
 # before.
 jobs:
+  changes:
+    # What a pull request has to test, by the files it changes. A file
+    # no line below names runs everything, and so does a push to main.
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.pick.outputs.android }}
+      mac: ${{ steps.pick.outputs.mac }}
+      windows: ${{ steps.pick.outputs.windows }}
+      ios: ${{ steps.pick.outputs.ios }}
+    steps:
+      # The pull request merged into main, and that commit's two parents:
+      # the first is main without the pull request.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          all='android mac windows ios'
+          run=
+          if [ "$EVENT" = pull_request ]; then
+            # No renames: a moved file counts in its old and new place.
+            git diff --name-only --no-renames -z HEAD^1 HEAD > "$RUNNER_TEMP/files"
+            [ -s "$RUNNER_TEMP/files" ] || run=$all
+            while IFS= read -r -d '' f; do
+              case "$f" in
+                README.md) apps= ;;
+                android/*) apps=android ;;
+                windows/*) apps=windows ;;
+                ios/*) apps=ios ;;
+                # The iPhone app builds on the Mac app's package and its icon.
+                mac/Sources/SnakeKit/*|mac/Package.swift|mac/Support/Snake.icon/*) apps='mac ios' ;;
+                # The Windows tests read the Mac tests' sample files.
+                mac/Tests/SnakeKitTests/Fixtures/*) apps='mac windows' ;;
+                mac/*) apps=mac ;;
+                *) apps=$all ;;
+              esac
+              printf '%s -> %s\n' "$f" "${apps:-nothing more}"
+              run="$run $apps"
+            done < "$RUNNER_TEMP/files"
+          else
+            run=$all
+          fi
+          for app in $all; do
+            case " $run " in *" $app "*) on=true ;; *) on=false ;; esac
+            echo "$app=$on" | tee -a "$GITHUB_OUTPUT"
+          done
+
+  icons:
+    # Reads files of every app, so it runs whichever app changed.
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: protocol icons in every app match assets/protocols
+        run: python3 assets/generate-protocol-icons.py --check
+
   android:
     # The Android app without the routing core (flavor "demo": sample
     # data): compiles and unit tests. Pictures of every page come from
     # the android-pictures jobs below. The app with the core inside is
     # built by snake-core's CI.
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 7
     defaults:
@@ -22,8 +95,6 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@v4
-      - name: protocol icons in every app match assets/protocols
-        run: python3 ../assets/generate-protocol-icons.py --check
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -96,6 +167,8 @@ jobs:
   mac:
     # Builds and tests the Mac app, checks the bundle and hands it to the
     # two jobs below (mac-checks, mac-pictures), which run side by side.
+    needs: changes
+    if: needs.changes.outputs.mac == 'true'
     runs-on: macos-26
     timeout-minutes: 7
     defaults:
@@ -498,6 +571,8 @@ jobs:
   windows:
     # Tests and builds the Windows app and checks its restart; the
     # pictures come from windows-pictures, with this job's build.
+    needs: changes
+    if: needs.changes.outputs.windows == 'true'
     runs-on: windows-2025
     timeout-minutes: 7
     defaults:
@@ -652,6 +727,8 @@ jobs:
     # extension built without signing for a real iPhone: it compiles and
     # links for the device. Installing on one needs the paid developer
     # account's signature.
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-26
     timeout-minutes: 7
     defaults:
@@ -679,6 +756,8 @@ jobs:
     # without it (that repository's CI builds the app with the core).
     # Routing needs Apple's Network Extension: a real iPhone and the
     # paid developer account.
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-26
     # With the warm Simulator from the cache (scripts/ci-sim.sh) the job
     # fits 7 min. A run that fills the cache (new runner image or Xcode)
