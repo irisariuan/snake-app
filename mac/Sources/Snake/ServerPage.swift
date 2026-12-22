@@ -45,14 +45,15 @@ struct ServerPage: View {
     var body: some View {
         Group {
             if model.status == nil {
-                HelperMissing()
+                if model.computer == nil { HelperMissing() } else { ComputerMissing() }
             } else if model.status?.stopped == true {
                 ContentUnavailableView {
                     Label("Snake Is Off", systemImage: "power")
                 } description: {
-                    Text("This Mac serves other devices only while Snake routes.")
+                    Text("\(model.hereFirst) serves other devices only while Snake routes.")
                 } actions: {
-                    Button("Turn On") { model.turnOn() }
+                    // Only on the computer itself.
+                    if model.computer == nil { Button("Turn On") { model.turnOn() } }
                 }
             } else if let view = model.server {
                 Form {
@@ -81,9 +82,11 @@ struct ServerPage: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle("Server")
+        .navigationTitle(model.computer.map { "Server on \($0.name)" } ?? "Server")
         .task {
             while !Task.isCancelled {
+                // This Mac's state is read all the time.
+                if model.computer != nil { await model.refresh() }
                 await model.refreshServer()
                 try? await Task.sleep(for: .seconds(2))
             }
@@ -123,7 +126,7 @@ struct ServerPage: View {
             }
         } message: { r in
             switch r {
-            case .device: Text("It is disconnected and can no longer connect to this Mac, until you pair it again.")
+            case .device: Text("It is disconnected and can no longer connect to \(model.here), until you pair it again.")
             case .client: Text("Its profile stops working for good. To let it in again, add it again and give it the new profile.")
             }
         }
@@ -174,7 +177,7 @@ struct ServerPage: View {
     @ViewBuilder private func snakey(_ view: ServerView) -> some View {
         let c = model.serverConfig
         Section {
-            Toggle("Let Devices Connect to This Mac", isOn: flag(\.on, "the snakey server"))
+            Toggle("Let Devices Connect to \(model.hereFirst)", isOn: flag(\.on, "the snakey server"))
             if c.on {
                 ServerState(on: c.on, statusOn: view.status.on, running: view.status.running, error: view.status.error)
                 LabeledContent("Address for Devices") {
@@ -196,8 +199,8 @@ struct ServerPage: View {
             Text("Snakey Server")
         } footer: {
             Text(c.on
-                ? "To connect from outside your home, forward these ports to this Mac on your router: \(c.protocols.map(\.portText).joined(separator: ", ")). Quitting Snake stops the server."
-                : "Devices with Snake connect to this Mac from anywhere, and their connections go through this Mac’s policies.")
+                ? "To connect from outside your home, forward these ports to \(model.here) on your router: \(c.protocols.map(\.portText).joined(separator: ", ")). Quitting Snake \(model.computer == nil ? "" : "there ")stops the server."
+                : "Devices with Snake connect to \(model.here) from anywhere, and their connections go through its policies.")
         }
     }
 
@@ -265,8 +268,8 @@ struct ServerPage: View {
                 ? "In the network settings of a TV or a games console, enter these two by hand. Any device on this network may use them. "
                     + (c.interface.isEmpty
                         ? "On another network this pauses by itself."
-                        : "On another network this pauses only while “\(c.interface)” is the interface this Mac is online with.")
-                : "For a TV or a games console: it uses this Mac as its router, and its connections go through this Mac’s policies.")
+                        : "On another network this pauses only while “\(c.interface)” is the interface \(model.here) is online with.")
+                : "For a TV or a games console: it uses \(model.here) as its router, and its connections go through the policies there.")
         }
     }
 
@@ -307,7 +310,7 @@ struct ServerPage: View {
             Text("\(vpn.name) Server")
         } footer: {
             Text(on
-                ? "Each client gets a profile of its own for its \(vpn.name) app. From outside your home, forward \(port) to this Mac on your router. Control-click a client to remove it."
+                ? "Each client gets a profile of its own for its \(vpn.name) app. From outside your home, forward \(port) to \(model.here) on your router. Control-click a client to remove it."
                 : "For devices that have \(vpn == .openVPN ? "an OpenVPN" : "a WireGuard") app but not Snake.")
         }
     }
@@ -317,13 +320,13 @@ struct ServerPage: View {
     @ViewBuilder private func serving(_ view: ServerView) -> some View {
         let c = model.serverConfig
         Section {
-            Toggle("Keep This Mac Awake", isOn: Binding(
+            Toggle("Keep \(model.hereFirst) Awake", isOn: Binding(
                 get: { !model.serverConfig.allowSleep },
                 set: { awake in
-                    model.changeServer("Turning “Keep This Mac Awake” \(awake ? "on" : "off")") { $0.allowSleep = !awake }
+                    model.changeServer("Turning “Keep \(model.hereFirst) Awake” \(awake ? "on" : "off")") { $0.allowSleep = !awake }
                 }))
             if c.servesAny, !c.allowSleep, let why = view.serving.awakeError, !why.isEmpty {
-                ServerWarning(text: "This Mac may fall asleep: \(why)")
+                ServerWarning(text: "\(model.hereFirst) may fall asleep: \(why)")
             }
             if let why = view.serving.firewallError, !why.isEmpty {
                 ServerWarning(text: ServerView.sentence(why))
@@ -331,7 +334,7 @@ struct ServerPage: View {
         } header: {
             Text("While Serving")
         } footer: {
-            Text("Devices cannot reach a Mac that sleeps. The display still turns off, and closing the lid can still put this Mac to sleep.")
+            Text("Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put \(model.here) to sleep.")
         }
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the app needs from the routing helper.
-public protocol HelperAPI: Sendable {
+public protocol HelperAPI: ComputersAPI {
     func status() async throws -> HelperStatus
     func config() async throws -> ClientConfig
     /// Checks, saves and applies a configuration.
@@ -158,9 +158,17 @@ public struct HelperClient: HelperAPI {
     public static let defaultSocket = "/var/run/snake.sock"
 
     public var socketPath: String
+    /// The computer whose helper is asked, through this one (nil: this one).
+    private var computer: String?
 
     public init(socketPath: String = HelperClient.defaultSocket) {
         self.socketPath = socketPath
+    }
+
+    public func remote(_ id: String) -> (any HelperAPI)? {
+        var c = self
+        c.computer = id
+        return c
     }
 
     public func status() async throws -> HelperStatus {
@@ -295,11 +303,11 @@ public struct HelperClient: HelperAPI {
     }
 
     public func serverPairAnswer(id: String, match: Bool) async throws -> ServerPairing {
-        try await call("POST", "/v1/server/pair/\(Self.segment(id))/answer", body: JSONEncoder().encode(["match": match]))
+        try await call("POST", "/v1/server/pair/\(pathSegment(id))/answer", body: JSONEncoder().encode(["match": match]))
     }
 
     public func serverPairCancel(id: String) async throws {
-        let _: ServerPairing = try await call("POST", "/v1/server/pair/\(Self.segment(id))/cancel")
+        let _: ServerPairing = try await call("POST", "/v1/server/pair/\(pathSegment(id))/cancel")
     }
 
     public func addVPNClient(_ vpn: ServerVPN, name: String, host: String) async throws -> VPNProfile {
@@ -312,24 +320,105 @@ public struct HelperClient: HelperAPI {
     }
 
     public func removeVPNClient(_ vpn: ServerVPN, name: String) async throws -> ServerView {
-        try await call("DELETE", "/v1/server/\(vpn.rawValue)/clients/\(Self.segment(name))", timeout: HelperClient.saveTimeout)
+        try await call("DELETE", "/v1/server/\(vpn.rawValue)/clients/\(pathSegment(name))", timeout: HelperClient.saveTimeout)
     }
 
-    /// Text as one part of a path.
-    private static func segment(_ text: String) -> String {
-        text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? text
+    public func computers() async throws -> [Computer] {
+        do {
+            let list: [Computer]? = try await call("GET", "/v1/computers")
+            return list ?? []
+        } catch HelperError.refused(let why) where why.contains("404") {
+            throw HelperError.refused("This helper is older and cannot manage other computers; update it on the Helper page.")
+        }
+    }
+
+    public func computersNearby() async throws -> [PairServer] {
+        let list: [PairServer]? = try await call("GET", "/v1/computers/nearby")
+        return list ?? []
+    }
+
+    public func computerPair(where: String, deviceName: String) async throws -> PairJoin {
+        // Finding and greeting the computer can take a few seconds.
+        try await call("POST", "/v1/computers/pair", body: JSONEncoder().encode(["where": `where`, "name": deviceName]), timeout: 30)
+    }
+
+    public func computerPairAnswer(id: String, match: Bool) async throws -> ComputerPaired {
+        // The person at the computer may take a while to answer.
+        try await call("POST", "/v1/computers/pair/\(pathSegment(id))/answer",
+                       body: JSONEncoder().encode(["match": match]), timeout: 600)
+    }
+
+    public func changeComputer(_ id: String, name: String, addr: String) async throws -> [Computer] {
+        let _: Computer = try await call("PUT", "/v1/computers/\(pathSegment(id))", body: JSONEncoder().encode(["name": name, "addr": addr]))
+        return try await computers()
+    }
+
+    public func removeComputer(_ id: String) async throws -> [Computer] {
+        try await call("DELETE", "/v1/computers/\(pathSegment(id))")
+    }
+
+    public func policies() async throws -> [PolicySwitch] {
+        let list: [PolicySwitch]? = try await call("GET", "/v1/policies")
+        return list ?? []
+    }
+
+    public func setPolicy(_ id: Int, on: Bool) async throws -> [PolicySwitch] {
+        // A policy's tunnel may have to start, as in a save.
+        let list: [PolicySwitch]? = try await call("POST", "/v1/policies/\(id)", body: JSONEncoder().encode(["on": on]), timeout: HelperClient.saveTimeout)
+        return list ?? []
+    }
+
+    public func control() async throws -> ControlView {
+        do {
+            return try await call("GET", "/v1/control")
+        } catch HelperError.refused(let why) where why.contains("404") {
+            throw HelperError.refused("This helper is older and cannot be managed from other devices; update it on the Helper page.")
+        }
+    }
+
+    public func setControl(on: Bool, port: Int) async throws -> ControlView {
+        struct Q: Encodable { var on: Bool; var port: Int }
+        return try await call("PUT", "/v1/control", body: JSONEncoder().encode(Q(on: on, port: port)))
+    }
+
+    public func removeController(_ name: String) async throws -> ControlView {
+        try await call("DELETE", "/v1/control/controllers/\(pathSegment(name))")
+    }
+
+    public func controlPairStart() async throws -> ServerPairing {
+        try await call("POST", "/v1/control/pair", body: Data("{}".utf8))
+    }
+
+    public func controlPairStatus() async throws -> ServerPairing {
+        try await call("GET", "/v1/control/pair")
+    }
+
+    public func controlPairAnswer(id: String, match: Bool) async throws -> ServerPairing {
+        try await call("POST", "/v1/control/pair/\(pathSegment(id))/answer", body: JSONEncoder().encode(["match": match]))
+    }
+
+    public func controlPairCancel(id: String) async throws {
+        let _: ServerPairing = try await call("POST", "/v1/control/pair/\(pathSegment(id))/cancel")
+    }
+
+    /// Where a call goes, and how long it may take: this helper gives a
+    /// computer's helper its own time first.
+    static func route(_ target: String, timeout: Int, computer: String?) -> (target: String, timeout: Int) {
+        guard let computer, target.hasPrefix("/v1/") else { return (target, timeout) }
+        return ("/v1/remote/\(pathSegment(computer))/" + target.dropFirst("/v1/".count), timeout + 10)
     }
 
     private func call<T: Decodable & Sendable>(_ method: String, _ target: String, body: Data? = nil,
                                                timeout: Int = 15) async throws -> T {
         let path = socketPath
+        let (target, timeout) = Self.route(target, timeout: timeout, computer: computer)
         // The socket calls block, so they stay off the caller's thread.
         let reply = try await Task.detached {
             try UnixHTTP.request(socketPath: path, method: method, target: target, body: body, timeout: timeout)
         }.value
         guard (200..<300).contains(reply.status) else {
-            let said = try? JSONDecoder().decode([String: String].self, from: reply.body)
-            throw HelperError.refused(said?["error"] ?? "The helper answered \(reply.status).")
+            let said = try? JSONDecoder().decode(HelperSaid.self, from: reply.body)
+            throw HelperError.refused(said?.error ?? "The helper answered \(reply.status).")
         }
         do {
             return try GoTime.decoder().decode(T.self, from: reply.body)
@@ -338,3 +427,6 @@ public struct HelperClient: HelperAPI {
         }
     }
 }
+
+/// An error answer: {"error": "..."}, with other keys beside it at times.
+struct HelperSaid: Decodable { var error: String }

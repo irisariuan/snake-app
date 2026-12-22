@@ -28,6 +28,7 @@ struct ContentView: View {
             case .tunnels: TunnelsPage().pageMinimum()
             case .router: RouterPage().pageMinimum(searchField: true)
             case .server: ServerPage().pageMinimum()
+            case .computers: ComputersPage().pageMinimum()
             case .activity: ActivityPage()
             case .helper: HelperPage().pageMinimum()
             }
@@ -37,7 +38,7 @@ struct ContentView: View {
             isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.dismissNotice(model.notice?.id) } }),
             presenting: model.notice
         ) { notice in
-            if notice.draft != nil {
+            if model.canEditAgain(notice) {
                 Button("Edit Again") { model.dismissNotice(notice.id, editAgain: true) }
             }
             Button("OK", role: .cancel) {}

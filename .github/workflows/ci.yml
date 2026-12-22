@@ -315,7 +315,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p shots
-          for page in overview policies profiles allApps tunnels router server activity helper; do
+          for page in overview policies profiles allApps tunnels router server computers activity helper; do
             SNAKE_DEMO=1 SNAKE_PAGE=$page build/Snake.app/Contents/MacOS/Snake &
             pid=$!
             sleep 6
@@ -338,9 +338,10 @@ jobs:
             kill $pid
             wait $pid 2>/dev/null || true
           done
-          # The Server page's sheets.
-          for sheet in server-settings server-pair server-icons server-invite server-client server-wireguard; do
-            SNAKE_DEMO=1 SNAKE_PAGE=server SNAKE_TEST_EDIT=$sheet build/Snake.app/Contents/MacOS/Snake &
+          # The sheets of the Server and the Computers page.
+          for sheet in server-settings server-pair server-icons server-invite server-client server-wireguard \
+            computers-computer computers-server computers-add computers-pair; do
+            SNAKE_DEMO=1 SNAKE_PAGE=${sheet%%-*} SNAKE_TEST_EDIT=$sheet build/Snake.app/Contents/MacOS/Snake &
             pid=$!
             sleep 7
             if ! kill -0 $pid 2>/dev/null; then echo "the app stopped by itself with sheet $sheet"; exit 1; fi

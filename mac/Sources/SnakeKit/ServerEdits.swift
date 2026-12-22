@@ -23,6 +23,8 @@ public final class ServerEdits {
         case trouble(String)
         /// Not saved; the screen shows the helper's setup again.
         case refused(String)
+        /// Perhaps saved: no answer, and the helper could not be asked.
+        case unknown(String)
     }
 
     private let show: (ServerView?) -> Void
@@ -41,6 +43,9 @@ public final class ServerEdits {
     private var changes = 0
     private var asks = 0
     private var newestRead = 0
+    /// As in EditLine.
+    private let patience: Int
+    private var misses = 0
     /// The edit made last; it ends when every edit before it has ended.
     public private(set) var last: Task<Void, Never>?
     /// Edits the helper has not answered yet.
@@ -54,9 +59,12 @@ public final class ServerEdits {
     ///   - remove: removes a VPN app's client by name, which a saved
     ///     setup cannot do (DELETE).
     ///   - explain: the words for a refusal.
+    ///   - patience: readings in a row that may fail before the setup
+    ///     goes off the screen.
     public init(show: @escaping (ServerView?) -> Void, read: @escaping () async throws -> ServerView,
                 write: @escaping (ServerConfig) async throws -> ServerView,
-                remove: @escaping (ServerVPN, String) async throws -> ServerView, explain: @escaping (Error) -> String) {
+                remove: @escaping (ServerVPN, String) async throws -> ServerView, explain: @escaping (Error) -> String, patience: Int = 0) {
+        self.patience = patience
         self.show = show
         self.read = read
         self.write = write
@@ -104,7 +112,7 @@ public final class ServerEdits {
                 if let c = has?.config, Self.holds(c, edit) {
                     outcome = .trouble(why)
                 } else {
-                    outcome = .refused(why)
+                    outcome = has == nil ? .unknown(why) : .refused(why)
                 }
             }
             done(outcome)
@@ -123,6 +131,12 @@ public final class ServerEdits {
         do { answer = .success(try await read()) } catch { answer = .failure(error) }
         guard pending.isEmpty, changes == mark, ask > newestRead else { return }
         newestRead = ask
+        if case .failure = answer {
+            misses += 1
+            if misses <= patience, base != nil { return }
+        } else {
+            misses = 0
+        }
         base = try? answer.get()
         showNow()
         if case .failure(let error) = answer { throw error }
