@@ -380,6 +380,9 @@ internal fun ServerPairPage(computers: ComputersModel, there: ComputerModel, sna
                 if (older != null) {
                     WarningLine("A device with an older version connected from ${older.from}. It cannot take these icons, but you can compare its own.")
                     FilledTonalButton(onClick = { wait.comparing.value = true }) { Text("Compare icons instead") }
+                } else if (comparing) {
+                    WarningLine("The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again.")
+                    FilledTonalButton(onClick = { wait.again() }) { Text("Start again") }
                 } else if (p.olderRefused) {
                     WarningLine("A device with an older version tried to connect. To compare icons with it, start again.")
                     FilledTonalButton(onClick = { wait.again() }) { Text("Start again") }

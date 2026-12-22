@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.MutableState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -86,12 +87,14 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
 
     init {
         if (there == null) {
+            Snake.screen = this
             computers.clearDrafts = clearDrafts
             scope.launch { for (p in Snake.computerProblems) report(p) }
         }
     }
 
     override fun onCleared() {
+        if (Snake.screen === this) Snake.screen = null
         // Unless a new screen is there already.
         if (there != null || computers.clearDrafts !== clearDrafts) return
         computers.clearDrafts = {}
@@ -333,7 +336,8 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             return ended(SaveQueue.Outcome.Undone, null)
         }
         val ticket = saves.add(new)
-        scope.launch {
+        // Not in viewModelScope: a change on its way is saved also when the screen goes.
+        (there?.scope ?: Snake.scope).launch {
             val (outcome, answer) = saving.withLock {
                 withContext(Dispatchers.IO) {
                     saveAnswer = null
@@ -496,6 +500,45 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
      */
     suspend fun readBeforeAdding() {
         there?.refresh(settings = true)
+    }
+
+    /**
+     * Adds the tunnel of a pairing: the server has let this device in, so
+     * it must be saved, also when this model's screen is gone by now.
+     * done gets its id, or null when it was not saved (a dialog says why).
+     */
+    suspend fun addPaired(name: String, made: SnakeyImport, done: (String?) -> Unit) {
+        readBeforeAdding()
+        // This phone's settings belong to the model on screen: it would
+        // save its own over a change made past it.
+        var on = if (there != null) this else Snake.screen
+        while (on != null && on !== this && !on.loaded.value) {
+            delay(100)
+            on = Snake.screen
+        }
+        if (on != null) {
+            val (next, t) = on.config.value.withSnakey(name, made)
+            on.save(next) { ok -> done(t.id.takeIf { ok }) }
+            return
+        }
+        var id: String? = null
+        val why = withContext(Dispatchers.IO) {
+            try {
+                val has = calls.raw("GET", "/config")
+                if (!has.ok) return@withContext apiError(has.body)
+                val (next, t) = parsed(has.body).withSnakey(name, made)
+                val r = calls.raw("PUT", "/config", next.toJson().toString())
+                if (!r.ok) return@withContext apiError(r.body)
+                id = t.id
+                null
+            } catch (e: Throwable) {
+                e.message ?: e.toString()
+            }
+        }
+        // A screen that came meanwhile may have read the settings before.
+        Snake.screen?.reread = true
+        if (why != null) Snake.computerProblems.trySend(Problem("Could not save", "The server let this phone in, but the tunnel \u201c$name\u201d was not saved. " + sentence(why)))
+        done(id)
     }
 
     /** An invite is being turned into a tunnel: the invite form says "Adding…" until it is done. */

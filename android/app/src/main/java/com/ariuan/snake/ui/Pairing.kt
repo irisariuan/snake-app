@@ -157,10 +157,11 @@ fun PairingIconGrid(icons: List<PairJoin.Icon>, size: Dp = 44.dp) {
 /**
  * Takes the seven icons the other side shows: the ones tapped so far, and
  * below them all 64 to tap, which scroll by themselves so that the others
- * stay in sight. sent: waiting for the other side.
+ * stay in sight. sent: waiting for the other side. onChange gets the change
+ * and not its result, so that of two quick taps none is lost.
  */
 @Composable
-private fun PairingEntry(other: String, entry: PairEntry, sent: Boolean, onChange: (PairEntry) -> Unit, onPair: () -> Unit) {
+private fun PairingEntry(other: String, entry: PairEntry, sent: Boolean, onChange: ((PairEntry) -> PairEntry) -> Unit, onPair: () -> Unit) {
     Note("Tap the seven icons the $other shows, in the same order. The same icon can come more than once.")
     Row(
         Modifier
@@ -198,7 +199,7 @@ private fun PairingEntry(other: String, entry: PairEntry, sent: Boolean, onChang
         }
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { onChange(entry.undo()) }, enabled = entry.numbers.isNotEmpty()) { Text("Undo") }
+            OutlinedButton(onClick = { onChange { it.undo() } }, enabled = entry.numbers.isNotEmpty()) { Text("Undo") }
             Button(onClick = onPair, enabled = entry.isFull) { Text("Pair") }
         }
     }
@@ -216,7 +217,7 @@ private fun PairingEntry(other: String, entry: PairEntry, sent: Boolean, onChang
             val icon = PAIRING_ICONS[n]
             Column(
                 Modifier
-                    .clickable(enabled = open, role = Role.Button) { onChange(entry.add(n)) }
+                    .clickable(enabled = open, role = Role.Button) { onChange { it.add(n) } }
                     .padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -342,6 +343,8 @@ internal fun SnakeyPairForm(
     }
 
     fun answer(join: PairJoin, answer: PairAnswer) {
+        // Tapped twice: the first counts.
+        if (step !is PairStep.Icons) return
         if (answer == PairAnswer.Stop) {
             // At once: nothing is shared, back to the start.
             step = PairStep.Choose
@@ -368,18 +371,15 @@ internal fun SnakeyPairForm(
             }
             return
         }
-        // In the model's scope: once the server has added this device, the
-        // tunnel is saved even if the page is left meanwhile.
-        model.scope.launch {
+        // Not in the model's scope: once the server has added this device,
+        // the tunnel is saved even if the page or the whole screen is gone.
+        (model.there?.scope ?: Snake.scope).launch {
             model.pairAnswer(join.id, answer).fold(
                 onSuccess = { made ->
-                    // The configuration as it is now: the answer can take minutes.
-                    model.readBeforeAdding()
-                    val (next, t) = model.config.value.withSnakey(called, made)
                     done = true
-                    model.save(next) { ok ->
-                        if (ok) {
-                            if (!attempts.gone) addedId = t.id
+                    model.addPaired(called, made) { id ->
+                        if (id != null) {
+                            if (!attempts.gone) addedId = id
                         } else {
                             done = false
                             step = PairStep.Choose
@@ -523,7 +523,7 @@ internal fun SnakeyPairForm(
         is PairStep.Icons, is PairStep.Confirming -> {
             val join = if (s is PairStep.Icons) s.join else (s as PairStep.Confirming).join
             if (join.enter) {
-                PairingEntry(other, entry, sent = s is PairStep.Confirming, onChange = { entry = it }) { answer(join, PairAnswer.Icons(entry.numbers)) }
+                PairingEntry(other, entry, sent = s is PairStep.Confirming, onChange = { change -> entry = change(entry) }) { answer(join, PairAnswer.Icons(entry.numbers)) }
                 return
             }
             SectionTitle("Do these match the $other's icons?")
