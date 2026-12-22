@@ -220,6 +220,36 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
     }
 
+    /** The tunnels being checked now: their rows say "Checking…". */
+    val checking = MutableStateFlow<Set<String>>(emptySet())
+
+    /**
+     * Asks through a tunnel whether it answers and where it comes out;
+     * its row then says what was found. It can take a while, so it does
+     * not wait for its turn, nor do others for it.
+     */
+    fun checkTunnel(id: String, name: String) {
+        if (id in checking.value) return
+        checking.value = checking.value + id
+        scope.launch {
+            val why = try {
+                val r = withContext(Dispatchers.IO) { calls.raw("POST", checkPath(id).removePrefix("/v1")) }
+                when {
+                    r.ok -> null
+                    // A plain "404 page not found": the route does not exist there.
+                    r.status == 404 && !r.body.trimStart().startsWith("{") ->
+                        tr("the running helper is older and cannot check a tunnel; update Snake there")
+                    else -> apiError(r.body)
+                }
+            } catch (e: Throwable) {
+                e.message ?: e.toString()
+            }
+            if (why == null) refresh()
+            checking.value = checking.value - id
+            if (why != null) report(Problem(tr("Could not check \u201c{0}\u201d", name), sentence(why)))
+        }
+    }
+
     /**
      * Which of the core's answers may replace the state on screen: none
      * while an action (pause, resume, a profile switch) waits for its

@@ -9,6 +9,7 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        SnakeKit.Countries.SystemName = code => new Windows.Globalization.GeographicRegion(code).DisplayName;
         // A crash leaves its reason in a file, so it can be reported.
         UnhandledException += (_, e) => Note("crash", e.Exception);
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Note("crash", e.ExceptionObject);

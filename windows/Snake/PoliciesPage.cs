@@ -327,16 +327,29 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         first.Items.Add(Tr.T("The fastest"));
         first.SelectedIndex = p.Fastest ? 1 : 0;
         var firstNote = Ui.Note("");
-        void ShowFirst() => firstNote.Text = first.SelectedIndex == 1
+        var tunnelsTitle = Ui.Heading("");
+        void ShowFirst()
+        {
+            tunnelsTitle.Text = first.SelectedIndex == 1 ? Tr.T("Tunnels") : Tr.T("Tunnels, in priority order");
+            firstNote.Text = first.SelectedIndex == 1
             ? Tr.T("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
             : Tr.T("The tunnels are tried in the order above.");
+        }
         first.SelectionChanged += (_, _) => ShowFirst();
         ShowFirst();
         var (tunnels, readTunnels) = Editors.TunnelOrder(c, p.Tunnels,
             inheritedNames.Count > 0 ? Tr.F($"None ticked: the tunnels of the folder, or of the Default page, are used ({string.Join(Tr.T(", then "), inheritedNames)}).") : Tr.T("Tick at least one tunnel."), first);
         var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), p.KillSwitch, Tr.F($"As the folder or the Default page says (now: {(inherited.kill ? Tr.T("refuse") : Tr.T("go out directly"))})"),
             Tr.T("Refuse these connections"), Tr.T("Let them go out directly"));
-        var tunnelPart = Ui.Stack(12, Ui.Heading(Tr.T("Tunnels, in priority order")), tunnels, first, knowsSelection ? firstNote : Editors.Older(false), kill);
+        var knowsCountry = Model.Status?.Knows("country") ?? true;
+        var countries = Countries.All(p.Country);
+        var country = new ComboBox { Header = Tr.T("Must come out in"), HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = knowsCountry };
+        country.Items.Add(Tr.T("Any country"));
+        foreach (var (_, called) in countries) country.Items.Add(called);
+        country.SelectedIndex = countries.FindIndex(x => x.Code == p.Country) + 1;
+        var tunnelPart = Ui.Stack(12, tunnelsTitle, tunnels, first, knowsSelection ? firstNote : Editors.Older(false), country,
+            knowsCountry ? Ui.Note(Tr.T("A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used.")) : Editors.Older(false),
+            kill);
         var via = new ComboBox { Header = Tr.T("Router"), HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = c.Routers.Count == 0 ? Tr.T("No saved routers yet") : Tr.T("Choose a router") };
         foreach (var r in c.Routers) via.Items.Add(r.Shown + (string.IsNullOrEmpty(r.Tunnel) ? Tr.T("  (no tunnel to it yet)") : ""));
         via.SelectedIndex = c.Routers.FindIndex(r => r.Key == p.Via);
@@ -456,6 +469,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             var usesTunnels = p.Kind == PolicyKind.Tunnel || (p.Kind == PolicyKind.Via && fallback.SelectedIndex == 0);
             p.Tunnels = usesTunnels ? readTunnels() : p.Tunnels;
             p.Fastest = usesTunnels ? first.SelectedIndex == 1 : p.Fastest;
+            p.Country = !usesTunnels ? p.Country : country.SelectedIndex > 0 ? countries[country.SelectedIndex - 1].Code : null;
             p.KillSwitch = usesTunnels ? readKill() : p.KillSwitch;
             p.AtRouters ??= new();
             foreach (var (key, read) in readPlaces)

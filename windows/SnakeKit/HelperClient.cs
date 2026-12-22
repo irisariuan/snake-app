@@ -24,6 +24,8 @@ public partial interface IHelperApi
     Task<HelperStatus> ResumeAsync(CancellationToken ct = default);
     /// Closes a tunnel's connection and opens it again.
     Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default);
+    /// Asks through a tunnel whether it answers and where it comes out.
+    Task<TunnelHealth> CheckTunnelAsync(string id, CancellationToken ct = default);
     /// Ends the helper so Windows starts it again (the service's recovery
     /// action): the app's Restart. Routing is down until it is back.
     Task RestartHelperAsync(CancellationToken ct = default);
@@ -178,6 +180,15 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
 
     public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>
         Call<HelperStatus>(HttpMethod.Post, $"/v1/tunnels/{Uri.EscapeDataString(id)}/restart", null, 15, ct);
+
+    public async Task<TunnelHealth> CheckTunnelAsync(string id, CancellationToken ct = default)
+    {
+        try { return await Call<TunnelHealth>(HttpMethod.Post, $"/v1/tunnels/{Uri.EscapeDataString(id)}/check", null, 60, ct); }
+        catch (HelperException e) when (!e.NotRunning && e.Message.Contains("404"))
+        {
+            throw new HelperException(Tr.T("the running helper is older and cannot check a tunnel; update Snake there"));
+        }
+    }
 
     public async Task RestartHelperAsync(CancellationToken ct = default)
     {
