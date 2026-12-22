@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Security.Principal;
+using Tr = SnakeKit.Tr;
 
 namespace Snake;
 
@@ -32,7 +33,7 @@ public static class HelperInstall
     /// Returns null when it succeeded, otherwise what went wrong.
     private static async Task<string?> RunElevated(params string[] args)
     {
-        if (!File.Exists(BundledHelper)) return "This copy of the app does not carry the helper.";
+        if (!File.Exists(BundledHelper)) return Tr.T("This copy of the app does not carry the helper.");
         var info = new ProcessStartInfo(BundledHelper)
         {
             UseShellExecute = true,
@@ -44,14 +45,14 @@ public static class HelperInstall
         try
         {
             using var p = Process.Start(info);
-            if (p is null) return "Windows did not start the helper's installer.";
+            if (p is null) return Tr.T("Windows did not start the helper's installer.");
             await p.WaitForExitAsync();
-            return p.ExitCode == 0 ? null : $"The helper's installer stopped with code {p.ExitCode}. Its log is in C:\\ProgramData\\Snake\\snake.log.";
+            return p.ExitCode == 0 ? null : Tr.F($"The helper's installer stopped with code {p.ExitCode}. Its log is in C:\\ProgramData\\Snake\\snake.log.");
         }
         catch (Win32Exception e) when (e.NativeErrorCode == 1223)
         {
             // ERROR_CANCELLED: the person said no at the consent prompt.
-            return "Cancelled.";
+            return Tr.T("Cancelled.");
         }
         catch (Win32Exception e)
         {

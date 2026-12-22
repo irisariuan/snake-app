@@ -17,20 +17,20 @@ public static class Editors
         return b;
     }
 
-    public static Button Up(Action click) => Small("", "Move up", click);
+    public static Button Up(Action click) => Small("", Tr.T("Move up"), click);
 
-    public static Button Down(Action click) => Small("", "Move down", click);
+    public static Button Down(Action click) => Small("", Tr.T("Move down"), click);
 
-    public static Button Remove(Action click) => Small(Ui.Glyph.Delete, "Remove", click);
+    public static Button Remove(Action click) => Small(Ui.Glyph.Delete, Tr.T("Remove"), click);
 
     /// A setting that can be left to the level above: "as above" (with
     /// what that is now), on, or off.
-    public static (ComboBox box, Func<bool?> read) Tri(string header, bool? value, string above, string on = "On", string off = "Off")
+    public static (ComboBox box, Func<bool?> read) Tri(string header, bool? value, string above, string? on = null, string? off = null)
     {
         var box = new ComboBox { Header = header, HorizontalAlignment = HorizontalAlignment.Stretch };
         box.Items.Add(above);
-        box.Items.Add(on);
-        box.Items.Add(off);
+        box.Items.Add(on ?? Tr.T("On"));
+        box.Items.Add(off ?? Tr.T("Off"));
         box.SelectedIndex = value switch { null => 0, true => 1, false => 2 };
         return (box, () => box.SelectedIndex switch { 1 => true, 2 => false, _ => null });
     }
@@ -48,7 +48,7 @@ public static class Editors
             view.Children.Clear();
             if (config.Tunnels.Count == 0)
             {
-                view.Children.Add(Ui.Note("No tunnels yet: add one on the Tunnels page first."));
+                view.Children.Add(Ui.Note(Tr.T("No tunnels yet: add one on the Tunnels page first.")));
                 return;
             }
             // Ticked tunnels stay on top, in their order.
@@ -73,26 +73,26 @@ public static class Editors
                 down.IsEnabled = isOn && at + 1 < order.Count && picked.Contains(order[at + 1]);
                 view.Children.Add(Ui.Row(box, Ui.Across(4, up, down)));
             }
-            view.Children.Add(Ui.Note(picked.Count == 0 ? emptyNote : picked.Count == 1 ? "This tunnel carries the connections." : "Number 1 is used; the next one takes over while it does not work."));
+            view.Children.Add(Ui.Note(picked.Count == 0 ? emptyNote : picked.Count == 1 ? Tr.T("This tunnel carries the connections.") : Tr.T("Number 1 is used; the next one takes over while it does not work.")));
         }
         Draw();
         return (view, () => order.Where(picked.Contains).ToList());
     }
 
-    private static string OnOff(bool? b) => b == true ? "on" : "off";
+    private static string OnOff(bool? b) => b == true ? Tr.T("on") : Tr.T("off");
 
     /// Leak protection. above is what counts when a field is left
     /// alone (null at the top level, where "left alone" means off).
     public static (StackPanel view, Func<(Leak leak, string? problem)> read) LeakEditor(Leak? own, Leak? above, bool top)
     {
         own ??= new Leak();
-        string As(string now) => top ? "Allow (default)" : $"As above (now: {now})";
+        string As(string now) => top ? Tr.T("Allow (default)") : Tr.F($"As above (now: {now})");
 
-        var dns = new ComboBox { Header = "Name lookups (DNS) through the tunnel ask", HorizontalAlignment = HorizontalAlignment.Stretch };
-        var aboveDns = string.IsNullOrEmpty(above?.DnsServer) || above!.DnsServer == Words.DnsAnnounced ? "the tunnel's own server" : above.DnsServer!;
-        dns.Items.Add(top ? "The server the tunnel announces (default)" : $"As above (now: {aboveDns})");
-        if (!top) dns.Items.Add("The server the tunnel announces");
-        dns.Items.Add("This server:");
+        var dns = new ComboBox { Header = Tr.T("Name lookups (DNS) through the tunnel ask"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var aboveDns = string.IsNullOrEmpty(above?.DnsServer) || above!.DnsServer == Words.DnsAnnounced ? Tr.T("the tunnel's own server") : above.DnsServer!;
+        dns.Items.Add(top ? Tr.T("The server the tunnel announces (default)") : Tr.F($"As above (now: {aboveDns})"));
+        if (!top) dns.Items.Add(Tr.T("The server the tunnel announces"));
+        dns.Items.Add(Tr.T("This server:"));
         var server = new TextBox { PlaceholderText = "1.1.1.1", IsSpellCheckEnabled = false };
         var custom = !string.IsNullOrEmpty(own.DnsServer) && own.DnsServer != Words.DnsAnnounced;
         var last = dns.Items.Count - 1;
@@ -102,18 +102,18 @@ public static class Editors
         dns.SelectionChanged += (_, _) => ShowServer();
         ShowServer();
 
-        var (dot, readDot) = Tri("DNS over TLS (port 853)", own.BlockDot, As(above?.BlockDot == true ? "refused" : "allowed"), "Refuse", "Allow");
-        var (doh, readDoh) = Tri("Well-known DNS over HTTPS servers", own.BlockDoh, As(above?.BlockDoh == true ? "refused" : "allowed"), "Refuse", "Allow");
-        var (quic, readQuic) = Tri("QUIC (UDP port 443)", own.BlockQuic, As(above?.BlockQuic == true ? "refused" : "allowed"), "Refuse: browsers use TCP instead", "Allow");
+        var (dot, readDot) = Tri(Tr.T("DNS over TLS (port 853)"), own.BlockDot, As(above?.BlockDot == true ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse"), Tr.T("Allow"));
+        var (doh, readDoh) = Tri(Tr.T("Well-known DNS over HTTPS servers"), own.BlockDoh, As(above?.BlockDoh == true ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse"), Tr.T("Allow"));
+        var (quic, readQuic) = Tri(Tr.T("QUIC (UDP port 443)"), own.BlockQuic, As(above?.BlockQuic == true ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse: browsers use TCP instead"), Tr.T("Allow"));
         var v6 = new ComboBox { Header = "IPv6", HorizontalAlignment = HorizontalAlignment.Stretch };
-        var aboveV6 = above?.Ipv6 == Words.Ipv6Block ? "refused" : "through the tunnel where it can carry it";
-        v6.Items.Add(top ? "Through the tunnel where it can carry it (default)" : $"As above (now: {aboveV6})");
-        if (!top) v6.Items.Add("Through the tunnel where it can carry it");
-        v6.Items.Add("Refuse every IPv6 connection");
+        var aboveV6 = above?.Ipv6 == Words.Ipv6Block ? Tr.T("refused") : Tr.T("through the tunnel where it can carry it");
+        v6.Items.Add(top ? Tr.T("Through the tunnel where it can carry it (default)") : Tr.F($"As above (now: {aboveV6})"));
+        if (!top) v6.Items.Add(Tr.T("Through the tunnel where it can carry it"));
+        v6.Items.Add(Tr.T("Refuse every IPv6 connection"));
         v6.SelectedIndex = own.Ipv6 == Words.Ipv6Block ? v6.Items.Count - 1 : own.Ipv6 == Words.Ipv6Tunnel && !top ? 1 : 0;
 
         var view = Ui.Stack(12,
-            Ui.Note("Leak protection applies while a policy sends its connections through a tunnel. Refused encrypted DNS makes programs fall back to ordinary lookups, which follow the policy."),
+            Ui.Note(Tr.T("Leak protection applies while a policy sends its connections through a tunnel. Refused encrypted DNS makes programs fall back to ordinary lookups, which follow the policy.")),
             dns, server, dot, doh, quic, v6);
         return (view, () =>
         {
@@ -121,7 +121,7 @@ public static class Editors
             if (dns.SelectedIndex == last)
             {
                 var text = server.Text.Trim();
-                if (!System.Net.IPAddress.TryParse(text, out _)) return (l, "The DNS server is an address such as 1.1.1.1.");
+                if (!System.Net.IPAddress.TryParse(text, out _)) return (l, Tr.T("The DNS server is an address such as 1.1.1.1."));
                 l.DnsServer = text;
             }
             else if (dns.SelectedIndex == 1 && !top) l.DnsServer = Words.DnsAnnounced;
@@ -142,24 +142,24 @@ public static class Editors
             box.Items.Add(text);
             places.Add(place);
         }
-        Add(key is null ? "The usual: tunnel policies leave it to the router, others do the same as away" : "As \"Other routers\" says", null);
-        Add("The router decides by its own rules", new Place { Action = Words.RouterDecides });
+        Add(key is null ? Tr.T("The usual: tunnel policies leave it to the router, others do the same as away") : Tr.T("As \"Other routers\" says"), null);
+        Add(Tr.T("The router decides by its own rules"), new Place { Action = Words.RouterDecides });
         if (key is not null)
         {
             var offered = config.Routers.FirstOrDefault(r => r.Key == key)?.Offered?.ToList() ?? [];
             if (status?.Home?.Key == key) offered.AddRange(status.Home.Policies.Select(x => x.Name));
             if (now?.Action == Words.RouterPolicy && !string.IsNullOrEmpty(now.RouterPolicy)) offered.Add(now.RouterPolicy!);
-            foreach (var name in offered.Distinct()) Add($"The router's policy \"{name}\"", new Place { Action = Words.RouterPolicy, RouterPolicy = name });
+            foreach (var name in offered.Distinct()) Add(Tr.F($"The router's policy \"{name}\""), new Place { Action = Words.RouterPolicy, RouterPolicy = name });
         }
-        Add("My tunnels, as away", new Place { Action = Words.Tunnel });
-        foreach (var r in config.Routers.Where(r => r.Key != key)) Add($"Via the router {r.Shown}", new Place { Action = Words.Via, Via = r.Key });
-        Add("Go out directly", new Place { Action = Words.Direct });
-        Add("Block", new Place { Action = Words.Block });
+        Add(Tr.T("My tunnels, as away"), new Place { Action = Words.Tunnel });
+        foreach (var r in config.Routers.Where(r => r.Key != key)) Add(Tr.F($"Via the router {r.Shown}"), new Place { Action = Words.Via, Via = r.Key });
+        Add(Tr.T("Go out directly"), new Place { Action = Words.Direct });
+        Add(Tr.T("Block"), new Place { Action = Words.Block });
         var at = places.FindIndex(x => (x?.Action ?? "") == (now?.Action ?? "") && (x?.Via ?? "") == (now?.Via ?? "") && (x?.RouterPolicy ?? "") == (now?.RouterPolicy ?? ""));
         if (at < 0 && now is { IsEmpty: false })
         {
             // A choice this list cannot offer (for example a router that was forgotten): keep it as it is.
-            Add("Keep what the file says", now);
+            Add(Tr.T("Keep what the file says"), now);
             at = places.Count - 1;
         }
         box.SelectedIndex = Math.Max(0, at);
@@ -173,7 +173,7 @@ public static class Editors
         if (content is FrameworkElement f) f.Width = width;
         var d = new ContentDialog
         {
-            XamlRoot = root, Title = title, Content = scroll, PrimaryButtonText = "Save", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = root, Title = title, Content = scroll, PrimaryButtonText = Tr.T("Save"), CloseButtonText = Tr.T("Cancel"), DefaultButton = ContentDialogButton.Primary,
         };
         d.Resources["ContentDialogMaxWidth"] = width + 120;
         return d;
@@ -203,5 +203,5 @@ public static class Editors
         };
     }
 
-    public static InfoBar Problem() => new() { Severity = InfoBarSeverity.Error, IsClosable = false, IsOpen = false, Title = "Could not save" };
+    public static InfoBar Problem() => new() { Severity = InfoBarSeverity.Error, IsClosable = false, IsOpen = false, Title = Tr.T("Could not save") };
 }
