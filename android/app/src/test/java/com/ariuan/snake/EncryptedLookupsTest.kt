@@ -20,7 +20,7 @@ class EncryptedLookupsTest {
         assertEquals(Leak(dnsServer = "9.9.9.9", dnsProtocol = "dot", blockQuic = true), c.putInto(asked))
         // The path is for HTTPS only, and nothing is said of the tunnel's own.
         assertEquals("", DnsChoice.of(asked).copy(over = DnsChoice.TLS).putInto(asked).dnsDohPath)
-        assertEquals(Leak(blockQuic = true), DnsChoice.of(asked).copy(server = "").putInto(asked))
+        assertEquals(Leak(blockQuic = true), DnsChoice("").putInto(asked))
         assertEquals(Leak(dnsServer = DNS_ANNOUNCED), DnsChoice(DNS_ANNOUNCED, DnsChoice.TLS, "x").putInto(Leak()))
     }
 
@@ -32,6 +32,27 @@ class EncryptedLookupsTest {
         assertEquals(asked, c.putInto(asked))
         assertFalse(c.copy(name = "dns.example.org").incomplete)
         assertFalse(c.copy(over = "").incomplete)
+    }
+
+    @Test
+    fun anEmptyAddressChangesNothing() {
+        // The address is emptied to type another one, or "Another server" was only just picked.
+        for (c in listOf(DnsChoice.of(asked).copy(server = ""), DnsChoice(own = true))) {
+            assertTrue(c.incomplete && !c.nameMissing && c.missing!!.contains("address"))
+            assertEquals(asked, c.putInto(asked))
+        }
+        assertNull(DnsChoice("").missing)
+        assertNull(DnsChoice(DNS_ANNOUNCED).missing)
+    }
+
+    @Test
+    fun whatIsTypedShowsUntilTheSettingChangesOtherwise() {
+        val half = DnsChoice("10.0.0.54", DnsChoice.TLS)
+        val d = DnsDraft(half, DnsChoice.of(half.putInto(asked)))
+        assertEquals(half, d.shown(asked))
+        assertEquals(half, d.shown(asked.copy(blockQuic = null)))
+        assertEquals(DnsChoice("1.1.1.1"), d.shown(Leak(dnsServer = "1.1.1.1")))
+        assertEquals(DnsChoice.of(asked), DnsDraft.of(asked).shown(asked))
     }
 
     @Test
