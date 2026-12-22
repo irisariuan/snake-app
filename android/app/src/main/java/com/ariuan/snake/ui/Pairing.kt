@@ -60,7 +60,6 @@ import com.ariuan.snake.SNAKE_CONTROL_PREFIX
 import com.ariuan.snake.Snake
 import com.ariuan.snake.TYPE_SNAKEY
 import com.ariuan.snake.reason
-import com.ariuan.snake.sentence
 import com.ariuan.snake.snakeControlTarget
 import com.ariuan.snake.snakeyPairTarget
 import com.ariuan.snake.withSnakey
@@ -342,7 +341,7 @@ internal fun SnakeyPairForm(
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(10.dp))
-                        Text(if (model.there == null) tr("Looking on this network…") else tr("{0} looks on its network…", sentence(model.here).removeSuffix(".")), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (model.there == null) tr("Looking on this network…") else tr("{0} looks on its network…", model.here.replaceFirstChar { it.uppercase() }), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
                     Note(tr("No {0} is waiting on {1}.", other, if (model.there == null) tr("this network") else tr("the network of {0}", model.here)))

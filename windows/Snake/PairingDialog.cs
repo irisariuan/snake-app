@@ -205,7 +205,7 @@ public static class PairingDialog
             catch (Exception e)
             {
                 step = Step.Choose;
-                complaint = Tr.F($"Not paired: {Tr.Said(e.Message)}.");
+                complaint = Tr.F($"Not paired: {Tr.Said(e.Message).TrimEnd('.', '\u3002')}.");
                 Show();
             }
         }

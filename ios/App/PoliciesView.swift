@@ -329,6 +329,8 @@ struct TestSheet: View {
     @State private var address = ""
     @State private var answer: String?
     @State private var complaint: String?
+    /// Counts the questions: only the newest one's answer is shown.
+    @State private var asked = 0
 
     var body: some View {
         NavigationStack {
@@ -372,35 +374,30 @@ struct TestSheet: View {
         }
         .presentationDetents([.medium, .large])
         .holdsNotices()
+        // An answer is about what was asked.
+        .onChange(of: [program, name, address]) {
+            asked += 1
+            (answer, complaint) = (nil, nil)
+        }
     }
 
     private func run() {
+        asked += 1
+        let question = asked
         Task {
             do {
                 let v = try await model.helper.test(
                     appPath: program.trimmingCharacters(in: .whitespaces),
                     name: name.trimmingCharacters(in: .whitespaces),
                     address: address.trimmingCharacters(in: .whitespaces))
+                guard question == asked else { return }
                 complaint = nil
-                answer = describe(v)
+                answer = v.describe(tunnelName: model.tunnelName)
             } catch {
+                guard question == asked else { return }
                 answer = nil
                 complaint = model.reason(error)
             }
-        }
-    }
-
-    private func describe(_ v: Verdict) -> String {
-        guard v.matched else { return tr("No policy covers it. It goes out directly.") }
-        let policy = v.policyName.map { tr("Policy \"\($0)\"") } ?? tr("A policy")
-        let rule = v.rule.map { tr(" (rule \($0))") } ?? ""
-        switch v.action {
-        case "direct": return tr("\(policy)\(rule): it goes out directly.")
-        case "block": return tr("\(policy)\(rule): it is blocked.")
-        default:
-            let tunnels = v.tunnels.map(model.tunnelName).joined(separator: tr(", then "))
-            let fallback = v.killSwitch == true ? tr("blocked when no tunnel works") : tr("directly when no tunnel works")
-            return tr("\(policy)\(rule): through \(tunnels.isEmpty ? tr("no tunnel") : tunnels); \(fallback).")
         }
     }
 }

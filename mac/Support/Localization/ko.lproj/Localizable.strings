@@ -115,6 +115,8 @@
 "Copy Mamba Key" = "Mamba 키 복사";
 "Copy Pin" = "핀 복사";
 "Copy Policies from a Router" = "라우터에서 정책 복사";
+"Copy Rule for %@" = "%1$@의 규칙 복사";
+"Copy Rule for %lld" = "%1$lld의 규칙 복사";
 "Could Not Save" = "저장할 수 없음";
 "DNS Lookups" = "DNS 조회";
 "DNS Server" = "DNS 서버";
@@ -152,7 +154,7 @@
 "Every destination of the policy's apps (of every app when none are listed), except the local network of %lld. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "정책에 있는 앱(목록이 없으면 모든 앱)의 모든 목적지. 단, %1$lld의 로컬 네트워크는 제외합니다. 목록의 맨 위에 두면 일반 VPN처럼 작동하고, 맨 아래에 두면 다른 정책이 맡지 않은 트래픽을 처리합니다.";
 "Every saved router not set up on its own above. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "위에서 따로 설정하지 않은 모든 저장된 라우터. 라우터가 결정: 트래픽이 그대로 나가고 해당 라우터의 규칙이 라우팅합니다. 라우터의 정책 중 하나: 어떤 라우터든 해당 이름의 정책을 사용합니다.";
 "Everything" = "모두";
-"Everything Goes Out Directly, Kill Switches Too" = "모든 트래픽이 직접 나감(킬 스위치 포함)";
+"Everything Goes Out Directly, Kill Switches Too" = "모든 트래픽이 직접 나감(킬 스위치도 작동하지 않음)";
 "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant." = "잠시 동안 모든 트래픽이 직접 나가며 킬 스위치도 작동하지 않습니다. 터널이 연결된 상태로 유지되어 즉시 재개됩니다.";
 "Existing Groups" = "기존 그룹";
 "Failed" = "실패";
@@ -296,6 +298,7 @@
 "Password" = "암호";
 "Paste" = "붙여넣기";
 "Paste Snakey Invite…" = "Snakey 초대 붙여넣기…";
+"Paste a copied rule into a policy’s rules on the Policies page." = "복사한 규칙을 정책 페이지에서 정책의 규칙에 붙여넣으십시오.";
 "Paste the server’s invite line instead" = "대신 서버의 초대 줄 붙여넣기";
 "Pause" = "일시 정지";
 "Pause Length" = "일시 정지 시간";
@@ -475,6 +478,7 @@
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "이 Mac에서 정책과 터널을 변경하고 활동을 보려면 그곳의 Snake를 업데이트하십시오.";
 "Use My Tunnels Below" = "아래의 내 터널 사용";
 "Use an invite line instead" = "대신 초대 줄 사용";
+"Use in a Policy" = "정책에서 사용";
 "Use macOS’s Network Extension" = "macOS의 네트워크 확장 프로그램 사용";
 "Use the Other Routers Setting Here" = "여기에 기타 라우터 설정 사용";
 "Used by policies that choose no tunnels of their own." = "자체 터널을 선택하지 않은 정책에 사용됩니다.";

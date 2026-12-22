@@ -36,6 +36,8 @@ class PhrasebookTest {
         // A name somebody gave is not a text, whatever it says.
         assertEquals("没有隧道“Off”", b.said("no tunnel \"Off\""))
         assertEquals("something new", b.said("something new"))
+        // Translated already, with a colon to type in it.
+        assertEquals("选项以 ]: 结尾", b.said("选项以 ]: 结尾"))
         assertEquals("", b.said(""))
     }
 

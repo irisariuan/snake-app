@@ -695,6 +695,7 @@ final class OneShotServer: @unchecked Sendable {
 
     @Test func tagsAndFingerprints() {
         #expect(Tags.split(" living room, Wi-Fi 7 ,, living room ") == ["living room", "Wi-Fi 7"])
+        #expect(Tags.split("客厅，书房、Wi-Fi 7") == ["客厅", "书房", "Wi-Fi 7"])
         #expect(Tags.join(["a", "b"]) == "a, b")
         // The same short form as snake-core router.Fingerprint and the router's page.
         #expect(RouterLink.fingerprint(of: "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=") == "3b6a 27bc ceb6 a42d")
@@ -1359,5 +1360,14 @@ final class OneShotServer: @unchecked Sendable {
         let second = try await demo.records()
         #expect(first == second)
         #expect(ActivityRow.rows(for: first).map(\.id) == ActivityRow.rows(for: second).map(\.id))
+    }
+}
+
+@Suite struct RouterSearch {
+    @Test func findsByNameGroupAndTag() {
+        let r = RouterLink(key: "k", name: "Café", group: "Home", tags: ["Wi-Fi 7", "living room"])
+        for q in ["", "  ", "caf", "cafe", "HOME", " wi-fi ", "living"] { #expect(r.matches(q), "\(q)") }
+        #expect(!r.matches("office"))
+        #expect(!RouterLink(key: "k").matches("k"))
     }
 }

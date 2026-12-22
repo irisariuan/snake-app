@@ -5,6 +5,7 @@ package com.ariuan.snake.ui
 import com.ariuan.snake.withPolicyIn
 import com.ariuan.snake.profilesForNewPolicy
 import com.ariuan.snake.profilesUsing
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -510,7 +511,10 @@ private fun AwayTab(model: AppModel, config: Config, p: Policy, set: (Policy) ->
         if (p.tunnels.isEmpty() && config.tunnels.isNotEmpty()) {
             Note(
                 if (inherited.tunnels.isEmpty()) tr("No tunnel is chosen, here or in the settings above this policy.")
-                else tr("None chosen here, so it uses {0} ({1} says).", inherited.tunnels.joinToString(tr(", then ")) { config.tunnelName(it) }, above.lowercase()),
+                else inherited.tunnels.joinToString(tr(", then ")) { config.tunnelName(it) }.let {
+                    if (config.folder(p.folder) != null) tr("None chosen here, so it uses {0}, as the folder says.", it)
+                    else tr("None chosen here, so it uses {0}, as the global settings say.", it)
+                },
             )
         }
         TriState(
@@ -609,7 +613,7 @@ private fun LeakTab(config: Config, p: Policy, set: (Policy) -> Unit) {
 
 /** Every installed app with a tick box; apps the person can open come first. */
 @Composable
-private fun AppPicker(model: AppModel, title: String, chosen: Set<String>, onDismiss: () -> Unit, onChosen: (Set<String>) -> Unit) {
+internal fun AppPicker(model: AppModel, title: String, chosen: Set<String>, onDismiss: () -> Unit, single: Boolean = false, onChosen: (Set<String>) -> Unit) {
     val apps by produceState<List<InstalledApp>?>(initialValue = null) { value = model.installedApps() }
     var picked by rememberSaveable(stateSaver = StringSetSaver) { mutableStateOf(chosen) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -642,9 +646,9 @@ private fun AppPicker(model: AppModel, title: String, chosen: Set<String>, onDis
                                 headlineContent = { Text(app.label, maxLines = 1) },
                                 leadingContent = { AppIcon(model.icon(app.packageName), app.label) },
                                 supportingContent = { Text(app.packageName, maxLines = 1) },
-                                trailingContent = { Checkbox(checked = on, onCheckedChange = null) },
+                                trailingContent = if (single) null else { { Checkbox(checked = on, onCheckedChange = null) } },
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                modifier = Modifier.toggleable(
+                                modifier = if (single) Modifier.clickable { onChosen(setOf(app.packageName)) } else Modifier.toggleable(
                                     value = on,
                                     role = Role.Checkbox,
                                     onValueChange = { now -> picked = if (now) picked + app.packageName else picked - app.packageName },
@@ -655,7 +659,7 @@ private fun AppPicker(model: AppModel, title: String, chosen: Set<String>, onDis
                 }
             }
         },
-        confirmButton = { Button(onClick = { onChosen(picked) }) { Text(tr("Done")) } },
+        confirmButton = { if (!single) Button(onClick = { onChosen(picked) }) { Text(tr("Done")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }

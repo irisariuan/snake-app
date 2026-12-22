@@ -993,6 +993,65 @@ data class Record(
     }
 }
 
+/** Where a connection would go, as the core answers a test (POST /v1/test). */
+data class Verdict(
+    val action: String,
+    val policyName: String = "",
+    val tunnels: List<String> = emptyList(),
+    val killSwitch: Boolean = false,
+    val rule: String = "",
+    val matched: Boolean = false,
+    val routerPolicy: String = "",
+    /** The saved router it is handed to, by name. */
+    val via: String = "",
+    /** "away", or the name of the saved router the device is at. */
+    val place: String = "",
+) {
+    /** The answer in words. */
+    fun describe(config: Config): String {
+        if (!matched) return tr("No policy matches it. It goes out directly.")
+        // The policy and what took the connection: "Policy “Work” (all traffic)".
+        val who = (if (policyName.isEmpty()) tr("A policy") else tr("Policy \u201c{0}\u201d", policyName)) + when (rule) {
+            "" -> ""
+            "app" -> tr(" (the app itself)")
+            "all" -> tr(" (all traffic)")
+            else -> tr(" (rule {0})", rule)
+        }
+        // For a saved router, the policy's own tunnels can follow the
+        // router's: they do not lead to it.
+        val names = tunnels.joinToString(tr(", then ")) { config.tunnelName(it) }
+        val fallback = if (killSwitch) tr(" When no tunnel works, it is blocked.") else tr(" When no tunnel works, it goes out directly.")
+        val what = when {
+            action == ACTION_BLOCK -> tr("{0} blocks it.", who)
+            action == ACTION_DIRECT -> tr("{0} sends it out directly.", who)
+            action == ACTION_ROUTER && routerPolicy.isEmpty() -> tr("{0} leaves it to the router.", who)
+            action == ACTION_ROUTER -> tr("{0} hands it to the router\u2019s policy \u201c{1}\u201d.", who, routerPolicy)
+            tunnels.isEmpty() && via.isEmpty() -> tr("{0} has no tunnel to send it through.", who)
+            tunnels.isEmpty() -> tr("{0} is for the router \u201c{1}\u201d, but has no tunnel to it.", who, via)
+            via.isEmpty() -> tr("{0} sends it through {1}.", who, names) + fallback
+            else -> tr("{0} is for the router \u201c{1}\u201d and tries {2}.", who, via, names) + fallback
+        }
+        return what + if (place.isEmpty() || place == "away") "" else "\n" + tr("Decided for the network of \u201c{0}\u201d.", place)
+    }
+
+    companion object {
+        fun parse(text: String): Verdict {
+            val v = JSONObject(text)
+            return Verdict(
+                action = v.optString("action"),
+                policyName = v.optString("policy_name"),
+                tunnels = v.strings("tunnels"),
+                killSwitch = v.optBoolean("kill_switch"),
+                rule = v.optString("rule"),
+                matched = v.optBoolean("matched"),
+                routerPolicy = v.optString("router_policy"),
+                via = v.optString("via"),
+                place = v.optString("place"),
+            )
+        }
+    }
+}
+
 /** The name people know a program on a computer by, from its path (Windows' too). */
 fun nameOfProgram(path: String): String {
     val parts = path.split('/', '\\').filter { it.isNotEmpty() }

@@ -164,7 +164,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         SectionTitle(tr("Leak protection"))
         LeakFields(c.global.leak, null, "") { c = c.copy(global = c.global.copy(leak = it)) }
 
-        SectionTitle("DNS lookups")
+        SectionTitle(tr("DNS lookups"))
         Text(tr("Other lookups go"), style = MaterialTheme.typography.titleMedium)
         Choice(
             listOf("" to tr("Directly")) + c.tunnels.map { it.id to tr("Through {0}", it.label) } +
@@ -198,7 +198,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
                         index = i,
                         count = listed.size,
                         title = "\u2003".repeat(config.depthOf(PolicyRow.FolderRow(f.name))) + f.name,
-                        supporting = (if (n == 1) tr("1 policy") else tr("{0} policies", n)) + (if (f.off) " · off" else "") + " · " + settingsText(f.settings, config),
+                        supporting = (if (n == 1) tr("1 policy") else tr("{0} policies", n)) + (if (f.off) " · " + tr("off") else "") + " · " + settingsText(f.settings, config),
                         onClick = {
                             flush()
                             onFolder(f.name)
@@ -288,7 +288,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
         val base = if (f.parent.isEmpty()) config.global else config.inherited(Policy(id = 0, name = "", folder = f.parent))
         val baseName = if (f.parent.isEmpty()) tr("As the global settings") else tr("As \u201c{0}\u201d", f.parent)
         if (f.settings.tunnels.isEmpty() && base.tunnels.isNotEmpty()) {
-            Note(tr("None chosen here, so these are used: ") + base.tunnels.joinToString(tr(", then ")) { config.tunnelName(it) } + ".")
+            Note(tr("None chosen here, so these are used: {0}.", base.tunnels.joinToString(tr(", then ")) { config.tunnelName(it) }))
         }
         TriState(
             tr("Kill switch"),

@@ -160,7 +160,7 @@ private fun Parts(computers: ComputersModel, there: ComputerModel, view: ServerV
         if (c.devices.isEmpty()) Note(tr("No device yet."))
         Group {
             c.devices.forEachIndexed { i, d ->
-                val over = view.sessions[d.name]?.let { tr("Connected over ") + (SnakeyProtocol.of(it)?.title ?: it) } ?: tr("Not connected")
+                val over = view.sessions[d.name]?.let { tr("Connected over {0}", SnakeyProtocol.of(it)?.title ?: it) } ?: tr("Not connected")
                 Entry(i, c.devices.size, d.name, listOf(over, d.address).filter { it.isNotEmpty() }.joinToString(" \u00b7 "), usable, protocolNamedIn(over)) {
                     ask(Removing(d.name, tr("It is disconnected and can no longer connect to {0}, until you pair it again.", here)) {
                         there.changeServer(tr("Removing \u201c{0}\u201d", d.name)) { s -> s.copy(devices = s.devices.filter { it.pin != d.pin }) }
@@ -182,7 +182,7 @@ private fun Parts(computers: ComputersModel, there: ComputerModel, view: ServerV
     if (c.gatewayOn) {
         PartState(view.gateway, c.gatewayOn)
         if (view.gateway.on && view.gatewayAddress.isNotEmpty()) Line(tr("Router (gateway)"), view.gatewayAddress)
-        if (view.gateway.on && view.gatewayDns.isNotEmpty()) Line("DNS server", view.gatewayDns)
+        if (view.gateway.on && view.gatewayDns.isNotEmpty()) Line(tr("DNS server"), view.gatewayDns)
         Group {
             c.gatewayDevices.forEachIndexed { i, d ->
                 Entry(i, c.gatewayDevices.size, d.name, d.address, usable) {
@@ -241,7 +241,7 @@ private fun Parts(computers: ComputersModel, there: ComputerModel, view: ServerV
     SectionTitle(tr("While serving"))
     Flag(tr("Keep {0} awake", here), !c.allowSleep, tr("\u201cKeep {0} awake\u201d", here)) { s, on -> s.copy(allowSleep = !on) }
     if (c.servesAny && !c.allowSleep && view.awakeError.isNotEmpty()) WarningLine(tr("{0} may fall asleep: {1}", here, said(view.awakeError)))
-    if (view.firewallError.isNotEmpty()) WarningLine(view.firewallError)
+    if (view.firewallError.isNotEmpty()) WarningLine(said(view.firewallError))
     Note(tr("Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put {0} to sleep.", here))
 }
 

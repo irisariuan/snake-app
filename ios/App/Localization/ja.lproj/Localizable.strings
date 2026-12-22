@@ -47,6 +47,7 @@
 "Another %lld tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$lld トンネルがすでにあります。別の名前を選んでください。";
 "Another %lld tunnel is already called “%lld”. Choose another name." = "「%2$lld」という %1$lld トンネルがすでにあります。別の名前を選んでください。";
 "Answer" = "応答";
+"Answered In" = "応答時間";
 "Answers %@ with \"no such name\"." = "%1$@に「その名前は存在しない」と応答します。";
 "Answers %lld with \"no such name\"." = "%1$lldに「その名前は存在しない」と応答します。";
 "App" = "アプリ";
@@ -96,6 +97,8 @@
 "Copy Invite" = "招待をコピー";
 "Copy Mamba Key" = "Mamba の鍵をコピー";
 "Copy Pin" = "ピンをコピー";
+"Copy Rule for %@" = "%1$@のルールをコピー";
+"Copy Rule for %lld" = "%1$lldのルールをコピー";
 "Copy from a Router" = "ルーターからコピー";
 "Could Not Add" = "追加できませんでした";
 "Could Not Save" = "保存できませんでした";
@@ -178,6 +181,7 @@
 "Key Fingerprint" = "鍵のフィンガープリント";
 "Kill Switch" = "キルスイッチ";
 "Kind" = "種類";
+"Labels, separated by commas, to find routers with the search field. They do not change where traffic goes." = "検索フィールドでルーターを見つけるためのラベル。コンマ（,）で区切ります。通信の経路は変わりません。";
 "Leak Protection" = "漏洩防止";
 "Leaks" = "漏洩";
 "Let %@ Apps Connect" = "%1$@ アプリの接続を許可";
@@ -201,6 +205,7 @@
 "Name a Device" = "デバイスに名前を付ける";
 "Name lookups that leave directly go to the resolvers of the network this %@ is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "直接送られる名前の検索は、この%1$@がいるネットワークのリゾルバに届きます。これらは、ネットワークの変更直後など、iOS がそのリゾルバを知らせないときだけ使われます。";
 "Name lookups that leave directly go to the resolvers of the network this %lld is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "直接送られる名前の検索は、この%1$lldがいるネットワークのリゾルバに届きます。これらは、ネットワークの変更直後など、iOS がそのリゾルバを知らせないときだけ使われます。";
+"Name, group or tag" = "名前、グループ、タグ";
 "New Folder" = "新規フォルダ";
 "New Folder…" = "新規フォルダ…";
 "New Profile" = "新規プロファイル";
@@ -258,6 +263,7 @@
 "Password" = "パスワード";
 "Paste a Configuration" = "設定をペースト";
 "Paste a Snakey Invite" = "Snakey の招待をペースト";
+"Paste a copied rule into a policy’s rules." = "コピーしたルールを、ポリシーのルールにペーストしてください。";
 "Path of the app’s program on %@" = "%1$@でのアプリのプログラムのパス";
 "Path of the app’s program on %lld" = "%1$lldでのアプリのプログラムのパス";
 "Pause" = "一時停止";
@@ -367,6 +373,7 @@
 "Switch Snake to ${profile}" = "Snake を${profile}に切り替え";
 "Switches Snake's VPN off. Nothing is routed or blocked until it is on again." = "Snake の VPN をオフにします。再びオンにするまで、ルーティングもブロックも行われません。";
 "Switches Snake's VPN on, so this device's traffic follows your policies." = "Snake の VPN をオンにして、このデバイスの通信をポリシーに従わせます。";
+"Tags" = "タグ";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "「設定」>「VPN」から Snake を取り除きます。ポリシーとトンネルはアプリに残ります。";
 "Tap a profile to choose its policies and routers. A policy can be in several profiles." = "プロファイルをタップすると、ポリシーとルーターを選べます。1 つのポリシーを複数のプロファイルに入れられます。";
 "Test" = "テスト";
@@ -433,6 +440,7 @@
 "Until I Resume" = "再開するまで";
 "Until Resumed" = "再開するまで";
 "Use My Tunnels Below" = "下の「自分のトンネル」を使う";
+"Use in a Policy" = "ポリシーで使用";
 "Used by" = "使用元";
 "Used by policies that choose no tunnels of their own." = "独自のトンネルを選んでいないポリシーで使われます。";
 "User Name" = "ユーザー名";
@@ -452,6 +460,7 @@
 "With My Router (Connected)" = "自分のルーターと連携（接続）";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS では、アプリが自分を閉じて開き直すことはできません。Snake のルーティングを停止して開始し直し、すべてを読み込み直します。その間、アプリは直接接続します。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS は接続元のアプリを知らせないため、表示されません。";
+"living room, Wi-Fi 7" = "リビング, Wi-Fi 7";
 "“%@” can now connect to %@." = "「%1$@」は%2$@に接続できるようになりました。";
 "“%@” can now connect to %lld." = "「%1$@」は%2$lldに接続できるようになりました。";
 "“%@” was added." = "「%1$@」を追加しました。";

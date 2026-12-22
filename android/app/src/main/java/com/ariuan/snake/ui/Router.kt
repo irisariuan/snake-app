@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
-import com.ariuan.snake.sentence
 import com.ariuan.snake.HomeStatus
 import com.ariuan.snake.MODE_CONNECTED
 import com.ariuan.snake.MODE_ISOLATED
@@ -88,7 +87,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             if (connected) {
                 tr("On the home network the router carries the traffic, and {0} only tells it which of the router's policies a connection follows. Away from home {1} uses its own tunnels. The router never gives its tunnel keys to {2}.", model.here, model.here, model.here)
             } else {
-                tr("{0} routes by itself, with its own tunnels, everywhere.", sentence(model.here).removeSuffix("."))
+                tr("{0} routes by itself, with its own tunnels, everywhere.", model.here.replaceFirstChar { it.uppercase() })
             },
         )
         if (!connected) {
@@ -125,7 +124,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
                 // Saved into the group "Home"; groups are what policies
                 // choose a router policy for.
                 Button(onClick = {
-                    model.save(config.copy(routers = config.routers + RouterLink(key = home.key, name = tr("Home"), group = OLD_ROUTER_GROUP))) { ok -> if (ok) model.checkHome() }
+                    model.save(config.copy(routers = config.routers + RouterLink(key = home.key, name = OLD_ROUTER_GROUP, group = OLD_ROUTER_GROUP))) { ok -> if (ok) model.checkHome() }
                 }) {
                     Text(tr("Use this router as home"))
                 }
@@ -297,7 +296,7 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
         canSave = !saving,
         onSave = save@{
             if (!model.unchanged(base, part(model.config.value))) return@save
-            val list = tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            val list = tags.split(',', '，', '、').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
             val draft = c.copy(routers = c.routers.map { if (it.key == key) it.copy(name = it.name.trim(), group = it.group.trim(), tags = list) else it })
             // Only this router and the policies' choices for it: a change made elsewhere meanwhile stays.
             finish(model.config.value.withRouterFrom(draft, key))

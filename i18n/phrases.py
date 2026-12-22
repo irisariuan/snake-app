@@ -66,7 +66,7 @@ NOT_SHOWN = re.compile(
 # Texts with a space in them that nobody reads: names of background
 # tasks, fonts, formats, searches, samples of the test pictures.
 NOT_TEXTS = {
-    "dns lookup", "dns lookup ", "exa mple.com", "\nbad site.com\napp:(name:curl):example.com\na", "app:C:\\Program Files\\App\\app.exe",
+    "dns lookup", "dns lookup ", "exa mple.com", "\nbad site.com\napp:(name:curl):example.com\na", "app:C:\\Program Files\\App\\app.exe", "C:\\Program Files\\App\\app.exe",
     "\n**.video.example # streaming\n=example.org\nexa mple.com", "Cascadia Mono, Consolas", "ddd HH:mm",
     "%.1f s", "%.1f GB", "%.1f MB", "%.0f KB", "folder arrow", "Library/Application Support/Snake",
     'do shell script "{0}" with administrator privileges', "Snake on this Mac", "Change Snake on another computer",

@@ -113,7 +113,13 @@ public sealed partial class Phrasebook
         foreach (var p in patterns)
         {
             if (Match(text, p.Parts) is { } values)
-                return Fill(p.Text, [.. values.Select((v, i) => Named(p.Parts[i], p.Parts[i + 1]) ? v : Translated(v, depth + 1))]);
+            {
+                List<string> words = [.. values.Select((v, i) => Named(p.Parts[i], p.Parts[i + 1]) ? v : Translated(v, depth + 1))];
+                // "{0}: {1}" fits any text with a colon. When it finds
+                // nothing to translate, the text is not the helper's: a
+                // name, or one of the app's own that is translated already.
+                return words.SequenceEqual(values) && !p.Parts.Any(x => x.Any(char.IsLetter)) ? text : Fill(p.Text, words);
+            }
         }
         return text;
     }

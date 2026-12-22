@@ -65,7 +65,12 @@ class Phrasebook(private val app: Map<String, String> = emptyMap(), private val 
         if (depth >= 4) return text
         for (p in patterns) {
             val values = match(text, p.parts) ?: continue
-            return fill(p.text, values.mapIndexed { i, v -> if (named(p.parts[i], p.parts[i + 1])) v else translated(v, depth + 1) })
+            val words = values.mapIndexed { i, v -> if (named(p.parts[i], p.parts[i + 1])) v else translated(v, depth + 1) }
+            // "{0}: {1}" fits any text with a colon. When it finds
+            // nothing to translate, the text is not the core's: a name,
+            // or one of the app's own that is translated already.
+            if (words == values && p.parts.none { part -> part.any { it.isLetter() } }) return text
+            return fill(p.text, words)
         }
         return text
     }
