@@ -643,6 +643,14 @@ extension Leak {
 }
 
 extension RouterLink {
+    /// Whether the search field's text finds it: in its name, its group
+    /// or a tag. Nothing typed finds all.
+    public func matches(_ search: String) -> Bool {
+        let q = search.trimmingCharacters(in: .whitespaces)
+        if q.isEmpty { return true }
+        return ([name ?? "", group ?? ""] + tags).contains { $0.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+
     /// The policy of this router that carries one of the Mac's policies ("" : the router decides).
     public func policy(for id: Int) -> String {
         policies?[String(id)] ?? ""
