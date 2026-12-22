@@ -588,6 +588,7 @@
   "Encrypted lookups need the name on the certificate of {0}.": "加密查詢需要填寫 {0} 的憑證上的名稱。",
   "Ends a pause: your policies apply again.": "結束暫停：你的策略重新生效。",
   "Enter These Icons on the Device": "在裝置上輸入這些圖示",
+  "Enter the address of the DNS server first: until then it stays as it was.": "請先填寫 DNS 伺服器的位址：在此之前，它保持原樣。",
   "Enter the name on the certificate of {0} first: until then the DNS server stays as it was.": "請先填寫 {0} 的憑證上的名稱：在此之前，DNS 伺服器保持原樣。",
   "Enter these icons on the device": "在裝置上輸入這些圖示",
   "Enter these two by hand in the device's network settings. Any device on this network may use them. ": "請在裝置的網路設定中手動輸入這兩項。此網路中的任何裝置都可以使用它們。",

@@ -588,6 +588,7 @@
   "Encrypted lookups need the name on the certificate of {0}.": "암호화된 조회에는 {0}의 인증서에 있는 이름이 필요합니다.",
   "Ends a pause: your policies apply again.": "일시 정지를 끝내고 정책을 다시 적용합니다.",
   "Enter These Icons on the Device": "기기에서 이 아이콘을 입력하십시오",
+  "Enter the address of the DNS server first: until then it stays as it was.": "먼저 DNS 서버의 주소를 입력하십시오. 그때까지 그대로 유지됩니다.",
   "Enter the name on the certificate of {0} first: until then the DNS server stays as it was.": "먼저 {0}의 인증서에 있는 이름을 입력하십시오. 그때까지 DNS 서버는 그대로 유지됩니다.",
   "Enter these icons on the device": "기기에서 이 아이콘을 입력하십시오",
   "Enter these two by hand in the device's network settings. Any device on this network may use them. ": "이 두 항목을 기기의 네트워크 설정에 직접 입력하십시오. 이 네트워크의 모든 기기가 사용할 수 있습니다. ",

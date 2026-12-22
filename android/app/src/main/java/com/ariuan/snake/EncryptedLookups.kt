@@ -12,6 +12,8 @@ data class DnsChoice(
     /** The name on the server's certificate, and the path of DNS over HTTPS; empty: the usual one. */
     val name: String = "",
     val path: String = "",
+    /** "Another server" is picked; its address may still be to be typed. */
+    val own: Boolean = server.isNotEmpty() && server != DNS_ANNOUNCED,
 ) {
     val usualName: String? get() = names[server]
 
@@ -19,11 +21,18 @@ data class DnsChoice(
     val hasServer: Boolean get() = server.isNotEmpty() && server != DNS_ANNOUNCED
 
     /** Encrypted is chosen, but its name is still to be typed. */
-    val incomplete: Boolean get() = hasServer && over.isNotEmpty() && name.isEmpty() && usualName == null
+    val nameMissing: Boolean get() = hasServer && over.isNotEmpty() && name.isEmpty() && usualName == null
+
+    /** Its address or its name is still to be typed. */
+    val incomplete: Boolean get() = (own && !hasServer) || nameMissing
 
     /** Why it is not taken yet, for the person. */
     val missing: String?
-        get() = if (incomplete) tr("Enter the name on the certificate of {0} first: until then the DNS server stays as it was.", server) else null
+        get() = when {
+            nameMissing -> tr("Enter the name on the certificate of {0} first: until then the DNS server stays as it was.", server)
+            incomplete -> tr("Enter the address of the DNS server first: until then it stays as it was.")
+            else -> null
+        }
 
     /**
      * leak with this. While it is incomplete, leak keeps what it has: a server that was asked
@@ -65,5 +74,19 @@ data class DnsChoice(
             "208.67.222.222" to "dns.opendns.com", "208.67.220.220" to "dns.opendns.com",
             "194.242.2.2" to "dns.mullvad.net",
         )
+    }
+}
+
+/** What is typed about the DNS server while its editor is open; the leak protection has it once it is a whole setting. */
+data class DnsDraft(
+    val typed: DnsChoice,
+    /** What the leak protection held after that. */
+    val kept: DnsChoice,
+) {
+    /** What to show: what is typed, unless leak changed otherwise since (a refused save undone, a change in another app). */
+    fun shown(leak: Leak): DnsChoice = DnsChoice.of(leak).let { if (it == kept) typed else it }
+
+    companion object {
+        fun of(leak: Leak) = DnsDraft(DnsChoice.of(leak), DnsChoice.of(leak))
     }
 }

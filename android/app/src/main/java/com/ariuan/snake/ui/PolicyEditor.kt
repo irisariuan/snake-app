@@ -66,6 +66,7 @@ import com.ariuan.snake.ACTION_TUNNEL
 import com.ariuan.snake.ACTION_VIA
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
+import com.ariuan.snake.DnsDraft
 import com.ariuan.snake.Editing
 import com.ariuan.snake.FALLBACK_BLOCK
 import com.ariuan.snake.FALLBACK_TUNNELS
@@ -111,6 +112,7 @@ fun PolicyEditor(
     // What is typed lives in model.drafts: it outlives a rotation.
     val drafts = model.drafts
     var p by rememberDraft(drafts, "policy") { original ?: config.newPolicy() }
+    var dns by rememberDraft(drafts, "policy.dns") { DnsDraft.of(p.leak) }
     // The profiles it is in; a new policy joins the running profile, else the default.
     var inProfiles by rememberDraft(drafts, "policy.profiles") { if (original != null) config.profilesUsing(original.id) else config.profilesForNewPolicy(status.profile) }
     var tab by rememberSaveable { mutableStateOf(startTab.coerceIn(0, policyTabs.size - 1)) }
@@ -143,6 +145,11 @@ fun PolicyEditor(
         if (problem != null) {
             model.report(Problem(tr("Could not save"), problem))
             tab = 0
+            return@save
+        }
+        dns.shown(p.leak).missing?.let {
+            model.report(Problem(tr("Could not save"), it))
+            tab = policyTabs.lastIndex
             return@save
         }
         val now = model.config.value
@@ -193,7 +200,7 @@ fun PolicyEditor(
                     0 -> RulesTab(model, config, p, rules, inProfiles, { inProfiles = it }) { p = it }
                     1 -> AwayTab(model, config, p) { p = it }
                     2 -> RoutersTab(model, config, status, p, startRouter) { p = it }
-                    else -> LeakTab(model, config, p) { p = it }
+                    else -> LeakTab(model, config, p, dns, { dns = it }) { p = it }
                 }
                 if (tab == 0 && original != null) {
                     Spacer(Modifier.height(16.dp))
@@ -593,13 +600,13 @@ private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Polic
 
 /** Leak protection of this policy's traffic. */
 @Composable
-private fun LeakTab(model: AppModel, config: Config, p: Policy, set: (Policy) -> Unit) {
+private fun LeakTab(model: AppModel, config: Config, p: Policy, dns: DnsDraft, setDns: (DnsDraft) -> Unit, set: (Policy) -> Unit) {
     val above = if (config.folder(p.folder) != null) tr("As the folder") else tr("As the Default page")
     Note(
         tr("Covers this policy's apps (every app when it names none) while the policy sends traffic through a tunnel."),
         Modifier.padding(bottom = 4.dp),
     )
-    LeakFields(model, config, p.leak, config.inherited(p).leak, above) { set(p.copy(leak = it)) }
+    LeakFields(model, config, p.leak, config.inherited(p).leak, above, dns, setDns) { set(p.copy(leak = it)) }
 }
 
 /** Every installed app with a tick box; apps the person can open come first. */
