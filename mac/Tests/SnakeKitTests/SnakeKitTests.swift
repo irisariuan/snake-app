@@ -186,7 +186,7 @@ func fixture(_ name: String) throws -> Data {
         #expect(c.nextPolicyID == 1)
         let p = c.newPolicy()
         #expect(p.id == 1 && p.killSwitch == true && p.kind == .tunnel)
-        #expect(p.leak?.blockDoT == true && p.leak?.blockDoH == true)
+        #expect(p.leak?.blockDoT == true && p.leak?.blockDoH == true && p.leak?.webRTC == true)
         #expect(String(decoding: try! JSONEncoder().encode(p), as: UTF8.self).contains("\"kill_switch\":true"))
     }
 
@@ -830,6 +830,7 @@ final class OneShotServer: @unchecked Sendable {
         f.killSwitch = false
         var fl = Leak()
         fl.blockQUIC = true
+        fl.webRTC = true
         f.leak = fl
         c.folders = [f, { var o = Folder(name: "Off"); o.off = true; return o }()]
         let plain = Policy(id: 1, name: "plain")
@@ -843,7 +844,7 @@ final class OneShotServer: @unchecked Sendable {
         var e = c.effective(plain)
         #expect(e.tunnels == ["g"] && e.killSwitch == true && e.leak?.blockDoT == true && e.leak?.dnsServer == "10.0.0.53")
         e = c.effective(work)
-        #expect(e.tunnels == ["f"] && e.killSwitch == false && e.leak?.blockDoT == false && e.leak?.blockQUIC == true)
+        #expect(e.tunnels == ["f"] && e.killSwitch == false && e.leak?.blockDoT == false && e.leak?.blockQUIC == true && e.leak?.webRTC == true)
         #expect(!c.effective(off).enabled)
         // Folders stay together in the list.
         var a = Policy(id: 4, name: "a"); a.folder = "Work"

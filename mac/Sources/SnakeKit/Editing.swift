@@ -25,10 +25,12 @@ extension ClientConfig {
         var p = Policy(id: nextPolicyID, name: "")
         p.killSwitch = true
         // As the router's new policies: DNS over TLS and known DNS over
-        // HTTPS refused, so programs fall back to plain DNS.
+        // HTTPS refused, so programs fall back to plain DNS, and calls
+        // go the way of the site they belong to.
         var leak = Leak()
         leak.blockDoT = true
         leak.blockDoH = true
+        leak.webRTC = true
         p.leak = leak
         return p
     }
@@ -664,6 +666,7 @@ extension Leak {
         if blockDoT != nil { l.blockDoT = blockDoT }
         if blockDoH != nil { l.blockDoH = blockDoH }
         if blockQUIC != nil { l.blockQUIC = blockQUIC }
+        if webRTC != nil { l.webRTC = webRTC }
         if ipv6 != nil { l.ipv6 = ipv6 }
         return l
     }

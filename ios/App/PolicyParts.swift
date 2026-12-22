@@ -193,6 +193,12 @@ struct LeakEditor: View {
                   value: $leak.blockDoH, inherited: inherited.map { $0.blockDoH ?? false })
         TriPicker(title: tr("Block QUIC"), detail: tr("UDP 443. Browsers fall back to ordinary HTTPS."), value: $leak.blockQUIC,
                   inherited: inherited.map { $0.blockQUIC ?? false })
+        let knowsCalls = model.status?.knows("webrtc") ?? true
+        TriPicker(title: tr("Calls Follow the Policy"),
+                  detail: knowsCalls ? tr("WebRTC. Calls and video chats begun on the policy's sites go its way too, so they do not show your real address.")
+                      : tr("The Snake that runs the policies is older and would not keep this. Update it first."),
+                  value: $leak.webRTC, inherited: inherited.map { $0.webRTC ?? false })
+            .disabled(!knowsCalls)
         Picker("IPv6", selection: Binding(get: { leak.ipv6 ?? "" }, set: { leak.ipv6 = $0.isEmpty ? nil : $0 })) {
             Text(inherited.map { tr("Inherit (\($0.ipv6 == "block" ? tr("Block") : tr("Through the Tunnel")))") } ?? tr("Default (Through the Tunnel)")).tag("")
             Text("Through the Tunnel").tag("tunnel")
