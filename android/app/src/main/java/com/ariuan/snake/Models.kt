@@ -295,12 +295,19 @@ data class Policy(
     val folder: String = "",
     /** What blocked connections see: "" or "reject" (refused at once) or "pretend" (opened, never answered). See pretends. */
     val dropMode: String = "",
+    /** How it chooses among its tunnels: "" in their order, "latency" the one that answers fastest. See fastest. */
+    val selection: String = "",
     val rest: Map<String, String> = emptyMap(),
 ) {
     /** Blocked connections stay silent. */
     val pretends: Boolean get() = dropMode == "pretend"
 
     fun pretending(on: Boolean) = copy(dropMode = if (on) "pretend" else "")
+
+    /** The tunnel that answers fastest goes first. */
+    val fastest: Boolean get() = selection == "latency"
+
+    fun choosingFastest(on: Boolean) = copy(selection = if (on) "latency" else "")
 
     val effectiveAction: String get() = action.ifEmpty { ACTION_TUNNEL }
 
@@ -364,12 +371,13 @@ data class Policy(
         if (allTraffic) put("all_traffic", true)
         if (folder.isNotEmpty()) put("folder", folder)
         if (dropMode.isNotEmpty()) put("drop_mode", dropMode)
+        if (selection.isNotEmpty()) put("selection", selection)
     }
 
     companion object {
         private val known = setOf(
             "id", "name", "enabled", "action", "via", "via_fallback", "at_routers", "other_routers", "tunnels", "router_policy",
-            "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder", "drop_mode",
+            "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder", "drop_mode", "selection",
         )
 
         fun from(o: JSONObject) = Policy(
@@ -395,6 +403,7 @@ data class Policy(
             allTraffic = o.optBoolean("all_traffic"),
             folder = o.optString("folder"),
             dropMode = o.optString("drop_mode"),
+            selection = o.optString("selection"),
             rest = o.rest(known),
         )
     }

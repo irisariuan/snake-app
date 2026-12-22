@@ -220,10 +220,11 @@ internal fun olderText(): String = tr("The Snake that runs the policies is older
 
 /**
  * Tunnels in the order they are tried: the chosen ones as rows that
- * move up and down, the others as chips to add.
+ * move up and down, the others as chips to add. ordered false: the
+ * fastest of them goes first, so the rows do not say when each is used.
  */
 @Composable
-fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange: (List<String>) -> Unit) {
+fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, ordered: Boolean = true, onChange: (List<String>) -> Unit) {
     if (config.tunnels.isEmpty()) {
         Note(tr("There is no tunnel yet. Add one on the {0}.", model.page(tr("Tunnels"))))
         return
@@ -237,6 +238,7 @@ fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange
                     title = config.tunnelName(id),
                     supporting = when {
                         config.tunnel(id) == null -> tr("This tunnel is gone")
+                        !ordered -> null
                         i == 0 -> tr("Tried first")
                         else -> tr("Used when the ones above do not work")
                     },
