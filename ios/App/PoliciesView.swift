@@ -307,7 +307,14 @@ struct PolicyRow: View {
     private var summary: String {
         var what = policy.allTraffic == true ? "All traffic" : PolicyRules.summary(PolicyRules.parse(PolicyRules.text(of: policy)))
         if what.isEmpty { what = "Nothing chosen yet" }
-        if model.computer == nil, !policy.apps.isEmpty { what += " (app rules never match on \(deviceName))" }
+        if model.computer == nil {
+            let phone = PhoneRules(PolicyRules.text(of: policy))
+            if !phone.limiting.isEmpty {
+                what += " (only for apps: does nothing on this \(deviceName))"
+            } else if !phone.lines.isEmpty {
+                what += " (\(phone.lines.count) not supported on this \(deviceName))"
+            }
+        }
         guard let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return what }
         return what + " · " + way
     }
