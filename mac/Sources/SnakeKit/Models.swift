@@ -165,16 +165,28 @@ public struct Place: Codable, Equatable, Hashable, Sendable {
     public var via: String?
     /// The router's policy for "router_policy".
     public var routerPolicy: String?
+    /// The tunnel picked in that policy, by its id at the router; nil: the
+    /// one the router's policy uses.
+    public var routerTunnel: String?
 
     enum CodingKeys: String, CodingKey {
         case action, via
         case routerPolicy = "router_policy"
+        case routerTunnel = "router_tunnel"
     }
 
-    public init(action: PlaceAction? = nil, via: String? = nil, routerPolicy: String? = nil) {
+    public init(action: PlaceAction? = nil, via: String? = nil, routerPolicy: String? = nil, routerTunnel: String? = nil) {
         self.action = action?.rawValue
         self.via = via
         self.routerPolicy = routerPolicy
+        self.routerTunnel = routerTunnel
+    }
+
+    /// Uses one of the router's policies; the tunnel was picked in one
+    /// policy and means nothing in another.
+    public mutating func choose(routerPolicy name: String?) {
+        if name != routerPolicy { routerTunnel = nil }
+        routerPolicy = name
     }
 
     public var kind: PlaceAction? { action.flatMap(PlaceAction.init(rawValue:)) }
@@ -334,6 +346,30 @@ public struct RouterPolicy: Codable, Equatable, Identifiable, Sendable {
     @NullAsEmpty public var tunnels: [String] = []
     /// Only some devices may use it.
     public var restricted: Bool?
+    /// The tunnel it uses right now, by id.
+    public var active: String?
+    /// The tunnels a device may pick for its own connections (none from
+    /// an older router or helper).
+    @NullAsEmpty public var choices: [RouterChoice] = []
+
+    public func choice(_ tunnel: String?) -> RouterChoice? { choices.first { $0.tunnel == tunnel } }
+
+    /// The name of the tunnel it uses right now, when the router says it:
+    /// it names only the tunnels a device may pick.
+    public var activeName: String? { active.flatMap(choice)?.name }
+}
+
+/// A tunnel of a router's policy that a device may pick.
+public struct RouterChoice: Codable, Equatable, Identifiable, Sendable {
+    public var id: Int
+    public var tunnel: String
+    public var name: String?
+    /// The tunnel that carries this pick right now: another one while the
+    /// picked one cannot be used.
+    public var active: String?
+
+    public var shown: String { name.flatMap { $0.isEmpty ? nil : $0 } ?? tunnel }
+    public var usable: Bool { active == tunnel }
 }
 
 /// The state of connected mode, as the helper reports it.
@@ -351,6 +387,14 @@ public struct HomeStatus: Codable, Equatable, Sendable {
     public var fingerprint: String?
     public var version: String?
     @NullAsEmpty public var policies: [RouterPolicy] = []
+
+    /// The policy a place uses, as the router at hand offers it; nil when
+    /// this is not that router's network. An empty key: any saved router.
+    public func offered(_ place: Place, at key: String) -> RouterPolicy? {
+        guard state == HomeStatus.home, key.isEmpty || key == self.key, let name = place.routerPolicy else { return nil }
+        return policies.first { $0.name == name }
+    }
+
     /// "tag", "register" or nil when neither works.
     public var marking: String?
     /// Router policies the configuration names that the router does not offer.
