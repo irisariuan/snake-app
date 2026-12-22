@@ -67,7 +67,7 @@ public sealed class SnakeyImport
     /// What the server's owner must be told so the server lets this device in.
     [System.Text.Json.Serialization.JsonPropertyName("pin")] public string Pin { get; set; } = "";
     /// This device's Mamba public key, when the server offers Mamba (null:
-    /// no Mamba, or an older helper). The owner adds it after the pin.
+    /// no Mamba, or an older helper). The device code holds both.
     [System.Text.Json.Serialization.JsonPropertyName("mamba_key")] public string? MambaKey { get; set; }
 }
 

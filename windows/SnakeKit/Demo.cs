@@ -9,10 +9,10 @@ public sealed partial class DemoHelper : IHelperApi
     public const string SnakeyConf = """
         {
           "name": "laptop",
-          "pin": "sha256:5f1c9a0e",
+          "pin": "sha256:X1ya0H5jA9zXyW0Iq8mO1hYw3c9xT0bVf2nKp7rL4sE",
           "cert": "-----BEGIN CERTIFICATE-----\n…",
           "key": "-----BEGIN PRIVATE KEY-----\n…",
-          "server_pin": "sha256:0b7d2c41",
+          "server_pin": "sha256:C30s4bN5dF8gJ4lQ6eA0uI2oP7vXkHx2mKc0pV7rT9s",
           "quic": { "addr": "lab.example.org:443", "knock_key": "…" },
           "ws": { "url": "wss://lab.example.org/s" },
           "mamba": { "addr": "lab.example.org:7443", "server_key": "…", "key": "…", "pub": "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" }
@@ -169,7 +169,7 @@ public sealed partial class DemoHelper : IHelperApi
     public Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default)
     {
         if (!invite.Trim().StartsWith("snakey-invite:")) throw new HelperException("that is not a snakey invite (it starts with snakey-invite:)");
-        return Task.FromResult(new SnakeyImport { Conf = SnakeyConf, Pin = "sha256:5f1c9a0e", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" });
+        return Task.FromResult(new SnakeyImport { Conf = SnakeyConf, Pin = "sha256:X1ya0H5jA9zXyW0Iq8mO1hYw3c9xT0bVf2nKp7rL4sE", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=" });
     }
 
     public async Task<List<PairServer>> PairNearbyAsync(CancellationToken ct = default)
@@ -195,7 +195,7 @@ public sealed partial class DemoHelper : IHelperApi
     {
         await Task.Delay(800, ct);
         if (answer == PairAnswer.Stop) return new PairResult { Error = "the icons differed, so nothing was paired" };
-        return new PairResult { Conf = SnakeyConf, Pin = "sha256:5f1c9a0e", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=", Listed = Environment.MachineName };
+        return new PairResult { Conf = SnakeyConf, Pin = "sha256:X1ya0H5jA9zXyW0Iq8mO1hYw3c9xT0bVf2nKp7rL4sE", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=", Listed = Environment.MachineName };
     }
 
     public Task<RouterCopies> CopiesAsync(CancellationToken ct = default) => Task.FromResult(new RouterCopies

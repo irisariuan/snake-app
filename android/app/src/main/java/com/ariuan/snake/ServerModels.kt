@@ -511,6 +511,21 @@ fun serverDeviceIn(text: String): ServerDevice? {
     }
 }
 
+/**
+ * What this device hands to the server's owner: its name, its pin and its
+ * Mamba key in one line, read back by [serverDeviceIn]. Public keys only.
+ * "" when the tunnel is not snakey.
+ */
+val Tunnel.snakeyDeviceCode: String
+    get() {
+        val (name, pin) = snakeyDevice ?: return ""
+        if (!isPin(pin)) return ""
+        val o = JSONObject().put("v", 1).put("pin", pin)
+        if (name.isNotEmpty()) o.put("name", name)
+        if (snakeyMambaKey.isNotEmpty()) o.put("mamba_key", snakeyMambaKey)
+        return DEVICE_PREFIX + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(o.toString().toByteArray())
+    }
+
 /** "sha256:" and 32 bytes as base64 without padding. */
 private fun isPin(text: String): Boolean {
     val body = text.removePrefix("sha256:")

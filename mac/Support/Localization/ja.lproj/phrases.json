@@ -342,8 +342,6 @@
 "The profile “{0}” no longer exists.": "プロファイル「{0}」はもうありません。",
 "The router answers, but neither way of handing over connections works on this network.": "ルーターは応答しますが、接続を引き渡す方法がこのネットワークではどちらも使えません。",
 "The server is not running yet.": "サーバーはまだ動作していません。",
-"The server lets in only devices its owner allowed. On the server, run “snakey device add -name {0}”, paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.": "サーバーは、所有者が許可したデバイスだけを受け入れます。サーバーで「snakey device add -name {0}」を実行し、このピンをペーストして、サーバーを再起動してください。それまでは、サーバーがこのデバイスを知らないと表示され、トンネルは自動的に再試行を続けます。",
-"The server lets in only devices its owner allowed. On the server, run “snakey device add -name {0}”, paste this pin, then paste the Mamba key when it asks, and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself.": "サーバーは、所有者が許可したデバイスだけを受け入れます。サーバーで「snakey device add -name {0}」を実行し、このピン、続いて求められたら Mamba の鍵をペーストして、サーバーを再起動してください。それまでは、サーバーがこのデバイスを知らないと表示され、トンネルは自動的に再試行を続けます。",
 "The server runs while Snake routes there.": "相手の Snake がルーティングしている間、サーバーは動作します。",
 "The server’s settings file cannot be read, so nothing can be changed here: {0}": "サーバーの設定ファイルを読み取れないため、ここでは何も変更できません：{0}",
 "The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.": "応答が最も速いトンネルを最初に試し、その後は上から順に試します。切り替えると、サイトからは別の場所から来たように見えるため、明らかに速いものがある場合だけ、最大でも 15 分に 1 回切り替えます。比較のため、使用中は 2 分ごとに各トンネルで接続を 1 つ開きます。",

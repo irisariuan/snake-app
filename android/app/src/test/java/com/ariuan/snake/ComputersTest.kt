@@ -134,6 +134,12 @@ class ComputersTest {
         val code = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString("""{"v":1,"name":"Phone","pin":"$pin","mamba_key":"k"}""".toByteArray())
         assertEquals(ServerDevice("Phone", pin, "k"), serverDeviceIn("here: snakey-device:" + code.chunked(20).joinToString("\n")))
         assertNull(serverDeviceIn("snakey-device:nonsense"))
+        // The code a tunnel shows is one the other side reads.
+        val tunnel = Tunnel(id = "t", name = "T", type = TYPE_SNAKEY, conf = """{"name":"Ann's phone??>","pin":"$pin","krait":{"pub":"k="}}""")
+        val shown = tunnel.snakeyDeviceCode
+        assertFalse(shown.any { it in "+/= " })
+        assertEquals(ServerDevice("Ann's phone??>", pin, "k="), serverDeviceIn(shown))
+        assertEquals("", tunnel.copy(conf = """{"pin":"sha256:short"}""").snakeyDeviceCode)
         assertNull(serverDeviceIn("A".repeat(43)))
         assertEquals("snake-control:192.0.2.1:7447", snakeControlTarget("x snake-control:192.0.2.1:7447 y"))
     }

@@ -327,8 +327,6 @@
 "The profile “{0}” no longer exists.": "方案「{0}」已不存在。",
 "The router answers, but neither way of handing over connections works on this network.": "路由器有回應，但兩種移交連線的方式在此網路中都不可用。",
 "The server is not running yet.": "伺服器尚未執行。",
-"The server lets in only devices its owner allowed. On the server, run “snakey device add -name {0}”, paste this pin and restart the server. Until then this tunnel keeps trying by itself.": "伺服器只接受其所有者允許的裝置。請在伺服器上執行「snakey device add -name {0}」，貼上此指紋，然後重新啟動伺服器。在此之前，通道會自動不斷重試。",
-"The server lets in only devices its owner allowed. On the server, run “snakey device add -name {0}”, paste this pin, then the Mamba key when it asks, and restart the server. Until then this tunnel keeps trying by itself.": "伺服器只接受其所有者允許的裝置。請在伺服器上執行「snakey device add -name {0}」，貼上此指紋，在提示時再貼上 Mamba 金鑰，然後重新啟動伺服器。在此之前，通道會自動不斷重試。",
 "The server runs while Snake routes there.": "伺服器在那裡的 Snake 路由期間執行。",
 "The server’s settings file cannot be read, so nothing can be changed here: {0}": "無法讀取伺服器的設定檔，因此這裡無法更改任何內容：{0}",
 "The tunnel did not answer.": "通道沒有回應。",
