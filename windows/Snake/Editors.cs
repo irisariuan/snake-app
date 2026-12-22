@@ -170,7 +170,19 @@ public static class Editors
             Add(Tr.T("Keep what the file says"), now);
             at = places.Count - 1;
         }
+        // Says when the router does not use the picked tunnel (known on its network).
+        void Explain()
+        {
+            var pl = places[Math.Max(0, box.SelectedIndex)];
+            var rp = key is not null && status?.Home?.Key == key ? status.Home.Policies.FirstOrDefault(x => x.Name == pl?.RouterPolicy) : null;
+            var pick = rp?.Choices.FirstOrDefault(x => x.Tunnel == pl?.RouterTunnel);
+            box.Description = string.IsNullOrEmpty(pl?.RouterTunnel) || rp is null || pick?.Usable == true ? null
+                : pick is null ? Tr.T("The router does not offer this tunnel any more. Its policy chooses the tunnel.")
+                : Tr.T("This tunnel cannot be used now. The router's policy chooses another one until it works again.");
+        }
+        box.SelectionChanged += (_, _) => Explain();
         box.SelectedIndex = Math.Max(0, at);
+        Explain();
         return (box, () => places[Math.Max(0, box.SelectedIndex)]);
     }
 

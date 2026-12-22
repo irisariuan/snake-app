@@ -370,4 +370,12 @@ fun PlaceChooser(model: AppModel, config: Config, place: Place, at: RouterLink?,
     // A choice from another version that is none of the above stays visible.
     val all = if (options.none { it.first == place }) options + (place to placeText(place, config, model.here).replaceFirstChar { it.uppercase() }) else options
     Choice(all, place, onChoose = onChange)
+    val policy = live.firstOrNull { it.name == place.routerPolicy }
+    if (place.action == PLACE_ROUTER_POLICY && place.routerTunnel.isNotEmpty() && policy != null) {
+        when (policy.choices.firstOrNull { it.tunnel == place.routerTunnel }?.usable) {
+            null -> Note(tr("The router does not offer this tunnel any more. Its policy chooses the tunnel."))
+            false -> Note(tr("This tunnel cannot be used now. The router's policy chooses another one until it works again."))
+            true -> {}
+        }
+    }
 }

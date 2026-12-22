@@ -331,7 +331,11 @@ public sealed class RouterChoice
     [JsonPropertyName("tunnel")] public string Tunnel { get; set; } = "";
     [JsonPropertyName("name")] public string? Name { get; set; }
 
+    /// The tunnel that carries this pick now: another one while the picked one cannot be used.
+    [JsonPropertyName("active")] public string? Active { get; set; }
+
     [JsonIgnore] public string Shown => string.IsNullOrEmpty(Name) ? Tunnel : Name;
+    [JsonIgnore] public bool Usable => Active == Tunnel;
 }
 
 public sealed class HomeStatus

@@ -90,7 +90,7 @@ public sealed partial class DemoHelper : IHelperApi
             State = HomeStatus.Found, Router = "192.168.50.1", Key = RouterKey, Fingerprint = "3b6a 27bc ceb6 a42d", Version = "v2.1.0",
             Policies =
             [
-                new RouterPolicy { Id = 4, Name = "Tokyo Apps", Tag = 27, Tunnels = ["wgc1", "wgc3"], Restricted = false, Choices = [new RouterChoice { Tunnel = "wgc3", Name = "Osaka" }] },
+                new RouterPolicy { Id = 4, Name = "Tokyo Apps", Tag = 27, Tunnels = ["wgc1", "wgc3"], Restricted = false, Choices = [new RouterChoice { Tunnel = "wgc3", Name = "Osaka", Active = "wgc3" }] },
                 new RouterPolicy { Id = 6, Name = "Work", Tag = 5, Tunnels = ["wgc2", "wgc1"], Restricted = true },
             ],
         };

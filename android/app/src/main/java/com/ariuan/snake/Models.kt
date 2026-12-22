@@ -762,7 +762,12 @@ data class TunnelStatus(
 }
 
 /** A tunnel of a router's policy that a device may pick for its own connections. */
-data class RouterChoice(val tunnel: String, val name: String)
+data class RouterChoice(
+    val tunnel: String,
+    val name: String,
+    /** The router uses it for those who picked it; false while it cannot. */
+    val usable: Boolean = true,
+)
 
 data class RouterPolicy(
     val id: Int,
@@ -879,7 +884,10 @@ data class Status(
                     version = h.optString("version"),
                     policies = h.objects("policies").map {
                         RouterPolicy(it.optInt("id"), it.optString("name"), it.optInt("tag"), it.strings("tunnels"), it.optBoolean("restricted"),
-                            it.objects("choices").map { c -> RouterChoice(c.optString("tunnel"), c.optString("name").ifEmpty { c.optString("tunnel") }) })
+                            it.objects("choices").map { c ->
+                                val t = c.optString("tunnel")
+                                RouterChoice(t, c.optString("name").ifEmpty { t }, c.optString("active") == t)
+                            })
                     },
                     marking = h.optString("marking"),
                     missing = h.strings("missing"),

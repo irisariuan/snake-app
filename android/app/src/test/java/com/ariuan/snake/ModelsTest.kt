@@ -1030,9 +1030,9 @@ class ModelsTest {
         assertFalse(Place(ACTION_DIRECT, routerTunnel = "wgc3").toJson().has("router_tunnel"))
         assertFalse(Config.answer("""{"policies":[{"id":1,"at_routers":{"k":{"action":"direct","router_tunnel":"A"}}}]}""").newer)
         val home = Status.parse(
-            """{"home":{"state":"home","policies":[{"id":4,"name":"Tokyo","choices":[{"id":9,"tunnel":"wgc3","name":"Osaka"},{"id":10,"tunnel":"wgc4"}]},{"id":5,"name":"Old"}]}}""",
+            """{"home":{"state":"home","policies":[{"id":4,"name":"Tokyo","choices":[{"id":9,"tunnel":"wgc3","name":"Osaka","active":"wgc3"},{"id":10,"tunnel":"wgc4","active":"wgc3"}]},{"id":5,"name":"Old"}]}}""",
         ).home
-        assertEquals(listOf(RouterChoice("wgc3", "Osaka"), RouterChoice("wgc4", "wgc4")), home.policies[0].choices)
+        assertEquals(listOf(RouterChoice("wgc3", "Osaka"), RouterChoice("wgc4", "wgc4", usable = false)), home.policies[0].choices)
         assertEquals(emptyList<RouterChoice>(), home.policies[1].choices)
     }
 }
