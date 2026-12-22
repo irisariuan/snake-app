@@ -16,6 +16,7 @@ import Testing
         page.dotMode = .always
         page.dohMode = .never
         page.canaryOn = false
+        page.readsServerNames = true
         // Changed elsewhere while the page waited.
         saved.profilePick = 2
         saved.routerPort = 9000
@@ -26,6 +27,7 @@ import Testing
         #expect(new.dotMode == .always)
         #expect(new.dohMode == .never)
         #expect(new.canaryOn == false)
+        #expect(new.readsServerNames)
         #expect(new.profilePick == 2)
         #expect(new.routerPort == 9000)
     }

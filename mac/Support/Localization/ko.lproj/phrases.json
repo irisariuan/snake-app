@@ -137,6 +137,7 @@
 "Folder Settings…": "폴더 설정…",
 "Folder {0}": "폴더 {0}",
 "For a TV or a games console: it uses {0} as its router, and its connections go through the policies there.": "TV나 게임 콘솔용: {0}을(를) 라우터로 사용하며, 연결에 그곳의 정책이 적용됩니다.",
+"For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443).": "자체 암호화된 DNS를 사용하는 앱용: Snake가 보안 연결(포트 443)이 시작되는 부분에서 사이트 이름을 읽습니다.",
 "For devices that have {0} app but not Snake.": "Snake 없이 {0} 앱만 있는 기기용.",
 "Go Back": "돌아가기",
 "Google, Cloudflare, Quad9 and other public resolvers, as on the router.": "Google, Cloudflare, Quad9 및 기타 공개 리졸버(라우터와 동일).",

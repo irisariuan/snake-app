@@ -137,6 +137,7 @@
 "Folder Settings…": "フォルダ設定…",
 "Folder {0}": "フォルダ{0}",
 "For a TV or a games console: it uses {0} as its router, and its connections go through the policies there.": "テレビやゲーム機向け：{0}をルーターとして使い、その接続には{0}のポリシーが適用されます。",
+"For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443).": "独自の暗号化 DNS を使うアプリ向け：Snake は安全な接続（ポート 443）の先頭からサイト名を読み取ります。",
 "For devices that have {0} app but not Snake.": "{0} アプリはあるが Snake がないデバイス向け。",
 "Go Back": "戻る",
 "Google, Cloudflare, Quad9 and other public resolvers, as on the router.": "Google、Cloudflare、Quad9 などの公開リゾルバ（ルーターと同じ）。",

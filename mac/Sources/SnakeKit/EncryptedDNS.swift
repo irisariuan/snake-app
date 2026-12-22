@@ -52,4 +52,9 @@ extension ClientConfig {
         get { dohCanary ?? true }
         set { dohCanary = newValue ? nil : false }
     }
+
+    public var readsServerNames: Bool {
+        get { sniffSNI ?? false }
+        set { sniffSNI = newValue ? true : nil }
+    }
 }

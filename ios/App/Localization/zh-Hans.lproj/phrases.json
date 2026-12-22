@@ -136,6 +136,7 @@
 "Firefox and Private Relay told to use plain DNS": "已要求 Firefox 和专用代理使用普通 DNS",
 "Folder {0}": "文件夹{0}",
 "For a TV or a games console: it uses {0} as its router, and its connections go through the policies there.": "适用于电视或游戏机：它将{0}用作路由器，其连接遵循那里的策略。",
+"For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443).": "适用于使用自带加密 DNS 的应用：Snake 会在安全连接（端口 443）开始处读取网站名称。",
 "For devices that have {0} app but not Snake.": "适用于装有 {0} App 但没有 Snake 的设备。",
 "Google, Cloudflare, Quad9 and other public resolvers, as on the router.": "Google、Cloudflare、Quad9 等公共解析器，与路由器上相同。",
 "HTTP/3 over UDP": "基于 UDP 的 HTTP/3",

@@ -368,6 +368,9 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     public var blockDoH: String?
     /// Canary names answered "no such name" (nil: on).
     public var dohCanary: Bool?
+    /// Connections whose address was not looked up here go by the server
+    /// name they begin with (nil: off).
+    public var sniffSNI: Bool?
     /// The tunnel (id) that asks lookups no policy takes; nil: directly.
     public var otherDNS: String?
     /// Settings the folders and policies inherit.
@@ -399,6 +402,7 @@ public struct ClientConfig: Codable, Equatable, Sendable {
         case blockDoT = "block_dot"
         case blockDoH = "block_doh"
         case dohCanary = "doh_canary"
+        case sniffSNI = "sniff_sni"
         case otherDNS = "other_dns"
         case global, folders, profiles
         case defaultProfile = "default_profile"

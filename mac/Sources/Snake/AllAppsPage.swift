@@ -68,6 +68,13 @@ struct AllAppsPage: View {
                             Text("Ask Firefox and iCloud Private Relay to Use Plain DNS")
                             Text("Answers \(EncryptedDNS.canaryNames.joined(separator: ", ")) with \"no such name\".")
                         }
+                        let known = model.status?.knows("sniff_sni") ?? true
+                        Toggle(isOn: config(\.readsServerNames)) {
+                            Text("Recognise Sites by Server Name")
+                            Text(known ? tr("For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443).")
+                                 : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+                        }
+                        .disabled(!known)
                     } header: {
                         Text("Encrypted DNS")
                     } footer: {

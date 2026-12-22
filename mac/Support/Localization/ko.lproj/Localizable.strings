@@ -373,6 +373,7 @@
 "Quit Snake" = "Snake 종료";
 "Reading %@…" = "%1$@ 읽는 중…";
 "Reading %lld…" = "%1$lld 읽는 중…";
+"Recognise Sites by Server Name" = "서버 이름으로 사이트 식별";
 "Records about the servers that know the names there. They do not answer the question." = "그곳의 이름을 아는 서버에 대한 레코드입니다. 질문에 대한 답은 아닙니다.";
 "Refresh" = "새로 고침";
 "Remove" = "제거";

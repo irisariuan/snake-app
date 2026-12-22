@@ -16,6 +16,7 @@ extension ClientConfig {
         c.blockDoT = page.blockDoT
         c.blockDoH = page.blockDoH
         c.dohCanary = page.dohCanary
+        c.sniffSNI = page.sniffSNI
         return c
     }
 }

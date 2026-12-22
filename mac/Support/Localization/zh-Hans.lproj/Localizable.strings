@@ -373,6 +373,7 @@
 "Quit Snake" = "退出 Snake";
 "Reading %@…" = "正在读取 %1$@…";
 "Reading %lld…" = "正在读取 %1$lld…";
+"Recognise Sites by Server Name" = "按服务器名称识别网站";
 "Records about the servers that know the names there. They do not answer the question." = "这些记录说明哪些服务器知道那里的名称，并不是对问题的回答。";
 "Refresh" = "刷新";
 "Remove" = "移除";
