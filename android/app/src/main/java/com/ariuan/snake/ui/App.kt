@@ -303,6 +303,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     onEdit = { edit(Editing.OfPolicy(it)) },
                     onFolder = { edit(Editing.OfFolder(it, false)) },
                     startOrdering = open?.screen == "reorder",
+                    startTesting = open?.screen == "test",
                 )
 
                 Tab.Tunnels -> TunnelsScreen(

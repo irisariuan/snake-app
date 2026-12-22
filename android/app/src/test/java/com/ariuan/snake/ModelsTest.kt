@@ -32,6 +32,20 @@ class ModelsTest {
     }
 
     @Test
+    fun saysWhereAConnectionGoes() {
+        val c = Config(tunnels = listOf(Tunnel(id = "a", name = "Tokyo", type = "wireguard"), Tunnel(id = "b", name = "Office", type = "wireguard")))
+        fun say(json: String) = Verdict.parse(json).describe(c)
+        assertEquals("No policy matches it. It goes out directly.", say("""{"action":"direct","matched":false}"""))
+        assertEquals("Policy \u201cAds\u201d (rule ads.example.org) blocks it.", say("""{"action":"block","policy_name":"Ads","rule":"ads.example.org","matched":true,"place":"away"}"""))
+        assertEquals("Policy \u201cBank\u201d (the app itself) sends it out directly.", say("""{"action":"direct","policy_name":"Bank","rule":"app","matched":true}"""))
+        val both = say("""{"action":"tunnel","policy_name":"Work","tunnels":["a","b"],"kill_switch":true,"rule":"all","matched":true}""")
+        assertEquals("Policy \u201cWork\u201d (all traffic) sends it through ${c.tunnelName("a")}, then ${c.tunnelName("b")}. When no tunnel works, it is blocked.", both)
+        assertTrue(say("""{"action":"tunnel","policy_name":"W","tunnels":["a"],"via":"Home","matched":true}""").startsWith("Policy \u201cW\u201d sends it to the router \u201cHome\u201d through "))
+        assertEquals("Policy \u201cW\u201d has no tunnel to send it through.", say("""{"action":"tunnel","policy_name":"W","tunnels":null,"matched":true}"""))
+        assertEquals("Policy \u201cW\u201d hands it to the router\u2019s policy \u201cTV\u201d.\nDecided for the network of \u201cHome\u201d.", say("""{"action":"router","policy_name":"W","router_policy":"TV","matched":true,"place":"Home"}"""))
+    }
+
+    @Test
     fun readsStatus() {
         val s = Status.parse(fixture("status.json"))
         assertTrue(s.tunnels.isNotEmpty())

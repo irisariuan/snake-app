@@ -37,6 +37,22 @@ public class ModelTests
     }
 
     [Fact]
+    public void SaysWhereAConnectionGoes()
+    {
+        var c = new ClientConfig { Tunnels = [new Tunnel { Id = "a", Name = "Tokyo" }, new Tunnel { Id = "b", Name = "Office" }] };
+        string Say(string json) => Json.Read<Verdict>(json).Describe(c);
+        Assert.Equal("No policy matches it. It goes out directly.", Say("""{"action":"direct","matched":false}"""));
+        Assert.Equal("Policy \u201cAds\u201d (rule ads.example.org) blocks it.", Say("""{"action":"block","policy_name":"Ads","rule":"ads.example.org","matched":true,"place":"away"}"""));
+        Assert.Equal("Policy \u201cBank\u201d (the program itself) sends it out directly.", Say("""{"action":"direct","policy_name":"Bank","rule":"app","matched":true}"""));
+        Assert.Equal($"Policy \u201cWork\u201d (all traffic) sends it through {c.TunnelLabel("a")}, then {c.TunnelLabel("b")}. When no tunnel works, it is blocked.",
+            Say("""{"action":"tunnel","policy_name":"Work","tunnels":["a","b"],"kill_switch":true,"rule":"all","matched":true}"""));
+        Assert.StartsWith("Policy \u201cW\u201d sends it to the router \u201cHome\u201d through ", Say("""{"action":"tunnel","policy_name":"W","tunnels":["a"],"via":"Home","matched":true}"""));
+        Assert.Equal("Policy \u201cW\u201d has no tunnel to send it through.", Say("""{"action":"tunnel","policy_name":"W","tunnels":null,"matched":true}"""));
+        Assert.Equal("Policy \u201cW\u201d hands it to the router\u2019s policy \u201cTV\u201d.\nDecided for the network of \u201cHome\u201d.",
+            Say("""{"action":"router","policy_name":"W","router_policy":"TV","matched":true,"place":"Home"}"""));
+    }
+
+    [Fact]
     public void WritesBackTheSameSettings()
     {
         var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "config-places.json"));

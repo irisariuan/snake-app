@@ -991,6 +991,63 @@ data class Record(
     }
 }
 
+/** Where a connection would go, as the core answers a test (POST /v1/test). */
+data class Verdict(
+    val action: String,
+    val policyName: String = "",
+    val tunnels: List<String> = emptyList(),
+    val killSwitch: Boolean = false,
+    val rule: String = "",
+    val matched: Boolean = false,
+    val routerPolicy: String = "",
+    /** The saved router it is handed to, by name. */
+    val via: String = "",
+    /** "away", or the name of the saved router the device is at. */
+    val place: String = "",
+) {
+    /** The answer in words. */
+    fun describe(config: Config): String {
+        if (!matched) return "No policy matches it. It goes out directly."
+        val policy = if (policyName.isEmpty()) "A policy" else "Policy \u201c$policyName\u201d"
+        val by = when (rule) {
+            "" -> ""
+            "app" -> " (the app itself)"
+            "all" -> " (all traffic)"
+            else -> " (rule $rule)"
+        }
+        val what = when (action) {
+            ACTION_BLOCK -> "blocks it."
+            ACTION_DIRECT -> "sends it out directly."
+            ACTION_ROUTER -> if (routerPolicy.isEmpty()) "leaves it to the router." else "hands it to the router\u2019s policy \u201c$routerPolicy\u201d."
+            else -> {
+                val to = if (via.isEmpty()) "" else " to the router \u201c$via\u201d"
+                if (tunnels.isEmpty()) "has no tunnel to send it through$to."
+                else "sends it$to through " + tunnels.joinToString(", then ") { config.tunnelName(it) } +
+                    ". When no tunnel works, it " + (if (killSwitch) "is blocked." else "goes out directly.")
+            }
+        }
+        val at = if (place.isEmpty() || place == "away") "" else "\nDecided for the network of \u201c$place\u201d."
+        return "$policy$by $what$at"
+    }
+
+    companion object {
+        fun parse(text: String): Verdict {
+            val v = JSONObject(text)
+            return Verdict(
+                action = v.optString("action"),
+                policyName = v.optString("policy_name"),
+                tunnels = v.strings("tunnels"),
+                killSwitch = v.optBoolean("kill_switch"),
+                rule = v.optString("rule"),
+                matched = v.optBoolean("matched"),
+                routerPolicy = v.optString("router_policy"),
+                via = v.optString("via"),
+                place = v.optString("place"),
+            )
+        }
+    }
+}
+
 /** The name people know a program on a computer by, from its path (Windows' too). */
 fun nameOfProgram(path: String): String {
     val parts = path.split('/', '\\').filter { it.isNotEmpty() }

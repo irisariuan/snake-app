@@ -667,6 +667,17 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
     }
 
+    /** Where a connection would go. app: the package name here, the program's path on a computer. */
+    suspend fun test(app: String, name: String, address: String): Result<Verdict> = withContext(Dispatchers.IO) {
+        try {
+            val q = JSONObject().put(if (there == null) "id" else "app", app.trim()).put("name", name.trim()).put("dst", address.trim())
+            val r = calls.raw("POST", "/test", q.toString())
+            if (r.ok) Result.success(Verdict.parse(r.body)) else Result.failure(Exception(sentence(apiError(r.body))))
+        } catch (e: Throwable) {
+            Result.failure(Exception(sentence(e.message ?: e.toString())))
+        }
+    }
+
     /** Every installed app, apps the person can open first. */
     suspend fun installedApps(): List<InstalledApp> = withContext(Dispatchers.IO) {
         val pm = getApplication<Application>().packageManager

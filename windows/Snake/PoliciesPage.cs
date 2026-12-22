@@ -15,12 +15,13 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         ways = Model.Status?.Policies?.Select(w => w.Text).ToList(), paused = Model.Status?.Paused is not null,
     });
 
-    /// policy:<id>:<tab number>, folder:<name>.
+    /// policy:<id>:<tab number>, folder:<name>, test.
     protected override void Open(string[] what)
     {
         switch (what[0])
         {
             case "policy": _ = Edit(int.Parse(what[1]), what.Length > 2 ? int.Parse(what[2]) : 0, tryRules: what.Length > 3 && what[3] == "try"); break;
+            case "test": _ = TestDialog.Show(Model, Root, "mail.example.org"); break;
             case "folder": _ = EditFolder(what[1]); break;
             // For screenshots: the Work folder collapsed.
             case "collapse": Prefs.Set(Folded("Work"), false); Rebuild(); break;
@@ -44,6 +45,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     protected override void Build(StackPanel page)
     {
         page.Children.Add(Ui.Row(Ui.Title(Titled("Policies")), Ui.Across(8,
+            Editing(Ui.Button("Test a connection", null, () => _ = TestDialog.Show(Model, Root))),
             Editing(Ui.Button("New folder", null, () => _ = EditFolder(null))),
             Editing(Ui.Button("New policy", Ui.Glyph.Add, () => _ = Edit(null), accent: true)))));
         if (HelperProblem(page)) return;
