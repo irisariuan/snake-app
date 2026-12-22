@@ -10,8 +10,14 @@ struct RuleListsView: View {
     @State private var importing = false
     @State private var asking = false
     @State private var address = ""
-    /// What is being read or refreshed now.
+    /// The lists that are being refreshed.
     @State private var working: Set<String> = []
+    /// The files and downloads that are being read, by number.
+    @State private var reading: [Int: String] = [:]
+    @State private var readings = 0
+    /// Lists that were read while something else was open.
+    @State private var next: [RuleListDraft] = []
+    @State private var counts: [String: Int] = [:]
     /// How the last refresh of a list went.
     @State private var said: [String: String] = [:]
     @State private var exporting: RulesFile?
@@ -19,31 +25,16 @@ struct RuleListsView: View {
     @State private var shownForTest = false
 
     var body: some View {
-        List {
-            Section {
-                if model.config.ruleLists.isEmpty {
-                    Text("No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web.")
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(model.config.ruleLists, id: \.name) { row($0) }
-            } footer: {
-                if !model.config.ruleLists.isEmpty {
-                    Text("Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies. Touch and hold a list for more.")
-                }
-            }
-        }
-        .navigationTitle("Rule Lists")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu("Add Rule List", systemImage: "plus") {
-                    Button("New List", systemImage: "square.and.pencil") { editing = RuleListDraft(list: RuleList(name: "")) }
-                    Button("Import a File", systemImage: "square.and.arrow.down") { importing = true }
-                    Button("Add from the Web", systemImage: "globe") { asking = true }
-                }
-                .disabled(!model.ready)
-            }
-        }
+        page
         .sheet(item: $editing) { RuleListEditor(draft: $0) }
+        .onChange(of: busy) {
+            // Once what was open has gone: a sheet does not open over it.
+            Task {
+                try? await Task.sleep(for: .milliseconds(700))
+                showNext()
+            }
+        }
+        .onChange(of: model.config.ruleLists, initial: true) { counts = model.config.ruleCounts }
         .alert("Add a List from the Web", isPresented: $asking) {
             TextField("https://example.com/list.txt", text: $address)
                 .keyboardType(.URL)
@@ -56,8 +47,12 @@ struct RuleListsView: View {
         }
         // Lists have many endings, so any file can be picked.
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .text]) { result in
-            guard case .success(let url) = result else { return }
-            read(url.lastPathComponent, name: RuleListDownload.name(of: url), source: nil) { try RuleListDownload.text(ofFile: url) }
+            switch result {
+            case .success(let url):
+                read(url.lastPathComponent, name: RuleListDownload.name(of: url), source: nil) { try RuleListDownload.text(ofFile: url) }
+            case .failure(let error):
+                model.alert = model.reason(error)
+            }
         }
         .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
                       document: exporting, contentType: .data, defaultFilename: exporting?.name) { result in
@@ -74,6 +69,45 @@ struct RuleListsView: View {
             shownForTest = true
             try? await Task.sleep(for: .seconds(1))
             edit(list)
+        }
+    }
+
+    private var page: some View {
+        List {
+            Section {
+                if model.config.ruleLists.isEmpty, reading.isEmpty {
+                    Text("No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(model.config.ruleLists, id: \.name) { row($0) }
+                ForEach(reading.keys.sorted(), id: \.self) { n in
+                    HStack {
+                        Text("Reading \(reading[n] ?? "")…")
+                        Spacer()
+                        ProgressView()
+                    }
+                    .foregroundStyle(.secondary)
+                }
+            } footer: {
+                if !model.config.ruleLists.isEmpty {
+                    Text("Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies. Touch and hold a list for more.")
+                }
+            }
+        }
+        .disabled(!model.ready)
+        .overlay { if model.computer != nil, !model.ready { CoreMissing().frame(maxWidth: .infinity, maxHeight: .infinity).background(.background) } }
+        .navigationTitle(model.title(tr("Rule Lists")))
+        .navigationBarTitleDisplayMode(.inline)
+        .reads(.settings, of: model)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu("Add Rule List", systemImage: "plus") {
+                    Button("New List", systemImage: "square.and.pencil") { editing = RuleListDraft(list: RuleList(name: "")) }
+                    Button("Import a File", systemImage: "square.and.arrow.down") { importing = true }
+                    Button("Add from the Web", systemImage: "globe") { asking = true }
+                }
+                .disabled(!model.ready)
+            }
         }
     }
 
@@ -104,7 +138,7 @@ struct RuleListsView: View {
                 Button("Delete", role: .destructive) { deleting = list.name }
             }
             if let url = list.source.flatMap(RuleListDownload.address) {
-                Button("Refresh") { refresh(list.name, from: url) }
+                Button("Refresh") { refresh(list, from: url) }
             }
         }
     }
@@ -112,7 +146,7 @@ struct RuleListsView: View {
     @ViewBuilder private func actions(_ list: RuleList, users: [Policy]) -> some View {
         Button("Edit") { edit(list) }
         if let url = list.source.flatMap(RuleListDownload.address) {
-            Button("Refresh") { refresh(list.name, from: url) }
+            Button("Refresh") { refresh(list, from: url) }
                 .disabled(working.contains(list.name))
         }
         Button("Export") { export(list) }
@@ -122,7 +156,7 @@ struct RuleListsView: View {
     }
 
     private func detail(_ list: RuleList, users: [Policy]) -> String {
-        var parts = [list.count == 1 ? tr("1 rule") : tr("\(list.count) rules")]
+        var parts = [ruleCount(list.name)]
         switch users.count {
         case 0: parts.append(tr("no policy uses it"))
         case 1: parts.append(tr("used by “\(users[0].name)”"))
@@ -130,6 +164,19 @@ struct RuleListsView: View {
         }
         if let site = list.site { parts.append(tr("from \(site)")) }
         return parts.joined(separator: " · ")
+    }
+
+    private func ruleCount(_ name: String) -> String {
+        let n = counts[name] ?? 0
+        return n == 1 ? tr("1 rule") : tr("\(n) rules")
+    }
+
+    /// Something is open that a list that was read must not take away.
+    private var busy: Bool { editing != nil || asking || importing || exporting != nil || deleting != nil }
+
+    private func showNext() {
+        guard !busy, !next.isEmpty else { return }
+        editing = next.removeFirst()
     }
 
     private func edit(_ list: RuleList) { editing = RuleListDraft(list: list, old: list.name) }
@@ -154,19 +201,25 @@ struct RuleListsView: View {
         read(url.host() ?? typed, name: RuleListDownload.name(of: url), source: url.absoluteString) { try await RuleListDownload.text(from: url) }
     }
 
-    /// Reads a new list and opens it in the editor.
+    /// Reads a new list and opens it in the editor, once nothing else is.
     private func read(_ what: String, name: String, source: String?, text: @escaping @Sendable () async throws -> String) {
+        readings += 1
+        let mine = readings
+        reading[mine] = what
         Task {
+            defer { reading[mine] = nil }
             do {
                 let got = try await model.helper.readList(try await text())
-                editing = RuleListDraft(got, name: name, source: source)
+                next.append(RuleListDraft(got, name: name, source: source))
+                showNext()
             } catch {
                 model.alert = "\(what): \(model.reason(error))"
             }
         }
     }
 
-    private func refresh(_ name: String, from url: URL) {
+    private func refresh(_ was: RuleList, from url: URL) {
+        let name = was.name
         guard working.insert(name).inserted else { return }
         said[name] = nil
         Task {
@@ -175,11 +228,15 @@ struct RuleListsView: View {
                 let got = try await model.helper.readList(try await RuleListDownload.text(from: url))
                 // The settings as they are now, not as they were when it began.
                 var c = model.config
-                guard c.refreshList(name, with: got) else {
+                switch c.refreshList(was, with: got) {
+                case .changed: said[name] = tr("Refreshed")
+                case .same:
                     said[name] = tr("Nothing new")
                     return
+                case .otherList:
+                    said[name] = tr("Not refreshed: the list was changed meanwhile")
+                    return
                 }
-                said[name] = tr("Refreshed")
                 model.apply(c, what: tr("Refreshing “\(name)”"), notSaved: { _ in said[name] = nil })
             } catch {
                 said[name] = tr("Not refreshed: \(model.reason(error))")
@@ -225,12 +282,14 @@ struct RuleListEditor: View {
     @State private var complaint: String?
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
-    private let long: Bool
+    /// Too many rules to edit: how many.
+    private let long: Int?
+    @State private var summary = ""
 
     init(draft: RuleListDraft) {
         _draft = State(initialValue: draft)
-        long = draft.list.count > RuleList.editMax
-        _rules = State(initialValue: long ? "" : draft.list.text)
+        long = draft.list.tooLongToEdit ? draft.list.count : nil
+        _rules = State(initialValue: draft.list.tooLongToEdit ? "" : draft.list.text)
     }
 
     var body: some View {
@@ -246,12 +305,12 @@ struct RuleListEditor: View {
                     Text("With a web address, Refresh downloads the list again and replaces the rules below.")
                 }
                 Section {
-                    if long {
-                        Text("This list has \(draft.list.count) rules, too many to edit here.")
+                    if let long {
+                        Text("This list has \(long) rules, too many to edit here.")
                             .foregroundStyle(.secondary)
                     } else {
                         RuleEditor(text: $rules, mode: .sites, label: tr("Rules"), placeholder: "example.com")
-                        Text(PolicyRules.summary(PolicyRules.parse(rules, mode: .sites)))
+                        Text(summary)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -285,12 +344,13 @@ struct RuleListEditor: View {
             }
         }
         .onAppear { if base == nil { base = model.editorBase() } }
+        .onChange(of: rules, initial: true) { if long == nil { summary = PolicyRules.summary(PolicyRules.parse(rules, mode: .sites)) } }
         .holdsNotices()
     }
 
     private func save() {
         var typed = draft
-        if !long, let problem = typed.list.setText(rules) {
+        if long == nil, let problem = typed.list.setText(rules) {
             complaint = tr("Rules, ") + problem
             return
         }

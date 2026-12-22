@@ -17,6 +17,9 @@ struct DiagnosticsPage: View {
                 Form {
                     LookupSections()
                     Section {
+                        Text("What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
                         if let problem {
                             Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
                         } else if log.lines.isEmpty {
@@ -27,13 +30,11 @@ struct DiagnosticsPage: View {
                                 Text(line.time, format: .dateTime.month().day().hour().minute().second())
                                     .monospacedDigit()
                             } label: {
-                                Text(line.text).textSelection(.enabled)
+                                Text(line.shown).textSelection(.enabled)
                             }
                         }
                     } header: {
                         Text("Log")
-                    } footer: {
-                        Text("What the helper did lately, the newest first. It can name your tunnels and servers, but never the sites you visit. It is kept in memory only.")
                     }
                 }
                 .formStyle(.grouped)
@@ -61,8 +62,10 @@ struct DiagnosticsPage: View {
     private func read() async {
         guard model.status != nil else { return }
         do {
-            let new = try await model.helper.logs(after: log.last)
-            log.add(new)
+            let after = log.last
+            let new = try await model.helper.logs(after: after)
+            guard !Task.isCancelled else { return }
+            log.add(new, after: after)
             problem = nil
         } catch {
             // Leaving the page is no failure.
@@ -105,11 +108,7 @@ private struct LookupSections: View {
         } header: {
             Text("Look Up a Name")
         } footer: {
-            if question.via == LookupQuestion.direct {
-                Text("Sent past your tunnels: the network and its DNS server see the name.")
-            } else {
-                Text("An address gives the name it belongs to. The DNS server is an address; left empty, it is the network’s, or through a tunnel the tunnel’s.")
-            }
+            Text(question.footer + " " + tr("The DNS server is an address; left empty, it is the network’s, or through a tunnel the tunnel’s."))
         }
         // An answer is about what was asked.
         .onChange(of: question) {
@@ -124,18 +123,34 @@ private struct LookupSections: View {
                 if let problem = answer.problem {
                     Label(problem, systemImage: "exclamationmark.triangle")
                 }
-                ForEach(Array(answer.records.enumerated()), id: \.offset) { _, r in
-                    LabeledContent {
-                        Text(r.data).textSelection(.enabled).multilineTextAlignment(.trailing)
-                    } label: {
-                        Text(verbatim: r.type)
-                        Text(verbatim: "\(r.name) · \(r.keep)")
-                    }
+                records(answer.answers)
+                if answer.cut == true {
+                    Text("The answer has more than this.").foregroundStyle(.secondary)
                 }
             } header: {
                 Text("Answer")
             } footer: {
                 Text(answer.way(tunnelName: model.tunnelName))
+            }
+            if !answer.others.isEmpty {
+                Section {
+                    records(answer.others)
+                } header: {
+                    Text("Who Is Responsible")
+                } footer: {
+                    Text("Records about the servers that know the names there. They do not answer the question.")
+                }
+            }
+        }
+    }
+
+    private func records(_ list: [LookupAnswer.Entry]) -> some View {
+        ForEach(Array(list.enumerated()), id: \.offset) { _, r in
+            LabeledContent {
+                Text(r.shownData).textSelection(.enabled).multilineTextAlignment(.trailing)
+            } label: {
+                Text(verbatim: r.type)
+                Text(verbatim: "\(r.shownName) · \(r.keep)")
             }
         }
     }
@@ -153,7 +168,8 @@ private struct LookupSections: View {
                 answer = got
             } catch {
                 guard mine == asked else { return }
-                complaint = error.localizedDescription.sentence
+                complaint = HelperError.notRouting(error)
+                    ? tr("Routing is stopped, so nothing can be looked up. Start it first.") : ServerView.sentence(error.localizedDescription)
             }
             working = false
         }

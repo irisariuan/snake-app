@@ -255,6 +255,8 @@ struct PolicyEditor: View {
     @State private var inProfiles: Set<Int> = []
     @State private var profilesRead = false
     /// The configuration the draft was made from.
+    /// How many rules each rule list has.
+    @State private var ruleCounts: [String: Int] = [:]
     @State private var base: ClientConfig?
     private let isNew: Bool
 
@@ -326,6 +328,7 @@ struct PolicyEditor: View {
         }
         .frame(minWidth: 660, minHeight: 640)
         .onAppear {
+            ruleCounts = model.config.ruleCounts
             guard !profilesRead else { return }
             profilesRead = true
             base = model.editorBase()
@@ -406,8 +409,8 @@ struct PolicyEditor: View {
                             if on { policy.lists.append(name) }
                         })) {
                         Text(name)
-                        if let list = model.config.ruleLists.first(where: { $0.name == name }) {
-                            Text(list.count == 1 ? tr("1 rule") : tr("\(list.count) rules"))
+                        if let n = ruleCounts[name] {
+                            Text(n == 1 ? tr("1 rule") : tr("\(n) rules"))
                         }
                     }
                 }

@@ -19,11 +19,11 @@ public protocol HelperAPI: ComputersAPI {
     /// Snakey servers on this network that wait for a device to pair.
     func pairNearby() async throws -> [PairServer]
     /// Connects to a waiting server (address or "snakey-pair:" line) and
-    /// answers the 7 icons to compare.
+    /// says whether to enter its icons or to compare them.
     func pairJoin(where: String, deviceName: String) async throws -> PairJoin
-    /// The person's answer to the icons. On a match on both sides the
-    /// result holds the tunnel to add; nothing is saved.
-    func pairAnswer(id: String, match: Bool) async throws -> PairResult
+    /// The person's answer. When it is right the result holds the tunnel
+    /// to add; nothing is saved.
+    func pairAnswer(id: String, _ answer: PairAnswer) async throws -> PairResult
     /// Starts routing (the app opened). Nothing happens when it already routes.
     func startRouting() async throws -> HelperStatus
     /// Stops routing while the helper keeps running (the app quits):
@@ -65,6 +65,7 @@ public protocol HelperAPI: ComputersAPI {
     /// name: what to call the device ("": its own name).
     func serverPairStart(name: String) async throws -> ServerPairing
     func serverPairStatus() async throws -> ServerPairing
+    /// The person's answer to the icons of an older device.
     func serverPairAnswer(id: String, match: Bool) async throws -> ServerPairing
     func serverPairCancel(id: String) async throws
     /// Adds a client of the OpenVPN or the WireGuard server. host: what
@@ -119,7 +120,7 @@ extension HelperAPI {
     public func pairJoin(where: String, deviceName: String) async throws -> PairJoin {
         throw HelperError.refused(tr("pairing by icons is not available here yet"))
     }
-    public func pairAnswer(id: String, match: Bool) async throws -> PairResult {
+    public func pairAnswer(id: String, _ answer: PairAnswer) async throws -> PairResult {
         throw HelperError.refused(tr("pairing by icons is not available here yet"))
     }
     public func server() async throws -> ServerView {
@@ -244,16 +245,16 @@ public struct HelperClient: HelperAPI {
     }
 
     public func pairJoin(where: String, deviceName: String) async throws -> PairJoin {
-        let q = ["where": `where`, "name": deviceName]
+        let q = PairJoinRequest(where: `where`, name: deviceName)
         // Finding and greeting the server can take a few seconds.
         return try await call("POST", "/v1/snakey/pair/join", body: JSONEncoder().encode(q), timeout: 30)
     }
 
-    public func pairAnswer(id: String, match: Bool) async throws -> PairResult {
+    public func pairAnswer(id: String, _ answer: PairAnswer) async throws -> PairResult {
         let path = id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id
-        // The server's owner may take a while to tap their answer.
+        // An older server's owner may take a while to tap their answer.
         return try await call("POST", "/v1/snakey/pair/join/\(path)/answer",
-                              body: JSONEncoder().encode(["match": match]), timeout: 600)
+                              body: JSONEncoder().encode(answer), timeout: 600)
     }
 
     public func startRouting() async throws -> HelperStatus {
@@ -300,7 +301,7 @@ public struct HelperClient: HelperAPI {
     public func readList(_ text: String) async throws -> RuleListImport {
         do {
             return try await call("POST", "/v1/lists/read", body: JSONEncoder().encode(["text": text]), timeout: 60)
-        } catch HelperError.refused(let why) where why.contains("404") {
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(RuleList.olderHelper)
         }
     }
@@ -310,7 +311,7 @@ public struct HelperClient: HelperAPI {
         do {
             let a: Answer = try await call("POST", "/v1/lists/text", body: JSONEncoder().encode(list), timeout: 60)
             return a.text
-        } catch HelperError.refused(let why) where why.contains("404") {
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(RuleList.olderHelper)
         }
     }
@@ -318,7 +319,7 @@ public struct HelperClient: HelperAPI {
     public func lookup(_ question: LookupQuestion) async throws -> LookupAnswer {
         do {
             return try await call("POST", "/v1/lookup", body: JSONEncoder().encode(question), timeout: 60)
-        } catch HelperError.refused(let why) where HelperLog.isOlder(why) {
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(LookupAnswer.olderHelper)
         }
     }
@@ -326,7 +327,7 @@ public struct HelperClient: HelperAPI {
     public func logs(after seq: Int64) async throws -> [LogLine] {
         do {
             return try await call("GET", "/v1/logs?after=\(seq)")
-        } catch HelperError.refused(let why) where HelperLog.isOlder(why) {
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(HelperLog.olderHelper)
         }
     }
@@ -356,7 +357,7 @@ public struct HelperClient: HelperAPI {
     }
 
     public func serverPairStart(name: String) async throws -> ServerPairing {
-        try await call("POST", "/v1/server/pair", body: JSONEncoder().encode(["name": name]))
+        try await call("POST", "/v1/server/pair", body: JSONEncoder().encode(PairWaitRequest(name: name)))
     }
 
     public func serverPairStatus() async throws -> ServerPairing {
@@ -400,13 +401,13 @@ public struct HelperClient: HelperAPI {
 
     public func computerPair(where: String, deviceName: String) async throws -> PairJoin {
         // Finding and greeting the computer can take a few seconds.
-        try await call("POST", "/v1/computers/pair", body: JSONEncoder().encode(["where": `where`, "name": deviceName]), timeout: 30)
+        try await call("POST", "/v1/computers/pair", body: JSONEncoder().encode(PairJoinRequest(where: `where`, name: deviceName)), timeout: 30)
     }
 
-    public func computerPairAnswer(id: String, match: Bool) async throws -> ComputerPaired {
-        // The person at the computer may take a while to answer.
+    public func computerPairAnswer(id: String, _ answer: PairAnswer) async throws -> ComputerPaired {
+        // The person at an older computer may take a while to answer.
         try await call("POST", "/v1/computers/pair/\(pathSegment(id))/answer",
-                       body: JSONEncoder().encode(["match": match]), timeout: 600)
+                       body: JSONEncoder().encode(answer), timeout: 600)
     }
 
     public func changeComputer(_ id: String, name: String, addr: String) async throws -> [Computer] {
@@ -447,7 +448,7 @@ public struct HelperClient: HelperAPI {
     }
 
     public func controlPairStart() async throws -> ServerPairing {
-        try await call("POST", "/v1/control/pair", body: Data("{}".utf8))
+        try await call("POST", "/v1/control/pair", body: JSONEncoder().encode(PairWaitRequest()))
     }
 
     public func controlPairStatus() async throws -> ServerPairing {

@@ -12,6 +12,11 @@ struct DiagnosticsView: View {
         Form {
             LookupSections()
             Section {
+                Text(model.computer == nil
+                    ? tr("What Snake did since the VPN was turned on, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses.")
+                    : tr("What the helper did lately, the newest first. It is kept in memory only. Read it before you share it: it can name your tunnels, servers, policies and devices, and addresses."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 if let problem {
                     Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
                 } else if log.lines.isEmpty {
@@ -19,21 +24,17 @@ struct DiagnosticsView: View {
                 }
                 ForEach(log.lines.reversed()) { line in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(line.text).font(.callout).textSelection(.enabled)
+                        Text(line.shown).font(.callout).textSelection(.enabled)
                         Text(line.time, format: .dateTime.month().day().hour().minute().second())
                             .font(.caption).monospacedDigit().foregroundStyle(.secondary)
                     }
                 }
             } header: {
                 Text("Log")
-            } footer: {
-                if model.computer == nil {
-                    Text("What Snake did since the VPN was turned on, the newest first. It can name your tunnels and servers, but never the sites you visit. It is kept in memory only.")
-                } else {
-                    Text("What the helper did lately, the newest first. It can name your tunnels and servers, but never the sites you visit. It is kept in memory only.")
-                }
             }
         }
+        .disabled(!model.ready)
+        .overlay { if model.computer != nil, !model.ready { CoreMissing().frame(maxWidth: .infinity, maxHeight: .infinity).background(.background) } }
         .navigationTitle(model.title(tr("Diagnostics")))
         .navigationBarTitleDisplayMode(.inline)
         .reads(.settings, of: model)
@@ -48,8 +49,10 @@ struct DiagnosticsView: View {
 
     private func read() async {
         do {
-            let new = try await model.helper.logs(after: log.last)
-            log.add(new)
+            let after = log.last
+            let new = try await model.helper.logs(after: after)
+            guard !Task.isCancelled else { return }
+            log.add(new, after: after)
             problem = nil
         } catch {
             // Leaving the page is no failure.
@@ -102,11 +105,7 @@ private struct LookupSections: View {
         } header: {
             Text("Look Up a Name")
         } footer: {
-            if question.via == LookupQuestion.direct {
-                Text("Sent past your tunnels: the network and its DNS server see the name.")
-            } else {
-                Text("An address gives the name it belongs to. The DNS server is an address; left empty, it is the network’s, or through a tunnel the tunnel’s.")
-            }
+            Text(question.footer + " " + tr("The DNS server is an address; left empty, it is the network’s, or through a tunnel the tunnel’s."))
         }
         // An answer is about what was asked.
         .onChange(of: question) {
@@ -121,16 +120,32 @@ private struct LookupSections: View {
                 if let problem = answer.problem {
                     Label(problem, systemImage: "exclamationmark.triangle")
                 }
-                ForEach(Array(answer.records.enumerated()), id: \.offset) { _, r in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: "\(r.type)  \(r.data)").textSelection(.enabled)
-                        Text(verbatim: "\(r.name) · \(r.keep)").font(.caption).foregroundStyle(.secondary)
-                    }
+                records(answer.answers)
+                if answer.cut == true {
+                    Text("The answer has more than this.").foregroundStyle(.secondary)
                 }
             } header: {
                 Text("Answer")
             } footer: {
                 Text(answer.way(tunnelName: model.tunnelName))
+            }
+            if !answer.others.isEmpty {
+                Section {
+                    records(answer.others)
+                } header: {
+                    Text("Who Is Responsible")
+                } footer: {
+                    Text("Records about the servers that know the names there. They do not answer the question.")
+                }
+            }
+        }
+    }
+
+    private func records(_ list: [LookupAnswer.Entry]) -> some View {
+        ForEach(Array(list.enumerated()), id: \.offset) { _, r in
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "\(r.type)  \(r.shownData)").textSelection(.enabled)
+                Text(verbatim: "\(r.shownName) · \(r.keep)").font(.caption).foregroundStyle(.secondary)
             }
         }
     }

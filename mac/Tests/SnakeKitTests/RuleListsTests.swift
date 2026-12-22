@@ -80,13 +80,39 @@ import Testing
         var new = RuleList(name: "Other")
         new.source = "https://elsewhere.example/"
         new.domains = ["b.example"]
-        let said13 = c.refreshList("Ads", with: RuleListImport(list: new))
-        #expect(said13)
+        let was = c.ruleLists[0]
+        let changed = c.refreshList(was, with: RuleListImport(list: new))
+        #expect(changed == .changed)
         #expect(c.ruleLists[0].name == "Ads" && c.ruleLists[0].source == "https://a.example/ads.txt" && c.ruleLists[0].domains == ["b.example"])
-        let said14 = c.refreshList("Ads", with: RuleListImport(list: new))
-        #expect(!said14)
-        let said15 = c.refreshList("Gone", with: RuleListImport(list: new))
-        #expect(!said15)
+        // Changed since the download began, or gone.
+        let late = c.refreshList(was, with: RuleListImport(list: new))
+        #expect(late == .otherList)
+        let same = c.refreshList(c.ruleLists[0], with: RuleListImport(list: new))
+        #expect(same == .same)
+        // A rule of several lines is the same in one entry.
+        c.ruleLists[0].domains = ["if:a.example;", "then:route:b.example"]
+        new.domains = ["if:a.example;\nthen:route:b.example"]
+        let joined = c.refreshList(c.ruleLists[0], with: RuleListImport(list: new))
+        #expect(joined == .same)
+    }
+
+    @Test func aUsedListKeepsARule() {
+        var c = config()
+        var list = RuleList(name: "Ads")
+        list.domains = ["a.example"]
+        let filled = c.saveList(list, replacing: "Ads")
+        #expect(filled == nil && c.ruleCounts == ["Ads": 1, "Video": 0])
+        list.domains = ["# a.example"]
+        let refused = c.saveList(list, replacing: "Ads")
+        #expect(refused?.contains("“P”") == true && c.ruleLists[0].domains == ["a.example"])
+        c.policies = []
+        let unused = c.saveList(list, replacing: "Ads")
+        #expect(unused == nil)
+    }
+
+    @Test func olderHelpers() {
+        #expect(HelperError.isOlder("The helper answered 404.") && HelperError.isOlder("this can only be done on the computer itself"))
+        #expect(!HelperError.isOlder("404.example is not a rule"))
     }
 
     @Test func addresses() throws {

@@ -9,6 +9,10 @@ public struct LogLine: Codable, Equatable, Sendable, Identifiable {
 
     public var id: Int64 { seq }
 
+    /// The text without what could pass for another line or turn the
+    /// writing around: part of it can come from elsewhere.
+    public var shown: String { text.escapingControls }
+
     public init(seq: Int64, time: Date, text: String) {
         self.seq = seq
         self.time = time
@@ -21,12 +25,6 @@ public struct HelperLog: Equatable, Sendable {
     public static let olderHelper = tr("the running helper is older and does not show its log; update Snake there")
     static let most = 500
 
-    /// Whether a refusal says that the helper does not know the call; one
-    /// that is managed from here words it as something not allowed.
-    public static func isOlder(_ why: String) -> Bool {
-        why.contains("404") || why.contains("only be done on the computer itself")
-    }
-
     public private(set) var lines: [LogLine] = []
 
     public init() {}
@@ -34,9 +32,10 @@ public struct HelperLog: Equatable, Sendable {
     /// The line after which to ask for more.
     public var last: Int64 { lines.last?.seq ?? 0 }
 
-    /// Takes the lines the helper answered to `last`.
-    public mutating func add(_ new: [LogLine]) {
-        guard let first = new.first else { return }
+    /// Takes the lines the helper answered to `after`, unless others came
+    /// meanwhile.
+    public mutating func add(_ new: [LogLine], after: Int64) {
+        guard after == last, let first = new.first else { return }
         // A helper whose clock was set back answers from its start.
         if first.seq <= last { lines = [] }
         lines += new
@@ -46,7 +45,7 @@ public struct HelperLog: Equatable, Sendable {
     /// The log as text, to send to somebody: the times as numbers, so
     /// everybody reads the same.
     public var text: String {
-        lines.map { "\($0.time.formatted(.iso8601)) \($0.text)" }.joined(separator: "\n")
+        lines.map { "\($0.time.formatted(.iso8601)) \($0.shown)" }.joined(separator: "\n")
     }
 }
 
@@ -72,16 +71,40 @@ public struct LookupQuestion: Codable, Equatable, Sendable {
         self.server = server
     }
 
+    /// What the choice of way means, before it is asked.
+    public var footer: String {
+        switch via {
+        case "": tr("Asked as a program Snake does not know would ask: rules for single apps do not count. So a name can go out directly here that goes through a tunnel from the app itself.")
+        case Self.direct: tr("Sent past your tunnels: the network and its DNS server see the name.")
+        default: tr("Sent through this tunnel only.")
+        }
+    }
+
     /// Without what was typed around the name: a pasted link asks for its
-    /// site.
+    /// site, and a name in other letters for the form DNS knows.
     public var trimmed: LookupQuestion {
         var q = self
-        q.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if q.name.contains("://"), let host = URL(string: q.name)?.host(percentEncoded: false), !host.isEmpty {
-            q.name = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-        }
+        q.name = Self.host(name.trimmingCharacters(in: .whitespacesAndNewlines))
         q.server = server.trimmingCharacters(in: .whitespacesAndNewlines)
         return q
+    }
+
+    private static func host(_ typed: String) -> String {
+        var name = typed
+        if let scheme = name.range(of: "://") { name = String(name[scheme.upperBound...]) }
+        name = String(name.prefix { !"/?#".contains($0) })
+        if let user = name.lastIndex(of: "@") { name = String(name[name.index(after: user)...]) }
+        if name.hasPrefix("["), let end = name.firstIndex(of: "]") {
+            name = String(name[name.index(after: name.startIndex)..<end])
+        } else {
+            // One colon: a port. An IPv6 address has more.
+            let parts = name.split(separator: ":", omittingEmptySubsequences: false)
+            if parts.count == 2, parts[1].allSatisfy(\.isNumber) { name = String(parts[0]) }
+        }
+        guard !name.allSatisfy(\.isASCII),
+              let dns = URLComponents(string: "https://" + name)?.encodedHost, !dns.isEmpty, !dns.contains("%"),
+              dns.allSatisfy(\.isASCII) else { return name }
+        return dns
     }
 }
 
@@ -116,10 +139,12 @@ public struct LookupAnswer: Codable, Equatable, Sendable {
     public var rcode: String?
     public var tookMs: Double
     @NullAsEmpty public var records: [Entry] = []
+    /// There is more than `records` holds, or a part that cannot be read.
+    public var cut: Bool?
     public var error: String?
 
     enum CodingKeys: String, CodingKey {
-        case name, type, server, via, rcode, records, error
+        case name, type, server, via, rcode, records, cut, error
         case policyName = "policy_name"
         case tookMs = "took_ms"
     }
@@ -139,10 +164,13 @@ public struct LookupAnswer: Codable, Equatable, Sendable {
 
     /// The records that answer the question.
     public var answers: [Entry] { records.filter { $0.section == "answer" } }
+    /// Those that say which server knows the names there.
+    public var others: [Entry] { records.filter { $0.section != "answer" } }
 
     /// Why there are none, for the person; nil when there are.
     public var problem: String? {
         if let error, !error.isEmpty { return said(error).capitalizedStart }
+        if via == "block", rcode == "NXDOMAIN" { return tr("Snake itself answered that there is no such name.") }
         switch rcode {
         case "NOERROR", nil: return answers.isEmpty ? tr("The name exists, but it has no record of this type.") : nil
         case "NXDOMAIN": return tr("There is no such name.")
@@ -171,8 +199,22 @@ public struct LookupAnswer: Codable, Equatable, Sendable {
 extension LookupAnswer.Entry {
     /// How long the answer may be kept.
     public var keep: String { tr("keep \(Int(ttl)) s") }
+    public var shownName: String { name.escapingControls }
+    public var shownData: String { data.escapingControls }
 }
 
 private extension String {
     var capitalizedStart: String { prefix(1).uppercased() + dropFirst() }
+
+    /// Line breaks and other characters that do not show, written out.
+    var escapingControls: String {
+        let odd: (Unicode.Scalar) -> Bool = {
+            switch $0.properties.generalCategory {
+            case .control, .format, .lineSeparator, .paragraphSeparator: true
+            default: false
+            }
+        }
+        guard unicodeScalars.contains(where: odd) else { return self }
+        return unicodeScalars.map { odd($0) ? "\\u{" + String($0.value, radix: 16) + "}" : String($0) }.joined()
+    }
 }

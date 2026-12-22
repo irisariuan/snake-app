@@ -43,7 +43,7 @@ struct PoliciesView: View {
                         NavigationLink {
                             RuleListsView().environment(model)
                         } label: {
-                            LabeledContent("Rule Lists", value: model.config.ruleLists.isEmpty ? "None" : "\(model.config.ruleLists.count)")
+                            LabeledContent("Rule Lists", value: model.config.ruleLists.isEmpty ? tr("None") : "\(model.config.ruleLists.count)")
                         }
                     } footer: {
                         if !model.config.profiles.isEmpty {

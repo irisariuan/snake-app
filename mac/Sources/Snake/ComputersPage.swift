@@ -308,7 +308,7 @@ private struct ComputerPage: View {
         (.router, tr("Working with a snake router")),
         (.server, tr("Devices that connect through it")),
         (.activity, tr("The connections of its apps")),
-        (.diagnostics, tr("Look up a name, and its log")),
+        (.diagnostics, tr("Look up names in DNS, and read Snake’s log there")),
     ]
 }
 

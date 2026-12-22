@@ -23,6 +23,12 @@ public enum HelperError: Error, LocalizedError, Equatable {
         if case HelperError.refused(let why) = error { return why.contains("routing is stopped") }
         return false
     }
+
+    /// Whether a refusal says that the helper does not know the call; one
+    /// that is managed from here words it as something not allowed.
+    static func isOlder(_ why: String) -> Bool {
+        why == tr("The helper answered \(404).") || why == "this can only be done on the computer itself"
+    }
 }
 
 struct HTTPReply {

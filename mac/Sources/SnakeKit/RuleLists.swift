@@ -57,10 +57,12 @@ public struct RuleListImport: Codable, Equatable, Sendable {
 
 extension RuleList {
     public static let olderHelper = tr("the running helper is older and cannot read rule lists; update Snake there")
-    /// The longest list an app shows as text to edit.
+    /// The longest list an app shows as text to edit, in lines.
     public static let editMax = 5000
+    public var tooLongToEdit: Bool { domains.count + asns.count + cidrs.count > Self.editMax }
 
-    /// Its rules: comments do not count.
+    /// Its rules: comments do not count. It looks at each line, so what
+    /// is drawn often keeps it (ClientConfig.ruleCounts).
     public var count: Int { domains.count { !$0.hasPrefix("#") } + asns.count + cidrs.count }
 
     /// The rules as the text of a rule editor (the Sites box).
@@ -124,7 +126,19 @@ public struct RuleListDraft: Equatable, Identifiable, Sendable {
     }
 }
 
+/// What a download did to its list.
+public enum RuleListRefresh: Equatable, Sendable {
+    case changed, same
+    /// The list was changed or deleted meanwhile, so it was left alone.
+    case otherList
+}
+
 extension ClientConfig {
+    /// How many rules each list has, by its name.
+    public var ruleCounts: [String: Int] {
+        Dictionary(ruleLists.map { ($0.name, $0.count) }, uniquingKeysWith: { a, _ in a })
+    }
+
     /// The policies that use a rule list.
     public func policies(usingList name: String) -> [Policy] { policies.filter { $0.lists.contains(name) } }
 
@@ -147,6 +161,10 @@ extension ClientConfig {
             ruleLists.append(list)
             return nil
         }
+        // A policy with apps and no sites takes everything of its apps.
+        if list.count == 0, ruleLists[i].count > 0, let p = policies(usingList: old).first {
+            return tr("The policy “\(p.name)” uses this list, so it needs a rule. Without one the policy could take everything of its apps.")
+        }
         ruleLists[i] = list
         if old != list.name {
             for p in policies.indices {
@@ -156,17 +174,18 @@ extension ClientConfig {
         return nil
     }
 
-    /// Puts what was downloaded now in a list. It keeps its name and its
-    /// address. Returns false when the list is gone or nothing changed.
-    public mutating func refreshList(_ name: String, with read: RuleListImport) -> Bool {
-        guard let i = ruleLists.firstIndex(where: { $0.name == name }) else { return false }
+    /// Puts what was downloaded in the list `was`, as it was when the
+    /// download began. It keeps its name and its address.
+    public mutating func refreshList(_ was: RuleList, with read: RuleListImport) -> RuleListRefresh {
+        guard let i = ruleLists.firstIndex(of: was) else { return .otherList }
         var list = read.list
-        list.name = name
-        list.source = ruleLists[i].source
-        if (list.description ?? "").isEmpty { list.description = ruleLists[i].description }
-        guard list != ruleLists[i] else { return false }
+        list.name = was.name
+        list.source = was.source
+        if (list.description ?? "").isEmpty { list.description = was.description }
+        // As text: a rule of several lines is one entry or several.
+        guard list.text != was.text || list.description != was.description else { return .same }
         ruleLists[i] = list
-        return true
+        return .changed
     }
 
     /// Takes a list away. One a policy uses stays: without its rules the
@@ -232,8 +251,11 @@ public enum RuleListDownload {
         settings.timeoutIntervalForResource = 120
         let session = URLSession(configuration: settings)
         defer { session.invalidateAndCancel() }
-        let (bytes, answer) = try await session.bytes(from: url)
+        let (bytes, answer) = try await session.bytes(from: url, delegate: OnlyHTTPS())
         if let http = answer as? HTTPURLResponse, http.statusCode != 200 {
+            if (300..<400).contains(http.statusCode) {
+                throw HelperError.refused(tr("the site sends the download on to an address that is not https"))
+            }
             throw HelperError.refused(tr("the site answered \(http.statusCode)"))
         }
         var data = Data()
@@ -246,3 +268,13 @@ public enum RuleListDownload {
     }
     #endif
 }
+
+#if canImport(Darwin)
+/// Follows a download to another address only when that is https too.
+private final class OnlyHTTPS: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? {
+        request.url?.scheme?.lowercased() == "https" ? request : nil
+    }
+}
+#endif
