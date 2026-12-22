@@ -1,7 +1,7 @@
 import SwiftUI
 import SnakeKit
 
-/// Settings for every app, edited in place like System Settings: a
+/// Settings for every policy, edited in place like System Settings: a
 /// change is saved a moment after the last edit (so typing a DNS server
 /// does not send every letter), or at once when the page is left.
 /// Tunnels, kill switch and leak protection are what folders and

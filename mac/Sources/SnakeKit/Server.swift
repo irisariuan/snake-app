@@ -722,6 +722,20 @@ extension Snakey {
         return ServerDevice(name: code.name ?? "", pin: code.pin, mambaKey: code.mamba_key ?? "")
     }
 
+    /// The code a device hands to the server's owner (snakey-protocol
+    /// cmd/snakey/devicecode.go), read back by `device(in:)`.
+    static func deviceCode(name: String, pin: String, mambaKey: String?) -> String? {
+        struct Code: Encodable {
+            var v = 1
+            var name: String?
+            var pin: String
+            var mamba_key: String?
+        }
+        guard isPin(pin), let json = try? JSONEncoder().encode(Code(name: name.isEmpty ? nil : name, pin: pin, mamba_key: mambaKey)) else { return nil }
+        return devicePrefix + json.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+
     /// "sha256:" and 32 bytes as base64 without padding.
     static func isPin(_ text: String) -> Bool {
         guard text.hasPrefix("sha256:") else { return false }

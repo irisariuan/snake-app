@@ -124,6 +124,15 @@ public struct TransportHelper: HelperAPI {
         return try await call("POST", "/v1/tunnels/\(escaped)/restart")
     }
 
+    public func checkTunnel(id: String) async throws -> TunnelHealth {
+        let path = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? id
+        do {
+            return try await call("POST", "/v1/tunnels/\(path)/check", timeout: 60)
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(TunnelHealth.olderHelper)
+        }
+    }
+
     public func copies() async throws -> RouterCopies { try await call("GET", "/v1/home/copies") }
 
     public func copyPolicies(names: [String]) async throws -> [Policy] {

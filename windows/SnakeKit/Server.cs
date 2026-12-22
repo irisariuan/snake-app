@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace SnakeKit;
@@ -468,6 +469,17 @@ public static partial class Snakey
         {
             return null;
         }
+    }
+
+    /// The code a device hands to the server's owner, read back by
+    /// DeviceIn; null when the pin is not one.
+    public static string? CodeOf(string? name, string? pin, string? mambaKey)
+    {
+        if (!IsPin(pin)) return null;
+        var code = new JsonObject { ["v"] = 1, ["pin"] = pin };
+        if (!string.IsNullOrEmpty(name)) code["name"] = name;
+        if (!string.IsNullOrEmpty(mambaKey)) code["mamba_key"] = mambaKey;
+        return DevicePrefix + System.Buffers.Text.Base64Url.EncodeToString(System.Text.Encoding.UTF8.GetBytes(code.ToJsonString()));
     }
 
     /// "sha256:" and 32 bytes as base64 without padding.

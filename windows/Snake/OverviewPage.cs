@@ -96,7 +96,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
             Grid.SetColumn(card, i);
             totals.Children.Add(card);
         }
-        page.Children.Add(Ui.Heading(Tr.T("Connections since the helper started")));
+        page.Children.Add(Ui.Heading(Tr.T("Connections since routing started")));
         page.Children.Add(totals);
 
         page.Children.Add(Ui.Heading(Tr.T("Tunnels")));
@@ -112,6 +112,6 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
                 Ui.Note(Tr.F($"{Format.Bytes(t.Rx)} in, {Format.Bytes(t.Tx)} out")))));
         }
         if (s.Unsupported.Count > 0)
-            page.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.T("Some rules are not applied on this device"), string.Join(", ", s.Unsupported.Select(Tr.Said))));
+            page.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.T("Rules not applied"), string.Join(", ", s.Unsupported.Select(Tr.Said))));
     }
 }

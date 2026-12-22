@@ -53,6 +53,9 @@ public protocol HelperAPI: ComputersAPI {
     /// Closes one tunnel and opens it again with a new session. Answers
     /// at once; the tunnel's error is "restarting" until it is back.
     func restartTunnel(id: String) async throws -> HelperStatus
+    /// Checks a running tunnel now: whether anything answers through it,
+    /// how fast, and where its connections come out.
+    func checkTunnel(id: String) async throws -> TunnelHealth
     /// Ends the helper so the system starts it again (the app's Restart).
     /// Answers before it ends; routing and tunnels are down until it is back.
     func restartHelper() async throws
@@ -110,6 +113,9 @@ extension HelperAPI {
     }
     public func restartTunnel(id: String) async throws -> HelperStatus {
         throw HelperError.refused(tr("restarting a tunnel is not available here yet"))
+    }
+    public func checkTunnel(id: String) async throws -> TunnelHealth {
+        throw HelperError.refused(TunnelHealth.olderHelper)
     }
     public func restartHelper() async throws {
         throw HelperError.refused(tr("restarting the helper is not available here"))
@@ -286,6 +292,15 @@ public struct HelperClient: HelperAPI {
     public func restartTunnel(id: String) async throws -> HelperStatus {
         let path = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? id
         return try await call("POST", "/v1/tunnels/\(path)/restart")
+    }
+
+    public func checkTunnel(id: String) async throws -> TunnelHealth {
+        let path = id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id
+        do {
+            return try await call("POST", "/v1/tunnels/\(path)/check", timeout: 60)
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(TunnelHealth.olderHelper)
+        }
     }
 
     public func copies() async throws -> RouterCopies {

@@ -163,11 +163,12 @@ struct OverviewPage: View {
                             TunnelStatusRow(status: t)
                                 .contextMenu {
                                     Button("Restart") { model.restartTunnel(t.id) }
+                                    Button("Check Now") { model.checkTunnel(t.id) }.disabled(!t.running)
                                 }
                         }
                     }
                     if !s.unsupported.isEmpty {
-                        Section("Rules Not Applied Yet") {
+                        Section("Rules Not Applied") {
                             ForEach(s.unsupported, id: \.self) { rule in
                                 Text(said(rule)).monospaced()
                             }
@@ -200,6 +201,7 @@ struct OverviewPage: View {
 }
 
 struct TunnelStatusRow: View {
+    @Environment(AppModel.self) private var model
     let status: TunnelStatus
 
     var body: some View {
@@ -210,6 +212,9 @@ struct TunnelStatusRow: View {
                     Text("\(status.rx.byteText) received, \(status.tx.byteText) sent")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+                if let health = model.healthText(status) {
+                    Text(health).font(.caption).foregroundStyle(status.health?.down == true && !model.checking.contains(status.id) ? .red : .secondary)
                 }
             }
         } label: {

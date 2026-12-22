@@ -23,7 +23,7 @@ struct RouterPage: View {
                     } header: {
                         Text("Mode")
                     } footer: {
-                        Text("Alone: \(model.here) uses its own tunnels everywhere. With my routers: on the network of a saved router, that router carries the traffic and \(model.here) tells it which policy each connection follows; elsewhere \(model.here) uses its own tunnels.")
+                        Text("Alone: \(model.here) uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and \(model.here) tells it which policy each connection follows; elsewhere \(model.here) uses its own tunnels.")
                     }
                     if s.mode == Mode.connected {
                         if let home = s.home {
@@ -234,7 +234,7 @@ struct RouterPage: View {
             if home.marking == nil {
                 return tr("The router answers, but neither way of handing over connections works on this network.")
             }
-            return tr("This router is saved. The own tunnels of \(here) rest; the router carries the traffic, with the router policies your policies choose for its group.")
+            return tr("This router is saved: it carries the traffic here, unless a policy says otherwise in its Routers tab.")
         case HomeStatus.found:
             return (saved ? tr("This router is not saved, so \(here) works alone here. ") : "")
                 + tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair.")

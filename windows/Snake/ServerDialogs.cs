@@ -119,7 +119,7 @@ public static class ServerDialogs
             Box(Tr.T("Port"), s.OpenVpnPort, "", v => s.OpenVpnPort = v),
             Box(Tr.T("Clients' network"), s.OpenVpnNetwork, ServerOpenVpn.DefaultNetwork, v => s.OpenVpnNetwork = v));
         if (model.ServerSetup.OpenVpn.Clients.Count > 0)
-            form.Children.Add(Ui.Note(Tr.T("The port and UDP or TCP are written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again.")));
+            form.Children.Add(Ui.Note(Tr.T("The port and UDP or TCP are written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.")));
         if (model.Server?.WireGuard is not null)
         {
             form.Children.Add(Ui.Heading(Tr.T("WireGuard server")));
