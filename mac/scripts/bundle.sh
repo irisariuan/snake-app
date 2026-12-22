@@ -45,7 +45,7 @@ identity=-
 # the person, their account, team and certificates, so none of it is
 # repeated: only errors in this project's own files, and what is known.
 explain_signing() {
-	grep -oE "/mac/(Sources|Extension)/[A-Za-z/]+\.swift:[0-9]+:[0-9]+: error: [^\"]*" "$1" | sort -u | head -20
+	grep -oE "/mac/(Sources|Extension)/[A-Za-z/]+\.swift:[0-9]+:[0-9]+: error: [^\"]*" "$1" | sed "s|/Users/[^/]*|~|g" | sort -u | head -20
 	while read -r line; do
 		! grep -qiE "${line%|*}" "$1" || echo "- ${line##*|}"
 	done <<-'EOF'
@@ -56,7 +56,7 @@ explain_signing() {
 		license agreement|PLA Update|the developer program's agreement waits to be accepted on developer.apple.com
 		Undefined symbol|the linker misses something
 		errSecInternalComponent|User interaction is not allowed|the keychain is locked, or not allowed to be used here: run this in Terminal
-		ambiguous|the certificate is in the keychain more than once
+		ambiguous .matches|the certificate is in the keychain more than once
 	EOF
 }
 if [ -n "${TEAM:-}" ]; then
