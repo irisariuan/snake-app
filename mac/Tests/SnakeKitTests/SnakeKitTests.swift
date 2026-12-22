@@ -355,6 +355,24 @@ final class OneShotServer: @unchecked Sendable {
         #expect(sent.contains("Content-Length: \(body.utf8.count)\r\n"))
     }
 
+    /// Settings go back on the revision they were read at, and not at all
+    /// when some of them would get lost.
+    @Test func configKeepsItsRevision() async throws {
+        var c = ClientConfig()
+        c.revision = "a b-1"
+        let server = try OneShotServer(reply: "HTTP/1.0 409 Conflict\r\n\r\n{\"error\":\"changed\"}\n")
+        await #expect(throws: HelperError.refused("changed")) { _ = try await HelperClient(socketPath: server.path).setConfig(c) }
+        #expect(server.request.hasPrefix("PUT /v1/config?revision=a%20b%2D1 HTTP/1.0\r\n"))
+        #expect(!server.request.contains(#""revision""#) && !server.request.contains(#""newer""#))
+        c.newer = true
+        do {
+            _ = try await HelperClient(socketPath: "/tmp/snake-no-such.sock").setConfig(c)
+            Issue.record("saved")
+        } catch HelperError.refused(let why) {
+            #expect(why.contains("update Snake"))
+        }
+    }
+
     @Test func nullRecordsAreEmpty() async throws {
         let server = try OneShotServer(reply: "HTTP/1.0 200 OK\r\n\r\nnull\n")
         #expect(try await HelperClient(socketPath: server.path).records().isEmpty)
@@ -390,6 +408,7 @@ final class OneShotServer: @unchecked Sendable {
         #expect(s.home?.state == HomeStatus.home && s.home?.marking == "tag")
         #expect(s.home?.policies.map(\.name) == ["Tokyo Apps", "Work"])
         var c = try await d.config()
+        c.revision = nil // saved again and again
         // At home a policy needs no tunnel of its own when it names a router policy.
         c.policies[0].tunnels = []
         c.policies[0].atRouters = [c.routers[0].key: Place(action: .routerPolicy, routerPolicy: "Gone")]

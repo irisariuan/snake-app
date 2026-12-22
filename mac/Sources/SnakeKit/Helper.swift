@@ -4,7 +4,8 @@ import Foundation
 public protocol HelperAPI: ComputersAPI {
     func status() async throws -> HelperStatus
     func config() async throws -> ClientConfig
-    /// Checks, saves and applies a configuration.
+    /// Checks, saves and applies a configuration. One with a revision is
+    /// refused when the helper's changed since.
     func setConfig(_ config: ClientConfig) async throws -> HelperStatus
     /// The newest decided connections, oldest first.
     func records() async throws -> [FlowRecord]
@@ -176,14 +177,19 @@ public struct HelperClient: HelperAPI {
     }
 
     public func config() async throws -> ClientConfig {
-        try await call("GET", "/v1/config")
+        let said = try await reply("GET", "/v1/config")
+        do { return try ClientConfig.answer(said) } catch { throw HelperError.badReply("\(error)") }
     }
 
     public func setConfig(_ config: ClientConfig) async throws -> HelperStatus {
+        guard !config.newer else {
+            throw HelperError.refused("the settings hold something this version of Snake does not know and would remove; update Snake on this Mac")
+        }
+        let target = "/v1/config" + (config.revision.map { "?revision=" + pathSegment($0) } ?? "")
         // The helper answers once the tunnels have started, which can take
         // as long as its slowest tunnel (up to 30 s for OpenVPN), so a save
         // waits longer than the other calls.
-        try await call("PUT", "/v1/config", body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
+        return try await call("PUT", target, body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
     }
 
     /// Seconds a save may take before the app gives up on the answer.
@@ -410,6 +416,15 @@ public struct HelperClient: HelperAPI {
 
     private func call<T: Decodable & Sendable>(_ method: String, _ target: String, body: Data? = nil,
                                                timeout: Int = 15) async throws -> T {
+        let said = try await reply(method, target, body: body, timeout: timeout)
+        do {
+            return try GoTime.decoder().decode(T.self, from: said)
+        } catch {
+            throw HelperError.badReply("\(error)")
+        }
+    }
+
+    private func reply(_ method: String, _ target: String, body: Data? = nil, timeout: Int = 15) async throws -> Data {
         let path = socketPath
         let (target, timeout) = Self.route(target, timeout: timeout, computer: computer)
         // The socket calls block, so they stay off the caller's thread.
@@ -420,11 +435,7 @@ public struct HelperClient: HelperAPI {
             let said = try? JSONDecoder().decode(HelperSaid.self, from: reply.body)
             throw HelperError.refused(said?.error ?? "The helper answered \(reply.status).")
         }
-        do {
-            return try GoTime.decoder().decode(T.self, from: reply.body)
-        } catch {
-            throw HelperError.badReply("\(error)")
-        }
+        return reply.body
     }
 }
 

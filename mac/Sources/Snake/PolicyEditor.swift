@@ -179,7 +179,7 @@ struct PlacePicker: View {
             }
         }
         if place.kind == .via, let key = place.via, model.config.savedRouter(key: key)?.tunnel == nil {
-            Label("This router has no tunnel of this Mac yet: set one in its sheet on the Routers page.", systemImage: "exclamationmark.triangle")
+            Label("This router has no tunnel of \(model.here) yet: set one in its sheet on the Routers page.", systemImage: "exclamationmark.triangle")
                 .foregroundStyle(.orange)
                 .font(.caption)
         }
@@ -370,7 +370,7 @@ struct PolicyEditor: View {
         Section {
             Toggle(isOn: Binding(get: { policy.allTraffic ?? false }, set: { policy.allTraffic = $0 ? true : nil })) {
                 Text("Route All Traffic")
-                Text("Every destination of the policy's apps (of every app when none are listed), except this Mac's local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
+                Text("Every destination of the policy's apps (of every app when none are listed), except the local network of \(model.here). First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
             }
         }
         appSections
@@ -398,15 +398,18 @@ struct PolicyEditor: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("Add App…") { choosingApp = true }
-                Button("Add Running Process…") { choosingProcess = true }
-                Button("Add Folder…") { choosingFolder = true }
-                    .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
-                        if case .success(let url) = result {
-                            let folder = url.path(percentEncoded: false).trimmingSuffix("/")
-                            apps = PolicyRules.adding(apps: ["folder:" + folder], to: apps)
+                // They look on this Mac.
+                if model.computer == nil {
+                    Button("Add App…") { choosingApp = true }
+                    Button("Add Running Process…") { choosingProcess = true }
+                    Button("Add Folder…") { choosingFolder = true }
+                        .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
+                            if case .success(let url) = result {
+                                let folder = url.path(percentEncoded: false).trimmingSuffix("/")
+                                apps = PolicyRules.adding(apps: ["folder:" + folder], to: apps)
+                            }
                         }
-                    }
+                }
             }
         } header: {
             Text("Apps")
@@ -443,7 +446,7 @@ struct PolicyEditor: View {
         } header: {
             Text("Away from My Routers")
         } footer: {
-            Text("On any network that is not one of your saved routers'. Via a router: the traffic goes through this Mac's tunnel to that router, and the router's own, current policies decide where it goes; nothing of them is copied here.")
+            Text("On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of \(model.here) to that router, and the router's own, current policies decide where it goes; nothing of them is copied here.")
         }
         Section {
             TunnelListEditor(tunnels: $policy.tunnels, inherited: above.tunnels)
@@ -469,7 +472,7 @@ struct PolicyEditor: View {
             }
         } footer: {
             if model.config.routers.isEmpty {
-                Text("No saved routers. Save one on the Routers page while this Mac is on its network.")
+                Text("No saved routers. Save one on the Routers page while \(model.here) is on its network.")
             }
         }
         if let r = model.config.routers.first(where: { $0.key == routerShown }) {
@@ -737,7 +740,7 @@ struct CopySheet: View {
                     } header: {
                         Text("Policies of \(copies.router ?? "the Router")")
                     } footer: {
-                        Text("Copies go into a folder named after the router, after your other policies. Their tunnels are this Mac's tunnels with the same names; a copy without one goes via the router when the router has a tunnel of this Mac, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied.")
+                        Text("Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of \(model.here) with the same names; a copy without one goes via the router when the router has a tunnel of this Mac, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied.")
                     }
                 } else if problem == nil {
                     ProgressView("Asking the router…")

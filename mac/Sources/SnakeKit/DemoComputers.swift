@@ -57,6 +57,7 @@ extension DemoHelper {
 
     public func setPolicy(_ id: Int, on: Bool) async throws -> [PolicySwitch] {
         cfg.setOn(on, policy: id, in: cfg.profileAt(router: DemoHelper.routerKey)?.id)
+        revision += 1
         return try await policies()
     }
 

@@ -104,7 +104,7 @@ final class AppModel {
 
     /// The helper that runs is not the one inside this app.
     var helperUpdate: Bool {
-        !demo && HelperUpdate.needed(running: status, bundled: bundledBuild)
+        computer == nil && !demo && HelperUpdate.needed(running: status, bundled: bundledBuild)
     }
 
     @ObservationIgnored private var loop: Task<Void, Never>?
@@ -165,23 +165,11 @@ final class AppModel {
             // Not over a change that is newer than the reading (a save
             // in line, or one made while the helper was asked): then
             // the next round reads again.
-            if !haveConfig, try await saves.reread() {
-                haveConfig = true
-                // Profile names in spoken Shortcuts phrases.
-                SnakeShortcuts.updateAppShortcutParameters()
-            }
-            // Numbered as asked: the records of a slower, older round
-            // do not replace those of a newer one.
-            recordsAsked += 1
-            let round = recordsAsked
-            let r = try await helper.records()
+            try await readConfig(s)
+            try await readRecords()
             // Not over an action's result that is newer than the
             // reading, or still on its way (see StatusLine).
             statusLine.take(s, askedAt: mark)
-            if round > recordsShown {
-                recordsShown = round
-                if records != r { records = r }
-            }
             // Not over the failure of a newer round.
             if statusLine.isNewestReading(mark) { problem = nil }
         } catch {
@@ -196,6 +184,27 @@ final class AppModel {
         }
     }
 
+    /// Reads the settings the first time, and again when the helper has
+    /// others than the screen: another app may have changed them.
+    private func readConfig(_ s: HelperStatus) async throws {
+        let old = s.configRevision != nil && s.configRevision != revisions.newest(config.revision)
+        guard !haveConfig || old, try await saves.reread() else { return }
+        haveConfig = true
+        // Profile names in spoken Shortcuts phrases.
+        if computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
+    }
+
+    private func readRecords() async throws {
+        // Numbered as asked: the records of a slower, older round do not
+        // replace those of a newer one.
+        recordsAsked += 1
+        let round = recordsAsked
+        let r = try await helper.records()
+        guard round > recordsShown else { return }
+        recordsShown = round
+        if records != r { records = r }
+    }
+
     /// The same for a computer this Mac manages. It is on a network that
     /// may lose a call: its state stays on screen while a few in a row
     /// do not come back (`patience`).
@@ -203,11 +212,15 @@ final class AppModel {
         let mark = statusLine.mark
         do {
             let s = try await helper.status()
+            if s.configRevision != nil {
+                try await readConfig(s)
+                if showsActivity { try await readRecords() }
+            }
             statusLine.take(s, askedAt: mark)
             guard statusLine.isNewestReading(mark) else { return }
             problem = nil
             misses = 0
-            try? await policyLine.refresh()
+            if s.configRevision == nil { try? await policyLine.refresh() }
         } catch {
             guard statusLine.failed(mark) else { return }
             misses += 1
@@ -321,6 +334,7 @@ final class AppModel {
 
     /// A refused setting is often one an older helper does not know yet.
     private var olderHelperHint: String {
+        if computer != nil { return "" }
         if helperUpdate { return " This app carries a newer helper: choose Update Helper on the Helper page." }
         if !demo && bundledBuild == nil { return " If the helper is older than this app, rebuild it from the latest snake-core and update it." }
         return ""
@@ -361,13 +375,18 @@ final class AppModel {
 
     /// The changes on screen that the helper has not answered yet, and
     /// their order (see SaveQueue).
-    @ObservationIgnored private lazy var saves = SaveQueue<ClientConfig, HelperStatus>(
+    @ObservationIgnored private(set) lazy var saves = SaveQueue<ClientConfig, HelperStatus>(
         shown: { [weak self] in self?.config ?? ClientConfig() },
         show: { [weak self] in self?.config = $0 },
         send: { [weak self, helper = self.helper] in
             // Saves go out one at a time, so one mark is enough.
             self?.saveSent = self?.statusLine.mark
-            return try await helper.setConfig($0)
+            let c = self?.based($0) ?? $0
+            self?.saveUnderWay = c
+            defer { self?.saveUnderWay = nil }
+            let s = try await helper.setConfig(c)
+            self?.revisions.saved(from: c.revision, made: s.revision)
+            return s
         },
         took: { [weak self] in
             // The state that came with the answer: not over an action's
@@ -375,19 +394,36 @@ final class AppModel {
             self?.saveAnswer = $0
             if let self, let sent = self.saveSent { self.statusLine.answer($0, sentAt: sent) }
             // Profile names in spoken Shortcuts phrases.
-            SnakeShortcuts.updateAppShortcutParameters()
+            if self?.computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
         },
-        saved: { [helper = self.helper] in
-            var c = try await helper.config()
-            // A helper of an older version still sends its one router.
-            c.moveOldRouter()
-            c.movePoliciesToRouters()
-            c.adoptProfileSwitches()
-            return c
-        },
+        saved: { [helper = self.helper] in try await Self.settings(of: helper) },
         // The next reading takes the configuration from the helper again.
         unsure: { [weak self] in self?.haveConfig = false },
         explain: { [weak self] in $0.localizedDescription + (self?.olderHelperHint ?? "") })
+
+    /// The settings a helper has.
+    private nonisolated static func settings(of helper: any HelperAPI) async throws -> ClientConfig {
+        var c = try await helper.config()
+        // A helper of an older version still sends its one router.
+        c.moveOldRouter()
+        c.movePoliciesToRouters()
+        c.adoptProfileSwitches()
+        return c
+    }
+
+    /// Which settings this app's saves made (see Revisions).
+    @ObservationIgnored private var revisions = Revisions()
+    /// The configuration on its way to the helper now.
+    @ObservationIgnored private var saveUnderWay: ClientConfig?
+
+    /// A configuration to save, with the revision it is saved on.
+    private func based(_ c: ClientConfig) -> ClientConfig {
+        var c = c
+        // This Mac's helper has no revision while it routes nothing.
+        let none = computer == nil && status?.configRevision == nil
+        c.revision = none ? nil : revisions.newest(c.revision)
+        return c
+    }
 
     /// The server's changes on screen and on their way (see ServerEdits).
     @ObservationIgnored lazy var serverEdits = ServerEdits(
@@ -431,7 +467,7 @@ final class AppModel {
         guard let first = notices.first, first.id == id, !holding else { return }
         if editAgain, let draft = first.draft {
             if let id = first.computer {
-                showServer(of: id)
+                show(draft.page, of: id)
                 remotes[id]?.reopen = Reopen(draft: draft)
             } else {
                 page = draft.page
@@ -665,7 +701,7 @@ final class AppModel {
     /// Takes the page's copy for a save of the model's own. The page
     /// finds its copy gone here and lets go of it too, so it is not
     /// sent a second time (and not once more after a refusal).
-    private func takeDefaults() -> ClientConfig? {
+    func takeDefaults() -> ClientConfig? {
         guard let d = defaultsDraft else { return nil }
         holdDefaults(nil)
         return d
@@ -732,16 +768,28 @@ final class AppModel {
         return saveConfigAndWait(until: end).and(sendOthersHeld(until: end))
     }
 
-    private func saveConfigAndWait(until end: DispatchTime) -> QuitSave {
+    func saveConfigAndWait(until end: DispatchTime) -> QuitSave {
         guard haveConfig,
-              let new = DefaultPage.unsent(shown: config, draft: defaultsDraft, waiting: saves.waiting)
+              let shown = DefaultPage.unsent(shown: config, draft: defaultsDraft, waiting: saves.waiting)
         else { return .done }
-        let helper = helper
+        let helper = helper, new = based(shown), before = saveUnderWay
         let done = DispatchSemaphore(value: 0)
         let answer = QuitAnswerBox()
         Task.detached {
             do {
-                _ = try await helper.setConfig(new)
+                do {
+                    _ = try await helper.setConfig(new)
+                } catch HelperError.refused(let why) {
+                    // The save that was under way may have got there first:
+                    // the settings are other ones since then.
+                    let has = try await Self.settings(of: helper)
+                    if !has.same(as: new) {
+                        guard let before, has.same(as: before) else { throw HelperError.refused(why) }
+                        var again = new
+                        again.revision = has.revision
+                        _ = try await helper.setConfig(again)
+                    }
+                }
             } catch HelperError.refused(let why) {
                 answer.refusal = why
             } catch {

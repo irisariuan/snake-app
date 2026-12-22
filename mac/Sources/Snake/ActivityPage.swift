@@ -74,7 +74,7 @@ struct ActivityPage: View {
                     } else if rows.isEmpty {
                         ContentUnavailableView(
                             "No Connections Yet", systemImage: "list.bullet.rectangle",
-                            description: Text("New connections from this Mac appear here."))
+                            description: Text("New connections from \(model.here) appear here."))
                     }
                 }
                 .listMinimum(listMinimum)
@@ -110,7 +110,7 @@ struct ActivityPage: View {
                 }
             }
         }
-        .navigationTitle("Activity")
+        .navigationTitle(model.title(.activity))
         .searchable(text: $search, prompt: "App, PID, site, policy or DNS")
         .toolbar {
             ToolbarItem {

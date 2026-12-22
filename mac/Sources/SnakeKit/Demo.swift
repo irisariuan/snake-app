@@ -4,6 +4,7 @@ import Foundation
 /// trying the app without the helper (SNAKE_DEMO=1).
 public actor DemoHelper: HelperAPI {
     var cfg: ClientConfig
+    var revision = 1
     private let started = Date()
     private var stopped = false
     private var pausedUntil: Date?
@@ -241,7 +242,7 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         return try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
@@ -276,9 +277,16 @@ public actor DemoHelper: HelperAPI {
         }
     }
 
-    public func config() async throws -> ClientConfig { cfg }
+    public func config() async throws -> ClientConfig {
+        var c = cfg
+        c.revision = "demo-\(revision)"
+        return c
+    }
 
     public func setConfig(_ config: ClientConfig) async throws -> HelperStatus {
+        if let was = config.revision, was != "demo-\(revision)" {
+            throw HelperError.refused("the settings changed meanwhile: read them again and redo the change")
+        }
         let ids = Set(config.tunnels.map(\.id))
         for own in config.policies where own.awayAction == .tunnel {
             let p = config.effective(own)
@@ -289,7 +297,11 @@ public actor DemoHelper: HelperAPI {
             }
         }
         cfg = config
-        return try await status()
+        cfg.revision = nil
+        revision += 1
+        var s = try await status()
+        s.revision = s.configRevision
+        return s
     }
 
     public func records() async throws -> [FlowRecord] {

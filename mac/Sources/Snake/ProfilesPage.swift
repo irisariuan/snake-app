@@ -74,7 +74,7 @@ struct ProfilesPage: View {
                 HelperMissing()
             }
         }
-        .navigationTitle("Profiles")
+        .navigationTitle(model.title(.profiles))
         .toolbar {
             ToolbarItem {
                 Button("New Profile", systemImage: "plus") { adding = true }

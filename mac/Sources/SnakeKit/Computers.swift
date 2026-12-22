@@ -119,7 +119,7 @@ public protocol ComputersAPI: Sendable {
     func changeComputer(_ id: String, name: String, addr: String) async throws -> [Computer]
     func removeComputer(_ id: String) async throws -> [Computer]
     /// The helper of a computer this device manages. It refuses what can
-    /// be done only on the computer itself (its configuration, activity).
+    /// be done only on the computer itself (who manages it, stopping it).
     /// nil: not possible here.
     func remote(_ id: String) -> (any HelperAPI)?
 

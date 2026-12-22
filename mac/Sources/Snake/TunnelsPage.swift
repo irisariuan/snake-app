@@ -32,7 +32,7 @@ struct TunnelsPage: View {
                 ContentUnavailableView {
                     Label("No Tunnels", systemImage: "lock.shield")
                 } description: {
-                    Text("Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a snakey server by matching icons. The keys stay on this Mac.")
+                    Text("Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a snakey server by matching icons. The keys stay on \(model.here).")
                 } actions: {
                     Button("Import File…") { importing = true }
                     Button("Pair with Snakey Server…") { pairing = true }
@@ -59,7 +59,7 @@ struct TunnelsPage: View {
                 }
             }
         }
-        .navigationTitle("Tunnels")
+        .navigationTitle(model.title(.tunnels))
         // SNAKE_TEST_EDIT=<tunnel id> opens that tunnel's sheet (for pictures);
         // SNAKE_TEST_EDIT=invite opens the invite sheet; pair the pairing
         // sheet, pair-icons the pairing sheet showing its icons.
@@ -151,7 +151,7 @@ struct TunnelsPage: View {
         } message: { tunnel in
             let users = model.config.policies(using: tunnel.id)
             if users.isEmpty {
-                Text("Its keys are removed from this Mac.")
+                Text("Its keys are removed from \(model.here).")
             } else {
                 Text("This tunnel is still in use by \(users.map { "“\($0)”" }.formatted(.list(type: .and))). Take it out of \(users.count == 1 ? "that policy" : "those policies") first.")
             }
@@ -276,7 +276,7 @@ struct TunnelEditor: View {
                             }
                         }
                     } header: {
-                        Text("This Device")
+                        Text(model.computer == nil ? "This Device" : model.hereFirst)
                     } footer: {
                         Text(tunnel.snakeyMambaKey == nil
                              ? "The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin and restart the server. Until then this tunnel shows that the server does not know this device, and it keeps trying by itself."
@@ -306,7 +306,7 @@ struct TunnelEditor: View {
                         } header: {
                             Text("Connection")
                         } footer: {
-                            Text("Automatic tries \(offered.map(\.name).joined(separator: ", then ")), and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed.\n\nPace Uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what this Mac sends over Viper." + (tunnel.snakeyPassthrough == nil ? "" : "\n\n" + Tunnel.passthroughNote("Mac")))
+                            Text("Automatic tries \(offered.map(\.name).joined(separator: ", then ")), and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed.\n\nPace Uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what \(model.here) sends over Viper." + (tunnel.snakeyPassthrough == nil ? "" : "\n\n" + Tunnel.passthroughNote(model.computer == nil ? "Mac" : "computer")))
                         }
                     }
                 }
@@ -384,7 +384,7 @@ struct TunnelEditor: View {
     }
 
     private var signInNote: String {
-        let kept = "The helper keeps them in its settings file, which only an administrator of this Mac can read."
+        let kept = "The helper keeps them in its settings file, which only an administrator of \(model.here) can read."
         if tunnel.asksForSignIn {
             return "This server asks for a user name and password. " + kept
         }
@@ -421,12 +421,14 @@ struct SnakeyInviteSheet: View {
     let added: (Tunnel) -> Void
 
     @State private var name = "Snakey"
-    @State private var device = Host.current().localizedName ?? "Mac"
+    /// nil: its own name.
+    @State private var typedDevice: String?
     @State private var invite = ""
     @State private var working = false
     @State private var complaint: String?
     /// Off once the sheet is closed: a refused save then becomes an alert.
     @State private var shown = SheetShown()
+    private var device: String { typedDevice ?? model.deviceName }
 
     var body: some View {
         NavigationStack {
@@ -443,9 +445,9 @@ struct SnakeyInviteSheet: View {
                 }
                 Section {
                     TextField("Tunnel Name", text: $name)
-                    TextField("This Device’s Name", text: $device)
+                    TextField(model.computer == nil ? "This Device’s Name" : "Name of \(model.here)", text: Binding(get: { device }, set: { typedDevice = $0 }))
                 } footer: {
-                    Text("The helper makes a new key for this device. The key stays on this Mac; the server’s owner gets only its pin, which the next step shows.")
+                    Text("The helper makes a new key for this device. The key stays on \(model.here); the server’s owner gets only its pin, which the next step shows.")
                 }
                 if let complaint {
                     Section {

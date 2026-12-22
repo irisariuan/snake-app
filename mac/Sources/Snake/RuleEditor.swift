@@ -29,7 +29,7 @@ struct RuleEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             RuleTextViewRepresentable(text: $text, check: $check, mode: mode, label: label, placeholder: placeholder,
-                                      helper: model.helper)
+                                      helper: model.helper, filesHere: model.computer == nil)
                 .frame(minHeight: 140)
             RuleProblems(check: check)
         }
@@ -89,6 +89,8 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
     let label: String
     let placeholder: String
     let helper: any HelperAPI
+    /// The rules are for this Mac, so its files are offered.
+    let filesHere: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -263,7 +265,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
             let typed = ns.substring(with: NSRange(location: c.start, length: cursor - c.start))
             // Paths: this Mac's files (the helper runs as root and does
             // not list folders for the app).
-            if typed.hasPrefix("/") || typed.hasPrefix("~/") {
+            if parent.filesHere, typed.hasPrefix("/") || typed.hasPrefix("~/") {
                 c.items = RuleFiles.complete(typed) + c.items
             }
             let range = NSRange(location: c.start, length: cursor - c.start)

@@ -87,7 +87,8 @@ struct SnakeyPairSheet: View {
 
     @State private var step = Step.choose
     @State private var name = "Snakey"
-    @State private var device = Host.current().localizedName ?? "Mac"
+    /// nil: its own name.
+    @State private var typedDevice: String?
     @State private var address = ""
     @State private var nearby: [PairServer] = []
     @State private var looking = false
@@ -95,6 +96,7 @@ struct SnakeyPairSheet: View {
     @State private var done = false
     /// Off once the sheet is closed: a refused save then becomes an alert.
     @State private var shown = SheetShown()
+    private var device: String { typedDevice ?? model.deviceName }
     /// Outlives view updates: a join that comes back after the person moved
     /// on (cancelled, closed the sheet, connected elsewhere) is told no, so
     /// the server is not left holding its one connection.
@@ -170,10 +172,10 @@ struct SnakeyPairSheet: View {
                 if looking {
                     HStack(spacing: 10) {
                         ProgressView().controlSize(.small)
-                        Text("Looking on this network…").foregroundStyle(.secondary)
+                        Text(model.computer == nil ? "Looking on this network…" : "Looking on the network of \(model.here)…").foregroundStyle(.secondary)
                     }
                 } else {
-                    Text(toManage ? "No computer is waiting on this network." : "No server is waiting on this network.").foregroundStyle(.secondary)
+                    Text(toManage ? "No computer is waiting on this network." : (model.computer == nil ? "No server is waiting on this network." : "No server is waiting on the network of \(model.here).")).foregroundStyle(.secondary)
                 }
             }
             ForEach(nearby) { server in
@@ -222,9 +224,9 @@ struct SnakeyPairSheet: View {
         }
         Section {
             if !toManage { TextField("Tunnel Name", text: $name) }
-            TextField("This Device’s Name", text: $device)
+            TextField(model.computer == nil ? "This Device’s Name" : "Name of \(model.here)", text: Binding(get: { device }, set: { typedDevice = $0 }))
         } footer: {
-            Text("The helper makes a new key for this device. The key stays on this Mac; the \(other) gets only its public part, after both sides say the icons match.")
+            Text("The helper makes a new key for this device. The key stays on \(model.here); the \(other) gets only its public part, after both sides say the icons match.")
         }
     }
 

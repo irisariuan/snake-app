@@ -3,12 +3,12 @@ import SnakeKit
 
 /// A page opened on the Computers page.
 enum ComputerPlace: Hashable {
-    /// A computer, by its id, and its Server page.
-    case computer(String), server(String)
+    /// A computer, by its id, and one of its pages.
+    case computer(String), page(String, Page)
 
     var id: String {
         switch self {
-        case .computer(let id), .server(let id): id
+        case .computer(let id), .page(let id, _): id
         }
     }
 }
@@ -21,6 +21,15 @@ extension AppModel {
     /// in a title.
     var here: String { computer.map { "“\($0.name)”" } ?? "this Mac" }
     var hereFirst: String { computer == nil ? "This Mac" : here }
+    /// The title of one of its pages.
+    func title(_ page: Page) -> String { computer.map { "\(page.title) on \($0.name)" } ?? page.title }
+    /// What a server calls it, until the person writes something else.
+    var deviceName: String { computer?.name ?? Host.current().localizedName ?? "Mac" }
+    /// The settings and activity can be reached: on another computer only
+    /// a newer Snake lets this Mac do so.
+    var fullAccess: Bool { computer == nil || status?.configRevision != nil }
+    /// Its Activity page is open (a computer's records are read only then).
+    var showsActivity: Bool { parent?.page == .computers && parent?.computerPath.last == computer.map { .page($0.id, .activity) } }
 
     func refreshComputers() async {
         do {
@@ -65,9 +74,9 @@ extension AppModel {
         return m
     }
 
-    func showServer(of id: String) {
-        page = .computers
-        computerPath = [.computer(id), .server(id)]
+    func show(_ page: Page, of id: String) {
+        self.page = .computers
+        computerPath = [.computer(id), .page(id, page)]
     }
 
     /// Just paired: on the list at once.
@@ -132,11 +141,22 @@ extension AppModel {
 
     /// Changes besides the settings that no helper has answered yet.
     var othersWaiting: Bool {
-        serverEdits.waiting > 0 || computersLine.waiting > 0 || controlLine.waiting > 0 || policyLine.waiting > 0 || !farActions.isEmpty
+        serverEdits.waiting > 0 || computersLine.waiting > 0 || controlLine.waiting > 0 || policyLine.waiting > 0 || !farActions.isEmpty || settingsWaiting
             || remotes.values.contains { $0.othersWaiting }
     }
 
+    /// The same for another computer's settings (this Mac's are looked at
+    /// apart from these, see saveWaiting).
+    private var settingsWaiting: Bool { computer != nil && (defaultsDraft != nil || saves.waiting > 0) }
+
     func waitForOthers() async {
+        if computer != nil {
+            if let d = takeDefaults() {
+                let new = config.withDefaults(of: d)
+                if new != config, let why = await save(new) { alert = why }
+            }
+            await saves.last?.value
+        }
         await serverEdits.last?.value
         await computersLine.last?.value
         await controlLine.last?.value
@@ -152,6 +172,7 @@ extension AppModel {
             .and(computersLine.sendHeld(until: end))
             .and(policyLine.sendHeld(until: end))
             .and(.sending(farActions, until: end))
+        if computer != nil { all = saveConfigAndWait(until: end).and(all) }
         for m in remotes.values { all = all.and(m.sendOthersHeld(until: end).at(m.here)) }
         return all
     }

@@ -52,7 +52,7 @@ struct PoliciesPage: View {
                     editFolder: { editingFolder = FolderDraft(name: $0) })
             }
         }
-        .navigationTitle("Policies")
+        .navigationTitle(model.title(.policies))
         // Whose switches the list shows: the running profile's.
         .navigationSubtitle(model.shownProfile.flatMap { id in model.config.profiles.first { $0.id == id } }
             .map { "Switches of “\($0.name)”" } ?? "")
