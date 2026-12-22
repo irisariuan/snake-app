@@ -508,6 +508,23 @@ final class OneShotServer: @unchecked Sendable {
     }
 }
 
+@Test func watchesRoutersAsTheHelperDoes() {
+    var c = ClientConfig()
+    #expect(!c.watchesRouters)
+    c.mode = Mode.connected
+    #expect(c.watchesRouters)
+    c.mode = Mode.isolated
+    var p = Policy(id: 1, name: "Work")
+    p.action = "via"
+    c.policies = [p]
+    #expect(c.watchesRouters)
+    c.policies = []
+    c.profiles = [Profile(id: 1, name: "Home")]
+    #expect(!c.watchesRouters)
+    c.profiles[0].routers = ["key"]
+    #expect(c.watchesRouters)
+}
+
 @Test func saveWaitsLongerThanTheSlowestTunnel() {
     // snake-core opens tunnels side by side; an OpenVPN tunnel may take
     // up to 30 s before the helper answers a save.

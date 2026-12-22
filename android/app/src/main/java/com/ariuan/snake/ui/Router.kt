@@ -90,12 +90,13 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
                 tr("{0} routes by itself, with its own tunnels, everywhere.", model.here.replaceFirstChar { it.uppercase() })
             },
         )
-        if (!connected) {
+        if (!config.watchesRouters) {
             SavedRouters(config, home, onRouter)
             if (model.there == null) ComputersRow(onComputers)
             return@Column
         }
 
+        if (!connected) Note(tr("{0} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.", model.here.replaceFirstChar { it.uppercase() }))
         SectionTitle(tr("This network"))
         Group {
             val rows = buildList {
@@ -139,7 +140,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             Note(tr("Compare the fingerprint with the one the router shows in its policy editor (\"Offer to the snake app on devices\") before you use it."))
         }
 
-        if (home.policies.isNotEmpty()) {
+        if (connected && home.policies.isNotEmpty()) {
             SectionTitle(tr("Policies the router offers"))
             Group {
                 home.policies.forEachIndexed { i, p ->

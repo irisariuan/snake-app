@@ -98,16 +98,20 @@ struct TunnelsPage: View {
             guard case .success(let urls) = result else { return }
             var c = model.config
             var needsSignIn: Tunnel?
+            var unreadable: [String] = []
             for url in urls {
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                 guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-                    model.alert = tr("\(url.lastPathComponent) is not a text file.")
-                    return
+                    unreadable.append(url.lastPathComponent)
+                    continue
                 }
                 let added = c.addTunnel(fileName: url.lastPathComponent, text: text)
                 if added.missesSignIn && needsSignIn == nil { needsSignIn = added }
             }
+            // One unreadable file does not keep the others out.
+            for name in unreadable { model.tell(tr("\(name) is not a text file.")) }
+            guard unreadable.count < urls.count else { return }
             model.apply(c, what: tr("Adding the tunnel"))
             // An OpenVPN profile that asks for a sign-in: ask for it right away.
             editing = needsSignIn

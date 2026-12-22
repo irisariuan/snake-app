@@ -25,16 +25,16 @@ struct RouterPage: View {
                     } footer: {
                         Text("Alone: \(model.here) uses its own tunnels everywhere. With my routers: on the network of a saved router, that router carries the traffic and \(model.here) tells it which policy each connection follows; elsewhere \(model.here) uses its own tunnels.")
                     }
-                    if s.mode == Mode.connected {
-                        if let home = s.home {
-                            router(home)
-                            saved
-                        } else {
-                            Section {
-                                Text("This helper is too old for connected mode. \(model.computer == nil ? tr("Reinstall it on the Helper page.") : tr("Update Snake there."))")
-                                    .foregroundStyle(.secondary)
-                            }
+                    if s.mode == Mode.connected, s.home == nil {
+                        Section {
+                            Text("This helper is too old for connected mode. \(model.computer == nil ? tr("Reinstall it on the Helper page.") : tr("Update Snake there."))")
+                                .foregroundStyle(.secondary)
                         }
+                    } else {
+                        // Alone too, a policy may go through a saved
+                        // router and a profile may be linked to one.
+                        if model.config.watchesRouters, let home = s.home { router(home) }
+                        if model.config.watchesRouters || !model.config.routers.isEmpty { saved }
                     }
                 }
                 .formStyle(.grouped)
@@ -78,7 +78,7 @@ struct RouterPage: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Look Again", systemImage: "arrow.clockwise") { model.checkHome() }
-                    .disabled(model.status?.mode != Mode.connected)
+                    .disabled(!model.config.watchesRouters)
             }
         }
     }
@@ -113,7 +113,7 @@ struct RouterPage: View {
         } footer: {
             Text(advice(home, saved: !model.config.routers.isEmpty))
         }
-        if home.state != HomeStatus.away {
+        if model.config.mode == Mode.connected, home.state != HomeStatus.away {
             Section {
                 if home.policies.isEmpty {
                     Text("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\".")
@@ -227,18 +227,25 @@ struct RouterPage: View {
         }
     }
 
+    private static func whyLooking(_ here: String) -> String {
+        tr("\(here) works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.")
+    }
+
     private func advice(_ home: HomeStatus, saved: Bool) -> String {
         let here = model.here, hereFirst = model.hereFirst
+        let alone = model.config.mode != Mode.connected
         switch home.state {
         case HomeStatus.home:
             if home.marking == nil {
                 return tr("The router answers, but neither way of handing over connections works on this network.")
             }
+            if alone { return Self.whyLooking(hereFirst) }
             return tr("This router is saved. The own tunnels of \(here) rest; the router carries the traffic, with the router policies your policies choose for its group.")
         case HomeStatus.found:
             return (saved ? tr("This router is not saved, so \(here) works alone here. ") : "")
                 + tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair.")
         default:
+            if alone { return Self.whyLooking(hereFirst) }
             let why = home.error.map { " (\(said($0)))" } ?? ""
             return tr("None of your saved routers is on this network\(why). \(hereFirst) uses its own tunnels.")
         }

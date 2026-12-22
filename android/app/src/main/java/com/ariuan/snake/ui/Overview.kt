@@ -163,16 +163,21 @@ fun OverviewScreen(
         }
 
         if (routing) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Count(tr("Direct"), status.stats.direct, Modifier.weight(1f))
-                Count(tr("Tunnel"), status.stats.tunnel, Modifier.weight(1f))
-                Count(tr("Blocked"), status.stats.blocked, Modifier.weight(1f))
-                Count(tr("Lookups"), status.stats.dns, Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Count(tr("Direct"), status.stats.direct, Modifier.weight(1f))
+                    Count(tr("Tunnel"), status.stats.tunnel, Modifier.weight(1f))
+                    Count(tr("Blocked"), status.stats.blocked, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Count(tr("Failed"), status.stats.failed, Modifier.weight(1f))
+                    Count(tr("Lookups"), status.stats.dns, Modifier.weight(1f))
+                }
             }
         }
 

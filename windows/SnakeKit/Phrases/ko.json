@@ -830,6 +830,7 @@
 "{0} sites": "사이트 {0}개",
 "{0} tells the router about each connection.": "{0}이(가) 각 연결을 라우터에 알려 줍니다.",
 "{0} then treats its network like any other network.": "그러면 {0}이(가) 해당 네트워크를 다른 네트워크와 똑같이 취급합니다.",
+"{0} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.": "{0}은(는) 단독으로 작동합니다. 저장된 라우터를 경유하는 정책이나 라우터에 연결된 프로필이 있으므로 라우터를 찾습니다.",
 "{0}, by policy \"{1}\"": "{0}, 정책 “{1}”에 따름",
 "{0}, heard from the server {1}": "{0}, 서버에서 마지막 수신: {1}",
 "{0}, no policy matched": "{0}, 일치하는 정책 없음",

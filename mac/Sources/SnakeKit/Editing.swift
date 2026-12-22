@@ -515,6 +515,14 @@ extension ClientConfig {
         routers.removeAll { $0.key == key }
     }
 
+    /// Whether the device looks for its saved routers on each network, as
+    /// the helper decides it (snake-core WatchesRouters): in connected
+    /// mode, and while a policy goes through a router or a profile is
+    /// linked to one.
+    public var watchesRouters: Bool {
+        mode == Mode.connected || policies.contains { $0.action == "via" } || profiles.contains { !$0.routers.isEmpty }
+    }
+
     /// The saved router with this key.
     public func savedRouter(key: String) -> RouterLink? {
         routers.first { $0.key == key }

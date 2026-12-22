@@ -157,7 +157,16 @@ struct PoliciesPage: View {
     private func addFolder() {
         let name = folderName.trimmingCharacters(in: .whitespaces)
         folderName = ""
-        guard !name.isEmpty, !model.config.folders.contains(where: { $0.name == name }) else { return }
+        guard !name.isEmpty else { return }
+        guard !model.config.folders.contains(where: { $0.name == name }) else {
+            // Once the alert that asked for the name is gone: SwiftUI
+            // shows no other one before.
+            Task {
+                try? await Task.sleep(for: .milliseconds(350))
+                model.tell(tr("There is a folder \"\(name)\" already."))
+            }
+            return
+        }
         var c = model.config
         c.folders.append(Folder(name: name))
         model.apply(c)
