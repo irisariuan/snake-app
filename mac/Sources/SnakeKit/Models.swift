@@ -101,6 +101,9 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     public var allTraffic: Bool?
     /// Its folder in the list.
     public var folder: String?
+    /// The country (two letters) its connections must come out in: a tunnel
+    /// known to come out elsewhere is not used. Nil: any.
+    public var country: String?
 
     enum CodingKeys: String, CodingKey {
         case id, name, enabled, action, tunnels
@@ -115,6 +118,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case otherRouters = "other_routers"
         case allTraffic = "all_traffic"
         case folder
+        case country = "expected_country"
     }
 
     public init(id: Int, name: String, enabled: Bool = true) {
@@ -401,11 +405,13 @@ public struct TunnelStatus: Codable, Equatable, Identifiable, Sendable {
     public var lastHandshake: Date?
     public var rx: UInt64
     public var tx: UInt64
+    /// What the checks found (nil: none yet, or an older helper).
+    public var health: TunnelHealth?
 
     enum CodingKeys: String, CodingKey {
         case id, name, type, running, error, `protocol`
         case lastHandshake = "last_handshake"
-        case rx, tx
+        case rx, tx, health
     }
 
     /// Restarting: closed and opening again (POST /v1/tunnels/{id}/restart).
@@ -463,9 +469,11 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var configRevision: String?
     /// In the answer to a save: the revision that save made.
     public var revision: String?
+    /// The settings it knows that older ones drop without a word.
+    public var features: [String]?
 
     enum CodingKeys: String, CodingKey {
-        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, paused, profile, policies, stats, unsupported
+        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, paused, profile, policies, stats, unsupported, features
         case configRevision = "config_revision"
         case revision
     }
@@ -502,6 +510,9 @@ public struct PolicyWay: Codable, Equatable, Sendable {
 public extension HelperStatus {
     /// The live way of a policy, when the helper says.
     func way(of id: Int) -> PolicyWay? { policies?.first { $0.id == id } }
+
+    /// Whether it keeps and applies a setting (snake-core daemon.features).
+    func knows(_ feature: String) -> Bool { features?.contains(feature) == true }
 }
 
 /// A named set of policies (snake-core config.Profile). The policy list is

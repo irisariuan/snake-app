@@ -68,6 +68,7 @@
 "Answered In" = "回應用時";
 "Answers %@ with \"no such name\"." = "對%1$@回應「沒有這個名稱」。";
 "Answers %lld with \"no such name\"." = "對%1$lld回應「沒有這個名稱」。";
+"Any Country" = "任何國家/地區";
 "App Path" = "App 路徑";
 "App, PID, site, policy or DNS" = "App、PID、網站、策略或 DNS";
 "Apps" = "App";
@@ -93,6 +94,7 @@
 "Cancel" = "取消";
 "Cannot Reach %@" = "無法連線到%1$@";
 "Cannot Reach %lld" = "無法連線到%1$lld";
+"Check Now" = "立即檢查";
 "Check for Updates…" = "檢查更新…";
 "Choose Profile" = "選取方案";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "在「策略」頁面的策略中選擇其中一個。這樣，該策略的流量在此路由器的網路中就會遵循它。";
@@ -123,10 +125,9 @@
 "Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of %lld with the same names; a copy without one goes via the router when the router has a tunnel of %lld, else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied." = "拷貝的策略會放在以路由器命名的資料夾中，排在你其他策略之後。它們使用%1$lld上同名的通道；沒有同名通道時，如果路由器設有%2$lld的通道，則經由路由器，否則會以關閉狀態儲存，等你完成設定。在路由器自己的網路中，拷貝的策略會把流量交給路由器。通道金鑰和路由器的裝置列表絕不會被拷貝。";
 "Copies the rules of the saved router of this network into your policies." = "將此網路中已儲存路由器的規則拷貝到你的策略中。";
 "Copy" = "拷貝";
+"Copy Device Code" = "拷貝裝置代碼";
 "Copy Invite" = "拷貝邀請";
 "Copy Log" = "拷貝日誌";
-"Copy Mamba Key" = "拷貝 Mamba 金鑰";
-"Copy Pin" = "拷貝指紋";
 "Copy Policies from a Router" = "從路由器拷貝策略";
 "Copy Rule for %@" = "拷貝%1$@的規則";
 "Copy Rule for %lld" = "拷貝%1$lld的規則";
@@ -235,6 +236,8 @@
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上開放連接埠。會合點是網際網路上的一台小型伺服器，用來讓裝置找到%1$@；它不傳輸流量，也無法讀取任何流量。有些行動網路不允許直接的路徑：那裡的裝置會使用其他通訊協定。";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上開放連接埠。會合點是網際網路上的一台小型伺服器，用來讓裝置找到%1$lld；它不傳輸流量，也無法讀取任何流量。有些行動網路不允許直接的路徑：那裡的裝置會使用其他通訊協定。";
 "Labels, separated by commas, for finding routers with the search field. They do not change where traffic goes." = "以逗號分隔的標籤，便於用搜索欄尋找路由器。它們不會改變流量的去向。";
+"Last checked %@" = "上次檢查：%1$@";
+"Last checked %lld" = "上次檢查：%1$lld";
 "Leak Protection" = "防洩漏";
 "Let %@ Apps Connect" = "允許 %1$@ App 連線";
 "Let %lld Apps Connect" = "允許 %1$lld App 連線";
@@ -257,6 +260,7 @@
 "More" = "更多";
 "Move Down" = "下移";
 "Move Up" = "上移";
+"Must Come Out In" = "出口必須在";
 "My Routers" = "我的路由器";
 "My Tunnels" = "我的通道";
 "Name" = "名稱";
@@ -431,7 +435,7 @@
 "Sites and Addresses" = "網站和位址";
 "Snake Is Off" = "Snake 已關閉";
 "Snake Version" = "Snake 版本";
-"Snake asks GitHub which code is the newest. GitHub sees your address, as with any site. Nothing is downloaded or installed." = "Snake 會向 GitHub 詢問最新的程式碼。與造訪任何網站一樣，GitHub 會看到你的位址。不會下載或安裝任何內容。";
+"Snake asks GitHub which code is the newest. GitHub sees your address and the version you have. Nothing is downloaded or installed." = "Snake 會向 GitHub 詢問最新的程式碼。GitHub 會看到你的位址和你所用的版本。不會下載或安裝任何內容。";
 "Snake follows your policies again." = "Snake 重新遵循你的策略。";
 "Snake is already off." = "Snake 已經關閉。";
 "Snake is already on." = "Snake 已經開啟。";
@@ -468,10 +472,10 @@
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "裝置接受邀請後，會顯示它的代碼或指紋（sha256:…）。只有指紋時，它無法使用 Mamba、Krait 或 Cobra。";
 "The helper makes a new key for this device. The key stays on %@; the %@ gets only its public part, once the icons are right." = "輔助程式會為此裝置生成新金鑰。金鑰留在%1$@上；圖示正確後，%2$@只會得到公鑰部分。";
 "The helper makes a new key for this device. The key stays on %@; the %lld gets only its public part, once the icons are right." = "輔助程式會為此裝置生成新金鑰。金鑰留在%1$@上；圖示正確後，%2$lld只會得到公鑰部分。";
-"The helper makes a new key for this device. The key stays on %@; the server’s owner gets only its pin, which the next step shows." = "輔助程式會為此裝置生成新金鑰。金鑰保留在%1$@上；伺服器的所有者只會得到它的指紋，下一步會顯示。";
+"The helper makes a new key for this device. The key stays on %@; the server’s owner gets only its device code, which the next step shows." = "輔助程式會為此裝置生成新金鑰。金鑰保留在%1$@上；伺服器的所有者只會得到它的裝置代碼，下一步會顯示。";
 "The helper makes a new key for this device. The key stays on %lld; the %@ gets only its public part, once the icons are right." = "輔助程式會為此裝置生成新金鑰。金鑰留在%1$lld上；圖示正確後，%2$@只會得到公鑰部分。";
 "The helper makes a new key for this device. The key stays on %lld; the %lld gets only its public part, once the icons are right." = "輔助程式會為此裝置生成新金鑰。金鑰留在%1$lld上；圖示正確後，%2$lld只會得到公鑰部分。";
-"The helper makes a new key for this device. The key stays on %lld; the server’s owner gets only its pin, which the next step shows." = "輔助程式會為此裝置生成新金鑰。金鑰保留在%1$lld上；伺服器的所有者只會得到它的指紋，下一步會顯示。";
+"The helper makes a new key for this device. The key stays on %lld; the server’s owner gets only its device code, which the next step shows." = "輔助程式會為此裝置生成新金鑰。金鑰保留在%1$lld上；伺服器的所有者只會得到它的裝置代碼，下一步會顯示。";
 "The helper that is running is not the one inside this app." = "正在執行的輔助程式不是此 App 內附帶的那個。";
 "The helper that is running is older and does not use it. Update the helper above." = "正在執行的輔助程式版本較舊，不會使用它。請更新上面的輔助程式。";
 "The icons show up here in a moment." = "圖示馬上會顯示在這裡。";
@@ -488,6 +492,7 @@
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "連接埠會寫入每個用戶端的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些用戶端並重新加入。只有在沒有用戶端時才能更改網路。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "路由器尚未提供策略。在路由器的 Snake 頁面編輯策略，並開啟「Offer to the snake app on devices」。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的規則就像寫在此策略裡一樣生效。要更改列表本身，請前往「規則列表」。";
+"The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "伺服器只接受其所有者允許的裝置，所以請把此裝置代碼交給所有者。如果伺服器使用 snakey 程式，所有者執行「snakey device add」，並在提示時貼上代碼。如果是 snake 路由器或裝有 Snake 的電腦，所有者用代碼加入此裝置。在此之前，通道會自動不斷重試。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。其中包含此通道的金鑰，金鑰保留在%1$@上。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。其中包含此通道的金鑰，金鑰保留在%1$lld上。";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the global settings say." = "流量透過通道時，這些設定保護此策略的 App（策略未指定則為所有 App），就像路由器的防洩漏保護策略中的裝置一樣。繼承：遵循資料夾設定，否則遵循全域設定。";

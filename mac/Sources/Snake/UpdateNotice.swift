@@ -93,6 +93,9 @@ struct UpdateSettings: View {
                 } label: {
                     Text(notice.problem ?? notice.found?.text ?? tr("Not checked yet."))
                     Text("Built from \(String(commit.prefix(7)))")
+                    if let checked = notice.found?.checked {
+                        Text("Last checked \(checked.formatted(date: .abbreviated, time: .shortened))")
+                    }
                 }
             } else {
                 Text("This copy does not say which version it was built from, so it cannot be compared.")
@@ -101,7 +104,7 @@ struct UpdateSettings: View {
         } header: {
             Text("Updates")
         } footer: {
-            Text("Snake asks GitHub which code is the newest. GitHub sees your address, as with any site. Nothing is downloaded or installed.")
+            Text("Snake asks GitHub which code is the newest. GitHub sees your address and the version you have. Nothing is downloaded or installed.")
         }
     }
 }

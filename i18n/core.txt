@@ -565,3 +565,10 @@ the tunnel "{0}" is not running
 the answer is to another question
 a lookup sent as the policies say goes to port 53: choose a tunnel or a direct lookup for another port
 the tunnel "{0}" has an id with another meaning here: add it again under another name
+# snake-core daemon/health.go, way.go
+Blocked: no tunnel comes out in {0}
+Not tunnelled: no tunnel comes out in {0}
+the tunnel does not lead to the internet
+no answer within {0}
+the site that knows the country answered {0}
+the site that knows the country did not say it
