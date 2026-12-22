@@ -547,6 +547,12 @@ class ModelsTest {
         val cobraOnly = Tunnel(id = "c", name = "C", type = TYPE_SNAKEY, conf = """{"pin":"p","cobra":{"addr":"a:1","server_key":"s","key":"k","pub":"CP"}}""")
         assertEquals("CP", cobraOnly.snakeyMambaKey)
         assertEquals(false, cobraOnly.snakeyPassthrough)
+        // So does Krait alone.
+        val kraitOnly = Tunnel(id = "k", name = "K", type = TYPE_SNAKEY, conf = """{"pin":"p","krait":{"meet":"https://m.example","room":"r","pub":"KP"}}""")
+        assertEquals("KP", kraitOnly.snakeyMambaKey)
+        assertEquals(false, kraitOnly.snakeyPassthrough)
+        assertEquals(listOf(SnakeyProtocol.KRAIT), kraitOnly.snakeyProtocols)
+        assertEquals(SnakeyProtocol.KRAIT, SnakeyProtocol.of("krait"))
         // Viper and Boa only: no passthrough to set.
         val noUdp = Tunnel(id = "v", name = "V", type = TYPE_SNAKEY, conf = """{"pin":"p","quic":{"addr":"a:1"}}""")
         assertNull(noUdp.snakeyPassthrough)

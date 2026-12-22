@@ -184,6 +184,33 @@ public class ServerTests
         s.Mamba = s.Boa = false;
         Assert.Equal("Turn on at least one protocol.", s.Problem);
     }
+
+    /// Krait alone: no host, no port, but a meeting point.
+    [Fact]
+    public void Krait()
+    {
+        var c = new ServerConfig();
+        var s = new ServerSettings(c) { Mamba = false, Viper = false, Krait = true };
+        Assert.Equal("Krait needs a meeting point. Enter its address, such as https://meet.example.org.", s.Problem);
+        foreach (var bad in new[] { "meet.example.org", "https://", "https://a b", "ftp://meet.example.org", "/tmp/x" })
+        {
+            s.KraitMeet = bad;
+            Assert.Contains("whole address", s.Problem);
+        }
+        s.KraitMeet = " https://meet.example.org ";
+        s.KraitStun = "stun.example.org:3478, ";
+        Assert.Null(s.Problem);
+        s.Apply(c);
+        Assert.True(c is { Krait: true, KraitMeet: "https://meet.example.org", IsNew: false });
+        Assert.Equal(["stun.example.org:3478"], c.KraitStun);
+        Assert.Equal([new ServerProtocol(SnakeyProtocol.Krait, null)], c.Protocols);
+        Assert.Contains("no port", c.PortsNote("this computer"));
+        c.MambaPort = 7443;
+        Assert.Contains("router: UDP 7443. Krait", c.PortsNote("this computer"));
+        var v = Json.Read<ServerView>("""{"status":{"on":true,"running":true,"krait":true,"krait_online":true,"krait_room":"r"}}""");
+        Assert.True(v.Status is { Krait: true, KraitOnline: true, KraitRoom: "r" });
+        Assert.Null(Json.Read<ServerView>("{}").Status.Krait);
+    }
 }
 
 public class ServerEditsTests

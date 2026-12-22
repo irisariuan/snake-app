@@ -306,14 +306,14 @@ fun TunnelEditor(
                         )
                     }
                     val passthrough = now.snakeyPassthrough
-                    if (passthrough != null && chosen.let { it == null || it == SnakeyProtocol.MAMBA || it == SnakeyProtocol.COBRA }) {
+                    if (passthrough != null && chosen.let { it == null || it == SnakeyProtocol.MAMBA || it == SnakeyProtocol.KRAIT || it == SnakeyProtocol.COBRA }) {
                         ListItem(
                             headlineContent = { Text("Passthrough") },
                             trailingContent = { Switch(checked = passthrough, onCheckedChange = { conf = now.withSnakeyPassthrough(it).conf }) },
                         )
                     }
                     Note(
-                        "Automatic tries " + offered.joinToString(", then ") { it.title } + ", and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed." +
+                        "Automatic tries " + offered.joinToString(", then ") { it.title } + ", and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Krait reaches a server with no open port, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed." +
                             (if (bbr != null) "\n\nPace uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what ${model.here} sends over Viper." else "") +
                             (if (offload != null) "\n\nKernel UDP offload: on by default. Mamba hands the system several packets at once, which is faster. Turn it off if Mamba is slow or stalls on ${model.here}." else "") +
                             (if (passthrough != null) "\n\n" + PASSTHROUGH_NOTE.replace("this phone", model.here) else ""),

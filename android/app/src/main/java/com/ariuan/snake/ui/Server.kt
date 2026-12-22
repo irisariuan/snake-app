@@ -143,11 +143,17 @@ private fun Parts(computers: ComputersModel, there: ComputerModel, view: ServerV
     if (c.on) {
         PartState(view.status, c.on)
         Line("Address for devices", c.host.ifEmpty { "Not set: only on its own network" })
-        c.protocols.forEach { (p, port) -> Line(p.title, port, p) }
+        c.protocols.forEach { (p, port) ->
+            Line(p.title, port ?: if (!view.status.running) "" else if (view.kraitOnline) "Ready, no port needed" else "Connecting to the meeting point\u2026", p)
+        }
+        if (c.krait && view.kraitRoom.isNotEmpty()) {
+            val context = LocalContext.current
+            FilledTonalButton(onClick = { copySecret(context, view.kraitRoom) }, modifier = Modifier.padding(top = 8.dp)) { Text("Copy the room at the meeting point") }
+        }
     }
     Note(
         if (c.on) {
-            "To connect from outside your home, forward these ports to $here on your router: ${c.protocols.joinToString(", ") { it.second }}. The server runs while Snake routes there."
+            "${c.portsNote(here)} The server runs while Snake routes there."
         } else {
             "Devices with Snake connect to $here from anywhere, and their connections go through its policies."
         },
@@ -292,11 +298,20 @@ internal fun ServerSettingsPage(model: AppModel, there: ComputerModel, place: Co
         problem?.let { WarningLine(it) }
         SectionTitle("For devices away from home")
         Field("Address", s.host, "home.example.org or 203.0.113.7", KeyboardType.Uri) { s = s.copy(host = it) }
-        Note("The name or public address devices reach $here at, without a port. Leave it empty when they only connect on your own network: a device you pair then uses the address of $here there.")
+        Note("The name or public address devices reach $here at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of $here there.")
 
         SectionTitle("Snakey protocols")
         SwitchRow("Mamba", SnakeyProtocol.MAMBA.summary, s.mamba) { s = s.copy(mamba = it) }
         if (s.mamba) PortField("Mamba port (UDP)", s.mambaPort) { s = s.copy(mambaPort = it) }
+        // A helper from before Krait would not take it.
+        if (server?.hasKrait == true) {
+            SwitchRow("Krait", SnakeyProtocol.KRAIT.summary, s.krait) { s = s.copy(krait = it) }
+            if (s.krait) {
+                Field("Meeting point", s.kraitMeet, "https://meet.example.org", KeyboardType.Uri) { s = s.copy(kraitMeet = it) }
+                Field("STUN servers", s.kraitStun, "Default", KeyboardType.Uri) { s = s.copy(kraitStun = it) }
+                Note("Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to $here; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols.")
+            }
+        }
         SwitchRow("Viper", SnakeyProtocol.VIPER.summary, s.viper) { s = s.copy(viper = it) }
         SwitchRow("Boa", SnakeyProtocol.BOA.summary, s.boa) { s = s.copy(boa = it) }
         if (s.viper || s.boa) {
@@ -452,7 +467,7 @@ internal fun ServerInvitePage(model: AppModel, there: ComputerModel, snackbar: S
                 maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 16.dp),
             )
             FilledTonalButton(onClick = { copySecret(context, view.invite) }, modifier = Modifier.padding(top = 8.dp)) { Text("Copy invite") }
-        } else if (config.host.isEmpty()) {
+        } else if (config.host.isEmpty() && !config.krait) {
             Note("An invite holds the address of ${there.here}. Enter it in Server settings first.")
         } else {
             WarningLine(view.inviteError.ifEmpty { "The server is not running yet." })
@@ -468,7 +483,7 @@ internal fun ServerInvitePage(model: AppModel, there: ComputerModel, snackbar: S
             modifier = Modifier.fillMaxWidth(),
         )
         Field("Name", name, device?.name?.ifEmpty { null } ?: "Phone", enabled = !working) { name = it }
-        Note("The device shows its code, or its pin (sha256:\u2026), after it took the invite. With a pin alone it cannot use Mamba or Cobra.")
+        Note("The device shows its code, or its pin (sha256:\u2026), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra.")
         (complaint ?: problem)?.let { WarningLine(it) }
         Button(
             onClick = {

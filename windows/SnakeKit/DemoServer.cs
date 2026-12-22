@@ -6,6 +6,7 @@ public sealed partial class DemoHelper
     private ServerConfig server = new()
     {
         On = true, Host = "home.example.org", Cert = "(sample)", Port = ServerConfig.DefaultPort, MambaPort = ServerConfig.DefaultMambaPort,
+        Krait = true, KraitMeet = "https://meet.example.org",
         Devices =
         [
             new ServerDevice { Name = "Phone", Pin = "sha256:sample-phone", MambaKey = "(sample)", Address = "10.98.0.2" },
@@ -23,9 +24,11 @@ public sealed partial class DemoHelper
         var c = server.Copy();
         var v = new ServerView { Config = c };
         v.Status.On = v.Status.Running = c.On;
+        v.Status.Krait = v.Status.KraitOnline = c.On && c.Krait;
+        if (c.On && c.Krait) v.Status.KraitRoom = string.Concat(Enumerable.Repeat("0a1b2c3d", 8));
         if (c.On)
         {
-            if (c.Host.Length == 0) v.Status.InviteError = "no host: enter the name or address devices reach this computer at";
+            if (c.Host.Length == 0 && !c.Krait) v.Status.InviteError = "no host: enter the name or address devices reach this computer at";
             else v.Status.Invite = Snakey.InvitePrefix + "c2FtcGxlLWludml0ZQ";
             if (c.Devices.Count > 0) v.Status.Sessions = [new ServerSession { Device = c.Devices[0].Name, Transport = "mamba" }];
         }

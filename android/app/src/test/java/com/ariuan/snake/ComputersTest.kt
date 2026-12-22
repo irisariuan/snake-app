@@ -67,6 +67,7 @@ class ComputersTest {
     @Test
     fun serverConfigKeepsEveryField() {
         val text = """{"on":true,"host":"h","cert":"c","port":1,"no_viper":true,"ws":true,"ws_path":"/p","mamba_port":2,"cobra_port":3,
+            "krait":true,"krait_meet":"https://meet.example.org","krait_stun":["stun.example.org:3478"],
             "passthrough":true,"congestion":"bbr","mtu":1300,"address":"10.1.0.1/24","routes":["10.0.0.0/8"],
             "devices":[{"name":"a","pin":"p","mamba_key":"m","address":"10.1.0.2"}],
             "gateway":{"on":true,"interface":"en0","devices":[{"name":"tv","address":"192.0.2.9"}],"home":{"network":"n","router":"r","mac":"m"}},
@@ -91,6 +92,28 @@ class ComputersTest {
         assertEquals(listOf("10.0.0.0/8", "192.168.0.0/16"), c.routes)
         assertEquals(1, c.devices.size)
         assertEquals(0, c.openVpnPort)
+    }
+
+    /** Krait alone: no host, no port, but a meeting point. */
+    @Test
+    fun krait() {
+        val s = ServerSettings(ServerConfig()).copy(mamba = false, viper = false, krait = true)
+        assertEquals("Krait needs a meeting point. Enter its address, such as https://meet.example.org.", s.problem)
+        for (bad in listOf("meet.example.org", "https://", "https://a b", "ftp://meet.example.org")) {
+            assertTrue(bad, s.copy(kraitMeet = bad).problem!!.contains("whole address"))
+        }
+        val good = s.copy(kraitMeet = " https://meet.example.org ", kraitStun = "stun.example.org:3478, ")
+        assertNull(good.problem)
+        val c = good.applyTo(ServerConfig())
+        assertTrue(c.krait && !c.isNew)
+        assertEquals("https://meet.example.org", c.kraitMeet)
+        assertEquals(listOf("stun.example.org:3478"), c.kraitStun)
+        assertEquals(listOf(SnakeyProtocol.KRAIT to null), c.protocols)
+        assertTrue(c.portsNote("the computer").contains("no port"))
+        assertTrue(c.copy(mambaPort = 7443).portsNote("the computer").contains("router: UDP 7443. Krait"))
+        assertFalse(ServerView.from(JSONObject("""{"status":{"on":true}}""")).hasKrait)
+        val v = ServerView.from(JSONObject("""{"status":{"on":true,"krait":true,"krait_room":"r","krait_online":true}}"""))
+        assertTrue(v.hasKrait && v.kraitOnline && v.kraitRoom == "r")
     }
 
     @Test

@@ -10,6 +10,11 @@ public sealed class ServerSettings
     public string MambaPort { get; set; }
     public bool Cobra { get; set; }
     public string CobraPort { get; set; }
+    public bool Krait { get; set; }
+    /// The meeting point's address, https://…
+    public string KraitMeet { get; set; }
+    /// STUN servers, as host:port (none: the default).
+    public string KraitStun { get; set; }
     public bool Viper { get; set; }
     public bool Boa { get; set; }
     /// Viper's UDP and Boa's TCP port.
@@ -37,6 +42,9 @@ public sealed class ServerSettings
         MambaPort = Shown(c.MambaPort, ServerConfig.DefaultMambaPort);
         Cobra = c.CobraPort != 0;
         CobraPort = Shown(c.CobraPort, ServerConfig.DefaultCobraPort);
+        Krait = c.Krait;
+        KraitMeet = c.KraitMeet;
+        KraitStun = string.Join(", ", c.KraitStun);
         Viper = !c.NoViper;
         Boa = c.Ws;
         Port = Shown(c.Port, ServerConfig.DefaultPort);
@@ -57,6 +65,8 @@ public sealed class ServerSettings
     /// The form as it is now, for a save that ends while it is edited on.
     public ServerSettings Copy() => (ServerSettings)MemberwiseClone();
 
+    private static List<string> List(string text) => [.. text.Split([',', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)];
+
     private static string Shown(int port, int normal) => (port != 0 ? port : normal).ToString();
 
     public void Apply(ServerConfig c)
@@ -64,13 +74,16 @@ public sealed class ServerSettings
         c.Host = Host.Trim();
         c.MambaPort = Mamba ? Number(MambaPort) ?? 0 : 0;
         c.CobraPort = Cobra ? Number(CobraPort) ?? 0 : 0;
+        c.Krait = Krait;
+        c.KraitMeet = KraitMeet.Trim();
+        c.KraitStun = List(KraitStun);
         c.NoViper = !Viper;
         c.Ws = Boa;
         c.Port = Number(Port) ?? ServerConfig.DefaultPort;
         c.Passthrough = Passthrough;
         c.Congestion = Bbr ? "bbr" : c.Congestion == "bbr" ? "" : c.Congestion;
         c.Address = Address.Trim();
-        c.Routes = [.. Routes.Split([',', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)];
+        c.Routes = List(Routes);
         c.Mtu = Number(Mtu) ?? 0;
         c.Gateway.Interface = GatewayInterface.Trim();
         var port = Number(OpenVpnPort) ?? 0;
@@ -89,7 +102,8 @@ public sealed class ServerSettings
         get
         {
             if (HostProblem(Host) is { } host) return host;
-            if (!(Mamba || Cobra || Viper || Boa)) return "Turn on at least one protocol.";
+            if (!(Mamba || Krait || Cobra || Viper || Boa)) return "Turn on at least one protocol.";
+            if (Krait && MeetProblem(KraitMeet) is { } meet) return meet;
             // Two programs cannot listen on one port of the same kind. A
             // server that is off does not hold its ports against another.
             // server: null is the snakey one.
@@ -124,6 +138,16 @@ public sealed class ServerSettings
         return h.Any(c => c == '/' || char.IsWhiteSpace(c)) || h.StartsWith('[') || h.Count(c => c == ':') == 1
             ? "Write the address without https:// and without a port."
             : null;
+    }
+
+    /// The meeting point's address. The helper checks it further, and
+    /// takes http:// for one on the home network.
+    private static string? MeetProblem(string text)
+    {
+        var url = text.Trim();
+        if (url.Length == 0) return "Krait needs a meeting point. Enter its address, such as https://meet.example.org.";
+        return !url.Any(char.IsWhiteSpace) && Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme is "https" or "http" && u.Host.Length > 0
+            ? null : "Write the meeting point's whole address, such as https://meet.example.org.";
     }
 
     private static int? Number(string text) =>
