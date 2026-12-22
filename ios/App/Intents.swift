@@ -37,7 +37,7 @@ private extension AppModel {
 
 struct TurnOnSnake: AppIntent {
     static let title: LocalizedStringResource = "Turn On Snake"
-    static let description = IntentDescription("Switches Snake's VPN on, so this iPhone's traffic follows your policies.")
+    static let description = IntentDescription("Switches Snake's VPN on, so this device's traffic follows your policies.")
     static let supportedModes: IntentModes = .background
 
     @Dependency private var model: AppModel
