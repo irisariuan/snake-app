@@ -283,6 +283,9 @@ public struct Leak: Codable, Equatable, Sendable {
     /// for this policy's lookups. nil: as the level above.
     public var dohCanary: Bool?
     public var blockQUIC: Bool?
+    /// Calls (WebRTC) an app begins while it is connected to the policy's
+    /// sites go the policy's way.
+    public var webRTC: Bool?
     /// nil: IPv6 through the tunnel where it can carry it; "block": refused.
     public var ipv6: String?
 
@@ -297,6 +300,7 @@ public struct Leak: Codable, Equatable, Sendable {
         case ownDoH = "own_doh"
         case dohCanary = "doh_canary"
         case blockQUIC = "block_quic"
+        case webRTC = "webrtc"
         case ipv6
     }
 
