@@ -112,7 +112,7 @@ public sealed partial class DemoHelper : IHelperApi
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {
             Id = t.Id, Name = t.Name, Type = t.Type, Running = t.Enabled, Protocol = t.Type == TunnelType.Snakey && t.Enabled ? "Mamba" : null,
-            LastHandshake = t.Enabled ? DateTimeOffset.Now.AddSeconds(-42) : null, Rx = 48234567, Tx = 3912345,
+            Health = health.GetValueOrDefault(t.Id), LastHandshake = t.Enabled ? DateTimeOffset.Now.AddSeconds(-42) : null, Rx = 48234567, Tx = 3912345,
         }).ToList(),
         Stats = stopped ? new Totals() : new Totals { Direct = 1284, Tunnel = 342, Blocked = 17, Failed = 2, Dns = 911 },
         Policies = stopped ? null : DemoWays(),
@@ -160,6 +160,15 @@ public sealed partial class DemoHelper : IHelperApi
 
     public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>
         cfg.Tunnels.Any(t => t.Id == id) ? StatusAsync(ct) : throw new HelperException($"no tunnel \"{id}\"");
+
+    /// What the checks found so far.
+    private readonly Dictionary<string, TunnelHealth> health = [];
+
+    public async Task<TunnelHealth> CheckTunnelAsync(string id, CancellationToken ct = default)
+    {
+        await Task.Delay(700, ct);
+        return health[id] = new TunnelHealth { Ok = true, RttMs = 23, ExitIp = "203.0.113.9", Country = "JP" };
+    }
 
     /// Sample data: nothing to restart.
     public Task RestartHelperAsync(CancellationToken ct = default) => Task.CompletedTask;

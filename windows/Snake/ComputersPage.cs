@@ -175,7 +175,7 @@ public sealed class ComputerPage : LivePage
         {
             Model.Problem, Model.Computer?.Name, Model.PolicySwitches, Known = s is not null,
             Paused = s?.Paused?.Text(DateTimeOffset.Now), s?.Trouble, s?.ModeText, s?.Version,
-            Tunnels = s?.Tunnels.Select(t => new { t.Id, t.Label, t.ShortState, t.Running, t.Healthy, t.IsRestarting }),
+            Tunnels = s?.Tunnels.Select(t => new { t.Id, t.Label, t.ShortState, t.Running, t.Healthy, t.IsRestarting, Health = Model.HealthText(t) }),
         });
     }
 
@@ -217,7 +217,9 @@ public sealed class ComputerPage : LivePage
         {
             var restart = Ui.Button(Tr.T("Restart"), Ui.Glyph.Refresh, () => _ = Tell(Tr.F($"could not restart \u201c{t.Label}\u201d"), Model.RestartTunnel(t.Id)));
             restart.IsEnabled = t.Running && !t.IsRestarting;
-            page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(t.Healthy ? Ui.Glyph.Completed : t.Running ? Ui.Glyph.Warning : Ui.Glyph.Blocked, 20), Ui.Label(t.Label, t.ShortState)), restart)));
+            var check = Ui.Button(Tr.T("Check now"), Ui.Glyph.Check, () => _ = Tell(Tr.F($"could not check \u201c{t.Label}\u201d"), Model.CheckTunnel(t.Id)));
+            check.IsEnabled = t.Running && !Model.Checking.Contains(t.Id);
+            page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(t.Healthy ? Ui.Glyph.Completed : t.Running ? Ui.Glyph.Warning : Ui.Glyph.Blocked, 20), Ui.Label(t.Label, t.ShortState, more: Model.HealthText(t), bad: t.Health?.Down == true)), Ui.Across(8, check, restart))));
         }
     }
 

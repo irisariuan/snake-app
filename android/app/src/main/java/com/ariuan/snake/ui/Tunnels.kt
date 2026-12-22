@@ -14,6 +14,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,7 +53,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import com.ariuan.snake.healthText
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -98,6 +102,7 @@ import com.ariuan.snake.tr
 @Composable
 fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (String) -> Unit) {
     val restarting by model.restarting.collectAsState()
+    val checking by model.checking.collectAsState()
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -123,11 +128,19 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
                     index = i,
                     count = config.tunnels.size,
                     title = t.label,
-                    supporting = state,
+                    supporting = listOfNotNull(state, if (t.enabled && status.running) st?.healthText(t.id in checking) else null).joinToString("\n"),
                     supportingIcon = protocolIconSlot(protocolNamedIn(state), 16.dp),
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (canRestart) RestartButton(t.label, t.id in restarting || st!!.isRestarting) { model.restartTunnel(t.id, t.label) }
+                            if (canRestart) {
+                                TunnelMenu(
+                                    t.label,
+                                    restart = t.id !in restarting && !st!!.isRestarting,
+                                    check = st!!.running && t.id !in checking,
+                                    onRestart = { model.restartTunnel(t.id, t.label) },
+                                    onCheck = { model.checkTunnel(t.id, t.label) },
+                                )
+                            }
                             Switch(
                             checked = t.enabled,
                             onCheckedChange = { on ->
@@ -566,10 +579,24 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
     ) { Text(if (working) tr("Adding…") else tr("Add tunnel")) }
 }
 
-/** Restarts a tunnel: its connection is dropped and made again. Turns while the restart runs. */
+/**
+ * What can be done with a tunnel in use: restart it (its connection is
+ * dropped and made again), or check it now. restart, check false: not now.
+ */
 @Composable
-internal fun RestartButton(label: String, busy: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = !busy) {
-        Icon(Icons.Filled.Refresh, contentDescription = tr("Restart {0}", label))
+internal fun TunnelMenu(label: String, restart: Boolean, check: Boolean, onRestart: () -> Unit, onCheck: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Restart or check {0}", label)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(tr("Restart")) }, enabled = restart, onClick = {
+                open = false
+                onRestart()
+            })
+            DropdownMenuItem(text = { Text(tr("Check now")) }, enabled = check, onClick = {
+                open = false
+                onCheck()
+            })
+        }
     }
 }

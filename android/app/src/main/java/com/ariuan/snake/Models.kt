@@ -297,6 +297,8 @@ data class Policy(
     val dropMode: String = "",
     /** How it chooses among its tunnels: "" in their order, "latency" the one that answers fastest. See fastest. */
     val selection: String = "",
+    /** The country its tunnels must come out in, a code of two letters ("" any). */
+    val country: String = "",
     val rest: Map<String, String> = emptyMap(),
 ) {
     /** Blocked connections stay silent. */
@@ -372,12 +374,14 @@ data class Policy(
         if (folder.isNotEmpty()) put("folder", folder)
         if (dropMode.isNotEmpty()) put("drop_mode", dropMode)
         if (selection.isNotEmpty()) put("selection", selection)
+        if (country.isNotEmpty()) put("expected_country", country)
     }
 
     companion object {
         private val known = setOf(
             "id", "name", "enabled", "action", "via", "via_fallback", "at_routers", "other_routers", "tunnels", "router_policy",
             "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder", "drop_mode", "selection",
+            "expected_country",
         )
 
         fun from(o: JSONObject) = Policy(
@@ -404,6 +408,7 @@ data class Policy(
             folder = o.optString("folder"),
             dropMode = o.optString("drop_mode"),
             selection = o.optString("selection"),
+            country = o.optString("expected_country"),
             rest = o.rest(known),
         )
     }
@@ -862,6 +867,8 @@ data class TunnelStatus(
     val tx: Long,
     /** The snake a connected snakey tunnel uses: Mamba, Viper or Boa ("" otherwise). */
     val protocol: String = "",
+    /** What the last checks found; null before the first, and from an older core. */
+    val health: TunnelHealth? = null,
 ) {
     /** The core reports "restarting" as the error while a restart runs (POST /v1/tunnels/{id}/restart). */
     val isRestarting: Boolean get() = error == "restarting"
@@ -1000,6 +1007,7 @@ data class Status(
                         rx = it.optLong("rx"),
                         tx = it.optLong("tx"),
                         protocol = it.optString("protocol"),
+                        health = it.optJSONObject("health")?.let(TunnelHealth::from),
                     )
                 },
                 home = HomeStatus(
@@ -1251,8 +1259,14 @@ fun Config.deleteProblem(id: String): Problem? {
     )
 }
 
+/** One text as a part of a path. */
+internal fun pathPart(text: String): String = java.net.URLEncoder.encode(text, "UTF-8").replace("+", "%20")
+
 /** The core's route that restarts one tunnel (drops its connection and connects again). */
-fun restartPath(id: String): String = "/v1/tunnels/" + java.net.URLEncoder.encode(id, "UTF-8").replace("+", "%20") + "/restart"
+fun restartPath(id: String): String = "/v1/tunnels/${pathPart(id)}/restart"
+
+/** The core's path that checks a tunnel now. */
+fun checkPath(id: String): String = "/v1/tunnels/${pathPart(id)}/check"
 
 /** The message of an error answer ({"error": "..."}), or the text itself. */
 fun apiError(body: String): String = try {

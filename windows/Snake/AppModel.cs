@@ -428,6 +428,33 @@ public sealed partial class AppModel
             });
     }
 
+    /// Tunnels being checked now: their rows say "Checking…".
+    public HashSet<string> Checking { get; } = [];
+
+    /// Asks through a tunnel whether it answers and where it comes out; its
+    /// row then says what was found. Returns what the helper said when it
+    /// could not.
+    public async Task<string?> CheckTunnel(string id)
+    {
+        if (!Checking.Add(id)) return null;
+        Changed?.Invoke();
+        try
+        {
+            await Helper.CheckTunnelAsync(id);
+            await Refresh();
+            return null;
+        }
+        catch (HelperException e) { return Format.Sentence(e.Message); }
+        finally
+        {
+            Checking.Remove(id);
+            Changed?.Invoke();
+        }
+    }
+
+    /// The line of a tunnel's row about its health.
+    public string? HealthText(TunnelStatus t) => Checking.Contains(t.Id) ? Tr.T("Checking…") : t.HealthText;
+
     public async Task CheckHome()
     {
         try

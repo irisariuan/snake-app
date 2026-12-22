@@ -217,6 +217,8 @@ public sealed class Policy
     /// How it chooses among its tunnels: null in their order, "latency" the
     /// one that answers fastest.
     [JsonPropertyName("selection")] public string? Selection { get; set; }
+    /// The country its tunnels must come out in, a code of two letters; null: any.
+    [JsonPropertyName("expected_country")] public string? Country { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     /// Blocked connections stay silent.
@@ -424,6 +426,10 @@ public sealed class TunnelStatus
     [JsonPropertyName("tx")] public ulong Tx { get; set; }
     /// The snake a connected snakey tunnel uses: Mamba, Viper or Boa.
     [JsonPropertyName("protocol")] public string? Protocol { get; set; }
+    /// What the last checks found; null before the first, and from an older helper.
+    [JsonPropertyName("health")] public TunnelHealth? Health { get; set; }
+    /// What to show of it: nothing while the tunnel does not run.
+    [JsonIgnore] public string? HealthText => Running && !IsRestarting && Health?.Text is { Length: > 0 } text ? text : null;
 
     /// The helper's error while a restart reconnects: not a failure.
     public const string RestartingError = "restarting";

@@ -204,6 +204,7 @@ class ComputersTest {
                     onStatus()
                     ApiResult(200, """{"version":"1","running":true,"config_revision":"r$revision"}""")
                 }
+                path == "/tunnels/nl/check" -> ApiResult(200, "{}")
                 path == "/records" -> ApiResult(200, """[{"time":"2026-12-22T00:00:00Z","app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"dst":"192.0.2.1:443"}]""")
                 method == "GET" && path == "/config" -> ApiResult(200, JSONObject(config.toString()).put("revision", "r$revision").toString())
                 method == "PUT" -> {
@@ -239,6 +240,19 @@ class ComputersTest {
             helper.edit { it.getJSONArray("policies").remove(0) }
             there.refresh(settings = true)
             assertEquals(listOf("B"), there.pages.names)
+        }
+    }
+
+    @Test
+    fun aCheckedTunnelReadsNoActivity() {
+        val helper = Helper()
+        run(helper.core) { _, there, problems ->
+            there.pages.checkTunnel("nl", "NL")
+            until { there.pages.checking.value.isEmpty() }
+            assertTrue(problems.isEmpty())
+            assertEquals("r1", there.pages.status.value.configRevision)
+            assertFalse(helper.core.calls.any { it.endsWith("/config") || it.endsWith("/records") })
+            assertTrue(there.pages.records.value.isEmpty())
         }
     }
 

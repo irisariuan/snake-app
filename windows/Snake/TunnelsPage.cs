@@ -8,7 +8,7 @@ namespace Snake;
 /// The device's own tunnels: import a profile, name it, sign in, remove.
 public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
 {
-    protected override string Key() => Json.Write(new { Model.Problem, Model.Config.Tunnels, s = Model.Status?.Tunnels, o = Model.Status?.OpenVPN, k = Model.Status?.Snakey, Model.Status?.Stopped, r = Model.Restarting.ToList() });
+    protected override string Key() => Json.Write(new { Model.Problem, Model.Config.Tunnels, s = Model.Status?.Tunnels, o = Model.Status?.OpenVPN, k = Model.Status?.Snakey, Model.Status?.Stopped, r = Model.Restarting.ToList(), c = Model.Checking.ToList() });
 
     /// tunnel:<id>, invite, pair, pair-icons, added.
     protected override void Open(string[] what)
@@ -61,8 +61,10 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             var used = Model.Config.PoliciesUsing(t.Id);
             page.Children.Add(Ui.Card(Ui.Row(
                 Ui.Lead(Ui.Icon(ok ? Ui.Glyph.Completed : t.Enabled ? Ui.Glyph.Warning : Ui.Glyph.Vpn, 20),
-                    Ui.Label(t.Label, $"{pinned}{state}. " + (used.Count == 0 ? Tr.T("No policy uses it.") : Tr.T("Used by ") + string.Join(", ", used) + "."), shownProtocol)),
-                Ui.Across(8, on, Restart(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !restarting),
+                    Ui.Label(t.Label, $"{pinned}{state}. " + (used.Count == 0 ? Tr.T("No policy uses it.") : Tr.T("Used by ") + string.Join(", ", used) + "."), shownProtocol,
+                        t.Enabled && live is not null ? Model.HealthText(live) : null, live?.Health?.Down == true)),
+                Ui.Across(8, on, Check(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !Model.Checking.Contains(id)),
+                    Restart(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !restarting),
                     Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id)), Ui.Button(Tr.T("Remove"), Ui.Glyph.Delete, () => _ = Remove(id))))));
         }
     }
@@ -77,6 +79,23 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         ToolTipService.SetToolTip(b, can ? Tr.T("Restart this tunnel") : Tr.T("Only a running tunnel can be restarted (one a policy uses)"));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, Tr.T("Restart tunnel"));
         return b;
+    }
+
+    /// Asks through a tunnel whether it answers and where it comes out.
+    private Button Check(string id, bool can)
+    {
+        var b = Ui.Button("", null, () => _ = DoCheck(id));
+        b.Content = Ui.Icon(Ui.Glyph.Check, 14);
+        b.IsEnabled = can;
+        ToolTipService.SetToolTip(b, can ? Tr.T("Check this tunnel now") : Tr.T("Only a running tunnel can be checked (one a policy uses)"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, Tr.T("Check this tunnel now"));
+        return b;
+    }
+
+    private async Task DoCheck(string id)
+    {
+        var label = Model.Config.TunnelLabel(id);
+        if (await Model.CheckTunnel(id) is { } problem) await Ui.Tell(Root, Tr.F($"Could not check \u201c{label}\u201d"), problem);
     }
 
     private async Task DoRestart(string id)

@@ -68,6 +68,7 @@ import com.ariuan.snake.ServerSettings
 import com.ariuan.snake.ServerVpn
 import com.ariuan.snake.Status
 import com.ariuan.snake.sentence
+import com.ariuan.snake.healthText
 import com.ariuan.snake.tr
 import kotlinx.coroutines.delay
 
@@ -245,6 +246,7 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
     val status by there.status.collectAsStateWithLifecycle()
     val policies by there.policies.collectAsStateWithLifecycle()
     val restarting by there.pages.restarting.collectAsStateWithLifecycle()
+    val checking by there.pages.checking.collectAsStateWithLifecycle()
     EditorPage(computer.name, snackbar, canSave = false, onSave = null, onBack = onBack) {
         val s = status
         if (s == null) {
@@ -290,10 +292,19 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
                     s.tunnels.forEachIndexed { i, t ->
                         val state = t.stateText(t.id in restarting)
                         GroupItem(
-                            index = i, count = s.tunnels.size, title = t.name.ifEmpty { t.id }, supporting = state,
+                            index = i, count = s.tunnels.size, title = t.name.ifEmpty { t.id },
+                            supporting = listOfNotNull(state, t.healthText(t.id in checking)).joinToString("\n"),
                             supportingIcon = protocolIconSlot(protocolNamedIn(state), 16.dp),
                             trailing = if (t.canRestart) {
-                                { RestartButton(t.name.ifEmpty { t.id }, t.isRestarting || t.id in restarting) { there.pages.restartTunnel(t.id, t.name.ifEmpty { t.id }) } }
+                                {
+                                    TunnelMenu(
+                                        t.name.ifEmpty { t.id },
+                                        restart = t.id !in restarting && !t.isRestarting,
+                                        check = t.running && t.id !in checking,
+                                        onRestart = { there.pages.restartTunnel(t.id, t.name.ifEmpty { t.id }) },
+                                        onCheck = { there.pages.checkTunnel(t.id, t.name.ifEmpty { t.id }) },
+                                    )
+                                }
                             } else {
                                 null
                             },

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -76,6 +78,8 @@ import com.ariuan.snake.Rule
 import com.ariuan.snake.RuleKind
 import com.ariuan.snake.Status
 import com.ariuan.snake.appRule
+import com.ariuan.snake.countries
+import com.ariuan.snake.countryName
 import com.ariuan.snake.locationOf
 import com.ariuan.snake.packageOfRule
 import com.ariuan.snake.Problem
@@ -539,12 +543,66 @@ private fun AwayTab(model: AppModel, config: Config, p: Policy, set: (Policy) ->
                 else -> tr("The tunnels are tried in the order above.")
             },
         )
+        CountryPart(model, p, set)
         TriState(
             tr("Kill switch"),
             tr("When none of the tunnels works, block these connections instead of letting them out directly."),
             p.killSwitch, inherited.killSwitch ?: false, above,
         ) { set(p.copy(killSwitch = it)) }
     }
+}
+
+/** The country this policy's tunnels must come out in. */
+@Composable
+private fun CountryPart(model: AppModel, p: Policy, set: (Policy) -> Unit) {
+    val known = knows(model, "country")
+    var picking by rememberSaveable { mutableStateOf(false) }
+    Text(tr("Must come out in"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+    OutlinedButton(onClick = { picking = true }, enabled = known) {
+        Text(if (p.country.isEmpty()) tr("Any country") else countryName(p.country))
+    }
+    Note(
+        if (known) tr("A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used.")
+        else olderText(),
+    )
+    if (!picking) return
+    var query by rememberSaveable { mutableStateOf("") }
+    val all = remember(p.country) { listOf("" to tr("Any country")) + countries(p.country) }
+    AlertDialog(
+        onDismissRequest = { picking = false },
+        title = { Text(tr("Must come out in")) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(tr("Search")) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val q = query.trim()
+                LazyColumn(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp),
+                ) {
+                    items(all.filter { (code, name) -> name.contains(q, ignoreCase = true) || code.equals(q, ignoreCase = true) }, key = { it.first }) { (code, name) ->
+                        ListItem(
+                            headlineContent = { Text(name) },
+                            leadingContent = { RadioButton(selected = code == p.country, onClick = null) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            modifier = Modifier.selectable(selected = code == p.country, role = Role.RadioButton) {
+                                picking = false
+                                set(p.copy(country = code))
+                            },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { picking = false }) { Text(tr("Cancel")) } },
+    )
 }
 
 /** The picker's entry for saved routers that have no choice of their own. */

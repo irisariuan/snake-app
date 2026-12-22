@@ -89,6 +89,11 @@ private class DemoCore : CoreApi {
             Thread.sleep(if (restartSlow) 60_000 else 1_500)
             ApiResult(200, status())
         }
+        method == "POST" && path.startsWith("/v1/tunnels/") && path.endsWith("/check") -> {
+            Thread.sleep(700)
+            checked = checked + path.removePrefix("/v1/tunnels/").removeSuffix("/check")
+            ApiResult(200, sampleHealth.toString())
+        }
         method == "POST" && path == "/v1/test" -> ApiResult(200, """{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"rule":"corp.example.com","matched":true,"place":"away"}""")
         method == "POST" && path == "/v1/rules/check" -> ApiResult(200, DemoRules.check(body ?: "{}"))
         method == "POST" && path == "/v1/snakey/import" -> {
@@ -181,6 +186,12 @@ private class DemoCore : CoreApi {
         return out
     }
 
+    /** The tunnels asked about so far. */
+    @Volatile
+    private var checked = setOf("tokyo")
+
+    private val sampleHealth get() = JSONObject().put("checked", "2026-12-12T09:41:00Z").put("ok", true).put("rtt_ms", 23).put("exit_ip", "203.0.113.9").put("country", "JP")
+
     private fun status(): String {
         val cfg = JSONObject(config)
         val tunnels = JSONArray()
@@ -192,6 +203,7 @@ private class DemoCore : CoreApi {
                 .put("running", on && t.optBoolean("enabled"))
             if (on && t.optBoolean("enabled")) {
                 if (t.optString("type") == "snakey") o.put("protocol", "Mamba")
+                if (t.optString("id") in checked) o.put("health", sampleHealth)
                 o.put("last_handshake", "2026-12-12T09:40:00Z").put("rx", 48_300_000L * (i + 1)).put("tx", 5_200_000L * (i + 1))
             }
             tunnels.put(o)
