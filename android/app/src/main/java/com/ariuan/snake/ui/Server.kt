@@ -341,7 +341,7 @@ internal fun ServerSettingsPage(model: AppModel, there: ComputerModel, place: Co
         PortField(tr("Port"), s.openVpnPort) { s = s.copy(openVpnPort = it) }
         Field(tr("Clients' network"), s.openVpnNetwork, ServerConfig.OPENVPN_NETWORK) { s = s.copy(openVpnNetwork = it) }
         if (server?.config?.openVpnClients?.isNotEmpty() == true) {
-            Note(tr("The port and UDP or TCP are written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again."))
+            Note(tr("The port and UDP or TCP are written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients."))
         }
 
         if (server?.wireGuard != null) {

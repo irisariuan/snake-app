@@ -21,7 +21,7 @@
 "A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %@ to it; swipe to forget it." = "有这些路由器之一的网络会被视为家。打开路由器可为其命名，并选择%1$@到它的隧道；轻扫可移除它。";
 "A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of %lld to it; swipe to forget it." = "有这些路由器之一的网络会被视为家。打开路由器可为其命名，并选择%1$lld到它的隧道；轻扫可移除它。";
 "A policy sends chosen sites or addresses through your tunnels, via one of your routers, directly, or blocks them. Everything else goes out directly." = "策略会让所选的网站或地址通过你的隧道、经由你的某台路由器或直连发出，或将其拦截。其余流量全部直连。";
-"A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the defaults." = "策略自己的设置优先于所在文件夹，内层文件夹优先于外层文件夹，文件夹优先于默认设置。";
+"A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the Default page." = "策略自己的设置优先于所在文件夹，内层文件夹优先于外层文件夹，文件夹优先于“默认”页面。";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "一台路由器只能关联一个方案。在这里关联会解除它与其他方案的关联。";
 "A tunnel connects when a policy that is switched on uses it and Snake is on." = "Snake 开启且有已开启的策略使用隧道时，隧道就会连接。";
 "About" = "关于";
@@ -349,7 +349,7 @@
 "Rule" = "规则";
 "Rule Lists" = "规则列表";
 "Rules" = "规则";
-"Rules This Version Does Not Apply" = "此版本不会应用的规则";
+"Rules Not Applied" = "未应用的规则";
 "Running" = "正在运行";
 "Running Now" = "正在运行";
 "Runs on These Routers' Networks" = "在这些路由器的网络中运行";
@@ -441,14 +441,14 @@
 "The name or public address devices reach %lld at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of %lld there." = "设备用来连接%1$lld的名称或公网地址，不含端口。如果设备只在你自己的网络中连接，或在外面只通过 Krait 连接，请留空：你配对的设备会使用%2$lld在该网络中的地址。";
 "The policies keep the order of the %@: the first that matches a connection decides." = "策略保持%1$@中的顺序：第一个匹配连接的策略说了算。";
 "The policies keep the order of the %lld: the first that matches a connection decides." = "策略保持%1$lld中的顺序：第一个匹配连接的策略说了算。";
-"The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again." = "端口以及 UDP 或 TCP 会写入每个客户端的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些客户端并重新添加。";
+"The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "端口以及 UDP 或 TCP 会写入每个客户端的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些客户端并重新添加。只有在没有客户端时才能更改网络。";
 "The port is written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients." = "端口会写入每个客户端的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些客户端并重新添加。只有在没有客户端时才能更改网络。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "路由器尚未提供策略。在路由器的 Snake 页面编辑策略，并开启“Offer to the snake app on devices”。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的规则就像写在此策略里一样生效。要更改列表本身，请前往“规则列表”。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "服务器只接受其所有者允许的设备，所以请把此设备代码交给所有者。如果服务器使用 snakey 程序，所有者运行“snakey device add”，并在提示时粘贴代码。如果是 snake 路由器或装有 Snake 的电脑，所有者用代码添加此设备。在此之前，隧道会自动不断重试。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "导入时的隧道配置。它包含此隧道的密钥。保存时核心会检查它。";
-"These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the global settings say." = "此策略的流量通过隧道时，这些设置会生效，与路由器的防泄漏相同。继承：遵循文件夹设置，否则遵循全局设置。";
+"These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "此策略的流量通过隧道时，这些设置会生效，与路由器的防泄漏相同。继承：遵循文件夹设置，否则遵循“默认”页面。";
 "They Differ" = "不一致";
 "They Match" = "一致";
 "They match here. Waiting for the %@’s side…" = "这边一致。正在等待%1$@那边…";

@@ -404,7 +404,7 @@ struct PolicyEditor: View {
         } header: {
             Text("Sites and Addresses")
         } footer: {
-            Text("One rule per line; words, sites and paths are suggested as you type (F5 shows them again), and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment. With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=safari]:example.com is a site for the apps with that tag only, app:(name:curl):example.com for one app that needs no line above.")
+            Text("One rule per line; words, sites and paths are suggested as you type (F5 shows them again), and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=safari]:example.com is a site for the apps with that tag only, app:(name:curl):example.com for one app that needs no line above.")
         }
         if !listNames.isEmpty {
             Section {
@@ -463,7 +463,7 @@ struct PolicyEditor: View {
         } header: {
             Text("Apps")
         } footer: {
-            Text("One app per line. app: an app this policy covers, !app: an app it leaves out, # a comment. After app: write a path (that file, or anything inside that app or folder), folder:/path (every program in that folder), exact:/path (that file only), where:/Users/*/Downloads/** (a pattern over the whole path: * within one folder, ** across folders; also where:~text and where:re:regex), name:Google Chrome* or name:~chrome or name:/regex/ (the program's name), or pid:4321. app[tag=safari;route=false]:/Applications/Safari.app only gives Safari a name: then just the lines app[tag=safari]:… under Sites and Addresses are routed for it. Without route=false the app is covered as usual; apps with the same tag are a group. No apps: the policy covers every app.")
+            Text("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write a path (that file, or anything inside that app or folder), folder:/path (every program in that folder), exact:/path (that file only), where:/Users/*/Downloads/** (a pattern over the whole path: * within one folder, ** across folders; also where:~text and where:re:regex), name:Google Chrome* or name:~chrome or name:/regex/ (the program's name), or pid:4321. app[tag=safari;route=false]:/Applications/Safari.app only gives Safari a name: then just the lines app[tag=safari]:… under Sites and Addresses are routed for it. Without route=false the app is covered as usual; apps with the same tag are a group. No apps: the policy covers every app.")
         }
         let appRules = PolicyRules.appRules(in: apps)
         Section {
@@ -504,8 +504,8 @@ struct PolicyEditor: View {
             Text("My Tunnels")
         } footer: {
             Text(policy.fastest
-                ? tr("Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels.")
-                : tr("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels."))
+                ? tr("Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page.")
+                : tr("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page."))
         }
         Section {
             Picker("Use First", selection: $policy.fastest) {
@@ -600,7 +600,7 @@ struct PolicyEditor: View {
         Section {
             LeakEditor(leak: $leak, inherited: above.leak ?? Leak())
         } footer: {
-            Text("These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the global settings say.")
+            Text("These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says.")
         }
     }
 
@@ -697,7 +697,7 @@ struct SettingsEditor: View {
                     Text("Leak Protection")
                 }
                 Section {
-                    Text("A policy's own setting wins over its folder's, and a folder's over the global settings.")
+                    Text("A policy's own setting wins over its folder's, and a folder's over the Default page.")
                         .foregroundStyle(.secondary)
                 }
                 if let complaint {
@@ -707,7 +707,7 @@ struct SettingsEditor: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(folder.map { tr("Folder \($0)") } ?? tr("Global Settings"))
+            .navigationTitle(folder.map { tr("Folder \($0)") } ?? tr("Default"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 if folder != nil {
@@ -791,7 +791,7 @@ struct SettingsEditor: View {
         var typed = Folder(name: name)
         typed.off = off ? true : nil
         typed.settings = s
-        model.apply(c, what: folder.map { tr("Saving the folder “\($0)”") } ?? tr("Saving the global settings"),
+        model.apply(c, what: folder.map { tr("Saving the folder “\($0)”") } ?? tr("Saving the Default page"),
                     draft: .settings(folder: folder, typed), base: base)
         dismiss()
     }
