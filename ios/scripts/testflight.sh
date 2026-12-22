@@ -37,6 +37,7 @@ logged() {
 	fi
 }
 if [ "$what" = archive ]; then
+	sh scripts/check-intents.sh
 	# Without the core the app builds but routes nothing.
 	if [ ! -d Kit/Frameworks/Mobile.xcframework ]; then
 		echo "the routing core is missing: run  sh scripts/build-core.sh ../../snake-core" >&2

@@ -26,6 +26,7 @@ run() {
 	tail -3 build/xcodebuild.log
 }
 mkdir -p build
+sh scripts/check-intents.sh
 # The app icon (made with Xcode 27's Icon Composer) lists a feature that
 # makes older Xcodes refuse the whole file (see mac/scripts/bundle.sh).
 # On a CI machine, whose checkout is thrown away, drop that list.
