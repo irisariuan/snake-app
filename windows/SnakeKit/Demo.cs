@@ -155,7 +155,7 @@ public sealed partial class DemoHelper : IHelperApi
         return StatusAsync(ct);
     }
 
-    public Task<RulesCheck> CheckRulesAsync(string text, string mode, int? cursor, CancellationToken ct = default) =>
+    public Task<RulesCheck> CheckRulesAsync(string text, string mode, string? apps, int? cursor, CancellationToken ct = default) =>
         Task.FromResult(RulesText.Local(text, mode, cursor));
 
     public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>

@@ -78,6 +78,24 @@ public sealed class RuleEditor
         View = Ui.Stack(4, edit, problems);
     }
 
+    /// The Apps box, set on the Sites box: site lines use the tags its
+    /// lines give, so this box is checked again when that one changes.
+    public RuleEditor? Apps
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value is not null) value.Checked += () => { if (appsChecked is not null && appsChecked != value.Text()) _ = Check(); };
+        }
+    }
+
+    /// The text of this box was checked.
+    private event Action? Checked;
+
+    /// The Apps box's text at the last check of this one.
+    private string? appsChecked;
+
     /// The text with \n between lines (the box keeps \r).
     public string Text()
     {
@@ -107,7 +125,7 @@ public sealed class RuleEditor
     {
         try
         {
-            return await helper.CheckRulesAsync(text, mode, cursor);
+            return await helper.CheckRulesAsync(text, mode, Apps?.Text(), cursor);
         }
         catch (Exception)
         {
@@ -120,6 +138,7 @@ public sealed class RuleEditor
     {
         var text = Text();
         var mine = ++version;
+        appsChecked = Apps?.Text();
         var cursor = typed || wantList ? edit.Document.Selection.StartPosition : (int?)null;
         var r = await Ask(text, cursor);
         if (mine != version || text != Text()) return; // typed on meanwhile: a newer check follows
@@ -130,6 +149,7 @@ public sealed class RuleEditor
         completion = r.Completion;
         if (typed || wantList) ShowList(text, r.Completion);
         typed = wantList = false;
+        Checked?.Invoke();
     }
 
     private static readonly Dictionary<string, (Color light, Color dark)> Colours = new()
@@ -256,7 +276,7 @@ public sealed class RuleEditor
         edit.Document.Selection.SetRange(completion.Start + it.Text.Length, completion.Start + it.Text.Length);
         edit.Focus(FocusState.Programmatic);
         // A rule word or a folder usually goes on: offer what comes next.
-        if (it.Text.EndsWith(':') || it.Text.EndsWith('\\') || it.Text.EndsWith('.')) wantList = true;
+        if (it.Text.EndsWith(':') || it.Text.EndsWith('=') || it.Text.EndsWith('(') || it.Text.EndsWith('\\') || it.Text.EndsWith('.')) wantList = true;
     }
 
     private void KeyDown(object sender, KeyRoutedEventArgs e)

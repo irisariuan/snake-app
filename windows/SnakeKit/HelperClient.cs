@@ -29,7 +29,7 @@ public partial interface IHelperApi
     Task RestartHelperAsync(CancellationToken ct = default);
     /// Colours, problems and suggestions for rule text (mode "", "apps" or
     /// "sites"; cursor: UTF-16 offset for suggestions, null for none).
-    Task<RulesCheck> CheckRulesAsync(string text, string mode, int? cursor, CancellationToken ct = default);
+    Task<RulesCheck> CheckRulesAsync(string text, string mode, string? apps, int? cursor, CancellationToken ct = default);
     /// Makes this device's key and a tunnel profile from a snakey server's invite. Nothing is saved.
     Task<SnakeyImport> SnakeyImportAsync(string invite, string deviceName, CancellationToken ct = default);
     /// Snakey servers on this network that wait for a device to pair.
@@ -172,8 +172,8 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
     public Task<HelperStatus> PauseAsync(int minutes, CancellationToken ct = default) =>
         Call<HelperStatus>(HttpMethod.Post, "/v1/pause", Json.Write(new Dictionary<string, int> { ["minutes"] = minutes }), 15, ct);
 
-    public Task<RulesCheck> CheckRulesAsync(string text, string mode, int? cursor, CancellationToken ct = default) =>
-        Call<RulesCheck>(HttpMethod.Post, "/v1/rules/check", Json.Write(new { text, mode, cursor }), 10, ct);
+    public Task<RulesCheck> CheckRulesAsync(string text, string mode, string? apps, int? cursor, CancellationToken ct = default) =>
+        Call<RulesCheck>(HttpMethod.Post, "/v1/rules/check", Json.Write(new { text, mode, apps, cursor }), 10, ct);
 
     public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>
         Call<HelperStatus>(HttpMethod.Post, $"/v1/tunnels/{Uri.EscapeDataString(id)}/restart", null, 15, ct);
