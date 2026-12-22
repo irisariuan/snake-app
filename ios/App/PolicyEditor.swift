@@ -223,12 +223,23 @@ struct PolicyEditor: View {
             Text("On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of \(model.here) to that router, and the router's own, current policies decide where it goes; nothing of them is copied here.")
         }
         Section {
-            TunnelListEditor(tunnels: $policy.tunnels, inherited: above.tunnels)
+            TunnelListEditor(tunnels: $policy.tunnels, inherited: above.tunnels, ordered: !policy.fastest)
             TriPicker(title: tr("Kill Switch"), value: $policy.killSwitch, inherited: above.killSwitch ?? false)
         } header: {
             Text("My Tunnels")
         } footer: {
             Text("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels.")
+        }
+        Section {
+            Picker("Use First", selection: $policy.fastest) {
+                Text("The Top One").tag(false)
+                Text("The Fastest").tag(true)
+            }
+            .disabled(!(model.status?.knows("selection") ?? true))
+        } footer: {
+            Text(policy.fastest
+                ? tr("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
+                : tr("The tunnels are tried in the order above."))
         }
         Section {
             Picker("Must Come Out In", selection: Binding(get: { policy.country ?? "" },

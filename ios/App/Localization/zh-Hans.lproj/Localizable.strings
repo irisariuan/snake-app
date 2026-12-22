@@ -423,6 +423,8 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "请按相同顺序点按%1$lld显示的七个图标。同一图标可能出现多次。";
 "Test" = "测试";
 "Test a Connection" = "测试连接";
+"The Fastest" = "最快的隧道";
+"The Top One" = "最上面的隧道";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的拦截列表的网址。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "设备在那个网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。";
 "The answer has more than this." = "应答中还有更多内容。";
@@ -493,6 +495,7 @@
 "Undo" = "撤销";
 "Until I Resume" = "直到我手动恢复";
 "Until Resumed" = "直到手动恢复";
+"Use First" = "优先使用";
 "Use My Tunnels Below" = "使用下面的“我的隧道”";
 "Use in a Policy" = "在策略中使用";
 "Used by" = "使用者";

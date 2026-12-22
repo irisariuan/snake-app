@@ -423,6 +423,8 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "%1$lldに表示された 7 つのアイコンを、同じ順番でタップしてください。同じアイコンが 2 回以上出ることもあります。";
 "Test" = "テスト";
 "Test a Connection" = "接続をテスト";
+"The Fastest" = "最も速いもの";
+"The Top One" = "一番上のもの";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "そのネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";
 "The answer has more than this." = "回答にはこれ以外の内容もあります。";
@@ -493,6 +495,7 @@
 "Undo" = "取り消す";
 "Until I Resume" = "再開するまで";
 "Until Resumed" = "再開するまで";
+"Use First" = "最初に使うトンネル";
 "Use My Tunnels Below" = "下の「自分のトンネル」を使う";
 "Use in a Policy" = "ポリシーで使用";
 "Used by" = "使用元";

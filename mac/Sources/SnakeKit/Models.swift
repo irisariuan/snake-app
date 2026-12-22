@@ -104,9 +104,18 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     /// The country (two letters) its connections must come out in: a tunnel
     /// known to come out elsewhere is not used. Nil: any.
     public var country: String?
+    /// How it chooses among its tunnels: nil in their order, "latency" the
+    /// one that answers fastest.
+    public var selection: String?
+
+    /// It goes by speed (selection).
+    public var fastest: Bool {
+        get { selection == "latency" }
+        set { selection = newValue ? "latency" : nil }
+    }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, enabled, action, tunnels
+        case id, name, enabled, action, tunnels, selection
         case killSwitch = "kill_switch"
         case routerPolicy = "router_policy"
         case groupPolicies = "router_policies"

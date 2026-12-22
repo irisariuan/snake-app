@@ -457,6 +457,8 @@
 "Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "请按相同顺序点按%1$lld显示的七个图标。同一图标可能出现多次。";
 "Test" = "测试";
 "Test a Connection" = "测试连接";
+"The Fastest" = "最快的隧道";
+"The Top One" = "最上面的隧道";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的拦截列表的网址。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "设备在此网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。";
 "The answer has more than this." = "应答中还有更多内容。";
@@ -540,6 +542,7 @@
 "Update" = "更新";
 "Update Helper…" = "更新辅助程序…";
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "请更新那里的 Snake，以便从这台 Mac 更改其策略和隧道并查看其活动。";
+"Use First" = "优先使用";
 "Use My Tunnels Below" = "使用下面的“我的隧道”";
 "Use an invite line instead" = "改用邀请";
 "Use in a Policy" = "在策略中使用";
