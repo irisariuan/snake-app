@@ -489,3 +489,11 @@ the rule has no end
 a rule has no %
 a regular expression stands in a line of its own
 blocking an address is written {0}
+
+# snake-core daemon/lookup.go, dnslookup
+the tunnel does not carry connections to {0}
+the DNS server must be an IP address, not {0}
+there is no such tunnel
+this is not a name DNS can look up
+{0} is not a kind of record Snake can ask for
+no answer in time

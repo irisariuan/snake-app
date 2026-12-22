@@ -58,6 +58,7 @@ struct ComputersPage: View {
                         case .page(_, let page) where page != .server && !there.configRead: ComputerMissing()
                         case .page(let id, .policies): PoliciesPage(of: id)
                         case .page(_, .lists): RuleListsPage()
+                        case .page(_, .diagnostics): DiagnosticsPage()
                         case .page(_, .profiles): ProfilesPage()
                         case .page(_, .allApps): AllAppsPage()
                         case .page(_, .tunnels): TunnelsPage()
@@ -307,6 +308,7 @@ private struct ComputerPage: View {
         (.router, tr("Working with a snake router")),
         (.server, tr("Devices that connect through it")),
         (.activity, tr("The connections of its apps")),
+        (.diagnostics, tr("Look up a name, and its log")),
     ]
 }
 

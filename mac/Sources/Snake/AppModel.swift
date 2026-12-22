@@ -3,7 +3,7 @@ import Observation
 import SnakeKit
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview, policies, lists, profiles, allApps, tunnels, router, server, computers, activity, helper
+    case overview, policies, lists, profiles, allApps, tunnels, router, server, computers, activity, diagnostics, helper
 
     var id: Self { self }
 
@@ -19,6 +19,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .server: return tr("Server")
         case .computers: return tr("Computers")
         case .activity: return tr("Activity")
+        case .diagnostics: return tr("Diagnostics")
         case .helper: return tr("Helper")
         }
     }
@@ -35,6 +36,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .server: return "server.rack"
         case .computers: return "desktopcomputer"
         case .activity: return "list.bullet.rectangle"
+        case .diagnostics: return "stethoscope"
         case .helper: return "gearshape.2"
         }
     }

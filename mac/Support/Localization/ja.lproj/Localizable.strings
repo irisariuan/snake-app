@@ -57,6 +57,7 @@
 "Alone: %lld uses its own tunnels everywhere. With my routers: on the network of a saved router, that router carries the traffic and %@ tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "単独：%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：保存したルーターのネットワークではルーターが通信を運び、%2$@は各接続がどのポリシーに従うかを伝えます。それ以外では%3$lldは自分のトンネルを使います。";
 "Alone: %lld uses its own tunnels everywhere. With my routers: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %@ uses its own tunnels." = "単独：%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：保存したルーターのネットワークではルーターが通信を運び、%2$lldは各接続がどのポリシーに従うかを伝えます。それ以外では%3$@は自分のトンネルを使います。";
 "Alone: %lld uses its own tunnels everywhere. With my routers: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "単独：%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：保存したルーターのネットワークではルーターが通信を運び、%2$lldは各接続がどのポリシーに従うかを伝えます。それ以外では%3$lldは自分のトンネルを使います。";
+"An address gives the name it belongs to. The DNS server is an address; left empty, it is the network’s, or through a tunnel the tunnel’s." = "アドレスを入れると、その名前がわかります。DNS サーバーはアドレスで指定します。空欄ならネットワークのもの、トンネルを通すときはトンネルのものを使います。";
 "Another %@ tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "「%2$lld」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$lld トンネルがすでにあります。別の名前を選んでください。";
@@ -118,6 +119,7 @@
 "Copies the rules of the saved router of this network into your policies." = "このネットワークの保存済みルーターのルールを、自分のポリシーにコピーします。";
 "Copy" = "コピー";
 "Copy Invite" = "招待をコピー";
+"Copy Log" = "ログをコピー";
 "Copy Mamba Key" = "Mamba の鍵をコピー";
 "Copy Pin" = "ピンをコピー";
 "Copy Policies from a Router" = "ルーターからポリシーをコピー";
@@ -227,7 +229,10 @@
 "Let Devices Connect to %lld" = "デバイスから%1$lldへの接続を許可";
 "Let Other Devices Manage This Mac" = "ほかのデバイスによるこの Mac の管理を許可";
 "Living Room TV" = "リビングのテレビ";
+"Log" = "ログ";
 "Look Again" = "もう一度探す";
+"Look Up" = "検索";
+"Look Up a Name" = "名前を検索";
 "Make a policy on the Policies page first." = "先に「ポリシー」ページでポリシーを作ってください。";
 "Mamba Key" = "Mamba の鍵";
 "Mamba Port (UDP)" = "Mamba ポート（UDP）";
@@ -272,6 +277,7 @@
 "No tunnel is in use. Import one on the Tunnels page and choose it in a policy." = "使用中のトンネルはありません。「トンネル」ページで読み込み、ポリシーで選んでください。";
 "None" = "なし";
 "None (Every Policy)" = "なし（すべてのポリシー）";
+"Nothing yet." = "まだ何もありません。";
 "Now linked to %@" = "現在の関連付け：%1$@";
 "Now linked to %lld" = "現在の関連付け：%1$lld";
 "Off" = "オフ";
@@ -384,7 +390,9 @@
 "Saved As" = "保存名";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake がオンか一時停止中か、どのプロファイルが実行中かを伝えます。同じ内容をテキストで返します。";
 "Section" = "セクション";
+"Send It" = "送信方法";
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "非公開で送ってください。これを持つ人にはここにサーバーがあることがわかりますが、接続できるのは下で追加したデバイスだけです。";
+"Sent past your tunnels: the network and its DNS server see the name." = "トンネルを通さずに送ります。ネットワークとその DNS サーバーに名前が見えます。";
 "Server Not Available" = "サーバーを利用できません";
 "Server Settings" = "サーバー設定";
 "Set Up Helper" = "ヘルパーを設定";
@@ -484,6 +492,8 @@
 "Through %lld" = "%1$lld 経由";
 "Through a Tunnel" = "トンネル経由";
 "Through the Tunnel" = "トンネル経由";
+"Through “%@”" = "「%1$@」を通す";
+"Through “%lld”" = "「%1$lld」を通す";
 "Time" = "時刻";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Control-click a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$@」のように、その名前をポリシーのアプリに追加します。デバイスを Control キーを押しながらクリックすると削除できます。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$lld」のように、その名前をポリシーのアプリに追加します。デバイスを Control キーを押しながらクリックすると削除できます。";
@@ -500,6 +510,7 @@
 "Turn Off Snake" = "Snake をオフにする";
 "Turn On" = "オンにする";
 "Turn On Snake" = "Snake をオンにする";
+"Type" = "種類";
 "Until I Resume" = "再開するまで";
 "Until Resumed" = "再開するまで";
 "Update" = "アップデート";
@@ -519,8 +530,10 @@
 "Waiting for a device…" = "デバイスを待っています…";
 "Web Address" = "ウェブアドレス";
 "Went" = "経路";
+"What the helper did lately, the newest first. It can name your tunnels and servers, but never the sites you visit. It is kept in memory only." = "ヘルパーの最近の動作です（新しい順）。トンネルやサーバーの名前が含まれることはありますが、アクセスしたサイトは含まれません。メモリにのみ保存されます。";
 "When No Profile Runs" = "プロファイルが動いていないとき";
 "When That Router Cannot Be Reached" = "そのルーターに接続できないとき";
+"Where Your Policies Say" = "ポリシーに従う";
 "While Serving" = "サーバー動作中";
 "WireGuard Server" = "WireGuard サーバー";
 "With My Router (Connected)" = "自分のルーターと連携（接続）";

@@ -45,6 +45,7 @@
 "Alone: this %@ uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %lld tells it which policy each connection follows; away from home it uses its own tunnels." = "단독: 이 %1$@이(가) 어디서나 자체 터널을 사용합니다. 내 라우터와 함께: 집에서는 라우터가 트래픽을 처리하고 이 %2$lld이(가) 각 연결이 따를 정책을 알려 줍니다. 밖에서는 자체 터널을 사용합니다.";
 "Alone: this %lld uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %@ tells it which policy each connection follows; away from home it uses its own tunnels." = "단독: 이 %1$lld이(가) 어디서나 자체 터널을 사용합니다. 내 라우터와 함께: 집에서는 라우터가 트래픽을 처리하고 이 %2$@이(가) 각 연결이 따를 정책을 알려 줍니다. 밖에서는 자체 터널을 사용합니다.";
 "Alone: this %lld uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %lld tells it which policy each connection follows; away from home it uses its own tunnels." = "단독: 이 %1$lld이(가) 어디서나 자체 터널을 사용합니다. 내 라우터와 함께: 집에서는 라우터가 트래픽을 처리하고 이 %2$lld이(가) 각 연결이 따를 정책을 알려 줍니다. 밖에서는 자체 터널을 사용합니다.";
+"An address gives the name it belongs to. The DNS server is an address; left empty, it is the network’s, or through a tunnel the tunnel’s." = "주소를 넣으면 그 주소의 이름을 알려 줍니다. DNS 서버는 주소로 적습니다. 비워 두면 네트워크의 서버를, 터널을 거칠 때는 터널의 서버를 씁니다.";
 "Another %@ tunnel is already called “%@”. Choose another name." = "“%2$@”(이)라는 다른 %1$@ 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "“%2$lld”(이)라는 다른 %1$@ 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %lld tunnel is already called “%@”. Choose another name." = "“%2$@”(이)라는 다른 %1$lld 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
@@ -109,6 +110,7 @@
 "Could Not Test" = "테스트할 수 없음";
 "DNS Lookups" = "DNS 조회";
 "DNS Server" = "DNS 서버";
+"DNS Server (Automatic)" = "DNS 서버(자동)";
 "Decision" = "결정";
 "Default" = "기본값";
 "Default (Off)" = "기본값(끔)";
@@ -126,6 +128,7 @@
 "Devices" = "기기";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %@ to sleep." = "기기는 잠자는 컴퓨터에 연결할 수 없습니다. 디스플레이는 계속 꺼지며, 덮개를 닫으면 %1$@이(가) 잠자기 상태가 될 수 있습니다.";
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %lld to sleep." = "기기는 잠자는 컴퓨터에 연결할 수 없습니다. 디스플레이는 계속 꺼지며, 덮개를 닫으면 %1$lld이(가) 잠자기 상태가 될 수 있습니다.";
+"Diagnostics" = "진단";
 "Directly" = "직접";
 "Do These Match the %@’s Icons?" = "이 아이콘이 %1$@의 아이콘과 일치합니까?";
 "Do These Match the %lld’s Icons?" = "이 아이콘이 %1$lld의 아이콘과 일치합니까?";
@@ -196,7 +199,11 @@
 "Let %lld Apps Connect" = "%1$lld 앱의 연결 허용";
 "Let Devices Connect to %@" = "기기가 %1$@에 연결하도록 허용";
 "Let Devices Connect to %lld" = "기기가 %1$lld에 연결하도록 허용";
+"Log" = "로그";
 "Look Again" = "다시 찾기";
+"Look Up" = "조회";
+"Look Up a Name" = "이름 조회";
+"Look up a name in DNS, and read what Snake did lately." = "DNS에서 이름을 조회하고 Snake가 최근에 한 일을 봅니다.";
 "Looking on this network…" = "이 네트워크에서 찾는 중…";
 "Mamba Key" = "Mamba 키";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router." = "라우터를 관리하듯이 같은 네트워크에 있는 Mac, Windows PC 또는 Linux 컴퓨터의 Snake를 관리합니다.";
@@ -213,6 +220,7 @@
 "Name a Device" = "기기 이름 지정";
 "Name lookups that leave directly go to the resolvers of the network this %@ is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "직접 나가는 이름 조회는 이 %1$@이(가) 있는 네트워크의 리졸버로 갑니다. 이 항목은 네트워크가 바뀐 직후처럼 iOS가 리졸버를 알려 주지 않을 때만 사용됩니다.";
 "Name lookups that leave directly go to the resolvers of the network this %lld is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "직접 나가는 이름 조회는 이 %1$lld이(가) 있는 네트워크의 리졸버로 갑니다. 이 항목은 네트워크가 바뀐 직후처럼 iOS가 리졸버를 알려 주지 않을 때만 사용됩니다.";
+"Name or address" = "이름 또는 주소";
 "Name, group or tag" = "이름, 그룹 또는 태그";
 "New Folder" = "새로운 폴더";
 "New Folder…" = "새로운 폴더…";
@@ -239,6 +247,7 @@
 "None" = "없음";
 "None (Every Policy)" = "없음(모든 정책)";
 "Not on the List Any More" = "더 이상 목록에 없음";
+"Nothing yet." = "아직 없습니다.";
 "Now linked to %@" = "현재 %1$@에 연결됨";
 "Now linked to %lld" = "현재 %1$lld에 연결됨";
 "Off" = "끔";
@@ -334,8 +343,10 @@
 "Scan the %@’s QR Code" = "%1$@의 QR 코드 스캔";
 "Scan the %lld’s QR Code" = "%1$lld의 QR 코드 스캔";
 "Scan the QR Code" = "QR 코드 스캔";
+"Send It" = "보내는 길";
 "Send it privately: whoever has it can see that a server answers there, but only a device you add below can connect." = "비공개로 보내십시오. 초대를 가진 사람은 그곳에 응답하는 서버가 있음을 알 수 있지만, 아래에서 추가한 기기만 연결할 수 있습니다.";
 "Sent Directly" = "직접 전송됨";
+"Sent past your tunnels: the network and its DNS server see the name." = "터널을 거치지 않고 보냅니다. 네트워크와 그 DNS 서버가 이름을 볼 수 있습니다.";
 "Server" = "서버";
 "Server Not Available" = "서버를 사용할 수 없음";
 "Server Settings" = "서버 설정";
@@ -344,6 +355,7 @@
 "Set" = "설정";
 "Set by Each Policy" = "정책별 설정";
 "Settings" = "설정";
+"Share Log" = "로그 공유";
 "Show DNS Lookups" = "DNS 조회 보기";
 "Show QR Code" = "QR 코드 보기";
 "Sign-In" = "로그인";
@@ -441,6 +453,8 @@
 "Through %lld" = "%1$lld을(를) 통해";
 "Through a Tunnel" = "터널 경유";
 "Through the Tunnel" = "터널을 통해";
+"Through “%@”" = "“%1$@” 통과";
+"Through “%lld”" = "“%1$lld” 통과";
 "Time" = "시간";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "기기 하나의 동작을 선택하려면 “device:%1$@”처럼 해당 이름을 정책의 앱에 추가하십시오. 기기를 쓸어넘겨 제거하십시오.";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "기기 하나의 동작을 선택하려면 “device:%1$lld”처럼 해당 이름을 정책의 앱에 추가하십시오. 기기를 쓸어넘겨 제거하십시오.";
@@ -454,6 +468,7 @@
 "Turn Off Snake" = "Snake 끄기";
 "Turn On" = "켜기";
 "Turn On Snake" = "Snake 켜기";
+"Type" = "유형";
 "Until I Resume" = "재개할 때까지";
 "Until Resumed" = "재개할 때까지";
 "Use My Tunnels Below" = "아래의 내 터널 사용";
@@ -468,11 +483,14 @@
 "Waiting for a device…" = "기기를 기다리는 중…";
 "Web Address (Optional)" = "웹 주소(선택 사항)";
 "Went" = "경로";
+"What Snake did since the VPN was turned on, the newest first. It can name your tunnels and servers, but never the sites you visit. It is kept in memory only." = "VPN을 켠 뒤 Snake가 한 일이며 최신순입니다. 터널과 서버 이름은 나올 수 있지만 방문한 사이트는 나오지 않습니다. 메모리에만 보관됩니다.";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %@." = "정책이나 폴더에서 달리 지정하지 않으면 모든 정책이 따르는 설정과 %1$@ 전체의 암호화된 DNS.";
 "What every policy follows unless it or its folder says otherwise, and encrypted DNS for the whole %lld." = "정책이나 폴더에서 달리 지정하지 않으면 모든 정책이 따르는 설정과 %1$lld 전체의 암호화된 DNS.";
 "What is in it stays, one level up." = "안에 있는 항목은 한 단계 위에 남습니다.";
+"What the helper did lately, the newest first. It can name your tunnels and servers, but never the sites you visit. It is kept in memory only." = "도우미가 최근에 한 일이며 최신순입니다. 터널과 서버 이름은 나올 수 있지만 방문한 사이트는 나오지 않습니다. 메모리에만 보관됩니다.";
 "When No Profile Runs" = "실행 중인 프로필이 없을 때";
 "When That Router Cannot Be Reached" = "해당 라우터에 연결할 수 없을 때";
+"Where Your Policies Say" = "정책에 따라";
 "While Serving" = "서비스 제공 중";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake가 켜져 있는 동안에는 재시동, 네트워크 변경 또는 오류 후에 iOS가 자동으로 다시 시작합니다. 개요 탭에서 Snake를 끄면 여전히 꺼집니다.";
 "WireGuard Server" = "WireGuard 서버";
