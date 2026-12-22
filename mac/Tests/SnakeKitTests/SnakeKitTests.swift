@@ -213,6 +213,54 @@ func fixture(_ name: String) throws -> Data {
         #expect(located.apps == "app:folder:/Users/me/Tools\napp:where:/Users/*/Downloads/**")
     }
 
+    /// As TestEncryptedDNSOwnChoice in snake-core (decide/leak_test.go).
+    @Test func encryptedDNSOwnChoice() throws {
+        var c = ClientConfig()
+        c.folders = [Folder(name: "F")]
+        var p = Policy(id: 1, name: "P")
+        p.folder = "F"
+        func dot() -> Bool? { c.effective(p).leak?.blockDoT }
+        func above() -> (dot: Bool, doh: Bool, canary: Bool) {
+            var q = p
+            q.leak = nil
+            return c.inheritedDNS(c.effective(q).leak ?? Leak())
+        }
+        // A value nobody chose for this policy counts only while policies decide.
+        var l = Leak()
+        l.blockDoT = true
+        p.leak = l
+        #expect(dot() == true && above().dot == false)
+        c.dotMode = .never
+        #expect(dot() == nil && above().dot == false)
+        c.dotMode = .always
+        l.blockDoT = false
+        p.leak = l
+        #expect(dot() == nil && above().dot == true)
+        // One chosen wins, and is saved so.
+        l.choose(dot: false)
+        p.leak = l
+        #expect(dot() == false)
+        let json = String(decoding: try JSONEncoder().encode(l), as: UTF8.self)
+        #expect(json.contains(#""own_dot":true"#) && json.contains(#""block_dot":false"#))
+        l.choose(dot: nil)
+        #expect(l.isEmpty)
+        // The folder's own choice comes next, also past a value of the
+        // policy that nobody chose.
+        c.folders[0].leak = Leak()
+        c.folders[0].leak?.choose(dot: false)
+        c.folders[0].leak?.dohCanary = false
+        l.blockDoT = true
+        p.leak = l
+        #expect(dot() == false && above().dot == false && above().canary == false)
+        // The global settings cannot win over the device-wide mode.
+        c.folders[0].leak = nil
+        c.global = PolicySettings()
+        c.global?.leak = Leak()
+        c.global?.leak?.choose(dot: false)
+        c.global?.leak?.dohCanary = false
+        #expect(dot() == nil && above().dot == true && above().canary == true)
+    }
+
     @Test func encryptedDNS() throws {
         var c = ClientConfig()
         #expect(c.dotMode == .policy && c.dohMode == .policy && c.canaryOn)

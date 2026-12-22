@@ -86,7 +86,7 @@
 "Block" = "拦截";
 "Block for All Apps" = "对所有 App 拦截";
 "Blocked" = "已拦截";
-"Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app." = "拦截后，App 会退回普通 DNS，由 Snake 通过该名称对应策略选择的隧道自行应答。“由各策略决定”会使用覆盖该 App 的策略的防泄漏设置。";
+"Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these." = "拦截后，App 会退回普通 DNS，由 Snake 通过该名称对应策略选择的隧道自行应答。“由各策略决定”会使用覆盖该 App 的策略的防泄漏设置。在策略或文件夹中作出的选择优先于这些设置。";
 "Build Snake again from the newest code to get them." = "用最新的代码重新构建 Snake 即可获得这些更改。";
 "Built from %@" = "构建自 %1$@";
 "Built from %lld" = "构建自 %1$lld";
