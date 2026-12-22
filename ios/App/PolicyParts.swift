@@ -70,7 +70,7 @@ struct TunnelListEditor: View {
 
     var body: some View {
         if model.config.tunnels.isEmpty {
-            Text("Import a tunnel on the Tunnels tab first.")
+            Text("Import a tunnel on the \(model.page("Tunnels")) first.")
                 .foregroundStyle(.secondary)
         }
         if tunnels.isEmpty && !inherited.isEmpty {
@@ -181,7 +181,7 @@ struct PlacePicker: View {
             }
         }
         if place.kind == .via, let key = place.via, model.config.savedRouter(key: key)?.tunnel == nil {
-            Label("This router has no tunnel of this \(deviceName) yet: choose one for it under Settings, Routers.",
+            Label("This router has no tunnel of \(model.here) yet: choose one for it under \(model.computer == nil ? "Settings, " : "")Routers.",
                   systemImage: "exclamationmark.triangle")
                 .foregroundStyle(.orange)
                 .font(.caption)

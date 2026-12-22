@@ -15,14 +15,15 @@ struct TunnelsView: View {
     @State private var deleting: Tunnel?
 
     var body: some View {
-        Group {
-            if model.status == nil {
+        // Not a Group: an open sheet would go when what it shows changes.
+        ZStack {
+            if !model.ready {
                 CoreMissing()
             } else if model.config.tunnels.isEmpty {
                 ContentUnavailableView {
                     Label("No Tunnels", systemImage: "lock.shield")
                 } description: {
-                    Text("Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a snakey server by matching icons. Its keys stay on this \(deviceName).")
+                    Text("Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a snakey server by matching icons. Its keys stay on \(model.here).")
                 } actions: {
                     Button("Import a File") { importing = true }
                     Button("Paste a Configuration") { pasting = true }
@@ -57,7 +58,8 @@ struct TunnelsView: View {
                 }
             }
         }
-        .navigationTitle("Tunnels")
+        .navigationTitle(model.title("Tunnels"))
+        .reads(.settings, of: model)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu("Add Tunnel", systemImage: "plus") {
@@ -66,7 +68,7 @@ struct TunnelsView: View {
                     Button("Pair with a Snakey Server", systemImage: "square.grid.3x3") { pairing = true }
                     Button("Paste a Snakey Invite", systemImage: "link") { inviting = true }
                 }
-                .disabled(model.status == nil)
+                .disabled(!model.ready)
             }
         }
         // Tunnel files have no registered type of their own, so any
@@ -137,7 +139,7 @@ struct TunnelsView: View {
         } message: { tunnel in
             let users = model.config.policies(using: tunnel.id)
             if users.isEmpty {
-                Text("Its keys are removed from this \(deviceName).")
+                Text("Its keys are removed from \(model.here).")
             } else {
                 Text("This tunnel is still in use by \(users.map { "“\($0)”" }.formatted(.list(type: .and))). Take it out of \(users.count == 1 ? "that policy" : "those policies") first.")
             }
@@ -259,6 +261,8 @@ struct TunnelEditor: View {
     @State private var password: String
     @State private var complaint: String?
     @State private var saving = false
+    /// The configuration the draft was made from.
+    @State private var base: ClientConfig?
 
     init(tunnel: Tunnel) {
         _tunnel = State(initialValue: tunnel)
@@ -305,7 +309,7 @@ struct TunnelEditor: View {
                             }
                         }
                     } header: {
-                        Text("This Device")
+                        Text(model.computer?.name ?? "This Device")
                     } footer: {
                         Text(tunnel.snakeyMambaKey == nil
                              ? "The server lets in only devices its owner allowed. On the server, run “snakey device add -name \(shownName)”, paste this pin and restart the server. Until then this tunnel keeps trying by itself."
@@ -335,7 +339,7 @@ struct TunnelEditor: View {
                         } header: {
                             Text("Connection")
                         } footer: {
-                            Text("Automatic tries \(offered.map(\.name).joined(separator: ", then ")) and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed. BBR: off by default; try it on a slow or lossy upload link. It changes only what this \(deviceName) sends over Viper." + (tunnel.snakeyPassthrough == nil ? "" : " " + Tunnel.passthroughNote(deviceName)))
+                            Text("Automatic tries \(offered.map(\.name).joined(separator: ", then ")) and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed. BBR: off by default; try it on a slow or lossy upload link. It changes only what \(model.here) sends over Viper." + (tunnel.snakeyPassthrough == nil ? "" : " " + Tunnel.passthroughNote(model.computer == nil ? deviceName : "computer")))
                         }
                     }
                 }
@@ -403,6 +407,8 @@ struct TunnelEditor: View {
                 }
             }
         }
+        .onAppear { if base == nil { base = model.editorBase() } }
+        .holdsNotices()
     }
 
     private var nameTaken: Bool {
@@ -415,12 +421,23 @@ struct TunnelEditor: View {
         t.username = username.isEmpty ? nil : username
         t.password = password.isEmpty ? nil : password
         if !t.isSnakey { t.conf = TunnelProfile.tidied(t.conf) }
+        if let changed = model.changedElsewhere(&base, { c in
+            var part = ClientConfig()
+            part.tunnels = c.tunnels.filter { $0.id == t.id }
+            return part
+        }) {
+            complaint = changed
+            return
+        }
         var c = model.config
-        guard let i = c.tunnels.firstIndex(where: { $0.id == t.id }) else { return }
-        c.tunnels[i] = t
+        if let i = c.tunnels.firstIndex(where: { $0.id == t.id }) {
+            c.tunnels[i] = t
+        } else {
+            c.tunnels.append(t)
+        }
         // Shown at once; a refusal is undone with an alert that offers
         // to edit it again.
-        model.apply(c, what: "Saving “\(t.label)”", draft: .tunnel(t))
+        model.apply(c, what: "Saving “\(t.label)”", draft: .tunnel(t), base: base)
         dismiss()
     }
 }
@@ -470,6 +487,7 @@ struct PasteSheet: View {
                 }
             }
         }
+        .holdsNotices()
     }
 }
 
@@ -483,7 +501,9 @@ struct SnakeyInviteSheet: View {
     let added: (Tunnel) -> Void
 
     @State private var name = "Snakey"
-    @State private var device = UIDevice.current.name
+    /// nil: the device's own name.
+    @State private var typedDevice: String?
+    private var device: String { typedDevice ?? model.computer?.name ?? UIDevice.current.name }
     @State private var invite = ""
     @State private var working = false
     @State private var complaint: String?
@@ -505,9 +525,9 @@ struct SnakeyInviteSheet: View {
                 }
                 Section {
                     TextField("Tunnel Name", text: $name)
-                    TextField("This Device’s Name", text: $device)
+                    TextField(model.computer == nil ? "This Device’s Name" : "Name of \(model.here)", text: Binding(get: { device }, set: { typedDevice = $0 }))
                 } footer: {
-                    Text("Snake makes a new key for this \(deviceName). The key stays here; the server’s owner gets only its pin and Mamba key, which the next step shows.")
+                    Text("Snake makes a new key for \(model.here). The key stays there; the server’s owner gets only its pin and Mamba key, which the next step shows.")
                 }
                 if let complaint {
                     Section("Could Not Add") {
@@ -528,6 +548,7 @@ struct SnakeyInviteSheet: View {
                 }
             }
         }
+        .holdsNotices()
     }
 
     private func trimmed(_ text: String) -> String {
@@ -550,7 +571,7 @@ struct SnakeyInviteSheet: View {
                 added(tunnel)
                 dismiss()
             } catch {
-                complaint = error.localizedDescription
+                complaint = model.reason(error)
             }
         }
     }

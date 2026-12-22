@@ -18,7 +18,7 @@ struct ActivityView: View {
         return model.records.enumerated().reversed().compactMap { i, r in
             if r.isLookup && !showsLookups { return nil }
             if !needle.isEmpty {
-                let hay = [r.isLookup ? "dns lookup" : "", r.name ?? "", r.dst, r.verdict.policyName ?? "", r.via].joined(separator: " ").lowercased()
+                let hay = [r.isLookup ? "dns lookup" : "", r.app.shownName, r.app.path ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? "", r.via].joined(separator: " ").lowercased()
                 if !hay.contains(needle) { return nil }
             }
             return Row(id: "\(r.time.timeIntervalSince1970)-\(r.dst)-\(i)", record: r)
@@ -26,8 +26,9 @@ struct ActivityView: View {
     }
 
     var body: some View {
-        Group {
-            if model.status == nil {
+        // Not a Group: an open sheet would go when what it shows changes.
+        ZStack {
+            if !model.ready {
                 CoreMissing()
             } else {
                 let rows = rows
@@ -60,7 +61,7 @@ struct ActivityView: View {
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                         }
-                        Text((r.isLookup ? "asked of " : "") + "\(r.network.uppercased()) \(r.dst)" + (r.verdict.policyName.map { ", policy \($0)" } ?? ", no policy"))
+                        Text(app(r) + (r.isLookup ? "asked of " : "") + "\(r.network.uppercased()) \(r.dst)" + (r.verdict.policyName.map { ", policy \($0)" } ?? ", no policy"))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                             .lineLimit(1)
@@ -71,9 +72,6 @@ struct ActivityView: View {
                     .onTapGesture { detail = row }
                     .accessibilityAddTraits(.isButton)
                 }
-                .sheet(item: $detail) { row in
-                    RecordDetail(record: row.record, went: went(row.record))
-                }
                 .overlay {
                     if rows.isEmpty && !search.isEmpty {
                         ContentUnavailableView.search(text: search)
@@ -81,19 +79,28 @@ struct ActivityView: View {
                         ContentUnavailableView(
                             "No Connections Yet",
                             systemImage: "list.bullet.rectangle",
-                            description: Text(model.routing ? "New connections from this \(deviceName) appear here."
+                            description: Text(model.routing ? "New connections from \(model.here) appear here."
                                                             : "Switch Snake on to see where connections go."))
                     }
                 }
             }
         }
-        .navigationTitle("Activity")
+        .sheet(item: $detail) { row in
+            RecordDetail(record: row.record, went: went(row.record))
+        }
+        .navigationTitle(model.title("Activity"))
+        .reads(.activity, of: model)
         .searchable(text: $search, prompt: "Site, address, policy or DNS")
         .toolbar {
             ToolbarItem {
                 Toggle("Show DNS Lookups", systemImage: "text.magnifyingglass", isOn: $showsLookups)
             }
         }
+    }
+
+    /// The app, on a computer: iOS does not tell this device's.
+    private func app(_ r: FlowRecord) -> String {
+        model.computer == nil || r.app.shownName.isEmpty ? "" : r.app.shownName + " · "
     }
 
     private func failed(_ r: FlowRecord) -> Bool { r.error?.isEmpty == false }
@@ -196,10 +203,18 @@ struct RecordDetail: View {
                         Text(error).foregroundStyle(.red)
                     }
                 }
-                Section {
-                    Text("iOS does not tell which app made a connection, so none is shown.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                if model.computer == nil {
+                    Section {
+                        Text("iOS does not tell which app made a connection, so none is shown.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    Section("App") {
+                        LabeledContent("Name", value: record.app.shownName.isEmpty ? "Unknown" : record.app.shownName)
+                        if let path = record.app.path, !path.isEmpty { LabeledContent("Program", value: path) }
+                        if let pid = record.app.pid { LabeledContent("Process ID", value: String(pid)) }
+                    }
                 }
             }
             .textSelection(.enabled)
@@ -210,5 +225,6 @@ struct RecordDetail: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .holdsNotices()
     }
 }

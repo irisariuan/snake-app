@@ -62,13 +62,15 @@ struct ProfilesView: View {
                 }
             }
         }
-        .disabled(model.status == nil)
-        .navigationTitle("Profiles")
+        .disabled(!model.ready)
+        .overlay { if model.computer != nil, !model.ready { CoreMissing().frame(maxWidth: .infinity, maxHeight: .infinity).background(.background) } }
+        .navigationTitle(model.title("Profiles"))
+        .reads(.settings, of: model)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("New Profile", systemImage: "plus") { adding = true }
-                    .disabled(model.status == nil)
+                    .disabled(!model.ready)
             }
         }
         .sheet(item: $editing) { p in ProfileEditor(profile: p, isNew: false) }
@@ -134,6 +136,8 @@ struct ProfileEditor: View {
     @State private var profile: Profile
     @State private var isDefault = false
     @State private var loaded = false
+    /// The configuration the draft was made from.
+    @State private var base: ClientConfig?
     /// The default switch as typed before a refused save; nil reads the configuration.
     private let typedDefault: Bool?
     @State private var complaint: String?
@@ -157,7 +161,7 @@ struct ProfileEditor: View {
                 }
                 Section {
                     if model.config.routers.isEmpty {
-                        Text("No saved routers. Save one under Settings, Routers to switch profiles by network.")
+                        Text("No saved routers. Save one under \(model.computer == nil ? "Settings, " : "")Routers to switch profiles by network.")
                             .foregroundStyle(.secondary)
                     }
                     ForEach(model.config.routers) { r in
@@ -191,13 +195,13 @@ struct ProfileEditor: View {
                 } header: {
                     Text("Policies")
                 } footer: {
-                    Text("The policies keep the order of the Policies tab: the first that matches a connection decides.")
+                    Text("The policies keep the order of the \(model.page("Policies")): the first that matches a connection decides.")
                 }
                 if !isNew {
                     Section {
                         Button("Delete Profile", role: .destructive) { deleting = true }
                     } footer: {
-                        Text("Its policies stay on the Policies tab.")
+                        Text("Its policies stay on the \(model.page("Policies")).")
                     }
                 }
                 if let complaint {
@@ -218,14 +222,16 @@ struct ProfileEditor: View {
             .confirmationDialog("Delete the profile “\(profile.name)”?", isPresented: $deleting, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { delete() }
             } message: {
-                Text("Its policies stay on the Policies tab.")
+                Text("Its policies stay on the \(model.page("Policies")).")
             }
         }
         .onAppear {
             guard !loaded else { return }
             loaded = true
+            base = model.editorBase()
             isDefault = typedDefault ?? (profile.id != 0 && model.config.defaultProfile == profile.id)
         }
+        .holdsNotices()
     }
 
     private func otherProfile(linkedTo key: String) -> Profile? {
@@ -249,6 +255,17 @@ struct ProfileEditor: View {
     }
 
     private func save() {
+        if !isNew, let changed = model.changedElsewhere(&base, { c in
+            var part = ClientConfig()
+            part.profiles = c.profiles.filter { $0.id == profile.id }
+            // A deleted policy may still be on its list.
+            for i in part.profiles.indices { part.profiles[i].policies.removeAll { id in !c.policies.contains { $0.id == id } } }
+            part.defaultProfile = c.defaultProfile == profile.id ? profile.id : nil
+            return part
+        }) {
+            complaint = changed
+            return
+        }
         var c = model.config
         var p = profile
         p.name = p.name.trimmingCharacters(in: .whitespaces)
@@ -258,6 +275,8 @@ struct ProfileEditor: View {
         let routers = p.routers
         if let i = c.profiles.firstIndex(where: { $0.id == p.id }) {
             c.profiles[i] = p
+        } else {
+            c.profiles.append(p)
         }
         for key in routers { c.link(router: key, to: p.id) }
         if isDefault {
@@ -267,7 +286,7 @@ struct ProfileEditor: View {
         }
         var typed = profile
         typed.name = p.name
-        model.apply(c, what: "Saving the profile “\(p.name)”", draft: .profile(typed, isNew: isNew, isDefault: isDefault))
+        model.apply(c, what: "Saving the profile “\(p.name)”", draft: .profile(typed, isNew: isNew, isDefault: isDefault), base: base)
         dismiss()
     }
 

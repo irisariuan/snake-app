@@ -28,7 +28,7 @@ struct RuleEditor: View {
         RuleTextViewRepresentable(text: $text, check: $check, mode: mode, label: label, placeholder: placeholder,
                                   helper: model.helper)
             .frame(minHeight: 140)
-        RuleProblems(check: check, text: text)
+        RuleProblems(check: check, text: text, matchesApps: model.computer != nil)
     }
 }
 
@@ -36,6 +36,8 @@ struct RuleEditor: View {
 struct RuleProblems: View {
     let check: RuleCheck
     let text: String
+    /// The rules are for a computer, which tells which app a connection is of.
+    let matchesApps: Bool
 
     var body: some View {
         let rows = problems
@@ -63,7 +65,7 @@ struct RuleProblems: View {
         for l in check.lines {
             if let p = l.problem {
                 out.append(Problem(line: l.line, text: p, error: l.error != nil))
-            } else if let k = parsed[l.line]?.kind, k == .app || k == .leftOut {
+            } else if !matchesApps, let k = parsed[l.line]?.kind, k == .app || k == .leftOut {
                 // iOS tells no app which app owns a connection.
                 out.append(Problem(line: l.line, text: "app rules never match on \(deviceName)", error: false))
             }

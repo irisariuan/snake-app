@@ -90,6 +90,10 @@ struct ComputersView: View {
         switch ProcessInfo.processInfo.environment["SNAKE_OPEN"] {
         case "computers-computer": opened = .computer(first)
         case "computers-server", "computers-pair", "computers-client": opened = .server(first)
+        case "computers-policies": opened = .page(first, .policies)
+        case "computers-tunnels": opened = .page(first, .tunnels)
+        case "computers-activity": opened = .page(first, .activity)
+        case "computers-routers": opened = .page(first, .routers)
         case "computers-add": sheet = .add
         default: break
         }
@@ -98,11 +102,11 @@ struct ComputersView: View {
 
 /// A page about one computer.
 enum ComputerPlace: Hashable {
-    case computer(Computer), server(Computer)
+    case computer(Computer), server(Computer), page(Computer, ComputerPage)
 
     var computer: Computer {
         switch self {
-        case .computer(let c), .server(let c): c
+        case .computer(let c), .server(let c), .page(let c, _): c
         }
     }
 
@@ -110,11 +114,39 @@ enum ComputerPlace: Hashable {
     static func == (a: ComputerPlace, b: ComputerPlace) -> Bool {
         switch (a, b) {
         case (.computer(let x), .computer(let y)), (.server(let x), .server(let y)): x.id == y.id
+        case (.page(let x, let p), .page(let y, let q)): x.id == y.id && p == q
         default: false
         }
     }
 
     func hash(into hasher: inout Hasher) { hasher.combine(computer.id) }
+}
+
+/// The pages this device has for itself too.
+enum ComputerPage: CaseIterable {
+    case policies, profiles, tunnels, routers, standard, activity
+
+    var title: String {
+        switch self {
+        case .policies: "Policies"
+        case .profiles: "Profiles"
+        case .tunnels: "Tunnels"
+        case .routers: "Routers"
+        case .standard: "Default"
+        case .activity: "Activity"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .policies: "arrow.triangle.branch"
+        case .profiles: "rectangle.stack"
+        case .tunnels: "lock.shield"
+        case .routers: "wifi.router"
+        case .standard: "square.grid.2x2"
+        case .activity: "list.bullet.rectangle"
+        }
+    }
 }
 
 private struct ComputerPlaceView: View {
@@ -127,9 +159,24 @@ private struct ComputerPlaceView: View {
                 switch place {
                 case .computer: ComputerView()
                 case .server: ComputerServerView()
+                case .page(let c, let page):
+                    Group {
+                        switch page {
+                        case .policies: PoliciesView(of: c.id)
+                        case .profiles: ProfilesView()
+                        case .tunnels: TunnelsView()
+                        case .routers: RouterView()
+                        case .standard: GlobalSettingsView()
+                        case .activity: ActivityView()
+                        }
+                    }
+                    .navigationBarTitleDisplayMode(.inline)
+                    .environment(there.pages)
                 }
             }
             .environment(there)
+        } else {
+            ContentUnavailableView("Not on the List Any More", systemImage: "desktopcomputer")
         }
     }
 }
@@ -151,8 +198,7 @@ struct ComputerMissing: View {
     }
 }
 
-/// One computer: its state, its policies' switches, its tunnels and the
-/// way to its server.
+/// One computer: its state, its tunnels and the way to its pages.
 private struct ComputerView: View {
     @Environment(ComputerModel.self) private var model
 
@@ -164,7 +210,7 @@ private struct ComputerView: View {
                     if let p = s.paused {
                         Section {
                             LabeledContent {
-                                Button("Resume") { model.resume() }.buttonStyle(.borderedProminent)
+                                Button("Resume") { model.pages.resume() }.buttonStyle(.borderedProminent)
                             } label: {
                                 Label(p.text, systemImage: "pause.circle.fill")
                             }
@@ -173,24 +219,34 @@ private struct ComputerView: View {
                         }
                     }
                     Section {
+                        if model.pages.fullAccess {
+                            ForEach(ComputerPage.allCases, id: \.self) { page in
+                                NavigationLink(value: ComputerPlace.page(model.computer, page)) {
+                                    Label(page.title, systemImage: page.symbol)
+                                }
+                            }
+                        }
                         NavigationLink(value: ComputerPlace.server(model.computer)) {
                             Label("Server", systemImage: "server.rack")
                         }
                         LabeledContent("Version", value: s.version)
                     } footer: {
-                        Text("Server: the devices that connect through \(model.here).")
+                        Text("Server: the devices that connect through \(model.here)."
+                            + (model.pages.fullAccess || s.stopped == true ? "" : " Update Snake there to change its policies and tunnels and see its activity from this \(deviceName)."))
                     }
-                    Section("Policies") {
-                        if let list = model.policies {
-                            if list.isEmpty { Text("No policies.").foregroundStyle(.secondary) }
-                            ForEach(list) { p in
-                                Toggle(isOn: Binding(get: { p.on }, set: { model.setPolicy(p, on: $0) })) {
-                                    Text(p.name)
-                                    Text(p.detail)
+                    if !model.pages.fullAccess && s.stopped != true {
+                        Section("Policies") {
+                            if let list = model.policies {
+                                if list.isEmpty { Text("No policies.").foregroundStyle(.secondary) }
+                                ForEach(list) { p in
+                                    Toggle(isOn: Binding(get: { p.on }, set: { model.setPolicy(p, on: $0) })) {
+                                        Text(p.name)
+                                        Text(p.detail)
+                                    }
                                 }
+                            } else {
+                                ProgressView()
                             }
-                        } else {
-                            ProgressView()
                         }
                     }
                     if !s.tunnels.isEmpty {
@@ -211,14 +267,14 @@ private struct ComputerView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 if model.status?.paused != nil {
-                    Button("Resume", systemImage: "play.fill") { model.resume() }
+                    Button("Resume", systemImage: "play.fill") { model.pages.resume() }
                 } else {
                     Menu("Pause", systemImage: "pause") {
                         Section("Everything There Goes Out Directly, Kill Switches Too") {
-                            Button("For 5 Minutes") { model.pause(minutes: 5) }
-                            Button("For 30 Minutes") { model.pause(minutes: 30) }
-                            Button("For 1 Hour") { model.pause(minutes: 60) }
-                            Button("Until I Resume") { model.pause(minutes: 0) }
+                            Button("For 5 Minutes") { model.pages.pause(minutes: 5) }
+                            Button("For 30 Minutes") { model.pages.pause(minutes: 30) }
+                            Button("For 1 Hour") { model.pages.pause(minutes: 60) }
+                            Button("Until I Resume") { model.pages.pause(minutes: 0) }
                         }
                     }
                     .disabled(model.status == nil)
@@ -232,11 +288,11 @@ private struct ComputerView: View {
         LabeledContent(t.label, value: t.shortState)
             .swipeActions {
                 if t.running {
-                    Button("Restart", systemImage: "arrow.clockwise") { model.restartTunnel(t) }.tint(.blue)
+                    Button("Restart", systemImage: "arrow.clockwise") { model.pages.restartTunnel(t.id) }.tint(.blue)
                 }
             }
             .contextMenu {
-                Button("Restart", systemImage: "arrow.clockwise") { model.restartTunnel(t) }
+                Button("Restart", systemImage: "arrow.clockwise") { model.pages.restartTunnel(t.id) }
                     .disabled(!t.running)
             }
     }
