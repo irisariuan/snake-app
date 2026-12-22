@@ -784,6 +784,9 @@ class ModelsTest {
         assertEquals(listOf(64500), q.asns)
         assertEquals(listOf("2001:db8::/32", "198.51.100.7", "192.0.2.0/24"), q.cidrs)
         assertTrue(q.domains.isEmpty())
+        // An if: rule over several lines may repeat one.
+        val rule = "if:a.example\nthen:route:(\nb.example\n)\nelse:drop:(\nb.example\n)"
+        assertEquals(rule.split("\n"), RuleText.apply("", rule, Policy(3, "R")).domains)
         // Lines with a problem are left out and named.
         val bad = "app:\nasn:x\ncidr:300.1.1.1"
         assertEquals(listOf("line 1: an app rule after app:", "line 2: a network number, such as asn:13335", "line 3: an address or range, such as 203.0.113.0/24"), RuleText.problems(RuleText.parse(bad, RULES_SITES)))

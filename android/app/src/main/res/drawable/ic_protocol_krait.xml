@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by assets/generate-protocol-icons.py from assets/protocols/krait.svg. Do not edit. -->
+<!-- Black here; Icon() tints it with the colour of the text beside it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M2 16 V11 Q2 4 9 4 H12 L9 14 H5 L2 16 Z M15 4 H20 Q25 4 29 11 Q31 14 27 14 H12 Z M18 7 Q19 12 24 11 Q23 7 18 7 Z M30 16 V21 Q30 28 23 28 H20 L23 18 H27 L30 16 Z M17 28 H12 Q7 28 3 21 Q1 18 5 18 H20 Z M14 25 Q13 20 8 21 Q9 25 14 25 Z" />
+</vector>

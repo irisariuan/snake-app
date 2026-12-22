@@ -159,6 +159,35 @@ import Testing
         s.boa = false
         #expect(s.problem == "Turn on at least one protocol.")
     }
+
+    /// Krait alone: no host, no port, but a meeting point.
+    @Test func krait() {
+        var c = ServerConfig()
+        var s = ServerSettings(c)
+        #expect(!s.krait)
+        s.mamba = false
+        s.viper = false
+        s.krait = true
+        #expect(s.problem == "Krait needs a meeting point. Enter its address, such as https://meet.example.org.")
+        for bad in ["meet.example.org", "https://", "https://a b", "ftp://meet.example.org"] {
+            s.kraitMeet = bad
+            #expect(s.problem?.contains("whole address") == true)
+        }
+        s.kraitMeet = " https://meet.example.org "
+        s.kraitSTUN = "stun.example.org:3478, "
+        #expect(s.problem == nil)
+        s.apply(to: &c)
+        #expect(c.krait && c.kraitMeet == "https://meet.example.org" && c.kraitSTUN == ["stun.example.org:3478"])
+        #expect(!c.isNew && c.protocols == [ServerProtocol(kind: .krait, port: nil)])
+        #expect(c.portsNote(here: "this Mac").contains("no port"))
+        c.mambaPort = 7443
+        #expect(c.portsNote(here: "this Mac").contains("router: UDP 7443. Krait"))
+        // Switched off, the meeting point is kept for the next time.
+        s.krait = false
+        s.mamba = true
+        s.apply(to: &c)
+        #expect(!c.krait && !c.kraitMeet.isEmpty)
+    }
 }
 
 /// A helper for ServerEdits that adds a device by itself (a pairing) and

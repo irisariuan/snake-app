@@ -111,7 +111,7 @@ import Testing
     }
 
     @Test func olderHelpers() {
-        #expect(HelperError.isOlder("The helper answered 404.") && HelperError.isOlder("this can only be done on the computer itself"))
+        #expect(HelperError.isOlder("The helper answered 404.") && HelperError.isOlder("The core answered 404.") && HelperError.isOlder("this can only be done on the computer itself"))
         #expect(!HelperError.isOlder("404.example is not a rule"))
     }
 

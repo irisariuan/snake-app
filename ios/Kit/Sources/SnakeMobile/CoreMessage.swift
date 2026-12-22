@@ -135,7 +135,7 @@ public struct TransportHelper: HelperAPI {
     public func readList(_ text: String) async throws -> RuleListImport {
         do {
             return try await call("POST", "/v1/lists/read", body: JSONEncoder().encode(["text": text]), timeout: 60)
-        } catch HelperError.refused(let why) where why.contains("404") {
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(RuleList.olderHelper)
         }
     }
@@ -145,7 +145,7 @@ public struct TransportHelper: HelperAPI {
         do {
             let a: Answer = try await call("POST", "/v1/lists/text", body: JSONEncoder().encode(list), timeout: 60)
             return a.text
-        } catch HelperError.refused(let why) where why.contains("404") {
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(RuleList.olderHelper)
         }
     }
@@ -153,7 +153,7 @@ public struct TransportHelper: HelperAPI {
     public func lookup(_ question: LookupQuestion) async throws -> LookupAnswer {
         do {
             return try await call("POST", "/v1/lookup", body: JSONEncoder().encode(question), timeout: 60)
-        } catch HelperError.refused(let why) where HelperLog.isOlder(why) {
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(LookupAnswer.olderHelper)
         }
     }
@@ -161,7 +161,7 @@ public struct TransportHelper: HelperAPI {
     public func logs(after seq: Int64) async throws -> [LogLine] {
         do {
             return try await call("GET", "/v1/logs?after=\(seq)")
-        } catch HelperError.refused(let why) where HelperLog.isOlder(why) {
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(HelperLog.olderHelper)
         }
     }

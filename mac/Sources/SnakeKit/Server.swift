@@ -28,6 +28,12 @@ public struct ServerConfig: Codable, Equatable, Sendable {
     /// 0: that protocol is off.
     public var mambaPort = 0
     public var cobraPort = 0
+    /// Krait: devices and this computer find each other through the
+    /// meeting point (an https address); no port has to be open.
+    public var krait = false
+    public var kraitMeet = ""
+    /// Servers that tell this computer its public address (none: the default).
+    public var kraitSTUN: [String] = []
     public var passthrough = false
     public var congestion = ""
     public var mtu = 0
@@ -43,11 +49,13 @@ public struct ServerConfig: Codable, Equatable, Sendable {
     public var allowSleep = false
 
     enum CodingKeys: String, CodingKey {
-        case on, host, cert, port, ws, passthrough, congestion, mtu, address, routes, devices, gateway
+        case on, host, cert, port, ws, krait, passthrough, congestion, mtu, address, routes, devices, gateway
         case noViper = "no_viper"
         case wsPath = "ws_path"
         case mambaPort = "mamba_port"
         case cobraPort = "cobra_port"
+        case kraitMeet = "krait_meet"
+        case kraitSTUN = "krait_stun"
         case openVPN = "openvpn"
         case wireGuard = "wireguard"
         case allowSleep = "allow_sleep"
@@ -66,6 +74,9 @@ public struct ServerConfig: Codable, Equatable, Sendable {
         wsPath = try c.value(.wsPath, or: "")
         mambaPort = try c.value(.mambaPort, or: 0)
         cobraPort = try c.value(.cobraPort, or: 0)
+        krait = try c.value(.krait, or: false)
+        kraitMeet = try c.value(.kraitMeet, or: "")
+        kraitSTUN = try c.value(.kraitSTUN, or: [])
         passthrough = try c.value(.passthrough, or: false)
         congestion = try c.value(.congestion, or: "")
         mtu = try c.value(.mtu, or: 0)
@@ -81,7 +92,7 @@ public struct ServerConfig: Codable, Equatable, Sendable {
     /// Never switched on and no port chosen: the helper then starts it
     /// with its default ports (Viper and Mamba).
     public var isNew: Bool {
-        cert.isEmpty && port == 0 && mambaPort == 0 && cobraPort == 0 && !noViper
+        cert.isEmpty && port == 0 && mambaPort == 0 && cobraPort == 0 && !krait && !noViper
     }
 
     /// Something is switched on.
@@ -114,12 +125,23 @@ public struct ServerConfig: Codable, Equatable, Sendable {
         return deviceNames.contains { $0.lowercased() == n }
     }
 
+    /// What to do on the router at home, for the footer of the page.
+    public func portsNote(here: String) -> String {
+        let ports = protocols.compactMap(\.portText)
+        if ports.isEmpty { return tr("Krait needs no port on your router. Devices find \(here) through the meeting point, then connect to it directly.") }
+        let list = ports.joined(separator: ", ")
+        return krait
+            ? tr("To connect from outside your home, forward these ports to \(here) on your router: \(list). Krait works without that.")
+            : tr("To connect from outside your home, forward these ports to \(here) on your router: \(list).")
+    }
+
     /// The protocols that are on, with their ports.
     public var protocols: [ServerProtocol] {
         let port = port == 0 ? Self.defaultPort : port
         var all: [ServerProtocol] = []
         let mamba = isNew ? Self.defaultMambaPort : mambaPort
         if mamba != 0 { all.append(.init(kind: .mamba, port: mamba)) }
+        if krait { all.append(.init(kind: .krait, port: nil)) }
         if cobraPort != 0 { all.append(.init(kind: .cobra, port: cobraPort)) }
         if !noViper { all.append(.init(kind: .quic, port: port)) }
         if ws { all.append(.init(kind: .ws, port: port)) }
@@ -137,11 +159,12 @@ public struct ServerConfig: Codable, Equatable, Sendable {
 /// A protocol the server offers.
 public struct ServerProtocol: Equatable, Identifiable, Sendable {
     public var kind: SnakeyProtocol
-    public var port: Int
+    /// nil: no port that devices must reach (Krait).
+    public var port: Int?
     public var id: String { kind.rawValue }
     public var isUDP: Bool { kind == .mamba || kind == .quic }
     /// "UDP 7443", as in a router's port forwarding.
-    public var portText: String { (isUDP ? "UDP " : "TCP ") + String(port) }
+    public var portText: String? { port.map { (isUDP ? "UDP " : "TCP ") + String($0) } }
 }
 
 /// A device the snakey server lets in.
@@ -410,11 +433,23 @@ public struct ServerStatus: Decodable, Equatable, Sendable {
     /// shown only when asked for.
     public var invite: String?
     public var inviteError: String?
+    /// Whether Krait is on. nil: the helper is too old to have it.
+    public var krait: Bool?
+    /// The server's room at the meeting point, which its owner may have to
+    /// allow. Kept private: who knows it can see whether the server is on.
+    public var kraitRoom: String?
+    /// The server is at the meeting point: devices can find it.
+    public var kraitOnline = false
     public var sessions: [ServerSession] = []
 
+    /// How Krait goes, beside its name.
+    public var kraitText: String { kraitOnline ? tr("Ready, No Port Needed") : tr("Connecting to the Meeting Point…") }
+
     enum CodingKeys: String, CodingKey {
-        case on, running, error, invite, sessions
+        case on, running, error, invite, sessions, krait
         case inviteError = "invite_error"
+        case kraitRoom = "krait_room"
+        case kraitOnline = "krait_online"
     }
 
     public init() {}
@@ -426,13 +461,16 @@ public struct ServerStatus: Decodable, Equatable, Sendable {
         error = try c.decodeIfPresent(String.self, forKey: .error)
         invite = try c.decodeIfPresent(String.self, forKey: .invite)
         inviteError = try c.decodeIfPresent(String.self, forKey: .inviteError)
+        krait = try c.decodeIfPresent(Bool.self, forKey: .krait)
+        kraitRoom = try c.decodeIfPresent(String.self, forKey: .kraitRoom)
+        kraitOnline = try c.value(.kraitOnline, or: false)
         sessions = try c.value(.sessions, or: [])
     }
 }
 
 public struct ServerSession: Decodable, Equatable, Sendable {
     public var device: String
-    /// "mamba", "cobra", "quic" or "ws".
+    /// "mamba", "krait", "cobra", "quic" or "ws".
     public var transport: String
     public var from: String?
     public var since: Date?

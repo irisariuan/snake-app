@@ -28,7 +28,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             Editing(Ui.Button(Tr.T("Pair with a snakey server…"), Ui.Glyph.Link, () => _ = Pair())),
             Editing(Ui.Button(Tr.T("Import profile…"), Ui.Glyph.OpenFile, () => _ = Import(), accent: true)))));
         if (HelperProblem(page)) return;
-        page.Children.Add(Ui.Note(Tr.F($"A tunnel is a VPN connection {Model.Here} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a snakey server by matching icons (its invite works too, under Other ways), then choose the tunnel in a policy.")));
+        page.Children.Add(Ui.Note(Tr.F($"A tunnel is a VPN connection {Model.Here} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a snakey server by entering the icons it shows (its invite works too, under Other ways), then choose the tunnel in a policy.")));
         if (Model.Config.Tunnels.Any(t => t.Type == TunnelType.Snakey) && Model.Status is { Stopped: not true, Snakey: false })
             page.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.T("Snakey tunnels do not work with this helper"), Tr.T("They stay off. WireGuard tunnels work.")));
         if (Model.Config.Tunnels.Any(t => t.IsOpenVPN) && Model.Status?.OpenVPN == false)
@@ -181,13 +181,13 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                 }
                 if (t.SnakeyPassthrough() is { } pt)
                 {
-                    passthrough = new ToggleSwitch { Header = Tr.T("Passthrough on Mamba and Cobra"), IsOn = pt, OnContent = Tr.T("On: encrypts only the headers of already encrypted traffic"), OffContent = Tr.T("Off") };
+                    passthrough = new ToggleSwitch { Header = Tr.T("Passthrough on Mamba, Krait and Cobra"), IsOn = pt, OnContent = Tr.T("On: encrypts only the headers of already encrypted traffic"), OffContent = Tr.T("Off") };
                     var ptSwitch = passthrough;
                     var ptNote = Ui.Note(Snakey.PassthroughNote);
                     void ShowPassthrough()
                     {
                         var chosen = protocol.SelectedIndex > 0 ? offered[protocol.SelectedIndex - 1] : (SnakeyProtocol?)null;
-                        ptSwitch.Visibility = ptNote.Visibility = chosen is null or SnakeyProtocol.Mamba or SnakeyProtocol.Cobra ? Visibility.Visible : Visibility.Collapsed;
+                        ptSwitch.Visibility = ptNote.Visibility = chosen is null or SnakeyProtocol.Mamba or SnakeyProtocol.Krait or SnakeyProtocol.Cobra ? Visibility.Visible : Visibility.Collapsed;
                     }
                     protocol.SelectionChanged += (_, _) => ShowPassthrough();
                     ShowPassthrough();
@@ -245,7 +245,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         Rebuild();
     }
 
-    /// Pairing with a snakey server by matching icons; "Other ways…" opens
+    /// Pairing with a snakey server by icons; "Other ways…" opens
     /// the invite dialog.
     private async Task Pair(string? connectAtOnce = null)
     {

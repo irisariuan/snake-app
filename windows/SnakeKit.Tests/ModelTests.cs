@@ -139,13 +139,13 @@ public class ModelTests
         Assert.Equal([RuleKind.Program, RuleKind.NotProgram, RuleKind.Site, RuleKind.Asn, RuleKind.Range, RuleKind.List], rules.Select(r => r.Kind));
         Assert.Equal("AS13335", rules[3].Value);
         rules.Add(new Rule(RuleKind.Asn, "as15169"));
-        rules.Add(new Rule(RuleKind.Site, " example.org "));
+        rules.Add(new Rule(RuleKind.Site, " example.net "));
         rules.Add(new Rule(RuleKind.Site, ""));
         var q = new Policy();
         Assert.Null(Rule.Apply(q, rules));
         Assert.Equal(["children:name:chrome"], q.Apps);
         Assert.Equal(["pid:7"], q.ExcludeApps);
-        Assert.Equal(["example.org"], q.Domains);
+        Assert.Equal(["example.org", "example.net"], q.Domains);
         Assert.Equal([13335, 15169], q.Asns);
         Assert.Equal(["10.0.0.0/8"], q.Cidrs);
         Assert.Equal(["ads"], q.Lists);
@@ -448,6 +448,16 @@ public class ModelTests
     }
 
     [Fact]
+    public void RuleOverSeveralLinesKeepsRepeats()
+    {
+        const string rule = "if:a.example\nthen:route:(\nb.example\n)\nelse:drop:(\nb.example\n)";
+        var p = new Policy();
+        Assert.Null(Rule.Apply(p, RulesText.Read("", rule)));
+        Assert.Equal(rule.Split('\n'), p.Domains);
+        Assert.Equal(rule, RulesText.Sites(p));
+    }
+
+    [Fact]
     public void AppSitesRoundTrip()
     {
         var p = new Policy
@@ -620,6 +630,11 @@ public class ModelTests
         Assert.True(t.SnakeyPassthrough());
         Assert.True(t.SetSnakeyPassthrough(false));
         Assert.DoesNotContain("passthrough", t.Conf);
+        // So does Krait alone, and it knows passthrough.
+        var krait = new Tunnel { Type = TunnelType.Snakey, Conf = "{\"krait\":{\"meet\":\"https://m.example\",\"room\":\"r\",\"pub\":\"KP\"},\"transports\":[\"krait\"]}" };
+        Assert.Equal(SnakeyProtocol.Krait, krait.PinnedSnakeyProtocol());
+        Assert.Equal("KP", krait.SnakeyMambaKey());
+        Assert.False(krait.SnakeyPassthrough());
         // Cobra alone keeps the shared Mamba key; Viper alone has no passthrough.
         Assert.Equal("CP", new Tunnel { Type = TunnelType.Snakey, Conf = "{\"cobra\":{\"addr\":\"a:1\",\"pub\":\"CP\"}}" }.SnakeyMambaKey());
         var viper = new Tunnel { Type = TunnelType.Snakey, Conf = "{\"quic\":{\"addr\":\"a:1\"}}" };

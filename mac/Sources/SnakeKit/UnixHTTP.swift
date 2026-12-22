@@ -24,10 +24,12 @@ public enum HelperError: Error, LocalizedError, Equatable {
         return false
     }
 
-    /// Whether a refusal says that the helper does not know the call; one
-    /// that is managed from here words it as something not allowed.
-    static func isOlder(_ why: String) -> Bool {
-        why == tr("The helper answered \(404).") || why == "this can only be done on the computer itself"
+    /// Whether a refusal says that the helper, or the core of a phone that
+    /// asks one, does not know the call; one that is managed from here
+    /// words it as something not allowed.
+    public static func isOlder(_ why: String) -> Bool {
+        why == tr("The helper answered \(404).") || why == tr("The core answered \(404).")
+            || why == "this can only be done on the computer itself"
     }
 }
 

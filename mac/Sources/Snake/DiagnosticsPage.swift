@@ -108,7 +108,7 @@ private struct LookupSections: View {
         } header: {
             Text("Look Up a Name")
         } footer: {
-            Text(question.footer + " " + tr("The DNS server is an address; left empty, it is the network’s, or through a tunnel the tunnel’s."))
+            Text(question.footer + " " + tr("An address gives the name it belongs to. The DNS server is an address; left empty, it is the network’s, or through a tunnel the tunnel’s."))
         }
         // An answer is about what was asked.
         .onChange(of: question) {

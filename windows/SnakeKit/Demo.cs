@@ -183,15 +183,18 @@ public sealed partial class DemoHelper : IHelperApi
         await Task.Delay(500, ct);
         if (Snakey.PairTarget(where) is null) throw new HelperException("enter the server's address, or scan its QR code");
         if (where.Contains("unreachable")) throw new HelperException($"could not reach {where}");
-        // Always the same icons, so pictures match from run to run (as on the Mac).
-        int[] picks = [0, 9, 21, 28, 37, 48, 62];
-        return new PairJoin { Id = "demo", Icons = picks.Select(n => new PairJoin.Icon { N = n, Name = PairingIcons.All[n].Name }).ToList() };
+        // "older": a server that compares icons.
+        return where.Contains("older") ? new PairJoin { Id = "demo", Icons = PairIcons(0, 9, 21, 28, 37, 48, 62) } : new PairJoin { Id = "demo", Enter = true };
     }
 
-    public async Task<PairResult> PairAnswerAsync(string id, bool match, CancellationToken ct = default)
+    private static List<PairJoin.Icon> PairIcons(params int[] numbers) =>
+        numbers.Select(n => new PairJoin.Icon { N = n, Name = PairingIcons.All[n].Name }).ToList();
+
+    /// Any seven icons are right.
+    public async Task<PairResult> PairAnswerAsync(string id, PairAnswer answer, CancellationToken ct = default)
     {
         await Task.Delay(800, ct);
-        if (!match) return new PairResult { Error = "the icons differed, so nothing was paired" };
+        if (answer == PairAnswer.Stop) return new PairResult { Error = "the icons differed, so nothing was paired" };
         return new PairResult { Conf = SnakeyConf, Pin = "sha256:5f1c9a0e", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=", Listed = Environment.MachineName };
     }
 
