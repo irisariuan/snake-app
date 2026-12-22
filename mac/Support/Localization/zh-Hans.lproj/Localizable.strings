@@ -68,6 +68,7 @@
 "Answered In" = "应答用时";
 "Answers %@ with \"no such name\"." = "对%1$@应答“没有这个名称”。";
 "Answers %lld with \"no such name\"." = "对%1$lld应答“没有这个名称”。";
+"Any Country" = "任何国家/地区";
 "App Path" = "App 路径";
 "App, PID, site, policy or DNS" = "App、PID、网站、策略或 DNS";
 "Apps" = "App";
@@ -90,6 +91,7 @@
 "Cancel" = "取消";
 "Cannot Reach %@" = "无法连接到%1$@";
 "Cannot Reach %lld" = "无法连接到%1$lld";
+"Check Now" = "立即检查";
 "Choose Profile" = "选取方案";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "在“策略”页面的策略中选择其中一个。这样，该策略的流量在此路由器的网络中就会遵循它。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "在策略的编辑器中选择它使用的列表。刷新会从网址重新下载列表。下载是此应用自己的连接，因此遵循你的策略。";
@@ -251,6 +253,7 @@
 "More" = "更多";
 "Move Down" = "下移";
 "Move Up" = "上移";
+"Must Come Out In" = "出口必须在";
 "My Routers" = "我的路由器";
 "My Tunnels" = "我的隧道";
 "Name" = "名称";

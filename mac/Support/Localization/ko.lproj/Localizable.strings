@@ -68,6 +68,7 @@
 "Answered In" = "응답 시간";
 "Answers %@ with \"no such name\"." = "%1$@에 “해당 이름 없음”으로 응답합니다.";
 "Answers %lld with \"no such name\"." = "%1$lld에 “해당 이름 없음”으로 응답합니다.";
+"Any Country" = "모든 국가";
 "App Path" = "앱 경로";
 "App, PID, site, policy or DNS" = "앱, PID, 사이트, 정책 또는 DNS";
 "Apps" = "앱";
@@ -90,6 +91,7 @@
 "Cancel" = "취소";
 "Cannot Reach %@" = "%1$@에 연결할 수 없음";
 "Cannot Reach %lld" = "%1$lld에 연결할 수 없음";
+"Check Now" = "지금 확인";
 "Choose Profile" = "프로필 선택";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "정책 페이지의 정책에서 이 중 하나를 선택하십시오. 그러면 이 라우터의 네트워크에서 해당 정책의 트래픽이 이를 따릅니다.";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "정책에 쓸 목록은 정책 편집기에서 고르십시오. 새로 고치면 웹 주소에서 목록을 다시 다운로드합니다. 다운로드는 이 앱의 연결이므로 정책을 따릅니다.";
@@ -251,6 +253,7 @@
 "More" = "더 보기";
 "Move Down" = "아래로 이동";
 "Move Up" = "위로 이동";
+"Must Come Out In" = "출구 국가";
 "My Routers" = "내 라우터";
 "My Tunnels" = "내 터널";
 "Name" = "이름";

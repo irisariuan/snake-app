@@ -71,9 +71,12 @@ struct OverviewView: View {
                             }
                         } label: {
                             Label(t.label, systemImage: symbol(t))
+                            if model.routing, let health = model.healthText(t) { Text(health) }
                         }
                         .contextMenu {
                             Button("Restart", systemImage: "arrow.clockwise") { model.restartTunnel(t.id) }
+                                .disabled(!model.canRestart(t.id))
+                            Button("Check Now", systemImage: "stethoscope") { model.checkTunnel(t.id) }
                                 .disabled(!model.canRestart(t.id))
                         }
                     }

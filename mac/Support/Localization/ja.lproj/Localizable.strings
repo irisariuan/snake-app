@@ -68,6 +68,7 @@
 "Answered In" = "応答時間";
 "Answers %@ with \"no such name\"." = "%1$@に「その名前は存在しない」と応答します。";
 "Answers %lld with \"no such name\"." = "%1$lldに「その名前は存在しない」と応答します。";
+"Any Country" = "指定なし";
 "App Path" = "アプリのパス";
 "App, PID, site, policy or DNS" = "アプリ、PID、サイト、ポリシー、DNS";
 "Apps" = "アプリ";
@@ -90,6 +91,7 @@
 "Cancel" = "キャンセル";
 "Cannot Reach %@" = "%1$@に接続できません";
 "Cannot Reach %lld" = "%1$lldに接続できません";
+"Check Now" = "今すぐ確認";
 "Choose Profile" = "プロファイルを選択";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "「ポリシー」ページで、ポリシーの中からこれらを選んでください。すると、このルーターのネットワークでは、そのポリシーの通信がそれに従います。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "ポリシーで使うリストは、ポリシーの編集画面で選びます。更新すると、ウェブアドレスからリストをもう一度ダウンロードします。ダウンロードはこのアプリの接続なので、あなたのポリシーに従います。";
@@ -251,6 +253,7 @@
 "More" = "その他";
 "Move Down" = "下へ移動";
 "Move Up" = "上へ移動";
+"Must Come Out In" = "出口の国";
 "My Routers" = "自分のルーター";
 "My Tunnels" = "自分のトンネル";
 "Name" = "名前";

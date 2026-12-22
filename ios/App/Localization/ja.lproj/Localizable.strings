@@ -56,6 +56,7 @@
 "Answered In" = "応答時間";
 "Answers %@ with \"no such name\"." = "%1$@に「その名前は存在しない」と応答します。";
 "Answers %lld with \"no such name\"." = "%1$lldに「その名前は存在しない」と応答します。";
+"Any Country" = "指定なし";
 "App" = "アプリ";
 "App rules never match on %@." = "アプリのルールは%1$@では一致しません。";
 "App rules never match on %lld." = "アプリのルールは%1$lldでは一致しません。";
@@ -75,6 +76,7 @@
 "Cancel" = "キャンセル";
 "Cannot Reach %@" = "%1$@に接続できません";
 "Cannot Reach %lld" = "%1$lldに接続できません";
+"Check Now" = "今すぐ確認";
 "Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies and folders; a folder moves with all in it. Dropped among a folder's rows, a row goes into that folder. To put one at the end of a folder, touch and hold it and choose Move To." = "上から順に確認し、接続に最初に一致したポリシーが使われます。「編集」をタップするとポリシーとフォルダを移動できます。フォルダは中身ごと移動します。フォルダの行の間にドロップすると、そのフォルダに入ります。フォルダの最後に入れるには、長押しして「移動」を選んでください。";
 "Choose Profile" = "プロファイルを選択";
 "Choose a router to give it its own answer. Routers without one follow All Other Routers." = "ルーターを選んで個別に設定します。個別に設定していないルーターは「ほかのすべてのルーター」に従います。";
@@ -221,6 +223,7 @@
 "Move Down" = "下へ移動";
 "Move To" = "移動";
 "Move Up" = "上へ移動";
+"Must Come Out In" = "出口の国";
 "My Routers" = "自分のルーター";
 "My Tunnels" = "自分のトンネル";
 "Name" = "名前";

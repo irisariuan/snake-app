@@ -56,6 +56,7 @@
 "Answered In" = "回應用時";
 "Answers %@ with \"no such name\"." = "對%1$@回應「沒有這個名稱」。";
 "Answers %lld with \"no such name\"." = "對%1$lld回應「沒有這個名稱」。";
+"Any Country" = "任何國家/地區";
 "App" = "App";
 "App rules never match on %@." = "App 規則在%1$@上永遠不會符合。";
 "App rules never match on %lld." = "App 規則在%1$lld上永遠不會符合。";
@@ -75,6 +76,7 @@
 "Cancel" = "取消";
 "Cannot Reach %@" = "無法連線到%1$@";
 "Cannot Reach %lld" = "無法連線到%1$lld";
+"Check Now" = "立即檢查";
 "Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies and folders; a folder moves with all in it. Dropped among a folder's rows, a row goes into that folder. To put one at the end of a folder, touch and hold it and choose Move To." = "從上到下檢查：第一個符合連線的策略說了算。點一下「編輯」可移動策略和資料夾；移動資料夾時，其中的內容會一起移動。拖放到資料夾的行之間時，該行會放入該資料夾。要放到資料夾的末尾，請按住它，然後選擇「移到」。";
 "Choose Profile" = "選取方案";
 "Choose a router to give it its own answer. Routers without one follow All Other Routers." = "選擇一台路由器，為它單獨設定。未單獨設定的路由器遵循「所有其他路由器」。";
@@ -221,6 +223,7 @@
 "Move Down" = "下移";
 "Move To" = "移到";
 "Move Up" = "上移";
+"Must Come Out In" = "出口必須在";
 "My Routers" = "我的路由器";
 "My Tunnels" = "我的通道";
 "Name" = "名稱";

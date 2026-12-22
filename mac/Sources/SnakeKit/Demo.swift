@@ -11,6 +11,8 @@ public actor DemoHelper: HelperAPI {
     private var pausedForever = false
     /// Tunnels being restarted, until when.
     private var restarting: [String: Date] = [:]
+    /// What the checks asked for found.
+    private var health: [String: TunnelHealth] = [:]
     /// The server's setup, and the pairing under way.
     var serverConfig = DemoHelper.sampleServer()
     var pairing: ServerPairing?
@@ -212,6 +214,14 @@ public actor DemoHelper: HelperAPI {
     /// Sample data: nothing to restart.
     public func restartHelper() async throws {}
 
+    public func checkTunnel(id: String) async throws -> TunnelHealth {
+        try await Task.sleep(for: .milliseconds(700))
+        var h = TunnelHealth()
+        (h.rttMs, h.exitIP, h.country) = (23, "203.0.113.9", "JP")
+        health[id] = h
+        return h
+    }
+
     public func restartTunnel(id: String) async throws -> HelperStatus {
         guard cfg.tunnels.contains(where: { $0.id == id }) else { throw HelperError.refused("no tunnel \"\(id)\"") }
         restarting[id] = Date().addingTimeInterval(2)
@@ -290,10 +300,12 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["country"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
-        return try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
+        var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
+        for i in status.tunnels.indices { status.tunnels[i].health = health[status.tunnels[i].id] }
+        return status
     }
 
     /// Sample live ways in the helper's phrases (snake-core daemon/way.go):

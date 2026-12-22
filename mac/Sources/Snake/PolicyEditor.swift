@@ -270,6 +270,10 @@ struct PolicyEditor: View {
         _routerShown = State(initialValue: policy.atRouters?.keys.sorted().first ?? "")
     }
 
+    /// An older helper would drop the country, and the policy would come out
+    /// anywhere.
+    private var knowsCountry: Bool { model.status?.knows("country") ?? true }
+
     private var lines: [PolicyRules.Line] { PolicyRules.parse(rules, mode: .sites) }
     private var appLines: [PolicyRules.Line] { PolicyRules.parse(apps, mode: .apps) }
 
@@ -497,6 +501,16 @@ struct PolicyEditor: View {
             Text("My Tunnels")
         } footer: {
             Text("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the folder's or the global tunnels.")
+        }
+        Section {
+            Picker("Must Come Out In", selection: Binding(get: { policy.country ?? "" },
+                                                          set: { policy.country = $0.isEmpty ? nil : $0 })) {
+                Text("Any Country").tag("")
+                ForEach(Country.all(keeping: policy.country), id: \.code) { Text($0.name).tag($0.code) }
+            }
+            .disabled(!knowsCountry)
+        } footer: {
+            Text(!knowsCountry ? tr("The Snake that runs the policies is older and would not keep this. Update it first.") : tr("A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used."))
         }
     }
 

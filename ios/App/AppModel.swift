@@ -507,6 +507,28 @@ final class AppModel {
         }
     }
 
+    /// The tunnels being checked now.
+    private(set) var checking: Set<String> = []
+
+    /// Checks a tunnel; its row says so at once, and then what was found.
+    func checkTunnel(_ id: String) {
+        guard checking.insert(id).inserted else { return }
+        Task {
+            do {
+                _ = try await helper.checkTunnel(id: id)
+                await refresh()
+            } catch {
+                say(tr("Could Not Check the Tunnel"), reason(error))
+            }
+            checking.remove(id)
+        }
+    }
+
+    /// The line of a tunnel's row about its health.
+    func healthText(_ t: TunnelStatus) -> String? {
+        checking.contains(t.id) ? tr("Checking…") : t.healthText
+    }
+
     /// Whether a tunnel can be restarted now: Snake is on and a policy
     /// uses the tunnel, so it runs.
     func canRestart(_ id: String) -> Bool {
