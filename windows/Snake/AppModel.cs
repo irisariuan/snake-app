@@ -272,6 +272,8 @@ public sealed partial class AppModel
 
     private string Why(Exception e)
     {
+        // About another computer, "the helper" would be read as that one's.
+        if (Computer is not null && e is HelperException { NotRunning: true }) return "Snake's helper on this computer is not running.";
         // An older helper refuses settings it does not know yet.
         var why = Format.Sentence(e.Message);
         return UpdateNeeded && e is HelperException { NotRunning: false }

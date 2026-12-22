@@ -118,7 +118,7 @@ public sealed partial class AppModel
             if (++misses <= Patience && Status is not null) return;
             Line.Failed(mark);
             Status = null;
-            Problem = e is HelperException { NotRunning: true } ? "Snake's helper on this computer is not running." : Format.Sentence(e.Message);
+            Problem = Why(e);
         }
         finally
         {
