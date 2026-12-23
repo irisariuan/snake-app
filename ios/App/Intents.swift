@@ -106,6 +106,9 @@ struct TurnOffSnake: AppIntent {
     static let title: LocalizedStringResource = "Turn Off Snake"
     static let description = IntentDescription("Switches Snake's VPN off. Nothing is routed or blocked until it is on again.")
     static let supportedModes: IntentModes = .background
+    /// Asks for an unlock: the default (alwaysAllowed) also runs on a locked
+    /// device, so whoever holds it could end the protection through Siri.
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Dependency private var model: AppModel
 
@@ -151,6 +154,8 @@ struct PauseSnake: LiveActivityIntent {
     static let description = IntentDescription(
         "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant.")
     static let supportedModes: IntentModes = .background
+    /// As in TurnOffSnake: a pause ends the protection too.
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "For", default: .thirtyMinutes)
     var length: PauseLength
@@ -365,6 +370,9 @@ struct SwitchPolicy: AppIntent {
     static let description = IntentDescription(
         "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on.")
     static let supportedModes: IntentModes = .background
+    /// Off can send traffic out directly: not for someone who only holds the
+    /// locked device (the default, alwaysAllowed, also runs while locked).
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Policy")
     var policy: PolicyEntity

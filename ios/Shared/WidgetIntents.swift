@@ -47,6 +47,8 @@ struct ResumeFromCountdown: LiveActivityIntent {
 struct PauseFromWidget: LiveActivityIntent {
     static let title: LocalizedStringResource = "Pause Snake"
     static let isDiscoverable = false
+    /// It can lower the protection: only on an unlocked device.
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let minutes = 5
 
     @MainActor
@@ -72,6 +74,8 @@ struct TurnOnFromWidget: LiveActivityIntent {
 struct SwitchPolicyFromWidget: LiveActivityIntent {
     static let title: LocalizedStringResource = "Switch Policy"
     static let isDiscoverable = false
+    /// It can lower the protection: only on an unlocked device.
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Policy")
     var policy: String
