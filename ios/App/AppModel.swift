@@ -303,6 +303,7 @@ final class AppModel {
         guard !demo else { return }
         await vpn.load()
         if let why = vpn.unread { throw SnakeIntentError(reason: why) }
+        try await waitWhileSwitching()
     }
 
     func pauseFromWidget(minutes: Int) async throws {
