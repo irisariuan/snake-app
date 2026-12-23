@@ -275,9 +275,9 @@ final class AppModel {
     /// Reads the settings the first time, and again when the helper has
     /// others than the screen: another app may have changed them.
     private func readConfig(_ s: HelperStatus) async throws {
-        // This device's own core has no revision while it routes nothing. The
-        // settings then have none either, once read from it: it may have
-        // changed a followed router's policies just before it stopped.
+        // The core has others than the screen when the tunnel extension
+        // changed them for a Focus, or a followed router did. The one in the
+        // app names no revision: when the VPN goes off this reads once more.
         let old = s.configRevision != revisions.newest(config.revision)
         guard !haveConfig || old, try await saves.reread() else { return }
         haveConfig = true
@@ -324,22 +324,8 @@ final class AppModel {
             let s = try await helper.status()
             // Not over a change that is newer than the reading (a save
             // in line, or one made while the helper was asked): then
-<<<<<<< HEAD
-            // the next round reads again. The core changes them by itself
-            // when a followed router did.
-            try await readConfig(s)
-=======
             // the next round reads again.
-            // The core has others than the screen when the tunnel extension
-            // changed them for a Focus. The one in the app names no
-            // revision: when the VPN goes off this reads once more.
-            let old = s.configRevision != revisions.newest(config.revision)
-            if !haveConfig || old, try await saves.reread() {
-                haveConfig = true
-                // Profile names in spoken Shortcuts phrases.
-                SnakeShortcuts.updateAppShortcutParameters()
-            }
->>>>>>> origin/main
+            try await readConfig(s)
             // Not over an action's result that is newer than the
             // reading, or still on its way (see StatusLine), and not
             // while a save waits: its answer brings the state.
@@ -520,7 +506,7 @@ final class AppModel {
             self?.saveAnswer = nil
             let c = self?.based($0) ?? $0
             let s = try await helper.setConfig(c)
-            self?.revisions.saved(from: self?.revisions.newest($0.revision), made: s.revision)
+            self?.revisions.saved(from: c.revision, made: s.revision)
             return s
         },
         took: { [weak self] in
@@ -552,15 +538,9 @@ final class AppModel {
     /// Which settings this app's saves made (see Revisions).
     @ObservationIgnored private var revisions = Revisions()
 
-<<<<<<< HEAD
-    /// A configuration to save, with the revision it is saved on. Nobody
-    /// else changes this device's own but its core, for a followed router,
-    /// and that keeps the router's part by itself.
-=======
     /// A configuration to save, with the revision it is saved on: the
     /// tunnel extension changes this device's own for a Focus, and what it
     /// changed must not be undone by older settings.
->>>>>>> origin/main
     private func based(_ c: ClientConfig) -> ClientConfig {
         var c = c
         // The core in the app, for while the VPN is off, has no revisions.
