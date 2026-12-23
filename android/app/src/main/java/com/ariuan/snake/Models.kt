@@ -508,26 +508,52 @@ fun locationOf(appRule: String): String? {
 fun appAnswer(packageName: String, apkPath: String?): String =
     if (apkPath.isNullOrEmpty() || !apkPath.startsWith("/")) packageName else "$packageName\t$apkPath"
 
-/** Config without a saved router: the router, every policy's choice for it and the profiles' links to it go. */
-fun Config.forgetRouter(key: String): Config {
-    // Through the router, with no tunnels to use instead: the policy cannot
-    // route, so it is kept turned off for the person to finish.
-    val stuck = policies.filter { it.action == ACTION_VIA && it.via == key && tunnelsOf(it).isEmpty() }.map { it.id }.toSet()
-    return copy(
-        routers = routers.filter { it.key != key },
-        policies = policies.map { p ->
-            val away = when {
-                p.action != ACTION_VIA || p.via != key -> p
-                p.id in stuck -> p.copy(action = ACTION_DIRECT, via = "", viaFallback = "", enabled = false)
-                else -> p.copy(action = "", via = "", viaFallback = "")
-            }
-            away.copy(
-                atRouters = away.atRouters.filterKeys { it != key }.mapValues { (_, pl) -> if (pl.action == ACTION_VIA && pl.via == key) Place() else pl },
-                otherRouters = if (away.otherRouters.action == ACTION_VIA && away.otherRouters.via == key) Place() else away.otherRouters,
-            )
+/**
+ * Config without a saved router: the router, every policy's choice for it
+ * and the profiles' links to it go. (The core refuses settings that name a
+ * router not saved.)
+ *
+ * What went through the router uses the policy's tunnels now. Without any
+ * it is blocked if it was not to leave without a tunnel, else it goes out
+ * directly: as it did while the router could not be reached.
+ */
+fun Config.forgetRouter(key: String): Config = copy(
+    routers = routers.filter { it.key != key },
+    policies = policies.map { withoutRouter(it, key) },
+    profiles = profiles.map { it.copy(routers = it.routers - key) },
+)
+
+private fun Config.withoutRouter(policy: Policy, key: String): Policy {
+    val tunnels = tunnelsOf(policy).isNotEmpty()
+    val strict = killSwitchOf(policy) || policy.viaFallback == FALLBACK_BLOCK
+    val instead = if (tunnels) ACTION_TUNNEL else if (strict) ACTION_BLOCK else ACTION_DIRECT
+    fun through(pl: Place) = pl.action == ACTION_VIA && pl.via == key
+    val away = policy.action == ACTION_VIA && policy.via == key
+    val changed = away || through(policy.otherRouters) || policy.atRouters.any { (k, pl) -> k != key && through(pl) }
+    var p = policy.copy(
+        action = if (!away) policy.action else if (tunnels) "" else instead,
+        via = if (away) "" else policy.via,
+        atRouters = policy.atRouters.filterKeys { it != key }.mapValues { (_, pl) -> if (through(pl)) Place(instead) else pl },
+        otherRouters = when {
+            through(policy.otherRouters) -> Place(instead)
+            // It held at the other routers too, where a policy that uses
+            // tunnels would leave it to them.
+            away && tunnels && policy.otherRouters.action.isEmpty() -> Place(ACTION_TUNNEL)
+            else -> policy.otherRouters
         },
-        profiles = profiles.map { it.copy(routers = it.routers - key, policies = it.policies - stuck) },
+        // "Block while the router cannot be reached" is the tunnels' kill switch now.
+        killSwitch = if (changed && tunnels && policy.viaFallback == FALLBACK_BLOCK) true else policy.killSwitch,
     )
+    val places = p.atRouters.values + p.otherRouters
+    if (p.action != ACTION_VIA && places.none { it.action == ACTION_VIA }) p = p.copy(viaFallback = "")
+    // The router's own policy was all that carried it, and the core
+    // refuses a policy that has no way at all.
+    if (p.effectiveAction == ACTION_TUNNEL && !tunnels && policy.atRouters[key]?.action == PLACE_ROUTER_POLICY &&
+        places.none { it.action == PLACE_ROUTER_POLICY }
+    ) {
+        p = p.copy(action = instead, otherRouters = p.otherRouters.takeIf { it.action.isNotEmpty() } ?: Place(PLACE_ROUTER_DECIDES))
+    }
+    return p
 }
 
 /**

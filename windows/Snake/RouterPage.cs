@@ -294,7 +294,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         var c = Model.Config;
         var via = c.Policies.Where(p => p.Kind == PolicyKind.Via && p.Via == key).Select(p => p.Name).ToList();
         var message = Tr.F($"{Model.HereFirst} then treats its network like any other network.") +
-            (via.Count > 0 ? Tr.F($" These policies go via it: {string.Join(", ", via)}. Each changes to its own tunnels, or is turned off when it has none.") : "");
+            (via.Count > 0 ? Tr.F($" These policies go via it: {string.Join(", ", via)}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.") : "");
         if (!await Ui.Confirm(Root, Tr.F($"Forget {c.RouterName(key)}?"), message, Tr.T("Forget"))) return;
         await Report(await Model.Save(cfg => cfg.ForgetRouter(key)));
     }

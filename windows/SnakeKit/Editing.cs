@@ -215,31 +215,58 @@ public static class Editing
         c.Folders.RemoveAll(f => f.Name == from);
     }
 
-    /// Forgets a saved router: its entry and what policies say about it.
+    /// Forgets a saved router: its entry, and what policies and profiles
+    /// say about it (the helper refuses settings that name a router not
+    /// saved).
+    ///
+    /// What went through the router uses the policy's tunnels now. Without
+    /// any it is blocked if it was not to leave without a tunnel, else it
+    /// goes out directly: as it did while the router could not be reached.
     public static void ForgetRouter(this ClientConfig c, string key)
     {
         c.Routers.RemoveAll(r => r.Key == key);
         if (c.Router?.Key == key) c.Router = null;
         c.LinkRouter(key, null);
-        foreach (var p in c.Policies)
+        foreach (var p in c.Policies) c.TakeRouterOut(p, key);
+    }
+
+    private static void TakeRouterOut(this ClientConfig c, Policy p, string key)
+    {
+        var tunnels = c.TunnelsOf(p).Count > 0;
+        var strict = c.KillSwitchOf(p) || p.ViaFallback == Words.FallbackBlock;
+        var instead = tunnels ? Words.Tunnel : strict ? Words.Block : Words.Direct;
+        bool Through(Place? pl) => pl?.Action == Words.Via && pl.Via == key;
+        var carried = p.AtRouters?.GetValueOrDefault(key)?.Action == Words.RouterPolicy;
+        p.AtRouters?.Remove(key);
+        var changed = p.Kind == PolicyKind.Via && p.Via == key;
+        if (changed)
         {
-            p.AtRouters?.Remove(key);
-            if (p.Kind == PolicyKind.Via && p.Via == key)
-            {
-                // With tunnels of its own it uses those; without any it
-                // cannot route, so it is kept turned off for the person to finish.
-                if (c.TunnelsOf(p).Count > 0) p.Kind = PolicyKind.Tunnel;
-                else
-                {
-                    p.Kind = PolicyKind.Direct;
-                    p.Enabled = false;
-                    c.SetProfilesOf(p.Id, []);
-                }
-            }
-            if (p.OtherRouters?.Via == key) p.OtherRouters = null;
-            foreach (var pl in p.AtRouters?.Values.Where(v => v.Via == key).ToList() ?? []) { pl.Action = null; pl.Via = null; }
-            p.Tidy();
+            p.Action = tunnels ? null : instead;
+            // It held at the other routers too, where a policy that uses
+            // tunnels would leave it to them.
+            if (tunnels && p.OtherRouters is null or { IsEmpty: true }) p.OtherRouters = new Place { Action = Words.Tunnel };
         }
+        foreach (var k in p.AtRouters?.Where(e => Through(e.Value)).Select(e => e.Key).ToList() ?? [])
+        {
+            p.AtRouters![k] = new Place { Action = instead };
+            changed = true;
+        }
+        if (Through(p.OtherRouters))
+        {
+            p.OtherRouters = new Place { Action = instead };
+            changed = true;
+        }
+        // "Block while the router cannot be reached" is the tunnels' kill switch now.
+        if (changed && tunnels && p.ViaFallback == Words.FallbackBlock) p.KillSwitch = true;
+        // The router's own policy was all that carried it, and the helper
+        // refuses a policy that has no way at all.
+        if (p.Kind == PolicyKind.Tunnel && !tunnels && carried && p.OtherRouters?.Action != Words.RouterPolicy &&
+            p.AtRouters?.Values.Any(pl => pl.Action == Words.RouterPolicy) != true)
+        {
+            p.Action = instead;
+            if (p.OtherRouters is null or { IsEmpty: true }) p.OtherRouters = new Place { Action = Words.RouterDecides };
+        }
+        p.Tidy();
     }
 
     public static string RouterName(this ClientConfig c, string? key) =>

@@ -522,29 +522,50 @@ extension ClientConfig {
 
     /// Forgets a saved router, and what policies and profiles say about
     /// it: the helper refuses settings that name a router not saved.
+    ///
+    /// What went through the router uses the policy's tunnels now. Without
+    /// any it is blocked if it was not to leave without a tunnel, else it
+    /// goes out directly: as it did while the router could not be reached.
     public mutating func forgetRouter(key: String) {
         routers.removeAll { $0.key == key }
         link(router: key, to: nil)
-        for i in policies.indices {
-            var p = policies[i]
-            if p.action == "via", p.via == key {
-                p.viaFallback = nil
-                // It uses tunnels of its own, or its folder's. Without any
-                // it cannot route: kept turned off for the person to finish.
-                if effective(p).tunnels.isEmpty {
-                    p.awayAction = .direct
-                    p.enabled = false
-                    setProfiles([], for: p.id)
-                } else {
-                    p.awayAction = .tunnel
-                }
-            }
-            p.atRouters?.removeValue(forKey: key)
-            p.atRouters = p.atRouters?.filter { !($0.value.kind == .via && $0.value.via == key) }
-            if p.atRouters?.isEmpty == true { p.atRouters = nil }
-            if p.otherRouters?.kind == .via, p.otherRouters?.via == key { p.otherRouters = nil }
-            policies[i] = p
+        for i in policies.indices { policies[i] = without(router: key, policies[i]) }
+    }
+
+    private func without(router key: String, _ policy: Policy) -> Policy {
+        var p = policy
+        let own = effective(p)
+        let strict = own.killSwitch == true || p.viaFallback == "block"
+        let instead: PlaceAction = !own.tunnels.isEmpty ? .tunnel : strict ? .block : .direct
+        func through(_ pl: Place?) -> Bool { pl?.kind == .via && pl?.via == key }
+        p.atRouters?.removeValue(forKey: key)
+        var changed = p.awayAction == .via && p.via == key
+        if changed {
+            p.awayAction = instead
+            // It held at the other routers too, where a policy that uses
+            // tunnels would leave it to them.
+            if instead == .tunnel, p.otherRouters?.kind == nil { p.otherRouters = Place(action: .tunnel) }
         }
+        for (k, pl) in p.atRouters ?? [:] where through(pl) {
+            p.atRouters?[k] = Place(action: instead)
+            changed = true
+        }
+        if through(p.otherRouters) {
+            p.otherRouters = Place(action: instead)
+            changed = true
+        }
+        if p.atRouters?.isEmpty == true { p.atRouters = nil }
+        // "Block while the router cannot be reached" is the tunnels' kill switch now.
+        if changed, instead == .tunnel, p.viaFallback == "block" { p.killSwitch = true }
+        let stillVia = p.awayAction == .via || p.otherRouters?.kind == .via || (p.atRouters ?? [:]).values.contains { $0.kind == .via }
+        if !stillVia { p.viaFallback = nil }
+        // The router's own policy was all that carried it, and the helper
+        // refuses a policy that has no way at all.
+        if p.awayAction == .tunnel, own.tunnels.isEmpty, policy.atRouters?[key]?.kind == .routerPolicy, !routerCarries(p) {
+            p.awayAction = instead
+            if p.otherRouters?.kind == nil { p.otherRouters = Place(action: .routerDecides) }
+        }
+        return p
     }
 
     /// Whether the device looks for its saved routers on each network, as

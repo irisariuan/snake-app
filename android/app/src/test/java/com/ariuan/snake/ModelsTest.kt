@@ -383,15 +383,47 @@ class ModelsTest {
     }
 
     @Test
-    fun aPolicyThroughAForgottenRouterWithoutTunnelsIsOff() {
-        val c = Config.parse(placesJson).copy(
-            global = Settings(),
-            profiles = listOf(Profile(1, "Home", routers = listOf(key), policies = listOf(1, 2))),
-        ).forgetRouter(key)
-        assertEquals(ACTION_DIRECT, c.policies[1].action)
-        assertFalse(c.policies[1].enabled)
-        assertEquals(listOf(1), c.profiles[0].policies)
-        assertTrue(c.profiles[0].routers.isEmpty())
+    fun whatWentThroughAForgottenRouterLeavesNoOtherWay() {
+        fun via(id: Int, key: String, block: Boolean, vararg tunnels: String) = Policy(
+            id = id, name = "p$id", action = ACTION_VIA, via = key, viaFallback = if (block) FALLBACK_BLOCK else "", tunnels = tunnels.toList(),
+        )
+        val carried = mapOf("k2" to Place(PLACE_ROUTER_POLICY, routerPolicy = "X"))
+        val c = Config(
+            mode = MODE_CONNECTED,
+            routers = listOf(RouterLink(key = "k1"), RouterLink(key = "k2")),
+            policies = listOf(
+                Policy(
+                    id = 1, name = "p1", tunnels = listOf("t"),
+                    atRouters = mapOf("k1" to Place(ACTION_DIRECT), "k2" to Place(ACTION_VIA, via = "k1")), otherRouters = Place(ACTION_DIRECT),
+                ),
+                via(2, "k1", true, "t").copy(killSwitch = false),
+                via(3, "k1", false, "t"),
+                via(4, "k1", true).copy(atRouters = carried),
+                via(5, "k1", false),
+                Policy(id = 6, name = "p6", killSwitch = true, atRouters = mapOf("k1" to Place(PLACE_ROUTER_POLICY, routerPolicy = "X"))),
+                via(7, "k2", true),
+            ),
+            profiles = listOf(Profile(1, "Home", routers = listOf("k1", "k2"), policies = listOf(1, 2, 3, 4, 5, 6, 7))),
+        )
+        val after = c.forgetRouter("k1")
+        val p = after.policies
+        assertEquals(listOf("k2"), after.profiles[0].routers)
+        assertEquals(c.profiles[0].policies, after.profiles[0].policies)
+        // Its tunnels, not what "other routers" says, which is out directly.
+        assertEquals(mapOf("k2" to Place(ACTION_TUNNEL)), p[0].atRouters)
+        assertEquals(Place(ACTION_DIRECT), p[0].otherRouters)
+        // Blocked without the router before: the kill switch now.
+        assertEquals(listOf("", true, "", Place(ACTION_TUNNEL)), listOf(p[1].action, p[1].killSwitch, p[1].viaFallback, p[1].otherRouters))
+        assertEquals("", p[2].action)
+        assertNull(p[2].killSwitch)
+        // No tunnels: never out directly where it was not allowed to.
+        assertEquals(ACTION_BLOCK, p[3].action)
+        assertEquals(carried, p[3].atRouters)
+        assertEquals(ACTION_DIRECT, p[4].action)
+        assertEquals("", p[4].via)
+        assertEquals(listOf(ACTION_BLOCK, Place(PLACE_ROUTER_DECIDES)), listOf(p[5].action, p[5].otherRouters))
+        assertTrue(p[5].atRouters.isEmpty())
+        assertEquals(c.policies[6], p[6])
     }
 
     @Test

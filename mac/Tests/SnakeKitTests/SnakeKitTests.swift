@@ -777,36 +777,48 @@ final class OneShotServer: @unchecked Sendable {
 @Suite struct SavedRouters {
     @Test func aForgottenRouterLeavesPoliciesAndProfiles() {
         var c = ClientConfig()
+        c.mode = Mode.connected
         c.saveRouter(RouterLink(key: "k1"))
         c.saveRouter(RouterLink(key: "k2"))
-        var chosen = Policy(id: 1, name: "a")
-        chosen.tunnels = ["t"]
-        chosen.atRouters = ["k1": Place(action: .direct), "k2": Place(action: .via, via: "k1")]
-        chosen.otherRouters = Place(action: .via, via: "k1")
-        var through = Policy(id: 2, name: "b")
-        through.tunnels = ["t"]
-        through.awayAction = .via
-        through.via = "k1"
-        through.viaFallback = "block"
-        var bare = through
-        bare.id = 3
-        bare.tunnels = []
-        var other = through
-        other.id = 4
-        other.via = "k2"
-        c.policies = [chosen, through, bare, other]
+        func policy(_ id: Int, _ tunnels: [String], _ change: (inout Policy) -> Void) -> Policy {
+            var p = Policy(id: id, name: "p\(id)")
+            p.tunnels = tunnels
+            change(&p)
+            return p
+        }
+        func via(_ p: inout Policy, _ key: String, block: Bool) {
+            p.awayAction = .via
+            p.via = key
+            p.viaFallback = block ? "block" : nil
+        }
+        let other = policy(7, []) { via(&$0, "k2", block: true) }
+        c.policies = [
+            policy(1, ["t"]) { $0.atRouters = ["k1": Place(action: .direct), "k2": Place(action: .via, via: "k1")]; $0.otherRouters = Place(action: .direct) },
+            policy(2, ["t"]) { via(&$0, "k1", block: true); $0.killSwitch = false },
+            policy(3, ["t"]) { via(&$0, "k1", block: false) },
+            policy(4, []) { via(&$0, "k1", block: true); $0.atRouters = ["k2": Place(action: .routerPolicy, routerPolicy: "X")] },
+            policy(5, []) { via(&$0, "k1", block: false) },
+            policy(6, []) { $0.killSwitch = true; $0.atRouters = ["k1": Place(action: .routerPolicy, routerPolicy: "X")] },
+            other,
+        ]
         var home = Profile(id: 1, name: "Home")
-        home.policies = [1, 2, 3, 4]
+        home.policies = [1, 2, 3, 4, 5, 6, 7]
         home.routers = ["k1", "k2"]
         c.profiles = [home]
         c.forgetRouter(key: "k1")
+        let p = c.policies
         #expect(c.routers.map(\.key) == ["k2"])
-        #expect(c.policies[0].atRouters == nil && c.policies[0].otherRouters == nil)
-        #expect(c.policies[1].awayAction == .tunnel && c.policies[1].via == nil && c.policies[1].viaFallback == nil && c.policies[1].enabled)
-        // Nothing to route with: off, also in the profiles.
-        #expect(c.policies[2].awayAction == .direct && !c.policies[2].enabled)
-        #expect(c.profiles[0].policies == [1, 2, 4] && c.profiles[0].routers == ["k2"])
-        #expect(c.policies[3] == other)
+        #expect(c.profiles[0].policies == home.policies && c.profiles[0].routers == ["k2"])
+        // Its tunnels, not what "other routers" says, which is out directly.
+        #expect(p[0].atRouters == ["k2": Place(action: .tunnel)] && p[0].otherRouters?.kind == .direct)
+        // Blocked without the router before: the kill switch now.
+        #expect(p[1].awayAction == .tunnel && p[1].killSwitch == true && p[1].viaFallback == nil && p[1].otherRouters?.kind == .tunnel)
+        #expect(p[2].awayAction == .tunnel && p[2].killSwitch == nil)
+        // No tunnels: never out directly where it was not allowed to.
+        #expect(p[3].awayAction == .block && p[3].atRouters?["k2"]?.kind == .routerPolicy)
+        #expect(p[4].awayAction == .direct && p[4].via == nil)
+        #expect(p[5].awayAction == .block && p[5].atRouters == nil && p[5].otherRouters?.kind == .routerDecides)
+        #expect(p[6] == other)
     }
 
     @Test func groupsTagsAndChoices() throws {
