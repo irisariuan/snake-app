@@ -413,11 +413,9 @@
 "Pace Uploads with BBR" = "アップロードの速度を BBR で調整";
 "Pace Viper with BBR" = "Viper の速度を BBR で調整";
 "Packet Size (MTU)" = "パケットサイズ（MTU）";
-"Pair" = "ペアリング";
 "Pair a Device" = "デバイスをペアリング";
 "Pair a Device…" = "デバイスをペアリング…";
 "Pair with Snakey Server…" = "Snakey サーバーとペアリング…";
-"Pairing…" = "ペアリング中…";
 "Part" = "項目";
 "Passthrough" = "パススルー";
 "Password" = "パスワード";
@@ -574,8 +572,6 @@
 "Sync Policies with iCloud" = "iCloud でポリシーを同期";
 "Tablet" = "タブレット";
 "Tags" = "タグ";
-"Tap the seven icons the %@ shows, in the same order. The same icon can come more than once." = "%1$@に表示された 7 つのアイコンを、同じ順番でタップしてください。同じアイコンが 2 回以上出ることもあります。";
-"Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "%1$lldに表示された 7 つのアイコンを、同じ順番でタップしてください。同じアイコンが 2 回以上出ることもあります。";
 "Test" = "テスト";
 "Test a Connection" = "接続をテスト";
 "Text to Look For" = "探すテキスト";
@@ -662,6 +658,7 @@
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Control-click a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$@」のように、その名前をポリシーのアプリに追加します。デバイスを Control キーを押しながらクリックすると削除できます。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Control-click a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$lld」のように、その名前をポリシーのアプリに追加します。デバイスを Control キーを押しながらクリックすると削除できます。";
 "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name." = "サイト本来のサーバーの代わりに別のサーバーに接続するには、redirect:old.example.com;to:new.example.com と書きます。どちらの側にもアドレスを書けます。アプリは元の名前を使い続けるため、安全なサイトにはその名前の証明書が必要です。";
+"To show another site in the browser instead, write redirect[mode=browser]:old.example.com;to:new.example.com. Secure pages (https) need HTTPS interception to be on for the old site." = "代わりに別のサイトをブラウザに表示させるには、redirect[mode=browser]:old.example.com;to:new.example.com と書きます。安全なページ（https）には、元のサイトで HTTPS の傍受がオンになっている必要があります。";
 "Tokyo" = "東京";
 "Trackers" = "トラッカー";
 "Trust…" = "信頼…";

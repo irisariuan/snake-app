@@ -243,7 +243,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
     /// computer. Tunnels are matched by name; keys never leave the router.
     private async Task Copy()
     {
-        RouterCopies copies;
+        RouterCopies? copies;
         try
         {
             copies = await Model.Helper.CopiesAsync();
@@ -253,6 +253,8 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
             await Ui.Tell(Root, Tr.T("The router's policies could not be read"), Format.Sentence(e.Message) + Tr.T("\n\nThe router needs a snake version that lets devices copy its policies."));
             return;
         }
+        if (copies.Enter > 0) copies = await EnterIcons(copies.Enter);
+        if (copies is null) return;
         if (copies.Policies.Count == 0)
         {
             await Ui.Tell(Root, Tr.T("Nothing to copy"), Tr.T("This router has no policies a device may copy."));
@@ -276,7 +278,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
             List<Policy> made;
             try
             {
-                made = await Model.Helper.CopyAsync(names);
+                made = await Model.Helper.CopyAsync(names, copies.Id);
             }
             catch (Exception e)
             {
@@ -293,6 +295,92 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         });
         await Ui.InTurn(dialog);
         Rebuild();
+    }
+
+    /// Asks for the icons the router's page shows and gives the policies
+    /// the router then names; null when the person cancels.
+    private async Task<RouterCopies?> EnterIcons(int count)
+    {
+        var entry = new PairEntry(count);
+        RouterCopies? got = null;
+        var sending = false;
+        using var closing = new CancellationTokenSource();
+        var problem = Editors.Problem();
+        problem.Title = Tr.T("Not copied");
+        var asking = Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(Tr.T("Asking the router…")));
+        IconPad? pad = null;
+        var body = Ui.Stack(12);
+        var dialog = Editors.Dialog(Root, Tr.T("Copy policies"), body);
+        dialog.PrimaryButtonText = Tr.T("Continue");
+        dialog.SecondaryButtonText = Tr.T("Undo");
+
+        void Show()
+        {
+            pad!.Show(entry);
+            pad.Keys.Visibility = sending ? Visibility.Collapsed : Visibility.Visible;
+            asking.Visibility = sending ? Visibility.Visible : Visibility.Collapsed;
+            dialog.IsPrimaryButtonEnabled = !sending && entry.IsFull;
+            dialog.IsSecondaryButtonEnabled = !sending && entry.Numbers.Count > 0;
+        }
+
+        async Task Send()
+        {
+            sending = true;
+            problem.IsOpen = false;
+            Show();
+            string? said = null;
+            try
+            {
+                var c = await Model.Helper.CopiesAsync(entry.Numbers, closing.Token);
+                if (closing.IsCancellationRequested) return;
+                if (c.Enter == 0)
+                {
+                    got = c;
+                    dialog.Hide();
+                    return;
+                }
+                said = c.Problem;
+                entry = new PairEntry(c.Enter);
+            }
+            catch (Exception e)
+            {
+                // The icons stay: they may be sent again when the answer got lost.
+                if (closing.IsCancellationRequested) return;
+                said = e.Message;
+            }
+            sending = false;
+            problem.Message = Format.Sentence(said ?? "");
+            problem.IsOpen = said is not null;
+            Show();
+        }
+
+        pad = new IconPad(n =>
+        {
+            entry.Add(n);
+            Show();
+        });
+        body.Children.Add(problem);
+        body.Children.Add(Ui.Note(Tr.F($"Press the {count} icons the router shows, in the same order. The same icon can come more than once. To see them, open Policies on the router's Snake page and press \u201cLet a device copy\u201d.")));
+        body.Children.Add(pad.Slots);
+        body.Children.Add(asking);
+        body.Children.Add(pad.Keys);
+        dialog.PrimaryButtonClick += (sender, args) =>
+        {
+            // The dialog stays open until the router has answered.
+            args.Cancel = true;
+            if (!sending && entry.IsFull) _ = Send();
+        };
+        dialog.SecondaryButtonClick += (sender, args) =>
+        {
+            args.Cancel = true;
+            if (sending) return;
+            entry.Undo();
+            Show();
+        };
+        dialog.Closed += (_, _) => closing.Cancel();
+        Show();
+        await Ui.InTurn(dialog);
+        return got;
     }
 
     private async Task Forget(string key)

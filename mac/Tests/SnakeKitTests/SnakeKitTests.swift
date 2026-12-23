@@ -1032,9 +1032,13 @@ final class OneShotServer: @unchecked Sendable {
 
     @Test func demoCopies() async throws {
         let d = DemoHelper()
-        let got = try await d.copies()
-        #expect(got.router == "Flat" && got.policies.map(\.name) == ["Streaming", "Office Network"])
-        let pols = try await d.copyPolicies(names: ["Office Network"])
+        let ask = try await d.copies()
+        #expect(ask.enter == 4 && ask.policies.isEmpty)
+        let wrong = try await d.copies(icons: [0, 0, 0, 0])
+        #expect(wrong.enter == 4 && wrong.problem != nil)
+        let got = try await d.copies(icons: [42, 62, 10, 52])
+        #expect(got.enter == nil && got.router == "Flat" && got.policies.map(\.name) == ["Streaming", "Office Network"])
+        let pols = try await d.copyPolicies(names: ["Office Network"], id: got.id)
         #expect(pols.count == 1 && pols[0].awayAction == .via && pols[0].folder == "Flat")
         var c = try await d.config()
         c.addCopies(pols)

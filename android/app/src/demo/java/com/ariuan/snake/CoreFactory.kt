@@ -181,8 +181,16 @@ private class DemoCore : CoreApi {
         }
         method == "GET" && path == "/v1/records" -> ApiResult(200, if (on) records else "[]")
         path == "/v1/status" || path == "/v1/home/check" -> ApiResult(200, status())
-        method == "GET" && path == "/v1/home/copies" ->
-            ApiResult(200, """{"router":"Flat","policies":[{"name":"Tokyo apps"},{"name":"Work"}]}""")
+        method == "GET" && path == "/v1/home/copies?icons=1" -> ApiResult(200, """{"router":"Flat","enter":4,"policies":[]}""")
+        // Any four icons are the right ones, but not four times the first.
+        method == "POST" && path == "/v1/home/copies/icons" -> {
+            val icons = JSONObject(body ?: "{}").optJSONArray("icons") ?: JSONArray()
+            if (icons.length() != 4 || (0 until 4).all { icons.optInt(it) == 0 }) {
+                ApiResult(200, """{"router":"Flat","enter":4,"policies":[],"problem":"those are not the icons the router shows: check them and their order, and enter them again"}""")
+            } else {
+                ApiResult(200, """{"router":"Flat","id":"demo","policies":[{"name":"Tokyo apps"},{"name":"Work"}]}""")
+            }
+        }
         method == "POST" && path == "/v1/home/copies" -> {
             val next = Config.parse(config).policies.maxOfOrNull { it.id } ?: 0
             val names = JSONObject(body ?: "{}").optJSONArray("names") ?: JSONArray()

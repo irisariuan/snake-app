@@ -77,10 +77,13 @@ public sealed record PairAnswer
 
 /// The icons the person has pressed so far, in order; the same icon may
 /// come more than once.
-public sealed class PairEntry
+public sealed class PairEntry(int count = PairEntry.OfServer)
 {
     /// How many icons a server shows (snakey-protocol pair.IconCount).
-    public const int Count = 7;
+    public const int OfServer = 7;
+
+    /// How many icons there are to enter.
+    public int Count => count;
 
     private readonly List<int> numbers = [];
     public IReadOnlyList<int> Numbers => numbers;

@@ -143,6 +143,28 @@ settings that have it, so update Snake before you write one.
 - An app or helper older than this rule does not load settings that have it,
   so update Snake on all of them before you write one.
 
+`mode=` in brackets says what the rule does:
+
+| Rule | What happens | Address bar |
+|---|---|---|
+| `redirect:a.com;to:b.com` or `redirect[mode=connect]:…` | connects to b.com's server | stays a.com |
+| `redirect[mode=browser]:a.com;to:b.com` | tells the browser to open b.com, with the same path | becomes b.com |
+
+With `mode=browser` this device answers for a.com itself:
+
+- Nobody is asked where a.com is, and nothing is sent to it. It need not
+  exist any more.
+- `http://` pages work without anything else. `https://` pages need HTTPS interception to be
+  on, with a.com among its sites, because the browser wants a certificate for
+  a.com. Devices that use this computer as their server get only `http://`
+  pages sent on.
+- Pages on other ports than the usual ones (80 and 443), and everything else
+  that goes to a.com, are refused.
+- A rule leaves its own target alone, so `a.com;to:www.a.com` works. Two rules
+  that lead to each other go round until the browser gives up.
+- The computer's own resolver asks for all apps, so an app that the policy
+  leaves out may not reach a.com either.
+
 ### Lookups of blocked sites
 
 | Rule | Connection | Lookup of the name |

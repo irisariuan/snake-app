@@ -153,10 +153,21 @@ public actor DemoHelper: HelperAPI {
         guard let saved = cfg.savedRouter(key: DemoHelper.routerKey) else {
             throw HelperError.refused("the router of this network is not saved: save it first")
         }
-        return RouterCopies(router: saved.name, key: saved.key, policies: DemoHelper.copyable)
+        return RouterCopies(router: saved.name, key: saved.key, enter: 4)
     }
 
-    public func copyPolicies(names: [String]) async throws -> [Policy] {
+    /// Any four icons are the right ones, but not four times the first.
+    public func copies(icons: [Int]) async throws -> RouterCopies {
+        var c = try await copies()
+        if icons.count != 4 || icons.allSatisfy({ $0 == 0 }) {
+            c.problem = "those are not the icons the router shows: check them and their order, and enter them again"
+            return c
+        }
+        (c.enter, c.id, c.policies) = (nil, "demo", DemoHelper.copyable)
+        return c
+    }
+
+    public func copyPolicies(names: [String], id: String?) async throws -> [Policy] {
         let saved = cfg.savedRouter(key: DemoHelper.routerKey)
         var next = cfg.nextPolicyID
         return DemoHelper.copyable.filter { names.isEmpty || names.contains($0.name) }.map { c in

@@ -344,7 +344,16 @@ public class ModelTests
         Assert.Null((await d.StatusAsync()).Stopped);
         Assert.True((await d.StopAsync()).Stopped);
         Assert.Null((await d.StartAsync()).Stopped);
-        var made = await d.CopyAsync(["Tokyo Apps"]);
+        var ask = await d.CopiesAsync();
+        Assert.Equal(4, ask.Enter);
+        Assert.Empty(ask.Policies);
+        var wrong = await d.CopiesAsync([0, 0, 0, 0]);
+        Assert.Equal(4, wrong.Enter);
+        Assert.NotNull(wrong.Problem);
+        var copies = await d.CopiesAsync([5, 5, 0, 63]);
+        Assert.Equal(0, copies.Enter);
+        Assert.Equal(["Tokyo Apps", "Work"], copies.Policies.Select(c => c.Name));
+        var made = await d.CopyAsync(["Tokyo Apps"], copies.Id);
         var p = Assert.Single(made);
         Assert.Equal(["tokyo"], p.Tunnels);
         Assert.Equal("Home", p.Folder);
