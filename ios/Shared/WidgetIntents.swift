@@ -10,6 +10,10 @@ enum WidgetActions {
     static var turnOn: (() async throws -> Void)?
     /// A policy's reference, and on or off.
     static var policy: ((String, Bool) async throws -> Void)?
+    /// A profile's reference; nil: automatically.
+    static var profile: ((String?) async throws -> Void)?
+    /// Asks on the app's screen whether to turn Snake off.
+    static var askOff: (() -> Void)?
 }
 
 /// The button was not run by the app.
@@ -85,6 +89,60 @@ struct SwitchPolicyFromWidget: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         guard let change = WidgetActions.policy else { throw WidgetActionMissing() }
         try await change(policy, on)
+        return .result()
+    }
+}
+
+// The buttons in Control Center, on the Lock Screen and on the Action
+// button. Control Center opens on a locked device too, so each asks for
+// the device to be unlocked.
+// https://developer.apple.com/documentation/widgetkit/adding-refinements-and-configuration-to-controls
+
+/// On turns Snake on. Off asks first, in the app: a control cannot ask
+/// by itself, so the app comes to the front with the question, and
+/// Snake stays on until it is answered. If the app cannot come to the
+/// front, this fails and Snake stays on. The system reads the control's
+/// value again when this returns, so it never shows an unanswered "off".
+struct SwitchSnakeFromControl: SetValueIntent, LiveActivityIntent {
+    static let title: LocalizedStringResource = "Turn Snake On or Off"
+    static let isDiscoverable = false
+    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @Parameter(title: "On")
+    var value: Bool
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        guard let turnOn = WidgetActions.turnOn, let askOff = WidgetActions.askOff else { throw WidgetActionMissing() }
+        if value {
+            try await turnOn()
+        } else {
+            try await continueInForeground(alwaysConfirm: false)
+            askOff()
+        }
+        return .result()
+    }
+}
+
+struct RunProfileFromControl: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Switch Snake Profile"
+    static let isDiscoverable = false
+    static let supportedModes: IntentModes = .background
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    /// The profile's reference; empty: automatically.
+    @Parameter(title: "Profile")
+    var profile: String
+
+    init() {}
+
+    init(profile: String) { self.profile = profile }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        guard let run = WidgetActions.profile else { throw WidgetActionMissing() }
+        try await run(profile.isEmpty ? nil : profile)
         return .result()
     }
 }

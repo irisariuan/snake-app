@@ -2576,7 +2576,13 @@
   "“{0}” has a problem": "「{0}」に問題があります",
   "“{0}” is connecting": "「{0}」に接続中",
   "“{0}” is connected": "「{0}」に接続済み",
-  "Switch Policy": "ポリシーを切り替え"
+  "Switch Policy": "ポリシーを切り替え",
+  "Turn Off Snake?": "Snake をオフにしますか？",
+  "Nothing is routed or blocked until it is on again.": "再びオンにするまで、ルーティングもブロックも行われません。",
+  "Turn Snake On or Off": "Snake をオンまたはオフにする",
+  "Turns Snake on or off. Turning it off asks first, in the app.": "Snake をオンまたはオフにします。オフにするときは、先にアプリで確認します。",
+  "Snake Profile": "Snake プロファイル",
+  "Switches Snake to a profile, or to choosing it automatically.": "Snake を特定のプロファイルに切り替えるか、自動で選ぶようにします。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

@@ -29,11 +29,11 @@ LANGUAGES = ["zh-Hans", "zh-Hant", "ja", "ko"]
 # bracket follows).
 SWIFT_VIEWS = (
     "Text|Button|Label|Toggle|Section|Picker|TextField|SecureField|LabeledContent|Menu|ProgressView|Window"
-    "|DisclosureGroup|Link|Stepper|NavigationLink|Tab|ContentUnavailableView"
+    "|ControlWidgetToggle|DisclosureGroup|Link|Stepper|NavigationLink|Tab|ContentUnavailableView"
 )
 SWIFT_MODIFIERS = (
     "help|navigationTitle|navigationSubtitle|accessibilityLabel|accessibilityHint|accessibilityValue"
-    "|alert|confirmationDialog|badge|configurationDisplayName|description"
+    "|alert|confirmationDialog|badge|configurationDisplayName|displayName|description"
 )
 SWIFT_DIRECT = re.compile(
     rf"(?<![\w.])(?:{SWIFT_VIEWS})\(\s*$|\.(?:{SWIFT_MODIFIERS})\(\s*$"

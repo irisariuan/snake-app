@@ -2576,7 +2576,13 @@
   "“{0}” has a problem": "“{0}”出现问题",
   "“{0}” is connecting": "“{0}”正在连接",
   "“{0}” is connected": "“{0}”已连接",
-  "Switch Policy": "切换策略"
+  "Switch Policy": "切换策略",
+  "Turn Off Snake?": "关闭 Snake？",
+  "Nothing is routed or blocked until it is on again.": "再次开启之前，不会路由或拦截任何流量。",
+  "Turn Snake On or Off": "开启或关闭 Snake",
+  "Turns Snake on or off. Turning it off asks first, in the app.": "开启或关闭 Snake。关闭前会先在 App 中询问。",
+  "Snake Profile": "Snake 方案",
+  "Switches Snake to a profile, or to choosing it automatically.": "将 Snake 切换到某个方案，或改为自动选择。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

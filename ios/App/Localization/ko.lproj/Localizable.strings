@@ -302,6 +302,7 @@
 "None (Every Policy)" = "없음(모든 정책)";
 "Not Intercepted" = "가로채지 않음";
 "Not on the List Any More" = "더 이상 목록에 없음";
+"Nothing is routed or blocked until it is on again." = "다시 켤 때까지 아무것도 라우팅되거나 차단되지 않습니다.";
 "Nothing yet." = "아직 없습니다.";
 "Now linked to %@" = "현재 %1$@에 연결됨";
 "Now linked to %lld" = "현재 %1$lld에 연결됨";
@@ -573,9 +574,11 @@
 "Turn" = "전환";
 "Turn Off" = "끄기";
 "Turn Off Snake" = "Snake 끄기";
+"Turn Off Snake?" = "Snake를 끄시겠습니까?";
 "Turn On" = "켜기";
 "Turn On Snake" = "Snake 켜기";
 "Turn Policy On or Off" = "정책 켜기 또는 끄기";
+"Turn Snake On or Off" = "Snake 켜기 또는 끄기";
 "Turn Snake Policy On or Off" = "Snake 정책 켜기 또는 끄기";
 "Type" = "유형";
 "Undo" = "실행 취소";

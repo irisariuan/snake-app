@@ -334,6 +334,21 @@ final class AppModel {
         await refresh()
     }
 
+    /// A control in Control Center asked to turn Snake off: the question
+    /// is on screen (RootView).
+    var askOff = false
+
+    func runProfileFromControl(_ reference: String?) async throws {
+        try await readyForWidget()
+        do {
+            _ = try await runProfile(reference)
+        } catch {
+            await refresh()
+            throw error
+        }
+        await refresh()
+    }
+
     func switchPolicyFromWidget(_ reference: String, on: Bool) async throws {
         try await readyForWidget()
         do {

@@ -47,6 +47,12 @@ struct RootView: View {
             // sentence with a capital.
             Text(notice.text.sentence)
         }
+        .alert("Turn Off Snake?", isPresented: $model.askOff) {
+            Button("Turn Off", role: .destructive) { model.setRouting(false) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Nothing is routed or blocked until it is on again.")
+        }
         .sheet(item: $model.reopen) { r in
             // "Edit Again" after a refused save: the editor with what was typed.
             let shown = r.there ?? model
@@ -78,6 +84,8 @@ struct RootView: View {
             }
         }
         .onChange(of: phase, initial: true) { _, new in
+            // An unanswered question does not wait for the next visit.
+            if new == .background { model.askOff = false }
             // Nothing is read while the app is in the background.
             if new == .active { model.start() } else if new == .background { model.stop() }
         }

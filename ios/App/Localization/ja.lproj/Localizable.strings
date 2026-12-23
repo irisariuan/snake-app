@@ -302,6 +302,7 @@
 "None (Every Policy)" = "なし（すべてのポリシー）";
 "Not Intercepted" = "傍受していないもの";
 "Not on the List Any More" = "リストにもうありません";
+"Nothing is routed or blocked until it is on again." = "再びオンにするまで、ルーティングもブロックも行われません。";
 "Nothing yet." = "まだ何もありません。";
 "Now linked to %@" = "現在の関連付け：%1$@";
 "Now linked to %lld" = "現在の関連付け：%1$lld";
@@ -573,9 +574,11 @@
 "Turn" = "切り替え先";
 "Turn Off" = "オフにする";
 "Turn Off Snake" = "Snake をオフにする";
+"Turn Off Snake?" = "Snake をオフにしますか？";
 "Turn On" = "オンにする";
 "Turn On Snake" = "Snake をオンにする";
 "Turn Policy On or Off" = "ポリシーをオン／オフ";
+"Turn Snake On or Off" = "Snake をオンまたはオフにする";
 "Turn Snake Policy On or Off" = "Snake のポリシーをオン／オフ";
 "Type" = "種類";
 "Undo" = "取り消す";

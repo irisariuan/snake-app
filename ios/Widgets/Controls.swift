@@ -1,0 +1,125 @@
+import AppIntents
+import SnakeGlance
+import SwiftUI
+import WidgetKit
+
+// The controls for Control Center, the Lock Screen and the Action button.
+// They show the same copy of the state as the widgets.
+// https://developer.apple.com/documentation/widgetkit/creating-controls-to-perform-actions-across-the-system
+
+/// Snake on or off.
+struct SwitchControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "com.ariuan.snake.switch", provider: Provider()) { state in
+            ControlWidgetToggle("Snake", isOn: state.isOn, action: SwitchSnakeFromControl()) { isOn in
+                // Until the state is read again, a press shows as its wish.
+                if isOn, case .paused = state {
+                    Label("Paused", systemImage: "pause.circle.fill")
+                } else if isOn {
+                    Label("On", systemImage: "checkmark.shield.fill")
+                } else if state == .unknown {
+                    Label("Unknown", systemImage: "questionmark.circle")
+                } else {
+                    Label("Off", systemImage: "shield.slash")
+                }
+            }
+            .tint(.green)
+        }
+        .displayName("Snake")
+        .description("Turns Snake on or off. Turning it off asks first, in the app.")
+    }
+
+    private struct Provider: ControlValueProvider {
+        var previewValue: Glance.State { .on }
+        func currentValue() async throws -> Glance.State { GlanceNow.read().state }
+    }
+}
+
+private extension Glance.State {
+    /// Paused counts as on: the switch then turns Snake off, and its
+    /// words say that it is paused.
+    var isOn: Bool {
+        switch self {
+        case .on, .paused: true
+        case .off, .unknown: false
+        }
+    }
+}
+
+/// Runs one profile, chosen in the control's settings.
+struct ProfileControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        AppIntentControlConfiguration(kind: "com.ariuan.snake.profile", provider: Provider()) { shown in
+            ControlWidgetButton(action: RunProfileFromControl(profile: shown.profile.id == ControlProfile.automatic ? "" : shown.profile.id)) {
+                Label {
+                    if shown.profile.id == ControlProfile.automatic { Text("Automatically") } else { Text(verbatim: shown.profile.name) }
+                } icon: {
+                    Image(systemName: shown.picked ? "checkmark.circle.fill" : "square.stack.3d.up")
+                }
+                .privacySensitive()
+            }
+        }
+        .displayName("Snake Profile")
+        .description("Switches Snake to a profile, or to choosing it automatically.")
+        .promptsForUserConfiguration()
+    }
+
+    struct Shown {
+        var profile: ControlProfile
+        var picked: Bool
+    }
+
+    struct Provider: AppIntentControlValueProvider {
+        func previewValue(configuration: ChooseControlProfile) -> Shown {
+            Shown(profile: configuration.profile ?? .auto, picked: false)
+        }
+
+        func currentValue(configuration: ChooseControlProfile) async throws -> Shown {
+            let want = configuration.profile ?? .auto
+            guard let g = GlanceNow.read().glance else { return Shown(profile: want, picked: false) }
+            let picked = want.id == ControlProfile.automatic ? !g.picked : g.picked && g.profile?.reference == want.id
+            return Shown(profile: want, picked: picked)
+        }
+    }
+}
+
+struct ChooseControlProfile: ControlConfigurationIntent {
+    static let title: LocalizedStringResource = "Choose Profile"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Profile")
+    var profile: ControlProfile?
+}
+
+/// A profile as the control's settings list it.
+struct ControlProfile: AppEntity {
+    static let automatic = "0"
+    static let auto = ControlProfile(id: automatic, name: "")
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Profile"
+    static let defaultQuery = Query()
+
+    /// The profile's reference (SnakeKit's ClientConfig.reference).
+    let id: String
+    let name: String
+
+    var displayRepresentation: DisplayRepresentation {
+        if id == Self.automatic {
+            let text: LocalizedStringResource = "Automatically"
+            return DisplayRepresentation(title: text)
+        }
+        return DisplayRepresentation(title: "\(name)")
+    }
+
+    struct Query: EntityQuery {
+        private var all: [ControlProfile] {
+            [.auto] + (GlanceNow.read().glance?.profiles ?? []).map { ControlProfile(id: $0.reference, name: $0.name) }
+        }
+
+        func entities(for identifiers: [String]) async throws -> [ControlProfile] {
+            all.filter { identifiers.contains($0.id) }
+        }
+
+        func suggestedEntities() async throws -> [ControlProfile] { all }
+        func defaultResult() async -> ControlProfile? { .auto }
+    }
+}
