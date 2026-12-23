@@ -89,8 +89,8 @@ class SnakeVpnService : VpnService() {
         override fun onReceive(context: Context, intent: Intent) = names.forget()
     }
 
-    // Nobody sees the notification while the screen is off: the rounds
-    // that keep it true rest until it is on again. Only for a receiver
+    // The rounds that keep the notification true are rare while the
+    // screen is off: one at once when it comes on. Only for a receiver
     // registered while running, and only the system can send it.
     // https://developer.android.com/reference/android/content/Intent#ACTION_SCREEN_ON
     private val screenOn = object : BroadcastReceiver() {
@@ -512,13 +512,18 @@ class SnakeVpnService : VpnService() {
     private val ticker = Handler(android.os.Looper.getMainLooper())
     private val recheck = Runnable { thread(name = "snake-pause") { showState(Pause.status(this)) } }
 
-    /** One line of rounds at a time, also after a quick off and on. */
+    /**
+     * One line of rounds at a time, also after a quick off and on: on the
+     * main thread, so two calls at once do not both post one.
+     */
     private fun startPolling() {
-        ticker.removeCallbacks(poll)
-        ticker.post(poll)
+        ticker.post {
+            ticker.removeCallbacks(poll)
+            poll.run()
+        }
     }
 
-    /** The state is read again every few seconds while routing and the screen is on, so the notification follows the tunnels. */
+    /** The state is read again every few seconds while routing, seldom with the screen off, so the notification follows the tunnels. */
     private val poll = object : Runnable {
         override fun run() {
             // Switched off, also while it was still starting (the start
@@ -526,10 +531,8 @@ class SnakeVpnService : VpnService() {
             // rounds end here. They ran on for ever before, one thread
             // and one call of the core every five seconds.
             if (synchronized(lock) { !started }) return
-            // Goes on with the screen (screenOn).
-            if (!power.isInteractive) return
             thread(name = "snake-state") { Pause.status(this@SnakeVpnService)?.let { showState(it) } }
-            ticker.postDelayed(this, STATE_POLL_MS)
+            ticker.postDelayed(this, if (power.isInteractive) STATE_POLL_MS else DARK_POLL_MS)
         }
     }
     @Volatile private var shown: StateSummary? = null
@@ -566,6 +569,9 @@ class SnakeVpnService : VpnService() {
         private const val CHANNEL = "routing"
         private const val NOTIFICATION = 1
         private const val STATE_POLL_MS = 5_000L
+
+        /** With the screen off; an always-on display may still show the icon. */
+        private const val DARK_POLL_MS = 60_000L
 
         /** The notification's small icon per state (white on transparent vectors). */
         fun stateIcon(state: SnakeState): Int = when (state) {
