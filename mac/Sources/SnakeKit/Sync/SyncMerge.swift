@@ -321,6 +321,11 @@ struct SyncMerge {
                 if t.contains(a), let x = p[a], let y = p[e] { y > x } else { false }
             }
         }
+        /// On somewhere: one that is off everywhere hid nothing.
+        let on = [mine, theirs].reduce(into: Set<String>()) { s, d in
+            s.formUnion(d.running)
+            for p in d.profiles { s.formUnion(p.texts("policies")) }
+        }
         var order = grouped(uids)
         for a in all.sorted(by: { order.firstIndex(of: $0) ?? 0 < order.firstIndex(of: $1) ?? 0 }) {
             guard let i = order.firstIndex(of: a), let high = paths[a] else { continue }
@@ -335,7 +340,7 @@ struct SyncMerge {
                 lifted = grouped(lifted)
                 // Not over another one for all that it was below.
                 let passed = Set(lifted.drop { $0 != e }).intersection(all).subtracting(order.drop { $0 != e })
-                if passed.contains(where: { wasBelow(e, $0) }) { continue }
+                if passed.contains(where: { on.contains($0) && wasBelow(e, $0) }) { continue }
                 // Its folder comes along, with policies that a device had
                 // below on purpose. Worth it only when they all went direct.
                 let along = lifted.prefix { $0 != a }.contains { below.contains($0) && !sunk.contains($0) }
