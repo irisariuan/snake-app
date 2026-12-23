@@ -1,0 +1,130 @@
+import Foundation
+import Testing
+
+@testable import SnakeKit
+
+@Suite struct InterceptionTests {
+    @Test func settings() throws {
+        let json = #"{"version":1,"mode":"isolated","tunnels":[],"policies":[],"mitm":{"on":true,"domains":["a.example"],"ech_only":true,"block_refused":true,"rules":[{"name":"n","disabled":true,"sites":["a.example/x"],"apps":["name:curl"],"direction":"upload","where":"url","pattern":"p","regex":true,"action":"replace","replace":"r"}]}}"#
+        var c = try ClientConfig.answer(Data(json.utf8))
+        #expect(!c.newer && c.intercepts.isOn && c.intercepts.hiddenOnly && c.intercepts.blocksRefused)
+        #expect(try ClientConfig.answer(JSONEncoder().encode(c)) == c)
+        #expect(c.intercepts.rules[0].title == "n" && !c.intercepts.rules[0].isOn)
+        c.intercepts.isOn = false
+        c.intercepts.hiddenOnly = false
+        c.intercepts.blocksRefused = false
+        c.intercepts.domains = []
+        c.intercepts.rules = []
+        #expect(c.mitm == nil)
+        #expect(try !String(decoding: JSONEncoder().encode(c), as: UTF8.self).contains("mitm"))
+    }
+
+    @Test func sites() {
+        #expect(Interception.sites(in: " Example.COM \nhttps://a.example/x\n*.b.example.\n!C.example\n! c.example\n\na.example\n*\n") ==
+            ["example.com", "a.example", "b.example", "!c.example", "*"])
+        var m = Interception()
+        m.domains = ["a.example", "!b.a.example"]
+        #expect(m.sitesText == "1 site")
+        m.domains.append("*")
+        #expect(m.sitesText == "Every site")
+    }
+
+    @Test func rules() {
+        var m = DemoHelper.sampleInterception()
+        let old = m.rules[1]
+        m.rules.swapAt(0, 1)
+        var new = old
+        new.pattern = "/t"
+        m.save(new, replacing: old)
+        #expect(m.rules[0] == new && m.rules.count == 2)
+        m.save(old, replacing: old) // gone meanwhile
+        #expect(m.rules.count == 3 && m.rules[2] == old)
+        new.direction = .download
+        new.name = " "
+        new.regex = false
+        new.replace = "x"
+        let t = new.tidied
+        #expect(t.place == .body && t.name == nil && t.regex == nil && t.replace == nil && !new.places.contains(.url))
+    }
+
+    @Test func liveTraffic() async throws {
+        let demo = DemoHelper()
+        var l = LiveTraffic()
+        l.add(try await demo.liveTraffic(after: 0), after: 0)
+        #expect(l.events.map(\.id) == [1, 2, 3] && l.seq == 3 && l.events[2].outcome == "Blocked" && l.events[0].outcome == "200")
+        // One that changed, and an answer that came too late.
+        var more = LiveTraffic()
+        more.events = [l.events[0]]
+        more.events[0].status = 500
+        more.seq = 4
+        l.add(more, after: 3)
+        #expect(l.events.count == 3 && l.events[0].status == 500)
+        l.add(more, after: 3)
+        #expect(l.seq == 4)
+        // The helper started again.
+        more.seq = 1
+        l.add(more, after: 4)
+        #expect(l.events.count == 1 && l.seq == 1)
+        more.events = (0..<250).map { var e = more.events[0]; e.id = UInt64($0); return e }
+        l.add(more, after: 1)
+        #expect(l.events.count == LiveTraffic.most && l.events.last?.id == 249)
+        _ = try await demo.keepContent(true)
+        #expect(try await demo.exchange(1).answerHeaders.count == 1)
+        #expect(try await demo.clearLive().events.isEmpty)
+    }
+
+    @Test @MainActor func state() async {
+        let demo = DemoHelper(), s = InterceptionState()
+        await s.read(demo, here: false)
+        #expect(s.status?.list.count == 1 && s.authority != nil && s.trusted == nil && s.problem == nil)
+        let was = s.authority?.info.fingerprint
+        #expect(await s.askAgain(demo) == nil && s.status?.list.isEmpty == true)
+        #expect(await s.renew(demo) == nil && s.authority?.info.fingerprint != was && s.status?.ca == s.authority?.info)
+        await s.read(demo, here: true)
+        #expect(s.trusted == false)
+        await s.read(Older(), here: false)
+        #expect(s.problem?.contains("older") == true && s.status != nil)
+        #expect(await s.askAgain(Older()) != nil)
+    }
+
+    /// A helper from before interception.
+    private struct Older: HelperAPI {
+        func status() async throws -> HelperStatus { throw HelperError.refused("") }
+        func config() async throws -> ClientConfig { ClientConfig() }
+        func setConfig(_ config: ClientConfig) async throws -> HelperStatus { try await status() }
+        func records() async throws -> [FlowRecord] { [] }
+        func test(appPath: String, name: String, address: String) async throws -> Verdict { throw HelperError.refused("") }
+        func checkHome() async throws -> HelperStatus { try await status() }
+        func importSnakey(invite: String, deviceName: String) async throws -> SnakeyImport { throw HelperError.refused("") }
+        func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
+            throw HelperError.refused(tr("The helper answered \(404)."))
+        }
+    }
+
+    @Test @MainActor func liveState() async throws {
+        let demo = DemoHelper()
+        let s = LiveTrafficState()
+        await s.read(demo)
+        #expect(s.live.events.count == 3 && s.problem == nil && !s.keepsContent)
+        #expect(await s.keepContent(true, demo) == nil)
+        #expect(s.keepsContent && s.live.content)
+        #expect(await s.clear(demo) == nil)
+        await s.read(demo)
+        #expect(s.live.events.isEmpty && s.live.seq == 3 && s.keepsContent)
+        // One without interception.
+        let old = LiveTrafficState()
+        await old.read(Older())
+        #expect(old.problem?.contains("older") == true)
+        #expect(await old.keepContent(true, Older()) != nil)
+        #expect(!old.keepsContent)
+    }
+
+    @Test func ruleApps() {
+        var r = ContentRule(pattern: "x")
+        #expect(r.setApps("app:name:curl\n# note\n\napp:/Applications/Safari.app") == nil)
+        #expect(r.apps == ["name:curl", "/Applications/Safari.app"])
+        #expect(r.appsText == "app:name:curl\napp:/Applications/Safari.app")
+        #expect(r.setApps("!app:name:curl") != nil && r.apps.count == 2)
+        #expect(r.setApps("") == nil && r.apps.isEmpty)
+    }
+}

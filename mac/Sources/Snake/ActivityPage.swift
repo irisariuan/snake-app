@@ -296,6 +296,7 @@ private struct ActivityDetail: View {
                 }
                 LabeledContent("Went") { Label(went, systemImage: symbol) }
                 if let took = record.tookText { LabeledContent("Answered In", value: took) }
+                if record.intercepted == true { LabeledContent("HTTPS", value: tr("Opened by Snake")) }
                 if let error = record.error, !error.isEmpty {
                     LabeledContent("Problem", value: said(error))
                 }

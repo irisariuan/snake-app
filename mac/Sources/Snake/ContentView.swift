@@ -30,6 +30,7 @@ struct ContentView: View {
             case .router: RouterPage().pageMinimum(searchField: true)
             case .server: ServerPage().pageMinimum()
             case .computers: ComputersPage().pageMinimum()
+            case .interception: InterceptionPage().pageMinimum()
             case .activity: ActivityPage()
             case .diagnostics: DiagnosticsPage().pageMinimum()
             case .helper: HelperPage().pageMinimum()

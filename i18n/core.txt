@@ -579,3 +579,35 @@ the site that knows the country did not say it
 the encrypted DNS server did not answer
 the encrypted DNS server refused the lookup
 the encrypted DNS server's certificate is not valid for its name
+
+# snake-core mitm, daemon/mitm.go, config/mitm.go, config/content.go
+Blocked: QUIC, so that the app takes TCP, which can be intercepted
+the app does not accept Snake's certificate, and its connections to this site are blocked
+the app did not accept Snake's certificate
+the app does not accept Snake's certificate
+the app hung up several times: it seems not to accept Snake's certificate
+Snake could not verify the site
+Snake could not reach the site
+the site asks for a client certificate
+the connection to the site has ended
+blocked by a content rule
+there is no certificate authority: switch HTTPS interception on first
+the certificate authority has expired: make a new one
+the file of the certificate authority is damaged
+the certificate authority's key does not fit its certificate
+this device's clock is not set
+this is no longer kept
+HTTPS interception can only be changed on the computer itself
+HTTPS interception: more than {0} sites
+HTTPS interception: more than {0} content rules
+HTTPS interception: "{0}" is not the name of a site
+"{0}" is not the name of a site
+"{0}": the path is too long or has spaces in it
+"{0}" leaves out every site
+content rule {0}: {1}
+it has no text to look for
+the text to look for is longer than {0} characters
+the regular expression: {0}
+the regular expression matches the empty text
+the replacement is longer than 64 KB
+the address belongs to what the app sends, not to the answer

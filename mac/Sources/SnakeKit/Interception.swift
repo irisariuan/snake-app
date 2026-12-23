@@ -1,0 +1,577 @@
+import Foundation
+import Observation
+
+#if canImport(Security)
+import Security
+#endif
+
+/// HTTPS interception (config.MITM in snake-core): Snake answers the
+/// connections to listed sites itself, with certificates of an authority
+/// that only this device has, and opens its own connections to the sites.
+public struct Interception: Codable, Equatable, Sendable {
+    /// Left out when off, as the helper does.
+    public var on: Bool?
+    /// Names; each covers its subdomains, "*" is every site, "!name" is
+    /// left alone whatever else is listed.
+    @NullAsEmpty public var domains: [String] = []
+    public var echOnly: Bool?
+    public var blockRefused: Bool?
+    @NullAsEmpty public var rules: [ContentRule] = []
+
+    enum CodingKeys: String, CodingKey {
+        case on, domains, rules
+        case echOnly = "ech_only"
+        case blockRefused = "block_refused"
+    }
+
+    public init() {}
+
+    public var isOn: Bool {
+        get { on ?? false }
+        set { on = newValue ? true : nil }
+    }
+
+    public var hiddenOnly: Bool {
+        get { echOnly ?? false }
+        set { echOnly = newValue ? true : nil }
+    }
+
+    public var blocksRefused: Bool {
+        get { blockRefused ?? false }
+        set { blockRefused = newValue ? true : nil }
+    }
+
+    /// The sites in a text, one per line, as the helper keeps them.
+    public static func sites(in text: String) -> [String] {
+        var seen = Set<String>()
+        return Lines.split(text).compactMap { line in
+            var name = line.lowercased()
+            let not = name.hasPrefix("!")
+            if not { name = name.dropFirst().trimmingCharacters(in: .whitespaces) }
+            for scheme in ["https://", "http://"] where name.hasPrefix(scheme) { name.removeFirst(scheme.count) }
+            name = String(name.prefix { $0 != "/" })
+            if name.hasPrefix("*.") { name.removeFirst(2) }
+            if name.hasSuffix(".") { name.removeLast() }
+            guard !name.isEmpty else { return nil }
+            name = (not ? "!" : "") + name
+            return seen.insert(name).inserted ? name : nil
+        }
+    }
+
+    /// "3 sites", "Every site".
+    public var sitesText: String {
+        if domains.contains("*") { return tr("Every site") }
+        let n = domains.filter { !$0.hasPrefix("!") }.count
+        return n == 1 ? tr("1 site") : tr("\(n) sites")
+    }
+
+    /// Puts a rule in the place of `old`, wherever that is now; at the end
+    /// when there is no old one or it is gone.
+    public mutating func save(_ rule: ContentRule, replacing old: ContentRule?) {
+        if let old, let i = rules.firstIndex(of: old) { rules[i] = rule } else { rules.append(rule) }
+    }
+}
+
+extension ClientConfig {
+    /// The interception settings; none are kept while they are empty.
+    public var intercepts: Interception {
+        get { mitm ?? Interception() }
+        set { mitm = newValue == Interception() ? nil : newValue }
+    }
+}
+
+/// A rule for what is inside intercepted connections (config.ContentRule).
+public struct ContentRule: Codable, Equatable, Sendable {
+    public var name: String?
+    public var disabled: Bool?
+    /// As in Interception.domains, each optionally with a path.
+    @NullAsEmpty public var sites: [String] = []
+    /// App rules, as in a policy (empty: every app).
+    @NullAsEmpty public var apps: [String] = []
+    public var direction: Direction
+    public var place: Place
+    public var pattern: String
+    public var regex: Bool?
+    public var action: Action
+    public var replace: String?
+
+    enum CodingKeys: String, CodingKey {
+        case name, disabled, sites, apps, direction, pattern, regex, action, replace
+        case place = "where"
+    }
+
+    public enum Direction: String, Codable, CaseIterable, Sendable {
+        case upload, download
+
+        public var title: String {
+            switch self {
+            case .upload: return tr("What the App Sends")
+            case .download: return tr("What the Site Answers")
+            }
+        }
+    }
+
+    public enum Place: String, Codable, CaseIterable, Sendable {
+        case url, headers, body
+
+        public var title: String {
+            switch self {
+            case .url: return tr("Address")
+            case .headers: return tr("Headers")
+            case .body: return tr("Body")
+            }
+        }
+    }
+
+    public enum Action: String, Codable, CaseIterable, Sendable {
+        case record, block, replace
+
+        public var title: String {
+            switch self {
+            case .record: return tr("Record It")
+            case .block: return tr("Block It")
+            case .replace: return tr("Replace It")
+            }
+        }
+    }
+
+    public init(direction: Direction = .download, place: Place = .body, pattern: String = "", action: Action = .record) {
+        self.direction = direction
+        self.place = place
+        self.pattern = pattern
+        self.action = action
+    }
+
+    public var isOn: Bool {
+        get { disabled != true }
+        set { disabled = newValue ? nil : true }
+    }
+
+    /// Where a message of this direction can be looked at: only a request
+    /// has an address.
+    public var places: [Place] { direction == .upload ? Place.allCases : [.headers, .body] }
+
+    public var title: String { name ?? pattern }
+
+    /// "Block It · What the Site Answers · Body".
+    public var detail: String { [action.title, direction.title, place.title].joined(separator: " · ") }
+
+    /// The apps as the editor shows them, one app: line each.
+    public var appsText: String { apps.map(PolicyRules.appLine).joined(separator: "\n") }
+
+    /// Takes the editor's text. Returns what is wrong with it.
+    public mutating func setApps(_ text: String) -> String? {
+        let lines = PolicyRules.parse(text, mode: .apps)
+        if let problem = PolicyRules.problems(lines).first { return tr("Apps, ") + problem }
+        if lines.contains(where: { $0.kind == .leftOut }) { return tr("A content rule cannot leave an app out: list the apps it is for.") }
+        apps = lines.filter { $0.kind == .app }.map(\.value)
+        return nil
+    }
+
+    /// As it is saved: without what its other choices make meaningless.
+    public var tidied: ContentRule {
+        var r = self
+        r.name = r.name.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
+        if !r.places.contains(r.place) { r.place = .body }
+        if r.action != .replace || r.replace?.isEmpty == true { r.replace = nil }
+        if r.regex == false { r.regex = nil }
+        return r
+    }
+}
+
+/// A content rule being edited.
+public struct ContentRuleDraft: Identifiable, Equatable, Sendable {
+    public let id = UUID()
+    public var rule: ContentRule
+    /// The rule as it is saved (nil: a new one).
+    public var old: ContentRule?
+
+    public init(_ rule: ContentRule = ContentRule(), old: ContentRule? = nil) {
+        self.rule = rule
+        self.old = old
+    }
+}
+
+/// What the helper says about interception (mitm.Status).
+public struct InterceptionStatus: Codable, Equatable, Sendable {
+    public struct Info: Codable, Equatable, Sendable {
+        public var subject: String
+        public var fingerprint: String
+        public var notAfter: Date
+
+        enum CodingKeys: String, CodingKey {
+            case subject, fingerprint
+            case notAfter = "not_after"
+        }
+    }
+
+    /// An app's connections to a site that are left alone, or blocked.
+    public struct Passed: Codable, Equatable, Identifiable, Sendable {
+        public var app: AppInfo
+        public var name: String
+        public var until: Date
+        public var reason: String
+        public var blocked: Bool?
+
+        public var id: String { [name, app.id ?? "", app.path ?? ""].joined(separator: "\n") }
+    }
+
+    public var on: Bool
+    public var ca: Info?
+    /// Why nothing is intercepted though it is on.
+    public var problem: String?
+    public var intercepted: UInt64 = 0
+    public var hidden: UInt64 = 0
+    @NullAsEmpty public var list: [Passed] = []
+}
+
+/// The certificate authority, to be trusted by the system.
+public struct Authority: Codable, Equatable, Sendable {
+    public var info: InterceptionStatus.Info
+    public var der: Data
+    /// An Apple configuration profile that installs it.
+    public var profile: String
+    /// A certificate by the authority for a name no site has: the system
+    /// says whether it is good.
+    public var probe: Data
+    public var probeName: String
+
+    enum CodingKeys: String, CodingKey {
+        case info, der, profile, probe
+        case probeName = "probe_name"
+    }
+}
+
+/// One request and its answer (inspect.Event).
+public struct Exchange: Codable, Equatable, Identifiable, Sendable {
+    public struct Match: Codable, Equatable, Sendable {
+        public var rule: String
+        public var action: String
+        public var count: Int
+    }
+
+    public var id: UInt64
+    public var time: Date
+    public var app: AppInfo
+    public var host: String
+    public var method: String
+    public var path: String
+    public var status: Int?
+    public var sent: Int64
+    public var received: Int64
+    public var ms: Int64
+    public var done: Bool
+    public var blocked: String?
+    public var edited: Bool?
+    @NullAsEmpty public var matches: [Match] = []
+    public var error: String?
+    public var hasContent: Bool?
+    @NullAsEmpty public var requestHeaders: [String] = []
+    @NullAsEmpty public var answerHeaders: [String] = []
+    public var requestBody: String?
+    public var answerBody: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, time, app, host, method, path, status, sent, received, ms, done, blocked, edited, matches, error
+        case hasContent = "has_content"
+        case requestHeaders = "req_headers"
+        case answerHeaders = "resp_headers"
+        case requestBody = "req_body"
+        case answerBody = "resp_body"
+    }
+
+    /// How it went: "200", "Blocked", "Failed".
+    public var outcome: String {
+        if blocked != nil { return tr("Blocked") }
+        if error != nil { return tr("Failed") }
+        if let status { return String(status) }
+        return done ? tr("No answer") : tr("Waiting…")
+    }
+
+    static func size(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
+
+    /// "Safari · 1.2 KB · changed by a rule".
+    public var detail: String {
+        var parts = [String]()
+        if !app.shownName.isEmpty { parts.append(app.shownName) }
+        if done { parts.append(Self.size(received)) }
+        if edited == true { parts.append(tr("changed by a rule")) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// What is going through intercepted connections (inspect.Live).
+public struct LiveTraffic: Codable, Equatable, Sendable {
+    @NullAsEmpty public var events: [Exchange] = []
+    public var seq: UInt64 = 0
+    public var content = false
+
+    public init() {}
+
+    /// The most the helper keeps too.
+    public static let most = 200
+
+    /// Takes the answer to "what is new after `after`".
+    public mutating func add(_ new: LiveTraffic, after: UInt64) {
+        // Cleared, or read again from the start, since it was asked.
+        guard after == seq else { return }
+        // A helper that started again counts from the beginning.
+        if new.seq < after { events = [] }
+        var place = Dictionary(uniqueKeysWithValues: events.enumerated().map { ($0.element.id, $0.offset) })
+        for e in new.events {
+            if let i = place[e.id] {
+                events[i] = e
+            } else {
+                place[e.id] = events.count
+                events.append(e)
+            }
+        }
+        if events.count > Self.most {
+            events.sort { $0.id < $1.id }
+            events.removeFirst(events.count - Self.most)
+        }
+        seq = new.seq
+        content = new.content
+    }
+}
+
+extension HelperAPI {
+    static var noInterception: String { tr("The Snake that runs the policies is older and cannot intercept HTTPS. Update it first.") }
+
+    private func ask<T: Decodable>(_ method: String, _ path: String, _ body: Data? = nil) async throws -> T {
+        do {
+            let said = try await interceptionCall(method, "/v1/mitm" + path, body: body)
+            do { return try GoTime.decoder().decode(T.self, from: said) } catch { throw HelperError.badReply("\(error)") }
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(Self.noInterception)
+        }
+    }
+
+    public func interception() async throws -> InterceptionStatus { try await ask("GET", "") }
+    /// The authority; it is made when interception is first switched on.
+    public func authority() async throws -> Authority { try await ask("GET", "/ca") }
+    public func newAuthority() async throws -> Authority { try await ask("POST", "/ca") }
+    /// Tries again the apps and sites that were left alone.
+    public func askAgain() async throws -> InterceptionStatus { try await ask("DELETE", "/passed") }
+    /// Asking has the traffic looked at, for a few seconds.
+    public func liveTraffic(after seq: UInt64) async throws -> LiveTraffic { try await ask("GET", "/live?after=\(seq)") }
+    public func exchange(_ id: UInt64) async throws -> Exchange { try await ask("GET", "/live/\(id)") }
+    public func keepContent(_ on: Bool) async throws -> LiveTraffic { try await ask("PUT", "/live", JSONEncoder().encode(["content": on])) }
+    public func clearLive() async throws -> LiveTraffic { try await ask("DELETE", "/live") }
+
+    public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
+        throw HelperError.refused(Self.noInterception)
+    }
+}
+
+/// What the interception page shows beside the settings. It is read while
+/// the page is open.
+@MainActor @Observable
+public final class InterceptionState {
+    public private(set) var status: InterceptionStatus?
+    public private(set) var authority: Authority?
+    /// Whether the system trusts the authority (nil: not asked yet).
+    public private(set) var trusted: Bool?
+    public private(set) var problem: String?
+    /// A new authority is being made.
+    public private(set) var renewing = false
+    /// Counts what the person did: an answer asked for before is dropped.
+    @ObservationIgnored private var turn = 0
+
+    public init() {}
+
+    /// here: the helper is this device's own, so its system can be asked.
+    public func read(_ helper: any HelperAPI, here: Bool) async {
+        let mine = turn
+        do {
+            let s = try await helper.interception()
+            guard mine == turn, !Task.isCancelled else { return }
+            status = s
+            problem = nil
+            guard s.ca != nil else {
+                (authority, trusted) = (nil, nil)
+                return
+            }
+            if authority?.info.fingerprint != s.ca?.fingerprint {
+                let a = try await helper.authority()
+                guard mine == turn, !Task.isCancelled else { return }
+                (authority, trusted) = (a, nil)
+            }
+            if here, let a = authority {
+                let t = await a.isTrusted()
+                if mine == turn, !Task.isCancelled { trusted = t }
+            }
+        } catch {
+            if mine == turn, !Task.isCancelled { problem = error.localizedDescription }
+        }
+    }
+
+    /// Shows an empty list at once. Returns why it stays.
+    public func askAgain(_ helper: any HelperAPI) async -> String? {
+        turn += 1
+        let was = status?.list
+        status?.list = []
+        do {
+            let s = try await helper.askAgain()
+            turn += 1
+            status = s
+            return nil
+        } catch {
+            turn += 1
+            if let was { status?.list = was }
+            return error.localizedDescription
+        }
+    }
+
+    /// Replaces the authority. Returns why there is no new one.
+    public func renew(_ helper: any HelperAPI) async -> String? {
+        renewing = true
+        turn += 1
+        defer {
+            renewing = false
+            turn += 1
+        }
+        do {
+            let a = try await helper.newAuthority()
+            (authority, trusted) = (a, nil)
+            status?.ca = a.info
+            status?.list = []
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    /// The person changed what the system trusts.
+    public func trustChanged(to now: Bool) {
+        turn += 1
+        trusted = now
+    }
+}
+
+extension Authority {
+    /// Whether the system would take a certificate of this authority for a
+    /// site's. (iOS trusts an installed one for sites only after one more
+    /// switch: https://support.apple.com/en-us/102390)
+    public func isTrusted() async -> Bool {
+        #if canImport(Security)
+        // It may block (Apple: "avoid calling it from the main thread").
+        await Task.detached { [self] in
+            guard let leaf = SecCertificateCreateWithData(nil, probe as CFData), let root = SecCertificateCreateWithData(nil, der as CFData)
+            else { return false }
+            var trust: SecTrust?
+            let policy = SecPolicyCreateSSL(true, probeName as CFString)
+            guard SecTrustCreateWithCertificates([leaf, root] as CFArray, policy, &trust) == errSecSuccess, let trust else { return false }
+            return SecTrustEvaluateWithError(trust, nil)
+        }.value
+        #else
+        false
+        #endif
+    }
+}
+
+#if os(macOS)
+extension Authority {
+    /// Has macOS trust the authority for sites, for this user: macOS asks
+    /// for the password. (The helper cannot do it: a change of what is
+    /// trusted needs the person, whoever asks:
+    /// https://developer.apple.com/forums/thread/724006)
+    /// Returns why not; "" when the person cancelled.
+    public func trust() async -> String? {
+        await Task.detached { [self] in
+            guard let cert = SecCertificateCreateWithData(nil, der as CFData) else { return tr("The certificate cannot be read.") }
+            let added = SecItemAdd([kSecClass: kSecClassCertificate, kSecValueRef: cert] as [CFString: Any] as CFDictionary, nil)
+            guard added == errSecSuccess || added == errSecDuplicateItem else { return Self.words(added) }
+            // The keys as SecTrustSettings.h has them.
+            let settings: [[String: Any]] = [[
+                "kSecTrustSettingsPolicy": SecPolicyCreateSSL(true, nil),
+                "kSecTrustSettingsResult": NSNumber(value: SecTrustSettingsResult.trustRoot.rawValue),
+            ]]
+            let set = SecTrustSettingsSetTrustSettings(cert, .user, settings as CFArray)
+            return set == errSecSuccess ? nil : Self.words(set)
+        }.value
+    }
+
+    /// Takes the trust back and the certificate out of the keychain.
+    public func distrust() async -> String? {
+        await Task.detached { [self] in
+            guard let cert = SecCertificateCreateWithData(nil, der as CFData) else { return tr("The certificate cannot be read.") }
+            let gone = SecTrustSettingsRemoveTrustSettings(cert, .user)
+            guard gone == errSecSuccess || gone == errSecItemNotFound else { return Self.words(gone) }
+            SecItemDelete([kSecClass: kSecClassCertificate, kSecMatchItemList: [cert]] as [CFString: Any] as CFDictionary)
+            return nil
+        }.value
+    }
+
+    private static func words(_ status: OSStatus) -> String {
+        // errAuthorizationCanceled is what the password window gives.
+        if status == errSecUserCanceled || status == -60006 { return "" }
+        return (SecCopyErrorMessageString(status, nil) as String?) ?? "\(status)"
+    }
+}
+#endif
+
+/// The live view of what goes through intercepted connections. It is read
+/// while the view is open.
+@MainActor @Observable
+public final class LiveTrafficState {
+    public private(set) var live = LiveTraffic()
+    public private(set) var problem: String?
+    /// What the person chose and the helper has not answered yet.
+    private var wanted: Bool?
+    @ObservationIgnored private var sending = false
+    /// Counts what the person did: an answer asked for before is dropped.
+    @ObservationIgnored private var turn = 0
+
+    public init() {}
+
+    /// Headers and bodies are kept too.
+    public var keepsContent: Bool { wanted ?? live.content }
+
+    public func read(_ helper: any HelperAPI) async {
+        let (mine, after) = (turn, live.seq)
+        do {
+            let new = try await helper.liveTraffic(after: after)
+            guard mine == turn, !Task.isCancelled else { return }
+            if !new.events.isEmpty || new.seq != after || new.content != live.content { live.add(new, after: after) }
+            if problem != nil { problem = nil }
+        } catch {
+            if mine == turn, !Task.isCancelled { problem = error.localizedDescription }
+        }
+    }
+
+    /// Empties the list at once. Returns why it stays.
+    public func clear(_ helper: any HelperAPI) async -> String? {
+        turn += 1
+        let was = live.events
+        live.events = []
+        defer { turn += 1 }
+        do {
+            let new = try await helper.clearLive()
+            live.seq = max(live.seq, new.seq)
+            return nil
+        } catch {
+            live.events = was
+            return error.localizedDescription
+        }
+    }
+
+    /// Returns why the choice was undone. Of several quick ones the last counts.
+    public func keepContent(_ on: Bool, _ helper: any HelperAPI) async -> String? {
+        wanted = on
+        guard !sending else { return nil }
+        sending = true
+        defer { (sending, wanted) = (false, nil) }
+        while let w = wanted {
+            do {
+                let new = try await helper.keepContent(w)
+                turn += 1
+                live.content = new.content
+                if wanted == w { return nil }
+            } catch {
+                return error.localizedDescription
+            }
+        }
+        return nil
+    }
+}
