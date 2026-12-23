@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -65,9 +67,8 @@ import com.ariuan.snake.ACTION_DIRECT
 import com.ariuan.snake.ACTION_TUNNEL
 import com.ariuan.snake.ACTION_VIA
 import com.ariuan.snake.AppModel
-import com.ariuan.snake.BLOCK_ALWAYS
-import com.ariuan.snake.BLOCK_NEVER
 import com.ariuan.snake.Config
+import com.ariuan.snake.DnsDraft
 import com.ariuan.snake.Editing
 import com.ariuan.snake.FALLBACK_BLOCK
 import com.ariuan.snake.FALLBACK_TUNNELS
@@ -78,6 +79,8 @@ import com.ariuan.snake.Rule
 import com.ariuan.snake.RuleKind
 import com.ariuan.snake.Status
 import com.ariuan.snake.appRule
+import com.ariuan.snake.countries
+import com.ariuan.snake.countryName
 import com.ariuan.snake.locationOf
 import com.ariuan.snake.packageOfRule
 import com.ariuan.snake.Problem
@@ -114,6 +117,7 @@ fun PolicyEditor(
     // What is typed lives in model.drafts: it outlives a rotation.
     val drafts = model.drafts
     var p by rememberDraft(drafts, "policy") { original ?: config.newPolicy() }
+    var dns by rememberDraft(drafts, "policy.dns") { DnsDraft.of(p.leak) }
     // The profiles it is in; a new policy joins the running profile, else the default.
     var inProfiles by rememberDraft(drafts, "policy.profiles") { if (original != null) config.profilesUsing(original.id) else config.profilesForNewPolicy(status.profile) }
     var tab by rememberSaveable { mutableStateOf(startTab.coerceIn(0, policyTabs.size - 1)) }
@@ -146,6 +150,11 @@ fun PolicyEditor(
         if (problem != null) {
             model.report(Problem(tr("Could not save"), problem))
             tab = 0
+            return@save
+        }
+        dns.shown(p.leak).missing?.let {
+            model.report(Problem(tr("Could not save"), it))
+            tab = policyTabs.lastIndex
             return@save
         }
         val now = model.config.value
@@ -196,7 +205,7 @@ fun PolicyEditor(
                     0 -> RulesTab(model, config, p, rules, inProfiles, { inProfiles = it }) { p = it }
                     1 -> AwayTab(model, config, p) { p = it }
                     2 -> RoutersTab(model, config, status, p, startRouter) { p = it }
-                    else -> LeakTab(config, p) { p = it }
+                    else -> LeakTab(model, config, p, dns, { dns = it }) { p = it }
                 }
                 if (tab == 0 && original != null) {
                     Spacer(Modifier.height(16.dp))
@@ -217,7 +226,7 @@ fun PolicyEditor(
 
 /** A switch with its explanation beside it. */
 @Composable
-fun SwitchRow(title: String, text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+fun SwitchRow(title: String, text: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -228,7 +237,7 @@ fun SwitchRow(title: String, text: String, checked: Boolean, onChange: (Boolean)
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.padding(start = 12.dp))
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled, modifier = Modifier.padding(start = 12.dp))
     }
 }
 
@@ -362,6 +371,13 @@ private fun RulesTab(
         SectionTitle(tr("Rule lists"))
         RuleRows(model, lists) { set(p.without(it)) }
     }
+
+    val knowsDrop = knows(model, "drop_mode")
+    SectionTitle(tr("Blocked connections are"))
+    Choice(listOf(false to tr("Refused at once"), true to tr("Left unanswered")), p.pretends, enabled = knowsDrop) { set(p.pretending(it)) }
+    Note(
+        if (knowsDrop) tr("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.") else olderText(),
+    )
 
     if (addingFolder) {
         FolderRuleDialog(onDismiss = { addingFolder = false }) { rule ->
@@ -507,8 +523,8 @@ private fun AwayTab(model: AppModel, config: Config, p: Policy, set: (Policy) ->
     }
 
     if (usesTunnels) {
-        SectionTitle(tr("Tunnels, in the order they are tried"))
-        TunnelOrder(model, config, p.tunnels) { set(p.copy(tunnels = it)) }
+        SectionTitle(if (p.fastest) tr("Tunnels") else tr("Tunnels, in the order they are tried"))
+        TunnelOrder(model, config, p.tunnels, ordered = !p.fastest) { set(p.copy(tunnels = it)) }
         if (p.tunnels.isEmpty() && config.tunnels.isNotEmpty()) {
             Note(
                 if (inherited.tunnels.isEmpty()) tr("No tunnel is chosen, here or in the settings above this policy.")
@@ -518,12 +534,76 @@ private fun AwayTab(model: AppModel, config: Config, p: Policy, set: (Policy) ->
                 },
             )
         }
+        val knowsSelection = knows(model, "selection")
+        Text(tr("Use first"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+        Choice(listOf(false to tr("The top one"), true to tr("The fastest")), p.fastest, enabled = knowsSelection) { set(p.choosingFastest(it)) }
+        Note(
+            when {
+                !knowsSelection -> olderText()
+                p.fastest -> tr("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
+                else -> tr("The tunnels are tried in the order above.")
+            },
+        )
+        CountryPart(model, p, set)
         TriState(
             tr("Kill switch"),
             tr("When none of the tunnels works, block these connections instead of letting them out directly."),
             p.killSwitch, inherited.killSwitch ?: false, above,
         ) { set(p.copy(killSwitch = it)) }
     }
+}
+
+/** The country this policy's tunnels must come out in. */
+@Composable
+private fun CountryPart(model: AppModel, p: Policy, set: (Policy) -> Unit) {
+    val known = knows(model, "country")
+    var picking by rememberSaveable { mutableStateOf(false) }
+    Text(tr("Must come out in"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+    OutlinedButton(onClick = { picking = true }, enabled = known) {
+        Text(if (p.country.isEmpty()) tr("Any country") else countryName(p.country))
+    }
+    Note(
+        if (known) tr("A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used.")
+        else olderText(),
+    )
+    if (!picking) return
+    var query by rememberSaveable { mutableStateOf("") }
+    val all = remember(p.country) { listOf("" to tr("Any country")) + countries(p.country) }
+    AlertDialog(
+        onDismissRequest = { picking = false },
+        title = { Text(tr("Must come out in")) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(tr("Search")) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val q = query.trim()
+                LazyColumn(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp),
+                ) {
+                    items(all.filter { (code, name) -> name.contains(q, ignoreCase = true) || code.equals(q, ignoreCase = true) }, key = { it.first }) { (code, name) ->
+                        ListItem(
+                            headlineContent = { Text(name) },
+                            leadingContent = { RadioButton(selected = code == p.country, onClick = null) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            modifier = Modifier.selectable(selected = code == p.country, role = Role.RadioButton) {
+                                picking = false
+                                set(p.copy(country = code))
+                            },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { picking = false }) { Text(tr("Cancel")) } },
+    )
 }
 
 /** The picker's entry for saved routers that have no choice of their own. */
@@ -560,7 +640,7 @@ private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Polic
     if (r == null) {
         SectionTitle(tr("At other routers"))
         val names = config.routers.flatMap { it.offered }.distinct()
-        PlaceChooser(model, config, p.otherRouters, null, tr("Not chosen"), names) { set(p.copy(otherRouters = it)) }
+        PlaceChooser(model, config, p.otherRouters, null, tr("Not chosen"), names, if (home.state == "home") home.policies else emptyList()) { set(p.copy(otherRouters = it)) }
         Note(
             tr("Holds at saved routers that have no choice of their own here, and at routers you save later. ") +
                 if (p.otherRouters.isSet) {
@@ -589,27 +669,20 @@ private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Polic
         ) { Text(tr("Set up for this router")) }
         return
     }
-    PlaceChooser(model, config, place, r, null, names) { pl -> set(p.copy(atRouters = p.atRouters + (r.key to pl))) }
+    PlaceChooser(model, config, place, r, null, names, if (here) home.policies else emptyList()) { pl -> set(p.copy(atRouters = p.atRouters + (r.key to pl))) }
     if (names.isEmpty()) Note(tr("This router's policies show here once {0} has been on its network with Snake on.", model.here))
     TextButton(onClick = { set(p.copy(atRouters = p.atRouters - r.key)) }) { Text(tr("Do as for other routers instead")) }
 }
 
 /** Leak protection of this policy's traffic. */
 @Composable
-private fun LeakTab(config: Config, p: Policy, set: (Policy) -> Unit) {
+private fun LeakTab(model: AppModel, config: Config, p: Policy, dns: DnsDraft, setDns: (DnsDraft) -> Unit, set: (Policy) -> Unit) {
     val above = if (config.folder(p.folder) != null) tr("As the folder") else tr("As the Default page")
     Note(
         tr("Covers this policy's apps (every app when it names none) while the policy sends traffic through a tunnel."),
         Modifier.padding(bottom = 4.dp),
     )
-    LeakFields(p.leak, config.inherited(p).leak, above) { set(p.copy(leak = it)) }
-    val wide = buildList {
-        if (config.blockDot == BLOCK_ALWAYS) add(tr("DNS over TLS is refused for every app"))
-        if (config.blockDot == BLOCK_NEVER) add(tr("DNS over TLS is never refused"))
-        if (config.blockDoh == BLOCK_ALWAYS) add(tr("DNS over HTTPS is refused for every app"))
-        if (config.blockDoh == BLOCK_NEVER) add(tr("DNS over HTTPS is never refused"))
-    }
-    if (wide.isNotEmpty()) Note(tr("The Default page wins here: ") + wide.joinToString("; ") + ".")
+    LeakFields(model, config, p.leak, config.inherited(p).leak, above, dns, setDns) { set(p.copy(leak = it)) }
 }
 
 /** Every installed app with a tick box; apps the person can open come first. */

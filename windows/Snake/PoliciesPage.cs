@@ -295,6 +295,15 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             rulesTab.Children.Add(Ui.Heading(Tr.T("Rule lists")));
             foreach (var (_, box) in listBoxes) rulesTab.Children.Add(box);
         }
+        var knowsDrop = Model.Status?.Knows("drop_mode") ?? true;
+        var blocked = new RadioButtons { Header = Tr.T("Blocked connections are"), MaxColumns = 2, IsEnabled = knowsDrop };
+        blocked.Items.Add(Tr.T("Refused at once"));
+        blocked.Items.Add(Tr.T("Left unanswered"));
+        blocked.SelectedIndex = p.Pretends ? 1 : 0;
+        rulesTab.Children.Add(blocked);
+        rulesTab.Children.Add(knowsDrop
+            ? Ui.Note(Tr.T("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com."))
+            : Editors.Older(false));
         if (profileBoxes.Count > 0)
         {
             rulesTab.Children.Add(Ui.Heading(Tr.T("On in")));
@@ -312,11 +321,35 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         kind.SelectedIndex = (int)p.Kind;
         var inherited = c.Inherited(p.Folder);
         var inheritedNames = inherited.tunnels.Select(c.TunnelLabel).ToList();
+        var knowsSelection = Model.Status?.Knows("selection") ?? true;
+        var first = new RadioButtons { Header = Tr.T("Use first"), MaxColumns = 2, IsEnabled = knowsSelection };
+        first.Items.Add(Tr.T("The top one"));
+        first.Items.Add(Tr.T("The fastest"));
+        first.SelectedIndex = p.Fastest ? 1 : 0;
+        var firstNote = Ui.Note("");
+        var tunnelsTitle = Ui.Heading("");
+        void ShowFirst()
+        {
+            tunnelsTitle.Text = first.SelectedIndex == 1 ? Tr.T("Tunnels") : Tr.T("Tunnels, in priority order");
+            firstNote.Text = first.SelectedIndex == 1
+            ? Tr.T("The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.")
+            : Tr.T("The tunnels are tried in the order above.");
+        }
+        first.SelectionChanged += (_, _) => ShowFirst();
+        ShowFirst();
         var (tunnels, readTunnels) = Editors.TunnelOrder(c, p.Tunnels,
-            inheritedNames.Count > 0 ? Tr.F($"None ticked: the tunnels of the folder, or of the Default page, are used ({string.Join(Tr.T(", then "), inheritedNames)}).") : Tr.T("Tick at least one tunnel."));
+            inheritedNames.Count > 0 ? Tr.F($"None ticked: the tunnels of the folder, or of the Default page, are used ({string.Join(Tr.T(", then "), inheritedNames)}).") : Tr.T("Tick at least one tunnel."), first);
         var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), p.KillSwitch, Tr.F($"As the folder or the Default page says (now: {(inherited.kill ? Tr.T("refuse") : Tr.T("go out directly"))})"),
             Tr.T("Refuse these connections"), Tr.T("Let them go out directly"));
-        var tunnelPart = Ui.Stack(12, Ui.Heading(Tr.T("Tunnels, in priority order")), tunnels, kill);
+        var knowsCountry = Model.Status?.Knows("country") ?? true;
+        var countries = Countries.All(p.Country);
+        var country = new ComboBox { Header = Tr.T("Must come out in"), HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = knowsCountry };
+        country.Items.Add(Tr.T("Any country"));
+        foreach (var (_, called) in countries) country.Items.Add(called);
+        country.SelectedIndex = countries.FindIndex(x => x.Code == p.Country) + 1;
+        var tunnelPart = Ui.Stack(12, tunnelsTitle, tunnels, first, knowsSelection ? firstNote : Editors.Older(false), country,
+            knowsCountry ? Ui.Note(Tr.T("A tunnel known to come out in another country is not used by this policy, and when none is left the kill switch decides. Snake asks ipinfo.io through each tunnel where it comes out; until the first answer the tunnel is used.")) : Editors.Older(false),
+            kill);
         var via = new ComboBox { Header = Tr.T("Router"), HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = c.Routers.Count == 0 ? Tr.T("No saved routers yet") : Tr.T("Choose a router") };
         foreach (var r in c.Routers) via.Items.Add(r.Shown + (string.IsNullOrEmpty(r.Tunnel) ? Tr.T("  (no tunnel to it yet)") : ""));
         via.SelectedIndex = c.Routers.FindIndex(r => r.Key == p.Via);
@@ -382,7 +415,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (c.Routers.Count == 0) routersTab.Children.Add(Ui.Note(Tr.F($"No saved routers yet. Save your snake router on the Routers page while {Model.Here} is on its network.")));
 
         // Leak protection
-        var (leak, readLeak) = Editors.LeakEditor(p.Leak, inherited.leak, top: false);
+        var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, p.Leak, inherited.leak, top: false);
 
         var tabs = new SelectorBar();
         (string, UIElement)[] panes = [(Tr.T("Rules"), rulesTab), (Tr.T("Away"), awayTab), (Tr.T("Routers"), routersTab), (Tr.T("Leak protection"), leak)];
@@ -435,6 +468,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             }
             var usesTunnels = p.Kind == PolicyKind.Tunnel || (p.Kind == PolicyKind.Via && fallback.SelectedIndex == 0);
             p.Tunnels = usesTunnels ? readTunnels() : p.Tunnels;
+            p.Fastest = usesTunnels ? first.SelectedIndex == 1 : p.Fastest;
+            p.Country = !usesTunnels ? p.Country : country.SelectedIndex > 0 ? countries[country.SelectedIndex - 1].Code : null;
             p.KillSwitch = usesTunnels ? readKill() : p.KillSwitch;
             p.AtRouters ??= new();
             foreach (var (key, read) in readPlaces)
@@ -444,6 +479,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             }
             p.OtherRouters = readOther();
             p.Leak = l;
+            p.Pretends = blocked.SelectedIndex == 1;
             p.RouterPolicy = null;
             p.Tidy();
             if (changed?.Invoke() is { } elsewhere) return elsewhere;
@@ -496,7 +532,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var (kill, readKill) = Editors.Tri(Tr.T("Kill switch: when no tunnel works"), f.KillSwitch,
             outermost ? Tr.F($"As the Default page says (now: {aboveKill})") : Tr.F($"As the folders above or the Default page say (now: {aboveKill})"),
             Tr.T("Refuse the connections"), Tr.T("Let them go out directly"));
-        var (leak, readLeak) = Editors.LeakEditor(f.Leak, above.leak, top: false);
+        var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, f.Leak, above.leak, top: false);
         var problem = Editors.Problem();
         var form = Ui.Stack(14, problem, name, inFolder, off,
             Ui.Note(Tr.T("A folder only organises the list and gives its policies settings; the order of the list still decides which policy a connection follows.")),

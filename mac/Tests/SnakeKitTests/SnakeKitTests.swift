@@ -190,7 +190,7 @@ func fixture(_ name: String) throws -> Data {
         #expect(c.nextPolicyID == 1)
         let p = c.newPolicy()
         #expect(p.id == 1 && p.killSwitch == true && p.kind == .tunnel)
-        #expect(p.leak?.blockDoT == true && p.leak?.blockDoH == true)
+        #expect(p.leak?.blockDoT == true && p.leak?.blockDoH == true && p.leak?.webRTC == true)
         #expect(String(decoding: try! JSONEncoder().encode(p), as: UTF8.self).contains("\"kill_switch\":true"))
     }
 
@@ -217,11 +217,65 @@ func fixture(_ name: String) throws -> Data {
         #expect(located.apps == "app:folder:/Users/me/Tools\napp:where:/Users/*/Downloads/**")
     }
 
+    /// As TestEncryptedDNSOwnChoice in snake-core (decide/leak_test.go).
+    @Test func encryptedDNSOwnChoice() throws {
+        var c = ClientConfig()
+        c.folders = [Folder(name: "F")]
+        var p = Policy(id: 1, name: "P")
+        p.folder = "F"
+        func dot() -> Bool? { c.effective(p).leak?.blockDoT }
+        func above() -> (dot: Bool, doh: Bool, canary: Bool) {
+            var q = p
+            q.leak = nil
+            return c.inheritedDNS(c.effective(q).leak ?? Leak())
+        }
+        // A value nobody chose for this policy counts only while policies decide.
+        var l = Leak()
+        l.blockDoT = true
+        p.leak = l
+        #expect(dot() == true && above().dot == false)
+        c.dotMode = .never
+        #expect(dot() == nil && above().dot == false)
+        c.dotMode = .always
+        l.blockDoT = false
+        p.leak = l
+        #expect(dot() == nil && above().dot == true)
+        // One chosen wins, and is saved so.
+        l.choose(dot: false)
+        p.leak = l
+        #expect(dot() == false)
+        let json = String(decoding: try JSONEncoder().encode(l), as: UTF8.self)
+        #expect(json.contains(#""own_dot":true"#) && json.contains(#""block_dot":false"#))
+        l.choose(dot: nil)
+        #expect(l.isEmpty)
+        // The folder's own choice comes next, also past a value of the
+        // policy that nobody chose.
+        c.folders[0].leak = Leak()
+        c.folders[0].leak?.choose(dot: false)
+        c.folders[0].leak?.dohCanary = false
+        l.blockDoT = true
+        p.leak = l
+        #expect(dot() == false && above().dot == false && above().canary == false)
+        // The global settings cannot win over the device-wide mode.
+        c.folders[0].leak = nil
+        c.global = PolicySettings()
+        c.global?.leak = Leak()
+        c.global?.leak?.choose(dot: false)
+        c.global?.leak?.dohCanary = false
+        #expect(dot() == nil && above().dot == true && above().canary == true)
+    }
+
     @Test func encryptedDNS() throws {
         var c = ClientConfig()
         #expect(c.dotMode == .policy && c.dohMode == .policy && c.canaryOn)
         var json = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
-        #expect(!json.contains("block_dot") && !json.contains("doh_canary"))
+        #expect(!json.contains("block_dot") && !json.contains("doh_canary") && !json.contains("sniff_sni"))
+        c.readsServerNames = true
+        json = String(decoding: try JSONEncoder().encode(c), as: UTF8.self)
+        #expect(json.contains("\"sniff_sni\":true"))
+        #expect(try JSONDecoder().decode(ClientConfig.self, from: Data(json.utf8)).readsServerNames)
+        c.readsServerNames = false
+        #expect(c.sniffSNI == nil)
         c.dotMode = .always
         c.dohMode = .never
         c.canaryOn = false
@@ -830,6 +884,7 @@ final class OneShotServer: @unchecked Sendable {
         f.killSwitch = false
         var fl = Leak()
         fl.blockQUIC = true
+        fl.webRTC = true
         f.leak = fl
         c.folders = [f, { var o = Folder(name: "Off"); o.off = true; return o }()]
         let plain = Policy(id: 1, name: "plain")
@@ -843,7 +898,7 @@ final class OneShotServer: @unchecked Sendable {
         var e = c.effective(plain)
         #expect(e.tunnels == ["g"] && e.killSwitch == true && e.leak?.blockDoT == true && e.leak?.dnsServer == "10.0.0.53")
         e = c.effective(work)
-        #expect(e.tunnels == ["f"] && e.killSwitch == false && e.leak?.blockDoT == false && e.leak?.blockQUIC == true)
+        #expect(e.tunnels == ["f"] && e.killSwitch == false && e.leak?.blockDoT == false && e.leak?.blockQUIC == true && e.leak?.webRTC == true)
         #expect(!c.effective(off).enabled)
         // Folders stay together in the list.
         var a = Policy(id: 4, name: "a"); a.folder = "Work"
@@ -1103,6 +1158,32 @@ final class OneShotServer: @unchecked Sendable {
         #expect(PolicyTree(c).shown().map(\.depth) == [0, 0, 1, 1, 0, 0, 1, 0])
         #expect(shape(nested()) == "1 A[2 B[3 C[4]]] 5")
         #expect(PolicyTree(nested()).path(of: .policy(4)) == ["A", "B", "C"])
+    }
+
+    /// The tunnel picked in a router's policy: written and read as the core
+    /// does, dropped with its policy, and looked up only at that router.
+    @Test func pickedRouterTunnel() throws {
+        var pl = Place(action: .routerPolicy, routerPolicy: "Tokyo", routerTunnel: "wgc3")
+        let json = String(decoding: try JSONEncoder().encode(pl), as: UTF8.self)
+        #expect(json.contains(#""router_tunnel":"wgc3""#))
+        #expect(try JSONDecoder().decode(Place.self, from: Data(json.utf8)) == pl)
+
+        let home = try JSONDecoder().decode(HomeStatus.self, from: Data(#"""
+            {"state":"home","key":"K","checked":"2026-12-22T10:00:00Z","policies":[{"id":4,"name":"Tokyo","tag":27,"tunnels":["wgc1","wgc3"],"active":"wgc1",
+            "choices":[{"id":9,"tunnel":"wgc3","name":"Osaka","active":"wgc1"}]},{"id":5,"name":"Old","tag":25,"tunnels":["wgc1"]}]}
+            """#.utf8))
+        let rp = try #require(home.offered(pl, at: "K"))
+        #expect(rp.activeName == nil && rp.choice("wgc3")?.shown == "Osaka" && rp.choice("wgc3")?.usable == false)
+        var inUse = rp
+        inUse.active = "wgc3"
+        #expect(inUse.activeName == "Osaka")
+        #expect(home.offered(pl, at: "") == rp && home.offered(pl, at: "other") == nil)
+        #expect(home.policies[1].choices.isEmpty && home.policies[1].activeName == nil)
+
+        pl.choose(routerPolicy: "Tokyo")
+        #expect(pl.routerTunnel == "wgc3")
+        pl.choose(routerPolicy: "Old")
+        #expect(pl == Place(action: .routerPolicy, routerPolicy: "Old"))
     }
 
     @Test func emptyFoldersKeepTheirPlace() {

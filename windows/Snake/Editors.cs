@@ -37,12 +37,14 @@ public static class Editors
 
     /// The tunnels in priority order: ticked ones are used, the first
     /// that works carries the connection.
-    public static (StackPanel view, Func<List<string>> read) TunnelOrder(ClientConfig config, IEnumerable<string> chosen, string emptyNote)
+    public static (StackPanel view, Func<List<string>> read) TunnelOrder(ClientConfig config, IEnumerable<string> chosen, string emptyNote, RadioButtons? first = null)
     {
         var order = chosen.Where(id => config.Tunnels.Any(t => t.Id == id)).ToList();
         var picked = order.ToHashSet();
         order.AddRange(config.Tunnels.Select(t => t.Id).Where(id => !picked.Contains(id)));
         var view = new StackPanel { Spacing = 4 };
+        // The second choice of first: the fastest goes first, not number 1.
+        bool Fastest() => first?.SelectedIndex == 1;
         void Draw()
         {
             view.Children.Clear();
@@ -73,23 +75,36 @@ public static class Editors
                 down.IsEnabled = isOn && at + 1 < order.Count && picked.Contains(order[at + 1]);
                 view.Children.Add(Ui.Row(box, Ui.Across(4, up, down)));
             }
-            view.Children.Add(Ui.Note(picked.Count == 0 ? emptyNote : picked.Count == 1 ? Tr.T("This tunnel carries the connections.") : Tr.T("Number 1 is used; the next one takes over while it does not work.")));
+            view.Children.Add(Ui.Note(picked.Count == 0 ? emptyNote : picked.Count == 1 ? Tr.T("This tunnel carries the connections.") : Fastest() ? Tr.T("The fastest one is used; the others take over from the top while it does not work.") : Tr.T("Number 1 is used; the next one takes over while it does not work.")));
         }
         Draw();
+        if (first is not null) first.SelectionChanged += (_, _) => Draw();
         return (view, () => order.Where(picked.Contains).ToList());
+    }
+
+    /// The note under a setting the helper would drop; hidden when known.
+    public static TextBlock Older(bool known)
+    {
+        var note = Ui.Note(Tr.T("The Snake that runs the policies is older and would not keep this. Update it first."));
+        note.Visibility = known ? Visibility.Collapsed : Visibility.Visible;
+        return note;
     }
 
     private static string OnOff(bool? b) => b == true ? Tr.T("on") : Tr.T("off");
 
     /// Leak protection. above is what counts when a field is left
     /// alone (null at the top level, where "left alone" means off).
-    public static (StackPanel view, Func<(Leak leak, string? problem)> read) LeakEditor(Leak? own, Leak? above, bool top)
+    public static (StackPanel view, Func<(Leak leak, string? problem)> read) LeakEditor(ClientConfig config, HelperStatus? status, Leak? own, Leak? above, bool top)
     {
         own ??= new Leak();
+        // A value that a device-wide "for all" wins over shows as left
+        // alone, which is what it does; one picked here wins.
+        var shown = top ? own : config.Chosen(own);
+        var now = top ? default : config.DeviceDns(above ?? new Leak());
         string As(string now) => top ? Tr.T("Allow (default)") : Tr.F($"As above (now: {now})");
 
         var dns = new ComboBox { Header = Tr.T("Name lookups (DNS) through the tunnel ask"), HorizontalAlignment = HorizontalAlignment.Stretch };
-        var aboveDns = string.IsNullOrEmpty(above?.DnsServer) || above!.DnsServer == Words.DnsAnnounced ? Tr.T("the tunnel's own server") : above.DnsServer!;
+        var aboveDns = DnsChoice.Of(above ?? new Leak()).Text;
         dns.Items.Add(top ? Tr.T("The server the tunnel announces (default)") : Tr.F($"As above (now: {aboveDns})"));
         if (!top) dns.Items.Add(Tr.T("The server the tunnel announces"));
         dns.Items.Add(Tr.T("This server:"));
@@ -98,13 +113,50 @@ public static class Editors
         var last = dns.Items.Count - 1;
         dns.SelectedIndex = custom ? last : own.DnsServer == Words.DnsAnnounced && !top ? 1 : 0;
         server.Text = custom ? own.DnsServer! : "";
-        void ShowServer() => server.Visibility = dns.SelectedIndex == last ? Visibility.Visible : Visibility.Collapsed;
+        // How a server of one's own is asked.
+        var asked = custom ? DnsChoice.Of(own) : new DnsChoice();
+        string[] ways = ["", DnsChoice.Tls, DnsChoice.Https];
+        var over = new ComboBox { Header = Tr.T("Ask it"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        foreach (var way in new[] { Tr.T("Unencrypted"), Tr.T("Over TLS"), Tr.T("Over HTTPS") }) over.Items.Add(way);
+        over.SelectedIndex = Array.IndexOf(ways, asked.Over);
+        var certificate = new TextBox { Header = Tr.T("Certificate name"), Text = asked.Name, IsSpellCheckEnabled = false };
+        var path = new TextBox { Header = Tr.T("Path"), Text = asked.Path, PlaceholderText = "/dns-query", IsSpellCheckEnabled = false };
+        var knowsOver = status?.Knows("dns_protocol") ?? true;
+        over.IsEnabled = knowsOver;
+        var encrypted = Ui.Stack(8, over, knowsOver ? Ui.Note(Tr.T("Through the tunnel either way. Encrypted, the tunnel's server cannot read or change the lookups.")) : Older(false), certificate, path);
+        DnsChoice Typed() => new(server.Text.Trim(), ways[Math.Max(0, over.SelectedIndex)], certificate.Text.Trim(), path.Text.Trim());
+        void ShowServer()
+        {
+            server.Visibility = encrypted.Visibility = dns.SelectedIndex == last ? Visibility.Visible : Visibility.Collapsed;
+            var c = Typed();
+            certificate.Visibility = c.Over.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            certificate.PlaceholderText = c.UsualName ?? "dns.example.org";
+            path.Visibility = c.Over == DnsChoice.Https ? Visibility.Visible : Visibility.Collapsed;
+        }
         dns.SelectionChanged += (_, _) => ShowServer();
+        over.SelectionChanged += (_, _) => ShowServer();
+        server.TextChanged += (_, _) => ShowServer();
         ShowServer();
 
-        var (dot, readDot) = Tri(Tr.T("DNS over TLS (port 853)"), own.BlockDot, As(above?.BlockDot == true ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse"), Tr.T("Allow"));
-        var (doh, readDoh) = Tri(Tr.T("Well-known DNS over HTTPS servers"), own.BlockDoh, As(above?.BlockDoh == true ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse"), Tr.T("Allow"));
+        var (dot, readDot) = Tri(Tr.T("DNS over TLS (port 853)"), shown.BlockDot, As(now.dot ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse"), Tr.T("Allow"));
+        var (doh, readDoh) = Tri(Tr.T("Well-known DNS over HTTPS servers"), shown.BlockDoh, As(now.doh ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse"), Tr.T("Allow"));
+        bool dotPicked = false, dohPicked = false;
+        dot.SelectionChanged += (_, _) => dotPicked = true;
+        doh.SelectionChanged += (_, _) => dohPicked = true;
+        var (canary, readCanary) = Tri(Tr.T("Ask browsers to turn their own encrypted DNS off"), own.DohCanary, As(now.canary ? Tr.T("on") : Tr.T("off")));
+        var knowsOwn = status?.Knows("own_dns") ?? true;
+        ToolTipService.SetToolTip(canary, Tr.T("Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up, with or without a tunnel."));
+        // An older helper lets a device-wide "for all" win over a choice here.
+        dot.IsEnabled = top || knowsOwn || config.BlockDot is not (Words.Always or Words.Never);
+        doh.IsEnabled = top || knowsOwn || config.BlockDoh is not (Words.Always or Words.Never);
+        canary.IsEnabled = knowsOwn;
+        var older = Older(top || knowsOwn);
+        canary.Visibility = top ? Visibility.Collapsed : Visibility.Visible;
         var (quic, readQuic) = Tri(Tr.T("QUIC (UDP port 443)"), own.BlockQuic, As(above?.BlockQuic == true ? Tr.T("refused") : Tr.T("allowed")), Tr.T("Refuse: browsers use TCP instead"), Tr.T("Allow"));
+        var knowsCalls = status?.Knows("webrtc") ?? true;
+        var (calls, readCalls) = Tri(Tr.T("Calls follow the policy"), own.WebRtc, top ? Tr.T("Off (default)") : As(above?.WebRtc == true ? Tr.T("on") : Tr.T("off")));
+        calls.IsEnabled = knowsCalls;
+        var callsNote = knowsCalls ? Ui.Note(Tr.T("WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.")) : Older(false);
         var v6 = new ComboBox { Header = "IPv6", HorizontalAlignment = HorizontalAlignment.Stretch };
         var aboveV6 = above?.Ipv6 == Words.Ipv6Block ? Tr.T("refused") : Tr.T("through the tunnel where it can carry it");
         v6.Items.Add(top ? Tr.T("Through the tunnel where it can carry it (default)") : Tr.F($"As above (now: {aboveV6})"));
@@ -114,15 +166,26 @@ public static class Editors
 
         var view = Ui.Stack(12,
             Ui.Note(Tr.T("Leak protection applies while a policy sends its connections through a tunnel. Refused encrypted DNS makes programs fall back to ordinary lookups, which follow the policy.")),
-            dns, server, dot, doh, quic, v6);
+            dns, server, encrypted, dot, doh, canary, older, quic, calls, callsNote, v6);
         return (view, () =>
         {
-            var l = new Leak { BlockDot = readDot(), BlockDoh = readDoh(), BlockQuic = readQuic(), Extra = own.Extra };
+            var l = new Leak { BlockDot = readDot(), BlockDoh = readDoh(), BlockQuic = readQuic(), WebRtc = readCalls(), Extra = own.Extra };
+            if (top) (l.OwnDot, l.OwnDoh, l.DohCanary) = (own.OwnDot, own.OwnDoh, own.DohCanary);
+            else
+            {
+                // Untouched: as saved, also when something else shows.
+                if (!dotPicked) (l.BlockDot, l.OwnDot) = (own.BlockDot, own.OwnDot);
+                else l.OwnDot = l.BlockDot is null ? null : true;
+                if (!dohPicked) (l.BlockDoh, l.OwnDoh) = (own.BlockDoh, own.OwnDoh);
+                else l.OwnDoh = l.BlockDoh is null ? null : true;
+                l.DohCanary = readCanary();
+            }
             if (dns.SelectedIndex == last)
             {
-                var text = server.Text.Trim();
-                if (!System.Net.IPAddress.TryParse(text, out _)) return (l, Tr.T("The DNS server is an address such as 1.1.1.1."));
-                l.DnsServer = text;
+                var c = Typed();
+                if (!System.Net.IPAddress.TryParse(c.Server, out _)) return (l, Tr.T("The DNS server is an address such as 1.1.1.1."));
+                if (c.Incomplete) return (l, Tr.F($"Encrypted lookups need the name on the certificate of {c.Server}."));
+                c.PutInto(l);
             }
             else if (dns.SelectedIndex == 1 && !top) l.DnsServer = Words.DnsAnnounced;
             if (v6.SelectedIndex == v6.Items.Count - 1) l.Ipv6 = Words.Ipv6Block;
@@ -149,20 +212,42 @@ public static class Editors
             var offered = config.Routers.FirstOrDefault(r => r.Key == key)?.Offered?.ToList() ?? [];
             if (status?.Home?.Key == key) offered.AddRange(status.Home.Policies.Select(x => x.Name));
             if (now?.Action == Words.RouterPolicy && !string.IsNullOrEmpty(now.RouterPolicy)) offered.Add(now.RouterPolicy!);
-            foreach (var name in offered.Distinct()) Add(Tr.F($"The router's policy \"{name}\""), new Place { Action = Words.RouterPolicy, RouterPolicy = name });
+            foreach (var name in offered.Distinct())
+            {
+                Add(Tr.F($"The router's policy \"{name}\""), new Place { Action = Words.RouterPolicy, RouterPolicy = name });
+                // The tunnels the router lets devices pick, known on its network, and the one picked before.
+                var picks = status?.Home?.Key == key ? status.Home.Policies.FirstOrDefault(x => x.Name == name)?.Choices.ToList() ?? [] : [];
+                if (now?.Action == Words.RouterPolicy && now.RouterPolicy == name && !string.IsNullOrEmpty(now.RouterTunnel) && picks.All(x => x.Tunnel != now.RouterTunnel))
+                    picks.Add(new RouterChoice { Tunnel = now.RouterTunnel });
+                foreach (var t in picks) Add(Tr.F($"The router's policy \"{name}\", tunnel {t.Shown}"), new Place { Action = Words.RouterPolicy, RouterPolicy = name, RouterTunnel = t.Tunnel });
+            }
         }
         Add(Tr.T("My tunnels, as away"), new Place { Action = Words.Tunnel });
         foreach (var r in config.Routers.Where(r => r.Key != key)) Add(Tr.F($"Via the router {r.Shown}"), new Place { Action = Words.Via, Via = r.Key });
         Add(Tr.T("Go out directly"), new Place { Action = Words.Direct });
         Add(Tr.T("Block"), new Place { Action = Words.Block });
-        var at = places.FindIndex(x => (x?.Action ?? "") == (now?.Action ?? "") && (x?.Via ?? "") == (now?.Via ?? "") && (x?.RouterPolicy ?? "") == (now?.RouterPolicy ?? ""));
+        var at = places.FindIndex(x => (x?.Action ?? "") == (now?.Action ?? "") && (x?.Via ?? "") == (now?.Via ?? "") && (x?.RouterPolicy ?? "") == (now?.RouterPolicy ?? "") && (x?.RouterTunnel ?? "") == (now?.RouterTunnel ?? ""));
         if (at < 0 && now is { IsEmpty: false })
         {
             // A choice this list cannot offer (for example a router that was forgotten): keep it as it is.
             Add(Tr.T("Keep what the file says"), now);
             at = places.Count - 1;
         }
+        // The same choice keeps what this app does not show of it.
+        else if (at > 0) places[at] = now;
+        // Says when the router does not use the picked tunnel (known on its network).
+        void Explain()
+        {
+            var pl = places[Math.Max(0, box.SelectedIndex)];
+            var rp = key is not null && status?.Home?.Key == key ? status.Home.Policies.FirstOrDefault(x => x.Name == pl?.RouterPolicy) : null;
+            var pick = rp?.Choices.FirstOrDefault(x => x.Tunnel == pl?.RouterTunnel);
+            box.Description = string.IsNullOrEmpty(pl?.RouterTunnel) || rp is null || pick?.Usable == true ? null
+                : pick is null ? Tr.T("The router does not offer this tunnel any more. Its policy chooses the tunnel.")
+                : Tr.T("This tunnel cannot be used now. The router's policy chooses another one until it works again.");
+        }
+        box.SelectionChanged += (_, _) => Explain();
         box.SelectedIndex = Math.Max(0, at);
+        Explain();
         return (box, () => places[Math.Max(0, box.SelectedIndex)]);
     }
 

@@ -28,8 +28,10 @@ data class Tunnel(
     val conf: String = "",
     val username: String = "",
     val password: String = "",
+    val rest: Map<String, String> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
+        putRest(rest)
         put("id", id)
         put("name", name)
         put("type", type)
@@ -40,6 +42,8 @@ data class Tunnel(
     }
 
     companion object {
+        private val known = setOf("id", "name", "type", "enabled", "conf", "username", "password")
+
         fun from(o: JSONObject) = Tunnel(
             id = o.optString("id"),
             name = o.optString("name"),
@@ -48,6 +52,7 @@ data class Tunnel(
             conf = o.optString("conf"),
             username = o.optString("username"),
             password = o.optString("password"),
+            rest = o.rest(known),
         )
     }
 }
@@ -80,19 +85,30 @@ private fun JSONObject.optBool(key: String): Boolean? = if (has(key) && !isNull(
 /**
  * What a policy does at one place (the core's config.Place). At a saved
  * router the action may also be PLACE_ROUTER_POLICY (that router's
- * policy routerPolicy carries the connections) or PLACE_ROUTER_DECIDES;
+ * policy routerPolicy carries the connections, over its tunnel
+ * routerTunnel when one was picked) or PLACE_ROUTER_DECIDES;
  * "" there means: as the policy says for other known routers.
  */
-data class Place(val action: String = "", val via: String = "", val routerPolicy: String = "") {
+data class Place(
+    val action: String = "",
+    val via: String = "",
+    val routerPolicy: String = "",
+    val routerTunnel: String = "",
+    val rest: Map<String, String> = emptyMap(),
+) {
     val isSet: Boolean get() = action.isNotEmpty()
 
     fun toJson(): JSONObject = JSONObject().apply {
+        putRest(rest)
         if (action.isNotEmpty()) put("action", action)
         if (action == ACTION_VIA && via.isNotEmpty()) put("via", via)
         if (action == PLACE_ROUTER_POLICY && routerPolicy.isNotEmpty()) put("router_policy", routerPolicy)
+        if (action == PLACE_ROUTER_POLICY && routerTunnel.isNotEmpty()) put("router_tunnel", routerTunnel)
     }
 
     companion object {
+        private val known = setOf("action", "via", "router_policy", "router_tunnel")
+
         fun from(o: JSONObject?): Place {
             if (o == null) return Place()
             val action = o.optString("action")
@@ -100,6 +116,8 @@ data class Place(val action: String = "", val via: String = "", val routerPolicy
                 action,
                 if (action == ACTION_VIA) o.optString("via") else "",
                 if (action == PLACE_ROUTER_POLICY) o.optString("router_policy") else "",
+                if (action == PLACE_ROUTER_POLICY) o.optString("router_tunnel") else "",
+                o.rest(known),
             )
         }
     }
@@ -117,15 +135,47 @@ data class Leak(
     val blockQuic: Boolean? = null,
     /** LEAK_IPV6_TUNNEL, LEAK_IPV6_BLOCK or "" (unset). */
     val ipv6: String = "",
+    /**
+     * blockDot / blockDoh was chosen for this policy or folder, so it wins over the device-wide mode
+     * too. Without it "block for all" and "allow for all" win over the value.
+     */
+    val ownDot: Boolean = false,
+    val ownDoh: Boolean = false,
+    /** Whether browsers are asked to use ordinary DNS, for this policy's lookups; null: as the level above. */
+    val dohCanary: Boolean? = null,
+    /**
+     * How dnsServer is asked: DnsChoice.TLS, DnsChoice.HTTPS or "" (not encrypted), the name on its
+     * certificate and the path of DNS over HTTPS ("": the usual ones). They belong to dnsServer: they
+     * are set beside it only. See DnsChoice.
+     */
+    val dnsProtocol: String = "",
+    val dnsTlsName: String = "",
+    val dnsDohPath: String = "",
+    /** Calls (WebRTC) an app begins while it uses the policy's sites go the policy's way too. */
+    val webRtc: Boolean? = null,
+    val rest: Map<String, String> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = this == Leak()
 
+    /** The person's choice for this policy or folder: it wins over the device-wide setting. */
+    fun choosingDot(on: Boolean?) = copy(blockDot = on, ownDot = on != null)
+
+    fun choosingDoh(on: Boolean?) = copy(blockDoh = on, ownDoh = on != null)
+
     fun toJson(): JSONObject = JSONObject().apply {
+        putRest(rest)
         if (dnsServer.isNotEmpty()) put("dns_server", dnsServer)
         blockDot?.let { put("block_dot", it) }
         blockDoh?.let { put("block_doh", it) }
         blockQuic?.let { put("block_quic", it) }
         if (ipv6.isNotEmpty()) put("ipv6", ipv6)
+        if (ownDot) put("own_dot", true)
+        if (ownDoh) put("own_doh", true)
+        dohCanary?.let { put("doh_canary", it) }
+        if (dnsProtocol.isNotEmpty()) put("dns_protocol", dnsProtocol)
+        if (dnsTlsName.isNotEmpty()) put("dns_tls_name", dnsTlsName)
+        if (dnsDohPath.isNotEmpty()) put("dns_doh_path", dnsDohPath)
+        webRtc?.let { put("webrtc", it) }
     }
 
     /** This on top of base: the set fields win (the core's Leak.Over). */
@@ -135,11 +185,25 @@ data class Leak(
         blockDoh ?: base.blockDoh,
         blockQuic ?: base.blockQuic,
         ipv6.ifEmpty { base.ipv6 },
+        ownDot = if (blockDot != null) ownDot else base.ownDot,
+        ownDoh = if (blockDoh != null) ownDoh else base.ownDoh,
+        dohCanary = dohCanary ?: base.dohCanary,
+        dnsProtocol = if (dnsServer.isNotEmpty()) dnsProtocol else base.dnsProtocol,
+        dnsTlsName = if (dnsServer.isNotEmpty()) dnsTlsName else base.dnsTlsName,
+        dnsDohPath = if (dnsServer.isNotEmpty()) dnsDohPath else base.dnsDohPath,
+        webRtc = webRtc ?: base.webRtc,
     )
 
     companion object {
+        private val known = setOf(
+            "dns_server", "block_dot", "block_doh", "block_quic", "ipv6", "own_dot", "own_doh", "doh_canary",
+            "dns_protocol", "dns_tls_name", "dns_doh_path", "webrtc",
+        )
+
         fun from(o: JSONObject?) = if (o == null) Leak() else Leak(
             o.optString("dns_server"), o.optBool("block_dot"), o.optBool("block_doh"), o.optBool("block_quic"), o.optString("ipv6"),
+            o.optBoolean("own_dot"), o.optBoolean("own_doh"), o.optBool("doh_canary"),
+            o.optString("dns_protocol"), o.optString("dns_tls_name"), o.optString("dns_doh_path"), o.optBool("webrtc"), o.rest(known),
         )
     }
 }
@@ -149,8 +213,10 @@ data class Settings(
     val tunnels: List<String> = emptyList(),
     val killSwitch: Boolean? = null,
     val leak: Leak = Leak(),
+    val rest: Map<String, String> = emptyMap(),
 ) {
     fun writeTo(o: JSONObject) {
+        o.putRest(rest)
         if (tunnels.isNotEmpty()) o.put("tunnels", JSONArray(tunnels))
         killSwitch?.let { o.put("kill_switch", it) }
         if (!leak.isEmpty) o.put("leak", leak.toJson())
@@ -159,7 +225,11 @@ data class Settings(
     val isEmpty: Boolean get() = this == Settings()
 
     companion object {
-        fun from(o: JSONObject?) = if (o == null) Settings() else Settings(o.strings("tunnels"), o.optBool("kill_switch"), Leak.from(o.optJSONObject("leak")))
+        private val known = setOf("tunnels", "kill_switch", "leak")
+
+        /** others: what else o holds that is known. */
+        fun from(o: JSONObject?, others: Set<String> = emptySet()) =
+            if (o == null) Settings() else Settings(o.strings("tunnels"), o.optBool("kill_switch"), Leak.from(o.optJSONObject("leak")), o.rest(known + others))
     }
 }
 
@@ -174,16 +244,18 @@ data class Folder(
     val at: Int? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
+        settings.writeTo(this)
         put("name", name)
         if (off) put("off", true)
         if (parent.isNotEmpty()) put("parent", parent)
         at?.let { put("at", it) }
-        settings.writeTo(this)
     }
 
     companion object {
+        private val known = setOf("name", "off", "parent", "at")
+
         fun from(o: JSONObject) = Folder(
-            o.optString("name"), o.optBoolean("off"), Settings.from(o),
+            o.optString("name"), o.optBoolean("off"), Settings.from(o, known),
             parent = if (o.isNull("parent")) "" else o.optString("parent"),
             at = if (o.has("at") && !o.isNull("at")) o.optInt("at") else null,
         )
@@ -221,8 +293,24 @@ data class Policy(
     /** Every destination of its apps (of every app when it names none), except the local network. */
     val allTraffic: Boolean = false,
     val folder: String = "",
+    /** What blocked connections see: "" or "reject" (refused at once) or "pretend" (opened, never answered). See pretends. */
+    val dropMode: String = "",
+    /** How it chooses among its tunnels: "" in their order, "latency" the one that answers fastest. See fastest. */
+    val selection: String = "",
+    /** The country its tunnels must come out in, a code of two letters ("" any). */
+    val country: String = "",
     val rest: Map<String, String> = emptyMap(),
 ) {
+    /** Blocked connections stay silent. */
+    val pretends: Boolean get() = dropMode == "pretend"
+
+    fun pretending(on: Boolean) = copy(dropMode = if (on) "pretend" else "")
+
+    /** The tunnel that answers fastest goes first. */
+    val fastest: Boolean get() = selection == "latency"
+
+    fun choosingFastest(on: Boolean) = copy(selection = if (on) "latency" else "")
+
     val effectiveAction: String get() = action.ifEmpty { ACTION_TUNNEL }
 
     /** The router's policy this policy uses at a router of the group (older form). */
@@ -286,12 +374,16 @@ data class Policy(
         if (!leak.isEmpty) put("leak", leak.toJson())
         if (allTraffic) put("all_traffic", true)
         if (folder.isNotEmpty()) put("folder", folder)
+        if (dropMode.isNotEmpty()) put("drop_mode", dropMode)
+        if (selection.isNotEmpty()) put("selection", selection)
+        if (country.isNotEmpty()) put("expected_country", country)
     }
 
     companion object {
         private val known = setOf(
             "id", "name", "enabled", "action", "via", "via_fallback", "at_routers", "other_routers", "tunnels", "router_policy",
-            "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder",
+            "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder", "drop_mode", "selection",
+            "expected_country",
         )
 
         fun from(o: JSONObject) = Policy(
@@ -316,6 +408,9 @@ data class Policy(
             leak = Leak.from(o.optJSONObject("leak")),
             allTraffic = o.optBoolean("all_traffic"),
             folder = o.optString("folder"),
+            dropMode = o.optString("drop_mode"),
+            selection = o.optString("selection"),
+            country = o.optString("expected_country"),
             rest = o.rest(known),
         )
     }
@@ -450,11 +545,12 @@ fun Config.withRouterFrom(draft: Config, key: String): Config {
 fun Config.withSettingsFrom(draft: Config, base: Config): Config {
     fun <T> pick(of: (Config) -> T): T = if (of(draft) != of(base)) of(draft) else of(this)
     return copy(
-        global = Settings(pick { it.global.tunnels }, pick { it.global.killSwitch }, pick { it.global.leak }),
+        global = global.copy(tunnels = pick { it.global.tunnels }, killSwitch = pick { it.global.killSwitch }, leak = pick { it.global.leak }),
         otherDns = pick { it.otherDns },
         blockDot = pick { it.blockDot },
         blockDoh = pick { it.blockDoh },
         dohCanary = pick { it.dohCanary },
+        sniffSni = pick { it.sniffSni },
     )
 }
 
@@ -558,6 +654,8 @@ data class Config(
     val blockDoh: String = "",
     /** Answer the canary names so browsers turn their own encrypted DNS off. null: on. */
     val dohCanary: Boolean? = null,
+    /** Recognise sites by the server name a secure connection begins with. */
+    val sniffSni: Boolean = false,
     /** Away from saved routers, name lookups no policy takes go through this tunnel (id); "": directly. */
     val otherDns: String = "",
     /** Fill in what folders and policies leave unset. */
@@ -589,6 +687,7 @@ data class Config(
         if (blockDot.isNotEmpty()) put("block_dot", blockDot)
         if (blockDoh.isNotEmpty()) put("block_doh", blockDoh)
         dohCanary?.let { put("doh_canary", it) }
+        if (sniffSni) put("sniff_sni", true)
         if (otherDns.isNotEmpty()) put("other_dns", otherDns)
         if (!global.isEmpty) put("global", JSONObject().also { global.writeTo(it) })
         if (folders.isNotEmpty()) put("folders", JSONArray().also { a -> folders.forEach { a.put(it.toJson()) } })
@@ -636,14 +735,36 @@ data class Config(
     val routerGroups: List<String> get() = routers.map { it.group }.filter { it.isNotEmpty() }.distinct()
 
     /** What a policy inherits: its folder's settings on top of the global ones (the core's Config.Effective). */
-    fun inherited(p: Policy): Settings = folderChain(p.folder).asReversed().fold(global) { base, f ->
+    fun inherited(p: Policy): Settings = folderChain(p.folder).asReversed().fold(
+        // The global settings cannot win over the device-wide mode.
+        global.copy(leak = chosen(global.leak.copy(ownDot = false, ownDoh = false, dohCanary = null))),
+    ) { base, f ->
         // Outermost first, so the innermost folder has the last word (the core's Config.Effective).
         Settings(
             tunnels = f.settings.tunnels.ifEmpty { base.tunnels },
             killSwitch = f.settings.killSwitch ?: base.killSwitch,
-            leak = f.settings.leak.over(base.leak),
+            leak = chosen(f.settings.leak).over(base.leak),
         )
     }
+
+    /**
+     * leak without the encrypted DNS values that a device-wide "for all" wins over (the core's
+     * Config.chosen): they count as not set.
+     */
+    fun chosen(leak: Leak): Leak {
+        fun wins(mode: String) = mode == BLOCK_ALWAYS || mode == BLOCK_NEVER
+        return leak.copy(
+            blockDot = leak.blockDot.takeUnless { wins(blockDot) && !leak.ownDot },
+            blockDoh = leak.blockDoh.takeUnless { wins(blockDoh) && !leak.ownDoh },
+        )
+    }
+
+    /** above (from inherited) with what the encrypted DNS settings not set there come to. */
+    fun withDeviceDns(above: Leak): Leak = above.copy(
+        blockDot = above.blockDot ?: (blockDot == BLOCK_ALWAYS),
+        blockDoh = above.blockDoh ?: (blockDoh == BLOCK_ALWAYS),
+        dohCanary = above.dohCanary ?: dohCanary ?: true,
+    )
 
     /** The folder named name and the folders it is in, innermost first. A loop or a missing folder ends it. */
     fun folderChain(name: String): List<Folder> {
@@ -679,11 +800,12 @@ data class Config(
         return if (prof != null) policyId in prof.policies else policies.firstOrNull { it.id == policyId }?.enabled ?: false
     }
 
-    /** A policy with the kill switch on, as new policies start. */
+    /** A policy with the kill switch on and calls going its way, as new policies start. */
     fun newPolicy(): Policy = Policy(
         id = (policies.maxOfOrNull { it.id } ?: 0) + 1,
         name = "",
         killSwitch = true,
+        leak = Leak(webRtc = true),
     )
 
     /** An id for a new tunnel, from its name: lower case letters, digits and dashes. */
@@ -699,7 +821,7 @@ data class Config(
     companion object {
         private val known = setOf(
             "version", "mode", "tunnels", "policies", "rule_lists", "routers", "router_port", "router", "block_dot", "block_doh",
-            "doh_canary", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick", "profile_switches",
+            "doh_canary", "sniff_sni", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick", "profile_switches",
         )
 
         fun parse(text: String): Config {
@@ -722,6 +844,7 @@ data class Config(
                 blockDot = o.optString("block_dot"),
                 blockDoh = o.optString("block_doh"),
                 dohCanary = o.optBool("doh_canary"),
+                sniffSni = o.optBoolean("sniff_sni"),
                 otherDns = o.optString("other_dns"),
                 global = Settings.from(o.optJSONObject("global")),
                 folders = o.objects("folders").map(Folder::from),
@@ -746,6 +869,8 @@ data class TunnelStatus(
     val tx: Long,
     /** The snake a connected snakey tunnel uses: Mamba, Viper or Boa ("" otherwise). */
     val protocol: String = "",
+    /** What the last checks found; null before the first, and from an older core. */
+    val health: TunnelHealth? = null,
 ) {
     /** The core reports "restarting" as the error while a restart runs (POST /v1/tunnels/{id}/restart). */
     val isRestarting: Boolean get() = error == "restarting"
@@ -767,7 +892,23 @@ data class TunnelStatus(
         get() = if (protocol.isEmpty()) tr("Connected") else tr("Connected over {0}", protocol)
 }
 
-data class RouterPolicy(val id: Int, val name: String, val tag: Int, val tunnels: List<String>, val restricted: Boolean)
+/** A tunnel of a router's policy that a device may pick for its own connections. */
+data class RouterChoice(
+    val tunnel: String,
+    val name: String,
+    /** The router uses it for those who picked it; false while it cannot. */
+    val usable: Boolean = true,
+)
+
+data class RouterPolicy(
+    val id: Int,
+    val name: String,
+    val tag: Int,
+    val tunnels: List<String>,
+    val restricted: Boolean,
+    /** None from an older router. */
+    val choices: List<RouterChoice> = emptyList(),
+)
 
 data class HomeStatus(
     val state: String = "off",
@@ -834,7 +975,12 @@ data class Status(
     val configRevision: String? = null,
     /** The answer to a save: the revision it made. */
     val revision: String? = null,
+    /** The settings it knows that older ones drop without a word. */
+    val features: List<String> = emptyList(),
 ) {
+    /** Whether it keeps and applies a setting (snake-core daemon.features). Before its first answer nothing is held against it. */
+    fun knows(feature: String): Boolean = version.isEmpty() || feature in features
+
     /** The live way of a policy, when the core says. */
     fun way(id: Int): PolicyWay? = policies.firstOrNull { it.id == id }
 
@@ -847,6 +993,7 @@ data class Status(
                 version = o.optString("version"),
                 configRevision = o.optString("config_revision").ifEmpty { null },
                 revision = o.optString("revision").ifEmpty { null },
+                features = o.strings("features"),
                 // A helper from before "running" existed is always running.
                 running = o.optBoolean("running", true),
                 mode = o.optString("mode", MODE_ISOLATED),
@@ -862,6 +1009,7 @@ data class Status(
                         rx = it.optLong("rx"),
                         tx = it.optLong("tx"),
                         protocol = it.optString("protocol"),
+                        health = it.optJSONObject("health")?.let(TunnelHealth::from),
                     )
                 },
                 home = HomeStatus(
@@ -873,7 +1021,11 @@ data class Status(
                     fingerprint = h.optString("fingerprint"),
                     version = h.optString("version"),
                     policies = h.objects("policies").map {
-                        RouterPolicy(it.optInt("id"), it.optString("name"), it.optInt("tag"), it.strings("tunnels"), it.optBoolean("restricted"))
+                        RouterPolicy(it.optInt("id"), it.optString("name"), it.optInt("tag"), it.strings("tunnels"), it.optBoolean("restricted"),
+                            it.objects("choices").map { c ->
+                                val t = c.optString("tunnel")
+                                RouterChoice(t, c.optString("name").ifEmpty { t }, c.optString("active") == t)
+                            })
                     },
                     marking = h.optString("marking"),
                     missing = h.strings("missing"),
@@ -1109,8 +1261,14 @@ fun Config.deleteProblem(id: String): Problem? {
     )
 }
 
+/** One text as a part of a path. */
+internal fun pathPart(text: String): String = java.net.URLEncoder.encode(text, "UTF-8").replace("+", "%20")
+
 /** The core's route that restarts one tunnel (drops its connection and connects again). */
-fun restartPath(id: String): String = "/v1/tunnels/" + java.net.URLEncoder.encode(id, "UTF-8").replace("+", "%20") + "/restart"
+fun restartPath(id: String): String = "/v1/tunnels/${pathPart(id)}/restart"
+
+/** The core's path that checks a tunnel now. */
+fun checkPath(id: String): String = "/v1/tunnels/${pathPart(id)}/check"
 
 /** The message of an error answer ({"error": "..."}), or the text itself. */
 fun apiError(body: String): String = try {

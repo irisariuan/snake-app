@@ -57,9 +57,6 @@ const val SNAKE_CONTROL_PREFIX = "snake-control:"
 /** As snakeyPairTarget, for a computer. */
 fun snakeControlTarget(text: String): String? = pairTarget(text, SNAKE_CONTROL_PREFIX)
 
-/** One text as a part of a path. */
-internal fun pathPart(text: String): String = java.net.URLEncoder.encode(text, "UTF-8").replace("+", "%20")
-
 /** Calls of the core's API that throw the core's reason when it refuses. */
 class CoreCalls(val core: () -> CoreApi, private val prefix: String = "/v1") {
     /** The same calls, on that computer. */

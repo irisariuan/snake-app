@@ -22,20 +22,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.ariuan.snake.ACTION_BLOCK
 import com.ariuan.snake.ACTION_DIRECT
 import com.ariuan.snake.ACTION_TUNNEL
 import com.ariuan.snake.ACTION_VIA
 import com.ariuan.snake.AppModel
+import com.ariuan.snake.BLOCK_ALWAYS
+import com.ariuan.snake.BLOCK_NEVER
 import com.ariuan.snake.Config
 import com.ariuan.snake.DNS_ANNOUNCED
+import com.ariuan.snake.DnsChoice
+import com.ariuan.snake.DnsDraft
 import com.ariuan.snake.LEAK_IPV6_BLOCK
 import com.ariuan.snake.LEAK_IPV6_TUNNEL
 import com.ariuan.snake.Leak
 import com.ariuan.snake.PLACE_ROUTER_DECIDES
 import com.ariuan.snake.PLACE_ROUTER_POLICY
+import com.ariuan.snake.RouterPolicy
 import com.ariuan.snake.Place
 import com.ariuan.snake.RouterLink
 import com.ariuan.snake.tr
@@ -52,12 +55,12 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.graphics.drawable.toBitmap
 
 /** A heading over a group of rows. */
@@ -170,11 +173,12 @@ fun <T> Choice(
     chosen: T,
     modifier: Modifier = Modifier,
     icon: ((T) -> (@Composable () -> Unit)?)? = null,
+    enabled: Boolean = true,
     onChoose: (T) -> Unit,
 ) {
     FlowRow(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (value, label) ->
-            FilterChip(selected = value == chosen, onClick = { onChoose(value) }, label = { Text(label) }, leadingIcon = icon?.invoke(value))
+            FilterChip(selected = value == chosen, onClick = { onChoose(value) }, label = { Text(label) }, enabled = enabled, leadingIcon = icon?.invoke(value))
         }
     }
 }
@@ -184,16 +188,17 @@ fun <T> Choice(
  * level gives (null: there is no level above, so it is only on or off).
  */
 @Composable
-fun TriState(title: String, text: String, value: Boolean?, inherited: Boolean?, above: String, onChange: (Boolean?) -> Unit) {
+fun TriState(title: String, text: String, value: Boolean?, inherited: Boolean?, above: String, enabled: Boolean = true, onChange: (Boolean?) -> Unit) {
     Column(Modifier.padding(top = 12.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (inherited == null) {
-            Choice(listOf(true to tr("On"), false to tr("Off")), value ?: false) { onChange(if (it) true else null) }
+            Choice(listOf(true to tr("On"), false to tr("Off")), value ?: false, enabled = enabled) { onChange(if (it) true else null) }
         } else {
             Choice(
                 listOf<Pair<Boolean?, String>>(null to "$above (${if (inherited) tr("on") else tr("off")})", true to tr("On"), false to tr("Off")),
                 value,
+                enabled = enabled,
                 onChoose = onChange,
             )
         }
@@ -201,11 +206,25 @@ fun TriState(title: String, text: String, value: Boolean?, inherited: Boolean?, 
 }
 
 /**
- * Tunnels in the order they are tried: the chosen ones as rows that
- * move up and down, the others as chips to add.
+ * Whether what runs the policies keeps a setting (Status.knows), as it says now. This phone's own
+ * core came with the app.
  */
 @Composable
-fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange: (List<String>) -> Unit) {
+internal fun knows(model: AppModel, feature: String): Boolean {
+    val status by model.status.collectAsStateWithLifecycle()
+    return model.there == null || status.knows(feature)
+}
+
+/** What is said of a setting that would be lost (knows). */
+internal fun olderText(): String = tr("The Snake that runs the policies is older and would not keep this. Update it first.")
+
+/**
+ * Tunnels in the order they are tried: the chosen ones as rows that
+ * move up and down, the others as chips to add. ordered false: the
+ * fastest of them goes first, so the rows do not say when each is used.
+ */
+@Composable
+fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, ordered: Boolean = true, onChange: (List<String>) -> Unit) {
     if (config.tunnels.isEmpty()) {
         Note(tr("There is no tunnel yet. Add one on the {0}.", model.page(tr("Tunnels"))))
         return
@@ -219,6 +238,7 @@ fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange
                     title = config.tunnelName(id),
                     supporting = when {
                         config.tunnel(id) == null -> tr("This tunnel is gone")
+                        !ordered -> null
                         i == 0 -> tr("Tried first")
                         else -> tr("Used when the ones above do not work")
                     },
@@ -250,14 +270,61 @@ fun TunnelOrder(model: AppModel, config: Config, tunnels: List<String>, onChange
     }
 }
 
+/** How a DNS server of one's own is asked. known: what runs the policies keeps it. */
+@Composable
+private fun Encryption(dns: DnsChoice, known: Boolean, type: (DnsChoice) -> Unit) {
+    Text(tr("Ask it"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+    Text(
+        if (known) tr("Through the tunnel either way. Encrypted, the tunnel's server cannot read or change the lookups.") else olderText(),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Choice(listOf("" to tr("Unencrypted"), DnsChoice.TLS to tr("Over TLS"), DnsChoice.HTTPS to tr("Over HTTPS")), dns.over, enabled = known) {
+        type(dns.copy(over = it))
+    }
+    if (dns.over.isEmpty()) return
+    OutlinedTextField(
+        value = dns.name,
+        onValueChange = { type(dns.copy(name = it.trim())) },
+        label = { Text(tr("Certificate name")) },
+        placeholder = { Text(dns.usualName ?: "dns.example.org") },
+        supportingText = dns.missing?.let { { Text(it) } },
+        isError = dns.nameMissing,
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (dns.over == DnsChoice.HTTPS) {
+        OutlinedTextField(
+            value = dns.path,
+            onValueChange = { type(dns.copy(path = it.trim())) },
+            label = { Text(tr("Path")) },
+            placeholder = { Text("/dns-query") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
 /**
  * Leak protection. base is what the level above gives (null: these are
- * the global settings, where unset is off).
+ * the global settings, where unset is off). draft lives with the page's
+ * other drafts: half a choice outlives a change of tab, and the page does
+ * not save while something of it is missing.
  */
 @Composable
-fun LeakFields(leak: Leak, base: Leak?, above: String, onChange: (Leak) -> Unit) {
-    val own = leak.dnsServer.isNotEmpty() && leak.dnsServer != DNS_ANNOUNCED
-    var custom by rememberSaveable { mutableStateOf(own) }
+fun LeakFields(model: AppModel, config: Config, leak: Leak, inherited: Leak?, above: String, draft: DnsDraft, onDraft: (DnsDraft) -> Unit, onChange: (Leak) -> Unit) {
+    val base = inherited?.let(config::withDeviceDns)
+    // A value that a device-wide "for all" wins over shows as inherited, which is what it does.
+    val shown = if (base == null) leak else config.chosen(leak)
+    val dns = draft.shown(leak)
+    fun type(c: DnsChoice) {
+        val next = c.putInto(leak)
+        onDraft(DnsDraft(c, DnsChoice.of(next)))
+        onChange(next)
+    }
+    val knowsOwn = knows(model, "own_dns")
+    // Whether a value picked here counts: an older Snake lets a device-wide "for all" win over it.
+    fun takes(mode: String) = base == null || knowsOwn || (mode != BLOCK_ALWAYS && mode != BLOCK_NEVER)
     Column(Modifier.padding(top = 12.dp)) {
         Text(tr("DNS server"), style = MaterialTheme.typography.titleMedium)
         Text(
@@ -267,44 +334,58 @@ fun LeakFields(leak: Leak, base: Leak?, above: String, onChange: (Leak) -> Unit)
         )
         val options = buildList {
             if (base != null) {
-                val gives = base.dnsServer.takeIf { it.isNotEmpty() && it != DNS_ANNOUNCED } ?: tr("the tunnel's own")
-                add("" to "$above ($gives)")
+                add("" to "$above (${DnsChoice.of(base).text})")
                 add(DNS_ANNOUNCED to tr("The tunnel's own"))
             } else {
                 add("" to tr("The tunnel's own"))
             }
             add("custom" to tr("Another server"))
         }
-        Choice(options, if (custom) "custom" else leak.dnsServer) { pick ->
-            custom = pick == "custom"
-            onChange(leak.copy(dnsServer = if (pick == "custom") "" else pick))
+        Choice(options, if (dns.own) "custom" else dns.server) { pick ->
+            if (pick != "custom") type(DnsChoice(pick)) else if (!dns.own) type(DnsChoice(own = true))
         }
-        if (custom) {
+        if (dns.own) {
             OutlinedTextField(
-                value = if (own) leak.dnsServer else "",
-                onValueChange = { onChange(leak.copy(dnsServer = it.trim())) },
+                value = dns.server,
+                onValueChange = { type(dns.copy(server = it.trim())) },
                 label = { Text(tr("Address")) },
                 placeholder = { Text("9.9.9.9") },
+                supportingText = dns.missing?.takeIf { !dns.nameMissing }?.let { { Text(it) } },
+                isError = dns.incomplete && !dns.nameMissing,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (dns.hasServer) Encryption(dns, knows(model, "dns_protocol")) { type(it) }
         }
     }
     TriState(
         tr("Refuse DNS over TLS"),
         tr("Port 853. Apps fall back to ordinary DNS, which Snake answers through the tunnel."),
-        leak.blockDot, base?.let { it.blockDot ?: false }, above,
-    ) { onChange(leak.copy(blockDot = it)) }
+        shown.blockDot, base?.let { it.blockDot ?: false }, above, enabled = takes(config.blockDot),
+    ) { onChange(if (base == null) leak.copy(blockDot = it) else leak.choosingDot(it)) }
     TriState(
         tr("Refuse DNS over HTTPS"),
         tr("The well-known resolvers on port 443, so browsers do not look names up around Snake."),
-        leak.blockDoh, base?.let { it.blockDoh ?: false }, above,
-    ) { onChange(leak.copy(blockDoh = it)) }
+        shown.blockDoh, base?.let { it.blockDoh ?: false }, above, enabled = takes(config.blockDoh),
+    ) { onChange(if (base == null) leak.copy(blockDoh = it) else leak.choosingDoh(it)) }
+    if (base != null) {
+        TriState(
+            tr("Ask browsers to use ordinary DNS"),
+            if (knowsOwn) tr("Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up, with or without a tunnel.") else olderText(),
+            leak.dohCanary, base.dohCanary ?: true, above, enabled = knowsOwn,
+        ) { onChange(leak.copy(dohCanary = it)) }
+    }
     TriState(
         tr("Refuse QUIC"),
         tr("UDP port 443. Browsers fall back to TCP, where Snake can read the site's name."),
         leak.blockQuic, base?.let { it.blockQuic ?: false }, above,
     ) { onChange(leak.copy(blockQuic = it)) }
+    val knowsCalls = knows(model, "webrtc")
+    TriState(
+        tr("Calls follow the policy"),
+        if (knowsCalls) tr("WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.") else olderText(),
+        leak.webRtc, base?.let { it.webRtc ?: false }, above, enabled = knowsCalls,
+    ) { onChange(leak.copy(webRtc = it)) }
     Column(Modifier.padding(top = 12.dp)) {
         Text("IPv6", style = MaterialTheme.typography.titleMedium)
         Text(
@@ -334,7 +415,9 @@ internal fun routersPage(model: AppModel): String = model.page(if (model.there =
 /** The words for a place's action, as lists and notes say it. here: the device it is about (AppModel.here). */
 fun placeText(pl: Place, config: Config, here: String): String = when (pl.action) {
     PLACE_ROUTER_DECIDES -> tr("the router decides")
-    PLACE_ROUTER_POLICY -> tr("the router's policy {0}", pl.routerPolicy)
+    PLACE_ROUTER_POLICY ->
+        if (pl.routerTunnel.isEmpty()) tr("the router's policy {0}", pl.routerPolicy)
+        else tr("the router's policy {0}, tunnel {1}", pl.routerPolicy, pl.routerTunnel)
     ACTION_VIA -> tr("through the router {0}", config.savedRouter(pl.via)?.label ?: tr("that is gone"))
     ACTION_DIRECT -> tr("direct")
     ACTION_BLOCK -> tr("blocked")
@@ -344,22 +427,37 @@ fun placeText(pl: Place, config: Config, here: String): String = when (pl.action
 
 /**
  * What a policy does at a saved router (at: that router; null: the
- * other saved routers). unset is the label of "no choice here".
+ * other saved routers). unset is the label of "no choice here". live
+ * are the router's policies when the device is on its network: they say
+ * which tunnels may be picked.
  */
 @Composable
-fun PlaceChooser(model: AppModel, config: Config, place: Place, at: RouterLink?, unset: String?, names: List<String>, onChange: (Place) -> Unit) {
+fun PlaceChooser(model: AppModel, config: Config, place: Place, at: RouterLink?, unset: String?, names: List<String>, live: List<RouterPolicy>, onChange: (Place) -> Unit) {
     val options = buildList {
         if (unset != null) add(Place() to unset)
         add(Place(PLACE_ROUTER_DECIDES) to tr("The router decides"))
         (names + listOfNotNull(place.routerPolicy.takeIf { place.action == PLACE_ROUTER_POLICY && it !in names })).forEach {
             add(Place(PLACE_ROUTER_POLICY, routerPolicy = it) to tr("Router's policy: {0}", it))
+            live.firstOrNull { p -> p.name == it }?.choices.orEmpty().forEach { c ->
+                add(Place(PLACE_ROUTER_POLICY, routerPolicy = it, routerTunnel = c.tunnel) to tr("Router's policy: {0}, tunnel {1}", it, c.name))
+            }
         }
         add(Place(ACTION_TUNNEL) to ownTunnels(model))
         config.routers.filter { it.key != at?.key }.forEach { add(Place(ACTION_VIA, via = it.key) to tr("Through {0}", it.label)) }
         add(Place(ACTION_DIRECT) to tr("Direct"))
         add(Place(ACTION_BLOCK) to tr("Block"))
     }
+    // What this app does not know of the place stays with it, until another is chosen.
+    val known = place.copy(rest = emptyMap())
     // A choice from another version that is none of the above stays visible.
-    val all = if (options.none { it.first == place }) options + (place to placeText(place, config, model.here).replaceFirstChar { it.uppercase() }) else options
-    Choice(all, place, onChoose = onChange)
+    val all = if (options.none { it.first == known }) options + (known to placeText(place, config, model.here).replaceFirstChar { it.uppercase() }) else options
+    Choice(all, known) { onChange(if (it == known) place else it) }
+    val policy = live.firstOrNull { it.name == place.routerPolicy }
+    if (place.action == PLACE_ROUTER_POLICY && place.routerTunnel.isNotEmpty() && policy != null) {
+        when (policy.choices.firstOrNull { it.tunnel == place.routerTunnel }?.usable) {
+            null -> Note(tr("The router does not offer this tunnel any more. Its policy chooses the tunnel."))
+            false -> Note(tr("This tunnel cannot be used now. The router's policy chooses another one until it works again."))
+            true -> {}
+        }
+    }
 }

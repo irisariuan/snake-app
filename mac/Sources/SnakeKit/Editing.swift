@@ -25,10 +25,12 @@ extension ClientConfig {
         var p = Policy(id: nextPolicyID, name: "")
         p.killSwitch = true
         // As the router's new policies: DNS over TLS and known DNS over
-        // HTTPS refused, so programs fall back to plain DNS.
+        // HTTPS refused, so programs fall back to plain DNS, and calls
+        // go the way of the site they belong to.
         var leak = Leak()
         leak.blockDoT = true
         leak.blockDoH = true
+        leak.webRTC = true
         p.leak = leak
         return p
     }
@@ -601,16 +603,20 @@ extension ClientConfig {
         var q = p
         let g = global ?? PolicySettings()
         var base = g
+        base.leak?.ownDoT = nil
+        base.leak?.ownDoH = nil
+        base.leak?.dohCanary = nil
+        base.leak = base.leak.map(chosen)
         // Outermost folder first, so inner folders win.
         for f in folderChain(p.folder).reversed() {
             if f.off == true { q.enabled = false }
             base.tunnels = (f.tunnels ?? []).isEmpty ? base.tunnels : f.tunnels
             base.killSwitch = f.killSwitch ?? base.killSwitch
-            base.leak = (f.leak ?? Leak()).over(base.leak ?? Leak())
+            base.leak = chosen(f.leak ?? Leak()).over(base.leak ?? Leak())
         }
         if q.tunnels.isEmpty { q.tunnels = base.tunnels ?? [] }
         q.killSwitch = p.killSwitch ?? base.killSwitch ?? false
-        q.leak = (p.leak ?? Leak()).over(base.leak ?? Leak())
+        q.leak = chosen(p.leak ?? Leak()).over(base.leak ?? Leak())
         return q
     }
 
@@ -663,9 +669,11 @@ extension Leak {
         if dnsServer != nil {
             (l.dnsServer, l.dnsProtocol, l.dnsTLSName, l.dnsDoHPath) = (dnsServer, dnsProtocol, dnsTLSName, dnsDoHPath)
         }
-        if blockDoT != nil { l.blockDoT = blockDoT }
-        if blockDoH != nil { l.blockDoH = blockDoH }
+        if blockDoT != nil { (l.blockDoT, l.ownDoT) = (blockDoT, ownDoT) }
+        if blockDoH != nil { (l.blockDoH, l.ownDoH) = (blockDoH, ownDoH) }
+        if dohCanary != nil { l.dohCanary = dohCanary }
         if blockQUIC != nil { l.blockQUIC = blockQUIC }
+        if webRTC != nil { l.webRTC = webRTC }
         if ipv6 != nil { l.ipv6 = ipv6 }
         return l
     }

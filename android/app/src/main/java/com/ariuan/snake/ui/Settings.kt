@@ -46,6 +46,8 @@ import com.ariuan.snake.BLOCK_ALWAYS
 import com.ariuan.snake.BLOCK_NEVER
 import com.ariuan.snake.BLOCK_POLICY
 import com.ariuan.snake.Config
+import com.ariuan.snake.DnsDraft
+import com.ariuan.snake.Problem
 import com.ariuan.snake.Editing
 import com.ariuan.snake.Folder
 import com.ariuan.snake.Settings
@@ -110,6 +112,7 @@ internal fun settingsText(s: Settings, config: Config): String = buildList {
 fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState, onFolder: (String?) -> Unit, onDone: () -> Unit) {
     // Kept in model.drafts: a change waiting for its 0.8 s outlives a rotation.
     var c by rememberDraft(model.drafts, "settings") { config }
+    var dns by rememberDraft(model.drafts, "settings.dns") { DnsDraft.of(c.global.leak) }
     // What the core had when c last followed it: c differs from it in what
     // was changed here and is not saved yet, and in nothing else.
     var base by rememberDraft(model.drafts, "settings.base") { config }
@@ -162,7 +165,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         ) { c = c.copy(global = c.global.copy(killSwitch = it)) }
 
         SectionTitle(tr("Leak protection"))
-        LeakFields(c.global.leak, null, "") { c = c.copy(global = c.global.copy(leak = it)) }
+        LeakFields(model, c, c.global.leak, null, "", dns, { dns = it }) { c = c.copy(global = c.global.copy(leak = it)) }
 
         SectionTitle(tr("DNS lookups"))
         Text(tr("Other lookups go"), style = MaterialTheme.typography.titleMedium)
@@ -180,12 +183,19 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
         Choice(modes, c.blockDot.ifEmpty { BLOCK_POLICY }) { c = c.copy(blockDot = if (it == BLOCK_POLICY) "" else it) }
         Text(tr("DNS over HTTPS"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
         Choice(modes, c.blockDoh.ifEmpty { BLOCK_POLICY }) { c = c.copy(blockDoh = if (it == BLOCK_POLICY) "" else it) }
-        Note(tr("Block for all: for every app, with or without a policy. Allow for all: overrides every policy. Blocked, apps fall back to ordinary DNS, which Snake answers."))
+        Note(tr("Block for all: for every app, with or without a policy. Allow for all: blocked for no app. A choice made in a policy or folder wins over these. Blocked, apps fall back to ordinary DNS, which Snake answers."))
         SwitchRow(
             tr("Ask browsers to use ordinary DNS"),
             tr("Answers the names Firefox and iCloud Private Relay check with \"no such name\", so they turn their own encrypted DNS off."),
             c.dohCanary ?: true,
         ) { c = c.copy(dohCanary = if (it) null else false) }
+        val knowsNames = knows(model, "sniff_sni")
+        SwitchRow(
+            tr("Recognise sites by server name"),
+            if (knowsNames) tr("For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443). Sites that hide their name (ECH) are not recognised.") else olderText(),
+            c.sniffSni,
+            enabled = knowsNames,
+        ) { c = c.copy(sniffSni = it) }
 
         SectionTitle(tr("Folders"))
         if (config.folders.isNotEmpty()) {
@@ -233,6 +243,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
     // As in the policy editor.
     val base = rememberDraft(model.drafts, "folder.base") { original }
     var f by rememberDraft(model.drafts, "folder") { original ?: Folder("") }
+    var dns by rememberDraft(model.drafts, "folder.dns") { DnsDraft.of(f.settings.leak) }
     var saving by remember { mutableStateOf(false) }
     val taken = config.folders.any { it.name == f.name.trim() && it.name != original?.name }
     val finish: (Config) -> Unit = { new ->
@@ -245,6 +256,10 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
         snackbar = snackbar,
         canSave = !saving && f.name.isNotBlank() && !taken,
         onSave = save@{
+            dns.shown(f.settings.leak).missing?.let {
+                model.report(Problem(tr("Could not save"), it))
+                return@save
+            }
             val now = model.config.value
             val has = base.value?.let { now.folder(it.name) }
             if (!model.unchanged(base, has)) return@save
@@ -285,7 +300,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
         SectionTitle(tr("Tunnels for its policies that choose none"))
         TunnelOrder(model, config, f.settings.tunnels) { f = f.copy(settings = f.settings.copy(tunnels = it)) }
         // What is left open comes from the folder it is in (and outward), else the global settings.
-        val base = if (f.parent.isEmpty()) config.global else config.inherited(Policy(id = 0, name = "", folder = f.parent))
+        val base = config.inherited(Policy(id = 0, name = "", folder = f.parent))
         val baseName = if (f.parent.isEmpty()) tr("As the Default page") else tr("As \u201c{0}\u201d", f.parent)
         if (f.settings.tunnels.isEmpty() && base.tunnels.isNotEmpty()) {
             Note(tr("None chosen here, so these are used: {0}.", base.tunnels.joinToString(tr(", then ")) { config.tunnelName(it) }))
@@ -297,7 +312,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
         ) { f = f.copy(settings = f.settings.copy(killSwitch = it)) }
 
         SectionTitle(tr("Leak protection"))
-        LeakFields(f.settings.leak, base.leak, baseName) { f = f.copy(settings = f.settings.copy(leak = it)) }
+        LeakFields(model, config, f.settings.leak, base.leak, baseName, dns, { dns = it }) { f = f.copy(settings = f.settings.copy(leak = it)) }
 
         if (original != null) {
             Spacer(Modifier.height(16.dp))

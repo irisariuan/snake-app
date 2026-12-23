@@ -187,17 +187,52 @@ struct LeakEditor: View {
                 .autocorrectionDisabled()
         }
         if dns.hasServer { encryption }
-        TriPicker(title: tr("Block DNS over TLS"), detail: tr("Port 853, also DNS over QUIC."), value: $leak.blockDoT,
-                  inherited: inherited.map { $0.blockDoT ?? false })
+        TriPicker(title: tr("Block DNS over TLS"), detail: tr("Port 853, also DNS over QUIC."), value: dot,
+                  inherited: above?.dot)
+            .disabled(!takes(model.config.dotMode))
         TriPicker(title: tr("Block Known DNS over HTTPS"), detail: tr("Google, Cloudflare, Quad9 and other public resolvers, as on the router."),
-                  value: $leak.blockDoH, inherited: inherited.map { $0.blockDoH ?? false })
+                  value: doh, inherited: above?.doh)
+            .disabled(!takes(model.config.dohMode))
+        if let above {
+            TriPicker(title: tr("Ask Firefox and iCloud Private Relay to Use Plain DNS"), detail: knowsOwn ? tr("For the names this policy takes, or its apps look up, with or without a tunnel.")
+                          : tr("The Snake that runs the policies is older and would not keep this. Update it first."),
+                      value: $leak.dohCanary, inherited: above.canary)
+                .disabled(!knowsOwn)
+        }
         TriPicker(title: tr("Block QUIC"), detail: tr("UDP 443. Browsers fall back to ordinary HTTPS."), value: $leak.blockQUIC,
                   inherited: inherited.map { $0.blockQUIC ?? false })
+        let knowsCalls = model.status?.knows("webrtc") ?? true
+        TriPicker(title: tr("Calls Follow the Policy"),
+                  detail: knowsCalls ? tr("WebRTC. Calls and video chats begun on the policy's sites go its way too, not around it.")
+                      : tr("The Snake that runs the policies is older and would not keep this. Update it first."),
+                  value: $leak.webRTC, inherited: inherited.map { $0.webRTC ?? false })
+            .disabled(!knowsCalls)
         Picker("IPv6", selection: Binding(get: { leak.ipv6 ?? "" }, set: { leak.ipv6 = $0.isEmpty ? nil : $0 })) {
             Text(inherited.map { tr("Inherit (\($0.ipv6 == "block" ? tr("Block") : tr("Through the Tunnel")))") } ?? tr("Default (Through the Tunnel)")).tag("")
             Text("Through the Tunnel").tag("tunnel")
             Text("Block").tag("block")
         }
+    }
+
+    private var knowsOwn: Bool { model.status?.knows("own_dns") ?? true }
+
+    /// Whether a value picked here counts: an older Snake lets a
+    /// device-wide "for all apps" win over it.
+    private func takes(_ mode: EncryptedDNS.Mode) -> Bool { inherited == nil || knowsOwn || mode == .policy }
+
+    /// What the encrypted DNS rows inherit (nil: nothing is above).
+    private var above: (dot: Bool, doh: Bool, canary: Bool)? { inherited.map(model.config.inheritedDNS) }
+
+    /// A value that a device-wide "for all apps" wins over shows as
+    /// inherited, which is what it does. One picked here wins.
+    private var dot: Binding<Bool?> {
+        guard inherited != nil else { return $leak.blockDoT }
+        return Binding(get: { model.config.chosen(leak).blockDoT }, set: { leak.choose(dot: $0) })
+    }
+
+    private var doh: Binding<Bool?> {
+        guard inherited != nil else { return $leak.blockDoH }
+        return Binding(get: { model.config.chosen(leak).blockDoH }, set: { leak.choose(doh: $0) })
     }
 }
 
@@ -229,16 +264,39 @@ struct PlacePicker: View {
         }
         if place.kind == .routerPolicy, let router {
             Picker("Router's Policy", selection: Binding(get: { place.routerPolicy ?? "" },
-                                                         set: { place.routerPolicy = $0.isEmpty ? nil : $0 })) {
+                                                         set: { place.choose(routerPolicy: $0.isEmpty ? nil : $0) })) {
                 Text("Choose…").tag("")
                 ForEach(offered(router, keeping: place.routerPolicy), id: \.self) { Text($0).tag($0) }
             }
+            tunnelPicker(model.status?.home?.offered(place, at: router.key))
         }
         if place.kind == .via, let key = place.via, model.config.savedRouter(key: key)?.tunnel == nil {
             Label("This router has no tunnel of \(model.here) yet: choose one for it under \(model.computer == nil ? tr("Settings, ") : "")Routers.",
                   systemImage: "exclamationmark.triangle")
                 .foregroundStyle(.orange)
                 .font(.caption)
+        }
+    }
+
+    /// The tunnel of the router's policy, when the router lets devices pick.
+    /// here: that policy now, nil away from the router.
+    @ViewBuilder private func tunnelPicker(_ here: RouterPolicy?) -> some View {
+        let choices = here?.choices ?? []
+        if !choices.isEmpty || place.routerTunnel != nil {
+            let picked = here?.choice(place.routerTunnel)
+            Picker("Tunnel", selection: Binding(get: { place.routerTunnel ?? "" },
+                                                set: { place.routerTunnel = $0.isEmpty ? nil : $0 })) {
+                Text(verbatim: here?.activeName.map { tr("Automatic (now \($0))") } ?? tr("Automatic")).tag("")
+                ForEach(choices) { Text(verbatim: $0.shown).tag($0.tunnel) }
+                if let t = place.routerTunnel, picked == nil { Text(verbatim: t).tag(t) }
+            }
+            if place.routerTunnel != nil, here != nil, picked?.usable != true {
+                Label(picked == nil ? tr("The router does not offer this tunnel any more. Its policy chooses the tunnel.")
+                    : tr("This tunnel cannot be used now. The router's policy chooses another one until it works again."),
+                      systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+                    .font(.caption)
+            }
         }
     }
 
@@ -254,7 +312,8 @@ struct PlacePicker: View {
         if tag.isEmpty { return Place() }
         if tag.hasPrefix("via:") { return Place(action: .via, via: String(tag.dropFirst(4))) }
         let kind = PlaceAction(rawValue: tag) ?? .tunnel
-        return Place(action: kind, routerPolicy: kind == .routerPolicy ? place.routerPolicy : nil)
+        guard kind == .routerPolicy else { return Place(action: kind) }
+        return Place(action: kind, routerPolicy: place.routerPolicy, routerTunnel: place.routerTunnel)
     }
 
     /// The router's policies: live when this device is on its network, else as last seen.

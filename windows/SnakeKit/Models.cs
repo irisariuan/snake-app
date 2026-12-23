@@ -56,6 +56,8 @@ public sealed class Place
     [JsonPropertyName("action")] public string? Action { get; set; }
     [JsonPropertyName("via")] public string? Via { get; set; }
     [JsonPropertyName("router_policy")] public string? RouterPolicy { get; set; }
+    /// The tunnel picked in that policy, by its id at the router.
+    [JsonPropertyName("router_tunnel")] public string? RouterTunnel { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     [JsonIgnore] public bool IsEmpty => string.IsNullOrEmpty(Action);
@@ -68,20 +70,44 @@ public sealed class Leak
     [JsonPropertyName("dns_server")] public string? DnsServer { get; set; }
     [JsonPropertyName("block_dot")] public bool? BlockDot { get; set; }
     [JsonPropertyName("block_doh")] public bool? BlockDoh { get; set; }
+    /// BlockDot / BlockDoh was chosen for this policy or folder, so it wins
+    /// over the device-wide mode too. Without it "block for all" and
+    /// "allow for all" win over the value.
+    [JsonPropertyName("own_dot")] public bool? OwnDot { get; set; }
+    [JsonPropertyName("own_doh")] public bool? OwnDoh { get; set; }
+    /// Whether browsers are asked to turn their own encrypted DNS off, for
+    /// this policy's lookups. null: as the level above.
+    [JsonPropertyName("doh_canary")] public bool? DohCanary { get; set; }
     [JsonPropertyName("block_quic")] public bool? BlockQuic { get; set; }
     [JsonPropertyName("ipv6")] public string? Ipv6 { get; set; }
+    /// How DnsServer is asked: DnsChoice.Tls, DnsChoice.Https or null (not
+    /// encrypted), the name on its certificate and the path of DNS over
+    /// HTTPS (null: the usual ones). Set beside DnsServer only.
+    [JsonPropertyName("dns_protocol")] public string? DnsProtocol { get; set; }
+    [JsonPropertyName("dns_tls_name")] public string? DnsTlsName { get; set; }
+    [JsonPropertyName("dns_doh_path")] public string? DnsDohPath { get; set; }
+    /// Calls (WebRTC) a program begins while it uses the policy's sites go
+    /// the policy's way too.
+    [JsonPropertyName("webrtc")] public bool? WebRtc { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     [JsonIgnore]
-    public bool IsEmpty => string.IsNullOrEmpty(DnsServer) && BlockDot is null && BlockDoh is null && BlockQuic is null && string.IsNullOrEmpty(Ipv6) && Extra is null;
+    public bool IsEmpty => string.IsNullOrEmpty(DnsServer) && BlockDot is null && BlockDoh is null && OwnDot is null && OwnDoh is null && DohCanary is null && BlockQuic is null && WebRtc is null && string.IsNullOrEmpty(Ipv6) && Extra is null;
 
     /// This on top of a base: the fields set here win.
     public Leak Over(Leak? b) => new()
     {
         DnsServer = string.IsNullOrEmpty(DnsServer) ? b?.DnsServer : DnsServer,
+        DnsProtocol = string.IsNullOrEmpty(DnsServer) ? b?.DnsProtocol : DnsProtocol,
+        DnsTlsName = string.IsNullOrEmpty(DnsServer) ? b?.DnsTlsName : DnsTlsName,
+        DnsDohPath = string.IsNullOrEmpty(DnsServer) ? b?.DnsDohPath : DnsDohPath,
         BlockDot = BlockDot ?? b?.BlockDot,
         BlockDoh = BlockDoh ?? b?.BlockDoh,
+        OwnDot = BlockDot is null ? b?.OwnDot : OwnDot,
+        OwnDoh = BlockDoh is null ? b?.OwnDoh : OwnDoh,
+        DohCanary = DohCanary ?? b?.DohCanary,
         BlockQuic = BlockQuic ?? b?.BlockQuic,
+        WebRtc = WebRtc ?? b?.WebRtc,
         Ipv6 = string.IsNullOrEmpty(Ipv6) ? b?.Ipv6 : Ipv6,
     };
 }
@@ -185,7 +211,31 @@ public sealed class Policy
     [JsonPropertyName("asns")] public List<int> Asns { get; set => field = value ?? []; } = [];
     [JsonPropertyName("cidrs")] public List<string> Cidrs { get; set => field = value ?? []; } = [];
     [JsonPropertyName("lists")] public List<string> Lists { get; set => field = value ?? []; } = [];
+    /// What blocked connections see: null or "reject" (refused at once) or
+    /// "pretend" (opened, never answered).
+    [JsonPropertyName("drop_mode")] public string? DropMode { get; set; }
+    /// How it chooses among its tunnels: null in their order, "latency" the
+    /// one that answers fastest.
+    [JsonPropertyName("selection")] public string? Selection { get; set; }
+    /// The country its tunnels must come out in, a code of two letters; null: any.
+    [JsonPropertyName("expected_country")] public string? Country { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+
+    /// Blocked connections stay silent.
+    [JsonIgnore]
+    public bool Pretends
+    {
+        get => DropMode == "pretend";
+        set { if (value != Pretends) DropMode = value ? "pretend" : null; }
+    }
+
+    /// The tunnel that answers fastest goes first.
+    [JsonIgnore]
+    public bool Fastest
+    {
+        get => Selection == "latency";
+        set { if (value != Fastest) Selection = value ? "latency" : null; }
+    }
 
     /// What the policy does; no action in the file means "tunnel".
     [JsonIgnore]
@@ -261,6 +311,9 @@ public sealed class ClientConfig
     [JsonPropertyName("block_doh")] public string? BlockDoh { get; set; }
     /// Tells browsers to turn their own encrypted DNS off; unset: on.
     [JsonPropertyName("doh_canary")] public bool? DohCanary { get; set; }
+    /// Recognise sites by the server name a secure connection begins with;
+    /// unset: off.
+    [JsonPropertyName("sniff_sni")] public bool? SniffSni { get; set; }
     /// The tunnel (id) that asks the name lookups no policy takes, away
     /// from saved routers; direct when it can't answer. Null: direct.
     [JsonPropertyName("other_dns")] public string? OtherDns { get; set; }
@@ -325,6 +378,21 @@ public sealed class RouterPolicy
     [JsonPropertyName("tag")] public int Tag { get; set; }
     [JsonPropertyName("tunnels")] public List<string> Tunnels { get; set => field = value ?? []; } = [];
     [JsonPropertyName("restricted")] public bool? Restricted { get; set; }
+    /// The tunnels a device may pick for its own connections (none from an older router).
+    [JsonPropertyName("choices")] public List<RouterChoice> Choices { get; set => field = value ?? []; } = [];
+}
+
+/// A tunnel of a router's policy that a device may pick.
+public sealed class RouterChoice
+{
+    [JsonPropertyName("tunnel")] public string Tunnel { get; set; } = "";
+    [JsonPropertyName("name")] public string? Name { get; set; }
+
+    /// The tunnel that carries this pick now: another one while the picked one cannot be used.
+    [JsonPropertyName("active")] public string? Active { get; set; }
+
+    [JsonIgnore] public string Shown => string.IsNullOrEmpty(Name) ? Tunnel : Name;
+    [JsonIgnore] public bool Usable => Active == Tunnel;
 }
 
 public sealed class HomeStatus
@@ -358,6 +426,10 @@ public sealed class TunnelStatus
     [JsonPropertyName("tx")] public ulong Tx { get; set; }
     /// The snake a connected snakey tunnel uses: Mamba, Viper or Boa.
     [JsonPropertyName("protocol")] public string? Protocol { get; set; }
+    /// What the last checks found; null before the first, and from an older helper.
+    [JsonPropertyName("health")] public TunnelHealth? Health { get; set; }
+    /// What to show of it: nothing while the tunnel does not run.
+    [JsonIgnore] public string? HealthText => Running && !IsRestarting && Health?.Text is { Length: > 0 } text ? text : null;
 
     /// The helper's error while a restart reconnects: not a failure.
     public const string RestartingError = "restarting";
@@ -410,6 +482,11 @@ public sealed class HelperStatus
     [JsonPropertyName("config_revision")] public string? ConfigRevision { get; set; }
     /// In the answer to a save: the revision that save made.
     [JsonPropertyName("revision")] public string? Revision { get; set; }
+    /// The settings it knows that older ones drop without a word.
+    [JsonPropertyName("features")] public List<string> Features { get; set => field = value ?? []; } = [];
+
+    /// Whether it keeps and applies a setting (snake-core daemon.features).
+    public bool Knows(string feature) => Features.Contains(feature);
 
     [JsonIgnore]
     public string ModeText => Home?.State switch

@@ -108,6 +108,16 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     /// one that answers fastest.
     public var selection: String?
 
+    /// What an app sees of a connection this policy blocks: nil refused at
+    /// once, "pretend" opened and never answered.
+    public var dropMode: String?
+
+    /// Blocked connections stay silent (dropMode).
+    public var pretends: Bool {
+        get { dropMode == "pretend" }
+        set { dropMode = newValue ? "pretend" : nil }
+    }
+
     /// It goes by speed (selection).
     public var fastest: Bool {
         get { selection == "latency" }
@@ -128,6 +138,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case allTraffic = "all_traffic"
         case folder
         case country = "expected_country"
+        case dropMode = "drop_mode"
     }
 
     public init(id: Int, name: String, enabled: Bool = true) {
@@ -165,16 +176,28 @@ public struct Place: Codable, Equatable, Hashable, Sendable {
     public var via: String?
     /// The router's policy for "router_policy".
     public var routerPolicy: String?
+    /// The tunnel picked in that policy, by its id at the router; nil: the
+    /// one the router's policy uses.
+    public var routerTunnel: String?
 
     enum CodingKeys: String, CodingKey {
         case action, via
         case routerPolicy = "router_policy"
+        case routerTunnel = "router_tunnel"
     }
 
-    public init(action: PlaceAction? = nil, via: String? = nil, routerPolicy: String? = nil) {
+    public init(action: PlaceAction? = nil, via: String? = nil, routerPolicy: String? = nil, routerTunnel: String? = nil) {
         self.action = action?.rawValue
         self.via = via
         self.routerPolicy = routerPolicy
+        self.routerTunnel = routerTunnel
+    }
+
+    /// Uses one of the router's policies; the tunnel was picked in one
+    /// policy and means nothing in another.
+    public mutating func choose(routerPolicy name: String?) {
+        if name != routerPolicy { routerTunnel = nil }
+        routerPolicy = name
     }
 
     public var kind: PlaceAction? { action.flatMap(PlaceAction.init(rawValue:)) }
@@ -251,7 +274,18 @@ public struct Leak: Codable, Equatable, Sendable {
     public var dnsDoHPath: String?
     public var blockDoT: Bool?
     public var blockDoH: Bool?
+    /// blockDoT / blockDoH was chosen for this policy or folder, so it wins
+    /// over the device-wide mode too (ClientConfig.dotMode, dohMode).
+    /// Without it "block for all" and "allow for all" win over the value.
+    public var ownDoT: Bool?
+    public var ownDoH: Bool?
+    /// Whether Firefox and iCloud Private Relay are asked to use plain DNS,
+    /// for this policy's lookups. nil: as the level above.
+    public var dohCanary: Bool?
     public var blockQUIC: Bool?
+    /// Calls (WebRTC) an app begins while it is connected to the policy's
+    /// sites go the policy's way.
+    public var webRTC: Bool?
     /// nil: IPv6 through the tunnel where it can carry it; "block": refused.
     public var ipv6: String?
 
@@ -262,7 +296,11 @@ public struct Leak: Codable, Equatable, Sendable {
         case dnsDoHPath = "dns_doh_path"
         case blockDoT = "block_dot"
         case blockDoH = "block_doh"
+        case ownDoT = "own_dot"
+        case ownDoH = "own_doh"
+        case dohCanary = "doh_canary"
         case blockQUIC = "block_quic"
+        case webRTC = "webrtc"
         case ipv6
     }
 
@@ -323,6 +361,30 @@ public struct RouterPolicy: Codable, Equatable, Identifiable, Sendable {
     @NullAsEmpty public var tunnels: [String] = []
     /// Only some devices may use it.
     public var restricted: Bool?
+    /// The tunnel it uses right now, by id.
+    public var active: String?
+    /// The tunnels a device may pick for its own connections (none from
+    /// an older router or helper).
+    @NullAsEmpty public var choices: [RouterChoice] = []
+
+    public func choice(_ tunnel: String?) -> RouterChoice? { choices.first { $0.tunnel == tunnel } }
+
+    /// The name of the tunnel it uses right now, when the router says it:
+    /// it names only the tunnels a device may pick.
+    public var activeName: String? { active.flatMap(choice)?.name }
+}
+
+/// A tunnel of a router's policy that a device may pick.
+public struct RouterChoice: Codable, Equatable, Identifiable, Sendable {
+    public var id: Int
+    public var tunnel: String
+    public var name: String?
+    /// The tunnel that carries this pick right now: another one while the
+    /// picked one cannot be used.
+    public var active: String?
+
+    public var shown: String { name.flatMap { $0.isEmpty ? nil : $0 } ?? tunnel }
+    public var usable: Bool { active == tunnel }
 }
 
 /// The state of connected mode, as the helper reports it.
@@ -340,6 +402,14 @@ public struct HomeStatus: Codable, Equatable, Sendable {
     public var fingerprint: String?
     public var version: String?
     @NullAsEmpty public var policies: [RouterPolicy] = []
+
+    /// The policy a place uses, as the router at hand offers it; nil when
+    /// this is not that router's network. An empty key: any saved router.
+    public func offered(_ place: Place, at key: String) -> RouterPolicy? {
+        guard state == HomeStatus.home, key.isEmpty || key == self.key, let name = place.routerPolicy else { return nil }
+        return policies.first { $0.name == name }
+    }
+
     /// "tag", "register" or nil when neither works.
     public var marking: String?
     /// Router policies the configuration names that the router does not offer.
@@ -368,6 +438,9 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     public var blockDoH: String?
     /// Canary names answered "no such name" (nil: on).
     public var dohCanary: Bool?
+    /// Connections whose address was not looked up here go by the server
+    /// name they begin with (nil: off).
+    public var sniffSNI: Bool?
     /// The tunnel (id) that asks lookups no policy takes; nil: directly.
     public var otherDNS: String?
     /// Settings the folders and policies inherit.
@@ -399,6 +472,7 @@ public struct ClientConfig: Codable, Equatable, Sendable {
         case blockDoT = "block_dot"
         case blockDoH = "block_doh"
         case dohCanary = "doh_canary"
+        case sniffSNI = "sniff_sni"
         case otherDNS = "other_dns"
         case global, folders, profiles
         case defaultProfile = "default_profile"

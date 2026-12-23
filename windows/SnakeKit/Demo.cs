@@ -90,7 +90,7 @@ public sealed partial class DemoHelper : IHelperApi
             State = HomeStatus.Found, Router = "192.168.50.1", Key = RouterKey, Fingerprint = "3b6a 27bc ceb6 a42d", Version = "v2.1.0",
             Policies =
             [
-                new RouterPolicy { Id = 4, Name = "Tokyo Apps", Tag = 27, Tunnels = ["wgc1"], Restricted = false },
+                new RouterPolicy { Id = 4, Name = "Tokyo Apps", Tag = 27, Tunnels = ["wgc1", "wgc3"], Restricted = false, Choices = [new RouterChoice { Tunnel = "wgc3", Name = "Osaka", Active = "wgc3" }] },
                 new RouterPolicy { Id = 6, Name = "Work", Tag = 5, Tunnels = ["wgc2", "wgc1"], Restricted = true },
             ],
         };
@@ -107,12 +107,12 @@ public sealed partial class DemoHelper : IHelperApi
 
     public Task<HelperStatus> StatusAsync(CancellationToken ct = default) => Task.FromResult(new HelperStatus
     {
-        Version = "demo", Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
+        Version = "demo", Features = ["country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
         Paused = stopped || paused?.Until < DateTimeOffset.Now ? null : paused,
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {
             Id = t.Id, Name = t.Name, Type = t.Type, Running = t.Enabled, Protocol = t.Type == TunnelType.Snakey && t.Enabled ? "Mamba" : null,
-            LastHandshake = t.Enabled ? DateTimeOffset.Now.AddSeconds(-42) : null, Rx = 48234567, Tx = 3912345,
+            Health = health.GetValueOrDefault(t.Id), LastHandshake = t.Enabled ? DateTimeOffset.Now.AddSeconds(-42) : null, Rx = 48234567, Tx = 3912345,
         }).ToList(),
         Stats = stopped ? new Totals() : new Totals { Direct = 1284, Tunnel = 342, Blocked = 17, Failed = 2, Dns = 911 },
         Policies = stopped ? null : DemoWays(),
@@ -160,6 +160,15 @@ public sealed partial class DemoHelper : IHelperApi
 
     public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>
         cfg.Tunnels.Any(t => t.Id == id) ? StatusAsync(ct) : throw new HelperException($"no tunnel \"{id}\"");
+
+    /// What the checks found so far.
+    private readonly Dictionary<string, TunnelHealth> health = [];
+
+    public async Task<TunnelHealth> CheckTunnelAsync(string id, CancellationToken ct = default)
+    {
+        await Task.Delay(700, ct);
+        return health[id] = new TunnelHealth { Ok = true, RttMs = 23, ExitIp = "203.0.113.9", Country = "JP" };
+    }
 
     /// Sample data: nothing to restart.
     public Task RestartHelperAsync(CancellationToken ct = default) => Task.CompletedTask;

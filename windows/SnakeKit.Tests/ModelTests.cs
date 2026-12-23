@@ -329,6 +329,37 @@ public class ModelTests
         Assert.False(c.CanStep(ListRow.OfFolder("Empty"), 1));
     }
 
+    /// As TestEncryptedDNSOwnChoice in snake-core (decide/leak_test.go).
+    [Fact]
+    public void OwnEncryptedDnsWins()
+    {
+        var p = new Policy { Id = 1, Name = "P", Folder = "F", Leak = new Leak { BlockDot = true } };
+        var c = new ClientConfig { Policies = [p], Folders = [new Folder { Name = "F" }], Global = new Settings { Leak = new Leak() } };
+        (bool? own, bool above, bool canary) Now()
+        {
+            var above = c.DeviceDns(c.Inherited("F").leak);
+            return (c.LeakOf(p).BlockDot, above.dot, above.canary);
+        }
+        // A value nobody chose for this policy counts only while policies decide.
+        Assert.Equal((true, false, true), Now());
+        c.BlockDot = Words.Never;
+        Assert.Equal((null, false, true), Now());
+        c.BlockDot = Words.Always;
+        p.Leak = new Leak { BlockDot = false };
+        Assert.Equal((null, true, true), Now());
+        // One chosen wins.
+        p.Leak.OwnDot = true;
+        Assert.Equal((false, true, true), Now());
+        Assert.Contains("\"own_dot\":true", Json.Write(p));
+        // The folder's own choice comes next, also past a value nobody chose.
+        p.Leak = new Leak { BlockDot = true };
+        c.Folders[0].Leak = new Leak { BlockDot = false, OwnDot = true, DohCanary = false };
+        Assert.Equal((false, false, false), Now());
+        // The global settings cannot win over the device-wide mode.
+        (c.Global!.Leak, c.Folders[0].Leak) = (c.Folders[0].Leak, null);
+        Assert.Equal((null, true, true), Now());
+    }
+
     [Fact]
     public void NestedFolders()
     {
@@ -714,6 +745,18 @@ public class ModelTests
     }
 
     [Fact]
+    public void PickedRouterTunnel()
+    {
+        var pl = Json.Read<Place>("""{"action":"router_policy","router_policy":"Tokyo","router_tunnel":"wgc3"}""");
+        Assert.Equal("wgc3", pl.RouterTunnel);
+        Assert.Contains("\"router_tunnel\":\"wgc3\"", Json.Write(pl));
+        var s = Json.Read<HelperStatus>("""{"version":"t","mode":"connected","interface":"Snake","tunnels":[],"stats":{},"home":{"state":"home","policies":[{"id":4,"name":"Tokyo","choices":[{"id":9,"tunnel":"wgc3","name":"Osaka","active":"wgc3"},{"id":10,"tunnel":"wgc4","active":"wgc3"}]},{"id":5,"name":"Old"}]}}""");
+        Assert.Equal(["Osaka", "wgc4"], s.Home!.Policies[0].Choices.Select(c => c.Shown));
+        Assert.Equal([true, false], s.Home.Policies[0].Choices.Select(c => c.Usable));
+        Assert.Empty(s.Home.Policies[1].Choices);
+    }
+
+    [Fact]
     public void WatchesRoutersAsTheHelperDoes()
     {
         Assert.False(new ClientConfig().WatchesRouters);
@@ -723,5 +766,54 @@ public class ModelTests
         var c = new ClientConfig { Profiles = [new Profile { Routers = ["key"] }] };
         Assert.True(c.WatchesRouters);
         Assert.DoesNotContain("atches", Json.Write(c));
+    }
+
+    [Fact]
+    public void SitesByServerName()
+    {
+        Assert.Contains("\"sniff_sni\":true", Json.Write(new ClientConfig { SniffSni = true }));
+        Assert.DoesNotContain("sniff", Json.Write(new ClientConfig()));
+        Assert.True(Json.Read<ClientConfig>("""{"sniff_sni":true}""").SniffSni);
+    }
+
+    [Fact]
+    public void CallsAreInherited()
+    {
+        Assert.True(new Leak().Over(new Leak { WebRtc = true }).WebRtc);
+        Assert.False(new Leak { WebRtc = false }.Over(new Leak { WebRtc = true }).WebRtc);
+        Assert.False(new Leak { WebRtc = false }.IsEmpty);
+        Assert.True(new ClientConfig().NewPolicy().Leak!.WebRtc);
+    }
+
+    [Fact]
+    public void TheFastestTunnelFirst()
+    {
+        var p = new Policy { Fastest = true };
+        Assert.Contains("\"selection\":\"latency\"", Json.Write(p));
+        Assert.True(Json.Read<Policy>(Json.Write(p)).Fastest);
+        p.Fastest = false;
+        Assert.DoesNotContain("selection", Json.Write(p));
+    }
+
+    [Fact]
+    public void BlockedConnectionsStaySilent()
+    {
+        var p = new Policy { Pretends = true };
+        Assert.Contains("\"drop_mode\":\"pretend\"", Json.Write(p));
+        p.Pretends = false;
+        Assert.DoesNotContain("retend", Json.Write(p));
+        p = Json.Read<Policy>("""{"id":1,"drop_mode":"reject"}""");
+        Assert.False(p.Pretends);
+        p.Pretends = false;
+        Assert.Equal("reject", p.DropMode);
+    }
+
+    [Fact]
+    public void WhatAnOlderHelperWouldDrop()
+    {
+        var st = Json.Read<HelperStatus>("""{"version":"1","features":["own_dns"]}""");
+        Assert.True(st.Knows("own_dns"));
+        Assert.False(st.Knows("webrtc"));
+        Assert.False(Json.Read<HelperStatus>("""{"version":"1","features":null}""").Knows("own_dns"));
     }
 }

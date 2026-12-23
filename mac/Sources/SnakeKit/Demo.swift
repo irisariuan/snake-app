@@ -118,7 +118,9 @@ public actor DemoHelper: HelperAPI {
         guard cfg.mode == Mode.connected else { return #"{"state":"off","policies":[]}"# }
         let router = """
             "router":"192.168.50.1","key":"\(DemoHelper.routerKey)","fingerprint":"3b6a 27bc ceb6 a42d","version":"v1.4.0",\
-            "policies":[{"id":4,"name":"Tokyo Apps","tag":27,"tunnels":["wgc1"],"restricted":false},\
+            "policies":[{"id":4,"name":"Tokyo Apps","tag":27,"tunnels":["wgc1","wgc3"],"restricted":false,\
+            "active":"wgc1","choices":[{"id":8,"tunnel":"wgc1","name":"Tokyo","active":"wgc1"},\
+            {"id":9,"tunnel":"wgc3","name":"Osaka","active":"wgc3"}]},\
             {"id":6,"name":"Work","tag":5,"tunnels":["wgc2","wgc1"],"restricted":true}]
             """
         guard let saved = cfg.savedRouter(key: DemoHelper.routerKey) else { return "{\"state\":\"found\",\(router)}" }
@@ -300,7 +302,7 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","features":["country","selection","dns_protocol"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
@@ -324,7 +326,8 @@ public actor DemoHelper: HelperAPI {
             case .direct: return PolicyWay(id: p.id, state: "direct", text: "Not tunnelled")
             case .routerDecides: return PolicyWay(id: p.id, state: "router", text: "Connected through router “\(routerName)”")
             case .routerPolicy:
-                let rp = pl.routerPolicy ?? ""
+                let picked = ["wgc1": " · Tokyo", "wgc3": " · Osaka"][pl.routerTunnel ?? ""] ?? ""
+                let rp = (pl.routerPolicy ?? "") + picked
                 if p.id == 1 { return PolicyWay(id: p.id, state: "server", text: "Connected straight to the server of “\(rp)”") }
                 return PolicyWay(id: p.id, state: "router", text: "Connected through router “\(routerName)” to “\(rp)”")
             case .via:

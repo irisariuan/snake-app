@@ -169,6 +169,7 @@ class ModelsTest {
         val p = c.newPolicy()
         assertEquals(5, p.id)
         assertEquals(true, p.killSwitch)
+        assertTrue(p.toJson().getJSONObject("leak").getBoolean("webrtc"))
     }
 
     private val key = "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik="
@@ -183,7 +184,7 @@ class ModelsTest {
           {"id":4,"name":"D","enabled":true,"tunnels":["tokyo"]}],
          "rule_lists":[],"block_dot":"always","doh_canary":false,"other_dns":"tokyo",
          "global":{"tunnels":["tokyo"],"kill_switch":true,"leak":{"block_dot":true,"dns_server":"9.9.9.9"}},
-         "folders":[{"name":"Office","off":true,"tunnels":["office"],"leak":{"dns_server":"announced","block_dot":false}},{"name":"Empty"}],
+         "folders":[{"name":"Office","off":true,"tunnels":["office"],"leak":{"dns_server":"announced","block_dot":false,"own_dot":true}},{"name":"Empty"}],
          "routers":[{"key":"$key","name":"Flat","group":"Home","tunnel":"tokyo","offered":["Tokyo apps"],"policies":{"4":"Old"}}]}
     """
 
@@ -422,14 +423,37 @@ class ModelsTest {
         assertEquals(elsewhere.copy(otherDns = "office"), both)
     }
 
+    /** As TestEncryptedDNSOwnChoice in snake-core (decide/leak_test.go). */
+    @Test
+    fun aPolicysOwnEncryptedDnsWins() {
+        val p = Policy(1, "P", folder = "F", leak = Leak(blockDot = true))
+        fun of(mode: String, p: Policy, folder: Leak = Leak(), global: Leak = Leak()): Triple<Boolean?, Boolean?, Boolean?> {
+            val c = Config(blockDot = mode, policies = listOf(p), folders = listOf(Folder("F", settings = Settings(leak = folder))), global = Settings(leak = global))
+            val above = c.withDeviceDns(c.inherited(p).leak)
+            return Triple(c.chosen(p.leak).blockDot, above.blockDot, above.dohCanary)
+        }
+        // A value nobody chose for this policy counts only while policies decide.
+        assertEquals(Triple(true, false, true), of("", p))
+        assertEquals(Triple(null, false, true), of(BLOCK_NEVER, p))
+        assertEquals(Triple(null, true, true), of(BLOCK_ALWAYS, p.copy(leak = Leak(blockDot = false))))
+        // One chosen wins, and is saved so.
+        val own = Leak().choosingDot(false)
+        assertEquals(false, of(BLOCK_ALWAYS, p.copy(leak = own)).first)
+        assertEquals(own, Leak.from(own.toJson()))
+        assertTrue(own.choosingDot(null).isEmpty)
+        // The folder's own choice comes next; the global settings cannot win.
+        assertEquals(Triple(null, false, false), of(BLOCK_ALWAYS, p, folder = own.copy(dohCanary = false)))
+        assertEquals(Triple(null, true, true), of(BLOCK_ALWAYS, p, global = own.copy(dohCanary = false)))
+    }
+
     /** Every setting of snake-core's config.Config, as it writes them. */
     private val everySetting = """{"version":7,"mode":"x","tunnels":[
         {"id":"x","name":"x","type":"x","enabled":true,"conf":"x","username":"x","password":"x"}],
-        "policies":[{"id":7,"name":"x","enabled":true,"action":"x","via":"x","via_fallback":"x","at_routers":{"x":{"action":"x","via":"x","router_policy":"x"}},"other_routers":{"action":"x","via":"x","router_policy":"x"},"tunnels":["x"],"router_policy":"x","router_policies":{"x":"x"},"kill_switch":false,"apps":["x"],"exclude_apps":["x"],"domains":["x"],"asns":[7],"cidrs":["x"],"lists":["x"],
-        "leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x"},"all_traffic":true,"folder":"x"}],
+        "policies":[{"id":7,"name":"x","enabled":true,"action":"x","via":"x","via_fallback":"x","at_routers":{"x":{"action":"x","via":"x","router_policy":"x","router_tunnel":"x"}},"other_routers":{"action":"x","via":"x","router_policy":"x","router_tunnel":"x"},"tunnels":["x"],"router_policy":"x","router_policies":{"x":"x"},"kill_switch":false,"apps":["x"],"exclude_apps":["x"],"domains":["x"],"asns":[7],"cidrs":["x"],"lists":["x"],
+        "leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x","dns_protocol":"dot","dns_tls_name":"x","dns_doh_path":"x","webrtc":false,"own_dot":true,"own_doh":true,"doh_canary":false},"all_traffic":true,"folder":"x","drop_mode":"x"}],
         "rule_lists":[{"name":"x","description":"x","source":"x","domains":["x"],"asns":[7],"cidrs":["x"]}],"routers":[{"key":"x","name":"x","port":7,"group":"x","tags":["x"],"tunnel":"x","policies":{"7":"x"},"offered":["x"]}],"router_port":7,"block_dot":"x","block_doh":"x","doh_canary":false,"other_dns":"x",
-        "global":{"tunnels":["x"],"kill_switch":false,"leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x"}},
-        "folders":[{"name":"x","off":true,"parent":"x","at":7,"tunnels":["x"],"kill_switch":false,"leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x"}}],"profiles":[{"id":7,"name":"x","routers":["x"],"policies":[7]}],"default_profile":7,"profile_pick":7,"profile_switches":true}"""
+        "global":{"tunnels":["x"],"kill_switch":false,"leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x","dns_protocol":"dot","dns_tls_name":"x","dns_doh_path":"x","webrtc":false,"own_dot":true,"own_doh":true,"doh_canary":false}},
+        "folders":[{"name":"x","off":true,"parent":"x","at":7,"tunnels":["x"],"kill_switch":false,"leak":{"dns_server":"x","block_dot":false,"block_doh":false,"block_quic":false,"ipv6":"x","dns_protocol":"dot","dns_tls_name":"x","dns_doh_path":"x","webrtc":false,"own_dot":true,"own_doh":true,"doh_canary":false}}],"profiles":[{"id":7,"name":"x","routers":["x"],"policies":[7]}],"default_profile":7,"profile_pick":7,"profile_switches":true}"""
 
     @Test
     fun aComputersSettingsAreKeptWhole() {
@@ -438,12 +462,82 @@ class ModelsTest {
         assertNull(c.revision)
         assertEquals("r1", Config.answer("""{"version":1,"revision":"r1"}""").revision)
         assertFalse(c.copy(revision = "r1").toJson().has("revision"))
-        // Something this app would remove; one that is off counts, an empty one does not.
-        assertTrue(Config.answer("""{"tunnels":[{"id":"a","mtu":0}]}""").newer)
-        assertTrue(Config.answer("""{"global":{"leak":{"block_new":false}}}""").newer)
+        // Something this app would remove; what it only does not know, it keeps.
+        assertTrue(Config.answer("""{"tunnels":[{"id":"a"},5]}""").newer)
+        assertFalse(Config.answer("""{"tunnels":[{"id":"a","mtu":0}],"global":{"leak":{"block_new":false}}}""").newer)
         assertFalse(Config.answer("""{"tunnels":[{"id":"a","routes":[],"extra":null}],"new":{"x":1}}""").newer)
         // What an earlier choice left behind says nothing.
         assertFalse(Config.answer("""{"policies":[{"id":1,"action":"block","via":"k","at_routers":{"k":{"action":"direct","router_policy":"A"}}}]}""").newer)
+    }
+
+    /** What this app does not know yet, at every level. Lost, a server that is asked encrypted would be asked in plain. */
+    @Test
+    fun unknownSettingsAreKept() {
+        val asked = """"dns_server":"9.9.9.9","dns_protocol":"dot","dns_tls_name":"dns.quad9.net","dns_doh_path":"/q""""
+        val text = """{"tunnels":[{"id":"a","new":1}],
+            "global":{"new":1,"leak":{$asked,"webrtc":true}},
+            "folders":[{"name":"F","new":1,"leak":{$asked}}],
+            "policies":[{"id":1,"name":"P","new":1,"leak":{$asked,"webrtc":false},"at_routers":{"k":{"action":"router_policy","router_policy":"A","router_tunnel":"2","new":1}},"other_routers":{"action":"direct","new":1}}],
+            "routers":[{"key":"k","new":1}],"profiles":[{"id":1,"name":"H","new":1}],"new":1}"""
+        fun check(there: Any?, kept: Any?, at: String) {
+            when (there) {
+                is JSONObject -> there.keys().forEach { check(there.get(it), (kept as JSONObject).opt(it), "$at.$it") }
+                is org.json.JSONArray -> for (i in 0 until there.length()) check(there.get(i), (kept as org.json.JSONArray).opt(i), "$at[$i]")
+                else -> assertEquals(at, there, kept)
+            }
+        }
+        val c = Config.parse(text)
+        check(JSONObject(text), c.toJson(), "")
+        // Also when an editor saves something else.
+        val edited = c.withSettingsFrom(c.copy(global = c.global.copy(killSwitch = true)), c).replaceFolder("F", c.folders[0].copy(name = "G"))
+        assertEquals(true, edited.global.killSwitch)
+        assertEquals(c.global.leak, edited.global.leak)
+        assertEquals(c.global.rest, edited.global.rest)
+        assertEquals(c.folders[0].settings, edited.folders[0].settings)
+    }
+
+    @Test
+    fun sitesByServerName() {
+        val c = Config(sniffSni = true)
+        assertTrue(Config.parse(c.toJson().toString()).sniffSni)
+        assertFalse(Config().toJson().has("sniff_sni"))
+        // The Default page saves it, onto the latest settings.
+        assertTrue(Config(mode = MODE_CONNECTED).withSettingsFrom(c, Config()).sniffSni)
+        assertTrue(c.withSettingsFrom(Config(), Config()).sniffSni)
+    }
+
+    @Test
+    fun callsAreInherited() {
+        assertEquals(true, Leak().over(Leak(webRtc = true)).webRtc)
+        assertEquals(false, Leak(webRtc = false).over(Leak(webRtc = true)).webRtc)
+        assertFalse(Leak(webRtc = false).isEmpty)
+    }
+
+    @Test
+    fun blockedConnectionsStaySilent() {
+        val p = Policy(1, "P").pretending(true)
+        assertEquals("pretend", p.toJson().getString("drop_mode"))
+        assertTrue(Policy.from(p.toJson()).pretends)
+        assertFalse(p.pretending(false).toJson().has("drop_mode"))
+        assertFalse(Policy.from(JSONObject("""{"id":1,"drop_mode":"reject"}""")).pretends)
+    }
+
+    @Test
+    fun theFastestTunnelFirst() {
+        val p = Policy(1, "P").choosingFastest(true)
+        assertEquals("latency", p.toJson().getString("selection"))
+        assertTrue(Policy.from(p.toJson()).fastest)
+        assertFalse(p.choosingFastest(false).toJson().has("selection"))
+    }
+
+    @Test
+    fun whatAnOlderHelperWouldDrop() {
+        val st = Status.parse("""{"version":"1","features":["own_dns"]}""")
+        assertTrue(st.knows("own_dns"))
+        assertFalse(st.knows("webrtc"))
+        assertFalse(Status.parse("""{"version":"1"}""").knows("own_dns"))
+        // Nothing read yet.
+        assertTrue(Status().knows("own_dns"))
     }
 
     @Test
@@ -1027,6 +1121,20 @@ class ModelsTest {
             val r = x.policyRows()
             assertEquals(x, x.stepRow(r, r.indexOf(row), up))
         }
+    }
+
+    @Test
+    fun pickedRouterTunnel() {
+        val pl = Place(PLACE_ROUTER_POLICY, routerPolicy = "Tokyo", routerTunnel = "wgc3")
+        assertEquals("wgc3", pl.toJson().optString("router_tunnel"))
+        assertEquals(pl, Place.from(pl.toJson()))
+        assertFalse(Place(ACTION_DIRECT, routerTunnel = "wgc3").toJson().has("router_tunnel"))
+        assertFalse(Config.answer("""{"policies":[{"id":1,"at_routers":{"k":{"action":"direct","router_tunnel":"A"}}}]}""").newer)
+        val home = Status.parse(
+            """{"home":{"state":"home","policies":[{"id":4,"name":"Tokyo","choices":[{"id":9,"tunnel":"wgc3","name":"Osaka","active":"wgc3"},{"id":10,"tunnel":"wgc4","active":"wgc3"}]},{"id":5,"name":"Old"}]}}""",
+        ).home
+        assertEquals(listOf(RouterChoice("wgc3", "Osaka"), RouterChoice("wgc4", "wgc4", usable = false)), home.policies[0].choices)
+        assertEquals(emptyList<RouterChoice>(), home.policies[1].choices)
     }
 
     @Test

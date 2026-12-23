@@ -21,7 +21,7 @@ public static class Ui
         public const string Search = "\uE721", Home = "\uE80F", Shield = "\uEA18", Vpn = "\uE705", Network = "\uE968", History = "\uE81C",
             Repair = "\uE90F", Add = "\uE710", Delete = "\uE74D", Edit = "\uE70F", Refresh = "\uE72C", OpenFile = "\uE8E5",
             Completed = "\uE930", Error = "\uE783", Warning = "\uE7BA", Blocked = "\uECE4", Globe = "\uE774", Link = "\uE71B",
-            Pause = "\uE769", Play = "\uE768", Skipped = "\uE711", Lock = "\uE72E",
+            Pause = "\uE769", Play = "\uE768", Skipped = "\uE711", Lock = "\uE72E", Check = "\uE73E",
             Server = "\uEB77", Devices = "\uE772", Television = "\uE7F4", Computer = "\uE977";
     }
 
@@ -136,12 +136,18 @@ public static class Ui
     }
 
     /// A label with one or two lines.
-    public static StackPanel Label(string title, string? detail = null, SnakeKit.SnakeyProtocol? protocol = null)
+    public static StackPanel Label(string title, string? detail = null, SnakeKit.SnakeyProtocol? protocol = null, string? more = null, bool bad = false)
     {
         var s = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         s.Children.Add(Text(title));
         if (!string.IsNullOrEmpty(detail))
             s.Children.Add(protocol is { } p ? WithProtocol(p, Note(detail), 12, Brush("TextFillColorSecondaryBrush")) : Note(detail));
+        if (!string.IsNullOrEmpty(more))
+        {
+            var note = Note(more);
+            if (bad) note.Foreground = Brush("SystemFillColorCriticalBrush");
+            s.Children.Add(note);
+        }
         return s;
     }
 

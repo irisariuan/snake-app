@@ -59,6 +59,7 @@ import com.ariuan.snake.MODE_CONNECTED
 import com.ariuan.snake.R
 import com.ariuan.snake.Status
 import com.ariuan.snake.bytesText
+import com.ariuan.snake.healthText
 import com.ariuan.snake.tr
 import com.ariuan.snake.said
 
@@ -78,6 +79,8 @@ fun OverviewScreen(
     onResume: () -> Unit = {},
     restarting: Set<String> = emptySet(),
     onRestart: (String, String) -> Unit = { _, _ -> },
+    checking: Set<String> = emptySet(),
+    onCheck: (String, String) -> Unit = { _, _ -> },
 ) {
     Column(
         modifier = Modifier
@@ -190,10 +193,18 @@ fun OverviewScreen(
                         index = i,
                         count = status.tunnels.size,
                         title = t.label,
-                        supporting = state,
+                        supporting = listOfNotNull(state, if (routing) t.healthText(t.id in checking) else null).joinToString("\n"),
                         supportingIcon = protocolIconSlot(protocolNamedIn(state), 16.dp),
                         trailing = if (routing && t.canRestart) {
-                            { RestartButton(t.label, t.id in restarting || t.isRestarting) { onRestart(t.id, t.label) } }
+                            {
+                                TunnelMenu(
+                                    t.label,
+                                    restart = t.id !in restarting && !t.isRestarting,
+                                    check = t.running && t.id !in checking,
+                                    onRestart = { onRestart(t.id, t.label) },
+                                    onCheck = { onCheck(t.id, t.label) },
+                                )
+                            }
                         } else null,
                     )
                 }

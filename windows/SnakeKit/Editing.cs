@@ -96,7 +96,7 @@ public static class Editing
         if (c.ProfilePick == id) c.ProfilePick = null;
     }
 
-    public static Policy NewPolicy(this ClientConfig c) => new() { Id = c.NextPolicyId(), Name = "", KillSwitch = true };
+    public static Policy NewPolicy(this ClientConfig c) => new() { Id = c.NextPolicyId(), Name = "", KillSwitch = true, Leak = new Leak { WebRtc = true } };
 
     public static Folder? FolderOf(this ClientConfig c, Policy p) =>
         string.IsNullOrEmpty(p.Folder) ? null : c.Folders.FirstOrDefault(f => f.Name == p.Folder);
@@ -108,15 +108,33 @@ public static class Editing
         var tunnels = c.Global?.Tunnels ?? [];
         var kill = c.Global?.KillSwitch;
         var leak = new Leak().Over(c.Global?.Leak);
+        // The global settings cannot win over the device-wide mode.
+        leak.OwnDot = leak.OwnDoh = leak.DohCanary = null;
+        leak = c.Chosen(leak);
         // Outermost first, so inner folders win.
         foreach (var f in Enumerable.Reverse(c.FolderChain(folder)))
         {
             if (f.Tunnels is { Count: > 0 } t) tunnels = t;
             kill = f.KillSwitch ?? kill;
-            leak = (f.Leak ?? new Leak()).Over(leak);
+            leak = c.Chosen(f.Leak).Over(leak);
         }
         return (tunnels, kill, leak);
     }
+
+    /// A leak without the encrypted DNS values that a device-wide "for all"
+    /// wins over (the core's Config.chosen): they count as not set.
+    public static Leak Chosen(this ClientConfig c, Leak? leak)
+    {
+        var l = new Leak().Over(leak);
+        if (c.BlockDot is Words.Always or Words.Never && l.OwnDot != true) l.BlockDot = l.OwnDot = null;
+        if (c.BlockDoh is Words.Always or Words.Never && l.OwnDoh != true) l.BlockDoh = l.OwnDoh = null;
+        return l;
+    }
+
+    /// What the encrypted DNS settings not set in above (from Inherited)
+    /// come to.
+    public static (bool dot, bool doh, bool canary) DeviceDns(this ClientConfig c, Leak above) =>
+        (above.BlockDot ?? c.BlockDot == Words.Always, above.BlockDoh ?? c.BlockDoh == Words.Always, above.DohCanary ?? c.DohCanary != false);
 
     /// The kill switch as the policy routes: its own, else its folders' (innermost first), else the global one, else off.
     public static bool KillSwitchOf(this ClientConfig c, Policy p) => p.KillSwitch ?? FromFolders(c, p.Folder).kill ?? false;
@@ -125,7 +143,7 @@ public static class Editing
     public static List<string> TunnelsOf(this ClientConfig c, Policy p) => p.Tunnels.Count > 0 ? p.Tunnels : FromFolders(c, p.Folder).tunnels;
 
     /// Leak protection as the policy routes: policy over folders over global.
-    public static Leak LeakOf(this ClientConfig c, Policy p) => (p.Leak ?? new Leak()).Over(FromFolders(c, p.Folder).leak);
+    public static Leak LeakOf(this ClientConfig c, Policy p) => c.Chosen(p.Leak).Over(FromFolders(c, p.Folder).leak);
 
     /// What something in folder gets from above: its folders (innermost first) over global.
     public static (bool kill, Leak leak, List<string> tunnels) Inherited(this ClientConfig c, string? folder)
