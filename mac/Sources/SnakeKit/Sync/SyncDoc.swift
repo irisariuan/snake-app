@@ -1,0 +1,246 @@
+import Foundation
+
+/// What the person's devices share through iCloud: policies, folders, rule
+/// lists, profiles and the settings policies inherit. Never a tunnel's keys
+/// or sign-in, a saved router's key exchange or HTTPS interception.
+///
+/// Things have a name that every device understands: policies and profiles
+/// their `uid`, folders and lists their name, routers their public key, and
+/// tunnels an id of this document (`tunnels`) that each device links to a
+/// tunnel of its own (SyncState.links).
+public struct SyncDoc: Codable, Equatable, Sendable {
+    /// Raised when an older app would misread the document; such an app
+    /// leaves it alone.
+    public static let format = 1
+
+    /// A tunnel as far as the others need to know it.
+    public struct TunnelName: Codable, Equatable, Sendable {
+        public var name: String
+        public var type: String
+    }
+
+    public var format = SyncDoc.format
+    /// In the order that decides.
+    var policies: [SyncFields] = []
+    var profiles: [SyncFields] = []
+    var folders: [SyncFields] = []
+    var lists: [SyncFields] = []
+    var global: SyncFields = [:]
+    /// The uid of a profile.
+    var defaultProfile: String?
+    public var tunnels: [String: TunnelName] = [:]
+    /// Names of the routers named above, by key.
+    public var routers: [String: String] = [:]
+
+    enum CodingKeys: String, CodingKey {
+        case format, policies, profiles, folders, lists, global
+        case defaultProfile = "default_profile"
+        case tunnels, routers
+    }
+
+    public init() {}
+
+    /// Nothing to share: a device that was never set up.
+    public var isEmpty: Bool { policies.isEmpty && profiles.isEmpty && folders.isEmpty && lists.isEmpty && global.isEmpty }
+
+    /// A document as it is stored, or why it cannot be used here.
+    public static func read(_ data: Data) throws -> SyncDoc {
+        struct Format: Decodable { var format: Int }
+        guard try JSONDecoder().decode(Format.self, from: data).format <= format else { throw SyncError.newerApp }
+        var d = try JSONDecoder().decode(SyncDoc.self, from: data)
+        func whole(_ list: [SyncFields], _ keys: String...) -> Bool {
+            list.allSatisfy { f in keys.allSatisfy { f.text($0)?.trimmingCharacters(in: .whitespaces).isEmpty == false } }
+        }
+        guard whole(d.policies, "uid"), whole(d.profiles, "uid", "name"), whole(d.folders, "name"), whole(d.lists, "name") else { throw SyncError.unreadable }
+        d.policies = d.policies.unique("uid")
+        d.profiles = d.profiles.unique("uid")
+        d.folders = d.folders.unique("name")
+        d.lists = d.lists.unique("name")
+        return d
+    }
+
+    public func data() throws -> Data {
+        let e = JSONEncoder()
+        e.outputFormatting = .sortedKeys
+        return try e.encode(self)
+    }
+
+    /// The tunnels that are used somewhere, by id.
+    var usedTunnels: Set<String> {
+        Set((policies + folders + [global]).flatMap { $0.texts("tunnels") })
+    }
+
+    var usedRouters: Set<String> {
+        Set(policies.flatMap(\.routersNamed) + profiles.flatMap { $0.texts("routers") })
+    }
+}
+
+public enum SyncError: Error, Equatable {
+    /// Another device runs a newer app that shares more than this one can read.
+    case newerApp
+    /// Something in iCloud is not as this app writes it. Leaving out what it
+    /// cannot read could send traffic past a policy, so it takes nothing.
+    case unreadable
+}
+
+/// What this device keeps between two rounds of the sync. It stays on the
+/// device.
+public struct SyncState: Codable, Equatable, Sendable {
+    /// What iCloud held after the last round; nil: there was none yet.
+    public var base: SyncDoc?
+    /// `base` as it looked in this device's settings: what differs from it
+    /// now was changed here.
+    var local = SyncLocal()
+    /// This device's tunnel (its id) for each tunnel of the document.
+    public var links: [String: String] = [:]
+
+    public init() {}
+}
+
+/// The part of a device's settings that is shared, with uids for policies
+/// and profiles, and tunnels still by this device's ids.
+struct SyncLocal: Codable, Equatable, Sendable {
+    var policies: [SyncFields] = []
+    var profiles: [SyncFields] = []
+    var folders: [SyncFields] = []
+    var lists: [SyncFields] = []
+    var global: SyncFields = [:]
+    var defaultProfile: String?
+    /// The saved routers' keys.
+    var routers: Set<String> = []
+
+    init() {}
+
+    /// Everything but what a router brought: each device gets that from the
+    /// router itself. Policies and profiles need their uids.
+    init(_ c: ClientConfig) { self.init(c, but: FromRouters(c)) }
+
+    init(_ c: ClientConfig, but brought: FromRouters) {
+        let own = c.policies.filter { !brought.policies.contains($0.id) }
+        policies = own.map { SyncFields(of: $0).without(["id"]) }
+        folders = c.folders.filter { !brought.folders.contains($0.name) }.map(SyncFields.init(of:))
+        lists = c.ruleLists.filter { !brought.lists.contains($0.name) }.map(SyncFields.init(of:))
+        global = c.global.map(SyncFields.init(of:)) ?? [:]
+        routers = Set(c.routers.map(\.key))
+        let uids = Dictionary(own.compactMap { p in p.uid.map { (p.id, $0) } }, uniquingKeysWith: { a, _ in a })
+        for p in c.profiles where !brought.profiles.contains(p.id) {
+            var f = SyncFields(of: p).without(["id"])
+            f.set("policies", p.policies.compactMap { uids[$0] })
+            profiles.append(f)
+            if p.id == c.defaultProfile { defaultProfile = p.uid }
+        }
+    }
+}
+
+extension SyncFields {
+    /// It came from a router (RouterSource).
+    var isRouters: Bool { self["from"] != nil }
+
+    func without(_ keys: Set<String>) -> SyncFields { filter { !keys.contains($0.key) } }
+
+    /// The keys of the routers a policy names.
+    var routersNamed: [String] {
+        let places = self["at_routers"]?.fields ?? [:]
+        let through = ([self, self["other_routers"]?.fields ?? [:]] + places.values.compactMap(\.fields)).compactMap { $0.text("via") }
+        return places.keys.sorted() + through
+    }
+
+    /// The document's tunnels that this device lacks.
+    var missingTunnels: [String] {
+        guard case .array(let list)? = self["missing"] else { return [] }
+        return list.compactMap(\.fields).filter { $0.text("kind") == Missing.tunnel }.compactMap { $0.text("id") }
+    }
+}
+
+/// What of a device's settings a router brought (`from`): it stays out of
+/// iCloud, and a round leaves it alone.
+struct FromRouters {
+    let policies: Set<Int>
+    let profiles: Set<Int>
+    let lists: Set<String>
+    /// Folders with policies in them, all of a router.
+    let folders: Set<String>
+
+    init(_ c: ClientConfig) {
+        let brought = Set(c.policies.filter { SyncFields(of: $0).isRouters }.map(\.id))
+        policies = brought
+        profiles = Set(c.profiles.filter { SyncFields(of: $0).isRouters }.map(\.id))
+        lists = Set(c.ruleLists.filter { SyncFields(of: $0).isRouters }.map(\.name))
+        var with = Set<String>(), own = Set<String>()
+        for p in c.policies {
+            for f in c.folderChain(p.folder) {
+                if brought.contains(p.id) { with.insert(f.name) } else { own.insert(f.name) }
+            }
+        }
+        folders = with.subtracting(own)
+    }
+}
+
+extension ClientConfig {
+    /// Gives every policy and profile that has none its uid. The second of
+    /// two with the same one is a copy, so a new one.
+    public mutating func fillUIDs(_ new: () -> String = { UUID().uuidString.lowercased() }) {
+        func whole(_ uids: [String?]) -> Bool { !uids.contains { $0?.isEmpty ?? true } && Set(uids).count == uids.count }
+        if whole(policies.map(\.uid)), whole(profiles.map(\.uid)) { return }
+        let brought = FromRouters(self)
+        var seen = Set<String>()
+        for i in policies.indices where !brought.policies.contains(policies[i].id) {
+            if let u = policies[i].uid, !u.isEmpty, seen.insert(u).inserted { continue }
+            policies[i].uid = new()
+        }
+        seen = []
+        for i in profiles.indices where !brought.profiles.contains(profiles[i].id) {
+            if let u = profiles[i].uid, !u.isEmpty, seen.insert(u).inserted { continue }
+            profiles[i].uid = new()
+        }
+    }
+}
+
+extension ClientConfig {
+    /// The tunnels of the person's other devices that policies here name and
+    /// this device lacks.
+    public var missingTunnels: [Missing] {
+        var seen = Set<String>()
+        var all: [Missing] = global?.missing ?? []
+        for f in folders { all += f.missing ?? [] }
+        for p in policies { all += p.missing ?? [] }
+        return all.filter { m in m.kind == Missing.tunnel && m.id.map { seen.insert($0).inserted } == true }
+    }
+
+    /// After an edit made here to `old`: what a policy lacked goes when the
+    /// edit settled it. One that is left without any way stays blocked.
+    public mutating func tidyMissing(since old: ClientConfig) {
+        for i in policies.indices {
+            guard let was = old.policies.first(where: { $0.id == policies[i].id }),
+                  !(old.effective(was).missing ?? []).isEmpty else { continue }
+            let p = policies[i], gone = was.routersNamed.subtracting(p.routersNamed)
+            let left = (p.missing ?? []).filter { m in
+                m.kind != Missing.choice && !(m.kind == Missing.router && m.id.map(gone.contains) == true)
+            }
+            policies[i].missing = left.isEmpty ? nil : left
+            let uses = effective(policies[i])
+            if uses.tunnels.isEmpty, (uses.missing ?? []).isEmpty, lacksWay(p) {
+                policies[i].missing = [Missing(kind: Missing.choice)]
+            }
+        }
+    }
+
+    /// Without a tunnel it has nowhere to send its traffic, or would send it
+    /// out directly though nobody chose that.
+    func lacksWay(_ p: Policy) -> Bool {
+        p.awayAction == .tunnel ? mode != Mode.connected || !routerCarries(p) : handsToNoTunnel(p)
+    }
+
+    /// The policies whose traffic can go through a tunnel, their own or an
+    /// inherited one.
+    public func policies(through tunnelID: String) -> [String] {
+        policies.filter { effective($0).tunnels.contains(tunnelID) }.map(\.name)
+    }
+}
+
+extension Policy {
+    fileprivate var routersNamed: Set<String> {
+        let places = [Place(action: awayAction, via: via), otherRouters ?? Place()] + (atRouters ?? [:]).values
+        return Set(places.compactMap(\.via)).union((atRouters ?? [:]).keys)
+    }
+}

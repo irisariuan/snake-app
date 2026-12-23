@@ -81,8 +81,12 @@ struct RootView: View {
             // Nothing is read while the app is in the background.
             if new == .active {
                 model.start()
+                model.sync?.start()
                 Task { await model.alerts.read() }
-            } else if new == .background { model.stop() }
+            } else if new == .background {
+                model.stop()
+                model.finishSync()
+            }
         }
     }
 }

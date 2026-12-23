@@ -824,6 +824,23 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
     }
 
+    /** The servers a policy's or a tunnel's connections pass (query: see ShownPath). */
+    suspend fun path(query: String): Result<NetworkPath> = withContext(Dispatchers.IO) {
+        try {
+            val r = calls.raw("GET", "/path?$query")
+            when {
+                r.ok -> Result.success(NetworkPath.parse(r.body))
+                // A plain "404 page not found": the route does not exist there. An older
+                // computer that this phone manages words it as something not allowed.
+                r.status == 404 && !r.body.trimStart().startsWith("{") || apiError(r.body) == "this can only be done on the computer itself" ->
+                    Result.failure(Exception(sentence(tr("the running helper is older and cannot show the path; update Snake there"))))
+                else -> Result.failure(Exception(sentence(apiError(r.body))))
+            }
+        } catch (e: Throwable) {
+            Result.failure(Exception(sentence(e.message ?: e.toString())))
+        }
+    }
+
     /** Every installed app, apps the person can open first. */
     suspend fun installedApps(): List<InstalledApp> = withContext(Dispatchers.IO) {
         val pm = getApplication<Application>().packageManager

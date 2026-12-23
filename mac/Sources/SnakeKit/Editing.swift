@@ -5,7 +5,21 @@ extension ClientConfig {
     /// refuse the save: saved routers ending at it, the tunnel for other
     /// lookups. Policies keep naming it (the app asks to take it out of
     /// them first).
-    public mutating func removeTunnel(id: String) {
+    ///
+    /// `leaving` takes its place in what uses it: that traffic is blocked and
+    /// never goes out directly.
+    public mutating func removeTunnel(id: String, leaving missing: Missing? = nil) {
+        if let missing {
+            func left(_ tunnels: [String]?, _ list: [Missing]?) -> [Missing]? {
+                tunnels?.contains(id) == true && list?.contains(missing) != true ? (list ?? []) + [missing] : list
+            }
+            for i in policies.indices {
+                policies[i].missing = left(policies[i].tunnels, policies[i].missing)
+                policies[i].tunnels.removeAll { $0 == id }
+            }
+            for i in folders.indices { folders[i].missing = left(folders[i].tunnels, folders[i].missing) }
+            if let g = global { global?.missing = left(g.tunnels, g.missing) }
+        }
         tunnels.removeAll { $0.id == id }
         for i in routers.indices where routers[i].tunnel == id {
             routers[i].tunnel = nil
@@ -13,6 +27,7 @@ extension ClientConfig {
         if otherDNS == id { otherDNS = nil }
         global?.tunnels?.removeAll { $0 == id }
         for i in folders.indices { folders[i].tunnels?.removeAll { $0 == id } }
+        if global?.tunnels?.isEmpty == true { global?.tunnels = nil }
     }
 
     /// The next free policy id.
@@ -654,14 +669,23 @@ extension ClientConfig {
         // Outermost folder first, so inner folders win.
         for f in folderChain(p.folder).reversed() {
             if f.off == true { q.enabled = false }
-            base.tunnels = (f.tunnels ?? []).isEmpty ? base.tunnels : f.tunnels
+            if !(f.tunnels ?? []).isEmpty || lacksTunnel(f.missing) { (base.tunnels, base.missing) = (f.tunnels, f.missing) }
             base.killSwitch = f.killSwitch ?? base.killSwitch
             base.leak = chosen(f.leak ?? Leak()).over(base.leak ?? Leak())
         }
-        if q.tunnels.isEmpty { q.tunnels = base.tunnels ?? [] }
-        q.killSwitch = p.killSwitch ?? base.killSwitch ?? false
+        if q.tunnels.isEmpty, !lacksTunnel(p.missing) {
+            q.tunnels = base.tunnels ?? []
+            q.missing = (p.missing ?? []) + (base.missing ?? [])
+        }
+        // What is missing here never lets the traffic out directly.
+        q.killSwitch = (p.killSwitch ?? base.killSwitch ?? false) || !(q.missing ?? []).isEmpty
         q.leak = chosen(p.leak ?? Leak()).over(base.leak ?? Leak())
         return q
+    }
+
+    /// A level that names a tunnel, here or not, takes none from the one above.
+    private func lacksTunnel(_ missing: [Missing]?) -> Bool {
+        (missing ?? []).contains { $0.kind == Missing.tunnel }
     }
 
     /// The folder names in list order: those that have policies, in the

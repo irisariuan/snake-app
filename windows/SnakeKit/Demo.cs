@@ -113,7 +113,7 @@ public sealed partial class DemoHelper : IHelperApi
 
     public Task<HelperStatus> StatusAsync(CancellationToken ct = default) => Task.FromResult(new HelperStatus
     {
-        Version = "demo", Features = ["country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "all_private"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
+        Version = "demo", Features = ["country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "all_private", "path"], Mode = cfg.Mode, Interface = stopped ? "" : "Snake", OpenVPN = true, Snakey = true, Stopped = stopped ? true : null, Home = Home(), Profile = RunningProfile(),
         Paused = stopped || paused?.Until < DateTimeOffset.Now ? null : paused,
         Tunnels = stopped ? [] : cfg.Tunnels.Select(t => new TunnelStatus
         {
@@ -166,6 +166,32 @@ public sealed partial class DemoHelper : IHelperApi
 
     public Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default) =>
         cfg.Tunnels.Any(t => t.Id == id) ? StatusAsync(ct) : throw new HelperException($"no tunnel \"{id}\"");
+
+    /// A router and two servers behind it, for policies and snakey tunnels.
+    public async Task<NetworkPath> PathAsync(string query, CancellationToken ct = default)
+    {
+        await Task.Delay(400, ct);
+        var id = Uri.UnescapeDataString(query[(query.IndexOf('=') + 1)..]);
+        var way = query.StartsWith("policy=") ? DemoWays().Find(w => w.Id.ToString() == id) : null;
+        if (way is { State: "off" or "block" or "direct" }) return new NetworkPath { Text = way.Text };
+        var tunnel = way is null ? cfg.Tunnels.Find(t => t.Id == id)
+            : way.State == "tunnel" ? cfg.Tunnels.Find(t => way.Text.Contains($"\u201c{t.Name}\u201d")) : null;
+        var text = way?.Text ?? $"Connected to tunnel \u201c{tunnel?.Name}\u201d";
+        if (tunnel is not null && tunnel.Type != TunnelType.Snakey)
+            return new NetworkPath { Text = text, Hops = [new PathHop { Kind = tunnel.Type, Name = tunnel.Name, State = "passed", Ms = 23, Notes = ["This kind of tunnel does not say what comes after its server."] }] };
+        var fast = tunnel is null || tunnel.FastHop == true;
+        return new NetworkPath
+        {
+            Text = text,
+            Hops =
+            [
+                fast ? new PathHop { Kind = "router", Name = tunnel?.Name ?? "Home", State = "skipped" }
+                    : new PathHop { Kind = "router", Name = tunnel!.Name, State = "passed", Ms = 12, Protocol = "Mamba", CanSkip = true, Notes = ["Fast hop can skip it. It is off for this tunnel."] },
+                fast ? new PathHop { Kind = "server", Name = "Tokyo", State = "straight", Ms = 41, Protocol = "Mamba" } : new PathHop { Kind = "server", Name = "Tokyo", State = "passed" },
+                new PathHop { Kind = "server", Name = "Osaka", State = "passed", Notes = ["This device cannot connect straight to it: passes are off here for \u201cTokyo\u201d."] },
+            ],
+        };
+    }
 
     /// What the checks found so far.
     private readonly Dictionary<string, TunnelHealth> health = [];

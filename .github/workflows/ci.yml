@@ -389,10 +389,15 @@ jobs:
           if-no-files-found: ignore
 
   mac-pictures:
-    # A picture of every page and sheet of the built app, sample data.
+    # A picture of every page and sheet of the built app, sample data, in
+    # two parts: each picture takes about 9 seconds.
     needs: mac
     runs-on: macos-26
     timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     defaults:
       run:
         working-directory: mac
@@ -407,7 +412,8 @@ jobs:
           mkdir -p build
           ditto -x -k Snake.zip build
           codesign --verify --deep --strict build/Snake.app
-      - name: start the app with sample data and take pictures
+      - name: "pictures, part 1: the pages, the sheets of tunnels, server and computers"
+        if: matrix.part == 1
         continue-on-error: true
         run: |
           mkdir -p shots
@@ -435,7 +441,7 @@ jobs:
             wait $pid 2>/dev/null || true
           done
           # The sheets of the Server and the Computers page.
-          for sheet in lists-edit interception-rule interception-sites interception-live server-settings server-pair server-icons server-invite server-client server-wireguard \
+          for sheet in policies-path lists-edit interception-rule interception-sites interception-live server-settings server-pair server-icons server-invite server-client server-wireguard \
             computers-computer computers-server computers-policies computers-tunnels computers-activity \
             computers-allApps computers-router computers-add computers-pair; do
             SNAKE_DEMO=1 SNAKE_PAGE=${sheet%%-*} SNAKE_TEST_EDIT=$sheet build/Snake.app/Contents/MacOS/Snake &
@@ -448,6 +454,12 @@ jobs:
             kill $pid
             wait $pid 2>/dev/null || true
           done
+          ls -l shots
+      - name: "pictures, part 2: policies and the other sheets"
+        if: matrix.part == 2
+        continue-on-error: true
+        run: |
+          mkdir -p shots
           # A policy's editor (tunnel order, rules, leak protection).
           SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy build/Snake.app/Contents/MacOS/Snake &
           pid=$!
@@ -463,7 +475,7 @@ jobs:
             if [ $shot = rules ]; then
               SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy SNAKE_TEST_RULES=1 build/Snake.app/Contents/MacOS/Snake &
             elif [ $shot = options ]; then
-              SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy "SNAKE_TEST_COMPLETE=drop[" build/Snake.app/Contents/MacOS/Snake &
+              SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy SNAKE_TEST_COMPLETE="drop[" build/Snake.app/Contents/MacOS/Snake &
             elif [ $shot = typed ]; then
               # Typed into an empty box: the placeholder must be gone.
               SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy SNAKE_TEST_TYPE=1 build/Snake.app/Contents/MacOS/Snake &
@@ -583,7 +595,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.part }}
           path: mac/shots
           if-no-files-found: ignore
   windows:
@@ -679,7 +691,7 @@ jobs:
           # A page, or a page with one of its dialogs open (SNAKE_OPEN).
           $shots = 'overview', 'policies', 'tunnels', 'profiles', 'profiles=profile:2=profile-edit', 'lists', 'lists=list:Trackers=list-edit', 'diagnostics=lookup=diagnostics', 'interception', 'interception=rule=interception-rule', 'interception=sites=interception-sites', 'interception=live=interception-live', 'overview=paused=overview-paused', 'router', 'activity', 'settings', 'helper',
             'policies=collapse=policies-collapsed', 'policies=policy:1:0=policy-rules', 'policies=policy:2:0:try=policy-rules-check', 'policies=policy:4:1=policy-away', 'policies=policy:5:0=policy-all-traffic', 'policies=policy:1:2=policy-routers',
-            'policies=policy:2:3=policy-leak', 'policies=folder:Work=folder', 'policies=test=policies-test', 'policies=folder:Meetings=folder-nested', 'policies=drag=policies-drag',
+            'policies=policy:2:3=policy-leak', 'policies=folder:Work=folder', 'policies=test=policies-test', 'policies=path:1=policies-path', 'policies=folder:Meetings=folder-nested', 'policies=drag=policies-drag',
             'router=router=router-sheet', 'router=copy=router-copy', 'tunnels=tunnel:office=tunnel-edit', 'tunnels=invite=tunnel-invite', 'tunnels=paste=tunnel-paste', 'tunnels=pair=tunnel-pair', 'tunnels=pair-icons=tunnel-pair-icons', 'tunnels=tunnel:lab=tunnel-snakey', 'tunnels=tunnel:lab:protocols=tunnel-protocols', 'tunnels=added=snakey-added', 'tunnels=remove:home=tunnel-in-use',
             'server', 'server=server-settings=server-settings', 'server=server-pair=server-pair', 'server=server-icons=server-icons', 'server=server-invite=server-invite', 'server=server-client=server-client', 'server=server-wireguard=server-wireguard',
             'computers', 'computers=computers-computer=computers-computer', 'computers=computers-server=computers-server', 'computers=computers-policies=computers-policies', 'computers=computers-tunnels=computers-tunnels', 'computers=computers-activity=computers-activity', 'computers=computers-router=computers-router', 'computers=computers-settings=computers-settings', 'computers=computers-add=computers-add', 'computers=computers-pair=computers-pair',

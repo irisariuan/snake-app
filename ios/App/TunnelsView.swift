@@ -12,6 +12,7 @@ struct TunnelsView: View {
     /// The tunnel an invite just made; its editor opens once the invite's sheet is gone.
     @State private var invited: Tunnel?
     @State private var editing: Tunnel?
+    @State private var path: ShownPath?
     @State private var deleting: Tunnel?
 
     var body: some View {
@@ -50,6 +51,8 @@ struct TunnelsView: View {
                                     .disabled(!model.canRestart(tunnel.id))
                                 Button("Check Now", systemImage: "stethoscope") { model.checkTunnel(tunnel.id) }
                                     .disabled(!model.canRestart(tunnel.id))
+                                Button("Show Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { path = ShownPath(tunnel: tunnel.id, name: tunnel.label) }
+                                    .disabled(!model.canRestart(tunnel.id))
                                 Button("Edit", systemImage: "pencil") { editing = tunnel }
                                 Button("Delete", systemImage: "trash", role: .destructive) { deleting = tunnel }
                             }
@@ -83,6 +86,7 @@ struct TunnelsView: View {
         }
         .sheet(isPresented: $pasting) { PasteSheet { name, text in add(name: name, text: text) } }
         .sheet(item: $editing) { tunnel in TunnelEditor(tunnel: tunnel) }
+        .sheet(item: $path) { model.pathSheet($0) }
         .sheet(isPresented: $inviting, onDismiss: {
             editing = invited
             invited = nil
@@ -128,20 +132,23 @@ struct TunnelsView: View {
             presenting: deleting
         ) { tunnel in
             // A tunnel a policy still uses stays: the policy would be
-            // left without its tunnel.
-            if model.config.policies(using: tunnel.id).isEmpty {
+            // left without its tunnel. With the sync, taking it out of the
+            // policy would take it out on the other devices too.
+            if model.synced || model.config.policies(using: tunnel.id).isEmpty {
                 Button("Delete", role: .destructive) {
                     var c = model.config
-                    c.removeTunnel(id: tunnel.id)
+                    if model.synced { model.sync?.delete(tunnel, from: &c) } else { c.removeTunnel(id: tunnel.id) }
                     model.apply(c, what: tr("Deleting “\(tunnel.label)”"))
                 }
             } else {
                 Button("OK", role: .cancel) {}
             }
         } message: { tunnel in
-            let users = model.config.policies(using: tunnel.id)
+            let users = model.synced ? model.config.policies(through: tunnel.id) : model.config.policies(using: tunnel.id)
             if users.isEmpty {
                 Text("Its keys are removed from \(model.here).")
+            } else if model.synced {
+                Text("Its keys are removed from \(model.here). \(users.map { "“\($0)”" }.formatted(.list(type: .and))) will still use it on your other devices. On \(model.here), their traffic is blocked when they have no other tunnel.")
             } else {
                 Text("This tunnel is still in use by \(users.map { "“\($0)”" }.formatted(.list(type: .and))). Take it out of \(users.count == 1 ? tr("that policy") : tr("those policies")) first.")
             }
@@ -150,7 +157,7 @@ struct TunnelsView: View {
 
     private var deletingTitle: String {
         guard let t = deleting else { return "" }
-        return model.config.policies(using: t.id).isEmpty
+        return model.synced || model.config.policies(using: t.id).isEmpty
             ? tr("Delete the tunnel “\(t.label)”?")
             : tr("Could Not Delete “\(t.label)”")
     }
@@ -273,6 +280,14 @@ struct TunnelEditor: View {
         _password = State(initialValue: tunnel.password ?? "")
     }
 
+    @State private var path: ShownPath?
+
+    private var fastHopText: String {
+        knowsFastHop ? Tunnel.fastHopNote : tr("Fast Hop: the Snake that runs this tunnel is older and would not keep this. Update it first.")
+    }
+
+    private var knowsFastHop: Bool { model.status?.knows("path") ?? true }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -343,10 +358,16 @@ struct TunnelEditor: View {
                                     get: { pt },
                                     set: { tunnel.setSnakeyPassthrough($0) }))
                             }
+                            Toggle("Fast Hop", isOn: Binding(
+                                get: { tunnel.fastHop == true },
+                                set: { tunnel.fastHop = $0 ? true : nil }))
+                                .disabled(!knowsFastHop)
+                            Button("Show Path") { path = ShownPath(tunnel: tunnel.id, name: tunnel.label) }
+                                .disabled(model.status?.tunnels.contains { $0.id == tunnel.id && $0.running } != true)
                         } header: {
                             Text("Connection")
                         } footer: {
-                            Text(tr("Automatic tries \(offered.map(\.name).joined(separator: tr(", then "))) and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Krait reaches a server with no open port, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed. BBR: off by default; try it on a slow or lossy upload link. It changes only what \(model.here) sends over Viper.") + (tunnel.snakeyPassthrough == nil ? "" : " " + Tunnel.passthroughNote(model.computer == nil ? deviceName : tr("computer"))))
+                            Text(tr("Automatic tries \(offered.map(\.name).joined(separator: tr(", then "))) and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Krait reaches a server with no open port, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed. BBR: off by default; try it on a slow or lossy upload link. It changes only what \(model.here) sends over Viper.") + (tunnel.snakeyPassthrough == nil ? "" : " " + Tunnel.passthroughNote(model.computer == nil ? deviceName : tr("computer"))) + " " + fastHopText)
                         }
                     }
                 }
@@ -402,6 +423,7 @@ struct TunnelEditor: View {
                     }
                 }
             }
+            .sheet(item: $path) { model.pathSheet($0) }
             .navigationTitle("Tunnel")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -220,6 +220,7 @@ struct ComputerMissing: View {
 /// The model in its environment is the computer's.
 private struct ComputerPage: View {
     @Environment(AppModel.self) private var model
+    @State private var path: ShownPath?
 
     var body: some View {
         Group {
@@ -258,6 +259,7 @@ private struct ComputerPage: View {
                                     .contextMenu {
                                         Button("Restart") { model.restartTunnel(t.id) }
                                         Button("Check Now") { model.checkTunnel(t.id) }.disabled(!t.running)
+                                        Button("Show Path…") { path = ShownPath(tunnel: t.id, name: t.label) }.disabled(!t.running)
                                     }
                             }
                         }
@@ -269,6 +271,7 @@ private struct ComputerPage: View {
             }
         }
         .navigationTitle(model.computer?.name ?? "")
+        .sheet(item: $path) { model.pathSheet($0) }
         .toolbar {
             ToolbarItem {
                 if model.status?.paused != nil {
