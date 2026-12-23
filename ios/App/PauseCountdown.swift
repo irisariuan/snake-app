@@ -76,7 +76,10 @@ final class PauseCountdown {
         }
         if let first = running.first {
             for extra in running.dropFirst() { end(extra) }
-            guard !Self.same(first.content.state.until, until, within: 1) else { return }
+            if Self.same(first.content.state.until, until, within: 1) {
+                if startedFor == nil { startedFor = until?.timeIntervalSince1970 ?? 0 }
+                return
+            }
             startedFor = until?.timeIntervalSince1970 ?? 0
             wake(at: until)
             then { await first.update(content) }
