@@ -24,7 +24,7 @@ struct ProblemWatchTests {
         let ways = [1, 2].map { id in
             #"{"id":\#(id),"state":"\#(state)","text":""\#(problems[id].map { #","problem":"\#($0)""# } ?? "")}"#
         }.joined(separator: ",")
-        let json = #"{"version":"1","mode":"isolated","interface":"utun7","tunnels":[],\#(more)"policies":[\#(ways)],"stats":{"direct":0,"tunnel":0,"blocked":0,"failed":0,"dns":0}}"#
+        let json = #"{"version":"1","mode":"isolated","interface":"utun7","tunnels":[],\#(more)"policies":[\#(ways)],"stats":{"Direct":0,"Tunnel":0,"Blocked":0,"Failed":0,"DNS":0}}"#
         return try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
     }
 
@@ -88,9 +88,21 @@ struct ProblemWatchTests {
         var c = Clock()
         #expect(c.run(600, try status([1: "direct", 2: "blocked"])) == [.tell([.direct, .blocked])])
         #expect(c.run(120, try status([1: "direct"])) == [.update([.direct])])
-        // Another policy meets the same problem later: that is news.
-        #expect(c.run(2400, try status([1: "direct", 2: "direct"])) == [.tell([.direct])])
+        // Another policy meets the same problem: the words stay the same.
+        #expect(c.run(600, try status([1: "direct", 2: "direct"])) == [])
         #expect(c.run(120, try status()) == [.withdraw])
+    }
+
+    @Test func theSameKindAtAnotherPolicyIsQuietForHalfAnHour() throws {
+        var c = Clock()
+        #expect(c.run(240, try status([1: "direct"])) == [.tell([.direct])])
+        #expect(c.run(120, try status()) == [.withdraw])
+        #expect(c.run(240, try status([2: "direct"])) == [.update([.direct])])
+        // Another kind is news.
+        #expect(c.run(240, try status([1: "blocked", 2: "direct"])) == [.tell([.direct, .blocked])])
+        #expect(c.run(120, try status()) == [.withdraw])
+        #expect(c.run(1800, try status()) == [])
+        #expect(c.run(240, try status([2: "direct"])) == [.tell([.direct])])
     }
 
     @Test func helperGone() throws {

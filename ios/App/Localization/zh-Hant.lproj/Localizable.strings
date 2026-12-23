@@ -586,7 +586,7 @@
 "When It Is Found" = "找到時";
 "When No Profile Runs" = "沒有方案執行時";
 "When That Router Cannot Be Reached" = "無法連線該路由器時";
-"When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "通道持續中斷、流量因此直接連線或被封鎖，以及 Snake 自行停止時通知。通知中不會出現通道、網站或位址的名稱。";
+"When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "通道持續中斷、流量因此直接連線或被阻擋，以及 Snake 自行停止時通知。通知中不會出現通道、網站或位址的名稱。";
 "Where Your Policies Say" = "依你的策略";
 "While Serving" = "提供服務時";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake 開啟時，如果裝置重新啟動、網路變化或出現故障，iOS 會自動重新啟動它。仍可在「概覽」分頁中關閉 Snake。";

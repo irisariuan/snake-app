@@ -81,6 +81,7 @@ public final class NoticePermission {
 
     public private(set) var state = State.unknown
     @ObservationIgnored private var asking = false
+    @ObservationIgnored private var asked = false
 
     public init() {}
 
@@ -89,7 +90,8 @@ public final class NoticePermission {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         let new: State
         switch settings.authorizationStatus {
-        case .notDetermined: new = .notAsked
+        // Refused without a question (an app the system does not know): not asked again and again.
+        case .notDetermined: new = asked ? .denied : .notAsked
         case .denied: new = .denied
         default: new = .allowed
         }
@@ -102,8 +104,7 @@ public final class NoticePermission {
         asking = true
         defer { asking = false }
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        asked = true
         await read()
-        // Refused without a question (an app the system does not know): not asked again and again.
-        if state == .notAsked { state = .denied }
     }
 }

@@ -10,7 +10,8 @@ import Foundation
 ///
 /// Quiet on purpose: a problem counts only the time it was seen, so sleep
 /// does not count; a tunnel on its way, no network and a pause are no
-/// problems; and the same one is not told twice within half an hour.
+/// problems; the same one is not told twice within half an hour, and the
+/// same kind at another policy only changes the notification then.
 public struct ProblemWatch: Codable, Equatable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Sendable {
         /// Traffic of a policy goes out without its tunnel.
@@ -29,7 +30,8 @@ public struct ProblemWatch: Codable, Equatable, Sendable {
     public enum Step: Equatable, Sendable {
         /// Show the notification, with a sound.
         case tell(Set<Kind>)
-        /// Part of it is over: change its words, without a sound.
+        /// Part of it is over, or the same goes on at another policy:
+        /// change its words, without a sound.
         case update(Set<Kind>)
         case withdraw
     }
@@ -110,8 +112,11 @@ public struct ProblemWatch: Codable, Equatable, Sendable {
             entries[i].over = 0
             entries[i].lasted += step
             if !entries[i].told, entries[i].lasted >= kind.wait, !Self.lately(entries[i], now) {
-                (entries[i].told, entries[i].toldAt) = (true, now)
-                news = true
+                // The words are the same for every policy.
+                let recent = entries.first { $0.kind == kind && Self.lately($0, now) }?.toldAt
+                (entries[i].told, entries[i].toldAt) = (true, recent ?? now)
+                // Of several at once, the first one makes the sound for all.
+                if recent == nil { news = true }
             }
         }
         clean(now)

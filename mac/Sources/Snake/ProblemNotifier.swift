@@ -37,8 +37,14 @@ final class ProblemNotifier: NSObject, UNUserNotificationCenterDelegate {
     func look(at status: HelperStatus?) {
         guard Self.isOn else { return }
         if status != nil { helperSeen = true } else if !helperSeen { return }
-        act(watch.look(at: status))
-        askWhenItHelps(status)
+        switch permission.state {
+        case .allowed: act(watch.look(at: status))
+        // What was told before the app was opened again stays for now.
+        case .unknown: break
+        // Not told now, so it counts from the start once it can be.
+        case .notAsked, .denied: _ = watch.forget()
+        }
+        checkPermission(status)
     }
 
     /// The person removes the helper, quits Snake or turns the setting off.
@@ -53,16 +59,17 @@ final class ProblemNotifier: NSObject, UNUserNotificationCenterDelegate {
         UserDefaults.standard.set(try? JSONEncoder().encode(watch), forKey: Self.watchKey)
     }
 
-    /// Asks for the permission once Snake routes something and the person
-    /// is looking at it, so the question has a context.
-    private func askWhenItHelps(_ status: HelperStatus?) {
-        guard permission.state == .unknown || permission.state == .notAsked,
-              let status, status.stopped != true, status.policies?.contains(where: { $0.state != "off" }) == true,
-              NSApp.isActive, checked.map({ $0.duration(to: .now) > .seconds(10) }) ?? true else { return }
+    /// Reads the permission until it is there: it can also be given in
+    /// System Settings. Asks for it once Snake routes something and the
+    /// person is looking at it, so the question has a context.
+    private func checkPermission(_ status: HelperStatus?) {
+        guard permission.state != .allowed,
+              checked.map({ $0.duration(to: .now) > .seconds(10) }) ?? true else { return }
         checked = .now
+        let routes = status.map { $0.stopped != true && $0.policies?.contains { $0.state != "off" } == true } ?? false
         Task {
             await permission.read()
-            if permission.state == .notAsked { await permission.ask() }
+            if permission.state == .notAsked, routes, NSApp.isActive { await permission.ask() }
         }
     }
 

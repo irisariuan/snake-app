@@ -19,11 +19,10 @@ final class ProblemReporter: @unchecked Sendable {
     func start(_ core: TunnelCore) {
         queue.async { [self] in
             watch = reports.watch
-            // The words of the last run; whether it still holds shows again.
-            let old = watch.forget()
-            if reports.isAllowed, old != nil || reports.stopTold { ProblemNotice.withdraw() }
-            reports.stopTold = false
-            reports.watch = watch
+            // What the last run told; whether it still holds shows again.
+            // Always, as taking it back is not waited for when the
+            // extension ends.
+            takeBack()
             let timer = DispatchSource.makeTimerSource(queue: queue)
             timer.schedule(deadline: .now() + 30, repeating: 30, leeway: .seconds(5))
             timer.setEventHandler { [weak self] in self?.look(core) }
@@ -52,10 +51,9 @@ final class ProblemReporter: @unchecked Sendable {
         queue.async { [self] in
             end()
             if Self.byItself(reason) { return tellOff(done) }
-            if watch.forget() != nil {
-                ProblemNotice.withdraw()
-                reports.watch = watch
-            }
+            // Also what is still waiting: Snake stopped by itself and was
+            // coming back when the person switched it off.
+            takeBack()
             done()
         }
     }
@@ -66,6 +64,14 @@ final class ProblemReporter: @unchecked Sendable {
             end()
             tellOff(done)
         }
+    }
+
+    /// Nothing is told any more, nor waiting to be told.
+    private func takeBack() {
+        _ = watch.forget()
+        reports.watch = watch
+        reports.stopTold = false
+        if reports.isAllowed { ProblemNotice.withdraw() }
     }
 
     private func end() {
@@ -80,15 +86,34 @@ final class ProblemReporter: @unchecked Sendable {
         reports.stopTold = true
         _ = watch.forget()
         reports.watch = watch
-        ProblemNotice.post(reports.offWords, after: 120, done: done)
+        // The system's stop or start waits for `done`: not longer than two
+        // seconds, should the notification center not answer.
+        let once = Once(done)
+        ProblemNotice.post(reports.offWords, after: 120) { [queue] in queue.async { once.run() } }
+        queue.asyncAfter(deadline: .now() + 2) { once.run() }
+    }
+
+    /// Runs a block the first time only. Used on `queue` alone.
+    private final class Once: @unchecked Sendable {
+        private var block: (() -> Void)?
+
+        init(_ block: @escaping () -> Void) { self.block = block }
+
+        func run() {
+            let now = block
+            block = nil
+            now?()
+        }
     }
 
     /// Not the person's doing, and not a normal change of the network.
+    /// Another VPN chosen in the system's settings takes this one's place
+    /// ("superceded by a higher-priority configuration") or disables it.
     /// https://developer.apple.com/documentation/networkextension/neproviderstopreason
     static func byItself(_ reason: NEProviderStopReason) -> Bool {
         switch reason {
-        case .providerFailed, .providerDisabled, .unrecoverableNetworkChange, .configurationFailed, .configurationDisabled,
-             .superceded, .connectionFailed, .internalError, .idleTimeout, .authenticationCanceled: return true
+        case .providerFailed, .providerDisabled, .unrecoverableNetworkChange, .configurationFailed,
+             .connectionFailed, .internalError, .idleTimeout, .authenticationCanceled: return true
         default: return false
         }
     }

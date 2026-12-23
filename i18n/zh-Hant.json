@@ -2137,7 +2137,7 @@
   "What this folder gives its policies, unless a policy chooses for itself. What is left open here comes from “{0}”, then the folders it is in, then the Default page.": "此資料夾為其策略提供的設定，除非策略自行選擇。此處未設定的內容依次來自「{0}」、其上層資料夾和「預設」頁面。",
   "What went where": "流量去向",
   "What {0} is known by": "{0}的身份標識",
-  "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses.": "通道持續中斷、流量因此直接連線或被封鎖，以及 Snake 自行停止時通知。通知中不會出現通道、網站或位址的名稱。",
+  "When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses.": "通道持續中斷、流量因此直接連線或被阻擋，以及 Snake 自行停止時通知。通知中不會出現通道、網站或位址的名稱。",
   "When It Is Found": "找到時",
   "When No Profile Runs": "沒有方案執行時",
   "When Snake is off": "Snake 關閉時",

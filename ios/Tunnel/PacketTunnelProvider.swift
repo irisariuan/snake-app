@@ -166,7 +166,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     /// no later report or the five-second step starts the core, and the
     /// core is told to stop in case any of it runs. On `queue`.
     /// https://developer.apple.com/documentation/networkextension/nepackettunnelprovider/starttunnel(options:completionhandler:)
-    private func failed(_ error: Error, _ done: (Error?) -> Void) {
+    private func failed(_ error: Error, _ done: @escaping (Error?) -> Void) {
         stopped = true
         halted.withLock { $0 = true }
         monitor?.cancel()
@@ -212,7 +212,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             // from other threads, and a stopped core ignores them.
             halted.withLock { $0 = true }
             core?.stop()
-            problems.stopped(reason, done: completionHandler)
+            problems.stopped(reason) { completionHandler() }
         }
     }
 
