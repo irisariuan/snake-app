@@ -56,6 +56,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.ariuan.snake.ShownPath
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Computer
 import com.ariuan.snake.ComputerModel
@@ -247,6 +248,8 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
     val policies by there.policies.collectAsStateWithLifecycle()
     val restarting by there.pages.restarting.collectAsStateWithLifecycle()
     val checking by there.pages.checking.collectAsStateWithLifecycle()
+    var path by remember { mutableStateOf<ShownPath?>(null) }
+    path?.let { PathDialog(there.pages, it) { path = null } }
     EditorPage(computer.name, snackbar, canSave = false, onSave = null, onBack = onBack) {
         val s = status
         if (s == null) {
@@ -309,6 +312,7 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
                                         check = t.running && t.id !in checking,
                                         onRestart = { there.pages.restartTunnel(t.id, t.name.ifEmpty { t.id }) },
                                         onCheck = { there.pages.checkTunnel(t.id, t.name.ifEmpty { t.id }) },
+                                        onPath = { path = ShownPath.ofTunnel(t.id, t.name.ifEmpty { t.id }) },
                                     )
                                 }
                             } else {

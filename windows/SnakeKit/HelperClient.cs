@@ -26,6 +26,8 @@ public partial interface IHelperApi
     Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default);
     /// Asks through a tunnel whether it answers and where it comes out.
     Task<TunnelHealth> CheckTunnelAsync(string id, CancellationToken ct = default);
+    /// The servers connections pass (query: NetworkPath.OfPolicy or OfTunnel).
+    Task<NetworkPath> PathAsync(string query, CancellationToken ct = default);
     /// What the helper reported after a line of its log (0: all it has).
     Task<List<LogLine>> LogsAsync(long after, CancellationToken ct = default);
     /// Asks DNS one question.
@@ -203,6 +205,15 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
         catch (HelperException e) when (e.Older)
         {
             throw new HelperException(Tr.T("the running helper is older and cannot check a tunnel; update Snake there"));
+        }
+    }
+
+    public async Task<NetworkPath> PathAsync(string query, CancellationToken ct = default)
+    {
+        try { return await Call<NetworkPath>(HttpMethod.Get, "/v1/path?" + query, null, 30, ct); }
+        catch (HelperException e) when (e.Older)
+        {
+            throw new HelperException(Tr.T("the running helper is older and cannot show the path; update Snake there"));
         }
     }
 

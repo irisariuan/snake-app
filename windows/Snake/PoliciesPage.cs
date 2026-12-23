@@ -22,6 +22,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             case "policy": _ = Edit(int.Parse(what[1]), what.Length > 2 ? int.Parse(what[2]) : 0, tryRules: what.Length > 3 && what[3] == "try"); break;
             case "test": _ = TestDialog.Show(Model, Root, "mail.example.org"); break;
+            case "path": _ = ShowPath(int.Parse(what[1])); break;
             case "folder": _ = EditFolder(what[1]); break;
             // For screenshots: the Work folder collapsed.
             case "collapse": Prefs.Set(Folded("Work"), false); Rebuild(); break;
@@ -116,7 +117,12 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         left.Children.Add(number);
         Grid.SetColumn(lead, 1);
         left.Children.Add(lead);
-        return Ui.Row(left, Ui.Across(8, on, up, down, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id)), Editors.Remove(() => _ = Remove(id))));
+        return Ui.Row(left, Ui.Across(8, on, PathDialog.Button(() => _ = ShowPath(id)), up, down, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id)), Editors.Remove(() => _ = Remove(id))));
+    }
+
+    private async Task ShowPath(int id)
+    {
+        if (Model.Config.Policies.Find(p => p.Id == id) is { } p) await PathDialog.Show(Model, Root, NetworkPath.OfPolicy(id), p.Name.Length > 0 ? p.Name : Tr.F($"Policy {id}"));
     }
 
     private PolicyListView? FindList()

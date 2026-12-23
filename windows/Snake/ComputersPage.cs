@@ -221,7 +221,7 @@ public sealed class ComputerPage : LivePage
             restart.IsEnabled = t.Running && !t.IsRestarting;
             var check = Ui.Button(Tr.T("Check now"), Ui.Glyph.Check, () => _ = Tell(Tr.F($"could not check \u201c{t.Label}\u201d"), Model.CheckTunnel(t.Id)));
             check.IsEnabled = t.Running && !Model.Checking.Contains(t.Id);
-            page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(t.Healthy ? Ui.Glyph.Completed : t.Running ? Ui.Glyph.Warning : Ui.Glyph.Blocked, 20), Ui.Label(t.Label, t.ShortState, more: Model.HealthText(t), bad: t.Health?.Down == true)), Ui.Across(8, check, restart))));
+            page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(t.Healthy ? Ui.Glyph.Completed : t.Running ? Ui.Glyph.Warning : Ui.Glyph.Blocked, 20), Ui.Label(t.Label, t.ShortState, more: Model.HealthText(t), bad: t.Health?.Down == true)), Ui.Across(8, check, PathDialog.Button(() => _ = PathDialog.Show(Model, Root, NetworkPath.OfTunnel(t.Id), t.Label), t.Running), restart))));
         }
     }
 

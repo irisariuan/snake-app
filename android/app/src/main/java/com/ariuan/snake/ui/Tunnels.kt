@@ -72,6 +72,8 @@ import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
 import com.ariuan.snake.Status
+import com.ariuan.snake.ShownPath
+import com.ariuan.snake.fastHopNote
 import com.ariuan.snake.passthroughNote
 import com.ariuan.snake.readUpTo
 import com.ariuan.snake.SnakeyProtocol
@@ -104,6 +106,8 @@ import com.ariuan.snake.tr
 fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (String) -> Unit) {
     val restarting by model.restarting.collectAsState()
     val checking by model.checking.collectAsState()
+    var path by remember { mutableStateOf<ShownPath?>(null) }
+    path?.let { PathDialog(model, it) { path = null } }
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -140,6 +144,7 @@ fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (Stri
                                     check = st!!.running && t.id !in checking,
                                     onRestart = { model.restartTunnel(t.id, t.label) },
                                     onCheck = { model.checkTunnel(t.id, t.label) },
+                                    onPath = { path = ShownPath.ofTunnel(t.id, t.label) },
                                 )
                             }
                             Switch(
@@ -182,6 +187,7 @@ fun TunnelEditor(
     var conf by rememberDraft(model.drafts, "tunnel.conf") { original?.conf ?: "" }
     var username by rememberDraft(model.drafts, "tunnel.username") { original?.username ?: "" }
     var password by rememberDraft(model.drafts, "tunnel.password") { original?.password ?: "" }
+    var fastHop by rememberDraft(model.drafts, "tunnel.fasthop") { original?.fastHop ?: false }
     // As in the policy editor; its switch is not this page's.
     fun part(c: Config, id: String?) = id?.let { c.tunnel(it) }?.copy(enabled = true)
     val base = rememberDraft(model.drafts, "tunnel.base") { part(model.config.value, original?.id) }
@@ -224,6 +230,7 @@ fun TunnelEditor(
             conf = conf,
             username = if (type == TYPE_OPENVPN) username.trim() else "",
             password = if (type == TYPE_OPENVPN) password else "",
+            fastHop = type == TYPE_SNAKEY && fastHop,
             rest = has?.let { now.tunnel(it.id)?.rest } ?: emptyMap(),
         )
         val tunnels = if (has == null) now.tunnels + t else now.tunnels.map { if (it.id == t.id) t else it }
@@ -326,11 +333,17 @@ fun TunnelEditor(
                             trailingContent = { Switch(checked = passthrough, onCheckedChange = { conf = now.withSnakeyPassthrough(it).conf }) },
                         )
                     }
+                    val knowsFastHop = status.knows("path")
+                    ListItem(
+                        headlineContent = { Text(tr("Fast Hop")) },
+                        trailingContent = { Switch(checked = fastHop, enabled = knowsFastHop, onCheckedChange = { fastHop = it }) },
+                    )
                     Note(
                         tr("Automatic tries ") + offered.joinToString(tr(", then ")) { it.title } + tr(", and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Krait reaches a server with no open port, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed.") +
                             (if (bbr != null) tr("\n\nPace uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what {0} sends over Viper.", model.here) else "") +
                             (if (offload != null) tr("\n\nKernel UDP offload: on by default. Mamba hands the system several packets at once, which is faster. Turn it off if Mamba is slow or stalls on {0}.", model.here) else "") +
-                            (if (passthrough != null) "\n\n" + passthroughNote(model.here) else ""),
+                            (if (passthrough != null) "\n\n" + passthroughNote(model.here) else "") +
+                            "\n\n" + (if (knowsFastHop) fastHopNote() else tr("Fast Hop: the Snake that runs this tunnel is older and would not keep this. Update it first.")),
                     )
                 }
             }
@@ -585,10 +598,10 @@ private fun SnakeyInviteForm(model: AppModel, config: Config, onAdded: (String) 
  * dropped and made again), or check it now. restart, check false: not now.
  */
 @Composable
-internal fun TunnelMenu(label: String, restart: Boolean, check: Boolean, onRestart: () -> Unit, onCheck: () -> Unit) {
+internal fun TunnelMenu(label: String, restart: Boolean, check: Boolean, onRestart: () -> Unit, onCheck: () -> Unit, onPath: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Restart or check {0}", label)) }
+        IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Actions for {0}", label)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text(tr("Restart")) }, enabled = restart, onClick = {
                 open = false
@@ -597,6 +610,10 @@ internal fun TunnelMenu(label: String, restart: Boolean, check: Boolean, onResta
             DropdownMenuItem(text = { Text(tr("Check now")) }, enabled = check, onClick = {
                 open = false
                 onCheck()
+            })
+            DropdownMenuItem(text = { Text(tr("Show path")) }, onClick = {
+                open = false
+                onPath()
             })
         }
     }

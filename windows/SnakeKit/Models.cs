@@ -154,6 +154,9 @@ public sealed class Tunnel
     [JsonPropertyName("conf")] public string Conf { get; set; } = "";
     [JsonPropertyName("username")] public string? Username { get; set; }
     [JsonPropertyName("password")] public string? Password { get; set; }
+    /// Connects straight to the furthest snakey server behind this one that
+    /// allows it (null: off).
+    [JsonPropertyName("fast_hop")] public bool? FastHop { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     [JsonIgnore] public bool IsOpenVPN => Type == TunnelType.OpenVPN;

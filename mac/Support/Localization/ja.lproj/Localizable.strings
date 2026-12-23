@@ -196,7 +196,9 @@
 "Existing Groups" = "既存のグループ";
 "Export…" = "書き出す…";
 "Failed" = "失敗";
+"Fast Hop" = "高速ホップ";
 "Fill in what you know. One field is enough." = "わかる項目を入力してください。1 つだけでも十分です。";
+"Finding the path…" = "経路を調べています…";
 "Fingerprint" = "フィンガープリント";
 "First Choice" = "第 1 候補";
 "Flat, Office, Parents" = "マンション、オフィス、実家";
@@ -473,6 +475,7 @@
 "Show" = "表示";
 "Show DNS Lookups" = "DNS 検索を表示";
 "Show Details" = "詳細を表示";
+"Show Path…" = "経路を表示…";
 "Show QR Code" = "QR コードを表示";
 "Show Snake in the Menu Bar" = "メニューバーに Snake を表示";
 "Sign-In" = "サインイン";
@@ -551,6 +554,7 @@
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "ルーターが公開しているポリシーはまだありません。ルーターの Snake ページでポリシーを編集し、「Offer to the snake app on devices」をオンにしてください。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "リストのルールは、このポリシーに書かれているのと同じように働きます。リスト自体は「ルールリスト」で変更します。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "サーバーは、所有者が許可したデバイスだけを受け入れます。このデバイスコードを所有者に渡してください。snakey プログラムのサーバーでは、所有者が「snakey device add」を実行し、求められたらコードをペーストします。snake ルーターや Snake の入ったコンピュータでは、所有者がコードでデバイスを追加します。それまで、トンネルは自動的に再試行を続けます。";
+"The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "接続が通るサーバーを順に示しています。高速ホップを使うと、Snake は直接つながる最後のサーバーに接続し、その手前のサーバーを飛ばします。";
 "The start of each body, in memory only. They can hold passwords." = "各本文の先頭部分を、メモリ内だけに残します。パスワードが含まれることがあります。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$@に残ります。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$lldに残ります。";
