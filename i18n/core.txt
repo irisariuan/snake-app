@@ -35,7 +35,7 @@ an app with a name for site lines
 only for the apps with this tag
 only for one app, such as app:(name:curl):example.com
 a network by its number, such as asn:13335
-# the same three without the example, on the iPhone
+# the same without the example, on the iPhone
 a network by its number
 an address range
 only for one app
@@ -47,6 +47,10 @@ a regular expression
 leave out what the rule matches
 block what the rule matches
 block a site and the lookups of its name
+# with options: also without the example, on the iPhone
+block with options
+route with options
+a session with options
 block with options, such as type=pretend
 route with options, such as ttl=10m
 a session with options, such as ttl=10m
@@ -66,7 +70,7 @@ switches it on (the default)
 switches it off
 switches it on and off in turn
 what the time is counted from
-the last lookup of the name
+the last lookup: without one the rule does nothing
 the last connection (the default)
 who else the rule holds for
 every device of the policy
