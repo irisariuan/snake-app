@@ -923,6 +923,7 @@
 "snakey server: {0}": "snakey 服务器：{0}",
 "socket owner \"{0}\" is not a security identifier: {1}": "套接字所有者“{0}”不是安全标识符：{1}",
 "socket owner \"{0}\" is not a user id": "套接字所有者“{0}”不是用户 ID",
+"something went wrong in Snake: see its log": "Snake 出了问题：请查看它的日志",
 "start an app line with app: (or !app: to leave the app out); sites go in the Sites box": "App 行请以 app: 开头（排除 App 则用 !app:）；网站应写在“网站”框中",
 "start openvpn: {0}": "启动 openvpn：{0}",
 "start: {0}": "启动：{0}",

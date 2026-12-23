@@ -637,3 +637,6 @@ the regular expression: {0}
 the regular expression matches the empty text
 the replacement is longer than 64 KB
 the address belongs to what the app sends, not to the answer
+
+# snake-core mobile/mobile.go
+something went wrong in Snake: see its log
