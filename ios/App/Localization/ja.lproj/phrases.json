@@ -929,6 +929,7 @@
 "snakey server: {0}": "snakey サーバー：{0}",
 "socket owner \"{0}\" is not a security identifier: {1}": "ソケットの所有者「{0}」はセキュリティ識別子ではありません：{1}",
 "socket owner \"{0}\" is not a user id": "ソケットの所有者「{0}」はユーザー ID ではありません",
+"something went wrong in Snake: see its log": "Snake で問題が発生しました。Snake のログを確認してください",
 "start an app line with app: (or !app: to leave the app out); sites go in the Sites box": "アプリの行は app:（除外する場合は !app:）で始めてください。サイトは「サイト」欄に書きます",
 "start openvpn: {0}": "openvpn の起動：{0}",
 "start: {0}": "開始：{0}",
