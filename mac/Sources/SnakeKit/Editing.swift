@@ -137,6 +137,11 @@ extension ClientConfig {
         }
     }
 
+    /// A followed policy is among them: its tunnels are chosen for its router.
+    public func follows(using tunnelID: String) -> Bool {
+        policies.contains { $0.from != nil && $0.tunnels.contains(tunnelID) }
+    }
+
     /// Adds a tunnel from an imported file (.conf is WireGuard, .ovpn is OpenVPN).
     public mutating func addTunnel(fileName: String, text: String) -> Tunnel {
         let url = URL(fileURLWithPath: fileName)
@@ -584,7 +589,10 @@ extension ClientConfig {
     /// What went through the router uses the policy's tunnels now. Without
     /// any it is blocked if it was not to leave without a tunnel, else it
     /// goes out directly: as it did while the router could not be reached.
+    ///
+    /// Policies followed from it stay, as the person's own.
     public mutating func forgetRouter(key: String) {
+        stopFollowing(key, remove: false)
         routers.removeAll { $0.key == key }
         link(router: key, to: nil)
         for i in policies.indices { policies[i] = without(router: key, policies[i]) }

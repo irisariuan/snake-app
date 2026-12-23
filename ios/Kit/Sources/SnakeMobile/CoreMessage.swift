@@ -280,6 +280,11 @@ public struct TransportHelper: HelperAPI {
         try await answer(method, path, body: body)
     }
 
+    public func followCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
+        // It may ask the router, and start with what that answers.
+        try await answer(method, path, body: body, timeout: HelperClient.saveTimeout)
+    }
+
     private func call<T: Decodable & Sendable>(_ method: String, _ path: String, body: Data? = nil,
                                                timeout: Int = 15) async throws -> T {
         let said = try await answer(method, path, body: body, timeout: timeout)

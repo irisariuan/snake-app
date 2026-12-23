@@ -259,7 +259,10 @@ final class AppModel {
     /// Reads the settings the first time, and again when the helper has
     /// others than the screen: another app may have changed them.
     private func readConfig(_ s: HelperStatus) async throws {
-        let old = s.configRevision != nil && s.configRevision != revisions.newest(config.revision)
+        // While it routes nothing it names no revision, and neither do the
+        // settings read from it: it may have changed a followed router's
+        // policies just before it stopped.
+        let old = s.configRevision != revisions.newest(config.revision)
         guard !haveConfig || old, try await saves.reread() else { return }
         haveConfig = true
         if !configRead { configRead = true }
@@ -530,6 +533,19 @@ final class AppModel {
     @ObservationIgnored private var revisions = Revisions()
     /// A quit took over what the saves in line had to send.
     @ObservationIgnored private var sentByQuit = false
+    /// The calls about followed routers that wait for their turn (without
+    /// an answer) or for the helper.
+    @ObservationIgnored private var followCalls: [FollowCall] = []
+
+    private struct FollowCall: Sendable {
+        let id: UUID
+        let call: @Sendable () async throws -> HelperStatus
+        /// The screen showed a change with it.
+        let shows: Bool
+        var answer: Task<HelperStatus, Error>?
+        /// What the screen showed then.
+        var built: ClientConfig?
+    }
     /// The configuration on its way to the helper now.
     @ObservationIgnored private var saveUnderWay: (config: ClientConfig, answer: Task<HelperStatus, Error>)?
 
@@ -715,6 +731,50 @@ final class AppModel {
             actions.removeAll { $0.id == id }
         }
         actions.append((id, { _ = try await call() }, task))
+    }
+
+    /// A call about a followed router (SnakeKit Follow.swift). It can change
+    /// the settings at the helper, so it takes its turn between the saves.
+    func follow(_ expected: @escaping (inout HelperStatus) -> Void, _ change: ((inout ClientConfig) -> Void)?,
+                _ call: @escaping @Sendable () async throws -> HelperStatus) async -> String? {
+        await runFollow(expected, change, call).complaint
+    }
+
+    private func runFollow(_ expected: @escaping (inout HelperStatus) -> Void, _ change: ((inout ClientConfig) -> Void)?,
+                           _ call: @escaping @Sendable () async throws -> HelperStatus) async -> SaveQueue<ClientConfig, HelperStatus>.RunEnd {
+        let mark = statusLine.begin(expected), id = UUID()
+        followCalls.append(FollowCall(id: id, call: call, shows: change != nil))
+        var said: HelperStatus?
+        let end = await saves.run(change) { [self] built in
+            // As with a save: a quit sends what waits here.
+            while sentByQuit { try await Task.sleep(for: .seconds(60)) }
+            // Not on the main thread, which a quit holds while it waits.
+            let answer = Task.detached { try await call() }
+            if let i = followCalls.firstIndex(where: { $0.id == id }) { (followCalls[i].answer, followCalls[i].built) = (answer, built) }
+            said = try await answer.value
+        }
+        followCalls.removeAll { $0.id == id }
+        if let said { statusLine.took(mark, said) } else { statusLine.refused(mark) }
+        if case .made(let note?) = end { put(Notice(text: note)) }
+        Task { await refresh() }
+        return end
+    }
+
+    /// Changes a followed policy, which its router does. base: the settings
+    /// the editor started from.
+    func editFollowed(_ p: Policy, base: ClientConfig?, opened: ClientConfig?) {
+        guard let was = (base ?? config).policies.first(where: { $0.id == p.id }) else { return }
+        let helper = helper
+        Task {
+            let what = tr("Saving “\(p.name)”"), text: String
+            let end = await runFollow({ _ in }, { $0.putFollowed(p) }, { try await helper.editFollowed(base: was, policy: p) })
+            if case .unknown(let why, let later) = end {
+                text = tr("\(what) may not have worked. ") + why + SaveLine.alsoUndone(later)
+            } else if let why = end.complaint {
+                text = tr("\(what) was undone. ") + why
+            } else { return }
+            put(Notice(text: text, draft: .policy(p, isNew: false), base: opened?.withOwn(of: p.id, from: config)))
+        }
     }
 
     func resume() {
@@ -918,23 +978,61 @@ final class AppModel {
         else { return .done }
         sentByQuit = true
         let helper = helper, new = based(shown), before = saveUnderWay
+        // Of these, one can be under way instead of a save.
+        let following = followCalls.first { $0.answer != nil }
+        let laterCalls = followCalls.filter { $0.answer == nil }
+        // Nothing but calls waits: they need no save of what is shown, and
+        // the helper may have changed the settings for the one under way.
+        let onlyCalls = saves.waiting - saves.calls == (before == nil ? 0 : 1) && shown.same(as: config)
         let done = DispatchSemaphore(value: 0)
         let answer = QuitAnswerBox()
         Task.detached {
             do {
-                var new = new, saved = false
+                var new = new, saved = onlyCalls
                 // The save under way goes first: this one is made on it.
                 if let before {
                     do {
                         let made = try await Self.revision(of: before.config, answer: before.answer, at: helper)
-                        saved = new.same(as: before.config)
+                        saved = saved || new.same(as: before.config)
                         if new.revision != nil { new.revision = made }
                     } catch {
                         if case HelperError.refused = error { throw error }
                         // Its answer was lost: this one is sent all the same.
+                        saved = false
                     }
                 }
-                if !saved { _ = try await helper.setConfig(new) }
+                if let following, let built = following.built {
+                    var refusal: Error?
+                    do { _ = try await following.answer?.value } catch { refusal = error }
+                    // As in SaveQueue.run: this one goes on when the helper
+                    // has what it was made on.
+                    let has = try? await Self.settings(of: helper)
+                    let made = has?.holds(built) == true
+                    if made, new.revision != nil { new.revision = has?.revision }
+                    saved = saved || has?.holds(new) == true
+                    if let refusal, case HelperError.refused(let why) = refusal {
+                        answer.refusal = why
+                        // What was changed since was made on top of it.
+                        if following.shows, !made {
+                            done.signal()
+                            return
+                        }
+                    }
+                }
+                if !saved {
+                    if laterCalls.isEmpty {
+                        _ = try await helper.setConfig(new)
+                    } else {
+                        // Its answer comes once the tunnels are up: not waited for.
+                        // What the calls are to change shows in it already,
+                        // and the helper leaves that out.
+                        let sent = new
+                        _ = try await Self.revision(of: sent, answer: Task { try await helper.setConfig(sent) }, at: helper, whole: false)
+                    }
+                }
+                for later in laterCalls {
+                    do { _ = try await later.call() } catch HelperError.refused(let why) { answer.refusal = why }
+                }
             } catch HelperError.refused(let why) {
                 answer.refusal = why
             } catch {
@@ -950,12 +1048,12 @@ final class AppModel {
 
     /// The revision a save made. Its answer comes only once the tunnels are
     /// up, which can take longer than a quit waits; the helper has the
-    /// settings before that.
-    private nonisolated static func revision(of sent: ClientConfig, answer: Task<HelperStatus, Error>, at helper: any HelperAPI) async throws -> String? {
+    /// settings before that. whole false: it need not have all that was sent.
+    private nonisolated static func revision(of sent: ClientConfig, answer: Task<HelperStatus, Error>, at helper: any HelperAPI, whole: Bool = true) async throws -> String? {
         let (first, tell) = AsyncStream.makeStream(of: Result<String?, Error>.self)
         let look = Task {
             while !Task.isCancelled, sent.revision != nil {
-                if let has = try? await settings(of: helper), has.revision != sent.revision, has.holds(sent) {
+                if let has = try? await settings(of: helper), has.revision != sent.revision, !whole || has.holds(sent) {
                     tell.yield(.success(has.revision))
                     return
                 }
@@ -1047,4 +1145,14 @@ struct Reopen: Identifiable, Equatable {
     let draft: EditDraft
 
     static func == (a: Reopen, b: Reopen) -> Bool { a.id == b.id }
+}
+
+extension AppModel: FollowHost {
+    var followName: String { deviceName }
+    func change(_ what: String, _ edit: (inout ClientConfig) -> Void) {
+        var c = config
+        edit(&c)
+        apply(c, what: what)
+    }
+    func followRefused(_ why: String) { tell(why) }
 }

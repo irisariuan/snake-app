@@ -5,7 +5,7 @@ import Foundation
 public actor DemoHelper: HelperAPI {
     var cfg: ClientConfig
     var revision = 1
-    private let started = Date()
+    let started = Date()
     private var stopped = false
     private var pausedUntil: Date?
     private var pausedForever = false
@@ -28,6 +28,8 @@ public actor DemoHelper: HelperAPI {
     var samplePassed = true
     var sampleContent = false
     var sampleCleared = false
+    /// The followed routers (DemoFollow.swift).
+    var sampleFollows = DemoHelper.sampleFollows()
 
     public init() {
         var c = ClientConfig()
@@ -319,6 +321,7 @@ public actor DemoHelper: HelperAPI {
     }
 
     public func status() async throws -> HelperStatus {
+        followAllowed()
         let tunnels = cfg.tunnels.map { t in
             let error = (restarting[t.id].map { $0 > Date() } ?? false) ? #""error":"restarting","# : ""
             // A snakey tunnel says which protocol carries it.
@@ -340,11 +343,12 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","path","mitm","all_private","missing"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","path","mitm","all_private","missing","follow_router"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
         for i in status.tunnels.indices { status.tunnels[i].health = health[status.tunnels[i].id] }
+        if !sampleFollows.isEmpty { status.follows = sampleFollowing() }
         return status
     }
 
@@ -401,6 +405,11 @@ public actor DemoHelper: HelperAPI {
         }
         cfg = config
         cfg.revision = nil
+        // A followed profile that was deleted is not followed any more.
+        for (key, f) in sampleFollows where f.profile != nil && !cfg.profiles.contains(where: { $0.id == f.profile }) {
+            sampleFollows[key] = nil
+            cfg.stopFollowing(key, remove: true)
+        }
         revision += 1
         var s = try await status()
         s.revision = s.configRevision
