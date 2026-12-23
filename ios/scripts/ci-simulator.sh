@@ -89,6 +89,7 @@ for open in pair pair-icons; do
 	shot "$open" 6 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=$open
 done
 shot global-settings 5 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=global
+shot policy-sync 7 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_TEST_SYNC=1
 shot diagnostics 5 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=diagnostics
 for open in interception interception-rule interception-sites interception-live; do
 	shot "$open" 6 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=$open
