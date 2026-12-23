@@ -683,7 +683,7 @@ struct PolicyEditor: View {
                         .foregroundStyle(.secondary)
                     Button("Set Up for This Router") {
                         var map = policy.atRouters ?? [:]
-                        map[r.key] = Place(action: .routerDecides)
+                        map[r.key] = model.config.place(of: policy, at: r.key)
                         policy.atRouters = map
                     }
                 } header: {
@@ -696,7 +696,7 @@ struct PolicyEditor: View {
                             place: Binding(get: { policy.otherRouters ?? Place() },
                                            set: { policy.otherRouters = $0.kind == nil ? nil : $0 }),
                             router: RouterLink(key: "", name: tr("any router")),
-                            unset: policy.awayAction == .tunnel ? tr("Default (Router Decides)") : tr("Default (Same as Away)"))
+                            unset: policy.awayAction == .tunnel && model.config.mode == Mode.connected ? tr("Default (Router Decides)") : tr("Default (Same as Away)"))
             } header: {
                 Text("On Other Saved Routers' Networks")
             } footer: {

@@ -9,7 +9,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
 {
     public override bool NeedsActivity => true;
 
-    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.Abandoned, r.App.Pid, r.Way }).ToList() });
+    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.Abandoned, r.App.Pid, r.Way, r.TookMs }).ToList() });
 
     // Controls are made anew on each build (WinUI refuses an element that
     // still sits in the old page); the search text carries over.
@@ -107,7 +107,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
             var why = r.Verdict.Matched ? Tr.F($"{how}, by policy \"{r.Verdict.PolicyName}\"") : r.IsLookup ? how : Tr.F($"{how}, no policy matched");
             var lines = Ui.Stack(2, Ui.Text(who), where, Ui.Note(why));
             if (!string.IsNullOrEmpty(r.Error)) lines.Children.Add(Ui.Note(Format.Sentence(r.Error)));
-            var header = Ui.Row(Ui.Lead(Ui.Icon(glyph, 18), lines), Ui.Note($"{r.Time.ToLocalTime():T}  {r.Network.ToUpperInvariant()}"));
+            var header = Ui.Row(Ui.Lead(Ui.Icon(glyph, 18), lines), Ui.Note((r.Took is { } took ? took + "  ·  " : "") + $"{r.Time.ToLocalTime():T}  {r.Network.ToUpperInvariant()}"));
             // The details are only built when the row is opened.
             var row = new Expander
             {
@@ -153,6 +153,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         var c = Model.Config;
         var v = r.Verdict;
         Line(Tr.T("Time"), r.Time.ToLocalTime().ToString("F"));
+        Line(Tr.T("Answered in"), r.Took);
         Line(Tr.T("Program"), r.App.Path ?? r.App.Id);
         Line(Tr.T("Process id"), r.App.Pid is > 0 ? r.App.Pid.ToString() : null);
         for (var i = 0; i < r.App.Parents.Count; i++)

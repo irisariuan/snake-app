@@ -209,7 +209,8 @@ public sealed class Policy
     [JsonPropertyName("apps")] public List<string> Apps { get; set => field = value ?? []; } = [];
     [JsonPropertyName("exclude_apps")] public List<string> ExcludeApps { get; set => field = value ?? []; } = [];
     [JsonPropertyName("domains")] public List<string> Domains { get; set => field = value ?? []; } = [];
-    [JsonPropertyName("asns")] public List<int> Asns { get; set => field = value ?? []; } = [];
+    /// Up to 32 bits without a sign (RFC 6793), so more than an int holds.
+    [JsonPropertyName("asns")] public List<long> Asns { get; set => field = value ?? []; } = [];
     [JsonPropertyName("cidrs")] public List<string> Cidrs { get; set => field = value ?? []; } = [];
     [JsonPropertyName("lists")] public List<string> Lists { get; set => field = value ?? []; } = [];
     /// What blocked connections see: null or "reject" (refused at once) or
@@ -268,7 +269,8 @@ public sealed class RuleList
     [JsonPropertyName("description")] public string? Description { get; set; }
     [JsonPropertyName("source")] public string? Source { get; set; }
     [JsonPropertyName("domains")] public List<string> Domains { get; set => field = value ?? []; } = [];
-    [JsonPropertyName("asns")] public List<int> Asns { get; set => field = value ?? []; } = [];
+    /// Up to 32 bits without a sign (RFC 6793), so more than an int holds.
+    [JsonPropertyName("asns")] public List<long> Asns { get; set => field = value ?? []; } = [];
     [JsonPropertyName("cidrs")] public List<string> Cidrs { get; set => field = value ?? []; } = [];
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
@@ -514,10 +516,15 @@ public sealed class HelperStatus
         _ => Tr.T("Not looking for routers"),
     };
 
-    /// True when a tunnel the policies use is not working (and the
-    /// device is not at home, where the router carries the traffic).
+    /// True where a saved router carries the traffic: on its network, in
+    /// connected mode. Alone, the device's own tunnels work there too.
     [JsonIgnore]
-    public bool Trouble => Home?.State != HomeStatus.Home && Tunnels.Any(t => !t.Healthy);
+    public bool RouterCarries => Mode == SnakeKit.Mode.Connected && Home?.State == HomeStatus.Home;
+
+    /// True when a tunnel the policies use is not working (and no
+    /// router carries the traffic in its place).
+    [JsonIgnore]
+    public bool Trouble => !RouterCarries && Tunnels.Any(t => !t.Healthy);
 }
 
 /// The program behind a connection.
@@ -618,6 +625,10 @@ public sealed class FlowRecord
     /// has come back for a while: the far side is silent.
     [JsonPropertyName("no_answer")] public bool? NoAnswer { get; set; }
     [JsonIgnore] public bool HasNoAnswer => NoAnswer == true;
+    /// How long the helper took to answer the program, in milliseconds.
+    [JsonPropertyName("took_ms")] public long? TookMs { get; set; }
+    /// "120 ms" or "2.3 s"; null when not known.
+    [JsonIgnore] public string? Took => TookMs is not { } ms ? null : ms < 1000 ? Tr.F($"{ms} ms") : Tr.F($"{(ms / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)} s");
     /// The way it went, in the phrases of PolicyWay.Text (null: a lookup,
     /// or an older helper).
     [JsonPropertyName("way")] public string? Way { get; set; }

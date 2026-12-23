@@ -136,7 +136,7 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (r.locked) LockIcon()
                     Text(
-                        listOfNotNull(r.asked(config), r.policyName.takeIf { it.isNotEmpty() }?.let { tr("policy {0}", it) }, clock(r.time)).joinToString(" · "),
+                        listOfNotNull(r.asked(config), r.policyName.takeIf { it.isNotEmpty() }?.let { tr("policy {0}", it) }, r.took, clock(r.time)).joinToString(" · "),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         color = color,
@@ -160,6 +160,7 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
                         r.dst.takeIf { r.name.isNotEmpty() },
                         r.network.uppercase(),
                         r.policyName.takeIf { it.isNotEmpty() }?.let { tr("policy {0}", it) },
+                        r.took,
                         clock(r.time),
                     ).joinToString(" · "),
                     maxLines = 1,
@@ -190,6 +191,7 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
 /** Everything the core recorded about one connection or lookup. */
 @Composable
 private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: () -> Unit) {
+    val context = LocalContext.current
     val rows = buildList {
         add(
             tr("App") to when {
@@ -214,6 +216,7 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: (
             add(tr("Address") to "${r.dst} · ${r.network.uppercase()}")
         }
         add(tr("Time") to (clock(r.time) ?: r.time))
+        r.took?.let { add(tr("Answered in") to it) }
         if (!r.lookup) {
             add(
                 tr("Decision") to when (r.action) {
@@ -238,6 +241,14 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: (
                 rows.forEach { (title, value) ->
                     Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 10.dp))
+                }
+                val rules = r.rules(model.label(r))
+                if (rules.isNotEmpty()) {
+                    Text(tr("Use in a policy"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    rules.forEach { (about, rule) ->
+                        TextButton(onClick = { copyText(context, tr("Rule"), rule) }) { Text(tr("Copy rule for {0}", about)) }
+                    }
+                    Text(tr("Paste a copied rule into a policy\u2019s rules."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         },

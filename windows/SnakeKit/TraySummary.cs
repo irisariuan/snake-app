@@ -51,9 +51,9 @@ public sealed class TraySummary
             Title = p.Text(now);
             return;
         }
-        // At a saved router the router carries the traffic, so a resting
-        // tunnel of this computer is no trouble there.
-        var atHome = status.Home?.State == HomeStatus.Home;
+        // Where a saved router carries the traffic, a resting tunnel of
+        // this computer is no trouble.
+        var atHome = status.RouterCarries;
         var waiting = !atHome && status.Tunnels.Any(t => t.IsRestarting || (t.Running && string.IsNullOrEmpty(t.Error) && t.LastHandshake is null && string.IsNullOrEmpty(t.Protocol)));
         Now = status.Trouble ? State.Trouble : atHome ? State.AtHome : waiting ? State.Connecting : State.Routing;
         Title = Now switch

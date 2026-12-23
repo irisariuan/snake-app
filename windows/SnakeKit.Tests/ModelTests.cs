@@ -10,6 +10,27 @@ public class ModelTests
     private static ClientConfig Places() =>
         Json.Read<ClientConfig>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "config-places.json")));
 
+    [Theory]
+    [InlineData("""{"took_ms":120}""", "120 ms")]
+    [InlineData("""{"took_ms":0}""", "0 ms")]
+    [InlineData("""{"took_ms":2345}""", "2.3 s")]
+    [InlineData("{}", null)]
+    public void HowLongTheAnswerTook(string json, string? text) => Assert.Equal(text, Json.Read<FlowRecord>(json).Took);
+
+    /// Network numbers have 32 bits: the settings still load with one
+    /// that is larger than an int holds.
+    [Fact]
+    public void LargeNetworkNumbers()
+    {
+        var c = Json.Read<ClientConfig>("""{"policies":[{"id":1,"name":"x","asns":[4200000000]}],"rule_lists":[{"name":"l","asns":[4200000000]}]}""");
+        Assert.Equal([4200000000], c.Policies[0].Asns);
+        Assert.Equal([4200000000], c.RuleLists[0].Asns);
+        Assert.Contains("4200000000", Json.Write(c.Policies[0]));
+        // The check without the helper: such a number can be typed, a larger one not.
+        Assert.Null(RulesText.FirstError(RulesText.Local("asn:4200000000\nasn:AS4294967295", RulesText.ModeSites, null), "Sites"));
+        Assert.StartsWith("Line 1 ", RulesText.FirstError(RulesText.Local("asn:4294967296", RulesText.ModeSites, null), "Sites"));
+    }
+
     [Fact]
     public void RoutersAreFoundByNameGroupAndTag()
     {
@@ -426,6 +447,9 @@ public class ModelTests
         ok.Error = "no answer";
         Assert.Equal(TraySummary.State.Trouble, new TraySummary(s, now).Now);
         s.Home = new HomeStatus { State = HomeStatus.Home, Name = "Home router" };
+        // Alone, the computer's own tunnels work at a saved router too.
+        Assert.Equal(TraySummary.State.Trouble, new TraySummary(s, now).Now);
+        s.Mode = Mode.Connected;
         Assert.Equal(TraySummary.State.AtHome, new TraySummary(s, now).Now);
         s.Paused = new PauseStatus();
         Assert.Equal(TraySummary.State.Paused, new TraySummary(s, now).Now);

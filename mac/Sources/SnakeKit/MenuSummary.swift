@@ -81,9 +81,9 @@ public struct MenuSummary: Equatable, Sendable {
             symbol = "pause.circle"
             return
         }
-        // At home the router carries the traffic, so a resting tunnel of
-        // this Mac is no trouble there.
-        let atHome = status.home?.state == HomeStatus.home
+        // In connected mode the router carries the traffic at home, so a
+        // resting tunnel of this Mac is no trouble there.
+        let atHome = status.mode == Mode.connected && status.home?.state == HomeStatus.home
         let trouble = !atHome && status.tunnels.contains { !$0.isRestarting && (!$0.running || ($0.error?.isEmpty == false)) }
         symbol = trouble ? "exclamationmark.shield" : MenuSummary.routingSymbol
         let waiting = !atHome && status.tunnels.contains { $0.isRestarting || ($0.running && $0.lastHandshake == nil) }

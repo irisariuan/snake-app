@@ -45,9 +45,11 @@ public sealed class MainWindow : Window
             ["router"] = () => new RouterPage(model),
             ["server"] = () => new ServerPage(model, this),
             ["computers"] = () => new ComputersPage(model, ShowComputer),
+            ["lists"] = () => new RuleListsPage(model, this),
             ["profiles"] = () => new ProfilesPage(model),
             ["activity"] = () => new ActivityPage(model),
             ["settings"] = () => new SettingsPage(model),
+            ["diagnostics"] = () => new DiagnosticsPage(model),
             ["helper"] = () => new HelperPage(model),
         };
         nav = new NavigationView
@@ -60,6 +62,7 @@ public sealed class MainWindow : Window
         };
         nav.MenuItems.Add(Item(Tr.T("Overview"), "overview", Ui.Glyph.Home));
         nav.MenuItems.Add(Item(Tr.T("Policies"), "policies", Ui.Glyph.Shield));
+        nav.MenuItems.Add(Item(Tr.T("Rule lists"), "lists", Ui.Glyph.List));
         nav.MenuItems.Add(Item(Tr.T("Tunnels"), "tunnels", Ui.Glyph.Vpn));
         nav.MenuItems.Add(Item(Tr.T("Profiles"), "profiles", "\uE77B"));
         nav.MenuItems.Add(Item(Tr.T("Routers"), "router", Ui.Glyph.Network));
@@ -67,6 +70,7 @@ public sealed class MainWindow : Window
         nav.MenuItems.Add(Item(Tr.T("Computers"), "computers", Ui.Glyph.Computer));
         nav.MenuItems.Add(Item(Tr.T("Activity"), "activity", Ui.Glyph.History));
         nav.MenuItems.Add(Item(Tr.T("Default"), "settings", "\uE713"));
+        nav.MenuItems.Add(Item(Tr.T("Diagnostics"), "diagnostics", Ui.Glyph.Diagnostic));
         helperItem = Item(Tr.T("Helper"), "helper", Ui.Glyph.Repair);
         nav.FooterMenuItems.Add(helperItem);
         // Closing the window keeps routing (the helper is a service of its
@@ -429,12 +433,14 @@ public sealed class MainWindow : Window
         nav.Content = page switch
         {
             "policies" => new PoliciesPage(there, this) { Back = Back },
+            "lists" => new RuleListsPage(there, this) { Back = Back },
             "tunnels" => new TunnelsPage(there, this) { Back = Back },
             "profiles" => new ProfilesPage(there) { Back = Back },
             "router" => new RouterPage(there) { Back = Back },
             "server" => new ServerPage(there, this) { Back = Back },
             "activity" => new ActivityPage(there) { Back = Back },
             "settings" => new SettingsPage(there) { Back = Back },
+            "diagnostics" => new DiagnosticsPage(there) { Back = Back },
             _ => new ComputerPage(there, p => ShowComputer(there, p)) { Back = () => nav.Content = pages["computers"]() },
         };
     }

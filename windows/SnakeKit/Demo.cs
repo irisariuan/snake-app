@@ -56,6 +56,11 @@ public sealed partial class DemoHelper : IHelperApi
                 new Tunnel { Id = "office", Name = "Office", Type = TunnelType.OpenVPN, Conf = "client\nauth-user-pass\n", Username = "alice", Password = "secret" },
                 new Tunnel { Id = "lab", Name = "Lab", Type = TunnelType.Snakey, Conf = SnakeyConf },
             ],
+            RuleLists =
+            [
+                new RuleList { Name = "Trackers", Source = "https://lists.example.org/trackers.rules", Domains = ["# Made by example.org", "ads.example.com", "*.track.example.net"], Cidrs = ["203.0.113.0/24"] },
+                new RuleList { Name = "Video sites", Domains = ["video.example", "**.stream.example"], Asns = [64496] },
+            ],
             Policies =
             [
                 new Policy
@@ -64,7 +69,7 @@ public sealed partial class DemoHelper : IHelperApi
                     AtRouters = new() { [RouterKey] = new Place { Action = Words.RouterPolicy, RouterPolicy = "Tokyo Apps" } },
                     Apps = [@"children:C:\Program Files\Google\Chrome\Application", "name:msedge"],
                 },
-                new Policy { Id = 2, Name = "Work sites", Folder = "Work", Tunnels = ["office"], KillSwitch = false, Domains = ["example.org", "*.example.net"], Cidrs = ["10.20.0.0/16"], Asns = [64500] },
+                new Policy { Id = 2, Name = "Work sites", Folder = "Work", Tunnels = ["office"], KillSwitch = false, Domains = ["example.org", "*.example.net"], Cidrs = ["10.20.0.0/16"], Asns = [64500], Lists = ["Video sites"] },
                 new Policy { Id = 4, Name = "Work tools", Folder = "Meetings", Action = Words.Via, Via = RouterKey, ViaFallback = Words.FallbackBlock, Apps = ["name:/^teams.*$/"] },
                 new Policy { Id = 3, Name = "No updates on hotspot", Enabled = false, Action = Words.Block, Apps = ["name:MoUsoCoreWorker"] },
                 new Policy { Id = 5, Name = "Everything else", Tunnels = ["home"], AllTraffic = true },
@@ -170,6 +175,32 @@ public sealed partial class DemoHelper : IHelperApi
         return health[id] = new TunnelHealth { Ok = true, RttMs = 23, ExitIp = "203.0.113.9", Country = "JP" };
     }
 
+    public Task<List<LogLine>> LogsAsync(long after, CancellationToken ct = default)
+    {
+        string[] said = ["routing started through Snake in 41ms (interface and routes 22ms); tunnels connect in the background", "tunnel home: ready after 312ms", "connected mode: home", "network changed: refreshing 2 tunnel(s)"];
+        return Task.FromResult(said.Select((text, i) => new LogLine { Seq = i + 1, Time = DateTimeOffset.Now.AddSeconds((i - 4) * 75), Text = text }).Where(l => l.Seq > after).ToList());
+    }
+
+    public Task<LookupAnswer> LookupAsync(LookupQuestion q, CancellationToken ct = default) => Task.FromResult(new LookupAnswer
+    {
+        Server = q.Server.Length > 0 ? q.Server : cfg.Tunnels.Any(t => t.Id == q.Via) ? "10.0.0.1:53" : "192.168.50.1:53",
+        Via = q.Via.Length > 0 ? q.Via : LookupQuestion.Direct, Rcode = "NOERROR", TookMs = 18,
+        Records = q.Type == "A" ? [new() { Section = "answer", Name = q.Name, Type = "A", Ttl = 300, Data = "203.0.113.7" }] : [],
+    });
+
+    /// Reads .rules files and simple AdBlock lines.
+    public Task<RuleListImport> ReadListAsync(string text, CancellationToken ct = default)
+    {
+        var lines = text.Split('\n').Select(l => l.Trim()).ToList();
+        var got = new RuleListImport();
+        got.List.Name = lines.Find(l => l.StartsWith("@name "))?[6..] ?? "";
+        var rules = lines.Where(l => !l.StartsWith('@')).Select(l => l.StartsWith("||") && l.EndsWith('^') ? l[2..^1] : l);
+        return got.List.SetText(string.Join("\n", rules)) is { } problem ? throw new HelperException(problem) : Task.FromResult(got);
+    }
+
+    public Task<string> ListTextAsync(RuleList list, CancellationToken ct = default) =>
+        Task.FromResult($"# snake rules v1\n@name {list.Name}\n\n{list.Text()}\n");
+
     /// Sample data: nothing to restart.
     public Task RestartHelperAsync(CancellationToken ct = default) => Task.CompletedTask;
 
@@ -263,9 +294,9 @@ public sealed partial class DemoHelper : IHelperApi
     {
         var now = DateTimeOffset.Now;
         FlowRecord Rec(int secondsAgo, string net, AppInfo app, string dst, string? name, Verdict v, string via, string? error = null, string? way = null, bool? straight = null) =>
-            new() { Time = now.AddSeconds(-secondsAgo), Network = net, App = app, Dst = dst, Name = name, Verdict = v, Via = via, Error = error, Way = way, Straight = straight };
+            new() { Time = now.AddSeconds(-secondsAgo), Network = net, App = app, Dst = dst, Name = name, Verdict = v, Via = via, Error = error, Way = way, Straight = straight, TookMs = secondsAgo * 137 };
         FlowRecord Ask(int secondsAgo, AppInfo app, string name, Verdict v, string via, params string[] answers) =>
-            new() { Time = now.AddSeconds(-secondsAgo), Network = "udp", App = app, Dst = "198.18.0.2:53", Name = name, Verdict = v, Via = via, Lookup = true, Answers = answers.Length > 0 ? [.. answers] : null };
+            new() { Time = now.AddSeconds(-secondsAgo), Network = "udp", App = app, Dst = "198.18.0.2:53", Name = name, Verdict = v, Via = via, Lookup = true, Answers = answers.Length > 0 ? [.. answers] : null, TookMs = secondsAgo + 4 };
         List<FlowRecord> all =
         [
             Ask(41, new AppInfo { Pid = 1680, Path = @"C:\Windows\System32\svchost.exe" }, "github.com", new Verdict { Action = "direct" }, "direct", "140.82.112.3"),
