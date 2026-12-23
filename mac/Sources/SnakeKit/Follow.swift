@@ -179,6 +179,26 @@ extension ClientConfig {
 
     public func policies(from router: String) -> [Policy] { policies.filter { $0.from?.router == router } }
 
+    /// The part of a followed policy that is its router's, for comparing.
+    public func routersPart(of id: Int) -> ClientConfig {
+        var part = ClientConfig()
+        part.policies = policies.filter { $0.id == id }.map {
+            var p = $0
+            (p.enabled, p.folder) = (true, nil)
+            return p
+        }
+        return part
+    }
+
+    /// Shows a followed policy as changed here; its switch and its folder
+    /// stay as they are.
+    public mutating func putFollowed(_ changed: Policy) {
+        guard let now = policies.first(where: { $0.id == changed.id }) else { return }
+        var p = changed
+        (p.enabled, p.folder) = (now.enabled, now.folder)
+        replace(p)
+    }
+
     /// Puts a policy in the place of the one with its number.
     public mutating func replace(_ p: Policy) {
         if let i = policies.firstIndex(where: { $0.id == p.id }) { policies[i] = p }
@@ -233,7 +253,7 @@ extension ClientConfig {
         if p.enabled != opened.enabled { own.enabled = p.enabled }
         if p.folder != opened.folder { own.folder = p.folder }
         replace(own)
-        if new != were { setProfiles(new, for: p.id) }
+        setProfiles(profiles(using: p.id).union(new.subtracting(were)).subtracting(were.subtracting(new)), for: p.id)
         groupFolders()
     }
 }

@@ -85,6 +85,7 @@ import com.ariuan.snake.Status
 import com.ariuan.snake.appRule
 import com.ariuan.snake.countries
 import com.ariuan.snake.countryName
+import com.ariuan.snake.keepingOwn
 import com.ariuan.snake.mayEdit
 import com.ariuan.snake.packageOfRule
 import com.ariuan.snake.sameOnRouter
@@ -184,10 +185,18 @@ fun PolicyEditor(
         }
         val now = model.config.value
         val has = base.value?.first?.id?.let { id -> now.policies.firstOrNull { it.id == id } }
-        // Of a router's policy, only a change of the router's part can replace a newer one.
+        // Of a router's policy, only a change of the router's part can
+        // replace a newer one. No longer allowed, the router refuses it, and
+        // what was typed can be edited again.
         val whole = if (p.name == was?.first?.name) p else p.copy(name = p.name.trim())
-        val changesRouter = has?.from != null && was != null && !locked && !whole.sameOnRouter(was.first)
-        if ((has?.from == null || changesRouter) && !model.unchanged(base, has?.let { it to now.profilesUsing(it.id) })) return@save
+        val changesRouter = has?.from != null && was != null && !whole.sameOnRouter(was.first)
+        val same = when {
+            has?.from == null || was == null -> model.unchanged(base, has?.let { it to now.profilesUsing(it.id) })
+            // The switches, the folder and the profiles are not the router's.
+            changesRouter -> model.unchanged(base, has.keepingOwn(was.first) to was.second)
+            else -> true
+        }
+        if (!same) return@save
         val name = p.name.trim()
         if (has == null && !model.isNewName(names, now.policies.map { it.name }, name)) return@save
         // A new one's number may have been taken while the editor was open.

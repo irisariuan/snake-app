@@ -822,9 +822,12 @@ struct PolicyEditor: View {
         if policy.from == nil || leak != oldLeak { p.leak = leak.isEmpty ? nil : leak }
         let was = opened?.policies.first { $0.id == p.id }
         // Of a router's policy, only a change of the router's part can
-        // replace a newer one.
-        let changesRouter = !locked && was.map { !p.sameOnRouter(as: $0) } == true
+        // replace a newer one. No longer allowed, the router refuses it, and
+        // what was typed can be edited again.
+        if p.from != nil, policy.name == was?.name { p.name = policy.name }
+        let changesRouter = was.map { !p.sameOnRouter(as: $0) } == true
         if !isNew, p.from == nil || changesRouter, let changed = model.changedElsewhere(&base, { c in
+            if p.from != nil { return c.routersPart(of: p.id) }
             var part = ClientConfig()
             part.policies = c.policies.filter { $0.id == p.id }
             part.profiles = c.profiles(using: p.id).sorted().map { Profile(id: $0, name: "") }
@@ -869,7 +872,7 @@ struct PolicyEditor: View {
         var c = model.config
         c.saveOwn(p, opened: was, profiles: inProfiles, were: opened?.profiles(using: p.id) ?? inProfiles)
         if !c.same(as: model.config) { model.apply(c, what: tr("Saving “\(p.name)”")) }
-        if changesRouter { model.editFollowed(p, base: base) }
+        if changesRouter { model.editFollowed(p, base: base, opened: opened) }
         dismiss()
     }
 }

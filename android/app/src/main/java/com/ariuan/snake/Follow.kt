@@ -215,5 +215,5 @@ fun Config.savingOwn(p: Policy, opened: Policy, profiles: Set<Int>, were: Set<In
             )
         },
     )
-    return if (profiles == were) c else c.withPolicyIn(p.id, profiles)
+    return c.withPolicyIn(p.id, c.profilesUsing(p.id) + (profiles - were) - (were - profiles))
 }

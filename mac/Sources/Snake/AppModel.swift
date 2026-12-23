@@ -762,18 +762,18 @@ final class AppModel {
 
     /// Changes a followed policy, which its router does. base: the settings
     /// the editor started from.
-    func editFollowed(_ p: Policy, base: ClientConfig?) {
+    func editFollowed(_ p: Policy, base: ClientConfig?, opened: ClientConfig?) {
         guard let was = (base ?? config).policies.first(where: { $0.id == p.id }) else { return }
         let helper = helper
         Task {
             let what = tr("Saving “\(p.name)”"), text: String
-            let end = await runFollow({ _ in }, { $0.replace(p) }, { try await helper.editFollowed(base: was, policy: p) })
+            let end = await runFollow({ _ in }, { $0.putFollowed(p) }, { try await helper.editFollowed(base: was, policy: p) })
             if case .unknown(let why, let later) = end {
                 text = tr("\(what) may not have worked. ") + why + SaveLine.alsoUndone(later)
             } else if let why = end.complaint {
                 text = tr("\(what) was undone. ") + why
             } else { return }
-            put(Notice(text: text, draft: .policy(p, isNew: false), base: base))
+            put(Notice(text: text, draft: .policy(p, isNew: false), base: opened))
         }
     }
 

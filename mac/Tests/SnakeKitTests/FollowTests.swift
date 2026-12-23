@@ -104,12 +104,15 @@ struct FollowTests {
         now.enabled.toggle()
         now.domains.append("new.example")
         c.replace(now)
+        // And another app took it out of a profile that the editor left alone.
+        let gone = were.first!
+        c.setProfiles(were.subtracting([gone]), for: opened.id)
         var typed = opened
         typed.folder = "Mine"
         c.saveOwn(typed, opened: opened, profiles: were.union([profile]), were: were)
         let saved = c.policies.first { $0.id == opened.id }!
         #expect(saved.domains.last == "new.example" && saved.enabled == now.enabled && saved.folder == "Mine")
-        #expect(c.profiles(using: opened.id) == were.union([profile]))
+        #expect(c.profiles(using: opened.id) == were.subtracting([gone]).union([profile]))
     }
 
     @Test func followingEnds() async throws {
