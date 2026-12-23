@@ -1,0 +1,422 @@
+import Foundation
+
+/// Something the person should know after a round: two devices changed the
+/// same thing while they did not hear of each other.
+public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
+    /// Both versions are there: this device's, switched off, under `copy`.
+    case policyTwice(name: String, copy: String)
+    case listTwice(name: String, copy: String)
+    /// The other device's settings are used.
+    case folder(name: String)
+    case defaults
+    /// The other device's order is used.
+    case order
+
+    public var text: String {
+        switch self {
+        case .policyTwice(let name, let copy):
+            tr("“\(name)” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “\(copy)”, switched off.")
+        case .listTwice(let name, let copy):
+            tr("The rule list “\(name)” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “\(copy)”.")
+        case .folder(let name):
+            tr("The settings of the folder “\(name)” were changed on two devices at the same time. The ones from iCloud are used.")
+        case .defaults:
+            tr("The settings that all policies share were changed on two devices at the same time. The ones from iCloud are used.")
+        case .order:
+            tr("The order of the policies was changed on two devices at the same time. The one from iCloud is used.")
+        }
+    }
+}
+
+/// Joins what this device changed and what the others changed since `base`.
+struct SyncMerge {
+    private(set) var base: SyncDoc
+    private(set) var mine: SyncDoc
+    private(set) var theirs: SyncDoc
+    let newID: () -> String
+    private(set) var notices: [SyncNotice] = []
+
+    init(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc, newID: @escaping () -> String) {
+        self.base = base ?? SyncDoc()
+        self.mine = mine
+        self.theirs = theirs
+        self.newID = newID
+        for list in [\SyncDoc.folders, \SyncDoc.lists] {
+            let here = self.mine.renamed(list, since: self.base), there = self.theirs.renamed(list, since: self.base)
+            for (old, new) in here where there[old] == nil && self.theirs.rename(list, old, new) { _ = self.base.rename(list, old, new) }
+            for (old, new) in there where here[old] == nil && self.mine.rename(list, old, new) { _ = self.base.rename(list, old, new) }
+        }
+    }
+
+    /// Policies and profiles of this device that are the same as ones in
+    /// iCloud, though each device made its own: their uids here and there.
+    static func twins(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc) -> [String: String] {
+        var out: [String: String] = [:]
+        func pair(_ m: [SyncFields], _ t: [SyncFields], _ b: [SyncFields], same: (SyncFields, SyncFields) -> Bool) {
+            let known = Set(b.keys("uid"))
+            var free = t.filter { f in f.text("uid").map { u in !known.contains(u) && !m.contains { $0.text("uid") == u } } ?? false }
+            for f in m {
+                guard let u = f.text("uid"), !known.contains(u), !t.contains(where: { $0.text("uid") == u }),
+                      let i = free.firstIndex(where: { same(f, $0) }) else { continue }
+                out[u] = free.remove(at: i).text("uid")
+            }
+        }
+        pair(mine.policies, theirs.policies, base?.policies ?? []) { $0.without(["uid"]) == $1.without(["uid"]) }
+        pair(mine.profiles, theirs.profiles, base?.profiles ?? []) { nameKey($0) == nameKey($1) }
+        return out
+    }
+
+    private static func nameKey(_ f: SyncFields) -> String {
+        (f.text("name") ?? "").trimmingCharacters(in: .whitespaces).lowercased()
+    }
+
+    mutating func doc() -> SyncDoc {
+        var d = SyncDoc()
+        d.tunnels = mine.tunnels.merging(theirs.tunnels) { _, t in t }
+        d.routers = mine.routers.merging(theirs.routers) { _, t in t }
+        d.policies = policies()
+        d.lists = lists()
+        d.folders = folders()
+        let g = item(base.global, mine.global, theirs.global)
+        d.global = g.fields
+        if g.clash { notices.append(.defaults) }
+        d.profiles = profiles(d.policies)
+        d.defaultProfile = mine.defaultProfile == base.defaultProfile ? theirs.defaultProfile
+            : theirs.defaultProfile == base.defaultProfile ? mine.defaultProfile : theirs.defaultProfile ?? mine.defaultProfile
+        if !d.profiles.contains(where: { $0.text("uid") == d.defaultProfile }) { d.defaultProfile = nil }
+        revive(&d)
+        arrange(&d)
+        d.tunnels = d.tunnels.filter { d.usedTunnels.contains($0.key) }
+        d.routers = d.routers.filter { d.usedRouters.contains($0.key) }
+        return d
+    }
+
+    // MARK: One item
+
+    private struct Merged {
+        var fields: SyncFields
+        /// The same with this device's word where both changed something.
+        var mine: SyncFields
+        var clash = false
+    }
+
+    /// Where a clash of these is no loss: the other device's word is used.
+    private static let light: Set<String> = ["at", "name", "folder", "parent"]
+
+    private func item(_ base: SyncFields, _ mine: SyncFields, _ theirs: SyncFields) -> Merged {
+        let b = SyncUnits(base), m = SyncUnits(mine), t = SyncUnits(theirs)
+        var out = SyncUnits([:]), own = SyncUnits([:]), clash = false
+        for k in Set(b.parts.keys).union(m.parts.keys).union(t.parts.keys) {
+            if m[k] == t[k] || m[k] == b[k] {
+                out[k] = t[k]
+                own[k] = t[k]
+            } else if t[k] == b[k] {
+                out[k] = m[k]
+                own[k] = m[k]
+            } else if k == "kill_switch" {
+                // The safe one of the two.
+                out[k] = .bool(true)
+                own[k] = .bool(true)
+            } else {
+                out[k] = t[k]
+                own[k] = m[k]
+                clash = clash || !Self.light.contains(k)
+            }
+        }
+        // Each change was right for the policy it was made in: a policy one
+        // device sent out directly must not take what the other added to it.
+        let about = Set(b.parts.keys).union(m.parts.keys).union(t.parts.keys).filter { SyncUnits.isPlace($0) || SyncUnits.takes.contains($0) }
+        if about.contains(where: { m[$0] != b[$0] && m[$0] != t[$0] }), about.contains(where: { t[$0] != b[$0] && m[$0] != t[$0] }),
+           out.goesDirect || out.usesTags {
+            for k in about { (out[k], own[k]) = (t[k], m[k]) }
+            clash = true
+        }
+        return Merged(fields: out.fields, mine: own.fields, clash: clash)
+    }
+
+    /// The items of a list. One deleted on one side and changed on the other
+    /// stays. `clash` gives this device's version of one both changed.
+    private func items(_ list: KeyPath<SyncDoc, [SyncFields]>, _ key: String,
+                       clash: (_ used: SyncFields, _ mine: SyncFields) -> Void) -> [SyncFields] {
+        let b = base[keyPath: list].byKey(key), m = mine[keyPath: list].byKey(key), t = theirs[keyPath: list].byKey(key)
+        let order = SyncOrder.merged(base: base[keyPath: list].keys(key), mine: mine[keyPath: list].keys(key), theirs: theirs[keyPath: list].keys(key)).order
+        return order.compactMap { k in
+            switch (m[k], t[k]) {
+            case (let m?, let t?):
+                let r = item(b[k] ?? [:], m, t)
+                if r.clash { clash(r.fields, r.mine) }
+                return r.fields
+            case (let one?, nil), (nil, let one?): return b[k] == one ? nil : one
+            case (nil, nil): return nil
+            }
+        }
+    }
+
+    // MARK: The lists
+
+    private mutating func policies() -> [SyncFields] {
+        var copies: [String: SyncFields] = [:], found: [SyncNotice] = []
+        var out = items(\.policies, "uid") { used, mine in
+            var copy = mine
+            let name = used.text("name") ?? ""
+            let other = tr("\(name) (other version)")
+            copy["name"] = .string(other)
+            copy["uid"] = .string(newID())
+            copy["enabled"] = .bool(false)
+            copies[used.text("uid") ?? ""] = copy
+            found.append(.policyTwice(name: name, copy: other))
+        }
+        for (uid, copy) in copies {
+            if let i = out.firstIndex(where: { $0.text("uid") == uid }) { out.insert(copy, at: i + 1) }
+        }
+        notices += found
+        if SyncOrder.merged(base: base.policies.keys("uid"), mine: mine.policies.keys("uid"), theirs: theirs.policies.keys("uid")).clash {
+            notices.append(.order)
+        }
+        return out
+    }
+
+    private mutating func lists() -> [SyncFields] {
+        var copies: [SyncFields] = [], found: [SyncNotice] = []
+        var names = Set(mine.lists.keys("name") + theirs.lists.keys("name"))
+        let out = items(\.lists, "name") { used, mine in
+            var copy = mine
+            let name = used.text("name") ?? ""
+            let other = Self.free(tr("\(name) (other version)"), in: &names)
+            copy["name"] = .string(other)
+            copies.append(copy)
+            found.append(.listTwice(name: name, copy: other))
+        }
+        notices += found
+        return out + copies
+    }
+
+    private mutating func folders() -> [SyncFields] {
+        var found: [SyncNotice] = []
+        let out = items(\.folders, "name") { used, _ in found.append(.folder(name: used.text("name") ?? "")) }
+        notices += found
+        return out
+    }
+
+    private func profiles(_ policies: [SyncFields]) -> [SyncFields] {
+        let all = policies.keys("uid"), alive = Set(all)
+        // What is gone with a policy is no change of the profile.
+        func here(_ d: SyncDoc) -> [String: SyncFields] {
+            d.profiles.map { p in
+                var p = p
+                p.set("policies", p.texts("policies").filter(alive.contains))
+                return p
+            }.byKey("uid")
+        }
+        let b = here(base), m = here(mine), t = here(theirs)
+        let mineHas = Set(mine.policies.keys("uid")), theirsHas = Set(theirs.policies.keys("uid"))
+        let baseHas = Set(base.policies.keys("uid"))
+        let order = SyncOrder.merged(base: base.profiles.keys("uid"), mine: mine.profiles.keys("uid"), theirs: theirs.profiles.keys("uid")).order
+        var names = Set<String>(), linked = Set<String>()
+        var out: [SyncFields] = order.compactMap { u in
+            guard let mp = m[u], let tp = t[u] else {
+                guard var one = m[u] ?? t[u], one != b[u] else { return nil }
+                if b[u] == nil {
+                    // A profile and a policy that never met: the policy goes
+                    // on doing what it did where it was made.
+                    let (has, other) = m[u] != nil ? (mineHas, theirs) : (theirsHas, mine)
+                    let new = other.running.subtracting(has).subtracting(baseHas)
+                    let on = Set(one.texts("policies")).union(new)
+                    one.set("policies", all.filter(on.contains))
+                }
+                return one
+            }
+            let was = b[u] ?? [:]
+            var p = item(was, mp, tp).fields
+            let routers = Set(was.texts("routers")).subtracting(mp.texts("routers"))
+            p["routers"] = SyncOrder.set(tp.texts("routers"), adding: mp.texts("routers").filter { !was.texts("routers").contains($0) }, removing: routers)
+            // Switched off means taken out by a device that has the policy:
+            // one that deleted it said nothing about its switch.
+            let old = Set(was.texts("policies")), on = Set(mp.texts("policies")), there = Set(tp.texts("policies"))
+            p.set("policies", all.filter { x in
+                let offHere = mineHas.contains(x) && !on.contains(x), offThere = theirsHas.contains(x) && !there.contains(x)
+                return old.contains(x) ? !offHere && !offThere : on.contains(x) || there.contains(x)
+            })
+            return p
+        }
+        // A router belongs to one profile, and a name to one: theirs first.
+        for i in out.indices.sorted(by: { (t[out[$0].text("uid") ?? ""] != nil ? 0 : 1, $0) < (t[out[$1].text("uid") ?? ""] != nil ? 0 : 1, $1) }) {
+            let there = Set(t[out[i].text("uid") ?? ""]?.texts("routers") ?? [])
+            out[i].set("routers", out[i].texts("routers").filter { r in
+                let others = !there.contains(r) && out.indices.contains { $0 != i && (t[out[$0].text("uid") ?? ""]?.texts("routers").contains(r) ?? false) && out[$0].texts("routers").contains(r) }
+                return !others && linked.insert(r).inserted
+            })
+            out[i]["name"] = .string(Self.free(out[i].text("name") ?? "", in: &names, folding: true))
+        }
+        return out
+    }
+
+    /// Folders and lists that a policy (or a folder) still names were deleted
+    /// on one side while the other began to use them: they stay.
+    private func revive(_ d: inout SyncDoc) {
+        func add(_ name: String?, _ list: WritableKeyPath<SyncDoc, [SyncFields]>) {
+            guard let name, !name.isEmpty, !d[keyPath: list].keys("name").contains(name) else { return }
+            let had = [theirs, mine, base].lazy.compactMap { $0[keyPath: list].byKey("name")[name] }.first ?? ["name": .string(name)]
+            d[keyPath: list].append(had)
+            add(had.text("parent"), \.folders)
+        }
+        for f in d.folders { add(f.text("parent"), \.folders) }
+        for p in d.policies {
+            add(p.text("folder"), \.folders)
+            for l in p.texts("lists") { add(l, \.lists) }
+        }
+        // Two folders that each device put into the other one.
+        for i in d.folders.indices {
+            var seen: Set<String> = [d.folders[i].text("name") ?? ""], next = d.folders[i].text("parent")
+            while let n = next, let f = d.folders.first(where: { $0.text("name") == n }) {
+                if !seen.insert(n).inserted {
+                    d.folders[i]["parent"] = nil
+                    break
+                }
+                next = f.text("parent")
+            }
+        }
+    }
+
+    /// Puts no policy below one that takes everything, unless a device had it
+    /// there: it would do nothing any more. Folders keep their policies
+    /// together, so it goes above the whole folder of that one.
+    private mutating func arrange(_ d: inout SyncDoc) {
+        let folders = d.folders.byKey("name"), uids = d.policies.keys("uid")
+        /// The folders it is in, outermost first, then itself.
+        func path(_ p: SyncFields) -> [String] {
+            var out: [String] = [], next = p.text("folder")
+            while let n = next, let f = folders[n], !out.contains("f" + n) {
+                out.insert("f" + n, at: 0)
+                next = f.text("parent")
+            }
+            return out + ["p" + (p.text("uid") ?? "")]
+        }
+        let paths = Dictionary(d.policies.map { ($0.text("uid") ?? "", path($0)) }, uniquingKeysWith: { a, _ in a })
+        let places = [mine, theirs].map { d in Dictionary(d.policies.keys("uid").enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a }) }
+        func grouped(_ order: [String]) -> [String] {
+            var c = ClientConfig()
+            c.folders = d.folders.map { f in
+                var g = Folder(name: f.text("name") ?? "")
+                g.parent = f.text("parent")
+                return g
+            }
+            let policies = d.policies.byKey("uid"), number = Dictionary(uniqueKeysWithValues: uids.enumerated().map { ($1, $0) })
+            c.policies = order.map { u in
+                var p = Policy(id: number[u] ?? 0, name: "")
+                p.folder = policies[u]?.text("folder")
+                return p
+            }
+            c.groupFolders()
+            return c.policies.map { uids[$0.id] }
+        }
+        let known = Set(mine.policies.keys("uid") + theirs.policies.keys("uid"))
+        // Not a copy that is made now: it is off.
+        let all = Set(d.policies.filter(\.takesAll).keys("uid")).intersection(known)
+        let took = [mine, theirs].map { Set($0.policies.filter(\.takesAll).keys("uid")) }
+        let fields = d.policies.byKey("uid")
+        /// A device had it below one that took everything there.
+        func wasBelow(_ e: String, _ a: String) -> Bool {
+            zip(places, took).contains { p, t in
+                if t.contains(a), let x = p[a], let y = p[e] { y > x } else { false }
+            }
+        }
+        /// On somewhere: one that is off everywhere hid nothing.
+        let on = [mine, theirs].reduce(into: Set<String>()) { s, d in
+            s.formUnion(d.running)
+            for p in d.profiles { s.formUnion(p.texts("policies")) }
+        }
+        var order = grouped(uids)
+        for a in all.sorted(by: { order.firstIndex(of: $0) ?? 0 < order.firstIndex(of: $1) ?? 0 }) {
+            guard let i = order.firstIndex(of: a), let high = paths[a] else { continue }
+            let below = Set(order[(i + 1)...])
+            let sunk = order[(i + 1)...].filter { known.contains($0) && !all.contains($0) && !wasBelow($0, a) }
+            for e in sunk {
+                let low = paths[e] ?? []
+                let shared = zip(high, low).prefix { $0 == $1 }.count
+                let top = Array(high.prefix(shared + 1))
+                var lifted = order.filter { $0 != e }
+                lifted.insert(e, at: lifted.firstIndex { paths[$0]?.starts(with: top) ?? false } ?? 0)
+                lifted = grouped(lifted)
+                // Not over another one for all that it was below.
+                let passed = Set(lifted.drop { $0 != e }).intersection(all).subtracting(order.drop { $0 != e })
+                if passed.contains(where: { on.contains($0) && wasBelow(e, $0) }) { continue }
+                // Its folder comes along, with policies that a device had
+                // below on purpose. Worth it only when they all went direct.
+                let along = lifted.prefix { $0 != a }.contains { below.contains($0) && !sunk.contains($0) }
+                if along {
+                    guard SyncUnits(fields[a] ?? [:]).goesDirect else { continue }
+                    if !notices.contains(.order) { notices.append(.order) }
+                }
+                order = lifted
+            }
+        }
+        let rank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        d.policies.sort { rank[$0.text("uid") ?? ""] ?? 0 < rank[$1.text("uid") ?? ""] ?? 0 }
+    }
+
+    /// The name, or it with the first free number.
+    private static func free(_ name: String, in taken: inout Set<String>, folding: Bool = false) -> String {
+        func key(_ s: String) -> String { folding ? s.trimmingCharacters(in: .whitespaces).lowercased() : s }
+        var out = name, n = 2
+        while !taken.insert(key(out)).inserted {
+            out = "\(name) \(n)"
+            n += 1
+        }
+        return out
+    }
+}
+
+extension SyncDoc {
+    /// The policies that are on where no router has its own profile.
+    var running: Set<String> {
+        if let p = profiles.first(where: { $0.text("uid") == defaultProfile && defaultProfile != nil }) { return Set(p.texts("policies")) }
+        return Set(policies.filter { $0["enabled"] == .bool(true) }.keys("uid"))
+    }
+
+    /// The names in `list` (folders or rule lists) that policies use.
+    private func uses(_ list: WritableKeyPath<SyncDoc, [SyncFields]>) -> [String: [String]] {
+        Dictionary(policies.compactMap { p in
+            p.text("uid").map { ($0, list == \.folders ? [p.text("folder")].compactMap { $0 } : p.texts("lists")) }
+        }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// Folders or rule lists with another name since `base`: the name is
+    /// gone, and what used it uses a new one, or nothing did and the new one
+    /// holds the same.
+    func renamed(_ list: WritableKeyPath<SyncDoc, [SyncFields]>, since base: SyncDoc) -> [String: String] {
+        let was = base[keyPath: list].byKey("name"), now = self[keyPath: list].byKey("name")
+        let gone = was.keys.filter { now[$0] == nil }.sorted()
+        var new = now.keys.filter { was[$0] == nil }.sorted()
+        guard !gone.isEmpty, !new.isEmpty else { return [:] }
+        let before = base.uses(list), after = uses(list)
+        var out: [String: String] = [:]
+        for g in gone {
+            let users = before.compactMap { uid, names in names.contains(g) ? after[uid] : nil }
+            let i = new.firstIndex { n in
+                users.isEmpty ? was[g]?.without(["name", "at"]) == now[n]?.without(["name", "at"]) : users.allSatisfy { $0.contains(n) }
+            }
+            if let i { out[g] = new.remove(at: i) }
+        }
+        return out
+    }
+
+    /// Gives one another name, with all that names it. false: it is not
+    /// there, or the name is taken.
+    mutating func rename(_ list: WritableKeyPath<SyncDoc, [SyncFields]>, _ old: String, _ new: String) -> Bool {
+        let names = self[keyPath: list].keys("name")
+        guard !names.contains(new), let i = names.firstIndex(of: old) else { return false }
+        self[keyPath: list][i]["name"] = .string(new)
+        for i in policies.indices {
+            if list == \.folders {
+                if policies[i].text("folder") == old { policies[i]["folder"] = .string(new) }
+            } else {
+                policies[i].set("lists", policies[i].texts("lists").map { $0 == old ? new : $0 })
+            }
+        }
+        if list == \.folders {
+            for i in folders.indices where folders[i].text("parent") == old { folders[i]["parent"] = .string(new) }
+        }
+        return true
+    }
+}
