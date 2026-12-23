@@ -283,7 +283,7 @@ struct PolicyEditor: View {
     }
 
     private var othersUnset: String {
-        policy.awayAction == .tunnel ? tr("Default (Router Decides)") : tr("Default (Same as Away)")
+        policy.awayAction == .tunnel && model.config.mode == Mode.connected ? tr("Default (Router Decides)") : tr("Default (Same as Away)")
     }
 
     @ViewBuilder private var routersTab: some View {

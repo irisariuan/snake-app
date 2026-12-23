@@ -257,7 +257,7 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
             val all = s.configRevision != null
             val pages = if (all) ComputerPage.entries else emptyList()
             Group(Modifier.padding(top = 12.dp)) {
-                val count = pages.size + 2
+                val count = pages.size + if (all) 3 else 2
                 pages.forEachIndexed { i, page ->
                     GroupItem(index = i, count = count, title = page.title, onClick = { computers.open(ComputerPlace.Page(computer.id, page)) })
                 }
@@ -265,6 +265,12 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
                     index = pages.size, count = count, title = tr("Server"), supporting = tr("The devices that connect through {0}", there.here),
                     onClick = { computers.open(ComputerPlace.Server(computer.id)) },
                 )
+                if (all) {
+                    GroupItem(
+                        index = pages.size + 1, count = count, title = tr("Diagnostics"), supporting = tr("Look up a name in DNS, and read what Snake did lately."),
+                        onClick = { computers.open(ComputerPlace.Editor(computer.id, Editing.OfDiagnostics)) },
+                    )
+                }
                 GroupItem(index = count - 1, count = count, title = tr("Version"), supporting = s.version)
             }
             val list = policies
@@ -365,6 +371,7 @@ private fun PageThere(computers: ComputersModel, there: ComputerModel, page: Com
                     ComputerPage.POLICIES -> PoliciesScreen(
                         config, status, model,
                         onProfiles = { edit(Editing.OfProfiles) },
+                        onLists = { edit(Editing.OfLists) },
                         onEdit = { edit(Editing.OfPolicy(it)) },
                         onFolder = { edit(Editing.OfFolder(it, false)) },
                         onDefault = { edit(Editing.OfSettings) },

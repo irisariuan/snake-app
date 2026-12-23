@@ -335,14 +335,14 @@ public static class Lines
     public static string Join(IEnumerable<string> lines) => string.Join("\r\n", lines);
 
     /// "13335, AS15169 32934" gives [13335, 15169, 32934]; null when a part is not a number.
-    public static List<int>? Asns(string text)
+    public static List<long>? Asns(string text)
     {
-        var result = new List<int>();
+        var result = new List<long>();
         foreach (var part in text.Split([',', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
         {
             var p = part.ToUpperInvariant();
             if (p.StartsWith("AS")) p = p[2..];
-            if (!int.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out var n) || n <= 0) return null;
+            if (!uint.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out var n) || n == 0) return null;
             result.Add(n);
         }
         return result;
@@ -399,7 +399,7 @@ public sealed record Rule(RuleKind Kind, string Value)
     public static string? Apply(Policy p, IEnumerable<Rule> rules)
     {
         List<string> apps = [], not = [], sites = [], ranges = [], lists = [];
-        List<int> asns = [];
+        List<long> asns = [];
         foreach (var r in rules)
         {
             var v = r.Value.Trim();

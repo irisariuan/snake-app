@@ -81,6 +81,7 @@ fun OverviewScreen(
     onRestart: (String, String) -> Unit = { _, _ -> },
     checking: Set<String> = emptySet(),
     onCheck: (String, String) -> Unit = { _, _ -> },
+    onDiagnostics: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -231,6 +232,8 @@ fun OverviewScreen(
         FilledTonalButton(onClick = onVpnSettings, modifier = Modifier.padding(top = 12.dp)) {
             Text(tr("Open Android's VPN settings"))
         }
+
+        Group(Modifier.padding(top = 20.dp)) { GroupItem(index = 0, count = 1, title = tr("Diagnostics"), supporting = tr("Look up a name in DNS, and read what Snake did lately."), onClick = onDiagnostics) }
 
         if (status.unsupported.isNotEmpty()) {
             SectionTitle(tr("Rules not applied"), Modifier.fillMaxWidth())

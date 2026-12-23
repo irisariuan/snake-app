@@ -18,19 +18,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -77,17 +73,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text(tr("Search")) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, contentDescription = tr("Clear")) }
-                },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
+            SearchField(query, Modifier.weight(1f)) { query = it }
             FilterChip(
                 selected = lookups,
                 onClick = {
@@ -150,7 +136,7 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (r.locked) LockIcon()
                     Text(
-                        listOfNotNull(r.asked(config), r.policyName.takeIf { it.isNotEmpty() }?.let { tr("policy {0}", it) }, clock(r.time)).joinToString(" · "),
+                        listOfNotNull(r.asked(config), r.policyName.takeIf { it.isNotEmpty() }?.let { tr("policy {0}", it) }, r.took, clock(r.time)).joinToString(" · "),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         color = color,
@@ -174,6 +160,7 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
                         r.dst.takeIf { r.name.isNotEmpty() },
                         r.network.uppercase(),
                         r.policyName.takeIf { it.isNotEmpty() }?.let { tr("policy {0}", it) },
+                        r.took,
                         clock(r.time),
                     ).joinToString(" · "),
                     maxLines = 1,
@@ -204,6 +191,7 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
 /** Everything the core recorded about one connection or lookup. */
 @Composable
 private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: () -> Unit) {
+    val context = LocalContext.current
     val rows = buildList {
         add(
             tr("App") to when {
@@ -228,6 +216,7 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: (
             add(tr("Address") to "${r.dst} · ${r.network.uppercase()}")
         }
         add(tr("Time") to (clock(r.time) ?: r.time))
+        r.took?.let { add(tr("Answered in") to it) }
         if (!r.lookup) {
             add(
                 tr("Decision") to when (r.action) {
@@ -252,6 +241,14 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: (
                 rows.forEach { (title, value) ->
                     Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 10.dp))
+                }
+                val rules = r.rules(model.label(r))
+                if (rules.isNotEmpty()) {
+                    Text(tr("Use in a policy"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    rules.forEach { (about, rule) ->
+                        TextButton(onClick = { copyText(context, tr("Rule"), rule) }) { Text(tr("Copy rule for {0}", about)) }
+                    }
+                    Text(tr("Paste a copied rule into a policy\u2019s rules."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         },

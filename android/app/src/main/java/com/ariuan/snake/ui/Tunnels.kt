@@ -446,7 +446,7 @@ private fun readText(context: Context, uri: Uri): String? = try {
     null
 }
 
-private fun fileName(context: Context, uri: Uri): String {
+internal fun fileName(context: Context, uri: Uri): String {
     try {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) return c.getString(0) ?: ""
@@ -475,7 +475,7 @@ private fun CopyRow(title: String, value: String) {
         overlineContent = { Text(title) },
         headlineContent = { Text(value, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium) },
         trailingContent = {
-            TextButton(onClick = { copy(context, title, value) }) { Text(tr("Copy")) }
+            TextButton(onClick = { copyText(context, title, value) }) { Text(tr("Copy")) }
         },
     )
 }
@@ -485,8 +485,8 @@ private fun CopyRow(title: String, value: String) {
  * themselves; before that the app says so (developer.android.com,
  * "Copy and paste": avoid duplicate notifications).
  */
-private fun copy(context: Context, label: String, text: String) {
-    // A pin and a public key are not secrets, so the preview may show them.
+internal fun copyText(context: Context, label: String, text: String) {
+    // Pins, public keys and rules are not secrets, so the preview may show them.
     val clip = ClipData.newPlainText(label, text)
     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
     if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
