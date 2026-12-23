@@ -347,6 +347,9 @@ struct SwitchPolicy: AppIntent {
     static let description = IntentDescription(
         "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on.")
     static let supportedModes: IntentModes = .background
+    /// Off can send traffic out directly: not for someone who only holds the
+    /// locked device (the default, alwaysAllowed, also runs while locked).
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Policy")
     var policy: PolicyEntity

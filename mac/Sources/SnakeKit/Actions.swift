@@ -103,11 +103,12 @@ public struct ActionState: Sendable {
     }
 
     /// Whether the helper looked for a saved router yet, where the
-    /// profile that runs depends on it.
+    /// profile that runs depends on it (in isolated mode too).
     func knowsPlace(for c: ClientConfig) -> Bool {
-        guard c.mode == Mode.connected, c.profilePick == nil, c.profiles.contains(where: { !$0.routers.isEmpty }) else { return true }
-        // Connected mode is never "off" once it has looked.
-        return status.home?.state != HomeStatus.off
+        guard c.profilePick == nil, c.profiles.contains(where: { !$0.routers.isEmpty }) else { return true }
+        // Off: Snake does not route. Away before the first look: a guess.
+        guard let home = status.home else { return true }
+        return home.state != HomeStatus.off && home.checked?.ever != false
     }
 }
 
@@ -185,8 +186,11 @@ extension ActionModel {
     /// returns its name.
     @discardableResult
     public func runProfile(_ reference: String?, seconds: Double = 22) async throws -> String? {
+        let end = ContinuousClock.now + .seconds(seconds)
+        // On the iPhone this waits while the VPN starts or stops.
+        _ = try await actionState()
         let box = Box<Profile>()
-        try await save(until: ContinuousClock.now + .seconds(seconds)) { c in
+        try await save(until: end) { c in
             if let reference {
                 guard let p = c.profile(reference: reference) else {
                     throw ActionError(tr("The profile “\(ClientConfig.name(in: reference))” no longer exists."))
