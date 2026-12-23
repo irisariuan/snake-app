@@ -42,13 +42,16 @@ struct StateProvider: TimelineProvider {
     }
 
     /// The app and the tunnel ask for a new timeline when something
-    /// changes. The look every half hour is for a VPN that ended without
-    /// either of them having the time to say so.
+    /// changes. The look every 45 minutes is for a VPN that ended without
+    /// either of them having the time to say so. When off there is little
+    /// to find out, and each look counts against the day's (Apple:
+    /// "typically includes from 40 to 70 refreshes").
     func getTimeline(in context: Context, completion: @escaping (Timeline<StateEntry>) -> Void) {
         let now = Date.now, g = read(), running = TunnelInterface.isUp()
         let moments = [now] + (g?.changes(after: now) ?? [])
-        completion(Timeline(entries: moments.map { entry(g, at: $0, running: running, checked: now) },
-                            policy: .after(now + 30 * 60)))
+        let entries = moments.map { entry(g, at: $0, running: running, checked: now) }
+        let routes = ![.off, .unknown].contains(entries[0].state)
+        completion(Timeline(entries: entries, policy: .after(now + (routes ? 45 : 180) * 60)))
     }
 }
 
@@ -209,7 +212,7 @@ private struct PolicyColumn: View {
                         .minimumScaleFactor(0.75)
                         .privacySensitive()
                 }
-                .toggleStyle(DrawnSwitch())
+                .toggleStyle(DrawnSwitch(counts: entry.state == .on))
             }
         }
     }
@@ -243,12 +246,15 @@ private struct PolicyColumn: View {
 /// widgets cannot draw.
 /// https://developer.apple.com/documentation/widgetkit/swiftui-views
 private struct DrawnSwitch: ToggleStyle {
+    /// Green only while Snake follows the policies.
+    let counts: Bool
+
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 8) {
             configuration.label
             Spacer(minLength: 4)
             Capsule()
-                .fill(configuration.isOn ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary.opacity(0.35)))
+                .fill(configuration.isOn ? AnyShapeStyle(counts ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary)) : AnyShapeStyle(.secondary.opacity(0.35)))
                 .frame(width: 34, height: 20)
                 .overlay(alignment: configuration.isOn ? .trailing : .leading) {
                     Circle().fill(.white).padding(2)

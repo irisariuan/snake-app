@@ -101,12 +101,14 @@ public extension Glance {
     ///   (nil: it cannot tell); the copy alone could be from before the
     ///   VPN stopped.
     /// - checked: when `running` was looked at.
+    ///
+    /// A running VPN says nothing about a pause, so an old copy counts
+    /// for nothing then either.
     func state(at date: Date, running: Bool?, checked: Date) -> State {
         guard on else { return .off }
         if !sample {
             if running == false { return .off }
-            let seen = running == nil ? taken : checked
-            if date.timeIntervalSince(seen) > Glance.trusted { return .unknown }
+            if date.timeIntervalSince(min(taken, checked)) > Glance.trusted { return .unknown }
         }
         if let pause {
             guard let until = pause.until else { return .paused(until: nil) }
@@ -120,7 +122,7 @@ public extension Glance {
         guard on else { return [] }
         var all: [Date] = []
         if let until = pause?.until { all.append(until) }
-        if !sample { all.append(date + Glance.trusted + 1) }
+        if !sample { all.append(min(taken, date) + Glance.trusted + 1) }
         return all.filter { $0 > date }.sorted()
     }
 }

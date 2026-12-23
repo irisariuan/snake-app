@@ -49,4 +49,31 @@ struct GlanceMakerTests {
         let timed = Glance(status: try status(#","paused":{"until":"2026-12-23T12:00:00Z"}"#), config: config, on: true)
         #expect(timed.pause?.until != nil)
     }
+
+    /// The iPhone's tunnel reads less of the settings: the same comes out.
+    @Test func theOutlineIsEnough() throws {
+        var c = config
+        c.policies[0].domains = ["example.com"]
+        c.policies[1].folder = "In"
+        var out = Folder(name: "Out"), within = Folder(name: "In")
+        out.off = true
+        within.parent = "Out"
+        c.folders = [out, within]
+        var home = Profile(id: 7, name: "Home")
+        home.policies = [1]
+        home.routers = ["r"]
+        c.profiles = [home, Profile(id: 8, name: "Away")]
+        c.defaultProfile = 8
+        let s = try status()
+        for pick in [nil, 7] {
+            c.profilePick = pick
+            for switches in [nil, true] {
+                c.profileSwitches = switches
+                let data = try JSONEncoder().encode(c)
+                let slim = try ClientConfig.outline(data)
+                #expect(slim.policies[0].domains.isEmpty)
+                #expect(Glance(status: s, config: slim, on: true, taken: .distantPast) == Glance(status: s, config: c, on: true, taken: .distantPast))
+            }
+        }
+    }
 }

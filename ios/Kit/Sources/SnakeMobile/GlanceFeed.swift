@@ -34,9 +34,12 @@ public final class GlanceFeed: @unchecked Sendable {
             // stop trusting after a while.
             guard (try? file.write(new)) != nil else { return }
         }
-        if !same { owed = true }
+        // After a long sleep the widgets say "unknown", also when nothing
+        // changed.
+        let lapsed = old.map { new.taken.timeIntervalSince($0.taken) > Glance.trusted } ?? true
+        if !same || lapsed { owed = true }
         guard owed else { return }
-        let atOnce = active || !(old.map(new.sameSwitches(as:)) ?? false)
+        let atOnce = active || lapsed || !(old.map(new.sameSwitches(as:)) ?? false)
         guard atOnce || Date().timeIntervalSince(drawn) > Self.tunnelGap else { return }
         owed = false
         drawn = .now
@@ -65,18 +68,28 @@ public final class TunnelGlance: @unchecked Sendable {
     private var timer: DispatchSourceTimer?
     private var config: ClientConfig?
     private var stopped = false
+    /// The end of a pause for which a look is planned.
+    private var planned: Date?
 
     public init(core: TunnelCore) { self.core = core }
+
+    /// Before anything runs: the extension that ran last may have ended
+    /// without a word, with "on" left in the copy.
+    public static func nothingRuns() { GlanceFeed().off() }
 
     public func start() {
         queue.async { [self] in
             guard !stopped, timer == nil else { return }
             let t = DispatchSource.makeTimerSource(queue: queue)
             // Wide leeway: the system may join it with other work.
-            t.schedule(deadline: .now() + 1, repeating: .seconds(60), leeway: .seconds(20))
+            t.schedule(deadline: .now() + 60, repeating: .seconds(60), leeway: .seconds(20))
             t.setEventHandler { [weak self] in self?.look() }
             timer = t
             t.resume()
+            look()
+            // By now the tunnels are connected, which the widgets would
+            // otherwise show only with the next change allowed.
+            queue.asyncAfter(deadline: .now() + 10) { [weak self] in self?.look(first: true) }
         }
     }
 
@@ -95,23 +108,23 @@ public final class TunnelGlance: @unchecked Sendable {
         }
     }
 
-    private func look() {
+    private func look(first: Bool = false) {
         guard !stopped else { return }
         let said = core.call(CoreRequest(method: "GET", path: "/v1/status"))
         guard said.status == 200, let status = try? GoTime.decoder().decode(HelperStatus.self, from: said.body) else { return }
         // The configuration only when it is another one than last time.
         if config == nil || status.configRevision == nil || config?.revision != status.configRevision {
             let c = core.call(CoreRequest(method: "GET", path: "/v1/config"))
-            guard c.status == 200, var read = try? ClientConfig.answer(c.body) else { return }
+            guard c.status == 200, var read = try? ClientConfig.outline(c.body) else { return }
             read.adoptProfileSwitches()
             read.revision = status.configRevision
             config = read
         }
         guard let config else { return }
-        feed.put(Glance(status: status, config: config, on: true), active: false)
-        if let until = status.paused?.until, until > .now {
-            // One look a moment after the end; more than one planned for
-            // the same end do no harm.
+        feed.put(Glance(status: status, config: config, on: true), active: first)
+        if let until = status.paused?.until, until > .now, until != planned {
+            // One look a moment after the end.
+            planned = until
             queue.asyncAfter(wallDeadline: .now() + until.timeIntervalSinceNow + 1) { [weak self] in self?.look() }
         }
     }
