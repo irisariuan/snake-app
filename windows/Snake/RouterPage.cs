@@ -364,13 +364,13 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         body.Children.Add(pad.Slots);
         body.Children.Add(asking);
         body.Children.Add(pad.Keys);
-        dialog.PrimaryButtonClick += (_, args) =>
+        dialog.PrimaryButtonClick += (sender, args) =>
         {
             // The dialog stays open until the router has answered.
             args.Cancel = true;
             if (!sending && entry.IsFull) _ = Send();
         };
-        dialog.SecondaryButtonClick += (_, args) =>
+        dialog.SecondaryButtonClick += (sender, args) =>
         {
             args.Cancel = true;
             if (sending) return;
