@@ -103,11 +103,13 @@ public struct ActionState: Sendable {
     }
 
     /// Whether the helper looked for a saved router yet, where the
-    /// profile that runs depends on it.
+    /// profile that runs depends on it (in isolated mode too).
     func knowsPlace(for c: ClientConfig) -> Bool {
-        guard c.mode == Mode.connected, c.profilePick == nil, c.profiles.contains(where: { !$0.routers.isEmpty }) else { return true }
-        // Connected mode is never "off" once it has looked.
-        return status.home?.state != HomeStatus.off
+        guard c.profilePick == nil, c.profiles.contains(where: { !$0.routers.isEmpty }) else { return true }
+        guard let home = status.home else { return true }
+        // Before the first look "away" is a guess. An older helper does not
+        // say whether it looked; "off" is then all there is to go by.
+        return home.checked?.ever ?? (home.state != HomeStatus.off)
     }
 }
 
@@ -185,8 +187,11 @@ extension ActionModel {
     /// returns its name.
     @discardableResult
     public func runProfile(_ reference: String?, seconds: Double = 22) async throws -> String? {
+        let end = ContinuousClock.now + .seconds(seconds)
+        // On the iPhone this waits while the VPN starts or stops.
+        _ = try await actionState()
         let box = Box<Profile>()
-        try await save(until: ContinuousClock.now + .seconds(seconds)) { c in
+        try await save(until: end) { c in
             if let reference {
                 guard let p = c.profile(reference: reference) else {
                     throw ActionError(tr("The profile “\(ClientConfig.name(in: reference))” no longer exists."))
@@ -277,7 +282,8 @@ extension ActionModel {
 
     /// The state once the helper knows whether this is a saved router's
     /// network: right after Snake was turned on it does not yet, and the
-    /// wrong profile would be switched. It looks for up to 8 seconds.
+    /// wrong profile would be switched. Most looks take less than the 9
+    /// seconds this waits; a longer one ends in an error that says so.
     private func stateHere(_ first: ActionState? = nil) async throws -> ActionState {
         let c = try await actionSettings()
         var now: ActionState

@@ -173,16 +173,20 @@ private final class FakeModel: ActionModel {
 
     @Test func doesNotGuessTheProfile() async {
         // Off, or on but not looked yet: at home another profile may run.
-        for routing in [false, true] {
-            let m = FakeModel(routing: routing, extra: #","home":{"state":"off","policies":[],"missing":[]}"#)
+        for (routing, mode) in [(false, Mode.connected), (false, Mode.isolated), (true, Mode.connected), (true, Mode.isolated)] {
+            let home = routing ? #""state":"away","checked":"0001-01-01T00:00:00Z""# : #""state":"off","checked":"0001-01-01T00:00:00Z""#
+            let m = FakeModel(routing: routing, extra: #","home":{"policies":[],"missing":[],"# + home + "}")
             withProfiles(m)
-            m.config.mode = Mode.connected
+            m.config.mode = mode
             #expect(!m.state.knowsPlace(for: m.config))
             if !routing { await #expect(throws: ActionError.self) { try await m.switchPolicy("1/Work", to: .off) } }
             #expect(m.saves == 0)
             m.config.profilePick = 1
             #expect(m.state.knowsPlace(for: m.config))
         }
+        let looked = FakeModel(extra: #","home":{"state":"away","checked":"2026-12-23T10:00:00.123456789Z","policies":[],"missing":[]}"#)
+        withProfiles(looked)
+        #expect(looked.state.knowsPlace(for: looked.config))
     }
 
     @Test func aSlowSaveThatWasWrittenIsDone() async throws {
