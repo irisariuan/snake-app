@@ -677,5 +677,29 @@ the regular expression matches the empty text
 the replacement is longer than 64 KB
 the address belongs to what the app sends, not to the answer
 
+# snake-core daemon/follow.go, daemon/followfit.go, router/follow.go, shared/follow
+None of its tunnels is on this device: away from the router, its connections go through the router.
+None of its tunnels is on this device: away from the router, its connections are blocked.
+Not on this device: {0}. While its other tunnels are down, its connections are blocked.
+Its rules for the contents of pages work on the router only.
+The router goes by the name asked only. Here a site's other names count too.
+The router chooses the tunnel by speed. Here it is the one that answers fastest.
+the router's policies have too many rules for this device
+this router is not saved
+the router cannot be reached: join its network first
+the router did not take the request: try again
+this tunnel is not on this device any more
+this device does not follow that router
+the policy was changed on the router meanwhile: look at it again and redo the change
+the router does not let this device follow its policies any more
+the router does not have this policy any more
+the rule list "{0}" is not on the router: use one of the router's lists
+only the name, rules and protection of a router's policy can be changed from here
+this router's snake is too old for other devices to follow its policies: update it
+the router's answer is too long
+this device may not change the router's policies
+the policy has too many rules to be changed from this device
+this device's snake is too old for the router's answer
+
 # snake-core mobile/mobile.go
 something went wrong in Snake: see its log

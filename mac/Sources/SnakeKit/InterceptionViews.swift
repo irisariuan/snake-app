@@ -2,11 +2,11 @@
 import SwiftUI
 
 // The parts of the HTTPS Interception page that are the same on the Mac
-// and the iPhone.
+// and the iPhone (the first helpers also serve FollowViews.swift).
 
 extension View {
     /// For names, addresses and patterns: nothing typed is changed.
-    @ViewBuilder fileprivate func asTyped() -> some View {
+    @ViewBuilder func asTyped() -> some View {
         #if os(iOS)
         self.textInputAutocapitalization(.never).autocorrectionDisabled()
         #else
@@ -15,7 +15,7 @@ extension View {
     }
 
     /// The size of a sheet on the Mac, the title's on the iPhone.
-    @ViewBuilder fileprivate func asSheet() -> some View {
+    @ViewBuilder func asSheet() -> some View {
         #if os(iOS)
         self.navigationBarTitleDisplayMode(.inline)
         #else
@@ -66,7 +66,7 @@ public struct InterceptedSitesEditor: View {
     }
 }
 
-private struct Complaint: View {
+struct Complaint: View {
     let text: String?
 
     init(_ text: String?) { self.text = text }

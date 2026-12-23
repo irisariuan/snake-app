@@ -1,0 +1,202 @@
+import Foundation
+
+/// Following a router (snake-core daemon/follow.go): a profile of this
+/// device has the policies of a saved router that apply to it, also away
+/// from home, and goes along with their changes. The router's owner allows
+/// it on the router's page. What is the router's is marked `from`; the
+/// switches, the folder and the place in the list are the person's.
+
+/// Where a policy, a profile or a rule list comes from.
+public struct Origin: Codable, Equatable, Hashable, Sendable {
+    /// The saved router's key.
+    public var router: String
+    /// A policy's number at the router.
+    public var id: Int?
+    /// A rule list's name at the router.
+    public var name: String?
+
+    public init(router: String, id: Int? = nil, name: String? = nil) {
+        self.router = router
+        self.id = id
+        self.name = name
+    }
+}
+
+/// A router the device follows, or asked to.
+public struct FollowStatus: Codable, Equatable, Sendable {
+    public var router: String
+    /// The profile with its policies; nil until the router's owner decided.
+    public var profile: Int?
+    /// ok, waiting, refused or ended (nobody answered).
+    public var state: String
+    /// Why the router was not reached, or its policies are not used.
+    public var problem: String?
+    /// The router takes changes of its policies from this device.
+    public var mayEdit: Bool?
+    /// When the router answered last, and when its policies changed.
+    public var checked: Date?
+    public var changed: Date?
+
+    enum CodingKeys: String, CodingKey {
+        case router, profile, state, problem, checked, changed
+        case mayEdit = "may_edit"
+    }
+
+    public init(router: String, state: String) {
+        self.router = router
+        self.state = state
+    }
+
+    public var isWaiting: Bool { state == "waiting" }
+
+    /// In a few words, for the list of routers.
+    public var text: String {
+        switch state {
+        case "ok": problem == nil ? tr("Followed") : tr("Followed, with a Problem")
+        case "waiting": tr("Waiting to Be Allowed")
+        case "refused": tr("Not Allowed")
+        default: tr("Not Answered")
+        }
+    }
+}
+
+/// All there is to show of a followed router.
+public struct FollowDetail: Codable, Equatable, Sendable {
+    /// A tunnel of the router, and what it is on this device.
+    public struct Tunnel: Codable, Equatable, Identifiable, Sendable {
+        /// Instead of a tunnel of the device.
+        public static let via = "/via", block = "/block"
+
+        public var id: String
+        public var name: String
+        /// A tunnel of the device, `via`, `block` or "": the one of the same name.
+        public var choice: String
+        /// What that comes to.
+        public var now: String
+    }
+
+    /// What of a policy is not here as on the router.
+    public struct Note: Codable, Equatable, Sendable {
+        /// The policy here.
+        public var id: Int
+        @NullAsEmpty public var notes: [String] = []
+    }
+
+    public var router: String
+    /// How many of the router's policies are for other devices.
+    public var others: Int?
+    @NullAsEmpty public var tunnels: [Tunnel] = []
+    @NullAsEmpty public var policies: [Note] = []
+}
+
+/// The helper's answer about what is followed.
+public struct FollowInfo: Codable, Equatable, Sendable {
+    /// What the router's page shows of this device. The code is missing
+    /// before it asked a router.
+    public var name: String
+    public var code: String?
+    @NullAsEmpty public var follows: [FollowDetail] = []
+}
+
+extension HelperAPI {
+    static var noFollowing: String { tr("The Snake that runs the policies is older and cannot follow a router. Update it first.") }
+
+    private func ask<T: Decodable>(_ method: String, _ path: String, _ body: (some Encodable)?) async throws -> T {
+        do {
+            let said = try await followCall(method, "/v1/follow" + path, body: body.map { try JSONEncoder().encode($0) })
+            do { return try GoTime.decoder().decode(T.self, from: said) } catch { throw HelperError.badReply("\(error)") }
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(Self.noFollowing)
+        }
+    }
+
+    public func following() async throws -> FollowInfo { try await ask("GET", "", String?.none) }
+
+    /// Asks a saved router whether this device may follow it. name is what
+    /// its owner sees of the device.
+    public func follow(router: String, name: String) async throws -> HelperStatus {
+        try await ask("POST", "", ["router": router, "name": name])
+    }
+
+    /// Ends following. remove: its policies go; else they stay as the
+    /// person's own.
+    public func stopFollowing(router: String, remove: Bool) async throws -> HelperStatus {
+        struct Question: Encodable { var router: String, remove: Bool }
+        return try await ask("POST", "/stop", Question(router: router, remove: remove))
+    }
+
+    /// What the router's tunnels are here (FollowDetail.Tunnel.choice by id).
+    public func setFollowTunnels(router: String, _ tunnels: [String: String]) async throws -> HelperStatus {
+        struct Question: Encodable { var router: String, tunnels: [String: String] }
+        return try await ask("POST", "/tunnels", Question(router: router, tunnels: tunnels))
+    }
+
+    /// Changes a followed policy on the router. base: as it was read.
+    public func editFollowed(base: Policy, policy: Policy) async throws -> HelperStatus {
+        try await ask("POST", "/edit", ["base": base, "policy": policy])
+    }
+
+    public func followCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
+        throw HelperError.refused(Self.noFollowing)
+    }
+}
+
+extension HelperStatus {
+    public func following(_ router: String) -> FollowStatus? { follows?.first { $0.router == router } }
+
+    /// Whether changes of a followed policy are the router's to make now.
+    public func mayEdit(_ p: Policy) -> Bool { p.from.flatMap { following($0.router) }?.mayEdit == true }
+
+    /// The guess shown when a router is asked.
+    mutating func asks(_ router: String) {
+        var f = following(router) ?? FollowStatus(router: router, state: "")
+        (f.state, f.problem) = ("waiting", nil)
+        follows = (follows ?? []).filter { $0.router != router } + [f]
+    }
+}
+
+extension RouterLink {
+    /// Its name, else its fingerprint.
+    public var title: String {
+        if let name, !name.isEmpty { return name }
+        return tr("Router ") + (RouterLink.fingerprint(of: key) ?? "")
+    }
+}
+
+extension ClientConfig {
+    /// The name of the router something is from.
+    public func routerName(_ from: Origin) -> String { savedRouter(key: from.router)?.title ?? tr("a router") }
+
+    public func policies(from router: String) -> [Policy] { policies.filter { $0.from?.router == router } }
+
+    /// Puts a policy in the place of the one with its number.
+    public mutating func replace(_ p: Policy) {
+        if let i = policies.firstIndex(where: { $0.id == p.id }) { policies[i] = p }
+    }
+
+    /// Following ended. remove: what was the router's goes; else it stays as
+    /// the person's own.
+    mutating func stopFollowing(_ router: String, remove: Bool) {
+        if remove {
+            for p in profiles where p.from?.router == router { removeProfile(id: p.id) }
+            let gone = Set(policies(from: router).map(\.id))
+            policies.removeAll { gone.contains($0.id) }
+            for i in profiles.indices { profiles[i].policies.removeAll { gone.contains($0) } }
+            ruleLists.removeAll { l in l.from?.router == router && policies(usingList: l.name).isEmpty }
+            return
+        }
+        for i in policies.indices where policies[i].from?.router == router { policies[i].from = nil }
+        for i in profiles.indices where profiles[i].from?.router == router { profiles[i].from = nil }
+        for i in ruleLists.indices where ruleLists[i].from?.router == router { ruleLists[i].from = nil }
+    }
+}
+
+extension Policy {
+    /// What an editor changes on the router: all but what is the person's
+    /// (the switches and the folder).
+    public func sameOnRouter(as other: Policy) -> Bool {
+        var a = self
+        (a.enabled, a.folder) = (other.enabled, other.folder)
+        return a == other
+    }
+}

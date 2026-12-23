@@ -676,6 +676,42 @@ final class AppModel {
         actions.append((id, { _ = try await call() }, task))
     }
 
+    /// A call about a followed router (SnakeKit Follow.swift). It can change
+    /// the settings at the helper, so they are read again.
+    func follow(_ expected: @escaping (inout HelperStatus) -> Void, _ change: ((inout ClientConfig) -> Void)?,
+                _ call: @escaping @Sendable () async throws -> HelperStatus) async -> String? {
+        let mark = statusLine.begin(expected)
+        if let change {
+            var c = config
+            change(&c)
+            config = c
+        }
+        defer {
+            haveConfig = false
+            Task { await refresh() }
+        }
+        do {
+            let s = try await call()
+            statusLine.took(mark, s)
+            return nil
+        } catch {
+            statusLine.refused(mark)
+            return error.localizedDescription
+        }
+    }
+
+    /// Changes a followed policy, which its router does. base: the settings
+    /// the editor started from.
+    func editFollowed(_ p: Policy, base: ClientConfig?) {
+        guard let was = (base ?? config).policies.first(where: { $0.id == p.id }) else { return }
+        let helper = helper
+        Task {
+            guard let why = await follow({ _ in }, { $0.replace(p) }, { try await helper.editFollowed(base: was, policy: p) }) else { return }
+            if config.policies.contains(p) { config.replace(was) }
+            put(Notice(text: tr("\(tr("Saving “\(p.name)”")) was undone. ") + why, draft: .policy(p, isNew: false), base: base))
+        }
+    }
+
     func resume() {
         let mark = statusLine.begin { $0.paused = nil }
         act(mark, failed: tr("Could not resume. ")) { [helper] in try await helper.resume() }
@@ -1005,4 +1041,14 @@ struct Reopen: Identifiable, Equatable {
     let draft: EditDraft
 
     static func == (a: Reopen, b: Reopen) -> Bool { a.id == b.id }
+}
+
+extension AppModel: FollowHost {
+    var followName: String { deviceName }
+    func change(_ what: String, _ edit: (inout ClientConfig) -> Void) {
+        var c = config
+        edit(&c)
+        apply(c, what: what)
+    }
+    func followRefused(_ why: String) { tell(why) }
 }

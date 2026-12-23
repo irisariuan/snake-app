@@ -2,6 +2,7 @@ import AppIntents
 import Foundation
 import Observation
 import SnakeMobile
+import UIKit
 
 enum AppTab: String, CaseIterable, Hashable {
     case overview, policies, tunnels, activity, settings
@@ -209,9 +210,13 @@ final class AppModel {
     /// Reads the settings the first time, and again when the helper has
     /// others than the screen: another app may have changed them.
     private func readConfig(_ s: HelperStatus) async throws {
-        guard !haveConfig || s.configRevision != revisions.newest(config.revision), try await saves.reread() else { return }
+        // This device's own core has no revision while it routes nothing.
+        let old = s.configRevision != nil && s.configRevision != revisions.newest(config.revision)
+        guard !haveConfig || old, try await saves.reread() else { return }
         haveConfig = true
         if !configRead { configRead = true }
+        // Profile names in spoken Shortcuts phrases.
+        if computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
     }
 
     /// Reads the activity: up to 500 connections, so only while the
@@ -252,12 +257,9 @@ final class AppModel {
             let s = try await helper.status()
             // Not over a change that is newer than the reading (a save
             // in line, or one made while the helper was asked): then
-            // the next round reads again.
-            if !haveConfig, try await saves.reread() {
-                haveConfig = true
-                // Profile names in spoken Shortcuts phrases.
-                SnakeShortcuts.updateAppShortcutParameters()
-            }
+            // the next round reads again. The core changes them by itself
+            // when a followed router did.
+            try await readConfig(s)
             // Not over an action's result that is newer than the
             // reading, or still on its way (see StatusLine), and not
             // while a save waits: its answer brings the state.
@@ -364,7 +366,7 @@ final class AppModel {
             self?.saveAnswer = nil
             let c = self?.based($0) ?? $0
             let s = try await helper.setConfig(c)
-            self?.revisions.saved(from: c.revision, made: s.revision)
+            self?.revisions.saved(from: self?.revisions.newest($0.revision), made: s.revision)
             return s
         },
         took: { [weak self] in
@@ -396,7 +398,8 @@ final class AppModel {
     @ObservationIgnored private var revisions = Revisions()
 
     /// A configuration to save, with the revision it is saved on. Nobody
-    /// else changes this device's own.
+    /// else changes this device's own but its core, for a followed router,
+    /// and that keeps the router's part by itself.
     private func based(_ c: ClientConfig) -> ClientConfig {
         var c = c
         c.revision = computer == nil ? nil : revisions.newest(c.revision)
@@ -428,6 +431,48 @@ final class AppModel {
         if computer != nil {
             lastAction = task
             finishInBackground(task)
+        }
+    }
+
+    /// A call about a followed router (SnakeKit Follow.swift). It can change
+    /// the settings at the core, so they are read again.
+    func follow(_ expected: @escaping (inout HelperStatus) -> Void, _ change: ((inout ClientConfig) -> Void)?,
+                _ call: @escaping @Sendable () async throws -> HelperStatus) async -> String? {
+        let time = computer.map { _ in BackgroundTime(for: "Change Snake on another computer") }
+        let mark = statusLine.begin(expected)
+        if let change {
+            var c = config
+            change(&c)
+            config = c
+        }
+        acting += 1
+        defer {
+            acting -= 1
+            time?.end()
+            haveConfig = false
+            Task {
+                if computer == nil { await refresh() } else { await refresh(there: .settings) }
+            }
+        }
+        do {
+            let s = try await call()
+            statusLine.took(mark, s)
+            return nil
+        } catch {
+            statusLine.refused(mark)
+            return reason(error)
+        }
+    }
+
+    /// Changes a followed policy, which its router does. base: the settings
+    /// the editor started from.
+    func editFollowed(_ p: Policy, base: ClientConfig?) {
+        guard let was = (base ?? config).policies.first(where: { $0.id == p.id }) else { return }
+        let helper = helper
+        Task {
+            guard let why = await follow({ _ in }, { $0.replace(p) }, { try await helper.editFollowed(base: was, policy: p) }) else { return }
+            if config.policies.contains(p) { config.replace(was) }
+            say(tr("Could Not Save"), tr("\(tr("Saving “\(p.name)”")) was undone. ") + why.sentence, draft: .policy(p, isNew: false), base: base)
         }
     }
 
@@ -673,4 +718,14 @@ extension String {
     /// The core writes its reasons in lower case: as a sentence, with a
     /// capital first letter.
     var sentence: String { prefix(1).uppercased() + dropFirst() }
+}
+
+extension AppModel: FollowHost {
+    var followName: String { computer?.name ?? UIDevice.current.name }
+    func change(_ what: String, _ edit: (inout ClientConfig) -> Void) {
+        var c = config
+        edit(&c)
+        apply(c, what: what)
+    }
+    func followRefused(_ why: String) { say(tr("Could Not Change What Is Followed"), why.sentence) }
 }

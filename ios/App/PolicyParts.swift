@@ -3,10 +3,7 @@ import SwiftUI
 
 /// Words for routers and for what a policy does at a place.
 enum PlaceText {
-    static func title(_ r: RouterLink) -> String {
-        if let name = r.name, !name.isEmpty { return name }
-        return tr("Router ") + (RouterLink.fingerprint(of: r.key) ?? "")
-    }
+    static func title(_ r: RouterLink) -> String { r.title }
 
     static func describe(_ pl: Place, in c: ClientConfig) -> String {
         switch pl.kind {

@@ -51,8 +51,10 @@ struct ProfilesView: View {
                 }
                 .onDelete { offsets in
                     var c = model.config
-                    for i in offsets { c.removeProfile(id: c.profiles[i].id) }
-                    model.apply(c)
+                    let gone = offsets.map { c.profiles[$0] }
+                    for p in gone where p.from == nil { c.removeProfile(id: p.id) }
+                    if c != model.config { model.apply(c) }
+                    for case let from? in gone.map(\.from) { model.deleteFollowed(from.router) }
                 }
             } header: {
                 Text("Profiles")
@@ -125,7 +127,8 @@ private struct ProfileRow: View {
         let routers = profile.routers.compactMap { key in
             model.config.routers.first { $0.key == key }.map(PlaceText.title)
         }
-        return routers.isEmpty ? policies : policies + tr(", runs on ") + routers.joined(separator: ", ")
+        let from = profile.from.map { tr("From “\(model.config.routerName($0))”") + " · " } ?? ""
+        return from + (routers.isEmpty ? policies : policies + tr(", runs on ") + routers.joined(separator: ", "))
     }
 }
 
@@ -201,7 +204,7 @@ struct ProfileEditor: View {
                     Section {
                         Button("Delete Profile", role: .destructive) { deleting = true }
                     } footer: {
-                        Text("Its policies stay on the \(model.page(tr("Policies"))).")
+                        if profile.from == nil { Text("Its policies stay on the \(model.page(tr("Policies"))).") }
                     }
                 }
                 if let complaint {
@@ -222,7 +225,11 @@ struct ProfileEditor: View {
             .confirmationDialog("Delete the profile “\(profile.name)”?", isPresented: $deleting, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { delete() }
             } message: {
-                Text("Its policies stay on the \(model.page(tr("Policies"))).")
+                if let from = profile.from {
+                    Text("The router “\(model.config.routerName(from))” is then not followed any more, and its policies go with the profile.")
+                } else {
+                    Text("Its policies stay on the \(model.page(tr("Policies"))).")
+                }
             }
         }
         .onAppear {
@@ -291,6 +298,11 @@ struct ProfileEditor: View {
     }
 
     private func delete() {
+        if let from = profile.from {
+            model.deleteFollowed(from.router)
+            dismiss()
+            return
+        }
         var c = model.config
         c.removeProfile(id: profile.id)
         model.apply(c, what: tr("Deleting the profile “\(profile.name)”"))
