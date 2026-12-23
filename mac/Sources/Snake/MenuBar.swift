@@ -267,6 +267,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let words = model.untold() { AppDelegate.tellNotSaved(.told(words), then: tr("Quit")) }
             }
             AppModel.current?.stopRoutingAndWait()
+            AppModel.current?.widgets?.off()
             return .terminateNow
         case .close:
             closeToBackground()

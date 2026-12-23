@@ -145,6 +145,10 @@ final class AppModel {
     /// Routing was started for this run of the app (Quit stops it).
     @ObservationIgnored private var routingStarted = false
 
+    /// The widgets (WidgetLink.swift; nil: this build has none).
+    @ObservationIgnored private(set) var widgets: WidgetLink?
+    @ObservationIgnored var askingOff = false
+
     /// The model of this run of the app, for the quit question.
     @ObservationIgnored static weak var current: AppModel?
 
@@ -167,6 +171,7 @@ final class AppModel {
         }
         // The menu bar item shows the state without the window, so the
         // reading starts with the app, not with the window.
+        model.widgets = WidgetLink(model)
         model.start()
         if !demo { model.systemProxy?.appOpened() }
         // SNAKE_TEST_PAUSE=1 (sample data only) starts paused, for pictures.
@@ -205,6 +210,7 @@ final class AppModel {
             statusLine.take(s, askedAt: mark)
             // Not over the failure of a newer round.
             if statusLine.isNewestReading(mark) { problem = nil }
+            leaveGlance()
         } catch {
             // A reading that failed is as old as one that came back: it
             // does not take a newer action's result off the screen. The

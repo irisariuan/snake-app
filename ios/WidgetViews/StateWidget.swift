@@ -21,11 +21,17 @@ struct StateEntry: TimelineEntry {
     let date: Date
     let state: Glance.State
     let glance: Glance?
+    /// The app can be asked (WidgetHost); else only opening it helps.
+    let buttons: Bool
 }
 
 /// The copy of the state, as it is this moment.
 enum GlanceNow {
-    static func file() -> Glance? { GlanceFile(group: "group.com.ariuan.snake")?.read() }
+    /// Written in the extension's Info.plist, because its name differs
+    /// between the iPhone and the Mac.
+    static let group = Bundle.main.object(forInfoDictionaryKey: "SnakeAppGroup") as? String
+
+    static func file() -> Glance? { group.flatMap(GlanceFile.init(group:))?.read() }
 
     static func read() -> (glance: Glance?, state: Glance.State) {
         let g = file(), now = Date.now
@@ -35,7 +41,7 @@ enum GlanceNow {
 
 struct StateProvider: TimelineProvider {
     private func entry(_ g: Glance?, at date: Date, running: Bool?, checked: Date) -> StateEntry {
-        StateEntry(date: date, state: g?.state(at: date, running: running, checked: checked) ?? .unknown, glance: g)
+        StateEntry(date: date, state: g?.state(at: date, running: running, checked: checked) ?? .unknown, glance: g, buttons: g?.sample == true || WidgetHost.answers())
     }
 
     func placeholder(in context: Context) -> StateEntry {
@@ -150,7 +156,7 @@ private struct StateColumn: View {
         case .paused(nil):
             Text("Until Resumed")
         case .off:
-            Text("Nothing is routed or blocked.")
+            if entry.buttons { Text("Nothing is routed or blocked.") } else { Text("Open Snake to turn it on.") }
         case .unknown:
             Text("Open Snake to see its state.")
         }
@@ -164,6 +170,8 @@ private struct StateColumn: View {
         case .paused:
             Button(intent: ResumeFromCountdown()) { Text("Resume").frame(maxWidth: .infinity) }
                 .tint(.green)
+        case .off where !entry.buttons:
+            EmptyView()
         case .off:
             Button(intent: TurnOnFromWidget()) { Text("Turn On").frame(maxWidth: .infinity) }
                 .tint(.green)

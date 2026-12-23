@@ -143,7 +143,8 @@ def apps():
     yield App("ios", ["ios/App", "ios/Shared", "ios/Kit/Sources/SnakeMobile", "mac/Sources/SnakeKit"],
               skip=demo | {"SelfTest.swift", "FileCore.swift"}, plist="ios/Snake.xcodeproj/project.pbxproj")
     # The iPhone app's widget extension reads its own bundle's files.
-    yield App("ios-widgets", ["ios/Widgets", "ios/Shared"])
+    yield App("ios-widgets", ["ios/Widgets", "ios/WidgetViews", "ios/Shared"])
+    yield App("mac-widgets", ["mac/Widgets", "ios/WidgetViews"])
     yield App("android", ["android/app/src/main/java"], skip={"PairingIconData.kt"})
     yield App("windows", ["windows/Snake", "windows/SnakeKit"],
               skip={"Demo.cs", "DemoServer.cs", "DemoInterception.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
@@ -191,6 +192,7 @@ def phrases_json(app, core):
 
 APPLE_FOLDERS = {
     "mac": "mac/Support/Localization", "ios": "ios/App/Localization", "ios-widgets": "ios/Widgets/Localization",
+    "mac-widgets": "mac/Widgets/Localization",
 }
 
 
@@ -204,7 +206,7 @@ def outputs(app, language, words, core):
             if key in words:
                 system.update(apple_strings(key, args, words[key]))
         yield f"{folder}/Localizable.strings", strings_file(system)
-        if app.name == "ios-widgets":  # no tr() and no texts of the core there
+        if app.name in ("ios-widgets", "mac-widgets"):  # no tr() and no texts of the core there
             return
         yield f"{folder}/phrases.json", phrases_json(called, core)
         spoken = {spoken_text(k, a): spoken_text(words[k], a) for k, (_, a) in app.spoken.items() if k in words}

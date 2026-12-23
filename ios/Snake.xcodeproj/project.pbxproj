@@ -71,6 +71,11 @@
 			path = Widgets;
 			sourceTree = "<group>";
 		};
+		5AE000000000000000000013 /* WidgetViews */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = WidgetViews;
+			sourceTree = "<group>";
+		};
 		5AE000000000000000000012 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Shared;
@@ -112,6 +117,7 @@
 				5A0000000000000000000011 /* App */,
 				5A0000000000000000000012 /* Tunnel */,
 				5AE000000000000000000011 /* Widgets */,
+				5AE000000000000000000013 /* WidgetViews */,
 				5AE000000000000000000012 /* Shared */,
 				5A0000000000000000000023 /* Support */,
 				5A0000000000000000000024 /* Snake.icon */,
@@ -196,6 +202,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				5AE000000000000000000011 /* Widgets */,
+				5AE000000000000000000013 /* WidgetViews */,
 				5AE000000000000000000012 /* Shared */,
 			);
 			name = SnakeWidgets;
