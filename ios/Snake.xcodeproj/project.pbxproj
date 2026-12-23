@@ -12,6 +12,8 @@
 		5A0000000000000000000103 /* SnakeTunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A0000000000000000000022 /* SnakeTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5A0000000000000000000104 /* Snake.icon in Resources */ = {isa = PBXBuildFile; fileRef = 5A0000000000000000000024 /* Snake.icon */; };
 		5AE000000000000000000103 /* SnakeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5AE000000000000000000022 /* SnakeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5AF000000000000000000101 /* SnakeFocus in Frameworks */ = {isa = PBXBuildFile; productRef = 5AF000000000000000000111 /* SnakeFocus */; };
+		5AF000000000000000000103 /* SnakeFocusFilter.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 5AF000000000000000000022 /* SnakeFocusFilter.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -29,6 +31,13 @@
 			remoteGlobalIDString = 5AE000000000000000000032;
 			remoteInfo = SnakeWidgets;
 		};
+		5AF000000000000000000201 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5A0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5AF000000000000000000032;
+			remoteInfo = SnakeFocusFilter;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -44,6 +53,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5AF000000000000000000044 /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				5AF000000000000000000103 /* SnakeFocusFilter.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -52,6 +72,7 @@
 		5A0000000000000000000023 /* Support */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Support; sourceTree = "<group>"; };
 		5A0000000000000000000024 /* Snake.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = Snake.icon; path = ../mac/Support/Snake.icon; sourceTree = "<group>"; };
 		5AE000000000000000000022 /* SnakeWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SnakeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5AF000000000000000000022 /* SnakeFocusFilter.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = SnakeFocusFilter.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -73,6 +94,11 @@
 		5AE000000000000000000012 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		5AF000000000000000000011 /* Focus */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Focus;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -101,6 +127,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5AF000000000000000000052 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5AF000000000000000000101 /* SnakeFocus in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -111,6 +145,7 @@
 				5A0000000000000000000012 /* Tunnel */,
 				5AE000000000000000000011 /* Widgets */,
 				5AE000000000000000000012 /* Shared */,
+				5AF000000000000000000011 /* Focus */,
 				5A0000000000000000000023 /* Support */,
 				5A0000000000000000000024 /* Snake.icon */,
 				5A0000000000000000000003 /* Products */,
@@ -123,6 +158,7 @@
 				5A0000000000000000000021 /* Snake.app */,
 				5A0000000000000000000022 /* SnakeTunnel.appex */,
 				5AE000000000000000000022 /* SnakeWidgets.appex */,
+				5AF000000000000000000022 /* SnakeFocusFilter.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -138,12 +174,14 @@
 				5A0000000000000000000042 /* Frameworks */,
 				5A0000000000000000000043 /* Resources */,
 				5A0000000000000000000044 /* Embed Foundation Extensions */,
+				5AF000000000000000000044 /* Embed ExtensionKit Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				5A0000000000000000000202 /* PBXTargetDependency */,
 				5AE000000000000000000202 /* PBXTargetDependency */,
+				5AF000000000000000000202 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				5A0000000000000000000011 /* App */,
@@ -201,6 +239,29 @@
 			productReference = 5AE000000000000000000022 /* SnakeWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		5AF000000000000000000032 /* SnakeFocusFilter */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5AF000000000000000000073 /* Build configuration list for PBXNativeTarget "SnakeFocusFilter" */;
+			buildPhases = (
+				5AF000000000000000000051 /* Sources */,
+				5AF000000000000000000052 /* Frameworks */,
+				5AF000000000000000000053 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5AF000000000000000000011 /* Focus */,
+			);
+			name = SnakeFocusFilter;
+			packageProductDependencies = (
+				5AF000000000000000000111 /* SnakeFocus */,
+			);
+			productName = SnakeFocusFilter;
+			productReference = 5AF000000000000000000022 /* SnakeFocusFilter.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -218,6 +279,9 @@
 						CreatedOnToolsVersion = 26.0;
 					};
 					5AE000000000000000000032 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					5AF000000000000000000032 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -246,6 +310,7 @@
 				5A0000000000000000000031 /* Snake */,
 				5A0000000000000000000032 /* SnakeTunnel */,
 				5AE000000000000000000032 /* SnakeWidgets */,
+				5AF000000000000000000032 /* SnakeFocusFilter */,
 			);
 		};
 /* End PBXProject section */
@@ -267,6 +332,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		5AE000000000000000000053 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5AF000000000000000000053 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -297,6 +369,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5AF000000000000000000051 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -309,6 +388,11 @@
 			isa = PBXTargetDependency;
 			target = 5AE000000000000000000032 /* SnakeWidgets */;
 			targetProxy = 5AE000000000000000000201 /* PBXContainerItemProxy */;
+		};
+		5AF000000000000000000202 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5AF000000000000000000032 /* SnakeFocusFilter */;
+			targetProxy = 5AF000000000000000000201 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -497,6 +581,46 @@
 			};
 			name = Release;
 		};
+		5AF000000000000000000085 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Support/Focus.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Support/Focus-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Snake;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake.focus;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		5AF000000000000000000086 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Support/Focus.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Support/Focus-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Snake;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake.focus;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -536,6 +660,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		5AF000000000000000000073 /* Build configuration list for PBXNativeTarget "SnakeFocusFilter" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5AF000000000000000000085 /* Debug */,
+				5AF000000000000000000086 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -553,6 +686,11 @@
 		5A0000000000000000000112 /* SnakeMobile */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SnakeMobile;
+		};
+		5AF000000000000000000111 /* SnakeFocus */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A0000000000000000000110 /* XCLocalSwiftPackageReference "Kit" */;
+			productName = SnakeFocus;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

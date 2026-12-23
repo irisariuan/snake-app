@@ -773,7 +773,7 @@ final class AppModel {
             } else if let why = end.complaint {
                 text = tr("\(what) was undone. ") + why
             } else { return }
-            put(Notice(text: text, draft: .policy(p, isNew: false), base: opened))
+            put(Notice(text: text, draft: .policy(p, isNew: false), base: opened?.withOwn(of: p.id, from: config)))
         }
     }
 
