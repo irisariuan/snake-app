@@ -27,6 +27,8 @@ router “{0}” cannot be handed connections
 no tunnel is chosen
 no tunnel is up
 no tunnel was up
+tunnel “{0}” is not on this device
+router “{0}” is not saved on this device
 
 # snake-core rules/rules
 an app this policy covers
