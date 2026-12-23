@@ -57,7 +57,7 @@ jobs:
                 windows/*) apps=windows ;;
                 ios/*) apps=ios ;;
                 # The iPhone app builds on the Mac app's package and its icon.
-                mac/Sources/SnakeKit/*|mac/Package.swift|mac/Support/Snake.icon/*) apps='mac ios' ;;
+                mac/Sources/SnakeKit/*|mac/Sources/SnakeGlance/*|mac/Package.swift|mac/Support/Snake.icon/*) apps='mac ios' ;;
                 # The Windows tests read the Mac tests' sample files.
                 mac/Tests/SnakeKitTests/Fixtures/*) apps='mac windows' ;;
                 mac/*) apps=mac ;;

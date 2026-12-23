@@ -12,6 +12,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private let log = Logger(subsystem: "com.ariuan.snake.tunnel", category: "tunnel")
     private let queue = DispatchQueue(label: "com.ariuan.snake.tunnel")
     private var core: TunnelCore?
+    /// Keeps the widgets' copy of the state. Used on `queue`, and read by
+    /// the app's messages once `core` runs.
+    private var glance: TunnelGlance?
     private var monitor: NWPathMonitor?
     private var fallback: [String] = []
     /// The real interface the core's sockets use ("en0", index).
@@ -38,9 +41,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             ?? FallbackResolvers.standard
         let log = log
         do {
-            core = try TunnelCore.open(directory: SnakeShared.coreDirectory()) { line in
+            let core = try TunnelCore.open(directory: SnakeShared.coreDirectory()) { line in
                 log.notice("\(line, privacy: .public)")
             }
+            self.core = core
+            glance = TunnelGlance(core: core)
         } catch {
             log.error("core: \(error.localizedDescription, privacy: .public)")
             completionHandler(error)
@@ -152,6 +157,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                 // A new core takes it that there is a network.
                 if self.online == false { core.setOnline(false) }
                 done(nil)
+                self.glance?.start()
             }
         }
     }
@@ -208,6 +214,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             // stays referenced: the app's messages may still look at it
             // from other threads, and a stopped core ignores them.
             halted.withLock { $0 = true }
+            // The widgets first: the system may end the extension once
+            // the core is stopped.
+            glance?.stop()
             core?.stop()
             completionHandler()
         }
@@ -215,6 +224,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
 
     /// The app's calls of the core's API (status, configuration, activity).
     override func handleAppMessage(_ messageData: Data, completionHandler: ((Data?) -> Void)? = nil) {
+        let glance = glance
         guard let core, let request = CoreRequest.decode(messageData) else {
             completionHandler?(CoreReply.failure(503, "The tunnel is not running.").encoded())
             return
@@ -224,6 +234,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         DispatchQueue.global(qos: .userInitiated).async {
             let reply = core.call(request)
             completionHandler?(reply.encoded())
+            if request.method != "GET" { glance?.changed() }
         }
     }
 

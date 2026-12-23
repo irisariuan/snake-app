@@ -2569,7 +2569,14 @@
   "Snake Was Paused": "Snake 曾被暫停",
   "Open Snake to see its state.": "打開 Snake 查看目前狀態。",
   "Traffic goes out directly until you resume.": "在你恢復之前，流量直接連線。",
-  "Traffic goes out directly.": "流量直接連線。"
+  "Traffic goes out directly.": "流量直接連線。",
+  "Shows whether Snake is on, and pauses it for 5 minutes.": "顯示 Snake 是否已開啟，並可暫停 5 分鐘。",
+  "Snake Is On": "Snake 已開啟",
+  "Nothing is routed or blocked.": "不會路由或阻擋任何流量。",
+  "“{0}” has a problem": "「{0}」出現問題",
+  "“{0}” is connecting": "「{0}」正在連線",
+  "“{0}” is connected": "「{0}」已連線",
+  "Switch Policy": "切換策略"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

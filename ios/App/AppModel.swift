@@ -2,6 +2,7 @@ import AppIntents
 import Foundation
 import Observation
 import SnakeMobile
+import UIKit
 
 enum AppTab: String, CaseIterable, Hashable {
     case overview, policies, tunnels, activity, settings
@@ -278,6 +279,70 @@ final class AppModel {
         // Also when the state is the same: the VPN can have gone off,
         // or a countdown was refused while the app was in the background.
         followPause()
+        leaveGlance()
+    }
+
+    @ObservationIgnored private lazy var glances = GlanceFeed()
+
+    /// Leaves the widgets' copy of the state (SnakeGlance). Not while it
+    /// is unknown, and "on" only once the VPN is up.
+    private func leaveGlance() {
+        guard computer == nil, haveConfig, demo || vpn.unread == nil else { return }
+        let up = demo || vpn.liveSession != nil
+        guard !up || status != nil else { return }
+        var g = Glance(status: status, config: config, on: up)
+        g.sample = demo
+        glances.put(g, active: UIApplication.shared.applicationState == .active)
+    }
+
+    // What the widgets' buttons do (WidgetActions). The app may have
+    // been started for it in the background. Each ends with a look at
+    // the core, so the widgets' copy is right when they are drawn again.
+
+    private func readyForWidget() async throws {
+        guard !demo else { return }
+        await vpn.load()
+        if let why = vpn.unread { throw SnakeIntentError(reason: why) }
+    }
+
+    func pauseFromWidget(minutes: Int) async throws {
+        try await readyForWidget()
+        guard routing else {
+            await refresh()
+            throw SnakeIntentError(reason: tr("Snake is off. Turn it on first."))
+        }
+        newPause()
+        _ = try await answer { try await helper.pause(minutes: minutes) }
+        await refresh()
+        await settleCountdown()
+    }
+
+    func resumeFromWidget() async throws {
+        try await resumeFromCountdown()
+        await refresh()
+    }
+
+    func turnOnFromWidget() async throws {
+        try await readyForWidget()
+        // The first time iOS asks to allow the VPN, which needs the app
+        // on screen.
+        guard demo || vpn.installed else { throw WidgetActionMissing() }
+        if !routing {
+            setRouting(true)
+            if case .refused(_, let why)? = await routingSettled() { throw SnakeIntentError(reason: why) }
+        }
+        await refresh()
+    }
+
+    func switchPolicyFromWidget(_ reference: String, on: Bool) async throws {
+        try await readyForWidget()
+        do {
+            _ = try await switchPolicy(reference, to: on ? .on : .off)
+        } catch {
+            await refresh()
+            throw error
+        }
+        await refresh()
     }
 
     /// The countdown shown outside the app while Snake is paused.

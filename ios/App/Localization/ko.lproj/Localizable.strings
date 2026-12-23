@@ -485,6 +485,7 @@
 "Suggestion %@" = "제안 %1$@";
 "Suggestion %lld" = "제안 %1$lld";
 "Swipe a tunnel to restart it." = "터널을 쓸어넘겨 재시동하십시오.";
+"Switch Policy" = "정책 전환";
 "Switch Profile" = "프로필 전환";
 "Switch Snake Profile" = "Snake 프로필 전환";
 "Switch Snake to ${profile}" = "Snake를 ${profile}(으)로 전환";

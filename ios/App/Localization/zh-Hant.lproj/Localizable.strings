@@ -485,6 +485,7 @@
 "Suggestion %@" = "建議 %1$@";
 "Suggestion %lld" = "建議 %1$lld";
 "Swipe a tunnel to restart it." = "滑動通道即可重新啟動。";
+"Switch Policy" = "切換策略";
 "Switch Profile" = "切換方案";
 "Switch Snake Profile" = "切換 Snake 方案";
 "Switch Snake to ${profile}" = "將 Snake 切換到${profile}";

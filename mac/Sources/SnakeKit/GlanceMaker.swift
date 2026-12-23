@@ -27,14 +27,14 @@ public extension Glance {
 
 extension Glance.Tunnel.State {
     init(_ t: TunnelStatus) {
-        if t.isRestarting {
+        if t.isConnected {
+            self = .connected
+        } else if t.isUnderWay {
             self = .connecting
-        } else if t.error?.isEmpty == false {
+        } else if t.error?.isEmpty == false || t.foundDead {
             self = .problem
-        } else if !t.running {
-            self = .off
         } else {
-            self = t.lastHandshake == nil ? .connecting : .connected
+            self = t.running ? .connecting : .off
         }
     }
 }
