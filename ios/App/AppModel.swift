@@ -351,6 +351,8 @@ final class AppModel {
     /// is unknown, and "on" only once the VPN is up.
     private func leaveGlance() {
         guard computer == nil, haveConfig, demo || vpn.unread == nil else { return }
+        // While an action waits for its answer, the state is a guess.
+        guard statusLine.waiting == 0 else { return }
         let up = demo || vpn.liveSession != nil
         guard !up || status != nil else { return }
         var g = Glance(status: status, config: config, on: up)
