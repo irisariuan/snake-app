@@ -325,6 +325,16 @@ import Testing
         try a.sync(&cloud)
         try b.sync(&cloud)
         #expect(b.names == ["All", "All (other version)", "Dir"])
+        a.add("New") { $0.kind = .direct; $0.domains = ["new.example"] }
+        try a.sync(&cloud)
+        #expect(a.names == ["All", "All (other version)", "Dir", "New"])
+        // A second one for all in that folder.
+        b.add("More", tunnels: ["Home-here"]) { $0.allTraffic = true; $0.folder = "F" }
+        a.add("Late") { $0.kind = .direct; $0.domains = ["late.example"] }
+        b.config.groupFolders()
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        #expect(a.names.first == "All" && a.names.last == "Late")
         // One came to take all on one device, while the other moved it up.
         (a, b, cloud) = try pair { $0.add("Dir") { $0.kind = .direct; $0.domains = ["dir.example"] } }
         a.config.policies = [a["Dir"], a["One"], a["Two"]]

@@ -315,15 +315,17 @@ struct SyncMerge {
         let all = Set(d.policies.filter(\.takesAll).keys("uid")).intersection(known)
         let took = [mine, theirs].map { Set($0.policies.filter(\.takesAll).keys("uid")) }
         let fields = d.policies.byKey("uid")
+        /// A device had it below one that took everything there.
+        func wasBelow(_ e: String, _ a: String) -> Bool {
+            zip(places, took).contains { p, t in
+                if t.contains(a), let x = p[a], let y = p[e] { y > x } else { false }
+            }
+        }
         var order = grouped(uids)
         for a in all.sorted(by: { order.firstIndex(of: $0) ?? 0 < order.firstIndex(of: $1) ?? 0 }) {
             guard let i = order.firstIndex(of: a), let high = paths[a] else { continue }
             let below = Set(order[(i + 1)...])
-            let sunk = order[(i + 1)...].filter { e in
-                known.contains(e) && !all.contains(e) && !zip(places, took).contains { p, t in
-                    if t.contains(a), let x = p[a], let y = p[e] { y > x } else { false }
-                }
-            }
+            let sunk = order[(i + 1)...].filter { known.contains($0) && !all.contains($0) && !wasBelow($0, a) }
             for e in sunk {
                 let low = paths[e] ?? []
                 let shared = zip(high, low).prefix { $0 == $1 }.count
@@ -331,6 +333,9 @@ struct SyncMerge {
                 var lifted = order.filter { $0 != e }
                 lifted.insert(e, at: lifted.firstIndex { paths[$0]?.starts(with: top) ?? false } ?? 0)
                 lifted = grouped(lifted)
+                // Not over another one for all that it was below.
+                let passed = Set(lifted.drop { $0 != e }).intersection(all).subtracting(order.drop { $0 != e })
+                if passed.contains(where: { wasBelow(e, $0) }) { continue }
                 // Its folder comes along, with policies that a device had
                 // below on purpose. Worth it only when they all went direct.
                 let along = lifted.prefix { $0 != a }.contains { below.contains($0) && !sunk.contains($0) }
