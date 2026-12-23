@@ -17,6 +17,12 @@ public struct Glance: Codable, Equatable, Sendable {
             self.reference = reference
             self.name = name
         }
+
+        /// The name in a reference ("7/Home"), for one that is gone.
+        public static func name(in reference: String) -> String {
+            guard let slash = reference.firstIndex(of: "/") else { return reference }
+            return String(reference[reference.index(after: slash)...])
+        }
     }
 
     public struct Switch: Codable, Equatable, Sendable {

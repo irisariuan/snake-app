@@ -12,6 +12,10 @@ struct RootView: View {
     /// The alert to show in this window now.
     private var notice: Notice? { sheets.any ? nil : model.notice }
 
+    /// Not over a sheet or beside another alert, which this view cannot
+    /// show: then the question comes after them.
+    private var asksOff: Bool { model.askOff && !sheets.any && model.notice == nil }
+
     var body: some View {
         @Bindable var model = model
         TabView(selection: $model.tab) {
@@ -47,7 +51,7 @@ struct RootView: View {
             // sentence with a capital.
             Text(notice.text.sentence)
         }
-        .alert("Turn Off Snake?", isPresented: $model.askOff) {
+        .alert("Turn Off Snake?", isPresented: Binding(get: { asksOff }, set: { if !$0 { model.askOff = false } })) {
             Button("Turn Off", role: .destructive) { model.setRouting(false) }
             Button("Cancel", role: .cancel) {}
         } message: {

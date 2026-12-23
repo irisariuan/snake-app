@@ -1,4 +1,5 @@
 import Foundation
+import SnakeGlance
 
 // What an action made away from the app's screens does (Shortcuts, Siri,
 // a widget's button): it finds the policy it was set up with, waits for
@@ -40,8 +41,7 @@ extension ClientConfig {
 
     /// The name in a reference, for a message about one that is gone.
     static func name(in reference: String) -> String {
-        guard let slash = reference.firstIndex(of: "/") else { return reference }
-        return String(reference[reference.index(after: slash)...])
+        Glance.Named.name(in: reference)
     }
 }
 
