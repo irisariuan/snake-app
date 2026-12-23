@@ -156,25 +156,28 @@ fun PairingIconGrid(icons: List<PairJoin.Icon>, size: Dp = 44.dp) {
 }
 
 /**
- * Takes the seven icons the other side shows: the ones tapped so far, and
- * below them all 64 to tap, which scroll by themselves so that the others
- * stay in sight. sent: waiting for the other side. onChange gets the change
- * and not its result, so that of two quick taps none is lost.
+ * Takes the icons the other side shows (entry.count of them): the ones
+ * tapped so far, and below them all 64 to tap, which scroll by themselves
+ * so that the others stay in sight. action: the text of the button that
+ * sends them. sent: what to say while the other side answers, or null.
+ * onChange gets the change and not its result, so that of two quick taps
+ * none is lost. around: the height, in dp, of what is on the screen
+ * beside the 64 icons.
  */
 @Composable
-private fun PairingEntry(other: String, entry: PairEntry, sent: Boolean, onChange: ((PairEntry) -> PairEntry) -> Unit, onPair: () -> Unit) {
-    Note(tr("Tap the seven icons the {0} shows, in the same order. The same icon can come more than once.", other))
+internal fun IconEntry(prompt: String, entry: PairEntry, action: String, sent: String?, onChange: ((PairEntry) -> PairEntry) -> Unit, around: Int = 360, onSend: () -> Unit) {
+    Note(prompt)
     Row(
         Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
             .clearAndSetSemantics {
-                contentDescription = tr("Entered {0} of {1}", entry.numbers.size, PairEntry.COUNT) + ": " + entry.numbers.joinToString(", ") { PAIRING_ICONS[it].name }
+                contentDescription = tr("Entered {0} of {1}", entry.numbers.size, entry.count) + ": " + entry.numbers.joinToString(", ") { PAIRING_ICONS[it].name }
                 liveRegion = LiveRegionMode.Polite
             },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        repeat(PairEntry.COUNT) { i ->
+        repeat(entry.count) { i ->
             val next = i == entry.numbers.size
             Surface(
                 shape = RoundedCornerShape(8.dp),
@@ -192,26 +195,26 @@ private fun PairingEntry(other: String, entry: PairEntry, sent: Boolean, onChang
             }
         }
     }
-    if (sent) {
+    if (sent != null) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(48.dp)) {
             CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             Spacer(Modifier.width(10.dp))
-            Text(tr("Pairing…"))
+            Text(sent)
         }
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = { onChange { it.undo() } }, enabled = entry.numbers.isNotEmpty()) { Text(tr("Undo")) }
-            Button(onClick = onPair, enabled = entry.isFull) { Text(tr("Pair")) }
+            Button(onClick = onSend, enabled = entry.isFull) { Text(action) }
         }
     }
     Spacer(Modifier.height(8.dp))
-    val open = !sent && !entry.isFull
+    val open = sent == null && !entry.isFull
     LazyVerticalGrid(
         columns = GridCells.Adaptive(56.dp),
         // What the rest of the page leaves; on a low screen the page scrolls too.
         modifier = Modifier
             .fillMaxWidth()
-            .height((LocalConfiguration.current.screenHeightDp - 360).coerceAtLeast(200).dp)
+            .height((LocalConfiguration.current.screenHeightDp - around).coerceAtLeast(200).dp)
             .alpha(if (open) 1f else 0.5f),
     ) {
         items(PAIRING_ICONS.size) { n ->
@@ -524,7 +527,13 @@ internal fun SnakeyPairForm(
         is PairStep.Icons, is PairStep.Confirming -> {
             val join = if (s is PairStep.Icons) s.join else (s as PairStep.Confirming).join
             if (join.enter) {
-                PairingEntry(other, entry, sent = s is PairStep.Confirming, onChange = { change -> entry = change(entry) }) { answer(join, PairAnswer.Icons(entry.numbers)) }
+                IconEntry(
+                    prompt = tr("Tap the seven icons the {0} shows, in the same order. The same icon can come more than once.", other),
+                    entry = entry,
+                    action = tr("Pair"),
+                    sent = if (s is PairStep.Confirming) tr("Pairing…") else null,
+                    onChange = { change -> entry = change(entry) },
+                ) { answer(join, PairAnswer.Icons(entry.numbers)) }
                 return
             }
             SectionTitle(tr("Do these match the {0}'s icons?", other))

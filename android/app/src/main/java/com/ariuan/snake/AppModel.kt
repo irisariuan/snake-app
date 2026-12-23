@@ -602,13 +602,15 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
 
     /**
      * The names of the policies the router of this network lets this
-     * device copy. The router must be a saved one and run a snake
-     * version that offers them.
+     * device copy, or how many icons it asks for first. The router must
+     * be a saved one and run a snake version that offers them. icons:
+     * the ones its page shows, once the person has entered them.
      */
-    suspend fun routerCopies(): Result<List<String>> = withContext(Dispatchers.IO) {
+    suspend fun routerCopies(icons: List<Int>? = null): Result<RouterCopies> = withContext(Dispatchers.IO) {
         try {
-            val r = calls.raw("GET", "/home/copies")
-            if (r.ok) Result.success(JSONObject(r.body).objects("policies").map { it.optString("name") })
+            val r = if (icons == null) calls.raw("GET", "/home/copies?icons=1")
+            else calls.raw("POST", "/home/copies/icons", JSONObject().put("icons", JSONArray(icons)).toString())
+            if (r.ok) Result.success(RouterCopies.parse(r.body))
             else Result.failure(Exception(apiError(r.body)))
         } catch (e: Throwable) {
             Result.failure(e)
@@ -802,12 +804,12 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
     }
 
-    /** Copies the router's policies with these names into this device's list (rules only; in a folder named after the router). */
-    fun copyFromRouter(names: List<String>, done: (Boolean) -> Unit = {}) {
+    /** Copies the router's policies with these names into this device's list (rules only; in a folder named after the router). id: RouterCopies.id. */
+    fun copyFromRouter(names: List<String>, id: String, done: (Boolean) -> Unit = {}) {
         scope.launch {
             val made = withContext(Dispatchers.IO) {
                 try {
-                    val r = calls.raw("POST", "/home/copies", JSONObject().put("names", JSONArray(names)).toString())
+                    val r = calls.raw("POST", "/home/copies", JSONObject().put("names", JSONArray(names)).put("id", id.ifEmpty { null }).toString())
                     if (r.ok) {
                         JSONObject(r.body).objects("policies").map { Policy.from(it) }
                     } else {

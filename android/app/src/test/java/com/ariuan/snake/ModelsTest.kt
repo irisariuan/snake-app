@@ -1315,4 +1315,20 @@ class ModelsTest {
         assertEquals(1, RuleText.problems(RuleText.parse("asn:4294967296", RULES_SITES)).size)
         assertEquals(listOf(4200000000L, 4200000001L), p.with(Rule(RuleKind.Asn, "4200000001")).asns)
     }
+
+    @Test
+    fun routerCopiesAskForIconsFirst() {
+        val ask = RouterCopies.parse("""{"router":"Flat","key":"k","enter":4,"policies":[]}""")
+        assertEquals(RouterCopies(enter = 4), ask)
+        assertEquals("wrong", RouterCopies.parse("""{"enter":4,"problem":"wrong","policies":null}""").problem)
+        // A router that asks for none gives its policies at once.
+        assertEquals(RouterCopies(listOf("Work"), id = "a"), RouterCopies.parse("""{"id":"a","policies":[{"name":"Work"}]}"""))
+        var entry = PairEntry(count = ask.enter)
+        for (n in listOf(5, 5, 0)) entry = entry.add(n)
+        assertFalse(entry.isFull)
+        entry = entry.add(63).add(7)
+        assertTrue(entry.isFull)
+        assertEquals(listOf(5, 5, 0, 63), entry.numbers)
+        assertFalse(entry.undo().isFull)
+    }
 }

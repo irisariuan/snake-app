@@ -64,6 +64,7 @@ shot settings --es page policies --ez on true --es screen settings
 shot folder --es page policies --ez on true --es folder Office
 shot folder-nested --es page policies --ez on true --es folder Chat
 shot router-settings --es page router --ez on true --es screen router
+shot router-copy --es page router --ez on true --es screen copy
 shot follow --es page router --es follow allowed --es screen follow
 shot follow-waiting --es page router --es follow waiting --es screen follow
 shot follow-ask --es page router --es screen follow
