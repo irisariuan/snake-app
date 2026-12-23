@@ -1,5 +1,6 @@
 package com.ariuan.snake
 
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -8,6 +9,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InterceptionTest {
+    /** As maps and lists, to compare: Android's JSONObject has no such call. */
+    private fun plain(v: Any?): Any? = when (v) {
+        is JSONObject -> v.keys().asSequence().associateWith { plain(v.get(it)) }
+        is JSONArray -> (0 until v.length()).map { plain(v.get(it)) }
+        else -> v
+    }
+
     @Test
     fun settingsKeepWhatTheyDoNotKnow() {
         val text = """{"mode":"isolated","mitm":{"on":true,"domains":["example.com"],"later":{"a":1},
@@ -15,7 +23,7 @@ class InterceptionTest {
         val c = Config.parse(text)
         assertTrue(c.rest.isEmpty())
         val back = c.toJson().getJSONObject("mitm")
-        assertTrue(back.similar(JSONObject(text).getJSONObject("mitm")))
+        assertEquals(plain(JSONObject(text).getJSONObject("mitm")), plain(back))
         // Empty ones stay as they came, and are not kept once the person emptied them.
         assertNotNull(Config.parse("""{"mitm":{}}""").toJson().optJSONObject("mitm"))
         assertNull(Config().intercepting(Interception()).toJson().optJSONObject("mitm"))
