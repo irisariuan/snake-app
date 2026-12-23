@@ -74,30 +74,38 @@ extension ClientConfig {
         return "\(base) \(n)"
     }
 
-    /// Names of the policies that use a tunnel: those that name it, and those
-    /// it is the only way for (leansOn). It is not deleted while there is one.
+    /// Names of the policies whose traffic can go through a tunnel: by their
+    /// own list, their folder, the Default page or a saved router.
     public func policies(using tunnelID: String) -> [String] {
-        policies.filter { $0.tunnels.contains(tunnelID) || leansOn(tunnelID, $0) }.map(\.name)
+        policies.filter { p in ways(of: p).contains { $0.contains(tunnelID) } }.map(\.name)
     }
 
-    /// Whether each policy that uses the tunnel names it in its own list.
-    public func isUsedByNameOnly(_ tunnelID: String) -> Bool {
-        policies.allSatisfy { $0.tunnels.contains(tunnelID) || !leansOn(tunnelID, $0) }
+    /// The policies that keep a tunnel from being deleted: those that name it,
+    /// and those left without any tunnel that is on, at some place, when it
+    /// goes. Their traffic would leave unprotected (or be blocked) without a
+    /// word: the helper takes the tunnel out of a router by itself.
+    /// byName: every one of them names it in its own list.
+    public func policies(keeping tunnelID: String) -> (names: [String], byName: Bool) {
+        let on = Set(tunnels.filter(\.enabled).map(\.id)).subtracting([tunnelID])
+        let through = policies.compactMap { p -> (Policy, [[String]])? in
+            let ways = self.ways(of: p).filter { $0.contains(tunnelID) }
+            return ways.isEmpty ? nil : (p, ways)
+        }
+        let kept = through.filter { p, ways in p.tunnels.contains(tunnelID) || ways.contains { on.isDisjoint(with: $0) } }.map(\.0)
+        return (kept.map(\.name), kept.allSatisfy { $0.tunnels.contains(tunnelID) })
     }
 
-    /// Whether the policy is left without any tunnel at some place when this
-    /// one goes: it takes the tunnel from its folder or the Default page, or
-    /// goes via a saved router that the tunnel ends at. Its traffic would then
-    /// leave unprotected (or be blocked) without a word: the helper takes the
-    /// tunnel out of a router by itself.
-    private func leansOn(_ tunnelID: String, _ p: Policy) -> Bool {
+    /// The tunnels a policy goes through, for each place where it uses some.
+    private func ways(of p: Policy) -> [[String]] {
         let own = effective(p).tunnels
-        let places = [Place(action: p.awayAction, via: p.via), p.otherRouters ?? Place()] + (p.atRouters ?? [:]).values
-        return places.contains { pl in
-            var ways: [String] = []
-            if pl.kind == .via, let t = savedRouter(key: pl.via ?? "")?.tunnel { ways.append(t) }
-            if pl.kind == .tunnel || pl.kind == .via && p.viaFallback != "block" { ways += own }
-            return ways.contains(tunnelID) && ways.allSatisfy { $0 == tunnelID }
+        // Via the router whose network the device is on is the router's own way.
+        let there = (p.atRouters ?? [:]).filter { $0.value.via != $0.key }.map(\.value)
+        return ([Place(action: p.awayAction, via: p.via), p.otherRouters ?? Place()] + there).compactMap { pl in
+            switch pl.kind {
+            case .tunnel: return own
+            case .via: return [savedRouter(key: pl.via ?? "")?.tunnel].compactMap { $0 } + (p.viaFallback == "block" ? [] : own)
+            default: return nil
+            }
         }
     }
 

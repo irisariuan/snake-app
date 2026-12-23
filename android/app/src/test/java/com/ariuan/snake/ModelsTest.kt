@@ -943,6 +943,8 @@ class ModelsTest {
         // Its traffic would be blocked for good; or its own tunnels carry it on.
         assertEquals(listOf("Via"), users("home", via.copy(tunnels = listOf("spare"), viaFallback = FALLBACK_BLOCK)))
         assertEquals(emptyList<String>(), users("home", via.copy(tunnels = listOf("spare"))))
+        val spareOff = base.copy(tunnels = base.tunnels.map { it.copy(enabled = it.id != "spare") })
+        assertEquals(listOf("Via"), users("home", via.copy(tunnels = listOf("spare")), spareOff))
         // Only at another router's network.
         assertEquals(listOf("There"), users("home", Policy(id = 1, name = "There", action = ACTION_DIRECT, otherRouters = Place(ACTION_VIA, via = "k"))))
         // From the Default page: as long as it is the last one there.
@@ -950,6 +952,8 @@ class ModelsTest {
         assertEquals(emptyList<String>(), users("home", plain, base.copy(global = Settings(tunnels = listOf("home", "spare")))))
         assertEquals(listOf("Default"), users("home", plain, base.copy(global = Settings(tunnels = listOf("home")))))
         assertEquals(emptyList<String>(), users("home", plain.copy(action = ACTION_DIRECT), base.copy(global = Settings(tunnels = listOf("home")))))
+        // A list that no place uses keeps nothing.
+        assertEquals(emptyList<String>(), users("home", plain.copy(action = ACTION_DIRECT, tunnels = listOf("home"))))
     }
 
     @Test

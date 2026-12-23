@@ -1161,30 +1161,35 @@ final class OneShotServer: @unchecked Sendable {
         p.awayAction = .via
         p.via = "k"
         c.policies = [p]
-        #expect(c.policies(using: "home") == ["Via"] && !c.isUsedByNameOnly("home"))
-        #expect(c.policies(using: "spare").isEmpty)
+        #expect(c.policies(keeping: "home").names == ["Via"] && !c.policies(keeping: "home").byName)
+        #expect(c.policies(keeping: "spare").names.isEmpty)
         // Its traffic would be blocked for good.
         c.policies[0].viaFallback = "block"
         c.policies[0].tunnels = ["spare"]
-        #expect(c.policies(using: "home") == ["Via"])
-        // Its own tunnels carry it on.
+        #expect(c.policies(keeping: "home").names == ["Via"])
+        // Its own tunnels carry it on, unless they are off.
         c.policies[0].viaFallback = nil
-        #expect(c.policies(using: "home").isEmpty)
-        #expect(c.policies(using: "spare") == ["Via"] && c.isUsedByNameOnly("spare"))
+        #expect(c.policies(keeping: "home").names.isEmpty && c.policies(using: "home") == ["Via"])
+        #expect(c.policies(keeping: "spare").names == ["Via"] && c.policies(keeping: "spare").byName)
+        c.tunnels[1].enabled = false
+        #expect(c.policies(keeping: "home").names == ["Via"])
+        c.tunnels[1].enabled = true
         // Only at another router's network.
         c.policies[0] = Policy(id: 1, name: "There")
         c.policies[0].awayAction = .direct
         c.policies[0].otherRouters = Place(action: .via, via: "k")
-        #expect(c.policies(using: "home") == ["There"])
+        #expect(c.policies(keeping: "home").names == ["There"])
         // From the Default page: as long as it is the last one there.
         c.policies[0] = Policy(id: 1, name: "Default")
         c.global = PolicySettings()
         c.global?.tunnels = ["home", "spare"]
-        #expect(c.policies(using: "home").isEmpty)
+        #expect(c.policies(keeping: "home").names.isEmpty && c.policies(using: "home") == ["Default"])
         c.global?.tunnels = ["home"]
-        #expect(c.policies(using: "home") == ["Default"])
+        #expect(c.policies(keeping: "home").names == ["Default"])
+        // A list that no place uses keeps nothing.
         c.policies[0].awayAction = .direct
-        #expect(c.policies(using: "home").isEmpty)
+        c.policies[0].tunnels = ["home"]
+        #expect(c.policies(keeping: "home").names.isEmpty && c.policies(using: "home").isEmpty)
     }
 
     /// Return in the rule editor is a new line until a word is started, and

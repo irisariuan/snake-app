@@ -346,6 +346,7 @@
 "It may have been made all the same: there was no answer.": "更改可能已生效：没有收到应答。",
 "Its connections then follow the next policy that matches, or go out directly.": "之后其连接遵循下一个匹配的策略，或直连发出。",
 "Its folder is off": "所在文件夹已关闭",
+"Its keys are removed from {0}.": "它的密钥会从{0}上移除。",
 "Its profile stops working for good. To let it in again, add it again and give it the new profile.": "它的配置文件将永久失效。要让它重新接入，请再次添加并给它新的配置文件。",
 "Just close": "仅关闭",
 "Keep headers and bodies": "保留标头和正文",

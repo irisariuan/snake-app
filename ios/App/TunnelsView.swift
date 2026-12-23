@@ -133,7 +133,7 @@ struct TunnelsView: View {
         ) { tunnel in
             // A tunnel a policy still uses stays: the policy would be
             // left without its tunnel.
-            if model.config.policies(using: tunnel.id).isEmpty {
+            if model.config.policies(keeping: tunnel.id).names.isEmpty {
                 Button("Delete", role: .destructive) {
                     var c = model.config
                     c.removeTunnel(id: tunnel.id)
@@ -143,13 +143,13 @@ struct TunnelsView: View {
                 Button("OK", role: .cancel) {}
             }
         } message: { tunnel in
-            let users = model.config.policies(using: tunnel.id)
+            let (users, byName) = model.config.policies(keeping: tunnel.id)
             if users.isEmpty {
                 Text("Its keys are removed from \(model.here).")
             } else {
                 let names = users.map { "“\($0)”" }.formatted(.list(type: .and))
                 let which = users.count == 1 ? tr("that policy") : tr("those policies")
-                if model.config.isUsedByNameOnly(tunnel.id) {
+                if byName {
                     Text("This tunnel is still in use by \(names). Take it out of \(which) first.")
                 } else {
                     Text("This tunnel is still in use by \(names), also through a saved router, a folder or the Default page. Choose another way for \(which) first.")
@@ -160,7 +160,7 @@ struct TunnelsView: View {
 
     private var deletingTitle: String {
         guard let t = deleting else { return "" }
-        return model.config.policies(using: t.id).isEmpty
+        return model.config.policies(keeping: t.id).names.isEmpty
             ? tr("Delete the tunnel “\(t.label)”?")
             : tr("Could Not Delete “\(t.label)”")
     }

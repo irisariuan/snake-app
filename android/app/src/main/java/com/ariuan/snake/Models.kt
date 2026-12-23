@@ -1371,25 +1371,32 @@ fun sentence(text: String): String {
 /** The core's words with a capital first letter, in the reader's language. */
 fun capital(text: String): String = said(text).replaceFirstChar { it.uppercase() }
 
-/** The policies that use a tunnel: those that name it, and those it is the only way for. */
-fun Config.tunnelUsers(id: String): List<Policy> = policies.filter { id in it.tunnels || leansOn(id, it) }
-
 /**
- * Whether the policy is left without any tunnel at some place when this
- * one goes: it takes the tunnel from its folder or the Default page, or
- * goes via a saved router that the tunnel ends at. Its traffic would then
- * leave unprotected (or be blocked) without a word: the core takes the
- * tunnel out of a router by itself.
+ * The policies that keep a tunnel from being deleted: those that name it,
+ * and those left without any tunnel that is on, at some place, when it
+ * goes. Their traffic would leave unprotected (or be blocked) without a
+ * word: the core takes the tunnel out of a router by itself.
  */
-private fun Config.leansOn(id: String, p: Policy): Boolean {
+fun Config.tunnelUsers(id: String): List<Policy> {
+    val on = tunnels.filter { it.enabled && it.id != id }.map { it.id }.toSet()
+    return policies.filter { p ->
+        val ways = waysOf(p).filter { id in it }
+        ways.isNotEmpty() && (id in p.tunnels || ways.any { way -> way.none { it in on } })
+    }
+}
+
+/** The tunnels a policy goes through, for each place where it uses some. */
+private fun Config.waysOf(p: Policy): List<List<String>> {
     val own = tunnelsOf(p)
-    val places = p.atRouters.values + p.otherRouters + Place(p.effectiveAction, via = p.via)
-    return places.any { pl ->
-        val via = pl.action == ACTION_VIA
-        val end = if (via) savedRouter(pl.via)?.tunnel.orEmpty() else ""
-        val ways = listOf(end).filter { it.isNotEmpty() } +
-            if (pl.action == ACTION_TUNNEL || via && p.viaFallback != FALLBACK_BLOCK) own else emptyList()
-        id in ways && ways.all { it == id }
+    // Via the router whose network the device is on is the router's own way.
+    val there = p.atRouters.filter { (key, pl) -> pl.via != key }.values
+    return (there + p.otherRouters + Place(p.effectiveAction, via = p.via)).mapNotNull { pl ->
+        when (pl.action) {
+            ACTION_TUNNEL -> own
+            ACTION_VIA -> listOfNotNull(savedRouter(pl.via)?.tunnel?.ifEmpty { null }) +
+                (if (p.viaFallback == FALLBACK_BLOCK) emptyList() else own)
+            else -> null
+        }
     }
 }
 

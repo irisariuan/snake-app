@@ -346,6 +346,7 @@
 "It may have been made all the same: there was no answer.": "変更は適用された可能性があります。応答がありませんでした。",
 "Its connections then follow the next policy that matches, or go out directly.": "その接続は、次に一致するポリシーに従うか、直接通信します。",
 "Its folder is off": "フォルダがオフです",
+"Its keys are removed from {0}.": "鍵は{0}から削除されます。",
 "Its profile stops working for good. To let it in again, add it again and give it the new profile.": "そのプロファイルは完全に使えなくなります。再び接続を許可するには、もう一度追加して新しいプロファイルを渡してください。",
 "Just close": "閉じるだけ",
 "Keep headers and bodies": "ヘッダと本文を残す",

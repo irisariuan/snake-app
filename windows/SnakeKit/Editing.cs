@@ -296,33 +296,44 @@ public static class Editing
         return $"{s}-{n}";
     }
 
-    /// Names of the policies that use a tunnel: those that name it, and those
-    /// it is the only way for. It is not removed while there is one.
+    /// Names of the policies whose traffic can go through a tunnel: by their
+    /// own list, their folder, the Default page or a saved router.
     public static List<string> PoliciesUsing(this ClientConfig c, string tunnelId) =>
-        c.Policies.Where(p => p.Tunnels.Contains(tunnelId) || c.LeansOn(tunnelId, p)).Select(p => p.Name).ToList();
+        c.Policies.Where(p => c.WaysOf(p).Any(w => w.Contains(tunnelId))).Select(p => p.Name).ToList();
 
-    /// Whether each policy that uses the tunnel names it in its own list.
-    public static bool UsedByNameOnly(this ClientConfig c, string tunnelId) =>
-        c.Policies.All(p => p.Tunnels.Contains(tunnelId) || !c.LeansOn(tunnelId, p));
+    /// The policies that keep a tunnel from being removed: those that name it,
+    /// and those left without any tunnel that is on, at some place, when it
+    /// goes. Their traffic would leave unprotected (or be blocked) without a
+    /// word: the helper takes the tunnel out of a router by itself.
+    /// byName: every one of them names it in its own list.
+    public static (List<string> names, bool byName) PoliciesKeeping(this ClientConfig c, string tunnelId)
+    {
+        var on = c.Tunnels.Where(t => t.Enabled && t.Id != tunnelId).Select(t => t.Id).ToHashSet();
+        var kept = c.Policies.Where(p => c.WaysOf(p).Where(w => w.Contains(tunnelId)).ToList() is { Count: > 0 } ways &&
+            (p.Tunnels.Contains(tunnelId) || ways.Any(w => !w.Any(on.Contains)))).ToList();
+        return (kept.Select(p => p.Name).ToList(), kept.All(p => p.Tunnels.Contains(tunnelId)));
+    }
 
-    /// Whether the policy is left without any tunnel at some place when this
-    /// one goes: it takes the tunnel from its folder or the Default page, or
-    /// goes via a saved router that the tunnel ends at. Its traffic would then
-    /// leave unprotected (or be blocked) without a word: the helper takes the
-    /// tunnel out of a router by itself.
-    private static bool LeansOn(this ClientConfig c, string tunnelId, Policy p)
+    /// The tunnels a policy goes through, for each place where it uses some.
+    private static List<List<string>> WaysOf(this ClientConfig c, Policy p)
     {
         var own = c.TunnelsOf(p);
-        var places = new List<Place> { new() { Action = string.IsNullOrEmpty(p.Action) ? Words.Tunnel : p.Action, Via = p.Via } };
-        if (p.OtherRouters is { } others) places.Add(others);
-        if (p.AtRouters is { } at) places.AddRange(at.Values);
-        return places.Any(pl =>
+        var ways = new List<List<string>>();
+        void Add(string? action, string? via)
         {
-            var ways = new List<string>();
-            if (pl.Action == Words.Via && c.Routers.Find(r => r.Key == pl.Via)?.Tunnel is { Length: > 0 } end) ways.Add(end);
-            if (pl.Action == Words.Tunnel || pl.Action == Words.Via && p.ViaFallback != Words.FallbackBlock) ways.AddRange(own);
-            return ways.Contains(tunnelId) && ways.All(t => t == tunnelId);
-        });
+            if (action == Words.Tunnel) ways.Add(own);
+            if (action != Words.Via) return;
+            var way = new List<string>();
+            if (c.Routers.Find(r => r.Key == via)?.Tunnel is { Length: > 0 } end) way.Add(end);
+            if (p.ViaFallback != Words.FallbackBlock) way.AddRange(own);
+            ways.Add(way);
+        }
+        Add(string.IsNullOrEmpty(p.Action) ? Words.Tunnel : p.Action, p.Via);
+        Add(p.OtherRouters?.Action, p.OtherRouters?.Via);
+        foreach (var (key, pl) in p.AtRouters ?? [])
+            // Via the router whose network the device is on is the router's own way.
+            if (pl.Via != key) Add(pl.Action, pl.Via);
+        return ways;
     }
 
     /// Takes a tunnel out of everything that names it.
