@@ -1,5 +1,6 @@
 package com.ariuan.snake.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
@@ -190,8 +191,12 @@ fun RuleEditor(
                 onDismissRequest = { dismissedAt = value },
                 // The keyboard stays: typing goes on while the menu shows.
                 properties = PopupProperties(focusable = false),
+                // About five rows; the rest scrolls.
+                modifier = Modifier.heightIn(max = 280.dp),
+                // Each new list starts at its top.
+                scrollState = remember(completion?.items) { ScrollState(0) },
             ) {
-                completion?.items?.take(8)?.forEach { item ->
+                completion?.items?.forEach { item ->
                     DropdownMenuItem(
                         text = {
                             Column {
