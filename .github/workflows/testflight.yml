@@ -1,0 +1,116 @@
+# Sends the iPhone app to TestFlight without anyone's Mac: Actions >
+# testflight > Run workflow, on main.
+#
+# Two jobs, so that nothing downloaded or compiled runs next to the key:
+#   build   makes the app with the routing core inside and signs it with no
+#           identity. No secrets. Pull requests that touch this file or the
+#           script run it too.
+#   upload  only by hand and only from main: has Apple sign the app and
+#           sends it.
+#
+# The key is an App Store Connect API team key with the Admin role (Apple's
+# cloud signing refuses lesser ones), stored in the environment
+# "testflight" (repository Settings > Environments; allow only the branch
+# main there) as
+#   ASC_KEY_P8     the text of the .p8 file
+#   ASC_KEY_ID     the key's id
+#   ASC_ISSUER_ID  the issuer id shown above the list of keys
+# This repository is public and so are its logs: never print Xcode's
+# output in "upload" (it names the account and its certificates) and never
+# keep it as an artifact.
+name: testflight
+on:
+  workflow_dispatch:
+    inputs:
+      core:
+        description: "snake-core branch, tag or commit"
+        default: main
+  pull_request:
+    paths:
+      - .github/workflows/testflight.yml
+      - ios/scripts/testflight.sh
+permissions:
+  contents: read
+concurrency:
+  group: testflight-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  build:
+    # Xcode 27: older ones refuse the app icon.
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: snake-app
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: irisariuan/snake-core
+          ref: ${{ inputs.core || 'main' }}
+          path: snake-core
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: snake-core/go.mod
+          cache: false
+      - name: the routing core
+        run: |
+          git -C snake-app log --oneline -1
+          git -C snake-core log --oneline -1
+          brew install asio fmt
+          (cd snake-core && sh scripts/build-ios-core.sh build)
+          mkdir -p snake-app/ios/Kit/Frameworks
+          mv snake-core/build/Mobile.xcframework snake-app/ios/Kit/Frameworks/
+      - name: the app
+        run: |
+          cd snake-app/ios
+          sh scripts/testflight.sh archive-adhoc
+          # tar keeps links and modes.
+          tar -C build -czf "$RUNNER_TEMP/Snake.xcarchive.tgz" Snake.xcarchive
+      - name: TEMPORARY how far an upload gets without a key
+        run: |
+          cd snake-app/ios
+          TEAM=8HTD64FM7S sh scripts/testflight.sh upload || true
+          cat build/upload.log | tail -30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive
+          path: ${{ runner.temp }}/Snake.xcarchive.tgz
+          retention-days: 1
+
+  upload:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    environment: testflight
+    env:
+      TEAM: 8HTD64FM7S
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: archive
+          path: ${{ runner.temp }}
+      - name: sign and send
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          for s in ASC_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID; do
+            [ -n "$(printenv "$s")" ] || { echo "the secret $s is missing in the environment testflight"; exit 1; }
+          done
+          export ASC_KEY_PATH="$RUNNER_TEMP/key.p8"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          (umask 077 && printf '%s\n' "$ASC_KEY_P8" > "$ASC_KEY_PATH")
+          unset ASC_KEY_P8
+          openssl pkey -in "$ASC_KEY_PATH" -noout 2>/dev/null \
+            || { echo "ASC_KEY_P8 is not the whole text of the .p8 file (with its BEGIN and END lines)"; exit 1; }
+          mkdir -p ios/build
+          tar -C ios/build -xzf "$RUNNER_TEMP/Snake.xcarchive.tgz"
+          sh ios/scripts/testflight.sh upload
+          echo "sent; App Store Connect shows the build once Apple has processed it"
