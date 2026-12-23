@@ -619,6 +619,9 @@ public sealed class FlowRecord
     [JsonPropertyName("app")] public AppInfo App { get; set => field = value ?? new(); } = new();
     [JsonPropertyName("dst")] public string Dst { get; set; } = "";
     [JsonPropertyName("name")] public string? Name { get; set; }
+    /// The reverse DNS name of an address no lookup named, when a rule with
+    /// matchReverseDNS had it looked up.
+    [JsonPropertyName("reverse_name")] public string? ReverseName { get; set; }
     [JsonPropertyName("verdict")] public Verdict Verdict { get; set => field = value ?? new(); } = new();
     [JsonPropertyName("via")] public string Via { get; set; } = "";
     [JsonPropertyName("error")] public string? Error { get; set; }

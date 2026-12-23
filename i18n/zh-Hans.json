@@ -2511,7 +2511,10 @@
   "Takes every connection of the apps below, also to private networks behind the tunnel. Only the network the device is on now stays direct. A private address the tunnel does not lead to cannot be reached.": "接管下列应用的所有连接，包括通往隧道另一端专用网络的连接。只有设备当前所在的网络保持直连。隧道无法通往的专用地址将无法访问。",
   "Takes every destination of its programs, or of every program when it names none, private networks behind the tunnel included. Only the network the computer is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list it works like an ordinary VPN; last it catches what no other policy took.": "接管其程序（未指定则为所有程序）的所有目标，包括隧道另一端的专用网络。只有电脑当前所在的网络保持直连。隧道无法通往的专用地址将无法访问。排在第一时，效果如同普通 VPN；排在最后时，处理其他策略未接管的流量。",
   "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.": "运行策略的 Snake 版本较旧：开启此项后，专用网络仍在隧道之外，已保存的规则也仍然生效。更新它即可改变这一点。",
-  "Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.": "此项开启时，你的规则会保留但不使用：{0}。这也包括 drop: 开头的行，因此它们拦截的网站会恢复访问。关闭此项即可查看并使用这些规则。"
+  "Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.": "此项开启时，你的规则会保留但不使用：{0}。这也包括 drop: 开头的行，因此它们拦截的网站会恢复访问。关闭此项即可查看并使用这些规则。",
+  "Reverse DNS Name": "反向 DNS 名称",
+  "Reverse DNS name": "反向 DNS 名称",
+  "Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone.": "有些 App 不查询域名就直接使用地址。route: 规则也可以匹配地址自己的名称：route[matchReverseDNS=true]:**.example.com。许多地址没有这样的名称，或只有一个通用名称，因此不要只依赖它。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
@@ -3032,7 +3035,7 @@
   "type=pretend works on routers only: this device refuses the connection at once": "type=pretend 仅在路由器上有效：此设备会立即拒绝连接",
   "unexpected \"{0}\" at the end": "末尾有多余的“{0}”",
   "unknown directive @{0} (ignored)": "未知指令 @{0}（已忽略）",
-  "unknown option \"{0}\" (ttl, onlookup, share, set, type, blockdns)": "未知的选项“{0}”（ttl、onlookup、share、set、type、blockdns）",
+  "unknown option \"{0}\" (ttl, onlookup, share, set, type, blockdns, matchreversedns)": "未知的选项“{0}”（ttl、onlookup、share、set、type、blockdns、matchreversedns）",
   "unknown tunnel type \"{0}\"": "未知的隧道类型“{0}”",
   "unterminated /regex/": "/正则表达式/ 没有结尾的 /",
   "use * (one label) or ** (any labels)": "请使用 *（一级）或 **（任意级）",
@@ -3097,6 +3100,15 @@
   "{0}: {1}": "{0}：{1}",
   "{0}: {1}: not applied until the address list is downloaded": "{0}：{1}：下载地址列表后才会应用",
   "{0}: {1}[...]: blockdns= is for drop actions": "{0}：{1}[...]：blockdns= 仅用于 drop 动作",
-  "{0}; the straight way to its server is ready": "{0}；直达其服务器的线路已就绪"
+  "{0}; the straight way to its server is ready": "{0}；直达其服务器的线路已就绪",
+  "an address counts by its own name too": "也按地址自己的名称匹配",
+  "drop[...]: matchreversedns= is for route: rules and route actions": "drop[...]：matchreversedns= 仅用于 route: 规则和 route 动作",
+  "matchreversedns must be 0 or 1, not \"{0}\"": "matchreversedns 必须为 0 或 1，而不是“{0}”",
+  "matchreversedns=1 does not go with onlookup=1, set=0 or set=toggle: those act when a device looks a name up": "matchreversedns=1 不能与 onlookup=1、set=0 或 set=toggle 一起使用：它们在设备查询域名时才起作用",
+  "only names that were looked up (the default)": "仅限查询过的域名（默认）",
+  "session[...]: matchreversedns= is for route: rules and route actions": "session[...]：matchreversedns= 仅用于 route: 规则和 route 动作",
+  "when an app uses an address it never looked up": "当 App 使用从未查询过的地址时",
+  "{0}: matchreversedns= is not applied: the policy has no tunnel of its own to ask for the name through": "{0}：matchreversedns= 未应用：该策略没有自己的隧道来查询名称",
+  "{0}: {1}[...]: matchreversedns= is for route actions": "{0}：{1}[...]：matchreversedns= 仅用于 route 动作"
  }
 }

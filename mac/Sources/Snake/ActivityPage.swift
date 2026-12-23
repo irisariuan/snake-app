@@ -36,7 +36,7 @@ struct ActivityPage: View {
             let r = row.record
             if r.isLookup && !showsLookups { return false }
             if needle.isEmpty { return true }
-            let hay = [r.isLookup ? "dns lookup" : "", r.app.pid.map(String.init) ?? "", r.app.displayName, r.app.path ?? "", r.app.startedBy ?? "", r.app.worksFor ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? ""]
+            let hay = [r.isLookup ? "dns lookup" : "", r.app.pid.map(String.init) ?? "", r.app.displayName, r.app.path ?? "", r.app.startedBy ?? "", r.app.worksFor ?? "", r.name ?? "", r.shownReverseName ?? "", r.dst, r.verdict.policyName ?? ""]
                 .joined(separator: " ").lowercased()
             return hay.contains(needle)
         }
@@ -291,6 +291,7 @@ private struct ActivityDetail: View {
                 LabeledContent("Protocol", value: record.network.uppercased())
                 if let name = record.name { LabeledContent("Name", value: name) }
                 LabeledContent(record.isLookup ? tr("Server Asked") : tr("Address"), value: record.dst)
+                if let name = record.shownReverseName { LabeledContent("Reverse DNS Name", value: name) }
                 if let answers = record.answers, !answers.isEmpty {
                     LabeledContent("Answer", value: answers.joined(separator: "\n"))
                 }

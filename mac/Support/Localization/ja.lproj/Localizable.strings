@@ -437,6 +437,7 @@
 "Resume Routing" = "ルーティングを再開";
 "Resume Routing There" = "相手のルーティングを再開";
 "Resume Snake" = "Snake を再開";
+"Reverse DNS Name" = "逆引き DNS の名前";
 "Room at the Meeting Point" = "待ち合わせポイントのルーム";
 "Route All Traffic" = "すべての通信をルーティング";
 "Router" = "ルーター";
@@ -499,6 +500,7 @@
 "Snakey Server" = "Snakey サーバー";
 "Snakey Traffic" = "Snakey の通信";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "自分のサイトの証明書しか受け付けないアプリがあり、その接続は開けません。Snake はしばらくしてからもう一度試します。";
+"Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone." = "名前を検索せずにアドレスを使うアプリもあります。route: ルールは、アドレス自体の名前とも照合できます：route[matchReverseDNS=true]:**.example.com。そのような名前がない、または一般的な名前しかないアドレスも多いため、これだけに頼らないでください。";
 "Start Again" = "もう一度始める";
 "Start Routing" = "ルーティングを開始";
 "Starts routing, so this Mac's traffic follows your policies." = "ルーティングを開始し、この Mac の通信をポリシーに従わせます。";

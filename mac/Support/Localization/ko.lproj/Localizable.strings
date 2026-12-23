@@ -437,6 +437,7 @@
 "Resume Routing" = "라우팅 재개";
 "Resume Routing There" = "그곳의 라우팅 재개";
 "Resume Snake" = "Snake 재개";
+"Reverse DNS Name" = "역방향 DNS 이름";
 "Room at the Meeting Point" = "만남 지점의 방";
 "Route All Traffic" = "모든 트래픽 라우팅";
 "Router" = "라우터";
@@ -499,6 +500,7 @@
 "Snakey Server" = "Snakey 서버";
 "Snakey Traffic" = "Snakey 트래픽";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "일부 앱은 자기 사이트의 인증서만 받아들이므로 그 연결은 열 수 없습니다. Snake는 잠시 후 다시 시도합니다.";
+"Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone." = "이름을 조회하지 않고 주소를 바로 쓰는 앱도 있습니다. route: 규칙은 주소 자체의 이름과도 일치시킬 수 있습니다: route[matchReverseDNS=true]:**.example.com. 이런 이름이 없거나 일반적인 이름만 있는 주소가 많으므로 이것에만 의존하지 마십시오.";
 "Start Again" = "다시 시작";
 "Start Routing" = "라우팅 시작";
 "Starts routing, so this Mac's traffic follows your policies." = "라우팅을 시작하여 이 Mac의 트래픽이 정책을 따르게 합니다.";
