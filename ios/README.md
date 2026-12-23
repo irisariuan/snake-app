@@ -44,11 +44,11 @@ part of a free account
 ([supported capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios)),
 and the Simulator has no VPN support. When the account exists:
 
-1. In Xcode, select the project, and for both targets (`Snake`,
-   `SnakeTunnel`) choose the team under Signing & Capabilities. Signing
+1. In Xcode, select the project, and for all three targets
+   (`Snake`, `SnakeTunnel`, `SnakeWidgets`) choose the team under Signing & Capabilities. Signing
    is set to automatic.
-2. Xcode then registers the two app ids (`com.ariuan.snake`,
-   `com.ariuan.snake.tunnel`), the app group `group.com.ariuan.snake`
+2. Xcode then registers the three app ids (`com.ariuan.snake`,
+   `com.ariuan.snake.tunnel`, `com.ariuan.snake.widgets`), the app group `group.com.ariuan.snake`
    and the Network Extensions capability (packet tunnel); the
    entitlement files in `Support/` already ask for them.
 3. Run on the iPhone. The first time Snake is switched on, iOS asks to

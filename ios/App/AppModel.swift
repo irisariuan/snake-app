@@ -285,7 +285,9 @@ final class AppModel {
 
     private func followPause() {
         guard computer == nil else { return }
-        if !routing {
+        if !routing, !demo, vpn.unread != nil {
+            countdown.follow(.unknown)
+        } else if !routing {
             countdown.follow(.none)
         } else if let status {
             countdown.follow(status.paused.map { .running(until: $0.until) } ?? .none)
@@ -294,14 +296,29 @@ final class AppModel {
         }
     }
 
-    /// Resume, on the countdown: the app may have been started for it
-    /// in the background. Without a running VPN there is no pause left,
-    /// and only the countdown goes away.
-    func resumeFromCountdown() async throws {
-        if !demo { await vpn.load() }
-        if routing { _ = try await answer { try await helper.resume() } }
+    /// Brings the countdown in line with the state and waits until that
+    /// is through: for everything that ends while the app is in the
+    /// background, where iOS may stop it right after.
+    func settleCountdown() async {
         followPause()
         await countdown.settled()
+    }
+
+    /// For Shortcuts: a pause is about to be asked for.
+    func newPause() { countdown.newPause() }
+
+    /// Resume, on the countdown: the app may have been started for it
+    /// in the background. Without a running VPN there is no pause left,
+    /// and only the countdown goes away. When it is not known whether
+    /// the VPN runs, the pause may go on: that is a failure, and the
+    /// countdown stays.
+    func resumeFromCountdown() async throws {
+        if !demo {
+            await vpn.load()
+            if let why = vpn.unread { throw SnakeIntentError(reason: why) }
+        }
+        if routing { _ = try await answer { try await helper.resume() } }
+        await settleCountdown()
     }
 
     /// iOS started the app in the background after a pause's end: the
@@ -309,8 +326,7 @@ final class AppModel {
     func pauseMayHaveEnded() async {
         if !demo { await vpn.load() }
         _ = await readStatus()
-        followPause()
-        await countdown.settled()
+        await settleCountdown()
     }
 
     /// A call to the core that shows no expected result first (a
@@ -532,6 +548,7 @@ final class AppModel {
     /// Pauses routing (0 minutes: until resumed): everything goes out
     /// directly, kill switches included; tunnels stay connected.
     func pause(minutes: Int) {
+        countdown.newPause()
         let until = minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil
         optimistic({ $0.paused = PauseStatus(until: until) }, title: tr("Could Not Pause")) { [helper] in
             try await helper.pause(minutes: minutes)
@@ -597,7 +614,11 @@ final class AppModel {
     /// way goes on to the last one, so quick flips end where the switch
     /// was left.
     func setRouting(_ on: Bool) {
-        guard !demo, line.flip(on) else { return }
+        guard !demo else { return }
+        let begins = line.flip(on)
+        // Off ends a pause: its countdown goes away with the switch.
+        if !on { followPause() }
+        guard begins else { return }
         Task {
             if case .refused(let on, let why) = await line.follow() {
                 say(on ? tr("Could Not Turn On Snake") : tr("Could Not Turn Off Snake"), why)

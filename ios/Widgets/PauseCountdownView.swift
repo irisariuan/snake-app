@@ -17,18 +17,9 @@ struct PauseCountdownActivity: Widget {
             HStack(spacing: 12) {
                 PauseSymbol(over: context.isStale)
                     .font(.title)
-                PauseWords(until: context.state.until, over: context.isStale)
+                PauseDetails(began: context.attributes.began, until: context.state.until, over: context.isStale)
                 Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 6) {
-                    if !context.isStale {
-                        if let until = context.state.until {
-                            Countdown(from: context.attributes.began, until: until)
-                                .font(.title2.weight(.semibold))
-                                .frame(maxWidth: 96, alignment: .trailing)
-                        }
-                        ResumeButton()
-                    }
-                }
+                if !context.isStale { ResumeButton() }
             }
             .padding()
         } dynamicIsland: { context in
@@ -38,16 +29,9 @@ struct PauseCountdownActivity: Widget {
                         .font(.title2)
                         .padding(.leading, 4)
                 }
-                DynamicIslandExpandedRegion(.trailing) {
-                    if !context.isStale, let until = context.state.until {
-                        Countdown(from: context.attributes.began, until: until)
-                            .font(.title2.weight(.semibold))
-                            .frame(maxWidth: 96, alignment: .trailing)
-                    }
-                }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
-                        PauseWords(until: context.state.until, over: context.isStale)
+                        PauseDetails(began: context.attributes.began, until: context.state.until, over: context.isStale)
                         Spacer(minLength: 8)
                         if !context.isStale { ResumeButton() }
                     }
@@ -57,6 +41,7 @@ struct PauseCountdownActivity: Widget {
             } compactTrailing: {
                 if !context.isStale, let until = context.state.until {
                     Countdown(from: context.attributes.began, until: until)
+                        .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 48)
                 } else {
                     Text("Snake")
@@ -76,6 +61,24 @@ private struct PauseSymbol: View {
         Image(systemName: over ? "clock.badge.questionmark" : "pause.circle.fill")
             .foregroundStyle(over ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
             .accessibilityLabel(over ? Text("The Pause Is Over") : Text("Snake Is Paused"))
+    }
+}
+
+/// The words, and the time left under them.
+private struct PauseDetails: View {
+    let began: Date
+    let until: Date?
+    let over: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            PauseWords(until: until, over: over)
+            if !over, let until {
+                Countdown(from: began, until: until)
+                    .font(.title2.weight(.semibold))
+                    .multilineTextAlignment(.leading)
+            }
+        }
     }
 }
 
@@ -114,7 +117,6 @@ private struct Countdown: View {
         // A range that ends before it starts would crash.
         Text(timerInterval: min(from, until)...until, countsDown: true)
             .monospacedDigit()
-            .multilineTextAlignment(.trailing)
             .foregroundStyle(.orange)
     }
 }

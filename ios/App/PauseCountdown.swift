@@ -59,6 +59,10 @@ final class PauseCountdown {
         }
     }
 
+    /// The person asks for a pause: its countdown shows, also when they
+    /// took away the one of an earlier pause that looks the same.
+    func newPause() { startedFor = nil }
+
     /// Waits until the updates and ends asked for so far are through (an
     /// app in the background may be stopped right after).
     func settled() async { await work?.value }
