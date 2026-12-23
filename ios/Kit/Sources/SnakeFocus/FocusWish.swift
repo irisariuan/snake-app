@@ -50,7 +50,7 @@ public struct FocusWish: Codable, Equatable, Sendable {
 /// is set up while neither the app nor the core may run.
 public enum SavedProfiles {
     private struct Settings: Decodable {
-        struct Profile: Decodable { var id: Int; var name: String }
+        struct Profile: Decodable { var id: Int; var name: String; var uid: String? }
         /// Only this: the file also holds keys.
         var profiles: [Profile]?
     }
@@ -60,6 +60,10 @@ public enum SavedProfiles {
         let data = try Data(contentsOf: directory.appendingPathComponent("client.json"))
         let settings = try JSONDecoder().decode(Settings.self, from: data)
         let config = ClientConfig()
-        return (settings.profiles ?? []).map { config.reference(of: SnakeKit.Profile(id: $0.id, name: $0.name)) }
+        return (settings.profiles ?? []).map {
+            var p = SnakeKit.Profile(id: $0.id, name: $0.name)
+            p.uid = $0.uid
+            return config.reference(of: p)
+        }
     }
 }
