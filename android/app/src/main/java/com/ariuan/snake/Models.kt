@@ -1371,8 +1371,34 @@ fun sentence(text: String): String {
 /** The core's words with a capital first letter, in the reader's language. */
 fun capital(text: String): String = said(text).replaceFirstChar { it.uppercase() }
 
-/** The policies whose own tunnel list names the tunnel. */
-fun Config.tunnelUsers(id: String): List<Policy> = policies.filter { id in it.tunnels }
+/**
+ * The policies that keep a tunnel from being deleted: those that name it,
+ * and those left without any tunnel that is on, at some place, when it
+ * goes. Their traffic would leave unprotected (or be blocked) without a
+ * word: the core takes the tunnel out of a router by itself.
+ */
+fun Config.tunnelUsers(id: String): List<Policy> {
+    val on = tunnels.filter { it.enabled && it.id != id }.map { it.id }.toSet()
+    return policies.filter { p ->
+        val ways = waysOf(p).filter { id in it }
+        ways.isNotEmpty() && (id in p.tunnels || ways.any { way -> way.none { it in on } })
+    }
+}
+
+/** The tunnels a policy goes through, for each place where it uses some. */
+private fun Config.waysOf(p: Policy): List<List<String>> {
+    val own = tunnelsOf(p)
+    // Via the router whose network the device is on is the router's own way.
+    val there = p.atRouters.filter { (key, pl) -> pl.via != key }.values
+    return (there + p.otherRouters + Place(p.effectiveAction, via = p.via)).mapNotNull { pl ->
+        when (pl.action) {
+            ACTION_TUNNEL -> own
+            ACTION_VIA -> listOfNotNull(savedRouter(pl.via)?.tunnel?.ifEmpty { null }) +
+                (if (p.viaFallback == FALLBACK_BLOCK) emptyList() else own)
+            else -> null
+        }
+    }
+}
 
 /**
  * Why a tunnel cannot be deleted, or null when nothing uses it. Matches
@@ -1385,7 +1411,11 @@ fun Config.deleteProblem(id: String): Problem? {
     val which = if (users.size == 1) tr("that policy") else tr("those policies")
     return Problem(
         tr("Could not delete \u201c{0}\u201d", tunnelName(id)),
-        tr("This tunnel is still in use by {0}. Take it out of {1} first.", names, which),
+        if (users.all { id in it.tunnels } && routers.none { it.tunnel == id }) {
+            tr("This tunnel is still in use by {0}. Take it out of {1} first.", names, which)
+        } else {
+            tr("This tunnel is still in use by {0}, also through a saved router, a folder or the Default page. Choose another way for {1} first.", names, which)
+        },
     )
 }
 

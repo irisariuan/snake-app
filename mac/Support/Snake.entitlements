@@ -12,5 +12,19 @@
 	<array>
 		<string>$(DEVELOPMENT_TEAM).com.ariuan.snake</string>
 	</array>
+	<!-- Policies through iCloud (SnakeKit/Sync/ICloud.swift). Production, as in the iPhone app from TestFlight: they share the same data. -->
+	<key>com.apple.developer.icloud-container-environment</key>
+	<string>Production</string>
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.com.ariuan.snake</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudKit</string>
+	</array>
+	<!-- iCloud's silent notices of a change. -->
+	<key>com.apple.developer.aps-environment</key>
+	<string>development</string>
 </dict>
 </plist>

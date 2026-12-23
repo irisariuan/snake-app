@@ -10,6 +10,14 @@ extension ClientConfig {
     /// never goes out directly.
     public mutating func removeTunnel(id: String, leaving missing: Missing? = nil) {
         if let missing {
+            // One that reached a router through it has no other way, and does
+            // not name it: it would go out directly.
+            let stranded = keepers(of: id).filter { !$0.tunnels.contains(id) && $0.viaFallback != "block" }.map(\.id)
+            defer {
+                for i in policies.indices where stranded.contains(policies[i].id) && (effective(policies[i]).missing ?? []).isEmpty {
+                    policies[i].missing = [Missing(kind: Missing.choice)]
+                }
+            }
             func left(_ tunnels: [String]?, _ list: [Missing]?) -> [Missing]? {
                 tunnels?.contains(id) == true && list?.contains(missing) != true ? (list ?? []) + [missing] : list
             }
@@ -89,9 +97,44 @@ extension ClientConfig {
         return "\(base) \(n)"
     }
 
-    /// Names of the policies that use a tunnel.
+    /// Names of the policies whose traffic can go through a tunnel: by their
+    /// own list, their folder, the Default page or a saved router.
     public func policies(using tunnelID: String) -> [String] {
-        policies.filter { $0.tunnels.contains(tunnelID) }.map(\.name)
+        policies.filter { p in ways(of: p).contains { $0.contains(tunnelID) } }.map(\.name)
+    }
+
+    /// The policies that keep a tunnel from being deleted: those that name it,
+    /// and those left without any tunnel that is on, at some place, when it
+    /// goes. Their traffic would leave unprotected (or be blocked) without a
+    /// word: the helper takes the tunnel out of a router by itself.
+    /// byName: every one of them names it in its own list, and nothing else
+    /// leads to it.
+    public func policies(keeping tunnelID: String) -> (names: [String], byName: Bool) {
+        let kept = keepers(of: tunnelID)
+        return (kept.map(\.name), kept.allSatisfy { $0.tunnels.contains(tunnelID) } && !routers.contains { $0.tunnel == tunnelID })
+    }
+
+    private func keepers(of tunnelID: String) -> [Policy] {
+        let on = Set(tunnels.filter(\.enabled).map(\.id)).subtracting([tunnelID])
+        let through = policies.compactMap { p -> (Policy, [[String]])? in
+            let ways = self.ways(of: p).filter { $0.contains(tunnelID) }
+            return ways.isEmpty ? nil : (p, ways)
+        }
+        return through.filter { p, ways in p.tunnels.contains(tunnelID) || ways.contains { on.isDisjoint(with: $0) } }.map(\.0)
+    }
+
+    /// The tunnels a policy goes through, for each place where it uses some.
+    private func ways(of p: Policy) -> [[String]] {
+        let own = effective(p).tunnels
+        // Via the router whose network the device is on is the router's own way.
+        let there = (p.atRouters ?? [:]).filter { $0.value.via != $0.key }.map(\.value)
+        return ([Place(action: p.awayAction, via: p.via), p.otherRouters ?? Place()] + there).compactMap { pl in
+            switch pl.kind {
+            case .tunnel: return own
+            case .via: return [savedRouter(key: pl.via ?? "")?.tunnel].compactMap { $0 } + (p.viaFallback == "block" ? [] : own)
+            default: return nil
+            }
+        }
     }
 
     /// Adds a tunnel from an imported file (.conf is WireGuard, .ovpn is OpenVPN).
