@@ -1,8 +1,8 @@
 import Foundation
 
 /// What the person's devices share through iCloud: policies, folders, rule
-/// lists, profiles and the settings policies inherit. Never a tunnel's keys
-/// or sign-in, a saved router's key exchange or HTTPS interception.
+/// lists, profiles and the settings policies inherit. A tunnel's keys and
+/// sign-in only in `vault`, sealed and by the person's choice. Never a saved router's key exchange or HTTPS interception.
 ///
 /// Things have a name that every device understands: policies and profiles
 /// their `uid`, folders and lists their name, routers their public key, and
@@ -31,17 +31,19 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     public var tunnels: [String: TunnelName] = [:]
     /// Names of the routers named above, by key.
     public var routers: [String: String] = [:]
+    /// The tunnels themselves, where the person chose that.
+    public var vault: SealedVault?
 
     enum CodingKeys: String, CodingKey {
         case format, policies, profiles, folders, lists, global
         case defaultProfile = "default_profile"
-        case tunnels, routers
+        case tunnels, routers, vault
     }
 
     public init() {}
 
     /// Nothing to share: a device that was never set up.
-    public var isEmpty: Bool { policies.isEmpty && profiles.isEmpty && folders.isEmpty && lists.isEmpty && global.isEmpty }
+    public var isEmpty: Bool { policies.isEmpty && profiles.isEmpty && folders.isEmpty && lists.isEmpty && global.isEmpty && vault == nil }
 
     /// A document as it is stored, or why it cannot be used here.
     public static func read(_ data: Data) throws -> SyncDoc {
@@ -93,8 +95,24 @@ public struct SyncState: Codable, Equatable, Sendable {
     var local = SyncLocal()
     /// This device's tunnel (its id) for each tunnel of the document.
     public var links: [String: String] = [:]
+    /// Links that say no more than that the person chose a tunnel of this
+    /// device in place of one it lacked.
+    var picked: [String: String] = [:]
+    /// nil: this device does not share its tunnels.
+    var vault: VaultState?
 
     public init() {}
+
+    /// Also what an older app kept, which lacks the newer parts: a sync that
+    /// forgets where it was goes off.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        base = try c.decodeIfPresent(SyncDoc.self, forKey: .base)
+        local = try c.decode(SyncLocal.self, forKey: .local)
+        links = try c.decode([String: String].self, forKey: .links)
+        picked = try c.decodeIfPresent([String: String].self, forKey: .picked) ?? [:]
+        vault = try c.decodeIfPresent(VaultState.self, forKey: .vault)
+    }
 }
 
 /// The part of a device's settings that is shared, with uids for policies

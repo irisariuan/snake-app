@@ -71,6 +71,7 @@
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %@ tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "単独：%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：保存したルーターのネットワークではルーターが通信を運び、%2$@は各接続がどのポリシーに従うかを伝えます。それ以外では%3$lldは自分のトンネルを使います。";
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %@ uses its own tunnels." = "単独：%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：保存したルーターのネットワークではルーターが通信を運び、%2$lldは各接続がどのポリシーに従うかを伝えます。それ以外では%3$@は自分のトンネルを使います。";
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "単独：%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：保存したルーターのネットワークではルーターが通信を運び、%2$lldは各接続がどのポリシーに従うかを伝えます。それ以外では%3$lldは自分のトンネルを使います。";
+"Also Sync Tunnels and Their Keys" = "トンネルとその鍵も同期";
 "Another %@ tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "「%2$lld」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$lld トンネルがすでにあります。別の名前を選んでください。";
@@ -207,6 +208,7 @@
 "Every app there goes out directly, as if Snake were off; kill switches too." = "Snake がオフのときと同じように、相手のすべてのアプリが直接通信します。キルスイッチも働きません。";
 "Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that %@ is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "ポリシーのアプリ（指定がなければすべてのアプリ）のすべての宛先。トンネルの先にあるプライベートネットワークも含みます。%1$@が今つながっているネットワークだけは直接接続のままです。トンネルが通じていないプライベートアドレスには接続できません。一覧の先頭に置くと通常の VPN のように動作し、最後に置くとほかのポリシーに該当しなかった通信を受け持ちます。";
 "Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that %lld is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "ポリシーのアプリ（指定がなければすべてのアプリ）のすべての宛先。トンネルの先にあるプライベートネットワークも含みます。%1$lldが今つながっているネットワークだけは直接接続のままです。トンネルが通じていないプライベートアドレスには接続できません。一覧の先頭に置くと通常の VPN のように動作し、最後に置くとほかのポリシーに該当しなかった通信を受け持ちます。";
+"Every device keeps the tunnels it has. Removing them from iCloud ends this on your other devices as well." = "どのデバイスでも、今あるトンネルは残ります。iCloud から削除すると、ほかのデバイスでもトンネルの同期が終わります。";
 "Every match is replaced. With a regular expression, $1 stands for its first group. An answer that arrives bit by bit reaches the app with a small delay." = "一致した箇所はすべて置き換えられます。正規表現では、$1 が最初のグループを表します。少しずつ届く応答は、少し遅れてアプリに届きます。";
 "Every saved router not set up on its own above. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "上で個別に設定していない、保存済みのすべてのルーター。ルーターが決める：通信はそのまま送られ、ルーター自身のルールが経路を決めます。ルーターのポリシーの 1 つ：どのルーターでも、その名前のポリシーを使います。";
 "Everything" = "すべて";
@@ -286,7 +288,8 @@
 "Keep %lld Awake" = "%1$lldをスリープさせない";
 "Keep Headers and Bodies" = "ヘッダと本文を残す";
 "Keep Its Policies as My Own" = "ポリシーを自分のものとして残す";
-"Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Tunnels with their keys, saved routers and passwords stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、プロファイルを、どのポリシーがオンかも含めて、Mac、iPhone、iPad で同じに保ちます。どのプロファイルを使うかはデバイスごとに決まります。トンネルとその鍵、保存したルーター、パスワードはこのデバイスに残ります。App ごとのルールは Mac でのみ機能します。";
+"Keep in iCloud" = "iCloud に残す";
+"Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
 "Key Fingerprint" = "鍵のフィンガープリント";
 "Kill Switch" = "キルスイッチ";
 "Kind" = "種類";
@@ -451,6 +454,7 @@
 "Program" = "プログラム";
 "Protocol" = "プロトコル";
 "Puts a link to the app's snake command in /usr/local/bin, so Terminal can control the helper: snake status, snake activity -f, snake help for the rest. Move the app first if you keep it somewhere else: the link points inside it." = "App の snake コマンドへのリンクを /usr/local/bin に作り、ターミナルからヘルパーを操作できるようにします：snake status、snake activity -f、そのほかは snake help。リンクは App の中を指すため、別の場所に置く場合は先に App を移動してください。";
+"Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "トンネルを鍵、ユーザ名、パスワードと一緒に iCloud に保存します。内容は、あなたのデバイスだけが iCloud キーチェーンに持つ鍵でロックされます。多くのサーバーでは、1 つの鍵を同時に使えるデバイスは 1 台だけです。2 台が同じトンネルを同時に使うと、互いに接続が切れることがあります。同じ名前のトンネルをすでに持っているデバイスでは、そのトンネルが残ります。";
 "Quit Snake" = "Snake を終了";
 "Reading %@…" = "%1$@を読み込み中…";
 "Reading %lld…" = "%1$lldを読み込み中…";
@@ -468,6 +472,8 @@
 "Remove Helper…" = "ヘルパーを削除…";
 "Remove Its Policies" = "ポリシーを削除";
 "Remove Name" = "名前を削除";
+"Remove from iCloud" = "iCloud から削除";
+"Remove the tunnels from iCloud too?" = "トンネルを iCloud からも削除しますか？";
 "Remove “%@”?" = "「%1$@」を削除しますか？";
 "Remove “%lld”?" = "「%1$lld」を削除しますか？";
 "Remove…" = "削除…";
