@@ -73,6 +73,13 @@ public abstract class LivePage : UserControl
 
     protected abstract void Build(StackPanel page);
 
+    /// The page's scrolling part.
+    protected ScrollViewer Scroller => (ScrollViewer)Content;
+
+    /// Asked before the page is built again: what to do afterwards so that
+    /// what the person reads stays where it is (null: nothing).
+    protected virtual Action? HoldPlace() => null;
+
     /// While true the page is not redrawn (a page saving its own form).
     protected bool HoldRedraw { get; set; }
 
@@ -85,9 +92,11 @@ public abstract class LivePage : UserControl
         var key = FullKey();
         if (key == shown) return;
         shown = key;
+        var hold = HoldPlace();
         body.Children.Clear();
         if (Back is { } back) body.Children.Add(Ui.Button(Tr.T("Back"), "\uE72B", back));
         Build(body);
+        hold?.Invoke();
         // SNAKE_OPEN opens one of the page's dialogs once its data is there (used for screenshots).
         if (!opened && Model.Loaded && Environment.GetEnvironmentVariable("SNAKE_OPEN") is { Length: > 0 } what)
         {

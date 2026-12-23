@@ -680,7 +680,7 @@ jobs:
             'server', 'server=server-settings=server-settings', 'server=server-pair=server-pair', 'server=server-icons=server-icons', 'server=server-invite=server-invite', 'server=server-client=server-client', 'server=server-wireguard=server-wireguard',
             'computers', 'computers=computers-computer=computers-computer', 'computers=computers-server=computers-server', 'computers=computers-policies=computers-policies', 'computers=computers-tunnels=computers-tunnels', 'computers=computers-activity=computers-activity', 'computers=computers-router=computers-router', 'computers=computers-settings=computers-settings', 'computers=computers-add=computers-add', 'computers=computers-pair=computers-pair',
             'activity=row=activity-row', 'activity=row-dns=activity-dns', 'overview=quit=quit', 'overview=close=closed', 'overview=tray=tray-menu',
-            'policies=folder-arrows=policies-folder-moved'
+            'policies=folder-arrows=policies-folder-moved', 'activity=row-stays=activity-row-stays'
           # This runner's part: every second picture.
           $part = ${{ matrix.part }}
           $shots = @(for ($i = 0; $i -lt $shots.Count; $i++) { if ($i % 2 -eq $part - 1) { $shots[$i] } })

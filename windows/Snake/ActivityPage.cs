@@ -9,20 +9,48 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
 {
     public override bool NeedsActivity => true;
 
-    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.Abandoned, r.App.Pid, r.Way, r.TookMs }).ToList() });
+    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.Abandoned, r.NoAnswer, r.App.Pid, r.Way, r.TookMs }).ToList() });
 
     // Controls are made anew on each build (WinUI refuses an element that
     // still sits in the old page); the search text carries over.
     private TextBox search = new();
-    private readonly List<(UIElement row, string hay)> rows = [];
+    private readonly List<(FrameworkElement row, string hay, string key)> rows = [];
+    /// The rows the person opened (FlowRecord.RowKeys): they stay open when
+    /// the page is built again.
+    private readonly HashSet<string> open = [];
     private TextBlock noResults = new();
+
+    /// The rows on screen keep their place when new ones come in above.
+    /// At the top nothing is held, so the newest rows show.
+    protected override Action? HoldPlace()
+    {
+        if (!IsLoaded || Scroller.VerticalOffset <= 0) return null;
+        // From the first row on screen down: the first one can be dropped.
+        var places = rows.Where(x => x.row.Visibility == Visibility.Visible && x.row.IsLoaded)
+            .Select(x => (x.key, y: Top(x.row), x.row.ActualHeight))
+            .Where(x => x.y + x.ActualHeight > 0 && x.y < Scroller.ViewportHeight).ToList();
+        return () =>
+        {
+            Scroller.UpdateLayout();
+            foreach (var (key, y, _) in places)
+            {
+                var row = rows.FirstOrDefault(x => x.key == key && x.row.Visibility == Visibility.Visible).row;
+                if (row is null) continue;
+                Scroller.ChangeView(null, Scroller.VerticalOffset + Top(row) - y, null, disableAnimation: true);
+                return;
+            }
+        };
+    }
+
+    /// How far a row's top is below the top of the visible part.
+    private double Top(UIElement row) => row.TransformToVisual(Scroller).TransformPoint(default).Y;
 
     /// The search only hides rows: the page is not built again while typing.
     private void Filter()
     {
         var needle = search.Text.Trim().ToLowerInvariant();
         var shown = 0;
-        foreach (var (row, hay) in rows)
+        foreach (var (row, hay, _) in rows)
         {
             var on = needle.Length == 0 || hay.Contains(needle);
             row.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
@@ -71,7 +99,10 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         rows.Clear();
         page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Activity"))), Ui.Across(8, search, toggle)));
         if (HelperProblem(page)) return;
-        var records = Model.Records.Where(r => lookups || !r.IsLookup).ToList();
+        // Keys from the whole list: the DNS switch does not change them.
+        var keys = FlowRecord.RowKeys(Model.Records);
+        open.IntersectWith(keys);
+        var records = Model.Records.Zip(keys).Where(x => lookups || !x.First.IsLookup).ToList();
         if (records.Count == 0)
         {
             page.Children.Add(Ui.Card(Ui.Text(Tr.T("No connections yet.")), Ui.Note(Tr.T("Every connection a program opens shows here with the policy that decided it."))));
@@ -79,8 +110,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         }
         page.Children.Add(Ui.Note(Tr.T("Newest first.") + (Model.Computer is null ? Tr.T(" Windows tries a refused connection three times, so a blocked one can show three times.") : "")));
         var openWhat = Environment.GetEnvironmentVariable("SNAKE_OPEN");
-        var opened = false;
-        foreach (var r in Enumerable.Reverse(records).Take(200))
+        foreach (var (r, key) in Enumerable.Reverse(records).Take(200))
         {
             var how = (r.HasNoAnswer && !r.IsAbandoned && !r.IsLookup ? Tr.T("No answer \u00b7 ") : "") + Went(r);
             var glyph = r.IsLookup ? (r.Via == "block" ? Ui.Glyph.Blocked : r.Verdict.Action == "router" ? Ui.Glyph.Lock : Ui.Glyph.Search)
@@ -115,22 +145,31 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
                 Padding = new Thickness(16, 8, 16, 12),
             };
             var record = r;
-            row.Expanding += (_, _) => row.Content ??= Details(record, how);
-            page.Children.Add(row);
-            var hay = string.Join("\n", r.IsLookup ? "dns lookup " + Tr.T("DNS lookups") : "", r.App.Pid?.ToString() ?? "", r.App.DisplayName, r.App.Path ?? "", r.App.StartedBy ?? "",
-                r.Name ?? "", r.Dst, r.Verdict.PolicyName ?? "", how, string.Join(" ", r.Answers ?? [])).ToLowerInvariant();
-            rows.Add((row, hay));
+            row.Expanding += (_, _) => { row.Content ??= Details(record, how); open.Add(key); };
+            row.Collapsed += (_, _) => open.Remove(key);
             // For screenshots: one row open (a connection started by another program, or a lookup).
-            if (!opened && (openWhat == "row" && !r.IsLookup && r.App.Parents.Count > 0 || openWhat == "row-dns" && r.IsLookup && r.Via != "block" && r.Verdict.Matched))
+            if (!pictured && (openWhat is "row" or "row-stays" && !r.IsLookup && r.App.Parents.Count > 0 || openWhat == "row-dns" && r.IsLookup && r.Via != "block" && r.Verdict.Matched))
             {
-                opened = true;
+                pictured = true;
+                open.Add(key);
+                // Scrolled down once: the row must then stay, open and in place, as new ones come in.
+                if (openWhat == "row-stays") row.Loaded += (_, _) => { if (Scroller.VerticalOffset == 0) Scroller.ChangeView(null, Scroller.VerticalOffset + Top(row) - 100, null, disableAnimation: true); };
+            }
+            if (open.Contains(key))
+            {
                 row.Content = Details(record, how);
                 row.IsExpanded = true;
             }
+            page.Children.Add(row);
+            var hay = string.Join("\n", r.IsLookup ? "dns lookup " + Tr.T("DNS lookups") : "", r.App.Pid?.ToString() ?? "", r.App.DisplayName, r.App.Path ?? "", r.App.StartedBy ?? "",
+                r.Name ?? "", r.Dst, r.Verdict.PolicyName ?? "", how, string.Join(" ", r.Answers ?? [])).ToLowerInvariant();
+            rows.Add((row, hay, key));
         }
         page.Children.Add(noResults);
         Filter();
     }
+
+    private bool pictured;
 
     private StackPanel Details(FlowRecord r, string how)
     {
