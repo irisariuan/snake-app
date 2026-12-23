@@ -32,7 +32,7 @@
   " The change was undone.": "変更は取り消されました。",
   " The edit made on this page since was undone too.": "その後このページで行った編集も取り消されました。",
   " The {0} changes made after it were undone too.": "その後の {0} 件の変更も取り消されました。",
-  " These policies go via it: {0}. Each changes to its own tunnels, or is turned off when it has none.": "次のポリシーがこれを経由しています：{0}。それぞれ自分のトンネルに切り替わり、トンネルがないものはオフになります。",
+  " These policies go via it: {0}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.": "次のポリシーがこれを経由しています：{0}。それぞれ自分のトンネルに切り替わります。トンネルがないものは以後直接接続するか、トンネルなしで外に出ることが許可されていない場合はブロックされます。",
   " This app carries a newer helper: choose Update Helper on the Helper page.": "この App には新しいヘルパーが入っています。「ヘルパー」ページで「ヘルパーをアップデート」を選んでください。",
   " Update Snake there to change its policies and tunnels and see its activity from this {0}.": "相手の Snake をアップデートすると、この{0}からポリシーとトンネルを変更したりアクティビティを見たりできます。",
   " When no tunnel works, it goes out directly.": "使えるトンネルがなければ直接通信します。",

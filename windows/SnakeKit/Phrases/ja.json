@@ -16,7 +16,7 @@
 " Devices that use this computer as their server are then cut off.": "その場合、このコンピュータをサーバーとして使っているデバイスは切断されます。",
 " The change made after it was undone too.": "その後の変更も取り消されました。",
 " The {0} changes made after it were undone too.": "その後の {0} 件の変更も取り消されました。",
-" These policies go via it: {0}. Each changes to its own tunnels, or is turned off when it has none.": "次のポリシーがこれを経由しています：{0}。それぞれ自分のトンネルに切り替わり、トンネルがないものはオフになります。",
+" These policies go via it: {0}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.": "次のポリシーがこれを経由しています：{0}。それぞれ自分のトンネルに切り替わります。トンネルがないものは以後直接接続するか、トンネルなしで外に出ることが許可されていない場合はブロックされます。",
 " When no tunnel works, it goes out directly.": "使えるトンネルがなければ直接通信します。",
 " When no tunnel works, it is blocked.": "使えるトンネルがなければブロックされます。",
 " Windows tries a refused connection three times, so a blocked one can show three times.": "Windows は拒否された接続を 3 回試すため、ブロックされた接続が 3 回表示されることがあります。",

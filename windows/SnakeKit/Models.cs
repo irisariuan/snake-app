@@ -250,7 +250,12 @@ public sealed class Policy
     /// Drops parts that say nothing, so the file stays small.
     public void Tidy()
     {
-        if (Kind != PolicyKind.Via) { Via = null; ViaFallback = null; }
+        if (Kind != PolicyKind.Via)
+        {
+            Via = null;
+            // It counts at a saved router that hands to another one too.
+            if (OtherRouters?.Action != Words.Via && AtRouters?.Values.Any(p => p.Action == Words.Via) != true) ViaFallback = null;
+        }
         if (AtRouters is not null)
         {
             foreach (var k in AtRouters.Where(e => e.Value.IsEmpty).Select(e => e.Key).ToList()) AtRouters.Remove(k);
