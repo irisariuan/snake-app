@@ -362,6 +362,9 @@ struct PolicyEditor: View {
     /// The router the Routers tab shows: a saved router's key, or "" for
     /// every other router.
     @State private var routerShown: String
+    /// Shows the site rules with Route All Traffic on: a save was refused,
+    /// and the reason may be in them.
+    @State private var showsRules: Bool
     @State private var choosingApp = false
     @State private var choosingProcess = false
     @State private var choosingFolder = false
@@ -376,7 +379,8 @@ struct PolicyEditor: View {
     @State private var base: ClientConfig?
     private let isNew: Bool
 
-    init(policy: Policy, isNew: Bool, tab: Tab = .rules) {
+    init(policy: Policy, isNew: Bool, tab: Tab = .rules, refused: Bool = false) {
+        _showsRules = State(initialValue: refused)
         self.isNew = isNew
         _policy = State(initialValue: policy)
         _apps = State(initialValue: PolicyRules.appsText(of: policy))
@@ -393,6 +397,9 @@ struct PolicyEditor: View {
     private var knowsDropMode: Bool { model.status?.knows("drop_mode") ?? true }
 
     private var lines: [PolicyRules.Line] { PolicyRules.parse(rules, mode: .sites) }
+    /// Route All Traffic takes every site, so the site rules are hidden. They
+    /// stay in the policy, and those that say more than "take it" still act.
+    private var hidesRules: Bool { policy.allTraffic == true && !showsRules }
     private var appLines: [PolicyRules.Line] { PolicyRules.parse(apps, mode: .apps) }
 
     /// The policy as the level above leaves it: what unset fields come to.
@@ -504,12 +511,39 @@ struct PolicyEditor: View {
             }
         }
         Section {
-            Toggle(isOn: Binding(get: { policy.allTraffic ?? false }, set: { policy.allTraffic = $0 ? true : nil })) {
+            Toggle(isOn: Binding(get: { policy.allTraffic ?? false }, set: {
+                policy.allTraffic = $0 ? true : nil
+                showsRules = false
+            })) {
                 Text("Route All Traffic")
                 Text("Every destination of the policy's apps (of every app when none are listed), except the local network of \(model.here). First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
             }
+        } footer: {
+            if hidesRules, let note = PolicyRules.hiddenNote(lines, lists: policy.lists.count) { Text(note) }
         }
         appSections
+        if !hidesRules { siteSections }
+        Section {
+            Picker(selection: $policy.pretends) {
+                Text("Refused at Once").tag(false)
+                Text("Left Unanswered").tag(true)
+            } label: {
+                Text("Blocked Connections Are")
+                if !knowsDropMode {
+                    Text("The Snake that runs the policies is older and would not keep this. Update it first.")
+                }
+            }
+            .disabled(!knowsDropMode)
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.")
+                Text("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")
+            }
+        }
+    }
+
+    /// The sites and the rule lists: what Route All Traffic hides.
+    @ViewBuilder private var siteSections: some View {
         let parsed = lines
         Section {
             RuleEditor(text: $rules, mode: .sites, apps: apps, label: tr("Rules"), placeholder: "example.com")
@@ -540,23 +574,6 @@ struct PolicyEditor: View {
                 Text("Rule Lists")
             } footer: {
                 Text("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists.")
-            }
-        }
-        Section {
-            Picker(selection: $policy.pretends) {
-                Text("Refused at Once").tag(false)
-                Text("Left Unanswered").tag(true)
-            } label: {
-                Text("Blocked Connections Are")
-                if !knowsDropMode {
-                    Text("The Snake that runs the policies is older and would not keep this. Update it first.")
-                }
-            }
-            .disabled(!knowsDropMode)
-        } footer: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.")
-                Text("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")
             }
         }
     }
@@ -746,6 +763,7 @@ struct PolicyEditor: View {
         }
         if let problem = PolicyRules.problems(lines).first {
             complaint = tr("Rules, ") + problem
+            showsRules = true
             tab = .rules
             return
         }

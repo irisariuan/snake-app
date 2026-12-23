@@ -540,6 +540,13 @@ public class ModelTests
     }
 
     [Fact]
+    public void HiddenRulesAreCounted()
+    {
+        Assert.Null(RulesText.HiddenNote("# a note\n", 0));
+        Assert.Contains(": 2 rules \u00b7 1 rule list.", RulesText.HiddenNote("drop:ads.example\ncidr:192.168.1.0/24", 1));
+    }
+
+    [Fact]
     public void AppSitesRoundTrip()
     {
         var p = new Policy

@@ -464,6 +464,7 @@
 "Yes": "是",
 "Your Last Change May Not Be Saved": "上次更改可能未保存",
 "Your Last Change Was Not Saved": "上次更改未保存",
+"Your rules are hidden, not deleted: {0}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.": "你的规则已隐藏，并未删除：{0}。仍有意义的规则（例如 drop: 或 ! 开头的行，以及本地地址）继续生效。要查看或更改，请关闭此项。",
 "a WireGuard": "WireGuard",
 "a direct path to a server with no open port, as WebRTC finds it": "以 WebRTC 的方式找到直接路径，连接没有开放端口的服务器",
 "a network number, such as asn:13335": "网络编号，例如 asn:13335",

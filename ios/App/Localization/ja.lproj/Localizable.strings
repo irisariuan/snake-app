@@ -66,6 +66,7 @@
 "App" = "アプリ";
 "App rules never match on %@." = "アプリのルールは%1$@では一致しません。";
 "App rules never match on %lld." = "アプリのルールは%1$lldでは一致しません。";
+"Apps" = "アプリ";
 "Apps refuse intercepted sites until iOS trusts the certificate. Its key never leaves this %@. To stop trusting it, remove the profile in Settings > General > VPN & Device Management." = "iOS がこの証明書を信頼するまで、アプリは傍受されたサイトを拒否します。証明書の鍵がこの %1$@ の外に出ることはありません。信頼をやめるには、「設定」>「一般」>「VPN とデバイス管理」でプロファイルを削除してください。";
 "Apps refuse intercepted sites until iOS trusts the certificate. Its key never leaves this %lld. To stop trusting it, remove the profile in Settings > General > VPN & Device Management." = "iOS がこの証明書を信頼するまで、アプリは傍受されたサイトを拒否します。証明書の鍵がこの %1$lld の外に出ることはありません。信頼をやめるには、「設定」>「一般」>「VPN とデバイス管理」でプロファイルを削除してください。";
 "Ask Again" = "もう一度試す";

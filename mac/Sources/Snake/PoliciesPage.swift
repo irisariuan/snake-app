@@ -24,6 +24,8 @@ struct PoliciesPage: View {
         var policy: Policy
         var isNew: Bool
         var tab: PolicyEditor.Tab = .rules
+        /// It comes back from a refused save.
+        var refused = false
         var id: Int { policy.id }
     }
 
@@ -86,14 +88,14 @@ struct PoliciesPage: View {
             Text("Folders keep their policies together in the list and can give them tunnels, a kill switch and leak protection.")
         }
         .sheet(item: $editing) { draft in
-            PolicyEditor(policy: draft.policy, isNew: draft.isNew, tab: draft.tab)
+            PolicyEditor(policy: draft.policy, isNew: draft.isNew, tab: draft.tab, refused: draft.refused)
         }
         .sheet(isPresented: $testing) { TestSheet() }
         .onChange(of: model.reopen, initial: true) {
             // "Edit Again" after a refused save: open the editor with what was typed.
             switch model.reopen?.draft {
             case .policy(let p, let isNew):
-                editing = Draft(policy: p, isNew: isNew)
+                editing = Draft(policy: p, isNew: isNew, refused: true)
             case .settings(let folder, let typed):
                 editingFolder = FolderDraft(name: folder, typed: typed)
             default:

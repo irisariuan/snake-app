@@ -227,6 +227,16 @@ public enum PolicyRules {
         return parts.isEmpty ? tr("No rules") : parts.joined(separator: " · ")
     }
 
+    /// What the editor says in place of the site rules and rule lists while
+    /// Route All Traffic hides them; nil when there are none.
+    public static func hiddenNote(_ lines: [Line], lists: Int) -> String? {
+        let sites = lines.filter { [.site, .asn, .address].contains($0.kind) }
+        var parts = sites.isEmpty ? [] : [summary(sites)]
+        if lists > 0 { parts.append(lists == 1 ? tr("1 rule list") : tr("\(lists) rule lists")) }
+        guard !parts.isEmpty else { return nil }
+        return tr("Your rules are hidden, not deleted: \(parts.joined(separator: " · ")). Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.")
+    }
+
     /// Adds app rules (from the app or process pickers) as app: lines.
     public static func adding(apps: [String], to text: String) -> String {
         let added = apps.map { appPrefix + $0 }.joined(separator: "\n")
@@ -244,6 +254,14 @@ public enum PolicyRules {
             l.joined(separator: "\n").trimmingCharacters(in: .newlines)
         }
         return (tidy(apps), tidy(rest))
+    }
+
+    /// The text with other app lines than it has. The same ones leave it
+    /// as it is, to the letter.
+    public static func replacingApps(in text: String, with apps: String) -> String {
+        let (had, rest) = splitApps(text)
+        if apps == had { return text }
+        return [apps, rest].filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 
     /// The app rules of the text, and the text with them replaced.

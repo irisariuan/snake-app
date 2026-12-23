@@ -924,6 +924,7 @@
 "Yes, for HTTPS interception": "是，用于 HTTPS 拦截",
 "Your VPN provider or your own server gives you the profile file.": "配置文件由你的 VPN 提供商或你自己的服务器提供。",
 "Your router is routing": "由你的路由器进行路由",
+"Your rules are hidden, not deleted: {0}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.": "你的规则已隐藏，并未删除：{0}。仍有意义的规则（例如 drop: 或 ! 开头的行，以及本地地址）继续生效。要查看或更改，请关闭此项。",
 "a direct path to a server with no open port, as WebRTC finds it": "以 WebRTC 的方式找到直接路径，连接没有开放端口的服务器",
 "a file name anywhere": "任意位置的文件名",
 "a network number": "网络编号",
