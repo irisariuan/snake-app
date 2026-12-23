@@ -156,7 +156,7 @@ struct RuleListsPage: View {
         Button("Export…") { export(list) }
         Divider()
         Button("Delete…", role: .destructive) { deleting = list.name }
-            .disabled(!users.isEmpty)
+            .disabled(!users.isEmpty || list.from != nil)
     }
 
     private func detail(_ list: RuleList, users: [Policy]) -> String {
@@ -166,6 +166,7 @@ struct RuleListsPage: View {
         case 1: parts.append(tr("used by “\(users[0].name)”"))
         default: parts.append(tr("used by \(users.count) policies"))
         }
+        if let from = list.from { parts.append(tr("from the router “\(model.config.routerName(from))”")) }
         if let site = list.site { parts.append(tr("from \(site)")) }
         return parts.joined(separator: " · ")
     }
@@ -286,6 +287,8 @@ struct RuleListEditor: View {
     @State private var complaint: String?
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
+    /// The router's own (SnakeKit Follow.swift): only to look at.
+    private var followed: Bool { draft.list.from != nil }
     /// Too many rules to edit: how many.
     private let long: Int?
     @State private var summary = ""
@@ -300,11 +303,16 @@ struct RuleListEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Name", text: $draft.list.name, prompt: Text("Trackers"))
-                    TextField("Web Address", text: Binding(get: { draft.list.source ?? "" }, set: { draft.list.source = $0 }),
-                              prompt: Text("Optional"))
+                    Group {
+                        TextField("Name", text: $draft.list.name, prompt: Text("Trackers"))
+                        TextField("Web Address", text: Binding(get: { draft.list.source ?? "" }, set: { draft.list.source = $0 }),
+                                  prompt: Text("Optional"))
+                    }
+                    .disabled(followed)
                 } footer: {
-                    Text("With a web address, Refresh downloads the list again and replaces the rules below.")
+                    if let from = draft.list.from {
+                        Text("From the router “\(model.config.routerName(from))”: it can be changed on the router only.")
+                    } else { Text("With a web address, Refresh downloads the list again and replaces the rules below.") }
                 }
                 Section {
                     if let long {
@@ -312,6 +320,7 @@ struct RuleListEditor: View {
                             .foregroundStyle(.secondary)
                     } else {
                         RuleEditor(text: $rules, mode: .sites, label: tr("Rules"), placeholder: "example.com")
+                            .disabled(followed)
                         Text(summary)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -341,7 +350,7 @@ struct RuleListEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(draft.list.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(followed || draft.list.name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
         }
