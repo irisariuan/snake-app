@@ -128,6 +128,21 @@ private final class Core: CoreTransport, @unchecked Sendable {
         core.down = true
         try leave("2/Work")
         f.check()
+        while f.pause == nil { await Task.yield() }
+        f.stop()
+        core.down = false
+        await f.settled()
+        f.check()
+        await f.settled()
+        #expect(try await pick() == 1)
+    }
+
+    @Test func stopsWhileTheCoreIsAsked() async throws {
+        let f = follower()
+        f.pauses = [600]
+        core.down = true
+        try leave("2/Work")
+        f.check()
         while core.asked == 0 { await Task.yield() }
         f.stop()
         core.down = false

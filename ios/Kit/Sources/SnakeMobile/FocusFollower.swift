@@ -20,7 +20,7 @@ public final class FocusFollower {
         didSet { try? JSONEncoder().encode(kept).write(to: Self.file(directory), options: .atomic) }
     }
     private var work: Task<Void, Never>?
-    private var pause: Task<Void, Never>?
+    private(set) var pause: Task<Void, Never>?
     private var again = false
     private var stopped = false
 
@@ -83,7 +83,8 @@ public final class FocusFollower {
                     tries = 0
                     continue
                 }
-                if again { continue }
+                // Stopped meanwhile: stop() had no pause to end yet.
+                if again || stopped { continue }
                 guard tries < pauses.count else { return }
                 let wait = pauses[tries]
                 pause = Task { try? await Task.sleep(for: .seconds(wait)) }
