@@ -187,4 +187,61 @@ class SaveQueueTest {
         assertEquals(" The change made after it was undone too.", SaveQueue.alsoUndone(1))
         assertEquals(" The 3 changes made after it were undone too.", SaveQueue.alsoUndone(3))
     }
+
+    /** What the core changes by itself takes its turn, and a newer change stays on screen. */
+    @Test
+    fun aChangeOfTheCoresTakesItsTurn() {
+        has = listOf("a", "followed")
+        screen = has
+        val first = queue.add(listOf("a", "followed", "b"))
+        val call = queue.addCall { it - "followed" }
+        assertEquals(listOf("a", "b"), screen)
+        assertNull(queue.mark())
+        val last = queue.add(listOf("a", "b", "c"))
+        assertEquals(SaveQueue.Outcome.Saved, queue.run(first))
+        val end = queue.runCall(call) { built ->
+            assertEquals(listOf("a", "b"), built)
+            has = has - "followed" + "by core"
+            null
+        }
+        assertEquals(SaveQueue.CallEnd.Made(), end)
+        assertEquals(listOf("a", "b", "c"), screen)
+        assertEquals(SaveQueue.Outcome.Saved, queue.run(last))
+        assertFalse(queue.busy)
+    }
+
+    /** Refused: the screen goes back, with what was changed since. One that showed nothing takes nothing with it. */
+    @Test
+    fun aRefusedChangeOfTheCoresIsUndone() {
+        has = listOf("a")
+        screen = has
+        val call = queue.addCall { it + "x" }
+        val later = queue.add(screen + "y")
+        assertEquals(SaveQueue.CallEnd.Refused("no x", 1), queue.runCall(call) { "no x" })
+        assertEquals(listOf("a"), screen)
+        assertEquals(SaveQueue.Outcome.Undone, queue.run(later))
+        val quiet = queue.addCall(null)
+        val kept = queue.add(listOf("a", "z"))
+        assertEquals(SaveQueue.CallEnd.Refused("no", 0), queue.runCall(quiet) { "no" })
+        assertEquals(listOf("a", "z"), screen)
+        assertEquals(SaveQueue.Outcome.Saved, queue.run(kept))
+        assertFalse(queue.busy)
+    }
+
+    /** Made, with a word about it; and one whose answer was lost while the core is gone. */
+    @Test
+    fun whatBecameOfItIsAsked() {
+        has = listOf("a")
+        screen = has
+        val made = queue.runCall(queue.addCall { it + "z" }) {
+            has = has + "z"
+            "but"
+        }
+        assertEquals(SaveQueue.CallEnd.Made("but"), made)
+        assertEquals(listOf("a", "z"), screen)
+        down = true
+        assertEquals(SaveQueue.CallEnd.Unknown("lost", 0), queue.runCall(queue.addCall(null)) { "lost" })
+        assertEquals(1, unsure)
+        assertEquals(listOf("a", "z"), screen)
+    }
 }

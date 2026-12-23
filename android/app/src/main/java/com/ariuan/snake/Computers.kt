@@ -136,7 +136,7 @@ class ComputersModel(
         val id = there.computer.value.id
         val page = when (editing) {
             is Editing.OfTunnel -> ComputerPage.TUNNELS
-            is Editing.OfRouter -> ComputerPage.ROUTERS
+            is Editing.OfRouter, is Editing.OfFollow -> ComputerPage.ROUTERS
             else -> ComputerPage.POLICIES
         }
         val over = when {

@@ -82,6 +82,8 @@ fun RuleEditor(
     /** The apps box's text, for the sites box: its lines use the tags. */
     appsText: String? = null,
     autoFocus: Boolean = false,
+    /** Only to look at. */
+    readOnly: Boolean = false,
 ) {
     val reportCheck by rememberUpdatedState(onCheck)
     var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
@@ -125,7 +127,7 @@ fun RuleEditor(
         }
     }
 
-    val completion = if (cursor == null || current == null || dismissedAt == value) {
+    val completion = if (readOnly || cursor == null || current == null || dismissedAt == value) {
         null
     } else {
         mergeCompletions(current.completion?.let { if (model.there == null) it.forAndroid() else it }, packageCompletion(value.text, cursor, apps, mode))
@@ -141,6 +143,7 @@ fun RuleEditor(
                     value = it
                     if (changed) onChange(it.text)
                 },
+                readOnly = readOnly,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 112.dp)
@@ -175,7 +178,7 @@ fun RuleEditor(
                                 },
                             ) { inner() }
                         },
-                        enabled = true,
+                        enabled = !readOnly,
                         singleLine = false,
                         visualTransformation = transformation,
                         interactionSource = interaction,
