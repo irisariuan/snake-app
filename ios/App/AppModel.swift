@@ -351,15 +351,10 @@ final class AppModel {
     /// is unknown, and "on" only once the VPN is up.
     private func leaveGlance() {
         guard computer == nil, haveConfig, demo || vpn.unread == nil else { return }
-<<<<<<< HEAD
         // Off already: nothing to ask any more.
         if !demo, !routing { dropAskOff() }
-        // While an action waits for its answer, the state is a guess.
-        guard statusLine.waiting == 0 else { return }
-=======
         // While an action or a save waits for its answer, this is a guess.
         guard statusLine.waiting == 0, saves.waiting == 0 else { return }
->>>>>>> claude/project-thread-0vxamf-widgets
         let up = demo || vpn.liveSession != nil
         guard !up || status != nil else { return }
         var g = Glance(status: status, config: config, on: up)
@@ -425,6 +420,7 @@ final class AppModel {
 
     /// An unanswered question has lost its reason.
     func dropAskOff() {
+        guard notices.contains(where: \.asksOff) else { return }
         if let first = notices.first, first.asksOff { dismissNotice(first.id) }
         notices.removeAll(where: \.asksOff)
     }
