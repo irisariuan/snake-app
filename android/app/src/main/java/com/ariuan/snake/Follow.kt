@@ -142,7 +142,8 @@ data class FollowInfo(
 ) {
     fun of(router: String): FollowDetail? = follows.firstOrNull { it.router == router }
 
-    fun notes(policy: Int): FollowDetail.Notes? = follows.flatMap { it.policies }.firstOrNull { it.id == policy }
+    fun notes(policy: Int): FollowDetail.Notes =
+        follows.flatMap { it.policies }.firstOrNull { it.id == policy } ?: FollowDetail.Notes(policy, emptyList(), false)
 
     companion object {
         fun parse(text: String): FollowInfo {
@@ -197,3 +198,22 @@ fun Policy.keepingOwn(of: Policy): Policy = copy(enabled = of.enabled, folder = 
 
 /** What an editor changes on the router is the same: all but what is the person's. */
 fun Policy.sameOnRouter(other: Policy): Boolean = keepingOwn(other) == other
+
+/**
+ * With what this device keeps itself of a followed policy, as the editor
+ * leaves it: its switch, its folder and its profiles. Only what was changed
+ * since the editor opened it is taken from there, so nothing older than what
+ * is here is saved.
+ */
+fun Config.savingOwn(p: Policy, opened: Policy, profiles: Set<Int>, were: Set<Int>): Config {
+    val c = copy(
+        policies = policies.map {
+            if (it.id != p.id) it
+            else it.copy(
+                enabled = if (p.enabled != opened.enabled) p.enabled else it.enabled,
+                folder = if (p.folder != opened.folder) p.folder else it.folder,
+            )
+        },
+    )
+    return if (profiles == were) c else c.withPolicyIn(p.id, profiles)
+}

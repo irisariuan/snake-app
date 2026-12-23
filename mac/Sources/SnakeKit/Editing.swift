@@ -5,7 +5,21 @@ extension ClientConfig {
     /// refuse the save: saved routers ending at it, the tunnel for other
     /// lookups. Policies keep naming it (the app asks to take it out of
     /// them first).
-    public mutating func removeTunnel(id: String) {
+    ///
+    /// `leaving` takes its place in what uses it: that traffic is blocked and
+    /// never goes out directly.
+    public mutating func removeTunnel(id: String, leaving missing: Missing? = nil) {
+        if let missing {
+            func left(_ tunnels: [String]?, _ list: [Missing]?) -> [Missing]? {
+                tunnels?.contains(id) == true && list?.contains(missing) != true ? (list ?? []) + [missing] : list
+            }
+            for i in policies.indices {
+                policies[i].missing = left(policies[i].tunnels, policies[i].missing)
+                policies[i].tunnels.removeAll { $0 == id }
+            }
+            for i in folders.indices { folders[i].missing = left(folders[i].tunnels, folders[i].missing) }
+            if let g = global { global?.missing = left(g.tunnels, g.missing) }
+        }
         tunnels.removeAll { $0.id == id }
         for i in routers.indices where routers[i].tunnel == id {
             routers[i].tunnel = nil
@@ -13,6 +27,7 @@ extension ClientConfig {
         if otherDNS == id { otherDNS = nil }
         global?.tunnels?.removeAll { $0 == id }
         for i in folders.indices { folders[i].tunnels?.removeAll { $0 == id } }
+        if global?.tunnels?.isEmpty == true { global?.tunnels = nil }
     }
 
     /// The next free policy id.
@@ -77,6 +92,11 @@ extension ClientConfig {
     /// Names of the policies that use a tunnel.
     public func policies(using tunnelID: String) -> [String] {
         policies.filter { $0.tunnels.contains(tunnelID) }.map(\.name)
+    }
+
+    /// A followed policy is among them: its tunnels are chosen for its router.
+    public func follows(using tunnelID: String) -> Bool {
+        policies.contains { $0.from != nil && $0.tunnels.contains(tunnelID) }
     }
 
     /// Adds a tunnel from an imported file (.conf is WireGuard, .ovpn is OpenVPN).

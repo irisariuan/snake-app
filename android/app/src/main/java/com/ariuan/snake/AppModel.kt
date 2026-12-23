@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
@@ -138,7 +139,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             val s = calls.raw("GET", "/status")
             val now = if (s.ok) Status.parse(s.body) else null
             if (now != null) statusLine.take(asked, now)
-            readSettings(now?.configRevision)
+            readSettings(if (now != null) now.configRevision else revisions.newest(config.value.revision))
         } catch (e: Throwable) {
             e.message ?: e.toString()
         }
@@ -154,11 +155,13 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
 
     /**
      * Reads the settings when they are not known yet or were changed
-     * there: revision is the state's (null: this phone's core is stopped).
+     * there: revision is the state's. This phone's core has none while it is
+     * stopped, and the settings read then have none either: it may have
+     * changed a followed router's policies just before it stopped.
      * Answers why it failed. Waits for the core.
      */
-    fun readSettings(revision: String? = null): String? {
-        if (loaded.value && !reread && (there == null && revision == null || revisions.newest(config.value.revision) == revision)) return null
+    fun readSettings(revision: String?): String? {
+        if (loaded.value && !reread && revisions.newest(config.value.revision) == revision) return null
         // Not over a change that is newer than the reading (a save in
         // line, or one made while the core was asked): then the next
         // round reads again.
@@ -457,6 +460,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             )
         }
 
+    /** How many calls about followed routers have ended: what was read of them before is old. */
+    val followCalls = MutableStateFlow(0)
+
     private fun followThen(path: String, body: JSONObject, expected: (Status) -> Status, change: ((Config) -> Config)?, ended: (SaveQueue.CallEnd) -> Unit) {
         val mark = statusLine.begin(expected)
         val call = saves.addCall(change)
@@ -493,6 +499,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             // Made, but the core has a word about it.
             if (end is SaveQueue.CallEnd.Made && end.note != null) tellLater(Problem(tr("Saved, with a problem"), sentence(end.note)))
             ended(end)
+            followCalls.update { it + 1 }
             there?.refresh(settings = true) ?: refresh()
         }
     }

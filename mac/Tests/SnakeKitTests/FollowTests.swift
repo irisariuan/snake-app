@@ -95,6 +95,23 @@ struct FollowTests {
         #expect(!a.sameOnRouter(as: b))
     }
 
+    @Test func onlyWhatWasEditedIsSavedHere() async throws {
+        var c = try await followed().config()
+        let opened = c.policies(from: key)[0], profile = c.profiles.first { $0.from == nil }!.id
+        let were = c.profiles(using: opened.id)
+        // Meanwhile the router changed its rules, and the switch was used.
+        var now = opened
+        now.enabled.toggle()
+        now.domains.append("new.example")
+        c.replace(now)
+        var typed = opened
+        typed.folder = "Mine"
+        c.saveOwn(typed, opened: opened, profiles: were.union([profile]), were: were)
+        let saved = c.policies.first { $0.id == opened.id }!
+        #expect(saved.domains.last == "new.example" && saved.enabled == now.enabled && saved.folder == "Mine")
+        #expect(c.profiles(using: opened.id) == were.union([profile]))
+    }
+
     @Test func followingEnds() async throws {
         let kept = try await followed(), removed = try await followed()
         let before = try await kept.config()

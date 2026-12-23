@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 import SnakeKit
@@ -124,6 +125,20 @@ final class AppModel {
     let helper: any HelperAPI
     let demo: Bool
 
+    /// The policies through iCloud. nil: this build cannot, or this is
+    /// another computer's model.
+    @ObservationIgnored private(set) var sync: PolicySync?
+
+    /// The policies are the same on the person's other devices.
+    var synced: Bool { sync?.isOn == true }
+
+    /// What a save sends, with what an edit settled.
+    private func prepared(_ new: ClientConfig) -> ClientConfig {
+        var c = new
+        c.tidyMissing(since: config)
+        return sync?.prepared(c) ?? c
+    }
+
     /// The helper inside the app, and its build (read once: the file does not change while the app runs).
     @ObservationIgnored let bundledHelper = Bundle.main.url(forResource: "snaked", withExtension: nil)
     /// The command line tool inside the app.
@@ -168,10 +183,32 @@ final class AppModel {
         // The menu bar item shows the state without the window, so the
         // reading starts with the app, not with the window.
         model.start()
+        model.startSync()
         if !demo { model.systemProxy?.appOpened() }
         // SNAKE_TEST_PAUSE=1 (sample data only) starts paused, for pictures.
         if demo, env["SNAKE_TEST_PAUSE"] == "1" { model.pause(minutes: 30) }
         return model
+    }
+
+    private func startSync() {
+        sync = .make(
+            demo: demo, file: URL.applicationSupportDirectory.appending(path: "Snake/icloud-sync.json"),
+            settings: .init(
+                ready: { [weak self] in
+                    guard let s = self?.status else { return .notYet }
+                    return s.knows("missing") ? .yes : .no(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+                },
+                read: { [saves] in try await saves.settled() },
+                change: { [weak self, saves] in
+                    let why = try await saves.change($0)
+                    // The person's own changes went with it.
+                    if let why, saves.undoneWithLast > 0 { self?.alert = tr("The policies from iCloud were refused on this device: \(why)") }
+                    return why
+                }),
+            listen: { NSApplication.shared.registerForRemoteNotifications() })
+        sync?.start()
+        // SNAKE_TEST_SYNC=1 (sample data only) switches it on, for pictures.
+        if demo, ProcessInfo.processInfo.environment["SNAKE_TEST_SYNC"] == "1" { Task { await sync?.turnOn() } }
     }
 
     func start() {
@@ -222,10 +259,14 @@ final class AppModel {
     /// Reads the settings the first time, and again when the helper has
     /// others than the screen: another app may have changed them.
     private func readConfig(_ s: HelperStatus) async throws {
-        let old = s.configRevision != nil && s.configRevision != revisions.newest(config.revision)
+        // While it routes nothing it names no revision, and neither do the
+        // settings read from it: it may have changed a followed router's
+        // policies just before it stopped.
+        let old = s.configRevision != revisions.newest(config.revision)
         guard !haveConfig || old, try await saves.reread() else { return }
         haveConfig = true
         if !configRead { configRead = true }
+        sync?.changed()
         // Profile names in spoken Shortcuts phrases.
         if computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
     }
@@ -325,7 +366,7 @@ final class AppModel {
     /// A complaint that comes while the app is closing (Restart, or the
     /// quit question open) is kept for the closing alert too.
     func save(_ new: ClientConfig, sheet: String? = nil, shown: SheetShown? = nil) async -> String? {
-        let why = await saves.save(new)
+        let why = await saves.save(prepared(new))
         if let why, let sheet { sheetRefused(tr("\(sheet) was undone. ") + why, shown: shown) }
         return why
     }
@@ -415,7 +456,7 @@ final class AppModel {
     /// change, false when it went with a refused one before it.
     func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, base: ClientConfig? = nil, onSaved: (() -> Void)? = nil,
                notSaved: ((_ refused: Bool) -> Void)? = nil) {
-        saves.add(new) { [weak self] outcome in
+        saves.add(prepared(new)) { [weak self] outcome in
             let undone = what.map { tr("\($0) was undone. ") } ?? tr("That change was undone. ")
             switch outcome {
             case .saved:
@@ -464,6 +505,7 @@ final class AppModel {
             // result that is newer than the save (see StatusLine).
             self?.saveAnswer = $0
             if let self, let sent = self.saveSent { self.statusLine.answer($0, sentAt: sent) }
+            self?.sync?.changed()
             // Profile names in spoken Shortcuts phrases.
             if self?.computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
         },

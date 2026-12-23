@@ -1398,7 +1398,8 @@ fun Config.deleteProblem(id: String): Problem? {
     val which = if (users.size == 1) tr("that policy") else tr("those policies")
     return Problem(
         tr("Could not delete \u201c{0}\u201d", tunnelName(id)),
-        tr("This tunnel is still in use by {0}. Take it out of {1} first.", names, which),
+        tr("This tunnel is still in use by {0}. Take it out of {1} first.", names, which) +
+            if (users.any { it.from != null }) " " + tr("For a policy that follows a router, choose another tunnel on that router's page.") else "",
     )
 }
 

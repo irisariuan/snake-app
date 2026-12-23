@@ -33,7 +33,7 @@ class FollowTest {
             """{"name":"Pixel","code":"AB","follows":[{"router":"k","others":2,"tunnels":[{"id":"wgc1","name":"Tokyo","choice":"","now":"/via"},{"id":"wgc2","name":"W","choice":"/block","now":"/block"}],
                 "policies":[{"id":1,"notes":["n"],"kill_forced":true}]},{"router":"l","tunnels":null,"policies":null}]}""",
         )
-        assertTrue(info.notes(1)!!.killForced)
+        assertTrue(info.notes(1).killForced)
         assertEquals(mapOf("wgc1" to "home", "wgc2" to FollowDetail.BLOCK), info.of("k")!!.choosing("wgc1", "home").choices)
         assertEquals(emptyList<FollowDetail.Tunnel>(), info.of("l")!!.tunnels)
         assertEquals("", FollowInfo.parse("""{"name":"Pixel","follows":null}""").code)
@@ -85,5 +85,18 @@ class FollowTest {
         val p = config.policies[0]
         assertTrue(p.sameOnRouter(p.copy(enabled = false, folder = "")))
         assertFalse(p.sameOnRouter(p.copy(domains = listOf("b.example"))))
+    }
+
+    @Test
+    fun onlyWhatWasEditedIsSavedHere() {
+        val opened = config.policies[0]
+        val were = config.profilesUsing(opened.id)
+        // Meanwhile the router changed its rules, and the switch was used.
+        val now = opened.copy(enabled = !opened.enabled, domains = opened.domains + "new.example")
+        val c = config.copy(policies = config.policies.map { if (it.id == now.id) now else it })
+        val saved = c.savingOwn(opened.copy(folder = "Mine"), opened, were, were)
+        assertEquals(now.copy(folder = "Mine"), saved.policies[0])
+        assertEquals(were, saved.profilesUsing(opened.id))
+        assertEquals(emptySet<Int>(), c.savingOwn(opened, opened, emptySet(), were).profilesUsing(opened.id))
     }
 }

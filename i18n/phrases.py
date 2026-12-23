@@ -70,7 +70,7 @@ NOT_TEXTS = {
     "\n**.video.example # streaming\n=example.org\nexa mple.com", "Cascadia Mono, Consolas", "ddd HH:mm",
     "%.1f s", "%.1f GB", "%.1f MB", "%.0f KB", "folder arrow", "Library/Application Support/Snake",
     'do shell script "{0}" with administrator privileges', "Snake on this Mac", "Change Snake on another computer",
-    "Add a client", "Pair with a computer", "Save Default settings", "Hand the certificate to Safari", ", such as ", "routing is stopped",
+    "Add a client", "Pair with a computer", "Save Default settings", "Sync policies", "Office Files", "Hand the certificate to Safari", ", such as ", "routing is stopped",
     "Could Not Save", "Saving “{0}” was undone. Unknown tunnel “old”.", "Home Server", "Living Room PC",
     "settings changed meanwhile",  # looked for in an answer
     "start: {0} (not told: another switch followed)", "DNS over TLS", "DNS over HTTPS",
@@ -140,8 +140,10 @@ class App:
 def apps():
     demo = {"Demo.swift", "DemoServer.swift", "DemoInterception.swift", "DemoComputers.swift", "DemoFollow.swift", "PairingIconData.swift", "UnixHTTP.swift"}
     yield App("mac", ["mac/Sources/Snake", "mac/Sources/SnakeKit"], skip=demo)
-    yield App("ios", ["ios/App", "ios/Kit/Sources/SnakeMobile", "mac/Sources/SnakeKit"],
+    yield App("ios", ["ios/App", "ios/Shared", "ios/Kit/Sources/SnakeMobile", "mac/Sources/SnakeKit"],
               skip=demo | {"SelfTest.swift", "FileCore.swift"}, plist="ios/Snake.xcodeproj/project.pbxproj")
+    # The iPhone app's widget extension reads its own bundle's files.
+    yield App("ios-widgets", ["ios/Widgets", "ios/Shared"])
     yield App("android", ["android/app/src/main/java"], skip={"PairingIconData.kt"})
     yield App("windows", ["windows/Snake", "windows/SnakeKit"],
               skip={"Demo.cs", "DemoServer.cs", "DemoFollow.cs", "DemoInterception.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
@@ -187,16 +189,23 @@ def phrases_json(app, core):
     return json.dumps({"app": app, "core": core}, ensure_ascii=False, indent=0, sort_keys=True) + "\n"
 
 
+APPLE_FOLDERS = {
+    "mac": "mac/Support/Localization", "ios": "ios/App/Localization", "ios-widgets": "ios/Widgets/Localization",
+}
+
+
 def outputs(app, language, words, core):
     """path -> content of the files the app reads for one language."""
     called = {k: words[k] for k in app.called if k in words}
-    if app.name in ("mac", "ios"):
-        folder = {"mac": "mac/Support/Localization", "ios": "ios/App/Localization"}[app.name] + f"/{language}.lproj"
+    if app.name in APPLE_FOLDERS:
+        folder = APPLE_FOLDERS[app.name] + f"/{language}.lproj"
         system = {}
         for key, (_, args) in app.direct.items():
             if key in words:
                 system.update(apple_strings(key, args, words[key]))
         yield f"{folder}/Localizable.strings", strings_file(system)
+        if app.name == "ios-widgets":  # no tr() and no texts of the core there
+            return
         yield f"{folder}/phrases.json", phrases_json(called, core)
         spoken = {spoken_text(k, a): spoken_text(words[k], a) for k, (_, a) in app.spoken.items() if k in words}
         yield f"{folder}/AppShortcuts.strings", strings_file(spoken)
@@ -273,7 +282,7 @@ def main():
     wrong = [f"{u}: is it shown? Mark it for the translations (i18n/README.md)" for app in found for u in app.unmarked]
     files = {}
     for app in found:
-        if app.name in ("mac", "ios"):
+        if app.name in APPLE_FOLDERS:
             # English too: without its folder a system set to English and
             # then Japanese would pick Japanese.
             for path, content in outputs(app, "en", {}, {}):
