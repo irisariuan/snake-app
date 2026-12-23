@@ -333,6 +333,8 @@ public sealed class ClientConfig
     /// Recognise sites by the server name a secure connection begins with;
     /// unset: off.
     [JsonPropertyName("sniff_sni")] public bool? SniffSni { get; set; }
+    /// HTTPS interception (null: never set).
+    [JsonPropertyName("mitm")] public Interception? Mitm { get; set; }
     /// The tunnel (id) that asks the name lookups no policy takes, away
     /// from saved routers; direct when it can't answer. Null: direct.
     [JsonPropertyName("other_dns")] public string? OtherDns { get; set; }
@@ -629,6 +631,8 @@ public sealed class FlowRecord
     [JsonPropertyName("took_ms")] public long? TookMs { get; set; }
     /// "120 ms" or "2.3 s"; null when not known.
     [JsonIgnore] public string? Took => TookMs is not { } ms ? null : ms < 1000 ? Tr.F($"{ms} ms") : Tr.F($"{(ms / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)} s");
+    /// Snake opened the connection (HTTPS interception).
+    [JsonPropertyName("intercepted")] public bool? Intercepted { get; set; }
     /// The way it went, in the phrases of PolicyWay.Text (null: a lookup,
     /// or an older helper).
     [JsonPropertyName("way")] public string? Way { get; set; }
