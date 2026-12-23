@@ -134,7 +134,7 @@ public sealed class RuleListsPage : LivePage
         var dialog = Editors.Dialog(Root, Tr.T("Add a list from the web"), Ui.Stack(12, problem, address,
             Ui.Note(Tr.T("The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format."))), 460);
         dialog.PrimaryButtonText = Tr.T("Download");
-        Editors.OnSave(dialog, problem, () => Task.FromResult(RuleListDownload.Address(address.Text) is null ? Tr.T("The web address must start with https://.") : null));
+        Editors.OnSave(dialog, problem, () => Task.FromResult<Saved>(RuleListDownload.Address(address.Text) is null ? Tr.T("The web address must start with https://.") : null));
         if (await Ui.InTurn(dialog) != ContentDialogResult.Primary || RuleListDownload.Address(address.Text) is not { } url) return;
         await Read(url.Host, RuleListDownload.NameOf(url), url.ToString(), () => RuleListDownload.From(url));
     }
