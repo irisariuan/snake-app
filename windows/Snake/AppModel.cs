@@ -66,6 +66,38 @@ public sealed partial class AppModel
         _ = Refresh(withConfig: true);
     }
 
+    private bool LooksAtActivity => Shown is { NeedsActivity: true } && MainWindow.Main.AppWindow.IsVisible;
+
+    /// Reads the connections alone, while a change waits for its answer.
+    /// What goes wrong is not said here: that answer, or the next whole
+    /// round, says it.
+    private async Task ReadActivity()
+    {
+        if (!LooksAtActivity) return;
+        busy = true;
+        try
+        {
+            var records = await Helper.RecordsAsync();
+            if (Shown is not { NeedsActivity: true }) return;
+            (Records, RecordsRead) = (records, true);
+        }
+        catch (HelperException e) when (e.Message.Contains("routing is stopped"))
+        {
+            // A start is on its way: there are none yet.
+            if (Shown is not { NeedsActivity: true }) return;
+            (Records, RecordsRead) = ([], true);
+        }
+        catch (Exception)
+        {
+            return;
+        }
+        finally
+        {
+            busy = false;
+        }
+        Changed?.Invoke();
+    }
+
     public async Task Refresh(bool withConfig = false)
     {
         if (Computer is not null)
@@ -77,7 +109,14 @@ public sealed partial class AppModel
         // (another is under way, a change waits for its answer, or one
         // is shown while the helper is asked).
         if (withConfig) rereadConfig = true;
-        if (busy || Line.Waiting > 0) return;
+        if (busy) return;
+        if (Line.Waiting > 0)
+        {
+            // The state on screen waits for the change's answer; the
+            // connections do not depend on it.
+            await ReadActivity();
+            return;
+        }
         busy = true;
         var mark = Line.Mark;
         try
@@ -106,7 +145,7 @@ public sealed partial class AppModel
                 }
             }
             // Up to 500 connections: only while somebody looks at them.
-            if (Shown is { NeedsActivity: true } && MainWindow.Main.AppWindow.IsVisible)
+            if (LooksAtActivity)
             {
                 // A stopped helper keeps its settings readable but has no connections to show.
                 var records = status.Stopped == true ? [] : await Helper.RecordsAsync();

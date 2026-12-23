@@ -165,30 +165,32 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     fun recordsRound(): Long = synchronized(recordsLock) { ++recordsAsked }
 
     /** Reads this phone's activity: up to 500 connections, so only while the Activity tab shows. */
-    suspend fun readActivity(): Unit = withContext(Dispatchers.IO) {
-        try {
-            readRecords()
-        } catch (e: Exception) {
-            activityProblem.value = sentence(e.message ?: e.toString())
-        }
-    }
+    suspend fun readActivity(): Unit = withContext(Dispatchers.IO) { readRecords() }
 
-    /** Reads the activity. Waits for the core. */
+    /** Reads the activity, or why it cannot be read. Waits for the core. */
     fun readRecords(round: Long = recordsRound()) {
-        // Numbered as asked: the records of a slower, older round do
-        // not replace those of a newer one.
-        val r = calls.raw("GET", "/records")
-        if (!r.ok) {
-            activityProblem.value = sentence(apiError(r.body))
-            return
+        var why: String? = null
+        val list = try {
+            val r = calls.raw("GET", "/records")
+            if (r.ok) {
+                Record.parseList(r.body).sortedByDescending { it.time }
+            } else {
+                why = apiError(r.body)
+                null
+            }
+        } catch (e: Exception) {
+            why = e.message ?: e.toString()
+            null
         }
-        val list = Record.parseList(r.body).sortedByDescending { it.time }
+        // Numbered as asked: the answer of a slower, older round does
+        // not replace that of a newer one.
         synchronized(recordsLock) {
-            if (round > recordsShown) {
-                recordsShown = round
+            if (round <= recordsShown) return
+            recordsShown = round
+            activityProblem.value = why?.let(::sentence)
+            if (list != null) {
                 records.value = list
                 recordsRead.value = true
-                activityProblem.value = null
             }
         }
     }
