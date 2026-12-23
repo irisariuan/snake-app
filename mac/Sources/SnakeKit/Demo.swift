@@ -230,6 +230,38 @@ public actor DemoHelper: HelperAPI {
         return h
     }
 
+    /// A router and two servers behind it, for policies and snakey tunnels.
+    public func path(of what: PathOf) async throws -> NetworkPath {
+        try await Task.sleep(for: .milliseconds(400))
+        var tunnel: Tunnel?
+        switch what {
+        case .policy(let id):
+            let way = try await status().way(of: id)
+            guard let way, way.state != "off", way.state != "paused", way.state != "block" else { return NetworkPath(text: way?.text ?? "") }
+            tunnel = cfg.tunnels.first { $0.id == way.tunnel }
+        case .tunnel(let id):
+            tunnel = cfg.tunnels.first { $0.id == id }
+        }
+        if let tunnel, !tunnel.isSnakey {
+            var hop = NetworkPath.Hop(kind: tunnel.type, name: tunnel.name, state: "passed")
+            hop.ms = 23
+            hop.notes = ["This kind of tunnel does not say what comes after its server."]
+            return NetworkPath(text: "Connected to tunnel “\(tunnel.name)”", hops: [hop])
+        }
+        let fast = tunnel == nil || tunnel?.fastHop == true
+        var first = NetworkPath.Hop(kind: "router", name: tunnel?.name ?? "Home", state: fast ? "skipped" : "passed")
+        var second = NetworkPath.Hop(kind: "server", name: "Tokyo", state: fast ? "straight" : "passed")
+        var last = NetworkPath.Hop(kind: "server", name: "Osaka", state: "passed")
+        if fast {
+            (second.ms, second.protocol) = (41, "Mamba")
+        } else {
+            (first.ms, first.protocol, first.canSkip) = (12, "Mamba", true)
+            first.notes = ["Fast hop can skip it. It is off for this tunnel."]
+        }
+        last.notes = ["This device cannot connect straight to it: passes are off here for “Tokyo”."]
+        return NetworkPath(text: tunnel.map { "Connected to tunnel “\($0.name)”" } ?? "Connected through router “Home” to “Tokyo Apps”", hops: [first, second, last])
+    }
+
     public func restartTunnel(id: String) async throws -> HelperStatus {
         guard cfg.tunnels.contains(where: { $0.id == id }) else { throw HelperError.refused("no tunnel \"\(id)\"") }
         restarting[id] = Date().addingTimeInterval(2)
@@ -308,7 +340,7 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","mitm","all_private"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","path","mitm","all_private"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))
