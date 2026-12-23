@@ -254,7 +254,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             Content = Ui.Stack(8, Ui.Note(Tr.F($"The {kind} holds this tunnel's keys. Change an address, a port or a setting here instead of importing the file again.")), conf),
         });
         var dialog = Editors.Dialog(Root, Tr.T("Edit tunnel"), form);
-        Editors.OnSave(dialog, problem, () => (Taken(name.Text) ?? changed()) is { } why ? Task.FromResult<string?>(why) : Model.Save(c =>
+        Editors.OnSave(dialog, problem, () => Task.FromResult((Taken(name.Text) ?? changed()) is { } why ? why : Saved.Behind(Model, Tr.F($"Saving \u201c{t.Label}\u201d"), Model.Save(c =>
         {
             var x = c.Tunnels.Find(y => y.Id == id);
             // Removed in another app meanwhile: added again.
@@ -273,7 +273,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             if (!x.IsOpenVPN) return;
             x.Username = user.Text.Length > 0 ? user.Text : null;
             x.Password = pass.Password.Length > 0 ? pass.Password : null;
-        }));
+        }))));
         await Ui.InTurn(dialog);
         Rebuild();
     }

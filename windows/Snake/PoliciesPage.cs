@@ -494,14 +494,14 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             var newFolder = p.Folder;
             var inProfiles = profileBoxes.Where(b => b.box.IsChecked == true).Select(b => b.Id).ToList();
             if (profileBoxes.Count > 0) p.Enabled = ownSwitch.IsChecked == true;
-            return await Model.Save(cfg =>
+            return Saved.Behind(Model, Tr.F($"Saving \u201c{p.Name}\u201d"), Model.Save(cfg =>
             {
                 // The number may have been taken meanwhile, by another app.
                 if (id is null) p.Id = cfg.NextPolicyId();
                 cfg.Put(p);
                 if (cfg.Profiles.Count > 0) cfg.SetProfilesOf(p.Id, inProfiles);
                 if (newFolder is not null && cfg.Folders.All(f => f.Name != newFolder)) cfg.Folders.Add(new Folder { Name = newFolder });
-            });
+            }));
         });
         await Ui.InTurn(dialog);
         Rebuild();
@@ -542,14 +542,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         if (existing is not null)
         {
             dialog.SecondaryButtonText = Tr.T("Remove folder");
-            dialog.SecondaryButtonClick += async (_, args) =>
-            {
-                var wait = args.GetDeferral();
-                // What was in it stays, one level up.
-                var said = await Model.Save(cfg => cfg.RenameFolder(existing, ""));
-                if (said is not null) { problem.Message = said; problem.IsOpen = true; args.Cancel = true; }
-                wait.Complete();
-            };
+            // What was in it stays, one level up.
+            Editors.OnSecond(dialog, problem, () => Saved.Behind(Model, Tr.F($"Deleting the folder \u201c{existing}\u201d"), Model.Save(cfg => cfg.RenameFolder(existing, ""))));
         }
         Editors.OnSave(dialog, problem, async () =>
         {
@@ -566,7 +560,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             var parent = inFolder.SelectedIndex > 0 ? choices[inFolder.SelectedIndex - 1] : null;
             if (parent == to) return Tr.T("A folder cannot be inside itself.");
             if (changed?.Invoke() is { } elsewhere) return elsewhere;
-            return await Model.Save(cfg =>
+            return Saved.Behind(Model, Tr.F($"Saving the folder \u201c{to}\u201d"), Model.Save(cfg =>
             {
                 if (existing is not null && existing != to) cfg.RenameFolder(existing, to);
                 f.Name = to;
@@ -585,7 +579,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 }
                 if (parent is not null && existing is not null && existing != to && parent == existing) parent = to;
                 cfg.PutFolder(to, parent);
-            });
+            }));
         });
         await Ui.InTurn(dialog);
         Rebuild();

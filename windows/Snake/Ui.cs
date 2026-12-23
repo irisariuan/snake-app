@@ -249,6 +249,17 @@ public static class Ui
         await InTurn(d, still);
     }
 
+    /// A change that was refused after its editor closed. True: edit again.
+    public static async Task<bool> Refused(XamlRoot root, string title, string message)
+    {
+        var d = new ContentDialog
+        {
+            XamlRoot = root, Title = title, Content = Text(message), PrimaryButtonText = Tr.T("Edit again"), CloseButtonText = "OK",
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        return await InTurn(d) == ContentDialogResult.Primary;
+    }
+
     private static readonly SemaphoreSlim turn = new(1, 1);
     private static ContentDialog? open;
 
@@ -282,5 +293,12 @@ public static class Ui
     {
         var ask = Tr.T(" (close this first)");
         if (open is { Title: string title } && !title.EndsWith(ask)) open.Title = title + ask;
+    }
+
+    /// A dialog's title as it was before AskToClose.
+    public static object WithoutAsk(object title)
+    {
+        var ask = Tr.T(" (close this first)");
+        return title is string s && s.EndsWith(ask) ? s[..^ask.Length] : title;
     }
 }

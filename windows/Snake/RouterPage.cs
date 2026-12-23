@@ -197,7 +197,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
             r.Tunnel = tunnel.SelectedIndex > 0 ? c.Tunnels[tunnel.SelectedIndex - 1].Id : null;
             if (home?.Key == key && home.Policies.Count > 0) r.Offered = home.Policies.Select(x => x.Name).ToList();
             if (changed() is { } elsewhere) return elsewhere;
-            return await Model.Save(cfg =>
+            return Saved.Behind(Model, Tr.T("Saving the router"), SaveThenLook(cfg =>
             {
                 var at = cfg.Routers.FindIndex(x => x.Key == key);
                 if (at >= 0) cfg.Routers[at] = r;
@@ -211,11 +211,18 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
                     else p.AtRouters.Remove(key);
                     p.Tidy();
                 }
-            });
+            }));
         });
         await Ui.InTurn(dialog);
-        await Model.CheckHome();
         Rebuild();
+    }
+
+    /// Saves, then asks where this computer is: a saved router can change it.
+    private async Task<string?> SaveThenLook(Action<ClientConfig> change)
+    {
+        var said = await Model.Save(change);
+        if (said is null) await Model.CheckHome();
+        return said;
     }
 
     private static ClientConfig WithRouter(ClientConfig c, RouterLink r, HomeStatus? home)
