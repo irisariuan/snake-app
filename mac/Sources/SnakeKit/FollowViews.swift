@@ -102,11 +102,6 @@ public struct FollowSheet: View {
         self.router = router
     }
 
-    /// The name to ask with: the one it asked with before, if any.
-    private var asked: String {
-        guard now != nil, let last = info?.name, !last.isEmpty else { return host.followName }
-        return last
-    }
     private var now: FollowStatus? { host.status?.following(router.key) }
     private var detail: FollowDetail? { info?.follows.first { $0.router == router.key } }
 
@@ -171,8 +166,10 @@ public struct FollowSheet: View {
     }
 
     private func follow() {
-        let helper = host.helper, key = router.key, name = name ?? asked
-        send({ $0.asks(key) }) { try await helper.follow(router: key, name: name) }
+        let helper = host.helper, key = router.key, name = name ?? host.followName
+        // Asked again, "" keeps the name it asked with before.
+        let sent = now == nil ? name : ""
+        send({ $0.asks(key) }) { try await helper.follow(router: key, name: sent) }
     }
 
     private func stop(remove: Bool) {
@@ -186,7 +183,7 @@ public struct FollowSheet: View {
 
     @ViewBuilder private var ask: some View {
         Section {
-            TextField("Name", text: Binding(get: { name ?? asked }, set: { name = $0 }))
+            TextField("Name", text: Binding(get: { name ?? host.followName }, set: { name = $0 }))
             Button("Follow This Router") { follow() }
         } header: {
             Text("Name of This Device")

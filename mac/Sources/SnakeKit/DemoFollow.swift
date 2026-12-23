@@ -92,7 +92,7 @@ extension DemoHelper {
             }
             return try JSONSerialization.data(withJSONObject: ["name": sampleFollows.values.first?.name ?? "MacBook", "code": "4F7K-92QD", "follows": list])
         case "/v1/follow":
-            sampleFollows[key] = SampleFollow(name: q?.name ?? "MacBook", profile: sampleFollows[key]?.profile)
+            sampleFollows[key] = SampleFollow(name: [q?.name, sampleFollows[key]?.name].compactMap { $0 }.first { !$0.isEmpty } ?? "MacBook", profile: sampleFollows[key]?.profile)
         case "/v1/follow/stop":
             sampleFollows[key] = nil
             cfg.stopFollowing(key, remove: q?.remove ?? false)
