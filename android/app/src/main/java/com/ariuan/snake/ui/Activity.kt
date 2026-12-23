@@ -56,6 +56,8 @@ private const val SHOW_LOOKUPS = "show_lookups"
 @Composable
 fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
     val config by model.config.collectAsStateWithLifecycle()
+    val read by model.recordsRead.collectAsStateWithLifecycle()
+    val problem by model.activityProblem.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     // Whether name lookups show between the connections: remembered.
@@ -67,8 +69,8 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
     val q = query.trim().lowercase()
     // Keys from the whole list: a search or the DNS switch does not change them.
     val keyed = remember(records) { Record.rowKeys(records).zip(records) }
-    val rows = keyed.filter { (_, r) ->
-        (lookups || !r.lookup) && (q.isEmpty() || matches(r, q, model, config))
+    val rows = remember(keyed, lookups, q, config) {
+        keyed.filter { (_, r) -> (lookups || !r.lookup) && (q.isEmpty() || matches(r, q, model, config)) }
     }
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -89,7 +91,9 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
             )
         }
         when {
-            records.isEmpty() -> Note(
+            records.isEmpty() && problem != null -> Note(problem.orEmpty(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+
+            records.isEmpty() -> if (read) Note(
                 if (routing) tr("Nothing yet. Each new connection and name lookup shows here with the app that made it and where it went.")
                 else tr("Connections show here while Snake is on."),
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

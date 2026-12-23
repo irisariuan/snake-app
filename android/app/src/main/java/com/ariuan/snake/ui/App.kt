@@ -89,7 +89,6 @@ data class Open(val policy: Int = 0, val tab: String = "", val screen: String = 
 fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) {
     val status by model.status.collectAsStateWithLifecycle()
     val config by model.config.collectAsStateWithLifecycle()
-    val records by model.records.collectAsStateWithLifecycle()
     val message by model.message.collectAsStateWithLifecycle()
     val thereMessage by model.computers.message.collectAsStateWithLifecycle()
     val routing by Snake.routing.collectAsStateWithLifecycle()
@@ -331,7 +330,18 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     onEdit = { edit(Editing.OfTunnel(it)) },
                 )
 
-                Tab.Activity -> ActivityScreen(records = records, routing = routing, model = model)
+                Tab.Activity -> {
+                    LaunchedEffect(owner) {
+                        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                            while (true) {
+                                model.readActivity()
+                                delay(2000)
+                            }
+                        }
+                    }
+                    val records by model.records.collectAsStateWithLifecycle()
+                    ActivityScreen(records = records, routing = routing, model = model)
+                }
                 Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model, onRouter = { edit(Editing.OfRouter(it)) }, onComputers = { edit(Editing.OfComputers) })
             }
         }

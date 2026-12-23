@@ -46,6 +46,12 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     val config = MutableStateFlow(Config())
     val records = MutableStateFlow<List<Record>>(emptyList())
 
+    /** The records were read once: an empty list then means that there are none. */
+    val recordsRead = MutableStateFlow(false)
+
+    /** Why the activity could not be read the last time; null: it was. */
+    val activityProblem = MutableStateFlow<String?>(null)
+
     /** The configuration was read at least once. */
     val loaded = MutableStateFlow(false)
 
@@ -58,6 +64,18 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
      * makes the activity again, does not lose what was typed.
      */
     val drafts = com.ariuan.snake.ui.Drafts()
+
+    /** A tunnel was added with no form left to open it. In a dialog when the next screen has to say so. */
+    private fun tellAdded(name: String) {
+        val text = tr("Added \u201c{0}\u201d. Its page shows the pin for the server's owner.", name)
+        val on = if (there != null) this else Snake.screen
+        if (on != null) on.message.value = text else tellLater(Problem(name, text))
+    }
+
+    /** Shows a problem on the screen there is, or on the next one. */
+    private fun tellLater(p: Problem) {
+        if (there != null || Snake.screen === this) report(p) else Snake.computerProblems.trySend(p)
+    }
 
     /** The dialog on screen; more wait in line (a second refusal does not replace the first). */
     val problem = MutableStateFlow<Problem?>(null)
@@ -119,7 +137,6 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         val why = try {
             val s = calls.raw("GET", "/status")
             if (s.ok) statusLine.take(asked, Status.parse(s.body))
-            readRecords()
             readSettings()
         } catch (e: Throwable) {
             e.message ?: e.toString()
@@ -131,7 +148,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             val newest = if (why != null) statusLine.failed(asked) else statusLine.isNewestReading(asked)
             if (newest) refreshTrouble.round(why) else null
         }
-        if (tell != null) message.value = tell
+        if (tell != null) message.value = sentence(tell)
     }
 
     /**
@@ -159,17 +176,33 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** The number of a round that is to read the activity; forgetRecords makes it void. */
     fun recordsRound(): Long = synchronized(recordsLock) { ++recordsAsked }
 
-    /** Reads the activity. Waits for the core. */
+    /** Reads this phone's activity: up to 500 connections, so only while the Activity tab shows. */
+    suspend fun readActivity(): Unit = withContext(Dispatchers.IO) { readRecords() }
+
+    /** Reads the activity, or why it cannot be read. Waits for the core. */
     fun readRecords(round: Long = recordsRound()) {
-        // Numbered as asked: the records of a slower, older round do
-        // not replace those of a newer one.
-        val r = calls.raw("GET", "/records")
-        if (!r.ok) return
-        val list = Record.parseList(r.body).sortedByDescending { it.time }
+        var why: String? = null
+        val list = try {
+            val r = calls.raw("GET", "/records")
+            if (r.ok) {
+                Record.parseList(r.body).sortedByDescending { it.time }
+            } else {
+                why = apiError(r.body)
+                null
+            }
+        } catch (e: Exception) {
+            why = e.message ?: e.toString()
+            null
+        }
+        // Numbered as asked: the answer of a slower, older round does
+        // not replace that of a newer one.
         synchronized(recordsLock) {
-            if (round > recordsShown) {
-                recordsShown = round
+            if (round <= recordsShown) return
+            recordsShown = round
+            activityProblem.value = why?.let(::sentence)
+            if (list != null) {
                 records.value = list
+                recordsRead.value = true
             }
         }
     }
@@ -178,6 +211,8 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     fun forgetRecords() = synchronized(recordsLock) {
         recordsShown = recordsAsked
         records.value = emptyList()
+        recordsRead.value = false
+        activityProblem.value = null
     }
 
     /** Rounds of refresh that asked for the records, and the newest of them whose records are shown (both under recordsLock). */
@@ -381,20 +416,20 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             }
             when (outcome) {
                 is SaveQueue.Outcome.Saved -> Unit
-                is SaveQueue.Outcome.Refused -> report(
+                is SaveQueue.Outcome.Refused -> tellLater(
                     Problem(
                         tr("Could not save"),
                         sentence(outcome.why) + tr(" The change was undone.") + SaveQueue.alsoUndone(outcome.later),
                         edit, typed,
                     ),
                 )
-                is SaveQueue.Outcome.Unknown -> report(
+                is SaveQueue.Outcome.Unknown -> tellLater(
                     Problem(tr("This may not have been saved"), sentence(outcome.why) + SaveQueue.alsoUndone(outcome.later), edit, typed),
                 )
                 // The refusal before it already said so; an editor's
                 // draft gets its own dialog, so it can be opened again.
                 is SaveQueue.Outcome.Undone -> if (edit != null) {
-                    report(Problem(tr("Could not save"), SaveQueue.UNDONE_WITH_EARLIER, edit, typed))
+                    tellLater(Problem(tr("Could not save"), SaveQueue.UNDONE_WITH_EARLIER, edit, typed))
                 }
             }
             ended(outcome, answer)
@@ -588,10 +623,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     var inviteForms = 0
 
     /**
-     * Makes a snakey tunnel from a server's invite and saves it. Runs
-     * in viewModelScope, not in the screen's scope: rotating the phone
-     * makes the activity again, and a cancelled import could leave the
-     * server holding a key for a tunnel that was never saved. The form
+     * Makes a snakey tunnel from a server's invite and saves it. Not in
+     * the model's scope: with the import cancelled when the screen goes,
+     * the server would hold a key for a tunnel that was never saved. The form
      * shows "Adding…" at once; the save itself is optimistic
      * (AppModel.save), and a refusal there is undone with a dialog.
      */
@@ -600,16 +634,14 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         inviting.value = true
         inviteComplaint.value = null
         invited.value = null
-        scope.launch {
+        (there?.scope ?: Snake.scope).launch {
             importSnakey(invite, deviceName).fold(
                 onSuccess = { made ->
-                    readBeforeAdding()
-                    val (next, t) = config.value.withSnakey(name, made)
-                    save(next) { ok ->
+                    addPaired(name, made) { id ->
                         inviting.value = false
-                        if (ok) {
-                            if (inviteForms > 0) invited.value = t.id
-                            else message.value = tr("Added \u201c{0}\u201d. Its page shows the pin for the server's owner.", t.name)
+                        if (id != null) {
+                            if (inviteForms > 0) invited.value = id
+                            else tellAdded(name)
                         }
                     }
                 },
@@ -617,7 +649,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                     inviting.value = false
                     val why = it.message ?: it.toString()
                     if (inviteForms > 0) inviteComplaint.value = said(why)
-                    else report(Problem(tr("Could not add the tunnel"), sentence(why)))
+                    else tellLater(Problem(tr("Could not add the tunnel"), sentence(why)))
                 },
             )
         }

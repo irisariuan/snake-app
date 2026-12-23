@@ -113,6 +113,8 @@ public class KitTests
         Assert.False(o.MissesSignIn);
         Assert.False(new Tunnel { Type = TunnelType.OpenVPN, Conf = "auth-user-pass pass.txt\n" }.AsksForSignIn);
         Assert.Equal("tunnel", c.TunnelIdFor("???"));
+        Assert.Equal("direct-2", c.TunnelIdFor("Direct"));
+        Assert.Equal("block-2", c.TunnelIdFor("block"));
     }
 
     [Fact]

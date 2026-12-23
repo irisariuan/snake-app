@@ -251,7 +251,8 @@ public static class Editing
         }
         var s = slug.ToString().TrimEnd('-');
         if (s.Length == 0) s = "tunnel";
-        var taken = c.Tunnels.Select(t => t.Id).ToHashSet();
+        // The helper reads these two as the way out without a tunnel and no way at all.
+        var taken = c.Tunnels.Select(t => t.Id).Append(Words.Direct).Append(Words.Block).ToHashSet();
         if (!taken.Contains(s)) return s;
         var n = 2;
         while (taken.Contains($"{s}-{n}")) n++;

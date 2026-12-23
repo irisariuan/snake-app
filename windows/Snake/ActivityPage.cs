@@ -9,7 +9,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
 {
     public override bool NeedsActivity => true;
 
-    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.ReverseName, r.Via, r.Error, r.Abandoned, r.NoAnswer, r.App.Pid, r.Way, r.TookMs, r.Intercepted }).ToList() });
+    protected override string Key() => Json.Write(new { Model.Problem, Model.RecordsRead, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.ReverseName, r.Via, r.Error, r.Abandoned, r.NoAnswer, r.App.Pid, r.Way, r.TookMs, r.Intercepted }).ToList() });
 
     // Controls are made anew on each build (WinUI refuses an element that
     // still sits in the old page); the search text carries over.
@@ -133,7 +133,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         var rowsPanel = new StackPanel { Spacing = 12 };
         if (!Fill(rowsPanel))
         {
-            page.Children.Add(Ui.Card(Ui.Text(Tr.T("No connections yet.")), Ui.Note(Tr.T("Every connection a program opens shows here with the policy that decided it."))));
+            if (Model.RecordsRead) page.Children.Add(Ui.Card(Ui.Text(Tr.T("No connections yet.")), Ui.Note(Tr.T("Every connection a program opens shows here with the policy that decided it."))));
             return;
         }
         page.Children.Add(Ui.Note(Tr.T("Newest first.") + (Model.Computer is null ? Tr.T(" Windows tries a refused connection three times, so a blocked one can show three times.") : "")));

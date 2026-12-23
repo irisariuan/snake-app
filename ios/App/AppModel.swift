@@ -18,6 +18,11 @@ final class AppModel {
     var status: HelperStatus?
     var config = ClientConfig()
     var records: [FlowRecord] = []
+    /// The records were read once (an empty list then means that there
+    /// are none).
+    private(set) var recordsRead = false
+    /// Why this device's activity could not be read the last time.
+    private(set) var activityProblem: String?
     /// Why the core cannot be reached.
     var problem: String?
     /// Alerts waiting to be shown, oldest first: a second refusal does
@@ -209,19 +214,35 @@ final class AppModel {
         if !configRead { configRead = true }
     }
 
+    /// Reads the activity: up to 500 connections, so only while the
+    /// Activity page shows.
+    func readActivity() async {
+        do {
+            try await readRecords()
+            if activityProblem != nil { activityProblem = nil }
+        } catch {
+            if !Task.isCancelled { activityProblem = reason(error).sentence }
+        }
+    }
+
     private func readRecords() async throws {
+        // Numbered as asked: the records of a slower, older round do not
+        // replace those of a newer one.
         recordsAsked += 1
         let round = recordsAsked
         let r = try await helper.records()
         // Not once the page was left: its reading is cancelled then.
         guard round > recordsShown, !Task.isCancelled else { return }
         recordsShown = round
+        if !recordsRead { recordsRead = true }
         if records != r { records = r }
     }
 
     /// Another computer's activity is kept only while its page shows.
     func forgetRecords() {
-        if computer != nil, !records.isEmpty { records = [] }
+        guard computer != nil else { return }
+        if !records.isEmpty { records = [] }
+        if recordsRead { recordsRead = false }
     }
 
     func refresh() async {
@@ -237,19 +258,10 @@ final class AppModel {
                 // Profile names in spoken Shortcuts phrases.
                 SnakeShortcuts.updateAppShortcutParameters()
             }
-            // Numbered as asked: the records of a slower, older round
-            // do not replace those of a newer one.
-            recordsAsked += 1
-            let round = recordsAsked
-            let r = try await helper.records()
             // Not over an action's result that is newer than the
             // reading, or still on its way (see StatusLine), and not
             // while a save waits: its answer brings the state.
             if saves.waiting == 0 { statusLine.take(s, askedAt: mark) } else { statusLine.passed(mark) }
-            if round > recordsShown {
-                recordsShown = round
-                if records != r { records = r }
-            }
             // Not over the failure of a newer round.
             if statusLine.isNewestReading(mark) { problem = nil }
         } catch {
@@ -585,6 +597,7 @@ final class AppModel {
         status = nil
         statusLine.wiped()
         records = []
+        recordsRead = false
         haveConfig = false
         Task {
             if !demo {

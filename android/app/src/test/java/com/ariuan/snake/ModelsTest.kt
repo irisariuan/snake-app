@@ -593,6 +593,8 @@ class ModelsTest {
         assertEquals("tokyo-2", c.newTunnelId("Tokyo"))
         assertEquals("my-vpn-1", c.newTunnelId("My VPN #1"))
         assertEquals("tunnel", c.newTunnelId("東京"))
+        assertEquals("direct-2", c.newTunnelId("Direct"))
+        assertEquals("block-2", c.newTunnelId("block"))
     }
 
     @Test

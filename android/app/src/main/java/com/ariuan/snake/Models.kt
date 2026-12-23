@@ -836,7 +836,8 @@ data class Config(
     fun newTunnelId(name: String): String {
         val base = name.lowercase().map { if (it in 'a'..'z' || it in '0'..'9') it else '-' }
             .joinToString("").trim('-').replace(Regex("-+"), "-").take(24).ifEmpty { "tunnel" }
-        if (tunnel(base) == null) return base
+        // The core reads these two as the way out without a tunnel and no way at all.
+        if (tunnel(base) == null && base != ACTION_DIRECT && base != ACTION_BLOCK) return base
         var n = 2
         while (tunnel("$base-$n") != null) n++
         return "$base-$n"
