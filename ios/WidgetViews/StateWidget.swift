@@ -85,8 +85,8 @@ private struct StateView: View {
 
     var body: some View {
         if family == .systemMedium {
-            HStack(alignment: .top, spacing: 16) {
-                StateColumn(entry: entry).frame(maxWidth: 118, alignment: .leading)
+            HStack(alignment: .top, spacing: 14) {
+                StateColumn(entry: entry).frame(maxWidth: 110, alignment: .leading)
                 PolicyColumn(entry: entry)
             }
         } else {
@@ -102,7 +102,7 @@ private struct StateColumn: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Image(systemName: symbol)
-                .font(.title)
+                .font(.title2)
                 .foregroundStyle(tint)
                 .widgetAccentable()
                 .accessibilityHidden(true)
@@ -121,8 +121,11 @@ private struct StateColumn: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                // Else the button's height leaves it one line.
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            button
+            button.controlSize(.small)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
@@ -217,6 +220,7 @@ private struct PolicyColumn: View {
                     Text(verbatim: s.policy.name)
                         .font(.subheadline)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .privacySensitive()
                 }
                 .toggleStyle(DrawnSwitch())
@@ -259,7 +263,7 @@ private struct DrawnSwitch: ToggleStyle {
             Spacer(minLength: 4)
             Capsule()
                 .fill(configuration.isOn ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary.opacity(0.35)))
-                .frame(width: 40, height: 24)
+                .frame(width: 34, height: 20)
                 .overlay(alignment: configuration.isOn ? .trailing : .leading) {
                     Circle().fill(.white).padding(2)
                 }
