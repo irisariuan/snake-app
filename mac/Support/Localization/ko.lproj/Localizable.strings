@@ -117,6 +117,7 @@
 "Clients’ Network" = "클라이언트 네트워크";
 "Close" = "닫기";
 "Close without saving the profile?" = "프로필을 저장하지 않고 닫으시겠습니까?";
+"Closes a tunnel and connects it again. Returns whether it is connected; a slow one may need longer than the action waits." = "터널을 닫고 다시 연결합니다. 연결되었는지를 반환합니다. 느린 터널은 이 동작이 기다리는 시간보다 오래 걸릴 수 있습니다.";
 "Cobra Port (TCP)" = "Cobra 포트(TCP)";
 "Command Line" = "명령어 라인";
 "Compare Icons Instead" = "대신 아이콘 비교";
@@ -240,6 +241,12 @@
 "Intercept HTTPS" = "HTTPS 가로채기";
 "Interface" = "인터페이스";
 "Invite" = "초대";
+"Is ${policy} on" = "${policy} 켜져 있어";
+"Is ${tunnel} connected" = "${tunnel} 연결되어 있어";
+"Is Policy On" = "정책이 켜져 있는지";
+"Is Snake Policy On" = "Snake 정책이 켜져 있는지";
+"Is Snake Tunnel Connected" = "Snake 터널이 연결되어 있는지";
+"Is Tunnel Connected" = "터널이 연결되어 있는지";
 "It can no longer manage this Mac, until you pair it again." = "다시 페어링할 때까지 더 이상 이 Mac을 관리할 수 없습니다.";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$@에 연결할 수 없습니다.";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$lld에 연결할 수 없습니다.";
@@ -339,6 +346,7 @@
 "On This Router's Network" = "이 라우터의 네트워크에서";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %@ to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "저장된 라우터의 네트워크가 아닌 모든 네트워크에 적용됩니다. 라우터 경유: 트래픽이 %1$@의 터널을 통해 해당 라우터로 가고, 라우터의 현재 정책이 목적지를 결정합니다. 여기에는 아무것도 복사되지 않습니다.";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "저장된 라우터의 네트워크가 아닌 모든 네트워크에 적용됩니다. 라우터 경유: 트래픽이 %1$lld의 터널을 통해 해당 라우터로 가고, 라우터의 현재 정책이 목적지를 결정합니다. 여기에는 아무것도 복사되지 않습니다.";
+"On or Off" = "켬 또는 끔";
 "On this network it finds %@ by itself. A phone can scan the code too." = "이 네트워크에서는 %1$@을(를) 자동으로 찾습니다. 휴대폰은 코드를 스캔할 수도 있습니다.";
 "On this network it finds %lld by itself. A phone can scan the code too." = "이 네트워크에서는 %1$lld을(를) 자동으로 찾습니다. 휴대폰은 코드를 스캔할 수도 있습니다.";
 "One app per line, as in a policy. Empty: every app." = "정책에서와 같이 한 줄에 앱 하나씩 적습니다. 비워 두면 모든 앱입니다.";
@@ -413,6 +421,9 @@
 "Reading %lld…" = "%1$lld 읽는 중…";
 "Received" = "받음";
 "Recognise Sites by Server Name" = "서버 이름으로 사이트 식별";
+"Reconnect ${tunnel}" = "${tunnel} 다시 연결";
+"Reconnect Snake Tunnel" = "Snake 터널 다시 연결";
+"Reconnect Tunnel" = "터널 다시 연결";
 "Records about the servers that know the names there. They do not answer the question." = "그곳의 이름을 아는 서버에 대한 레코드입니다. 질문에 대한 답은 아닙니다.";
 "Refresh" = "새로 고침";
 "Refused at Once" = "즉시 거부";
@@ -435,6 +446,8 @@
 "Resume Routing" = "라우팅 재개";
 "Resume Routing There" = "그곳의 라우팅 재개";
 "Resume Snake" = "Snake 재개";
+"Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "정책이 실행 중인 프로필에서 켜져 있고, Snake가 켜져 있으며 일시 정지되지 않았는지를 반환합니다. 켜져 있다고 연결된 것은 아닙니다. 터널이 끊겨 있을 수 있습니다.";
+"Returns whether a tunnel is connected now." = "터널이 지금 연결되어 있는지를 반환합니다.";
 "Reverse DNS Name" = "역방향 DNS 이름";
 "Room at the Meeting Point" = "만남 지점의 방";
 "Route All Traffic" = "모든 트래픽 라우팅";
@@ -466,6 +479,7 @@
 "Sent" = "보냄";
 "Server Not Available" = "서버를 사용할 수 없음";
 "Server Settings" = "서버 설정";
+"Set ${policy} to ${state}" = "${policy}을(를) ${state}(으)로 설정";
 "Set Up Helper" = "도우미 설정";
 "Set Up for This Router" = "이 라우터용으로 설정";
 "Set by Each Policy" = "정책별 설정";
@@ -509,6 +523,7 @@
 "Switch Profile" = "프로필 전환";
 "Switch Snake Profile" = "Snake 프로필 전환";
 "Switch Snake to ${profile}" = "Snake를 ${profile}(으)로 전환";
+"Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "지금 실행 중인 프로필에서 정책을 켜거나 끕니다. 정책이 꺼져 있는 동안 해당 트래픽은 터널 없이 직접 나갈 수 있습니다. 켜져 있는지를 반환합니다.";
 "Tablet" = "태블릿";
 "Tags" = "태그";
 "Tap the seven icons the %@ shows, in the same order. The same icon can come more than once." = "%1$@에 표시된 아이콘 일곱 개를 같은 순서로 탭하십시오. 같은 아이콘이 여러 번 나올 수 있습니다.";
@@ -599,10 +614,13 @@
 "Tunnel to This Router" = "이 라우터로 가는 터널";
 "Tunnels" = "터널";
 "Tunnels, in Order" = "터널(순서대로)";
+"Turn" = "전환";
 "Turn Off" = "끄기";
 "Turn Off Snake" = "Snake 끄기";
 "Turn On" = "켜기";
 "Turn On Snake" = "Snake 켜기";
+"Turn Policy On or Off" = "정책 켜기 또는 끄기";
+"Turn Snake Policy On or Off" = "Snake 정책 켜기 또는 끄기";
 "Type" = "유형";
 "Undo" = "실행 취소";
 "Unencrypted" = "암호화 안 함";
@@ -650,6 +668,7 @@
 "macOS then tells Snake which app opened a connection and for which site, so per-app and site policies match more exactly. It works beside the helper: whatever it does not take goes through the helper as before, under the same policies. macOS asks for your permission the first time." = "macOS가 어떤 앱이 어떤 사이트로 연결을 열었는지 Snake에 알려 주므로 앱별, 사이트별 정책이 더 정확하게 일치합니다. 도우미와 함께 작동합니다. 이것이 맡지 않는 트래픽은 이전처럼 같은 정책에 따라 도우미를 거칩니다. 처음에는 macOS가 허용 여부를 묻습니다.";
 "macOS trusts the certificate" = "macOS가 이 인증서를 신뢰합니다";
 "snake Command" = "snake 명령어";
+"the Opposite" = "반대 상태";
 "“%@” can now %@ %@." = "이제 “%1$@”에서 %3$@%2$@ 수 있습니다.";
 "“%@” can now %@ %lld." = "이제 “%1$@”에서 %3$lld%2$@ 수 있습니다.";
 "“%@” can now %lld %@." = "이제 “%1$@”에서 %3$@%2$lld 수 있습니다.";

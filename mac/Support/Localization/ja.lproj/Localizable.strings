@@ -117,6 +117,7 @@
 "Clients’ Network" = "クライアントのネットワーク";
 "Close" = "閉じる";
 "Close without saving the profile?" = "プロファイルを保存せずに閉じますか？";
+"Closes a tunnel and connects it again. Returns whether it is connected; a slow one may need longer than the action waits." = "トンネルを閉じて接続し直します。接続できたかどうかを返します。遅いトンネルでは、このアクションが待つ時間より長くかかることがあります。";
 "Cobra Port (TCP)" = "Cobra ポート（TCP）";
 "Command Line" = "コマンドライン";
 "Compare Icons Instead" = "代わりにアイコンを照合";
@@ -240,6 +241,12 @@
 "Intercept HTTPS" = "HTTPS を傍受";
 "Interface" = "インターフェイス";
 "Invite" = "招待";
+"Is ${policy} on" = "${policy}はオン";
+"Is ${tunnel} connected" = "${tunnel}は接続中";
+"Is Policy On" = "ポリシーがオンか";
+"Is Snake Policy On" = "Snake のポリシーがオンか";
+"Is Snake Tunnel Connected" = "Snake のトンネルが接続中か";
+"Is Tunnel Connected" = "トンネルが接続中か";
 "It can no longer manage this Mac, until you pair it again." = "もう一度ペアリングするまで、そのデバイスはこの Mac を管理できなくなります。";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$@に接続できなくなります。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$lldに接続できなくなります。";
@@ -339,6 +346,7 @@
 "On This Router's Network" = "このルーターのネットワーク上";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %@ to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "保存したルーター以外のネットワークで使います。「ルーター経由」では、通信は%1$@からそのルーターへのトンネルを通り、ルーター自身の現在のポリシーが行き先を決めます。ここには何もコピーされません。";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "保存したルーター以外のネットワークで使います。「ルーター経由」では、通信は%1$lldからそのルーターへのトンネルを通り、ルーター自身の現在のポリシーが行き先を決めます。ここには何もコピーされません。";
+"On or Off" = "オンまたはオフ";
 "On this network it finds %@ by itself. A phone can scan the code too." = "このネットワークでは、%1$@が自動的に見つかります。スマートフォンならコードを読み取ることもできます。";
 "On this network it finds %lld by itself. A phone can scan the code too." = "このネットワークでは、%1$lldが自動的に見つかります。スマートフォンならコードを読み取ることもできます。";
 "One app per line, as in a policy. Empty: every app." = "ポリシーと同じ書き方で、1 行に 1 つのアプリ。空の場合：すべてのアプリ。";
@@ -413,6 +421,9 @@
 "Reading %lld…" = "%1$lldを読み込み中…";
 "Received" = "受信";
 "Recognise Sites by Server Name" = "サーバー名でサイトを識別";
+"Reconnect ${tunnel}" = "${tunnel}を再接続";
+"Reconnect Snake Tunnel" = "Snake のトンネルを再接続";
+"Reconnect Tunnel" = "トンネルを再接続";
 "Records about the servers that know the names there. They do not answer the question." = "そこの名前を管理するサーバーについてのレコードです。質問への回答ではありません。";
 "Refresh" = "更新";
 "Refused at Once" = "すぐに拒否";
@@ -435,6 +446,8 @@
 "Resume Routing" = "ルーティングを再開";
 "Resume Routing There" = "相手のルーティングを再開";
 "Resume Snake" = "Snake を再開";
+"Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "ポリシーが実行中のプロファイルでオンで、Snake がオンかつ一時停止中でないかどうかを返します。オンでも接続中とは限りません。トンネルが切れていることがあります。";
+"Returns whether a tunnel is connected now." = "トンネルが今接続されているかどうかを返します。";
 "Reverse DNS Name" = "逆引き DNS の名前";
 "Room at the Meeting Point" = "待ち合わせポイントのルーム";
 "Route All Traffic" = "すべての通信をルーティング";
@@ -466,6 +479,7 @@
 "Sent" = "送信";
 "Server Not Available" = "サーバーを利用できません";
 "Server Settings" = "サーバー設定";
+"Set ${policy} to ${state}" = "${policy}を${state}にする";
 "Set Up Helper" = "ヘルパーを設定";
 "Set Up for This Router" = "このルーター用に設定";
 "Set by Each Policy" = "各ポリシーで設定";
@@ -509,6 +523,7 @@
 "Switch Profile" = "プロファイルを切り替え";
 "Switch Snake Profile" = "Snake のプロファイルを切り替え";
 "Switch Snake to ${profile}" = "Snake を${profile}に切り替え";
+"Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "現在実行中のプロファイルでポリシーを切り替えます。ポリシーがオフの間、その通信はトンネルを通らずに直接出ていくことがあります。オンかどうかを返します。";
 "Tablet" = "タブレット";
 "Tags" = "タグ";
 "Tap the seven icons the %@ shows, in the same order. The same icon can come more than once." = "%1$@に表示された 7 つのアイコンを、同じ順番でタップしてください。同じアイコンが 2 回以上出ることもあります。";
@@ -599,10 +614,13 @@
 "Tunnel to This Router" = "このルーターへのトンネル";
 "Tunnels" = "トンネル";
 "Tunnels, in Order" = "トンネル（順番どおり）";
+"Turn" = "切り替え先";
 "Turn Off" = "オフにする";
 "Turn Off Snake" = "Snake をオフにする";
 "Turn On" = "オンにする";
 "Turn On Snake" = "Snake をオンにする";
+"Turn Policy On or Off" = "ポリシーをオン／オフ";
+"Turn Snake Policy On or Off" = "Snake のポリシーをオン／オフ";
 "Type" = "種類";
 "Undo" = "取り消す";
 "Unencrypted" = "暗号化しない";
@@ -650,6 +668,7 @@
 "macOS then tells Snake which app opened a connection and for which site, so per-app and site policies match more exactly. It works beside the helper: whatever it does not take goes through the helper as before, under the same policies. macOS asks for your permission the first time." = "macOS が、どのアプリがどのサイトへの接続を開いたかを Snake に伝えるため、アプリやサイトごとのポリシーがより正確に一致します。ヘルパーと並んで動作します。これが受け持たない通信は、これまでどおり同じポリシーでヘルパーを通ります。初回は macOS から許可を求められます。";
 "macOS trusts the certificate" = "macOS はこの証明書を信頼しています";
 "snake Command" = "snake コマンド";
+"the Opposite" = "逆の状態";
 "“%@” can now %@ %@." = "「%1$@」は%3$@%2$@ようになりました。";
 "“%@” can now %@ %lld." = "「%1$@」は%3$lld%2$@ようになりました。";
 "“%@” can now %lld %@." = "「%1$@」は%3$@%2$lldようになりました。";
