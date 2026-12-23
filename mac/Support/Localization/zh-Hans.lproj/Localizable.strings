@@ -197,7 +197,9 @@
 "Existing Groups" = "现有分组";
 "Export…" = "导出…";
 "Failed" = "失败";
+"Fast Hop" = "快速直达";
 "Fill in what you know. One field is enough." = "填写你知道的内容。填一项就够了。";
+"Finding the path…" = "正在查找路径…";
 "Fingerprint" = "指纹";
 "First Choice" = "首选";
 "Flat, Office, Parents" = "公寓、办公室、父母家";
@@ -333,6 +335,7 @@
 "None (Every Policy)" = "无（所有策略）";
 "Not Intercepted" = "未拦截";
 "Nothing yet." = "暂无内容。";
+"Notify About Problems" = "出现问题时通知";
 "Now linked to %@" = "当前关联到%1$@";
 "Now linked to %lld" = "当前关联到%1$lld";
 "Off" = "关闭";
@@ -465,6 +468,7 @@
 "Running Now" = "正在运行";
 "Runs on These Routers' Networks" = "在这些路由器的网络中运行";
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "在所有网络运行某一个方案，或选择“自动”：运行与当前路由器关联的方案，否则运行默认方案。";
+"Runs this profile while the Focus is on. Afterwards Snake goes back to the profile from before, unless you picked another one meanwhile." = "专注模式开启期间运行此方案。之后 Snake 会回到之前的方案，除非你在此期间选择了其他方案。";
 "STUN Servers" = "STUN 服务器";
 "Same as This App's" = "与此 App 的相同";
 "Sample data is shown. No helper is in use." = "当前显示的是示例数据。未使用辅助程序。";
@@ -480,6 +484,7 @@
 "Server Not Available" = "服务器不可用";
 "Server Settings" = "服务器设置";
 "Set ${policy} to ${state}" = "将${policy}设为${state}";
+"Set Snake Profile" = "设置 Snake 方案";
 "Set Up Helper" = "设置辅助程序";
 "Set Up for This Router" = "为此路由器单独设置";
 "Set by Each Policy" = "由各策略决定";
@@ -487,6 +492,7 @@
 "Show" = "显示";
 "Show DNS Lookups" = "显示 DNS 查询";
 "Show Details" = "显示详细信息";
+"Show Path…" = "显示路径…";
 "Show QR Code" = "显示二维码";
 "Show Snake in the Menu Bar" = "在菜单栏中显示 Snake";
 "Sign-In" = "登录";
@@ -548,6 +554,7 @@
 "The helper makes a new key for this device. The key stays on %lld; the server’s owner gets only its device code, which the next step shows." = "辅助程序会为此设备生成新密钥。密钥保留在%1$lld上；服务器的所有者只会得到它的设备代码，下一步会显示。";
 "The helper that is running is not the one inside this app." = "正在运行的辅助程序不是此 App 内附带的那个。";
 "The helper that is running is older and does not use it. Update the helper above." = "正在运行的辅助程序版本较旧，不会使用它。请更新上面的辅助程序。";
+"The helper that runs is older and does not say when a tunnel has a problem. Update it on the Helper page." = "正在运行的辅助程序版本较旧，不会报告隧道出现的问题。请在“辅助程序”页面更新。";
 "The icons show up here in a moment." = "图标马上会显示在这里。";
 "The line that starts with “snakey-invite:”. The server’s owner gets it from “snakey device invite” on the server." = "以“snakey-invite:”开头的那一行。服务器的所有者在服务器上运行“snakey device invite”即可获得。";
 "The name is only for this Mac. Change the address when the computer got another one on the network. Its name there, such as studio.local, keeps working." = "该名称仅在这台 Mac 上使用。如果电脑在网络中换了地址，请更改这里的地址。它在网络中的名称（例如 studio.local）会一直有效。";
@@ -566,6 +573,7 @@
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "路由器尚未提供策略。在路由器的 Snake 页面编辑策略，并开启“Offer to the snake app on devices”。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的规则就像写在此策略里一样生效。要更改列表本身，请前往“规则列表”。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "服务器只接受其所有者允许的设备，所以请把此设备代码交给所有者。如果服务器使用 snakey 程序，所有者运行“snakey device add”，并在提示时粘贴代码。如果是 snake 路由器或装有 Snake 的电脑，所有者用代码添加此设备。在此之前，隧道会自动不断重试。";
+"The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "您的连接依次经过的服务器。启用快速直达后，Snake 会直接连接到能连上的最后一台，并跳过它前面的服务器。";
 "The start of each body, in memory only. They can hold passwords." = "每个正文的开头部分，仅保留在内存中。其中可能包含密码。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$@上。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$lld上。";
@@ -651,6 +659,7 @@
 "When It Is Found" = "找到时";
 "When No Profile Runs" = "没有方案运行时";
 "When That Router Cannot Be Reached" = "无法连接该路由器时";
+"When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "隧道持续中断、流量因此直连或被阻止，以及 Snake 自行停止时通知。通知中不会出现隧道、网站或地址的名称。";
 "Where Your Policies Say" = "按你的策略";
 "While Serving" = "提供服务时";
 "Who Is Responsible" = "由谁负责";
@@ -664,6 +673,7 @@
 "home.example.org or 203.0.113.7" = "home.example.org 或 203.0.113.7";
 "living room, Wi-Fi 7" = "客厅，Wi-Fi 7";
 "macOS asks for an administrator password. The helper starts with the Mac and only your account can control it. While it runs, all traffic of this Mac passes through it; connections that no policy covers go out as before." = "macOS 会要求输入管理员密码。辅助程序随 Mac 启动，且只有你的账户可以控制它。它运行时，这台 Mac 的所有流量都会经过它；没有策略覆盖的连接照常发出。";
+"macOS does not let Snake notify you. Allow it in System Settings > Notifications." = "macOS 不允许 Snake 发送通知。请在“系统设置”>“通知”中允许。";
 "macOS does not trust the certificate yet" = "macOS 尚未信任此证书";
 "macOS then tells Snake which app opened a connection and for which site, so per-app and site policies match more exactly. It works beside the helper: whatever it does not take goes through the helper as before, under the same policies. macOS asks for your permission the first time." = "macOS 会告诉 Snake 是哪个 App 为哪个网站打开了连接，因此按 App 和网站设置的策略匹配得更准确。它与辅助程序一起工作：它没有接管的流量照常经过辅助程序，遵循同样的策略。首次使用时 macOS 会请求你的许可。";
 "macOS trusts the certificate" = "macOS 信任此证书";

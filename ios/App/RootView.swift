@@ -91,7 +91,10 @@ struct RootView: View {
             // An unanswered question does not wait for the next visit.
             if new == .background { model.askOff = false }
             // Nothing is read while the app is in the background.
-            if new == .active { model.start() } else if new == .background { model.stop() }
+            if new == .active {
+                model.start()
+                Task { await model.alerts.read() }
+            } else if new == .background { model.stop() }
         }
     }
 }

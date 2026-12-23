@@ -9,6 +9,7 @@ struct PoliciesPage: View {
     @State private var shownForTest = false
     @State private var editingFolder: FolderDraft?
     @State private var copying = false
+    @State private var path: ShownPath?
     @State private var newFolder = false
     @State private var folderName = ""
     /// The global settings (name nil) or a folder open in the settings editor.
@@ -51,6 +52,7 @@ struct PoliciesPage: View {
                     summary: { PolicySummary.text($0, model: model) },
                     apply: { model.apply($0) },
                     editPolicy: { editing = Draft(policy: $0, isNew: false) },
+                    showPath: { path = ShownPath($0) },
                     editFolder: { editingFolder = FolderDraft(name: $0) })
             }
         }
@@ -91,6 +93,7 @@ struct PoliciesPage: View {
             PolicyEditor(policy: draft.policy, isNew: draft.isNew, tab: draft.tab, refused: draft.refused)
         }
         .sheet(isPresented: $testing) { TestSheet() }
+        .sheet(item: $path) { model.pathSheet($0) }
         .onChange(of: model.reopen, initial: true) {
             // "Edit Again" after a refused save: open the editor with what was typed.
             switch model.reopen?.draft {
@@ -108,6 +111,12 @@ struct PoliciesPage: View {
             if ProcessInfo.processInfo.environment["SNAKE_TEST_CLOSE"] == "1",
                let f = model.config.folderOrder.first, !isClosed(f) {
                 setClosed(f, true)
+            }
+            // SNAKE_TEST_EDIT=policies-path shows the first policy's path.
+            if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "policies-path", path == nil, !shownForTest,
+               let first = model.config.policies.first {
+                shownForTest = true
+                path = ShownPath(first)
             }
             // SNAKE_TEST_EDIT=policy opens the first policy's editor, on the
             // tab SNAKE_TEST_TAB names (away, routers, leak), for

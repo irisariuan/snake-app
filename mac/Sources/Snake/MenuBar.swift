@@ -100,10 +100,44 @@ struct SettingsView: View {
             Section {
                 Toggle("Ask Before Quitting", isOn: $askBeforeQuitting)
             }
+            if let notifier = ProblemNotifier.shared {
+                ProblemSettings(notifier: notifier)
+            }
             UpdateSettings()
         }
         .formStyle(.grouped)
         .frame(width: 440)
+    }
+}
+
+/// Whether Snake notifies about problems.
+struct ProblemSettings: View {
+    @Environment(AppModel.self) private var model
+    let notifier: ProblemNotifier
+    @AppStorage(ProblemNotifier.key) private var on = true
+
+    var body: some View {
+        Section {
+            Toggle("Notify About Problems", isOn: $on)
+                .onChange(of: on) {
+                    if on { Task { await notifier.permission.ask() } } else { notifier.stop() }
+                }
+            if on, notifier.permission.state == .denied {
+                Label("macOS does not let Snake notify you. Allow it in System Settings > Notifications.", systemImage: "bell.slash")
+                    .foregroundStyle(.secondary)
+            }
+            if on, let status = model.status, !status.knows("problems") {
+                Text("The helper that runs is older and does not say when a tunnel has a problem. Update it on the Helper page.")
+                    .foregroundStyle(.secondary)
+            }
+        } footer: {
+            Text("When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses.")
+        }
+        .task { await notifier.permission.read() }
+        // Back from System Settings.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await notifier.permission.read() }
+        }
     }
 }
 
@@ -338,13 +372,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: button)
         if alert.runModal() == .alertSecondButtonReturn { return true }
         if let id = holder.computer?.id { AppModel.current?.show(.server, of: id) } else { AppModel.current?.page = .server }
-        // The window may be closed. Opening the app that already runs is
-        // what a click in the Dock does (applicationShouldHandleReopen):
-        // SwiftUI then shows its window.
+        showWindow()
+        return false
+    }
+
+    /// The window may be closed. Opening the app that already runs is
+    /// what a click in the Dock does (applicationShouldHandleReopen):
+    /// SwiftUI then shows its window.
+    @MainActor static func showWindow() {
         if !NSApp.windows.contains(where: { $0.isVisible && $0.styleMask.contains(.titled) }) {
             NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: NSWorkspace.OpenConfiguration())
         }
-        return false
     }
 
     @MainActor private func askToQuit() -> QuitAnswer {
@@ -396,6 +434,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         DockPresence.show()
         return true
+    }
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        if AppModel.current?.demo != true { ProblemNotifier.shared?.start() }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {

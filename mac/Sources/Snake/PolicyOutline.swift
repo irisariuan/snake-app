@@ -33,6 +33,7 @@ struct PolicyOutline: NSViewRepresentable {
     /// Takes a changed config (shown at once, saved behind).
     var apply: (ClientConfig) -> Void
     var editPolicy: (Policy) -> Void
+    var showPath: (Policy) -> Void
     var editFolder: (String) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -410,6 +411,9 @@ struct PolicyOutline: NSViewRepresentable {
             case .policy(let id):
                 menu.addItem(ActionItem(tr("Edit…")) { [weak self] in
                     if let p = self?.config.policies.first(where: { $0.id == id }) { self?.parent.editPolicy(p) }
+                })
+                menu.addItem(ActionItem(tr("Show Path…")) { [weak self] in
+                    if let p = self?.config.policies.first(where: { $0.id == id }) { self?.parent.showPath(p) }
                 })
                 menu.addItem(moveMenu(allowed: folders))
                 menu.addItem(ActionItem(tr("Delete")) { [weak self] in
