@@ -2725,6 +2725,7 @@
   "Switches Snake to a profile, or to choosing it automatically.": "Snake を特定のプロファイルに切り替えるか、自動で選ぶようにします。",
   "Open Snake to turn it on.": "オンにするには Snake を開いてください。",
   "Could not turn Snake off. ": "Snake をオフにできませんでした。",
+  "Shows only whether Snake is on or off.": "Snake がオンかオフかだけを表示します。",
   "Show Path…": "経路を表示…",
   "Show Path": "経路を表示",
   "Show path": "経路を表示",

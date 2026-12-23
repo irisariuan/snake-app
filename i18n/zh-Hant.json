@@ -2725,6 +2725,7 @@
   "Switches Snake to a profile, or to choosing it automatically.": "將 Snake 切換到某個方案，或改為自動選擇。",
   "Open Snake to turn it on.": "打開 Snake 以開啟。",
   "Could not turn Snake off. ": "無法關閉 Snake。",
+  "Shows only whether Snake is on or off.": "只顯示 Snake 是開啟還是關閉。",
   "Show Path…": "顯示路徑…",
   "Show Path": "顯示路徑",
   "Show path": "顯示路徑",

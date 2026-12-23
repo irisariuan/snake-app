@@ -17,6 +17,7 @@
 "Profile" = "プロファイル";
 "Resume" = "再開";
 "Resume Snake" = "Snake を再開";
+"Shows only whether Snake is on or off." = "Snake がオンかオフかだけを表示します。";
 "Shows whether Snake is on, and pauses it for 5 minutes." = "Snake がオンかどうかを表示し、5 分間一時停止できます。";
 "Snake Is Off" = "Snake はオフです";
 "Snake Is On" = "Snake はオンです";

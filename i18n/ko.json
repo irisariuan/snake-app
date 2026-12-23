@@ -2725,6 +2725,7 @@
   "Switches Snake to a profile, or to choosing it automatically.": "Snake를 특정 프로필로 전환하거나 자동으로 선택하도록 합니다.",
   "Open Snake to turn it on.": "켜려면 Snake를 여십시오.",
   "Could not turn Snake off. ": "Snake를 끌 수 없습니다. ",
+  "Shows only whether Snake is on or off.": "Snake가 켜져 있는지 꺼져 있는지만 표시합니다.",
   "Show Path…": "경로 보기…",
   "Show Path": "경로 보기",
   "Show path": "경로 보기",

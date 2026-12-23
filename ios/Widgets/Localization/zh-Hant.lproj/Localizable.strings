@@ -17,6 +17,7 @@
 "Profile" = "方案";
 "Resume" = "恢復";
 "Resume Snake" = "恢復 Snake";
+"Shows only whether Snake is on or off." = "只顯示 Snake 是開啟還是關閉。";
 "Shows whether Snake is on, and pauses it for 5 minutes." = "顯示 Snake 是否已開啟，並可暫停 5 分鐘。";
 "Snake Is Off" = "Snake 已關閉";
 "Snake Is On" = "Snake 已開啟";
