@@ -1618,16 +1618,31 @@ sealed interface PairAnswer {
 }
 
 /** The icons the person has tapped so far, in order; the same icon may come more than once. */
-data class PairEntry(val numbers: List<Int> = emptyList()) {
-    val isFull: Boolean get() = numbers.size == COUNT
+data class PairEntry(val numbers: List<Int> = emptyList(), val count: Int = COUNT) {
+    val isFull: Boolean get() = numbers.size == count
 
-    fun add(n: Int): PairEntry = if (isFull) this else PairEntry(numbers + n)
+    fun add(n: Int): PairEntry = if (isFull) this else copy(numbers = numbers + n)
 
-    fun undo(): PairEntry = PairEntry(numbers.dropLast(1))
+    fun undo(): PairEntry = copy(numbers = numbers.dropLast(1))
 
     companion object {
         /** How many icons a server shows (snakey-protocol pair.IconCount). */
         const val COUNT = 7
+    }
+}
+
+/**
+ * What a router lets this device copy: the names of its policies, or how
+ * many icons it asks for first (enter, 0: none). problem: what was wrong
+ * with the icons just entered. id names policies got with icons: the
+ * router gives them once.
+ */
+data class RouterCopies(val names: List<String> = emptyList(), val enter: Int = 0, val problem: String = "", val id: String = "") {
+    companion object {
+        fun parse(text: String): RouterCopies {
+            val o = JSONObject(text)
+            return RouterCopies(o.objects("policies").map { it.optString("name") }, o.optInt("enter"), o.optString("problem"), o.optString("id"))
+        }
     }
 }
 

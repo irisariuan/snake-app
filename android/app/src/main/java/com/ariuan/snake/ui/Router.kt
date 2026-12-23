@@ -23,9 +23,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,13 +55,15 @@ import com.ariuan.snake.HomeStatus
 import com.ariuan.snake.MODE_CONNECTED
 import com.ariuan.snake.MODE_ISOLATED
 import com.ariuan.snake.OLD_ROUTER_GROUP
+import com.ariuan.snake.PairEntry
+import com.ariuan.snake.RouterCopies
 import com.ariuan.snake.RouterLink
 import com.ariuan.snake.Status
 import com.ariuan.snake.tr
 import com.ariuan.snake.capital
 
 @Composable
-fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppModel, onRouter: (String) -> Unit, onFollow: (String) -> Unit, onComputers: () -> Unit) {
+fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppModel, onRouter: (String) -> Unit, onFollow: (String) -> Unit, onComputers: () -> Unit, copyAtOnce: Boolean = false) {
     val connected = config.mode == MODE_CONNECTED
     val home = status.home
     Column(
@@ -140,7 +144,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
                 OutlinedButton(onClick = { onRouter(home.key) }) { Text(tr("Router settings")) }
             }
         }
-        if (home.state == "home" && config.savedRouter(home.key) != null) CopyPolicies(model)
+        if (home.state == "home" && config.savedRouter(home.key) != null) CopyPolicies(model, copyAtOnce)
         if (home.state == "found") {
             Note(tr("Compare the fingerprint with the one the router shows in its policy editor (\"Offer to the snake app on devices\") before you use it."))
         }
@@ -213,33 +217,84 @@ private fun SavedRouters(config: Config, home: HomeStatus, onRouter: (String) ->
     Note(tr("Tap a router for its name, its group, the tunnel that reaches it, and what each policy does on its network."))
 }
 
-/** Copies policies of this network's router into this device's list: their rules, not the router's tunnels. */
+/** Kept while the phone is turned: the router gives its policies once. */
+private val CopiesSaver = listSaver<RouterCopies?, Any>(
+    save = { if (it == null) emptyList() else listOf<Any>(it.enter, it.problem, it.id) + it.names },
+    restore = { l -> if (l.isEmpty()) null else RouterCopies(l.drop(3).map { it as String }, l[0] as Int, l[1] as String, l[2] as String) },
+)
+
+private val EntrySaver = listSaver<PairEntry, Int>(save = { listOf(it.count) + it.numbers }, restore = { PairEntry(it.drop(1), it[0]) })
+
+/**
+ * Copies policies of this network's router into this device's list: their
+ * rules, not the router's tunnels. askAtOnce: ask the router at once
+ * (pictures in CI).
+ */
 @Composable
-private fun CopyPolicies(model: AppModel) {
+private fun CopyPolicies(model: AppModel, askAtOnce: Boolean) {
     val scope = rememberCoroutineScope()
-    var names by remember { mutableStateOf<List<String>?>(null) }
-    var picked by remember { mutableStateOf(emptySet<String>()) }
+    var copies by rememberSaveable(stateSaver = CopiesSaver) { mutableStateOf<RouterCopies?>(null) }
+    var entry by rememberSaveable(stateSaver = EntrySaver) { mutableStateOf(PairEntry()) }
+    var picked by rememberSaveable(stateSaver = StringSetSaver) { mutableStateOf(emptySet<String>()) }
     var busy by remember { mutableStateOf(false) }
-    FilledTonalButton(
-        onClick = {
-            busy = true
-            scope.launch {
-                model.routerCopies()
-                    .onSuccess {
-                        names = it
-                        picked = it.toSet()
-                    }
-                    .onFailure { model.message.value = capital(it.message ?: tr("The router did not answer")) }
-                busy = false
+    // Which question to the router is the current one: the answer to a
+    // closed dialog's is dropped.
+    var turn by remember { mutableIntStateOf(0) }
+    val ask: (List<Int>?) -> Unit = { icons ->
+        busy = true
+        val mine = ++turn
+        scope.launch {
+            val got = model.routerCopies(icons)
+            if (mine != turn) return@launch
+            got.onSuccess {
+                copies = it
+                entry = PairEntry(count = it.enter)
+                picked = it.names.toSet()
+            }.onFailure {
+                val why = capital(it.message ?: tr("The router did not answer"))
+                // Entered icons stay: they may be sent again when the
+                // answer got lost.
+                if (icons == null) model.message.value = why else copies = copies?.copy(problem = why)
             }
-        },
+            busy = false
+        }
+    }
+    val close = {
+        turn++
+        busy = false
+        copies = null
+    }
+    LaunchedEffect(Unit) { if (askAtOnce) ask(null) }
+    FilledTonalButton(
+        onClick = { ask(null) },
         enabled = !busy,
         modifier = Modifier.padding(top = 8.dp),
     ) { Text(tr("Copy this router's policies")) }
     Note(tr("Makes policies of {0} with the same sites, networks and address ranges, in a folder named after the router. Tunnels with the same name on {1} are chosen; the router's keys never leave it.", model.here, model.here))
-    val all = names ?: return
+    val shown = copies ?: return
+    if (shown.enter > 0) {
+        AlertDialog(
+            onDismissRequest = close,
+            title = { Text(tr("Copy policies")) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (shown.problem.isNotEmpty()) Text(capital(shown.problem), color = MaterialTheme.colorScheme.error)
+                    IconEntry(
+                        prompt = tr("Tap the {0} icons the router shows, in the same order. The same icon can come more than once. To see them, open Policies on the router's Snake page and press “Let a device copy”.", shown.enter),
+                        entry = entry,
+                        action = tr("Continue"),
+                        sent = if (busy) tr("Asking the router…") else null,
+                        onChange = { change -> entry = change(entry) },
+                    ) { ask(entry.numbers) }
+                }
+            },
+            confirmButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
+        )
+        return
+    }
+    val all = shown.names
     AlertDialog(
-        onDismissRequest = { names = null },
+        onDismissRequest = close,
         title = { Text(tr("Copy policies")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -263,15 +318,15 @@ private fun CopyPolicies(model: AppModel) {
             Button(
                 onClick = {
                     val want = all.filter { it in picked }
-                    names = null
-                    model.copyFromRouter(want) { ok ->
+                    close()
+                    model.copyFromRouter(want, shown.id) { ok ->
                         if (ok) model.message.value = if (want.size == 1) tr("Copied 1 policy") else tr("Copied {0} policies", want.size)
                     }
                 },
                 enabled = picked.isNotEmpty(),
             ) { Text(tr("Copy")) }
         },
-        dismissButton = { TextButton(onClick = { names = null }) { Text(tr("Cancel")) } },
+        dismissButton = { TextButton(onClick = close) { Text(tr("Cancel")) } },
     )
 }
 
