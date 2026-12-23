@@ -26,6 +26,15 @@ The app talks to the core in the extension while Snake is on, and to its
 own copy of the core while it is off, so policies and tunnels can always
 be edited.
 
+While Snake is on, the extension looks at the core's status twice a
+minute and notifies when a problem lasts: traffic that goes out directly
+or does not get through because a tunnel is down (after two minutes), and
+a tunnel whose traffic another one carries (after ten). When iOS stops
+the VPN by itself, that is told too, unless it is on again within two
+minutes. A crash of the extension cannot be told: nothing of Snake runs
+then. The rules are in SnakeKit's `ProblemWatch`; the app asks for the
+permission and hands the extension the translated words.
+
 ## Build
 
 ```sh

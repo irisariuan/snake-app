@@ -97,6 +97,8 @@ private class DemoCore : CoreApi {
             ApiResult(200, sampleHealth.toString())
         }
         method == "POST" && path == "/v1/test" -> ApiResult(200, """{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"rule":"corp.example.com","matched":true,"place":"away"}""")
+        method == "GET" && path.startsWith("/v1/path?") ->
+            DemoPath.answer(path.removePrefix("/v1/path?"), Config.parse(config), JSONObject(status()).optJSONArray("policies") ?: JSONArray())
         method == "GET" && path.startsWith("/v1/logs") -> DemoDiagnostics.logs(path)
         method == "POST" && path == "/v1/lookup" -> DemoDiagnostics.lookup(body ?: "{}")
         method == "POST" && path.startsWith("/v1/lists/") -> DemoLists.answer(path.removePrefix("/v1/lists/"), body ?: "{}")
@@ -239,6 +241,7 @@ private class DemoCore : CoreApi {
             .also { o -> pausedUntil?.takeIf { on }?.let { u -> o.put("paused", if (u.isEmpty()) JSONObject() else JSONObject().put("until", u)) } }
             .also { o -> running?.let { (p, why) -> o.put("profile", JSONObject().put("id", p.id).put("name", p.name).put("why", why)) } }
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
+            .put("features", JSONArray(listOf("country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "all_private", "path")))
             .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)
             .put("policies", demoWays(parsed, running?.first?.id, connected && on))
             .put(

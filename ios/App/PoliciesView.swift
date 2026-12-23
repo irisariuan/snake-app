@@ -7,6 +7,7 @@ struct PoliciesView: View {
     @State private var settings: SettingsTarget?
     @State private var testing = false
     @State private var copying = false
+    @State private var path: ShownPath?
     @State private var namingFolder = false
     @State private var folderName = ""
     @State private var showProfiles = false
@@ -145,6 +146,7 @@ struct PoliciesView: View {
             SettingsEditor(folder: target.folder)
         }
         .sheet(isPresented: $testing) { TestSheet() }
+        .sheet(item: $path) { model.pathSheet($0) }
         .sheet(isPresented: $copying) { CopySheet() }
         .alert("New Folder", isPresented: $namingFolder) {
             TextField("Name", text: $folderName)
@@ -162,6 +164,11 @@ struct PoliciesView: View {
             if open == "lists" || open == "list" {
                 try? await Task.sleep(for: .seconds(1.5))
                 showLists = true
+                return
+            }
+            if open == "path" { // the first policy's
+                try? await Task.sleep(for: .seconds(1.5))
+                path = model.config.policies.first.map { ShownPath($0) }
                 return
             }
             if open == "nested" {
@@ -195,6 +202,9 @@ struct PoliciesView: View {
     /// also "after the folder" (iOS reports only the gap).
     @ViewBuilder
     private func moveMenu(_ row: PolicyListRow) -> some View {
+        if case .policy(let id) = row, let policy = model.config.policies.first(where: { $0.id == id }) {
+            Button("Show Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { path = ShownPath(policy) }
+        }
         Menu("Move To", systemImage: "folder") {
             Button("No Folder") { moveToEnd(row, of: nil) }
             ForEach(model.config.folders(for: row), id: \.self) { name in

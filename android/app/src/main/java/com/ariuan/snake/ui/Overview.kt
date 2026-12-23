@@ -81,6 +81,7 @@ fun OverviewScreen(
     onRestart: (String, String) -> Unit = { _, _ -> },
     checking: Set<String> = emptySet(),
     onCheck: (String, String) -> Unit = { _, _ -> },
+    onPath: (String, String) -> Unit = { _, _ -> },
     onDiagnostics: () -> Unit = {},
     onInterception: () -> Unit = {},
 ) {
@@ -205,6 +206,7 @@ fun OverviewScreen(
                                     check = t.running && t.id !in checking,
                                     onRestart = { onRestart(t.id, t.label) },
                                     onCheck = { onCheck(t.id, t.label) },
+                                    onPath = { onPath(t.id, t.label) },
                                 )
                             }
                         } else null,
