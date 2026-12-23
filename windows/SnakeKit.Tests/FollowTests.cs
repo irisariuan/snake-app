@@ -111,7 +111,10 @@ public class FollowTests
         c.Policies[0].Enabled = !opened.Enabled;
         var own = opened.Copy();
         own.Folder = "Mine";
-        c.SaveOwn(own, opened, [], []);
+        // Another app put it in a profile that the editor left alone.
+        c.Profiles = [new Profile { Id = 1, Name = "A", Policies = [opened.Id] }, new Profile { Id = 2, Name = "B" }, new Profile { Id = 3, Name = "C", Policies = [opened.Id] }];
+        c.SaveOwn(own, opened, [2], [3]);
+        Assert.Equal([1, 2], c.Profiles.Where(x => x.Policies.Contains(opened.Id)).Select(x => x.Id));
         var p = c.Policies.Find(x => x.Id == opened.Id)!;
         Assert.Equal("Mine", p.Folder);
         Assert.Equal(!opened.Enabled, p.Enabled);

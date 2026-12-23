@@ -11,7 +11,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
 {
     protected override string Key() => Json.Write(new
     {
-        Model.Problem, Model.Config.Mode, Model.Config.Routers, Model.Config.WatchesRouters, Model.Status?.Home, Model.Status?.Stopped, Model.Status?.Follows, knows = Model.Status?.Knows("follow_router"),
+        Model.Problem, Model.Config.Mode, Model.Config.Routers, Model.Config.WatchesRouters, Model.Status?.Home, Model.Status?.Stopped, f = Model.Status?.Follows.Select(f => new { f.Router, f.Text }).ToList(), knows = Model.Status?.Knows("follow_router"),
         p = Model.Config.Policies.Select(p => new { p.Id, p.Name, p.AtRouters, p.Via }).ToList(),
     });
 
@@ -122,7 +122,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         {
             var key = r.Key;
             var here = home.State == HomeStatus.Home && home.Key == key;
-            var own = c.Policies.Count(p => p.AtRouters?.GetValueOrDefault(key) is { IsEmpty: false });
+            var own = c.Policies.Count(p => p.From is null && p.AtRouters?.GetValueOrDefault(key) is { IsEmpty: false });
             var via = c.Policies.Count(p => p.Kind == PolicyKind.Via && p.Via == key);
             var says = new List<string>();
             if (!string.IsNullOrEmpty(r.Group)) says.Add(Tr.F($"Group {r.Group}"));

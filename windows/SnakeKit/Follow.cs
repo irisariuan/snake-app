@@ -161,7 +161,8 @@ public static class Following
         if (own.Enabled != opened.Enabled) p.Enabled = own.Enabled;
         if (own.Folder != opened.Folder) p.Folder = own.Folder;
         c.Put(p);
-        if (!profiles.SetEquals(were)) c.SetProfilesOf(own.Id, profiles);
+        var now = c.Profiles.Where(x => x.Policies.Contains(own.Id)).Select(x => x.Id);
+        c.SetProfilesOf(own.Id, now.Union(profiles.Except(were)).Except(were.Except(profiles)).ToList());
     }
 
     /// All but what is the person's (the switch and the folder) is the same.

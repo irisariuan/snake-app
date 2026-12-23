@@ -21,6 +21,9 @@ public sealed class FollowDialog
     private int waiting;
     private bool open = true;
     private string? shown, readFor;
+    /// The time of the last look, which changes by itself every half minute:
+    /// changed in place, so that an open list stays open.
+    private TextBlock? seenAt;
 
     private FollowDialog(AppModel model, string key)
     {
@@ -57,7 +60,7 @@ public sealed class FollowDialog
     /// Everything it shows, as text.
     private string Key() => Json.Write(new
     {
-        State, info, refused = problem, model.Problem, model.Config.DefaultProfile, running = model.Status?.Profile?.Id, model.ConfigRead,
+        f = State is { } f ? new { f.State, f.Profile, f.Problem, f.MayEdit, f.Changed, seen = f.Checked is not null } : null, info, refused = problem, model.Problem, model.Config.DefaultProfile, running = model.Status?.Profile?.Id, model.ConfigRead,
         knows = model.Status?.Knows("follow_router"), t = model.Config.Tunnels.Select(t => new { t.Id, t.Label }),
         profiles = model.Config.Profiles.Select(p => new { p.Id, p.Name }), p = model.Config.PoliciesFrom(key).Select(p => new { p.Id, p.Name }),
         through = model.Config.Routers.Find(r => r.Key == key)?.Tunnel,
@@ -71,6 +74,7 @@ public sealed class FollowDialog
             readFor = now;
             _ = Read();
         }
+        if (seenAt is not null && State?.Checked is { } seen) seenAt.Text = Shown(seen);
         var all = Key();
         if (all == shown) return;
         shown = all;
@@ -107,6 +111,7 @@ public sealed class FollowDialog
     private void Draw()
     {
         body.Children.Clear();
+        seenAt = null;
         if ((problem ?? model.Problem) is { } why) body.Children.Add(Ui.Info(InfoBarSeverity.Error, "", why));
         if (State is not { } f)
         {
@@ -144,9 +149,9 @@ public sealed class FollowDialog
 
     private void Ask()
     {
-        // Asked again, it keeps the name it asked with before.
-        var called = State is not null && info is { Name.Length: > 0 } ? info.Name : name.Text.Trim();
-        if (called.Length > 0) _ = Send(model.Follow(key, called));
+        // Asked again, "" keeps the name it asked with before.
+        var called = State is null ? name.Text.Trim() : "";
+        if (called.Length > 0 || State is not null) _ = Send(model.Follow(key, called));
     }
 
     private void Asking()
@@ -176,7 +181,7 @@ public sealed class FollowDialog
             body.Children.Add(Ui.Card(Ui.Heading(Tr.T("Code")), big));
         }
         var rows = Ui.Stack(6, Ui.Row(Ui.Text(Tr.T("State")), Ui.Text(f.Text)));
-        if (f.Checked is { } seen) rows.Children.Add(Ui.Row(Ui.Text(Tr.T("Last checked")), Ui.Text(Shown(seen))));
+        if (f.Checked is { } seen) rows.Children.Add(Ui.Row(Ui.Text(Tr.T("Last checked")), seenAt = Ui.Text(Shown(seen))));
         if (f.Changed is { } changed) rows.Children.Add(Ui.Row(Ui.Text(Tr.T("Last change")), Ui.Text(Shown(changed))));
         var may = f.MayEdit == true;
         if (f.Profile is not null && f.State == FollowStatus.Ok)
@@ -248,8 +253,9 @@ public sealed class FollowDialog
                 t.Choice = options[box.SelectedIndex].id;
                 if (t.Choice.Length > 0) t.Now = t.Choice;
                 // The box shows it already, and keeps the keyboard.
+                var refused = problem is not null;
                 problem = null;
-                shown = Key();
+                if (!refused) shown = Key();
                 _ = Send(model.SetFollowTunnels(key, detail.Choices));
             };
             body.Children.Add(box);

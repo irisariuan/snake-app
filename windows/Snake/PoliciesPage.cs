@@ -11,7 +11,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     protected override string Key() => Json.Write(new
     {
         Model.Problem, Model.Config.Policies, Model.Config.Folders, Model.Config.Profiles, rp = Model.Status?.Profile?.Id, Model.Config.Global, Model.Config.Routers,
-        t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(), Model.Status?.Stopped, Model.Status?.Follows, home = Model.Status?.Home?.Key,
+        t = Model.Config.Tunnels.Select(t => new { t.Id, t.Label }).ToList(), Model.Status?.Stopped, home = Model.Status?.Home?.Key,
         ways = Model.Status?.Policies?.Select(w => w.Text).ToList(), paused = Model.Status?.Paused is not null,
     });
 
@@ -562,7 +562,13 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var may = Model.Status?.MayEdit(p) == true;
         var opened = p.Copy();
         var were = c.Profiles.Where(x => x.Policies.Contains(id)).Select(x => x.Id).ToHashSet();
-        var changed = Model.Watch(x => x.Policies.Find(y => y.Id == id));
+        // What is the person's own does not count.
+        var changed = Model.Watch(x =>
+        {
+            if (x.Policies.Find(y => y.Id == id)?.Copy() is not { } q) return null;
+            (q.Enabled, q.Folder) = (true, null);
+            return q;
+        });
 
         var note = Ui.Note(may ? Tr.T("What you change here is saved on the router, for every device that uses this policy. Its switches and its folder are only yours.")
             : Tr.T("Only the router can change this policy. Its switches and its folder are yours."));
@@ -665,7 +671,10 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             var lists = listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name).ToList();
             // Unchanged, the router's rules stay as they are written there.
             var text = sites!.Text();
-            if (text != savedSites.Replace("\r\n", "\n") || !lists.ToHashSet().SetEquals(opened.Lists))
+            // In the router's order.
+            lists = [.. opened.Lists.Where(lists.Contains), .. lists.Except(opened.Lists)];
+            if (text == savedSites.Replace("\r\n", "\n")) q.Lists = lists;
+            else
             {
                 if (await sites.Problem() is { } wrong) return (null, wrong);
                 if (Rule.Apply(q, [.. RulesText.Read("", text), .. lists.Select(l => new Rule(RuleKind.List, l))]) is { } bad) return (null, bad);
