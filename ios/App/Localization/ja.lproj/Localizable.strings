@@ -28,7 +28,11 @@
 "A policy sends chosen sites or addresses through your tunnels, via one of your routers, directly, or blocks them. Everything else goes out directly." = "ポリシーは、選んだサイトやアドレスをトンネル経由、ルーター経由、または直接で通信させるか、ブロックします。それ以外はすべて直接通信します。";
 "A policy's own setting wins over its folder's, an inner folder's over the folder it is in, and a folder's over the Default page." = "ポリシー自身の設定はフォルダより、内側のフォルダは外側のフォルダより、フォルダは「デフォルト」ページより優先されます。";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "1 台のルーターに関連付けられるプロファイルは 1 つです。ここで関連付けると、ほかのプロファイルとの関連付けは解除されます。";
+"A router not saved on %@" = "%1$@に保存されていないルーター";
+"A router not saved on %lld" = "%1$lldに保存されていないルーター";
 "A tunnel connects when a policy that is switched on uses it and Snake is on." = "Snake がオンで、オンになっているポリシーが使うと、トンネルは接続します。";
+"A tunnel not on %@" = "%1$@にないトンネル";
+"A tunnel not on %lld" = "%1$lldにないトンネル";
 "About" = "情報";
 "Activity" = "アクティビティ";
 "Add" = "追加";
@@ -94,9 +98,11 @@
 "Cannot Reach %lld" = "%1$lldに接続できません";
 "Certificate" = "証明書";
 "Certificate Name" = "証明書の名前";
+"Changed on Two Devices" = "2 台のデバイスで変更";
 "Check Now" = "今すぐ確認";
 "Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies and folders; a folder moves with all in it. Dropped among a folder's rows, a row goes into that folder. To put one at the end of a folder, touch and hold it and choose Move To." = "上から順に確認し、接続に最初に一致したポリシーが使われます。「編集」をタップするとポリシーとフォルダを移動できます。フォルダは中身ごと移動します。フォルダの行の間にドロップすると、そのフォルダに入ります。フォルダの最後に入れるには、長押しして「移動」を選んでください。";
 "Choose Profile" = "プロファイルを選択";
+"Choose a Tunnel" = "トンネルを選択";
 "Choose a router to give it its own answer. Routers without one follow All Other Routers." = "ルーターを選んで個別に設定します。個別に設定していないルーターは「ほかのすべてのルーター」に従います。";
 "Choose one of these in a policy on the %@. The traffic of that policy then follows it at home." = "%1$@のポリシーで、これらの 1 つを選んでください。すると、自宅ではそのポリシーの通信がそれに従います。";
 "Choose one of these in a policy on the %lld. The traffic of that policy then follows it at home." = "%1$lldのポリシーで、これらの 1 つを選んでください。すると、自宅ではそのポリシーの通信がそれに従います。";
@@ -226,7 +232,15 @@
 "It is disconnected and can no longer connect to %@, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$@に接続できなくなります。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$lldに接続できなくなります。";
 "Its keys are removed from %@." = "鍵は%1$@から削除されます。";
+"Its keys are removed from %@. %@ will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "この鍵は%1$@から削除されます。%2$@は、ほかのデバイスでは引き続きこのトンネルを使います。%3$@では、ほかにトンネルがなければその通信はブロックされます。";
+"Its keys are removed from %@. %@ will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "この鍵は%1$@から削除されます。%2$@は、ほかのデバイスでは引き続きこのトンネルを使います。%3$lldでは、ほかにトンネルがなければその通信はブロックされます。";
+"Its keys are removed from %@. %lld will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "この鍵は%1$@から削除されます。%2$lldは、ほかのデバイスでは引き続きこのトンネルを使います。%3$@では、ほかにトンネルがなければその通信はブロックされます。";
+"Its keys are removed from %@. %lld will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "この鍵は%1$@から削除されます。%2$lldは、ほかのデバイスでは引き続きこのトンネルを使います。%3$lldでは、ほかにトンネルがなければその通信はブロックされます。";
 "Its keys are removed from %lld." = "鍵は%1$lldから削除されます。";
+"Its keys are removed from %lld. %@ will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "この鍵は%1$lldから削除されます。%2$@は、ほかのデバイスでは引き続きこのトンネルを使います。%3$@では、ほかにトンネルがなければその通信はブロックされます。";
+"Its keys are removed from %lld. %@ will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "この鍵は%1$lldから削除されます。%2$@は、ほかのデバイスでは引き続きこのトンネルを使います。%3$lldでは、ほかにトンネルがなければその通信はブロックされます。";
+"Its keys are removed from %lld. %lld will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "この鍵は%1$lldから削除されます。%2$lldは、ほかのデバイスでは引き続きこのトンネルを使います。%3$@では、ほかにトンネルがなければその通信はブロックされます。";
+"Its keys are removed from %lld. %lld will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "この鍵は%1$lldから削除されます。%2$lldは、ほかのデバイスでは引き続きこのトンネルを使います。%3$lldでは、ほかにトンネルがなければその通信はブロックされます。";
 "Its policies stay on the %@." = "ポリシーは%1$@に残ります。";
 "Its policies stay on the %lld." = "ポリシーは%1$lldに残ります。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "そのプロファイルは完全に使えなくなります。再び接続を許可するには、もう一度追加して新しいプロファイルを渡してください。";
@@ -235,12 +249,14 @@
 "Keep %lld Awake" = "%1$lldをスリープさせない";
 "Keep Headers and Bodies" = "ヘッダと本文を残す";
 "Keep Snake On" = "Snake をオンのままにする";
+"Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Tunnels with their keys, saved routers and passwords stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、プロファイルを、どのポリシーがオンかも含めて、Mac、iPhone、iPad で同じに保ちます。どのプロファイルを使うかはデバイスごとに決まります。トンネルとその鍵、保存したルーター、パスワードはこのデバイスに残ります。App ごとのルールは Mac でのみ機能します。";
 "Key Fingerprint" = "鍵のフィンガープリント";
 "Kill Switch" = "キルスイッチ";
 "Kind" = "種類";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait ではルーターのポートを開く必要はありません。待ち合わせポイントは、デバイスに%1$@を引き合わせるインターネット上の小さなサーバーです。通信を運ばず、読むこともできません。モバイルネットワークによっては直接の経路が使えず、その場合デバイスはほかのプロトコルを使います。";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait ではルーターのポートを開く必要はありません。待ち合わせポイントは、デバイスに%1$lldを引き合わせるインターネット上の小さなサーバーです。通信を運ばず、読むこともできません。モバイルネットワークによっては直接の経路が使えず、その場合デバイスはほかのプロトコルを使います。";
 "Labels, separated by commas, to find routers with the search field. They do not change where traffic goes." = "検索フィールドでルーターを見つけるためのラベル。コンマ（,）で区切ります。通信の経路は変わりません。";
+"Last Sync" = "前回の同期";
 "Leak Protection" = "漏洩防止";
 "Leaks" = "漏洩";
 "Left Unanswered" = "応答しない";
@@ -278,6 +294,7 @@
 "Name lookups that leave directly go to the resolvers of the network this %lld is on. These are only used when iOS does not say which ones those are, for example right after a change of network." = "直接送られる名前の検索は、この%1$lldがいるネットワークのリゾルバに届きます。これらは、ネットワークの変更直後など、iOS がそのリゾルバを知らせないときだけ使われます。";
 "Name or address" = "名前またはアドレス";
 "Name, group or tag" = "名前、グループ、タグ";
+"Never" = "なし";
 "New Certificate…" = "新しい証明書…";
 "New Folder" = "新規フォルダ";
 "New Folder…" = "新規フォルダ…";
@@ -499,6 +516,8 @@
 "Switches Snake's VPN off. Nothing is routed or blocked until it is on again." = "Snake の VPN をオフにします。再びオンにするまで、ルーティングもブロックも行われません。";
 "Switches Snake's VPN on, so this device's traffic follows your policies." = "Snake の VPN をオンにして、このデバイスの通信をポリシーに従わせます。";
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "現在実行中のプロファイルでポリシーを切り替えます。ポリシーがオフの間、その通信はトンネルを通らずに直接出ていくことがあります。オンかどうかを返します。";
+"Sync Now" = "今すぐ同期";
+"Sync Policies with iCloud" = "iCloud でポリシーを同期";
 "Tags" = "タグ";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "「設定」>「VPN」から Snake を取り除きます。ポリシーとトンネルはアプリに残ります。";
 "Tap a profile to choose its policies and routers. A policy can be in several profiles." = "プロファイルをタップすると、ポリシーとルーターを選べます。1 つのポリシーを複数のプロファイルに入れられます。";
@@ -555,6 +574,8 @@
 "This build has no app group, so the tunnel cannot read the configuration. It needs signing with the paid developer account." = "このビルドには App グループがないため、トンネルが設定を読み取れません。有料のデベロッパアカウントでの署名が必要です。";
 "This list has %@ rules, too many to edit here." = "このリストには %1$@ 件のルールがあり、多すぎるためここでは編集できません。";
 "This list has %lld rules, too many to edit here." = "このリストには %1$lld 件のルールがあり、多すぎるためここでは編集できません。";
+"This policy names no way that %@ can use, so its traffic is blocked. Choose a tunnel or another way." = "このポリシーには%1$@で使える経路がないため、その通信はブロックされます。トンネルか別の経路を選んでください。";
+"This policy names no way that %lld can use, so its traffic is blocked. Choose a tunnel or another way." = "このポリシーには%1$lldで使える経路がないため、その通信はブロックされます。トンネルか別の経路を選んでください。";
 "This router has no policies to copy." = "このルーターにはコピーできるポリシーがありません。";
 "This router has no tunnel of %@ yet: choose one for it under %@Routers." = "このルーターには%1$@のトンネルがまだありません。%2$@「ルーター」で選んでください。";
 "This router has no tunnel of %@ yet: choose one for it under %lldRouters." = "このルーターには%1$@のトンネルがまだありません。%2$lld「ルーター」で選んでください。";
@@ -578,6 +599,7 @@
 "Tunnel Name" = "トンネル名";
 "Tunnel to This Router" = "このルーターへのトンネル";
 "Tunnels" = "トンネル";
+"Tunnels Not on This Device" = "このデバイスにないトンネル";
 "Turn" = "切り替え先";
 "Turn Off" = "オフにする";
 "Turn Off Snake" = "Snake をオフにする";
@@ -603,6 +625,7 @@
 "Version" = "バージョン";
 "Via %@" = "%1$@ 経由";
 "Via %lld" = "%1$lld 経由";
+"Via a Router Not Saved Here" = "ここに保存されていないルーター経由";
 "Waiting for a device…" = "デバイスを待っています…";
 "Web Address (Optional)" = "ウェブアドレス（任意）";
 "Went" = "経路";
@@ -621,6 +644,7 @@
 "WireGuard Server" = "WireGuard サーバー";
 "With My Router (Connected)" = "自分のルーターと連携（接続）";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "ウェブアドレスがあると、「更新」でリストをもう一度ダウンロードし、下のルールを置き換えます。";
+"Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスにあるこれらのトンネルを使っています。同じ名前のトンネルをここに追加するか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS では、アプリが自分を閉じて開き直すことはできません。Snake のルーティングを停止して開始し直し、すべてを読み込み直します。その間、アプリは直接接続します。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS は接続元のアプリを知らせないため、表示されません。";
 "iOS does not trust the certificate yet" = "iOS はまだこの証明書を信頼していません";
