@@ -45,7 +45,7 @@ private class DemoCore : CoreApi {
           {"id":3,"name":"Work chat","enabled":true,"folder":"Chat","apps":["id:com.example.chat"],"action":"via","via":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","via_fallback":"block"},
           {"id":4,"name":"Trackers","enabled":true,"action":"block","domains":["ads.example.org","telemetry.example.org"],"lists":["Trackers"]},
           {"id":5,"name":"Everything else","enabled":false,"all_traffic":true,"tunnels":["tokyo"]}],
-         "rule_lists":${DemoLists.SAMPLES},
+         "rule_lists":${DemoLists.SAMPLES},"mitm":${DemoInterception.SAMPLE},
          "global":{"kill_switch":true,"leak":{"block_dot":true}},"other_dns":"tokyo",
          "folders":[{"name":"Office","tunnels":["office"],"leak":{"dns_server":"10.20.0.53"}},{"name":"Chat","parent":"Office"}],
          "profiles":[{"id":1,"name":"Home","routers":["O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik="],"policies":[1,4,5]},{"id":2,"name":"Work","policies":[1,2,3,4]}],"default_profile":2,"profile_switches":true,
@@ -67,9 +67,11 @@ private class DemoCore : CoreApi {
     var restartSlow = false
 
     private val computers = DemoComputers()
+    private val interception = DemoInterception()
 
     override fun call(method: String, path: String, body: String?): ApiResult = when {
         path.startsWith("/v1/computers") || path.startsWith("/v1/remote/") -> computers.call(method, path, JSONObject(body ?: "{}"))
+        path.startsWith("/v1/mitm") -> interception.call(method, path.removePrefix("/v1/mitm"), JSONObject(body ?: "{}"), Config.parse(config).intercepts)
         method == "GET" && path == "/v1/config" -> ApiResult(200, config)
         method == "POST" && path == "/v1/pause" -> {
             val minutes = JSONObject(body ?: "{}").optInt("minutes")
@@ -251,7 +253,7 @@ private class DemoCore : CoreApi {
         [{"time":"2026-12-12T09:40:08Z","network":"udp","app":{"id":"com.android.chrome"},"dst":"198.18.0.2:53","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"rule":"app","matched":true},"via":"tokyo","took_ms":41,"lookup":true,"answers":["140.82.112.3"]},
          {"time":"2026-12-12T09:40:07Z","network":"udp","app":{"id":"com.android.chrome"},"dst":"192.168.50.1:53","name":"github.com","verdict":{"action":"router","policy":1,"policy_name":"Browsers","router_policy":"Tokyo apps","place":"Flat","rule":"app","matched":true},"via":"direct","lookup":true,"answers":["140.82.112.3"]},
          {"time":"2026-12-12T09:40:06Z","network":"udp","app":{"id":"org.mozilla.firefox"},"dst":"198.18.0.2:53","name":"use-application-dns.net","verdict":{"action":"block","rule":"canary","matched":true,"policy_name":"Encrypted DNS (all apps)"},"via":"block","lookup":true},
-         {"time":"2026-12-12T09:40:07Z","network":"tcp","app":{"id":"com.android.chrome"},"dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"kill_switch":true,"rule":"app","matched":true},"via":"router: Tokyo apps","straight":true,"way":"Connected straight to the server of \u201cTokyo apps\u201d"},
+         {"time":"2026-12-12T09:40:07Z","network":"tcp","app":{"id":"com.android.chrome"},"dst":"140.82.112.3:443","name":"github.com","verdict":{"action":"tunnel","policy":1,"policy_name":"Browsers","tunnels":["tokyo"],"kill_switch":true,"rule":"app","matched":true},"via":"router: Tokyo apps","straight":true,"way":"Connected straight to the server of \u201cTokyo apps\u201d","intercepted":true},
          {"time":"2026-12-12T09:40:05Z","network":"tcp","app":{"id":"com.android.vending"},"dst":"142.250.196.110:443","name":"play.googleapis.com","verdict":{"action":"direct","matched":false},"via":"direct","took_ms":1240,"way":"Not tunnelled"},
          {"time":"2026-12-12T09:40:04Z","network":"tcp","app":{"id":"com.example.news"},"dst":"203.0.113.9:443","name":"ads.example.org","verdict":{"action":"block","policy":4,"policy_name":"Trackers","rule":"ads.example.org","matched":true},"via":"block","way":"Blocked"},
          {"time":"2026-12-12T09:40:02Z","network":"tcp","app":{"id":"com.example.mail"},"dst":"10.20.3.4:993","name":"mail.corp.example.com","verdict":{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"rule":"corp.example.com","matched":true},"via":"office","way":"Connected to tunnel \u201cOffice\u201d"},
