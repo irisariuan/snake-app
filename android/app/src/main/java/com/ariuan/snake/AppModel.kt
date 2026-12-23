@@ -131,7 +131,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             val newest = if (why != null) statusLine.failed(asked) else statusLine.isNewestReading(asked)
             if (newest) refreshTrouble.round(why) else null
         }
-        if (tell != null) message.value = tell
+        if (tell != null) message.value = sentence(tell)
     }
 
     /**

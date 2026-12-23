@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.json.JSONObject
 import java.io.File
 
 /** One answer of the core's local API. */
@@ -43,6 +44,21 @@ interface CoreApi {
     fun setOnline(online: Boolean)
 }
 
+/** Stands in for a core that did not open: every call says why, so the app opens and can show it. */
+class UnopenedCore(private val why: String) : CoreApi {
+    override val demo: Boolean get() = false
+    override val version: String get() = ""
+    override val running: Boolean get() = false
+
+    override fun call(method: String, path: String, body: String?) = ApiResult(500, JSONObject().put("error", why).toString())
+    override fun tunSetup(): String = throw IllegalStateException(why)
+    override fun start(tunFd: Int): Unit = throw IllegalStateException(why)
+    override fun stop() = Unit
+    override fun networkChanged() = Unit
+    override fun setNetworks(networks: String) = Unit
+    override fun setOnline(online: Boolean) = Unit
+}
+
 /** What the core asks the app (snake-core mobile.Host). */
 interface CoreHost {
     fun protect(fd: Int): Boolean
@@ -56,6 +72,9 @@ interface CoreHost {
 object Snake : CoreHost {
     @Volatile
     private var coreOrNull: CoreApi? = null
+
+    /** Why the core did not open the last time: logged once, not at every call. */
+    private var unopened: String? = null
 
     /** The core's starts and stops take turns here, away from the main thread. */
     val turns = CoreTurns(running = { coreOrNull?.running == true }, stopCore = { coreOrNull?.stop() }, log = { log(it) })
@@ -108,7 +127,15 @@ object Snake : CoreHost {
         coreOrNull?.let { return it }
         synchronized(this) {
             coreOrNull?.let { return it }
-            val c = CoreFactory.create(File(context.applicationContext.filesDir, "core"), this)
+            val c = try {
+                CoreFactory.create(File(context.applicationContext.filesDir, "core"), this)
+            } catch (e: Exception) {
+                // Its file cannot be read. Not kept: the next call tries again.
+                val why = e.message ?: e.toString()
+                if (why != unopened) log("the core did not open: $why")
+                unopened = why
+                return UnopenedCore(why)
+            }
             coreOrNull = c
             return c
         }
