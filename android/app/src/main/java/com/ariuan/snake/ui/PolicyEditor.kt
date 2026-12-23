@@ -85,10 +85,10 @@ import com.ariuan.snake.Status
 import com.ariuan.snake.appRule
 import com.ariuan.snake.countries
 import com.ariuan.snake.countryName
-import com.ariuan.snake.keepingOwn
 import com.ariuan.snake.mayEdit
 import com.ariuan.snake.packageOfRule
 import com.ariuan.snake.sameOnRouter
+import com.ariuan.snake.savingOwn
 import com.ariuan.snake.Problem
 import com.ariuan.snake.RULES_APPS
 import com.ariuan.snake.RULES_SITES
@@ -149,6 +149,8 @@ fun PolicyEditor(
     // What it was opened with, and the names there were: another app may
     // change them meanwhile (a computer's policies).
     val base = rememberDraft(drafts, "policy.base") { original?.let { it to config.profilesUsing(it.id) } }
+    // The same, and base moves on with a warning.
+    val opened = rememberDraft(drafts, "policy.opened") { original?.let { it to config.profilesUsing(it.id) } }
     val names = rememberDraft(drafts, "policy.names") { config.policies.map { it.name }.toSet() }
     val rules = RuleBoxes(
         apps = appsText,
@@ -165,7 +167,8 @@ fun PolicyEditor(
     val save: () -> Unit = save@{
         // A line saving would refuse: say which, and keep editing.
         // Unchanged, a router's rules stay as they are written there.
-        val asIs = original != null && from != null && sitesText == RuleText.sitesText(original)
+        val was = opened.value
+        val asIs = from != null && was != null && sitesText == RuleText.sitesText(was.first)
         val appsProblem = if (from != null) null else rulesProblem(tr("Apps"), RULES_APPS, appsText, appsCheck)
         val problem = appsProblem ?: if (asIs) null else rulesProblem(tr("Sites"), RULES_SITES, sitesText, sitesCheck)
         if (problem != null) {
@@ -181,18 +184,20 @@ fun PolicyEditor(
         }
         val now = model.config.value
         val has = base.value?.first?.id?.let { id -> now.policies.firstOrNull { it.id == id } }
-        if (!model.unchanged(base, has?.let { it to now.profilesUsing(it.id) })) return@save
+        // Of a router's policy, only a change of the router's part can replace a newer one.
+        val whole = if (p.name == was?.first?.name) p else p.copy(name = p.name.trim())
+        val changesRouter = has?.from != null && was != null && !locked && !whole.sameOnRouter(was.first)
+        if ((has?.from == null || changesRouter) && !model.unchanged(base, has?.let { it to now.profilesUsing(it.id) })) return@save
         val name = p.name.trim()
         if (has == null && !model.isNewName(names, now.policies.map { it.name }, name)) return@save
         // A new one's number may have been taken while the editor was open.
         val out = p.copy(id = has?.id ?: now.newPolicy().id, name = name, from = has?.from)
-        if (has?.from != null) {
+        if (has?.from != null && was != null) {
             // The switches and the folder are saved here, the rest on the router.
-            val whole = if (p.name == has.name) out.copy(name = has.name) else out
-            val own = now.copy(policies = now.policies.map { if (it.id == has.id) it.keepingOwn(out) else it }).withPolicyIn(has.id, inProfiles)
+            val own = now.savingOwn(p, was.first, inProfiles, was.second)
             val edit = Editing.OfPolicy(has.id)
             if (own != now) model.save(own, edit = edit)
-            if (!whole.sameOnRouter(has)) model.editFollowed(has, whole, edit)
+            if (changesRouter) model.editFollowed(has, whole, edit)
             onDone()
             return@save
         }
@@ -240,7 +245,7 @@ fun PolicyEditor(
                         1 -> AwayTab(model, config, p) { p = it }
                         2 -> RoutersTab(model, config, status, p, startRouter) { p = it }
                         else -> {
-                            if (from != null) FollowedOptions(model, p, asFollowed?.killForced == true) { p = it }
+                            if (from != null) FollowedOptions(model, p, asFollowed?.killForced != false) { p = it }
                             LeakTab(model, config, p, dns, { dns = it }) { p = it }
                         }
                     }

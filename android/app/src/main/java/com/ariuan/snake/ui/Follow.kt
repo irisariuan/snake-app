@@ -18,6 +18,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -100,7 +101,8 @@ internal fun FollowPage(model: AppModel, config: Config, status: Status, key: St
     // Whether the page is still there to say what was refused.
     val life = remember { booleanArrayOf(true) }
     DisposableEffect(Unit) { onDispose { life[0] = false } }
-    LaunchedEffect(status.follows, waiting == 0) {
+    val calls by model.followCalls.collectAsState()
+    LaunchedEffect(status.follows, calls) {
         if (waiting > 0) return@LaunchedEffect
         val new = model.following()
         if (new != null && waiting == 0) info = new
@@ -120,7 +122,8 @@ internal fun FollowPage(model: AppModel, config: Config, status: Status, key: St
         }
     }
 
-    fun ask() = send("", JSONObject().put("name", name.trim()), { it.asking(key) })
+    // Asked again, it keeps the name it asked with before.
+    fun ask() = send("", JSONObject().put("name", info?.name?.takeIf { it.isNotEmpty() && status.following(key) != null } ?: name.trim()), { it.asking(key) })
     fun stop(remove: Boolean) =
         send("/stop", JSONObject().put("remove", remove), { it.notFollowing(key) }) { it.stopFollowing(key, remove) }
 

@@ -314,6 +314,7 @@
 "For 30 minutes": "30분 동안",
 "For 5 minutes": "5분 동안",
 "For a TV or a games console: it uses {0} as its router, and its connections go through the policies there.": "TV나 게임 콘솔용: {0}을(를) 라우터로 사용하며, 연결에 그곳의 정책이 적용됩니다.",
+"For a policy that follows a router, choose another tunnel on that router's page.": "라우터를 따르는 정책은 해당 라우터의 페이지에서 다른 터널을 선택하십시오.",
 "For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443). Sites that hide their name (ECH) are not recognised.": "자체 암호화된 DNS를 사용하는 앱용: Snake가 보안 연결(포트 443)이 시작되는 부분에서 사이트 이름을 읽습니다. 이름을 숨기는 사이트(ECH)는 식별되지 않습니다.",
 "For devices away from home": "집 밖의 기기용",
 "For devices that have {0} app but not Snake.": "Snake 없이 {0} 앱만 있는 기기용.",

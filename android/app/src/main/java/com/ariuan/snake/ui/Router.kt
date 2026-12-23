@@ -350,8 +350,10 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
         Note(tr("A tunnel of {0} that ends at this router. Policies that go \"through a router\" use it away from the router's network, and the router then routes them by its own policies.", model.here))
 
         SectionTitle(tr("What each policy does on this router's network"))
-        if (c.policies.isEmpty()) Note(tr("There is no policy yet."))
+        if (c.policies.none { it.from == null }) Note(tr("There is no policy yet."))
         c.policies.forEachIndexed { i, p ->
+            // What a followed policy does is chosen on its router.
+            if (p.from != null) return@forEachIndexed
             val place = p.atRouters[key] ?: Place()
             Text(
                 "${i + 1}. ${p.name.ifEmpty { tr("Policy {0}", p.id) }}",
@@ -367,7 +369,7 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
             }
             if (!place.isSet) Note(tr("Now: {0}.", placeText(p.placeAt(key, c.mode), c, model.here)))
         }
-        if (names.isEmpty() && c.policies.isNotEmpty()) {
+        if (names.isEmpty() && c.policies.any { it.from == null }) {
             Note(nothingOffered(model, status, r))
         }
 
