@@ -50,7 +50,7 @@
 "A change made before it was refused, so this one was not saved.": "之前的一項更改被拒絕，因此這項更改未儲存。",
 "A connection follows the first policy in this list that matches it; the numbers show the order. A connection no policy matches goes out directly. A setting a policy leaves alone comes from its folder, then the folders that one is in, then from the Default page.": "連線遵循此列表中第一個符合它的策略；編號表示順序。沒有策略符合的連線會直接發出。策略未設定的內容依次來自其資料夾、上層資料夾和「預設」頁面。",
 "A content rule cannot leave an app out: list the apps it is for.": "內容規則不能排除 App：請列出它適用的 App。",
-"A device connected from {0} that cannot take these icons, most likely an older version. You can compare its own icons instead.": "一台裝置從 {0} 連線，但無法輸入這些圖示，很可能是舊版本。您可以改為比對它自己的圖示。",
+"A device connected from {0} that cannot take these icons, most likely an older version. You can compare its own icons instead.": "一台裝置從 {0} 連線，但無法輸入這些圖示，很可能是舊版本。你可以改為比對它自己的圖示。",
 "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it.": "一台使用舊版本的裝置已連線，它要求輸入 7 個圖示。請更新該裝置，或在裝置上停止並重新連線：之後就可以與它比對圖示。",
 "A device with an older version tried to connect. To compare icons with it, start again.": "一台使用舊版本的裝置曾嘗試連線。要與它比對圖示，請重新開始。",
 "A folder cannot be inside itself.": "資料夾不能放在它自己裡面。",

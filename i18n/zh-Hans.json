@@ -2752,7 +2752,7 @@
   "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed.": "按此顺序，颜色也要相同。只有输入正确图标的设备才会被添加；输错会结束等待，并需要新的图标。",
   "Enter the five icons the {0} shows, in the same order: first the color, then the icon. The same icon can come more than once.": "请按相同顺序输入{0}显示的五个图标：先选颜色，再选图标。同一图标可能出现多次。",
   "One side has an older version, or the connection was cut once, so the icons are compared and not entered. If the {0} shows icons to enter, first choose there to compare them instead.": "其中一方使用旧版本，或连接曾中断，因此需要比对图标，而不是输入。如果{0}显示要输入的图标，请先在那里选择改为比对。",
-  "A device connected from {0} that cannot take these icons, most likely an older version. You can compare its own icons instead.": "一台设备从 {0} 连接，但无法输入这些图标，很可能是旧版本。您可以改为比对它自己的图标。",
+  "A device connected from {0} that cannot take these icons, most likely an older version. You can compare its own icons instead.": "一台设备从 {0} 连接，但无法输入这些图标，很可能是旧版本。你可以改为比对它自己的图标。",
   "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it.": "一台使用旧版本的设备已连接，它要求输入 7 个图标。请更新该设备，或在设备上停止并重新连接：之后就可以与它比对图标。",
   "Snakes and Faces": "蛇与面孔",
   "Network": "网络",

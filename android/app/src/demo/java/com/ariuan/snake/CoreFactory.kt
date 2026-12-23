@@ -162,7 +162,7 @@ private class DemoCore : CoreApi {
         }
         method == "POST" && path.startsWith("/v1/snakey/pair/join/") && path.endsWith("/answer") -> {
             Thread.sleep(800)
-            // Any seven icons are right.
+            // Any five icons are right.
             val answer = JSONObject(body ?: "{}")
             if (!answer.optBoolean("match") && !answer.has("entered")) {
                 ApiResult(200, """{"error":"the icons differ, so someone may be in between: stopped"}""")

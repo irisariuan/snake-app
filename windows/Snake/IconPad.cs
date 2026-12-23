@@ -64,7 +64,9 @@ internal sealed class IconPad
             var paint = PairColor.All[c];
             var dot = new Grid { Width = 32, Height = 32, CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(Ui.Rgb(paint.Tile)) };
             dot.Children.Add(Ui.PairingIcon(paint.Mark, 13, new SolidColorBrush(Ui.Rgb(paint.Ink))));
-            var choose = new Button { Content = dot, Padding = new Thickness(2), BorderThickness = new Thickness(2.5), CornerRadius = new CornerRadius(21), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), MinWidth = 0, MinHeight = 0 };
+            // Its own ring: the button's border changes under the pointer.
+            var ring = new Border { Child = dot, Padding = new Thickness(2), BorderThickness = new Thickness(2.5), CornerRadius = new CornerRadius(20.5) };
+            var choose = new Button { Content = ring, Padding = new Thickness(0), BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(20.5), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), MinWidth = 0, MinHeight = 0 };
             Name(choose, paint.Mark.Name);
             choose.Click += (_, _) => colored(number);
             Colors.Children.Add(choose);
@@ -95,6 +97,9 @@ internal sealed class IconPad
             Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.FromElement(said)?.RaiseAutomationEvent(Microsoft.UI.Xaml.Automation.Peers.AutomationEvents.LiveRegionChanged);
         }
         foreach (var k in keys) k.Key.IsEnabled = !entry.IsFull;
+        foreach (var c in Colors.Children) ((Button)c).IsEnabled = !entry.IsFull;
+        // The tiles have their own colours, which stay when a button is off.
+        Keys.Opacity = Colors.Opacity = entry.IsFull ? 0.5 : 1;
     }
 
     /// All icons in the colour chosen now.
@@ -114,7 +119,7 @@ internal sealed class IconPad
         {
             var choose = (Button)Colors.Children[c];
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(choose, c == chosen ? Tr.T("Chosen") : "");
-            choose.BorderBrush = c == chosen ? Ui.Brush("TextFillColorPrimaryBrush") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            ((Border)choose.Content).BorderBrush = c == chosen ? Ui.Brush("TextFillColorPrimaryBrush") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         }
     }
 

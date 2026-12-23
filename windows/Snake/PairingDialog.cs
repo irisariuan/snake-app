@@ -303,20 +303,23 @@ public static class PairingDialog
 
     /// Icons to look at, in one row, so that their order is clear: to enter
     /// on another device, or to compare. finding: shows the group that each
-    /// is found in there.
+    /// is found in there. Icons to compare have no colour and show
+    /// their names: snakey's command line writes only the names of those.
     public static UIElement IconRow(List<PairJoin.Icon> icons, bool finding = false)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = finding ? 12 : 10, HorizontalAlignment = HorizontalAlignment.Center };
         foreach (var icon in icons)
         {
-            var cell = new StackPanel { Spacing = 4, Width = finding ? 80 : 56 };
+            var named = !finding && icon.Color is null;
+            var cell = new StackPanel { Spacing = 4, Width = finding ? 80 : 66 };
             var tile = Ui.PairingTile(icon.N, PairColor.Number(icon.Color), finding ? 64 : 52);
             tile.HorizontalAlignment = HorizontalAlignment.Center;
             // For a screen reader only: a panel has no automation peer to name.
-            tile.Children.Add(new TextBlock { Text = icon.Name, FontSize = 6, Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent), IsHitTestVisible = false });
+            if (!named) tile.Children.Add(new TextBlock { Text = icon.Name, FontSize = 6, Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent), IsHitTestVisible = false, HighContrastAdjustment = ElementHighContrastAdjustment.None });
             cell.Children.Add(tile);
             if (finding && PairingGroup.Of(icon.N) is { } group)
                 cell.Children.Add(new TextBlock { Text = group.Name, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Style = Ui.Style("CaptionTextBlockStyle"), Foreground = Ui.Brush("TextFillColorSecondaryBrush") });
+            if (named) cell.Children.Add(new TextBlock { Text = icon.Name, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Style = Ui.Style("CaptionTextBlockStyle") });
             row.Children.Add(cell);
         }
         return row;

@@ -46,7 +46,7 @@
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "被拦截网站的域名仍会被查询。要同时拒绝查询，请写 drop[blockDNS=true]:ads.example.com。",
 "A change made before it was refused, so this one was not saved.": "之前的一项更改被拒绝，因此这项更改未保存。",
 "A content rule cannot leave an app out: list the apps it is for.": "内容规则不能排除 App：请列出它适用的 App。",
-"A device connected from {0} that cannot take these icons, most likely an older version. You can compare its own icons instead.": "一台设备从 {0} 连接，但无法输入这些图标，很可能是旧版本。您可以改为比对它自己的图标。",
+"A device connected from {0} that cannot take these icons, most likely an older version. You can compare its own icons instead.": "一台设备从 {0} 连接，但无法输入这些图标，很可能是旧版本。你可以改为比对它自己的图标。",
 "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it.": "一台使用旧版本的设备已连接，它要求输入 7 个图标。请更新该设备，或在设备上停止并重新连接：之后就可以与它比对图标。",
 "A device with an older version tried to connect. To compare icons with it, start again.": "一台使用旧版本的设备曾尝试连接。要与它比对图标，请重新开始。",
 "A folder keeps policies together, gives them settings, and can turn them all off at once. Folders can be in folders: settings come from the innermost one first. A folder does not change the order policies are tried in.": "文件夹将策略归在一起，为它们提供设置，并可一次全部关闭。文件夹可以嵌套：设置优先取自最内层。文件夹不会改变策略的尝试顺序。",

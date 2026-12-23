@@ -76,7 +76,8 @@ struct PairingTile: View {
 }
 
 /// Icons to look at, in one row, so that their order is clear: to enter on
-/// another device, or to compare.
+/// another device, or to compare. Icons to compare have no colour and show
+/// their names: snakey's command line writes only the names of those.
 public struct PairingIconRow: View {
     let icons: [PairJoin.Icon]
     let finding: Bool
@@ -92,8 +93,8 @@ public struct PairingIconRow: View {
             ForEach(Array(icons.enumerated()), id: \.offset) { _, icon in
                 VStack(spacing: 4) {
                     PairingTile(icon: .number(icon.n), color: icon.color.flatMap(PairColor.number))
-                    if finding, let group = PairingGroup.of(icon.n) {
-                        Text(group.name)
+                    if let below = below(icon) {
+                        Text(below)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
@@ -105,7 +106,12 @@ public struct PairingIconRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(icons.map(\.name).joined(separator: ", "))
+        .accessibilityLabel(icons.map { icon in finding ? [icon.name, below(icon)].compactMap(\.self).joined(separator: ", ") : icon.name }.joined(separator: "; "))
+    }
+
+    private func below(_ icon: PairJoin.Icon) -> String? {
+        if finding { return PairingGroup.of(icon.n)?.name }
+        return icon.color == nil ? icon.name : nil
     }
 }
 

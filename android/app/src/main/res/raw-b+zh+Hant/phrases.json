@@ -46,7 +46,7 @@
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "被阻擋網站的網域仍會被查詢。要同時拒絕查詢，請寫 drop[blockDNS=true]:ads.example.com。",
 "A change made before it was refused, so this one was not saved.": "之前的一項更改被拒絕，因此這項更改未儲存。",
 "A content rule cannot leave an app out: list the apps it is for.": "內容規則不能排除 App：請列出它適用的 App。",
-"A device connected from {0} that cannot take these icons, most likely an older version. You can compare its own icons instead.": "一台裝置從 {0} 連線，但無法輸入這些圖示，很可能是舊版本。您可以改為比對它自己的圖示。",
+"A device connected from {0} that cannot take these icons, most likely an older version. You can compare its own icons instead.": "一台裝置從 {0} 連線，但無法輸入這些圖示，很可能是舊版本。你可以改為比對它自己的圖示。",
 "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it.": "一台使用舊版本的裝置已連線，它要求輸入 7 個圖示。請更新該裝置，或在裝置上停止並重新連線：之後就可以與它比對圖示。",
 "A device with an older version tried to connect. To compare icons with it, start again.": "一台使用舊版本的裝置曾嘗試連線。要與它比對圖示，請重新開始。",
 "A folder keeps policies together, gives them settings, and can turn them all off at once. Folders can be in folders: settings come from the innermost one first. A folder does not change the order policies are tried in.": "資料夾將策略歸在一起，為它們提供設定，並可一次全部關閉。資料夾可以巢狀：設定優先取自最內層。資料夾不會改變策略的嘗試順序。",

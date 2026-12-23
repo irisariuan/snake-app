@@ -201,23 +201,27 @@ private fun PairingTile(n: Int, color: Int?, modifier: Modifier = Modifier) {
 /**
  * Icons to look at, in one row, so that their order is clear: to enter on
  * another device, or to compare. finding: shows the group that each is
- * found in there.
+ * found in there. Icons to compare have no colour and show
+ * their names: snakey's command line writes only the names of those.
  */
 @Composable
 fun PairingIconRow(icons: List<PairJoin.Icon>, finding: Boolean = false) {
+    val below = icons.map { icon ->
+        if (finding) PairingGroup.of(icon.n)?.let { tr(it.name) } else icon.name.takeIf { icon.color == null }
+    }
+    val label = icons.withIndex().joinToString("; ") { (i, icon) -> if (finding) listOfNotNull(icon.name, below[i]).joinToString(", ") else icon.name }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clearAndSetSemantics { contentDescription = icons.joinToString(", ") { it.name } },
+            .clearAndSetSemantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        icons.forEach { icon ->
+        icons.forEachIndexed { i, icon ->
             Column(Modifier.weight(1f, fill = false).widthIn(max = 72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 PairingTile(icon.n, icon.color)
-                val group = if (finding) PairingGroup.of(icon.n) else null
-                if (group != null) {
+                below[i]?.let {
                     Text(
-                        tr(group.name),
+                        it,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,

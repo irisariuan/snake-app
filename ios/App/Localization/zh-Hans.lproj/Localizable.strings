@@ -20,8 +20,8 @@
 "30 Minutes" = "30 分钟";
 "5 Minutes" = "5 分钟";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "被拦截网站的域名仍会被查询。要同时拒绝查询，请写 drop[blockDNS=true]:ads.example.com。";
-"A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台设备从 %1$@ 连接，但无法输入这些图标，很可能是旧版本。您可以改为比对它自己的图标。";
-"A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台设备从 %1$lld 连接，但无法输入这些图标，很可能是旧版本。您可以改为比对它自己的图标。";
+"A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台设备从 %1$@ 连接，但无法输入这些图标，很可能是旧版本。你可以改为比对它自己的图标。";
+"A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台设备从 %1$lld 连接，但无法输入这些图标，很可能是旧版本。你可以改为比对它自己的图标。";
 "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "一台使用旧版本的设备已连接，它要求输入 7 个图标。请更新该设备，或在设备上停止并重新连接：之后就可以与它比对图标。";
 "A device with an older version tried to connect. To compare icons with it, start again." = "一台使用旧版本的设备曾尝试连接。要与它比对图标，请重新开始。";
 "A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from %@Default. Tap a folder's name to change it." = "文件夹会为其中的策略提供它们未自行设置的隧道、断网保护和防泄漏。文件夹未设置的内容来自%1$@“默认”。轻点文件夹的名称即可更改。";

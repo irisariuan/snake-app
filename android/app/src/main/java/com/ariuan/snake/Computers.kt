@@ -236,7 +236,7 @@ class ComputersModel(
         complaintOf(outcome, what)?.let { report(Problem(tr("Could not save"), it)) }
     }
 
-    /** Connects to a waiting computer (address or "snake-control:" line); then the person enters its 7 icons, or compares them. */
+    /** Connects to a waiting computer (address or "snake-control:" line); then the person enters its 5 icons, or compares them. */
     suspend fun join(where: String, deviceName: String): Result<PairJoin> = outcomeOf {
         PairJoin.parse(calls.call("POST", "/computers/pair", PairJoin.request(where, deviceName)))
     }
