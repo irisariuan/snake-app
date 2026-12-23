@@ -16,7 +16,11 @@ private final class Settings: ActionModel {
         config.profiles = [Profile(id: 1, name: "Everyday"), Profile(id: 2, name: "Work"), Profile(id: 3, name: "Sleep")]
     }
 
+    /// The helper does not answer at all.
+    var down = false
+
     func actionState() async throws -> ActionState {
+        if down { throw ActionError("down") }
         let json = #"{"version":"t","mode":"isolated","interface":"","tunnels":[],"stats":{"Direct":0,"Tunnel":0,"Blocked":0,"Failed":0,"DNS":0}}"#
         return ActionState(routing: true, status: try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8)))
     }
@@ -160,5 +164,56 @@ private final class Settings: ActionModel {
         try await m.focus.looked(nil)
         try await m.focus.looked("2/Work")
         #expect(m.config.profilePick == 2)
+    }
+
+    @Test func theNextFocusAfterAnEndThatFailed() async throws {
+        for told in [false, true] {
+            let m = Settings()
+            m.config.profilePick = 1
+            try await m.focus.changed(to: "2/Work")
+            m.down = true
+            await #expect(throws: (any Error).self) { try await m.focus.changed(to: nil) }
+            if told { await #expect(throws: (any Error).self) { try await m.focus.changed(to: "3/Sleep") } }
+            m.down = false
+            try await m.focus.looked("3/Sleep")
+            #expect(m.config.profilePick == 3)
+            try await m.focus.looked(nil)
+            #expect(m.config.profilePick == 1 && m.stored == nil)
+        }
+    }
+
+    @Test func aStartTheHelperNeverHeardOf() async throws {
+        let m = Settings()
+        m.config.profilePick = 1
+        for answer in [0, 1] {
+            m.down = true
+            await #expect(throws: (any Error).self) { try await m.focus.changed(to: "2/Work") }
+            m.down = false
+            if answer == 0 { try await m.focus.lookFailed() } else { try await m.focus.looked(nil) }
+            #expect(m.config.profilePick == 2)
+            try await m.focus.changed(to: nil)
+            #expect(m.config.profilePick == 1)
+        }
+        // From an earlier run of the app, it takes the system's word.
+        m.broken = true
+        await #expect(throws: (any Error).self) { try await m.focus.changed(to: "2/Work") }
+        m.broken = false
+        m.reopen()
+        try await m.focus.lookFailed()
+        #expect(m.config.profilePick == 1)
+    }
+
+    @Test func theFocusFromBeforeNamedALittleLonger() async throws {
+        let m = Settings()
+        try await m.focus.changed(to: "2/Work")
+        try await m.focus.looked("2/Work")
+        try await m.focus.changed(to: "3/Sleep")
+        try await m.focus.looked("2/Work")
+        #expect(m.config.profilePick == 3)
+        // Twice: it is back.
+        try await m.focus.looked("2/Work")
+        #expect(m.config.profilePick == 2)
+        try await m.focus.looked(nil)
+        #expect(m.config.profilePick == nil && m.stored == nil)
     }
 }

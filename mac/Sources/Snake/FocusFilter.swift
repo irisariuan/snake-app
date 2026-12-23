@@ -57,7 +57,7 @@ struct SnakeFocusFilter: SetFocusFilterIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        try await explained { try await focus.profiles.changed(to: profile?.id) }
+        try await explained { try await focus.changed(to: profile?.id) }
         return .result()
     }
 }
@@ -68,7 +68,8 @@ struct SnakeFocusFilter: SetFocusFilterIntent {
 /// https://developer.apple.com/forums/thread/826766).
 @MainActor
 final class FocusWatch {
-    let profiles: FocusProfiles
+    private let profiles: FocusProfiles
+    private var problem: String?
 
     private enum Look: Sendable {
         case filter(String?), unknown(String), late
@@ -83,38 +84,63 @@ final class FocusWatch {
         }
     }
 
-    func run() async {
-        var pause = 2.0, problem: String?
-        while !Task.isCancelled {
-            let look = await within(seconds: 5, late: Look.late) {
-                do {
-                    return .filter(try await SnakeFocusFilter.current.profile?.id)
-                } catch SetFocusFilterIntentError.notFound {
-                    return .filter(nil)
-                } catch {
-                    return .unknown(error.localizedDescription)
-                }
-            }
-            let before = problem
-            problem = nil
-            do {
-                switch look {
-                case .filter(let profile):
-                    try await profiles.looked(profile)
-                case .unknown(let reason):
-                    problem = reason
-                    try await profiles.lookFailed()
-                case .late:
-                    try await profiles.lookFailed()
-                }
-                pause = 20
-            } catch {
-                // Soon again (the helper may be starting), then less often.
-                problem = error.localizedDescription
-                pause = min(pause * 2, 20)
-            }
-            if let problem, problem != before { log.error("the Focus filter: \(problem)") }
-            try? await Task.sleep(for: .seconds(pause))
+    func changed(to profile: String?) async throws {
+        // Asked soon after: only a Focus the system named then is known to
+        // be over when it names none at the next launch.
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            await look()
         }
+        try await profiles.changed(to: profile)
+    }
+
+    func run() async {
+        var retry = 2.0
+        while !Task.isCancelled {
+            if await look() {
+                retry = 2
+                try? await Task.sleep(for: .seconds(20))
+            } else {
+                // Soon again (the helper may be starting), then less often.
+                try? await Task.sleep(for: .seconds(retry))
+                retry = min(retry * 2, 20)
+            }
+        }
+    }
+
+    /// Whether the system answered and all is as the Focus wants it.
+    @discardableResult
+    private func look() async -> Bool {
+        let look = await within(seconds: 5, late: Look.late) {
+            do {
+                return .filter(try await SnakeFocusFilter.current.profile?.id)
+            } catch SetFocusFilterIntentError.notFound {
+                return .filter(nil)
+            } catch {
+                return .unknown(error.localizedDescription)
+            }
+        }
+        let before = problem
+        problem = nil
+        do {
+            switch look {
+            case .filter(let profile):
+                try await profiles.looked(profile)
+                return true
+            case .unknown(let reason):
+                note(reason, before)
+            case .late:
+                break
+            }
+            try await profiles.lookFailed()
+        } catch {
+            note(error.localizedDescription, before)
+        }
+        return false
+    }
+
+    private func note(_ reason: String, _ before: String?) {
+        problem = reason
+        if reason != before { log.error("the Focus filter: \(reason)") }
     }
 }

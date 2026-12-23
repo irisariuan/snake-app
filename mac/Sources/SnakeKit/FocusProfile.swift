@@ -55,8 +55,18 @@ public final class FocusProfiles {
     private(set) var memory: FocusProfile? {
         didSet { if memory != oldValue { store(memory.flatMap { try? JSONEncoder().encode($0) }) } }
     }
-    /// What the system named last; it may name a Focus a little too long.
-    private var named: String?
+    private enum Step {
+        /// `seen`: the system named it when it was asked.
+        case run(String, seen: Bool), end
+    }
+
+    /// What is still to be done. It stays until it worked, and a newer
+    /// step takes its place.
+    private var next: Step?
+    /// The Focus before the last change the system told about: it may name
+    /// it a little too long. After an end until it names another, after a
+    /// new Focus once.
+    private var old: (profile: String, once: Bool)?
     private var last: Task<Void, Error>?
 
     /// `store` keeps what `stored` brings back at the next start.
@@ -64,70 +74,90 @@ public final class FocusProfiles {
         self.model = model
         self.store = store
         memory = stored.flatMap { try? JSONDecoder().decode(FocusProfile.self, from: $0) }
+        if memory?.ended == true { next = .end }
     }
 
     /// The system says that a Focus started, with the profile it asks for,
     /// or that it ended (nil).
     public func changed(to wish: String?) async throws {
         try await inTurn { [self] in
-            if let wish { try await start(wish, seen: false) } else { try await end() }
+            old = nil
+            if let m = memory, m.set != wish { old = (profile: m.set, once: wish != nil) }
+            if let wish { next = .run(wish, seen: false) } else { next = .end }
+            try await step()
         }
     }
 
     /// The profile the Focus asks for when the system is asked. This finds
-    /// a change it did not tell about, and finishes one that failed.
+    /// a change it did not tell about.
     public func looked(_ now: String?) async throws {
         try await inTurn { [self] in
-            if let m = memory, m.ended || m.set == now {
-                if !m.ended { memory?.seen = true }
-                try await finish()
+            if let now, now == old?.profile {
+                if old?.once == true { old = nil }
             } else if let now {
-                if now != named { try await start(now, seen: true) }
-            } else if memory?.seen == true {
-                try await end()
+                old = nil
+                if memory?.set != now {
+                    next = .run(now, seen: true)
+                } else if memory?.ended == false {
+                    memory?.seen = true
+                    if memory?.done == false { next = .run(now, seen: true) }
+                }
+            } else {
+                old = nil
+                if memory?.seen == true { next = .end }
+                if case .run(_, seen: true) = next { next = .end }
             }
-            named = now
+            try await step()
         }
     }
 
-    /// The system did not say which Focus is on.
+    /// The system did not say which Focus is on: only what is still to be
+    /// done is tried again.
     public func lookFailed() async throws {
-        try await inTurn { [self] in try await finish() }
+        try await inTurn { [self] in try await step() }
     }
 
-    private func finish() async throws {
-        guard let m = memory else { return }
-        if m.ended {
-            try await end()
-        } else if !m.done {
-            try await start(m.set, seen: m.seen, again: true)
+    private func step() async throws {
+        switch next {
+        case .run(let wish, let seen): try await start(wish, seen: seen)
+        case .end: try await end()
+        case nil: return
         }
+        next = nil
     }
 
-    private func start(_ wish: String, seen: Bool, again: Bool = false) async throws {
-        let old = memory
-        try await model.choose { [self] c in
-            let left = old.map { c.isLeft(to: $0) } ?? false
-            // Picked by hand after the first try.
-            if again, !left { return .leave }
-            var target: Profile?
-            if wish != ClientConfig.automaticPick {
-                target = c.profile(reference: wish)
-                if target == nil { throw ActionError.noProfile(wish) }
+    private func start(_ wish: String, seen: Bool) async throws {
+        let before = memory
+        let again = before.map { $0.set == wish && !$0.done } ?? false
+        var gone = false
+        do {
+            try await model.choose { [self] c in
+                let left = before.map { c.isLeft(to: $0) } ?? false
+                // Picked by hand after the first try.
+                if again, !left { return .leave }
+                var target: Profile?
+                if wish != ClientConfig.automaticPick {
+                    target = c.profile(reference: wish)
+                    if target == nil {
+                        gone = true
+                        throw ActionError.noProfile(wish)
+                    }
+                }
+                let now = c.pickReference
+                // Before the save, so that a quit in between does not lose it.
+                memory = FocusProfile(before: left ? before!.before : now, set: wish, previous: now, seen: seen)
+                return .run(target)
             }
-            let now = c.pickReference
-            // Before the save, so that a quit in between does not lose it.
-            memory = FocusProfile(before: left ? old!.before : now, set: wish, previous: now, seen: seen)
-            return .run(target)
+        } catch {
+            if gone { next = nil }
+            throw error
         }
         memory?.done = true
-        named = wish
     }
 
     private func end() async throws {
         guard let m = memory else { return }
         memory?.ended = true
-        named = m.set
         try await model.choose { c in
             // By name: a new profile may have the number of a deleted one.
             c.isLeft(to: m) ? .run(m.before == ClientConfig.automaticPick ? nil : c.profile(reference: m.before)) : .leave
