@@ -91,8 +91,8 @@ public class ServerTests
         Assert.True(p is { IsOver: false, Nearby: true, Icons.Count: 1 });
         Assert.True(Json.Read<ServerPairing>("""{"id":"a","state":"new"}""").IsOver);
         Assert.True(p.Enter.Count == 0 && p.Older is null && !p.OlderRefused);
-        var n = Json.Read<ServerPairing>("""{"id":"a","state":"waiting","enter":[{"n":3,"name":"Sidewinder"}],"older":{"from":"10.0.0.9","icons":[{"n":0,"name":"Fork"}]},"older_refused":true,"nearby":true}""");
-        Assert.True(n.Enter[0].N == 3 && n.Older!.From == "10.0.0.9" && n.Older.Icons[0].Name == "Fork" && n.OlderRefused);
+        var n = Json.Read<ServerPairing>("""{"id":"a","state":"waiting","enter":[{"n":3,"color":2,"name":"Green Sidewinder"}],"older":{"from":"10.0.0.9","icons":[{"n":0,"name":"Fork"}]},"older_refused":true,"older_again":true,"nearby":true}""");
+        Assert.True(n.Enter[0].N == 3 && n.Enter[0].Color == 2 && n.OlderAgain && n.Older!.From == "10.0.0.9" && n.Older.Icons[0].Name == "Fork" && n.OlderRefused);
     }
 
     [Fact]

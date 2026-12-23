@@ -164,13 +164,44 @@ public static class Ui
         return new Viewbox { Width = size, Height = size, Child = icon, VerticalAlignment = VerticalAlignment.Center };
     }
 
-    /// One of the 64 pairing icons (the person's drawings, SnakeKit
-    /// PairingIconData.cs) in a size x size box, painted in the text colour.
-    public static Viewbox PairingIcon(int n, double size = 40, Brush? foreground = null)
+    /// The colour 0xRRGGBB.
+    public static Windows.UI.Color Rgb(uint c) => Windows.UI.Color.FromArgb(255, (byte)(c >> 16), (byte)(c >> 8), (byte)c);
+
+    /// A pairing icon on its tile: in its colour, with that colour's mark
+    /// in the corner, or without a colour.
+    public static Grid PairingTile(int n, SnakeKit.PairColor? color, double size) =>
+        PairingTile(n, color?.Mark, color is null ? Brush("ControlFillColorSecondaryBrush") : new SolidColorBrush(Rgb(color.Tile)), color is null ? Brush("TextFillColorPrimaryBrush") : new SolidColorBrush(Rgb(color.Ink)), size);
+
+    /// The same with brushes that the caller may change later.
+    public static Grid PairingTile(int n, SnakeKit.PairingIcon? mark, Brush tile, Brush ink, double size)
     {
-        var brush = foreground ?? Brush("TextFillColorPrimaryBrush");
+        var g = new Grid { Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.2), Background = tile };
+        var icon = PairingIcon(SnakeKit.PairingIcons.Number(n), size * (mark is null ? 0.72 : 0.66), ink);
+        if (mark is not null)
+        {
+            (icon.HorizontalAlignment, icon.VerticalAlignment) = (HorizontalAlignment.Left, VerticalAlignment.Top);
+            icon.Margin = new Thickness(size * 0.08, size * 0.06, 0, 0);
+        }
+        g.Children.Add(icon);
+        if (mark is not null) g.Children.Add(PairingMark(mark, ink, size));
+        return g;
+    }
+
+    /// The mark in the corner of a tile of this size.
+    public static Viewbox PairingMark(SnakeKit.PairingIcon mark, Brush ink, double size)
+    {
+        var m = PairingIcon(mark, size * 0.24, ink);
+        (m.HorizontalAlignment, m.VerticalAlignment) = (HorizontalAlignment.Right, VerticalAlignment.Bottom);
+        m.Margin = new Thickness(0, 0, size * 0.07, size * 0.07);
+        return m;
+    }
+
+    /// One of the 64 pairing icons (the person's drawings, SnakeKit
+    /// PairingIconData.cs) or a colour's mark in a size x size box.
+    public static Viewbox PairingIcon(SnakeKit.PairingIcon? icon, double size, Brush brush)
+    {
         var canvas = new Canvas { Width = 32, Height = 32 };
-        foreach (var s in SnakeKit.PairingIcons.Number(n)?.Shapes ?? [])
+        foreach (var s in icon?.Shapes ?? [])
         {
             var path = (Microsoft.UI.Xaml.Shapes.Path)Microsoft.UI.Xaml.Markup.XamlReader.Load(
                 $"<Path xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Data=\"{s.Markup}\"/>");

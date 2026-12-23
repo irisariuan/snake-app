@@ -67,15 +67,42 @@ struct PairingTests {
             e.outputFormatting = .sortedKeys
             return String(decoding: try e.encode(v), as: UTF8.self)
         }
-        #expect(try json(PairAnswer.icons([3, 0, 3])) == #"{"icons":[3,0,3]}"#)
+        #expect(try json(PairAnswer.entered([PairPick(n: 3, color: 4), PairPick(n: 0, color: 0)])) == #"{"entered":[{"color":4,"n":3},{"color":0,"n":0}]}"#)
         #expect(try json(PairAnswer.match) == #"{"match":true}"#)
         #expect(try json(PairAnswer.stop) == #"{"match":false}"#)
-        #expect(try json(PairJoinRequest(where: "h:1", name: "Mac")) == #"{"enter":true,"name":"Mac","where":"h:1"}"#)
-        #expect(try json(PairWaitRequest()) == #"{"enter":true,"name":""}"#)
+        #expect(try json(PairJoinRequest(where: "h:1", name: "Mac")) == #"{"colors":true,"name":"Mac","where":"h:1"}"#)
+        #expect(try json(PairWaitRequest()) == #"{"colors":true,"name":""}"#)
     }
 
-    @Test func entryHoldsSevenIcons() {
+    @Test func groupsHoldEveryIconOnceAndColoursTheirNumbers() {
+        #expect(PairingGroup.all.count == 8 && PairingGroup.all.allSatisfy { $0.icons.count == 8 })
+        #expect(PairingGroup.all.flatMap(\.icons).sorted() == Array(0..<64))
+        #expect(PairingGroup.of(6)?.icons.first == 6 && PairingGroup.of(64) == nil)
+        // snakey/pair/icons.go ColorNames, in order.
+        #expect(PairColor.all.map(\.mark.name) == ["Red", "Yellow", "Green", "Blue", "Purple"])
+        #expect(PairColor.number(5) == nil && PairColor.number(-1) == nil)
+        #expect(PairColor.all.allSatisfy { !$0.mark.shapes[0].steps.isEmpty })
+    }
+
+    @Test func entryHoldsFiveIconsInTheirColours() {
         var e = PairEntry()
+        #expect(e.color == 0)
+        for (n, c) in [(6, 0), (6, 3), (40, 3), (0, 4)] {
+            e.color = c
+            e.add(n)
+        }
+        #expect(!e.isFull)
+        e.undo()
+        e.add(63)
+        e.add(1)
+        e.add(2)
+        #expect(e.isFull && e.picks == [.init(n: 6, color: 0), .init(n: 6, color: 3), .init(n: 40, color: 3), .init(n: 63, color: 4), .init(n: 1, color: 4)])
+        #expect(e.picks[1].name == "Blue Key" && PairPick(n: 6).name == "Key")
+    }
+
+    @Test func entryHoldsPlainIcons() {
+        var e = PairEntry(count: 7)
+        #expect(e.color == nil)
         e.undo()
         e.add(64)
         e.add(-1)

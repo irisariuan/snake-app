@@ -653,6 +653,9 @@ public struct ServerPairing: Decodable, Equatable, Sendable {
     public var older: Older?
     /// An older device came that this wait cannot take any more.
     public var olderRefused = false
+    /// An older device came that asks for 7 icons. When it connects again,
+    /// its icons can be compared.
+    public var olderAgain = false
     /// The icons to compare.
     public var icons: [PairJoin.Icon] = []
     public var from: String?
@@ -668,6 +671,7 @@ public struct ServerPairing: Decodable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, state, enter, older, icons, from, device, error, addresses, qr, nearby
         case olderRefused = "older_refused"
+        case olderAgain = "older_again"
     }
 
     public init(id: String, state: State) {
@@ -682,6 +686,7 @@ public struct ServerPairing: Decodable, Equatable, Sendable {
         enter = try c.value(.enter, or: [])
         older = try c.decodeIfPresent(Older.self, forKey: .older)
         olderRefused = try c.value(.olderRefused, or: false)
+        olderAgain = try c.value(.olderAgain, or: false)
         icons = try c.value(.icons, or: [])
         from = try c.decodeIfPresent(String.self, forKey: .from)
         device = try c.decodeIfPresent(String.self, forKey: .device)

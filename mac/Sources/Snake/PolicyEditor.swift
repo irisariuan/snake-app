@@ -1089,7 +1089,7 @@ struct CopySheet: View {
                 }
             }
         }
-        .frame(minWidth: 520, minHeight: 420)
+        .frame(minWidth: copies == nil && entry != nil ? 680 : 520, minHeight: copies == nil && entry != nil ? 560 : 420)
         .onDisappear { shown.isShown = false }
         .task { await ask() }
     }

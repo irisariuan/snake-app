@@ -79,7 +79,8 @@ extension DemoHelper {
         pairingAsked = 0
         var p = ServerPairing(id: "demo-\(UUID().uuidString)", state: .waiting)
         // Always the same icons, so pictures match from run to run.
-        p.enter = DemoHelper.pairIcons([3, 14, 28, 37, 40, 55, 62])
+        p.enter = [PairPick(n: 28, color: 3), PairPick(n: 3, color: 2), PairPick(n: 14, color: 1), PairPick(n: 40, color: 0), PairPick(n: 55, color: 4)]
+            .map { .init(n: $0.n, color: $0.color, name: $0.name) }
         p.addresses = ["192.168.50.12:7445"]
         p.qr = Snakey.pairPrefix + "192.168.50.12:7445"
         p.nearby = true

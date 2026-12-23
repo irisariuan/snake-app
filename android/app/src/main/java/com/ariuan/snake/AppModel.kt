@@ -774,7 +774,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }
     }
 
-    /** Connects to a waiting server (address or "snakey-pair:" line); then the person enters its 7 icons, or compares them. */
+    /** Connects to a waiting server (address or "snakey-pair:" line); then the person enters its 5 icons, or compares them. */
     suspend fun pairJoin(where: String, deviceName: String): Result<PairJoin> = withContext(Dispatchers.IO) {
         try {
             val r = calls.raw("POST", "/snakey/pair/join", PairJoin.request(where, deviceName).toString())

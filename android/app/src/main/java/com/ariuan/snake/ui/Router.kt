@@ -57,6 +57,7 @@ import com.ariuan.snake.MODE_CONNECTED
 import com.ariuan.snake.MODE_ISOLATED
 import com.ariuan.snake.OLD_ROUTER_GROUP
 import com.ariuan.snake.PairEntry
+import com.ariuan.snake.PairPick
 import com.ariuan.snake.RouterCopies
 import com.ariuan.snake.RouterLink
 import com.ariuan.snake.Status
@@ -224,7 +225,7 @@ private val CopiesSaver = listSaver<RouterCopies?, Any>(
     restore = { l -> if (l.isEmpty()) null else RouterCopies(l.drop(3).map { it as String }, l[0] as Int, l[1] as String, l[2] as String) },
 )
 
-private val EntrySaver = listSaver<PairEntry, Int>(save = { listOf(it.count) + it.numbers }, restore = { PairEntry(it.drop(1), it[0]) })
+private val EntrySaver = listSaver<PairEntry, Int>(save = { listOf(it.count) + it.numbers }, restore = { l -> PairEntry(l.drop(1).map { PairPick(it) }, l[0]) })
 
 /**
  * Copies policies of this network's router into this device's list: their
@@ -235,7 +236,7 @@ private val EntrySaver = listSaver<PairEntry, Int>(save = { listOf(it.count) + i
 private fun CopyPolicies(model: AppModel, askAtOnce: Boolean) {
     val scope = rememberCoroutineScope()
     var copies by rememberSaveable(stateSaver = CopiesSaver) { mutableStateOf<RouterCopies?>(null) }
-    var entry by rememberSaveable(stateSaver = EntrySaver) { mutableStateOf(PairEntry()) }
+    var entry by rememberSaveable(stateSaver = EntrySaver) { mutableStateOf(PairEntry(count = 0)) }
     var picked by rememberSaveable(stateSaver = StringSetSaver) { mutableStateOf(emptySet<String>()) }
     var busy by remember { mutableStateOf(false) }
     // Which question to the router is the current one: the answer to a
@@ -277,10 +278,13 @@ private fun CopyPolicies(model: AppModel, askAtOnce: Boolean) {
     val shown = copies ?: return
     // A tap beside the dialog must not lose what the router gives once.
     val keepOpen = DialogProperties(dismissOnClickOutside = false)
+    // As wide as the screen, so that the icons are not too small to tap.
+    val wide = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)
     if (shown.enter > 0) {
         AlertDialog(
             onDismissRequest = close,
-            properties = keepOpen,
+            properties = wide,
+            modifier = Modifier.padding(horizontal = 12.dp),
             title = { Text(tr("Copy policies")) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {

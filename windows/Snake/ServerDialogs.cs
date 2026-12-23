@@ -163,7 +163,7 @@ public static class ServerDialogs
         await Ui.InTurn(dialog);
     }
 
-    /// Shows seven icons and waits for the device they are entered on.
+    /// Shows five icons in colours and waits for the device they are entered on.
     /// toManage: the device may manage this computer afterwards, rather
     /// than connect through it.
     public static async Task Pair(AppModel model, XamlRoot root, bool toManage = false)
@@ -213,12 +213,12 @@ public static class ServerDialogs
                     if (pairing.Enter.Count > 0)
                     {
                         body.Children.Add(Ui.Heading(Tr.T("Enter these icons on the device")));
-                        body.Children.Add(PairingDialog.IconRow(pairing.Enter));
-                        body.Children.Add(Ui.Note(Tr.T("In this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed.")));
+                        body.Children.Add(PairingDialog.IconRow(pairing.Enter, finding: true));
+                        body.Children.Add(Ui.Note(Tr.T("With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed.")));
                     }
                     if (pairing.Older is { } older)
                     {
-                        body.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Older version"), Tr.F($"A device with an older version connected from {older.From}. It cannot take these icons, but you can compare its own.")));
+                        body.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Older version"), Tr.F($"A device connected from {older.From} that cannot take these icons, most likely an older version. You can compare its own icons instead.")));
                         body.Children.Add(Ui.Button(Tr.T("Compare icons instead"), null, () =>
                         {
                             comparing = true;
@@ -230,6 +230,8 @@ public static class ServerDialogs
                         body.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.T("Not compared"), Tr.T("The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again.")));
                         body.Children.Add(Ui.Button(Tr.T("Start again"), null, Start));
                     }
+                    else if (pairing.OlderAgain)
+                        body.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Older version"), Tr.T("A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it.")));
                     else if (pairing.OlderRefused)
                     {
                         body.Children.Add(Ui.Info(InfoBarSeverity.Informational, Tr.T("Older version"), Tr.T("A device with an older version tried to connect. To compare icons with it, start again.")));

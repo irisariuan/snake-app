@@ -2,68 +2,8 @@ import AppKit
 import SnakeKit
 import SwiftUI
 
-extension PairingIcon {
-    /// The icon at a size in points, as a template image: SwiftUI paints it
-    /// in the foreground colour, like the protocol icons.
-    func image(size: CGFloat = 32) -> Image {
-        let scale = size / 32
-        let parts = shapes.map { ($0.paint, $0.steps) }
-        return Image(size: CGSize(width: size, height: size), label: Text(name)) { context in
-            func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * scale, y: y * scale) }
-            for (paint, steps) in parts {
-                var path = Path()
-                for step in steps {
-                    switch step {
-                    case let .move(x, y): path.move(to: p(x, y))
-                    case let .line(x, y): path.addLine(to: p(x, y))
-                    case let .quad(cx, cy, x, y): path.addQuadCurve(to: p(x, y), control: p(cx, cy))
-                    case let .cubic(ax, ay, bx, by, x, y): path.addCurve(to: p(x, y), control1: p(ax, ay), control2: p(bx, by))
-                    case .close: path.closeSubpath()
-                    }
-                }
-                switch paint {
-                case .evenOdd: context.fill(path, with: .color(.black), style: FillStyle(eoFill: true))
-                case .nonZero: context.fill(path, with: .color(.black))
-                case .stroke(let width):
-                    context.stroke(path, with: .color(.black),
-                                   style: StrokeStyle(lineWidth: width * scale, lineCap: .round, lineJoin: .round))
-                }
-            }
-        }
-        .renderingMode(.template)
-    }
-}
-
-/// The 7 icons a server shows, in order, with their names under them.
-struct PairingIconRow: View {
-    let icons: [PairJoin.Icon]
-    var size: CGFloat = 40
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            ForEach(Array(icons.enumerated()), id: \.offset) { _, icon in
-                VStack(spacing: 4) {
-                    if let drawn = PairingIcon.number(icon.n) {
-                        drawn.image(size: size)
-                    } else {
-                        Image(systemName: "questionmark.square.dashed").font(.system(size: size * 0.8))
-                    }
-                    Text(icon.name)
-                        .font(.caption)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(width: size + 28)
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .foregroundStyle(.primary)
-        .accessibilityLabel(icons.map(\.name).joined(separator: ", "))
-    }
-}
-
 /// Makes a snakey tunnel by pairing with a server that waits for a device:
-/// find it, enter the 7 icons on the server's screen.
+/// find it, enter the 5 icons on the server's screen.
 struct SnakeyPairSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -113,9 +53,9 @@ struct SnakeyPairSheet: View {
         NavigationStack {
             Group {
                 if let join = entering {
-                    IconEntryView(prompt: tr("Tap the seven icons the \(other) shows, in the same order. The same icon can come more than once."),
+                    IconEntryView(prompt: tr("Enter the five icons the \(other) shows, in the same order: first the color, then the icon. The same icon can come more than once."),
                                   entry: $entry, action: tr("Pair"), sent: step == .confirming(join) ? tr("Pairing…") : nil) {
-                        answer(join, .icons(entry.numbers))
+                        answer(join, .entered(entry.picks))
                     }
                 } else {
                     Form {
@@ -167,7 +107,7 @@ struct SnakeyPairSheet: View {
                 }
             }
         }
-        .frame(minWidth: 560, minHeight: entering == nil ? 460 : 640)
+        .frame(minWidth: entering == nil ? 560 : 680, minHeight: entering == nil ? 460 : 620)
         .task { await look() }
         .task {
             if let connectAtOnce { connect(connectAtOnce) }
@@ -276,7 +216,7 @@ struct SnakeyPairSheet: View {
         } header: {
             Text("Do these match the \(other)’s icons?")
         } footer: {
-            Text(tr("Compare all seven, in this order, with the \(other)’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared.") + "\n\n" + tr("One side runs an older version, so the icons are compared and not entered. If the \(other) shows icons to enter, first choose there to compare them instead."))
+            Text(tr("Compare all seven, in this order, with the \(other)’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared.") + "\n\n" + tr("One side has an older version, or the connection was cut once, so the icons are compared and not entered. If the \(other) shows icons to enter, first choose there to compare them instead."))
         }
     }
 
@@ -411,7 +351,8 @@ enum PairingSheetPicture {
             let rows = stride(from: 0, to: PairingIcon.all.count, by: 8).map { Array($0..<min($0 + 8, PairingIcon.all.count)) }
             return VStack(alignment: .leading, spacing: 10) {
                 ForEach(rows, id: \.self) { row in
-                    PairingIconRow(icons: row.map { PairJoin.Icon(n: $0, name: "\($0) \(PairingIcon.all[$0].name)") }, size: 28)
+                    PairingIconRow(icons: row.map { PairJoin.Icon(n: $0, name: PairingIcon.all[$0].name) })
+                        .frame(width: 400)
                 }
             }
             .padding(16)
