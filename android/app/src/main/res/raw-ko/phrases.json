@@ -151,7 +151,7 @@
 "Away from the server's network: its public address or name. The server shows it under its QR code; a \"snakey-pair:\" line works too.": "서버의 네트워크 밖에 있을 때: 공인 주소 또는 이름. 서버의 QR 코드 아래에 표시됩니다. “snakey-pair:” 줄도 사용할 수 있습니다.",
 "Back": "뒤로",
 "Be the router for devices without an app": "앱이 없는 기기의 라우터 역할",
-"Between the app and Snake the connection is secured with a certificate that only this phone has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that come with Android, and does not look up whether it was revoked.": "앱과 Snake 사이의 연결은 이 휴대전화에만 있는 인증서로 보호되고, Snake와 사이트 사이의 연결은 사이트 자체의 인증서로 보호됩니다. Snake는 사이트의 인증서를 Android에 포함된 인증서로 확인하지만, 해지되었는지는 조회하지 않습니다.",
+"Between the app and Snake the connection is secured with a certificate that only this phone has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that Android trusts, and does not look up whether it was revoked.": "앱과 Snake 사이의 연결은 이 휴대전화에만 있는 인증서로 보호되고, Snake와 사이트 사이의 연결은 사이트 자체의 인증서로 보호됩니다. Snake는 사이트의 인증서를 Android가 신뢰하는 인증서로 확인하지만, 해지되었는지는 조회하지 않습니다.",
 "Block": "차단",
 "Block apps that refuse the certificate": "인증서를 거부하는 앱 차단",
 "Block for all": "모두 차단",

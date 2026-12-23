@@ -127,4 +127,21 @@ import Testing
         #expect(r.setApps("!app:name:curl") != nil && r.apps.count == 2)
         #expect(r.setApps("") == nil && r.apps.isEmpty)
     }
+
+    /// An enum would refuse the whole configuration.
+    @Test func wordsOfANewerHelperStay() throws {
+        let text = #"{"rules":[{"direction":"both","where":"trailers","pattern":"x","action":"delay"}]}"#
+        let m = try JSONDecoder().decode(Interception.self, from: Data(text.utf8))
+        let r = try #require(m.rules.first)
+        #expect(r.tidied.place.rawValue == "trailers" && r.places.last == r.place && r.detail == "delay · both · trailers")
+        let back = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(r)) as? [String: Any])
+        #expect(back["direction"] as? String == "both" && back["where"] as? String == "trailers" && back["action"] as? String == "delay")
+        #expect(ContentRule(direction: .download, place: .url).places == [.headers, .body])
+    }
+
+    @Test func whatComesFromOutsideIsEscaped() throws {
+        let text = #"{"id":1,"time":"2026-12-24T10:00:00Z","app":{},"host":"a.example","method":"GET","path":"/\u202ea","sent":0,"received":0,"ms":0,"done":true}"#
+        let e = try GoTime.decoder().decode(Exchange.self, from: Data(text.utf8))
+        #expect(e.title == "GET a.example/\\u{202e}a" && e.address.hasSuffix("/\\u{202e}a"))
+    }
 }

@@ -108,7 +108,7 @@ public struct ContentRuleEditor<Apps: View>: View {
                 }
                 Section {
                     Picker("Look At", selection: $draft.rule.direction) {
-                        ForEach(ContentRule.Direction.allCases, id: \.self) { Text($0.title).tag($0) }
+                        ForEach(draft.rule.direction.choices, id: \.self) { Text($0.title).tag($0) }
                     }
                     .onChange(of: draft.rule.direction) {
                         if !draft.rule.places.contains(draft.rule.place) { draft.rule.place = .body }
@@ -127,7 +127,7 @@ public struct ContentRuleEditor<Apps: View>: View {
                 }
                 Section {
                     Picker("When It Is Found", selection: $draft.rule.action) {
-                        ForEach(ContentRule.Action.allCases, id: \.self) { Text($0.title).tag($0) }
+                        ForEach(draft.rule.action.choices, id: \.self) { Text($0.title).tag($0) }
                     }
                     if draft.rule.action == .replace {
                         TextField("Replace With", text: Binding(get: { draft.rule.replace ?? "" }, set: { draft.rule.replace = $0 }), axis: .vertical)
@@ -136,9 +136,9 @@ public struct ContentRuleEditor<Apps: View>: View {
                     }
                 } footer: {
                     switch draft.rule.action {
-                    case .record: Text("The request is marked in the live traffic. Nothing is changed.")
                     case .block: Text("The request is stopped, and the app gets an answer that says so.")
                     case .replace: Text("Every match is replaced. With a regular expression, $1 stands for its first group. An answer that arrives bit by bit reaches the app with a small delay.")
+                    default: Text("The request is marked in the live traffic. Nothing is changed.")
                     }
                 }
                 Section {
@@ -182,13 +182,16 @@ public struct LiveTrafficView: View {
     private let helper: any HelperAPI
     /// Why there is nothing to see (nil: there may be).
     private let nothing: String?
+    /// Wraps the sheet about one request (the iPhone's holds alerts back).
+    private let sheet: (AnyView) -> AnyView
     @State private var state = LiveTrafficState()
     @State private var shown: Exchange?
     @State private var failure: String?
     @Environment(\.scenePhase) private var phase
 
-    public init(helper: any HelperAPI, nothing: String?) {
+    public init(helper: any HelperAPI, nothing: String?, sheet: @escaping (AnyView) -> AnyView = { $0 }) {
         self.helper = helper
+        self.sheet = sheet
         self.nothing = nothing
     }
 
@@ -230,7 +233,7 @@ public struct LiveTrafficView: View {
                 try? await Task.sleep(for: .seconds(1))
             }
         }
-        .sheet(item: $shown) { ExchangeView(helper: helper, exchange: $0) }
+        .sheet(item: $shown) { sheet(AnyView(ExchangeView(helper: helper, exchange: $0))) }
     }
 }
 
@@ -240,7 +243,7 @@ private struct ExchangeRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: exchange.method + " " + exchange.host + exchange.path)
+                Text(verbatim: exchange.title)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Text(exchange.detail)
@@ -266,8 +269,8 @@ private struct ExchangeView: View {
         NavigationStack {
             Form {
                 Section("Request") {
-                    LabeledContent("Address") { Text(verbatim: "https://" + exchange.host + exchange.path).textSelection(.enabled) }
-                    LabeledContent("Method", value: exchange.method)
+                    LabeledContent("Address") { Text(verbatim: exchange.address).textSelection(.enabled) }
+                    LabeledContent("Method", value: exchange.method.escapingControls)
                     if !exchange.app.shownName.isEmpty { LabeledContent("App", value: exchange.app.shownName) }
                     LabeledContent("Time") { Text(exchange.time, format: .dateTime.hour().minute().second()) }
                     LabeledContent("Sent", value: Exchange.size(exchange.sent))
@@ -275,7 +278,7 @@ private struct ExchangeView: View {
                 Section("Answer") {
                     LabeledContent("Status", value: exchange.outcome)
                     LabeledContent("Received", value: Exchange.size(exchange.received))
-                    if let error = exchange.error { LabeledContent("Problem", value: said(error)) }
+                    if let error = exchange.error { LabeledContent("Problem", value: said(error).escapingControls) }
                 }
                 if !exchange.matches.isEmpty {
                     Section("Content Rules") {
@@ -284,13 +287,13 @@ private struct ExchangeView: View {
                         }
                     }
                 }
-                text(tr("Request Headers"), exchange.requestHeaders.joined(separator: "\n"))
+                text(tr("Request Headers"), exchange.requestHeaders.map(\.escapingControls).joined(separator: "\n"))
                 text(tr("Request Body"), exchange.requestBody ?? "")
-                text(tr("Answer Headers"), exchange.answerHeaders.joined(separator: "\n"))
+                text(tr("Answer Headers"), exchange.answerHeaders.map(\.escapingControls).joined(separator: "\n"))
                 text(tr("Answer Body"), exchange.answerBody ?? "")
                 Complaint(problem.map { said($0) })
             }
-            .navigationTitle(exchange.host)
+            .navigationTitle(exchange.host.escapingControls)
             .asSheet()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }

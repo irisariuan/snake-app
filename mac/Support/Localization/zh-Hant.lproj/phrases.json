@@ -996,7 +996,7 @@
 "the pass is not signed with the router's key": "通行證沒有用路由器的金鑰簽章",
 "the policy \"{0}\" blocks {1}": "策略「{0}」阻擋了 {1}",
 "the program's file name, in any folder": "程式的檔名，不限資料夾",
-"the regular expression matches the empty text": "該正規表示式會與空白文字相符",
+"the regular expression matches the empty text": "該正規表示式會與空字串相符",
 "the regular expression: {0}": "正規表示式：{0}",
 "the replacement is longer than 64 KB": "取代內容超過 64 KB",
 "the router \"{0}\" is saved twice": "路由器「{0}」儲存了兩次",

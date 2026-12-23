@@ -37,7 +37,7 @@ struct InterceptionView: View {
                     Label(said(problem).sentence, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
                 }
             } footer: {
-                Text("Between the app and Snake the connection is secured with a certificate that only this \(deviceName) has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that come with iOS, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections.")
+                Text("Between the app and Snake the connection is secured with a certificate that only this \(deviceName) has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that iOS trusts, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections.")
             }
             if let a = state.authority { certificate(a) }
             InterceptionSettings(config: settings, change: change, editSites: editSites, editRule: { editingRule = $0 },
@@ -50,7 +50,7 @@ struct InterceptionView: View {
         .navigationTitle("HTTPS Interception")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showLive) {
-            LiveTrafficView(helper: model.helper, nothing: settings.isOn ? nil : tr("HTTPS interception is off."))
+            LiveTrafficView(helper: model.helper, nothing: settings.isOn ? nil : tr("HTTPS interception is off.")) { AnyView($0.holdsNotices()) }
                 .navigationTitle("Live Traffic")
                 .navigationBarTitleDisplayMode(.inline)
         }
@@ -92,6 +92,7 @@ struct InterceptionView: View {
             if state.trusted != true {
                 Button("1. Download the Profile in Safari") { download(a) }
                     .disabled(model.demo)
+                Text("If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail.")
                 Text("2. Open Settings, tap Profile Downloaded and then Install, within 8 minutes.")
                 Text("3. In Settings, open General > About > Certificate Trust Settings and switch \(a.info.subject) on.")
             }
@@ -174,7 +175,7 @@ final class ProfileHandover {
             l.stateUpdateHandler = { [weak l] s in
                 switch s {
                 case .ready: once.resume(l?.port?.rawValue)
-                case .failed, .cancelled: once.resume(nil)
+                case .failed, .waiting, .cancelled: once.resume(nil)
                 default: break
                 }
             }

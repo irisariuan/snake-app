@@ -87,7 +87,8 @@
 "Away from My Routers" = "不在我的路由器網路時";
 "Away from This Router" = "不在此路由器的網路時";
 "Be the Router for Devices Without an App" = "為沒有 App 的裝置充當路由器";
-"Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that come with macOS, and does less than a browser: it does not look up whether it was revoked." = "App 與 Snake 之間的連線由只有這台 Mac 擁有的憑證保護，Snake 與網站之間的連線由網站自己的憑證保護。Snake 會用 macOS 內建的憑證檢查網站的憑證，但檢查比瀏覽器少：不會確認它是否已被撤銷。";
+"Before you remove it, stop trusting its certificate on the HTTPS Interception page." = "移除之前，請先在「HTTPS 攔截」頁面停止信任它的憑證。";
+"Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked." = "App 與 Snake 之間的連線由只有這台 Mac 擁有的憑證保護，Snake 與網站之間的連線由網站自己的憑證保護。Snake 會用 macOS 信任的憑證檢查網站的憑證，但檢查比瀏覽器少：不會確認它是否已被撤銷。";
 "Block" = "阻擋";
 "Block Apps That Refuse the Certificate" = "阻擋拒絕憑證的 App";
 "Block for All Apps" = "對所有 App 阻擋";

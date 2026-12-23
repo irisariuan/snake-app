@@ -77,8 +77,8 @@
 "Away" = "外出";
 "Away from My Routers" = "不在我的路由器網路時";
 "Be the Router for Devices Without an App" = "為沒有 App 的裝置充當路由器";
-"Between the app and Snake the connection is secured with a certificate that only this %@ has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that come with iOS, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections." = "App 與 Snake 之間的連線由只有這台%1$@擁有的憑證保護，Snake 與網站之間的連線由網站自己的憑證保護。Snake 會用 iOS 內建的憑證檢查網站的憑證，但檢查比 Safari 少：不會確認它是否已被撤銷。開啟 iCloud 私密轉送時，Snake 看不到 Safari 的連線。";
-"Between the app and Snake the connection is secured with a certificate that only this %lld has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that come with iOS, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections." = "App 與 Snake 之間的連線由只有這台%1$lld擁有的憑證保護，Snake 與網站之間的連線由網站自己的憑證保護。Snake 會用 iOS 內建的憑證檢查網站的憑證，但檢查比 Safari 少：不會確認它是否已被撤銷。開啟 iCloud 私密轉送時，Snake 看不到 Safari 的連線。";
+"Between the app and Snake the connection is secured with a certificate that only this %@ has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that iOS trusts, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections." = "App 與 Snake 之間的連線由只有這台%1$@擁有的憑證保護，Snake 與網站之間的連線由網站自己的憑證保護。Snake 會用 iOS 信任的憑證檢查網站的憑證，但檢查比 Safari 少：不會確認它是否已被撤銷。開啟 iCloud 私密轉送時，Snake 看不到 Safari 的連線。";
+"Between the app and Snake the connection is secured with a certificate that only this %lld has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that iOS trusts, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections." = "App 與 Snake 之間的連線由只有這台%1$lld擁有的憑證保護，Snake 與網站之間的連線由網站自己的憑證保護。Snake 會用 iOS 信任的憑證檢查網站的憑證，但檢查比 Safari 少：不會確認它是否已被撤銷。開啟 iCloud 私密轉送時，Snake 看不到 Safari 的連線。";
 "Block" = "阻擋";
 "Block Apps That Refuse the Certificate" = "阻擋拒絕憑證的 App";
 "Block for All Apps" = "對所有 App 阻擋";
@@ -197,6 +197,7 @@
 "HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS 攔截";
 "Hidden" = "已隱藏";
+"If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "如果開啟的不是 Safari 而是其他瀏覽器，請改為透過電子郵件將描述檔分享給自己，然後在「郵件」中打開它。";
 "Import a File" = "匯入檔案";
 "Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a snakey server by entering the icons it shows. Its keys stay on %@." = "匯入 WireGuard（.conf）或 OpenVPN（.ovpn）檔案，或透過輸入 snakey 伺服器顯示的圖示與它配對。它的金鑰保留在%1$@上。";
 "Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a snakey server by entering the icons it shows. Its keys stay on %lld." = "匯入 WireGuard（.conf）或 OpenVPN（.ovpn）檔案，或透過輸入 snakey 伺服器顯示的圖示與它配對。它的金鑰保留在%1$lld上。";

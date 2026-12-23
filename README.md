@@ -70,7 +70,7 @@ not from a device that manages it.
 
 Limits: apps that accept only their own site's certificate cannot be opened,
 and Snake leaves them alone (or blocks them). Snake checks a site's
-certificate against the system's own authorities, and does not look up whether
+certificate against the ones the system trusts, and does not look up whether
 it was revoked. With iCloud Private Relay, Snake does not see Safari's
 connections. Most Android apps accept only the authorities that come with
 Android, whatever the person installs.

@@ -151,7 +151,7 @@
 "Away from the server's network: its public address or name. The server shows it under its QR code; a \"snakey-pair:\" line works too.": "不在服务器的网络中时：填写其公网地址或名称。服务器会在二维码下方显示它；也可以使用“snakey-pair:”开头的一行。",
 "Back": "返回",
 "Be the router for devices without an app": "为没有 App 的设备充当路由器",
-"Between the app and Snake the connection is secured with a certificate that only this phone has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that come with Android, and does not look up whether it was revoked.": "App 与 Snake 之间的连接由只有这部手机拥有的证书保护，Snake 与网站之间的连接由网站自己的证书保护。Snake 会用 Android 自带的证书检查网站的证书，但不会查询它是否已被吊销。",
+"Between the app and Snake the connection is secured with a certificate that only this phone has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that Android trusts, and does not look up whether it was revoked.": "App 与 Snake 之间的连接由只有这部手机拥有的证书保护，Snake 与网站之间的连接由网站自己的证书保护。Snake 会用 Android 信任的证书检查网站的证书，但不会查询它是否已被吊销。",
 "Block": "拦截",
 "Block apps that refuse the certificate": "阻止拒绝证书的 App",
 "Block for all": "全部拦截",

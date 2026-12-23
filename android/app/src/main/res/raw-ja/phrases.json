@@ -151,7 +151,7 @@
 "Away from the server's network: its public address or name. The server shows it under its QR code; a \"snakey-pair:\" line works too.": "サーバーのネットワークの外にいる場合：公開アドレスまたは名前。サーバーの QR コードの下に表示されます。「snakey-pair:」の行も使えます。",
 "Back": "戻る",
 "Be the router for devices without an app": "アプリのないデバイスのルーターになる",
-"Between the app and Snake the connection is secured with a certificate that only this phone has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that come with Android, and does not look up whether it was revoked.": "アプリと Snake の間の接続は、このスマートフォンだけが持つ証明書で保護され、Snake とサイトの間はサイト自身の証明書で保護されます。Snake はサイトの証明書を Android に付属の証明書で確認しますが、失効しているかどうかは調べません。",
+"Between the app and Snake the connection is secured with a certificate that only this phone has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that Android trusts, and does not look up whether it was revoked.": "アプリと Snake の間の接続は、このスマートフォンだけが持つ証明書で保護され、Snake とサイトの間はサイト自身の証明書で保護されます。Snake はサイトの証明書を Android が信頼する証明書で確認しますが、失効しているかどうかは調べません。",
 "Block": "ブロック",
 "Block apps that refuse the certificate": "証明書を拒否するアプリをブロック",
 "Block for all": "すべてブロック",
