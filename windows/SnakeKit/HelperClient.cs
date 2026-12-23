@@ -58,7 +58,7 @@ public partial interface IHelperApi
     Task<ServerView> ServerAsync(CancellationToken ct = default);
     /// Saves and applies the server's setup. A refusal can come after
     /// the save, when a part cannot start with it.
-    Task<ServerView> SetServerAsync(ServerConfig config, CancellationToken ct = default);
+    Task<ServerView> SetServerAsync(ServerConfig config, string? revision, CancellationToken ct = default);
     /// Waits for one device to pair by icons, and how that goes.
     Task<ServerPairing> ServerPairStartAsync(CancellationToken ct = default);
     Task<ServerPairing> ServerPairStatusAsync(CancellationToken ct = default);
@@ -113,6 +113,10 @@ public sealed class HelperException(string message, bool notRunning = false, boo
     /// True when the helper does not know the call: a 404 without words
     /// of its own, from a helper that is older than it.
     public bool Older { get; } = older;
+
+    /// True when the settings are not the ones the change was made from
+    /// any more.
+    public bool ChangedMeanwhile => Message.Contains("settings changed meanwhile");
 }
 
 /// The helper's local API: HTTP over the named pipe \\.\pipe\snake,
@@ -270,8 +274,8 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
     }
 
     /// Answered once the servers have started again.
-    public Task<ServerView> SetServerAsync(ServerConfig config, CancellationToken ct = default) =>
-        Call<ServerView>(HttpMethod.Put, "/v1/server", Json.Write(config), 90, ct);
+    public Task<ServerView> SetServerAsync(ServerConfig config, string? revision, CancellationToken ct = default) =>
+        Call<ServerView>(HttpMethod.Put, "/v1/server" + (revision is null ? "" : "?revision=" + Uri.EscapeDataString(revision)), Json.Write(config), 90, ct);
 
     public Task<ServerPairing> ServerPairStartAsync(CancellationToken ct = default) => Call<ServerPairing>(HttpMethod.Post, "/v1/server/pair", PairAnswer.Wait, 15, ct);
 

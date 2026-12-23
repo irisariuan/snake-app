@@ -65,7 +65,9 @@ public protocol HelperAPI: ComputersAPI {
     func server() async throws -> ServerView
     /// Saves and applies the server's setup. A refusal can come after
     /// the setup was saved, when the helper could not start with it.
-    func setServer(_ config: ServerConfig) async throws -> ServerView
+    /// revision: of the setup it was made from (ServerView); the helper
+    /// refuses it when that is no longer the one it has.
+    func setServer(_ config: ServerConfig, revision: String?) async throws -> ServerView
     /// Waits for one device to pair by icons; a wait under way ends.
     /// name: what to call the device ("": its own name).
     func serverPairStart(name: String) async throws -> ServerPairing
@@ -134,7 +136,7 @@ extension HelperAPI {
     public func server() async throws -> ServerView {
         throw HelperError.refused(tr("serving other devices is not available here"))
     }
-    public func setServer(_ config: ServerConfig) async throws -> ServerView {
+    public func setServer(_ config: ServerConfig, revision: String?) async throws -> ServerView {
         throw HelperError.refused(tr("serving other devices is not available here"))
     }
     public func serverPairStart(name: String) async throws -> ServerPairing {
@@ -368,9 +370,14 @@ public struct HelperClient: HelperAPI {
         }
     }
 
-    public func setServer(_ config: ServerConfig) async throws -> ServerView {
+    /// Where a setup made from this revision goes.
+    public static func serverTarget(_ revision: String?) -> String {
+        "/v1/server" + (revision.map { "?revision=" + pathSegment($0) } ?? "")
+    }
+
+    public func setServer(_ config: ServerConfig, revision: String?) async throws -> ServerView {
         // Answered once the servers have started again.
-        try await call("PUT", "/v1/server", body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
+        try await call("PUT", Self.serverTarget(revision), body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
     }
 
     public func serverPairStart(name: String) async throws -> ServerPairing {

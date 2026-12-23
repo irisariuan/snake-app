@@ -243,6 +243,8 @@ data class ServerView(
     val firewallError: String = "",
     /** The setup's file is damaged; the helper refuses changes. */
     val fileError: String = "",
+    /** Which setup config is: a change of it is saved with this. null: an older helper, which does not look at it. */
+    val revision: String? = null,
 ) {
     companion object {
         fun parse(text: String): ServerView {
@@ -263,6 +265,7 @@ data class ServerView(
                 wireGuard = w?.let(PartStatus::from), wireGuardConnected = names(w),
                 awakeError = serving.optString("awake_error"), firewallError = serving.optString("firewall_error"),
                 fileError = o.optString("file_error"),
+                revision = o.optString("revision").ifEmpty { null },
             )
         }
     }

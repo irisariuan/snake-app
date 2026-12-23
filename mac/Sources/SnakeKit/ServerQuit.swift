@@ -9,7 +9,7 @@ extension ServerEdits {
         guard waiting > 0 else { return .done }
         // Clients first: a new device may take a removed one's name.
         let clients = clientsToRemove
-        let has: ServerConfig?
+        var from: ServerView
         switch Self.held(until: end, {
             for client in clients {
                 do {
@@ -23,24 +23,34 @@ extension ServerEdits {
         case nil: return .unanswered
         case .failure(HelperError.refused(let why)): return .refused(why)
         case .failure: return .done // Not running or not readable: nothing to save to.
-        case .success(let view): has = view.config
+        case .success(let view): from = view
         }
-        let new = shown(on: has)
-        let end = Self.held(until: end) { () -> (why: String, has: ServerConfig?)? in
-            do {
-                _ = try await helper.setServer(new)
-                return nil
-            } catch HelperError.refused(let why) {
-                return (why, try await helper.server().config)
+        var left = Self.tries
+        while true {
+            left -= 1
+            let new = shown(on: from.config)
+            let answer = Self.held(until: end) { [from] () -> (error: HelperError, has: ServerView)? in
+                do {
+                    _ = try await helper.setServer(new, revision: from.revision)
+                    return nil
+                } catch let error as HelperError {
+                    guard case .refused = error else { throw error }
+                    return (error, try await helper.server())
+                }
             }
-        }
-        switch end {
-        case nil: return .unanswered
-        case .success(let refusal?):
-            // Saved, though it could not start, is saved.
-            if let has = refusal.has, shown(on: has) == has { return .done }
-            return .refused(refusal.why)
-        default: return .done
+            switch answer {
+            case nil: return .unanswered
+            case .success(let refusal?):
+                // Saved, though it could not start, is saved.
+                if let has = refusal.has.config, shown(on: has) == has { return .done }
+                if left > 0, HelperError.changedMeanwhile(refusal.error) {
+                    from = refusal.has
+                    continue
+                }
+                guard case .refused(let why) = refusal.error else { return .done }
+                return .refused(why)
+            default: return .done
+            }
         }
     }
 

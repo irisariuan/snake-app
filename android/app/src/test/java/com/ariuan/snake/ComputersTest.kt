@@ -176,6 +176,46 @@ class ComputersTest {
         }
     }
 
+    /** A device pairs with the computer just after the phone has read the setup it changes. */
+    @Test
+    fun aDevicePairedMeanwhileStays() {
+        var config = ServerConfig(host = "h")
+        var revision = 1
+        var reads = 0
+        var restless = false
+        val core = FakeCore { method, path, body ->
+            fun now() = ApiResult(200, JSONObject().put("config", config.toJson()).put("revision", "r$revision").toString())
+            when {
+                method == "PUT" && path == "/server?revision=r$revision" -> {
+                    config = ServerConfig.from(body)
+                    revision++
+                    now()
+                }
+                method == "PUT" -> ApiResult(409, """{"error":"the server's settings changed meanwhile: read them again and redo the change"}""")
+                path == "/server" -> now().also {
+                    if (++reads == 2) config = config.copy(devices = listOf(ServerDevice("Phone", "p")))
+                    if (reads == 2 || restless) revision++
+                }
+                else -> ApiResult(200, "{}")
+            }
+        }
+        run(core) { _, there, problems ->
+            there.refreshServer()
+            there.changeServer("") { it.copy(on = true) }
+            until { !there.isWaiting }
+            assertTrue(problems.isEmpty())
+            assertTrue(config.on)
+            assertEquals(listOf("Phone"), config.devices.map { it.name })
+            assertEquals(config, there.server.value!!.config)
+            // One that never keeps still is told, not asked for ever.
+            restless = true
+            there.changeServer("") { it.copy(host = "other") }
+            until { problems.isNotEmpty() }
+            assertEquals("h", there.server.value!!.config!!.host)
+            assertEquals(2 + 4, core.calls.count { it.startsWith("PUT") })
+        }
+    }
+
     /** A computer that lets others do everything: its settings with their revision, as the helper keeps them. */
     private class Helper {
         var config = JSONObject("""{"version":1,"mode":"isolated","tunnels":[],"rule_lists":[],"profile_switches":true,
