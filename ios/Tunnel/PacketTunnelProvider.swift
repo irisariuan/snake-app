@@ -15,6 +15,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     /// Keeps the widgets' copy of the state. Used on `queue`, and read by
     /// the app's messages once `core` runs.
     private var glance: TunnelGlance?
+    /// Notifies about problems.
+    private let problems = ProblemReporter()
     private var monitor: NWPathMonitor?
     private var fallback: [String] = []
     /// The real interface the core's sockets use ("en0", index).
@@ -49,7 +51,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             glance = TunnelGlance(core: core)
         } catch {
             log.error("core: \(error.localizedDescription, privacy: .public)")
-            completionHandler(error)
+            problems.failed { completionHandler(error) }
             return
         }
         // The core needs the real network (which interface, which
@@ -157,6 +159,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                 self.readPackets()
                 // A new core takes it that there is a network.
                 if self.online == false { core.setOnline(false) }
+                self.problems.start(core)
                 done(nil)
                 self.glance?.start()
             }
@@ -170,14 +173,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     /// no later report or the five-second step starts the core, and the
     /// core is told to stop in case any of it runs. On `queue`.
     /// https://developer.apple.com/documentation/networkextension/nepackettunnelprovider/starttunnel(options:completionhandler:)
-    private func failed(_ error: Error, _ done: (Error?) -> Void) {
+    private func failed(_ error: Error, _ done: @escaping (Error?) -> Void) {
         stopped = true
         halted.withLock { $0 = true }
         monitor?.cancel()
         monitor = nil
         glance?.stop()
         core?.stop()
-        done(error)
+        problems.failed { done(error) }
     }
 
     /// Hands the system's packets to the core. Apple: each call reads
@@ -220,7 +223,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             // the core is stopped.
             glance?.stop()
             core?.stop()
-            completionHandler()
+            problems.stopped(reason) { completionHandler() }
         }
     }
 

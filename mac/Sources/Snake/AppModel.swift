@@ -201,6 +201,7 @@ final class AppModel {
             }
             mark = statusLine.mark
             let s = try await helper.status()
+            if !demo { ProblemNotifier.shared?.look(at: s) }
             // Not over a change that is newer than the reading (a save
             // in line, or one made while the helper was asked): then
             // the next round reads again.
@@ -212,6 +213,7 @@ final class AppModel {
             if statusLine.isNewestReading(mark) { problem = nil }
             leaveGlance()
         } catch {
+            if !demo, case HelperError.notRunning = error { ProblemNotifier.shared?.look(at: nil) }
             // A reading that failed is as old as one that came back: it
             // does not take a newer action's result off the screen. The
             // action's own answer and the next reading tell.
@@ -939,6 +941,7 @@ final class AppModel {
     /// a few seconds so a stuck helper cannot hold the quit.
     func stopRoutingAndWait() {
         loop?.cancel()
+        if !demo { ProblemNotifier.shared?.stop() }
         let helper = helper
         let done = DispatchSemaphore(value: 0)
         Task.detached {

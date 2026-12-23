@@ -52,6 +52,14 @@ public struct Tunnel: Codable, Equatable, Identifiable, Sendable {
     public var conf: String
     public var username: String?
     public var password: String?
+    /// Connects straight to the furthest snakey server behind this one
+    /// that allows it (nil: off).
+    public var fastHop: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, type, enabled, conf, username, password
+        case fastHop = "fast_hop"
+    }
 
     public init(id: String, name: String, type: String, enabled: Bool = true, conf: String,
                 username: String? = nil, password: String? = nil) {
@@ -112,6 +120,12 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     /// What an app sees of a connection this policy blocks: nil refused at
     /// once, "pretend" opened and never answered.
     public var dropMode: String?
+    /// Its identity on all of the person's devices (`id` is a number of this
+    /// one); nil: it has none yet.
+    public var uid: String?
+    /// What it uses on another device and this one lacks: its traffic is
+    /// refused rather than sent out directly.
+    public var missing: [Missing]?
 
     /// Blocked connections stay silent (dropMode).
     public var pretends: Bool {
@@ -140,6 +154,7 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case folder
         case country = "expected_country"
         case dropMode = "drop_mode"
+        case uid, missing
     }
 
     public init(id: Int, name: String, enabled: Bool = true) {
@@ -151,6 +166,28 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     public var kind: Action {
         get { Action(rawValue: action ?? "") ?? .tunnel }
         set { action = newValue == .tunnel ? nil : newValue.rawValue }
+    }
+}
+
+/// A tunnel or saved router that a policy, folder or the Default page brought
+/// from another device uses, and this device lacks (snake-core config.Missing).
+public struct Missing: Codable, Equatable, Hashable, Sendable {
+    public static let tunnel = "tunnel", router = "router"
+    /// The policy names no way that this device can use.
+    public static let choice = "choice"
+
+    public var kind: String
+    /// Of a tunnel: its id among the synced ones (SyncDoc.tunnels); of a
+    /// router: its key.
+    public var id: String?
+    public var name: String?
+    public var type: String?
+
+    public init(kind: String, id: String? = nil, name: String? = nil, type: String? = nil) {
+        self.kind = kind
+        self.id = id
+        self.name = name
+        self.type = type
     }
 }
 
@@ -210,16 +247,20 @@ public struct PolicySettings: Codable, Equatable, Sendable {
     public var tunnels: [String]?
     public var killSwitch: Bool?
     public var leak: Leak?
+    /// The tunnels of these settings that this device lacks.
+    public var missing: [Missing]?
 
     enum CodingKeys: String, CodingKey {
         case tunnels
         case killSwitch = "kill_switch"
-        case leak
+        case leak, missing
     }
 
     public init() {}
 
-    public var isEmpty: Bool { (tunnels ?? []).isEmpty && killSwitch == nil && (leak?.isEmpty ?? true) }
+    public var isEmpty: Bool {
+        (tunnels ?? []).isEmpty && killSwitch == nil && (leak?.isEmpty ?? true) && (missing ?? []).isEmpty
+    }
 }
 
 /// A folder of policies, with settings its policies inherit.
@@ -235,11 +276,12 @@ public struct Folder: Codable, Equatable, Identifiable, Sendable {
     public var tunnels: [String]?
     public var killSwitch: Bool?
     public var leak: Leak?
+    public var missing: [Missing]?
 
     enum CodingKeys: String, CodingKey {
         case name, off, parent, at, tunnels
         case killSwitch = "kill_switch"
-        case leak
+        case leak, missing
     }
 
     public init(name: String) { self.name = name }
@@ -252,12 +294,14 @@ public struct Folder: Codable, Equatable, Identifiable, Sendable {
             s.tunnels = tunnels
             s.killSwitch = killSwitch
             s.leak = leak
+            s.missing = missing
             return s
         }
         set {
             tunnels = (newValue.tunnels ?? []).isEmpty ? nil : newValue.tunnels
             killSwitch = newValue.killSwitch
             leak = (newValue.leak?.isEmpty ?? true) ? nil : newValue.leak
+            missing = (newValue.missing ?? []).isEmpty ? nil : newValue.missing
         }
     }
 }
@@ -577,6 +621,8 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var routerPolicies: [String: [String]]?
     /// The helper runs but routes nothing: Snake was quit (nil: routing, or an older helper).
     public var stopped: Bool?
+    /// The device has no network: the tunnels wait for one (nil: it has one, or an older helper).
+    public var offline: Bool?
     /// The running pause (nil: not paused, or an older helper).
     public var paused: PauseStatus?
     /// The profile running now (nil: every policy runs, or an older helper).
@@ -594,7 +640,7 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var features: [String]?
 
     enum CodingKeys: String, CodingKey {
-        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, paused, profile, policies, stats, unsupported, features
+        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, offline, paused, profile, policies, stats, unsupported, features
         case routerPolicies = "router_policies"
         case configRevision = "config_revision"
         case revision
@@ -616,9 +662,12 @@ public struct PolicyWay: Codable, Equatable, Sendable {
     public var router: String?
     public var routerPolicy: String?
     public var text: String
+    /// What goes wrong with its traffic: direct, blocked or backup (nil:
+    /// nothing, or an older helper; see ProblemWatch).
+    public var problem: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, state, tunnel, router, text
+        case id, state, tunnel, router, text, problem
         case routerPolicy = "router_policy"
     }
 
@@ -662,6 +711,8 @@ public struct Profile: Codable, Equatable, Identifiable, Sendable {
     @NullAsEmpty public var routers: [String] = []
     /// Ids of the policies that are on in this profile.
     @NullAsEmpty public var policies: [Int] = []
+    /// Its identity on all of the person's devices (Policy.uid).
+    public var uid: String?
 
     public init(id: Int, name: String) {
         self.id = id
