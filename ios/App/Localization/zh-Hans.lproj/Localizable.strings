@@ -569,12 +569,12 @@
 "This router has no tunnel of %@ yet: choose one for it under %lldRouters." = "此路由器还没有%1$@的隧道：请在%2$lld“路由器”中为它选择。";
 "This router has no tunnel of %lld yet: choose one for it under %@Routers." = "此路由器还没有%1$lld的隧道：请在%2$@“路由器”中为它选择。";
 "This router has no tunnel of %lld yet: choose one for it under %lldRouters." = "此路由器还没有%1$lld的隧道：请在%2$lld“路由器”中为它选择。";
-"This tunnel is still in use by %@, also through a saved router, a folder or the Default page. Choose another way for %@ first." = "此隧道仍被%1$@使用，其中也有通过已保存的路由器、文件夹或“默认”页面使用的情况。请先为%2$@选择其他途径。";
-"This tunnel is still in use by %@, also through a saved router, a folder or the Default page. Choose another way for %lld first." = "此隧道仍被%1$@使用，其中也有通过已保存的路由器、文件夹或“默认”页面使用的情况。请先为%2$lld选择其他途径。";
+"This tunnel is still in use by %@, also through a saved router, a folder or the Default page. Choose another way for %@ first." = "此隧道仍被%1$@使用，其中也有通过已保存的路由器、文件夹或“默认”页面使用的情况。请先为%2$@选择其他路径。";
+"This tunnel is still in use by %@, also through a saved router, a folder or the Default page. Choose another way for %lld first." = "此隧道仍被%1$@使用，其中也有通过已保存的路由器、文件夹或“默认”页面使用的情况。请先为%2$lld选择其他路径。";
 "This tunnel is still in use by %@. Take it out of %@ first." = "此隧道仍被%1$@使用。请先从%2$@中移除它。";
 "This tunnel is still in use by %@. Take it out of %lld first." = "此隧道仍被%1$@使用。请先从%2$lld中移除它。";
-"This tunnel is still in use by %lld, also through a saved router, a folder or the Default page. Choose another way for %@ first." = "此隧道仍被%1$lld使用，其中也有通过已保存的路由器、文件夹或“默认”页面使用的情况。请先为%2$@选择其他途径。";
-"This tunnel is still in use by %lld, also through a saved router, a folder or the Default page. Choose another way for %lld first." = "此隧道仍被%1$lld使用，其中也有通过已保存的路由器、文件夹或“默认”页面使用的情况。请先为%2$lld选择其他途径。";
+"This tunnel is still in use by %lld, also through a saved router, a folder or the Default page. Choose another way for %@ first." = "此隧道仍被%1$lld使用，其中也有通过已保存的路由器、文件夹或“默认”页面使用的情况。请先为%2$@选择其他路径。";
+"This tunnel is still in use by %lld, also through a saved router, a folder or the Default page. Choose another way for %lld first." = "此隧道仍被%1$lld使用，其中也有通过已保存的路由器、文件夹或“默认”页面使用的情况。请先为%2$lld选择其他路径。";
 "This tunnel is still in use by %lld. Take it out of %@ first." = "此隧道仍被%1$lld使用。请先从%2$@中移除它。";
 "This tunnel is still in use by %lld. Take it out of %lld first." = "此隧道仍被%1$lld使用。请先从%2$lld中移除它。";
 "Through %@" = "通过%1$@";

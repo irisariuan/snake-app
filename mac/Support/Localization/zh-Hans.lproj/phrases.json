@@ -480,7 +480,7 @@
 "Traffic Does Not Get Through": "流量无法通过",
 "Traffic Goes Out Directly": "流量正在直连",
 "Traffic goes through it": "流量经过它",
-"Traffic of {0} via a saved router is blocked on {1} until you choose another way.": "在你选择其他途径之前，{0}经由已保存路由器的流量会在{1}上被拦截。",
+"Traffic of {0} via a saved router is blocked on {1} until you choose another way.": "在你选择其他路径之前，{0}经由已保存的路由器的流量会在{1}上被阻止。",
 "Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page.": "从上到下依次尝试：上一个不可用时使用下一个。断网保护开启：没有可用隧道时拦截这些流量，包括 IPv6 和名称查询；关闭：直连发出。此策略设为“我的隧道”的路由器上也会使用。留空：使用文件夹或“默认”页面的隧道。",
 "Tunnel": "隧道",
 "Tunnels": "隧道",

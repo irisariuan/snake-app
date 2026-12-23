@@ -453,7 +453,7 @@
 "Traffic Does Not Get Through": "通信が届きません",
 "Traffic Goes Out Directly": "通信が直接出ています",
 "Traffic goes through it": "通信はここを通ります",
-"Traffic of {0} via a saved router is blocked on {1} until you choose another way.": "別の経路を選ぶまで、{0}の保存済みルーター経由の通信は{1}でブロックされます。",
+"Traffic of {0} via a saved router is blocked on {1} until you choose another way.": "別の経路を選ぶまで、保存済みルーターを経由する{0}の通信は{1}でブロックされます。",
 "Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page.": "上から順に試し、使えない場合は次を使います。キルスイッチがオン：使えるトンネルがないとき、IPv6 と名前の検索を含めてこの通信をブロックします。オフ：直接通信します。このポリシーが「自分のトンネル」となっているルーターでも使います。空の場合：フォルダまたは「デフォルト」ページのトンネルを使います。",
 "Tunnel Network": "トンネルのネットワーク",
 "Tunnels": "トンネル",
