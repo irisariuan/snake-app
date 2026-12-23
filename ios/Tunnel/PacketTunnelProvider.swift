@@ -40,6 +40,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         fallback = proto?.providerConfiguration?[SnakeShared.fallbackResolversKey] as? [String]
             ?? FallbackResolvers.standard
         let log = log
+        TunnelGlance.nothingRuns()
         do {
             let core = try TunnelCore.open(directory: SnakeShared.coreDirectory()) { line in
                 log.notice("\(line, privacy: .public)")
@@ -174,6 +175,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         halted.withLock { $0 = true }
         monitor?.cancel()
         monitor = nil
+        glance?.stop()
         core?.stop()
         done(error)
     }

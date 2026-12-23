@@ -21,9 +21,10 @@ private func glance(on: Bool = true, pause: Glance.Pause? = nil) -> Glance {
 @Test func anOldCopyIsNotTrusted() {
     let late = now + Glance.trusted + 1
     #expect(glance().state(at: late, running: nil, checked: late) == .unknown)
-    // The widget looked itself just now.
-    #expect(glance().state(at: late, running: true, checked: late) == .on)
-    // It looked long ago.
+    // A running VPN does not say whether it is paused.
+    #expect(glance().state(at: late, running: true, checked: late) == .unknown)
+    #expect(glance(pause: .init(until: nil)).state(at: late, running: true, checked: late) == .unknown)
+    // The widget looked long ago.
     #expect(glance().state(at: late, running: true, checked: now) == .unknown)
     #expect(glance(on: false).state(at: late, running: nil, checked: now) == .off)
 }

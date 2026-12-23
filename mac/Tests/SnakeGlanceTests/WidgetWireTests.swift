@@ -22,7 +22,7 @@ struct WidgetWireTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         #expect(!WidgetWire.answers(in: folder))
         let got = Got()
-        let listener = try #require(WidgetListener(folder: folder) { c in
+        let listener = try #require(WidgetListener(folder: folder) { c, _ in
             await got.add(c)
             if c == .turnOn { throw WidgetProblem("because") }
         })
@@ -37,9 +37,14 @@ struct WidgetWireTests {
     @Test func aNewRunTakesTheSocketOver() async throws {
         let folder = try folder()
         defer { try? FileManager.default.removeItem(at: folder) }
-        let first = WidgetListener(folder: folder) { _ in throw WidgetProblem("old") }
-        let second = WidgetListener(folder: folder) { _ in }
+        let first = WidgetListener(folder: folder) { _, _ in throw WidgetProblem("old") }
+        let second = WidgetListener(folder: folder) { _, _ in }
         try WidgetWire.send(.resume, in: folder)
+        // The first one's end leaves the second's socket alone.
+        first?.stop()
+        #expect(WidgetWire.answers(in: folder))
+        second?.stop()
+        #expect(!WidgetWire.answers(in: folder))
         withExtendedLifetime((first, second)) {}
     }
 }

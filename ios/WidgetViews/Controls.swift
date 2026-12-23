@@ -23,7 +23,7 @@ struct SwitchControl: ControlWidget {
                     Label("Off", systemImage: "shield.slash")
                 }
             }
-            .tint(.green)
+            .tint(state.isPaused ? .orange : .green)
         }
         .displayName("Snake")
         .description("Turns Snake on or off. Turning it off asks first, in the app.")
@@ -43,6 +43,11 @@ private extension Glance.State {
         case .on, .paused: true
         case .off, .unknown: false
         }
+    }
+
+    /// The words are not always visible, the colour is.
+    var isPaused: Bool {
+        if case .paused = self { true } else { false }
     }
 }
 
@@ -116,7 +121,13 @@ struct ControlProfile: AppEntity {
         }
 
         func entities(for identifiers: [String]) async throws -> [ControlProfile] {
-            all.filter { identifiers.contains($0.id) }
+            // One that was deleted or renamed, or cannot be read now,
+            // stays what it is: without it the button would stand for
+            // "Automatically". A press then says that it is gone.
+            let all = all
+            return identifiers.map { id in
+                all.first { $0.id == id } ?? ControlProfile(id: id, name: Glance.Named.name(in: id))
+            }
         }
 
         func suggestedEntities() async throws -> [ControlProfile] { all }

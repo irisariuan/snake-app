@@ -27,6 +27,8 @@ struct ResumeFromCountdown: AppIntent {
 struct PauseFromWidget: AppIntent {
     static let title: LocalizedStringResource = "Pause Snake"
     static let isDiscoverable = false
+    /// It can lower the protection: not on a locked Mac.
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     func perform() async throws -> some IntentResult {
         try await WidgetHost.ask(.pause(minutes: 5))
@@ -47,6 +49,8 @@ struct TurnOnFromWidget: AppIntent {
 struct SwitchPolicyFromWidget: AppIntent {
     static let title: LocalizedStringResource = "Switch Policy"
     static let isDiscoverable = false
+    /// It can lower the protection: not on a locked Mac.
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Policy")
     var policy: String
@@ -71,6 +75,8 @@ struct SwitchPolicyFromWidget: AppIntent {
 struct SwitchSnakeFromControl: SetValueIntent {
     static let title: LocalizedStringResource = "Turn Snake On or Off"
     static let isDiscoverable = false
+    /// It can lower the protection: not on a locked Mac.
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "On")
     var value: Bool

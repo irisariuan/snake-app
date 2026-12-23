@@ -10,23 +10,35 @@ import SnakeKit
 @MainActor
 final class WidgetLink {
     private let feed: GlanceFeed
-    private let listener: WidgetListener
+    /// nil: the widgets show the state, but their buttons do nothing.
+    private let listener: WidgetListener?
 
     init?(_ model: AppModel) {
         guard let group = Bundle.main.object(forInfoDictionaryKey: "SnakeAppGroup") as? String,
-              let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
-              let listener = WidgetListener(folder: folder, act: { [weak model] command in
-                  guard let model else { throw ActionError(tr("Snake did not answer.")) }
-                  try await model.act(command)
-              }) else { return nil }
-        self.listener = listener
+              let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return nil }
+        // Apple: on macOS the URL also comes for a folder that is not
+        // there ("be sure to test that you can access the underlying
+        // directory before trying to use it").
+        // https://developer.apple.com/documentation/foundation/filemanager/containerurl(forsecurityapplicationgroupidentifier:)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        listener = WidgetListener(folder: folder) { [weak model] command, pressed in
+            guard let model else { throw ActionError(tr("Snake did not answer.")) }
+            try await model.act(command, pressed: pressed)
+        }
         feed = GlanceFeed(group: group)
     }
 
     func show(_ g: Glance) { feed.put(g, active: NSApp.isActive) }
 
-    /// Routing stopped with the app.
+    /// Nothing routes any more.
     func off() { feed.off() }
+
+    /// Routing stopped and the app quits: the buttons end first, so
+    /// that the widgets are not drawn with them again.
+    func end() {
+        listener?.stop()
+        feed.off()
+    }
 }
 
 extension AppModel {
@@ -39,14 +51,17 @@ extension AppModel {
     }
 
     /// What a button of a widget or control asks.
-    func act(_ command: WidgetCommand) async throws {
+    func act(_ command: WidgetCommand, pressed: Date) async throws {
+        // An alert of the app can hold this up. The widget says then
+        // that it failed, so it must not happen later after all.
+        guard Date.now.timeIntervalSince(pressed) < 5 else { throw ActionError(tr("Snake did not answer.")) }
         do {
             switch command {
             case .turnOn:
                 if try await readStatus().stopped == true { try await setRouting(true) }
             case .askOff:
                 // The button's answer does not wait for the person's.
-                Task { askTurnOff() }
+                askTurnOff()
                 return
             case .pause(let minutes):
                 guard try await readStatus().stopped != true else { throw ActionError(tr("Snake is off. Turn it on first.")) }
@@ -70,14 +85,25 @@ extension AppModel {
     private func askTurnOff() {
         guard !askingOff else { return }
         askingOff = true
+        // Not from a task: what runs in one holds up the app's other
+        // tasks (the reading of the state too) until the answer.
+        RunLoop.main.perform(inModes: [.common]) { [weak self] in
+            MainActor.assumeIsolated { self?.showTurnOff() }
+        }
+    }
+
+    private func showTurnOff() {
         defer { askingOff = false }
+        DockPresence.show()
         NSApp.activate()
         let alert = NSAlert()
         alert.messageText = tr("Turn Off Snake?")
         alert.informativeText = tr("Nothing is routed or blocked until it is on again.")
         alert.addButton(withTitle: tr("Turn Off"))
         alert.addButton(withTitle: tr("Cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let answer = alert.runModal()
+        DockPresence.hideIfWindowless()
+        guard answer == .alertFirstButtonReturn else { return }
         Task {
             do { try await setRouting(false) } catch { self.alert = tr("Could not turn Snake off. ") + error.localizedDescription }
             await refresh()

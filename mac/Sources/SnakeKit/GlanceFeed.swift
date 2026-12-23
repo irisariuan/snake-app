@@ -3,7 +3,7 @@ import WidgetKit
 
 /// Leaves the widgets' copy of the state in the app group's folder and
 /// has the widgets drawn again when it changed. Used by the app and by
-/// on the iPhone by the tunnel extension, each for what it learns.
+/// the iPhone's tunnel extension, each for what it learns.
 public final class GlanceFeed: @unchecked Sendable {
     /// The system draws a widget again only so many times a day (Apple:
     /// "typically includes from 40 to 70 refreshes"), so a change of the
@@ -36,9 +36,12 @@ public final class GlanceFeed: @unchecked Sendable {
             // stop trusting after a while.
             guard (try? file.write(new)) != nil else { return }
         }
-        if !same { owed = true }
+        // After a long sleep the widgets say "unknown", also when nothing
+        // changed.
+        let lapsed = old.map { new.taken.timeIntervalSince($0.taken) > Glance.trusted } ?? true
+        if !same || lapsed { owed = true }
         guard owed else { return }
-        let atOnce = active || !(old.map(new.sameSwitches(as:)) ?? false)
+        let atOnce = active || lapsed || !(old.map(new.sameSwitches(as:)) ?? false)
         guard atOnce || Date().timeIntervalSince(drawn) > Self.tunnelGap else { return }
         owed = false
         drawn = .now
