@@ -59,6 +59,14 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
      */
     val drafts = com.ariuan.snake.ui.Drafts()
 
+    /** The model on screen: this one, or for this phone the one of a screen opened since. */
+    private val shownNow: AppModel get() = if (there != null) this else Snake.screen ?: this
+
+    /** Shows a problem on the screen there is, or on the next one. */
+    private fun tellLater(p: Problem) {
+        if (there != null || Snake.screen === this) report(p) else Snake.computerProblems.trySend(p)
+    }
+
     /** The dialog on screen; more wait in line (a second refusal does not replace the first). */
     val problem = MutableStateFlow<Problem?>(null)
     private val waitingProblems = java.util.concurrent.ConcurrentLinkedQueue<Problem>()
@@ -588,10 +596,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     var inviteForms = 0
 
     /**
-     * Makes a snakey tunnel from a server's invite and saves it. Runs
-     * in viewModelScope, not in the screen's scope: rotating the phone
-     * makes the activity again, and a cancelled import could leave the
-     * server holding a key for a tunnel that was never saved. The form
+     * Makes a snakey tunnel from a server's invite and saves it. Not in
+     * the model's scope: with the import cancelled when the screen goes,
+     * the server would hold a key for a tunnel that was never saved. The form
      * shows "Adding…" at once; the save itself is optimistic
      * (AppModel.save), and a refusal there is undone with a dialog.
      */
@@ -600,16 +607,14 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         inviting.value = true
         inviteComplaint.value = null
         invited.value = null
-        scope.launch {
+        (there?.scope ?: Snake.scope).launch {
             importSnakey(invite, deviceName).fold(
                 onSuccess = { made ->
-                    readBeforeAdding()
-                    val (next, t) = config.value.withSnakey(name, made)
-                    save(next) { ok ->
+                    addPaired(name, made) { id ->
                         inviting.value = false
-                        if (ok) {
-                            if (inviteForms > 0) invited.value = t.id
-                            else message.value = tr("Added \u201c{0}\u201d. Its page shows the pin for the server's owner.", t.name)
+                        if (id != null) {
+                            if (inviteForms > 0) invited.value = id
+                            else shownNow.message.value = tr("Added \u201c{0}\u201d. Its page shows the pin for the server's owner.", name)
                         }
                     }
                 },
@@ -617,7 +622,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                     inviting.value = false
                     val why = it.message ?: it.toString()
                     if (inviteForms > 0) inviteComplaint.value = said(why)
-                    else report(Problem(tr("Could not add the tunnel"), sentence(why)))
+                    else tellLater(Problem(tr("Could not add the tunnel"), sentence(why)))
                 },
             )
         }
