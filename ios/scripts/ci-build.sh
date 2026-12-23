@@ -50,6 +50,19 @@ if [ "$what" = device ]; then
 	test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.ariuan.snake
 	test "$(plutil -extract CFBundleIdentifier raw "$app/PlugIns/SnakeTunnel.appex/Info.plist")" = com.ariuan.snake.tunnel
 	ls -la build/dd/Build/Products/Debug-iphoneos/
+	# The experiment (Lab/README.md), only on its own branch.
+	if ! xcodebuild -project Lab/SnakeLab.xcodeproj -scheme SnakeLab -configuration Debug \
+		-derivedDataPath build/lab -skipPackagePluginValidation -destination "generic/platform=iOS" \
+		CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build > build/xcodebuild.log 2>&1; then
+		grep -E "error|BUILD|Undefined" build/xcodebuild.log | sort -u | head -60
+		tail -20 build/xcodebuild.log
+		exit 1
+	fi
+	grep -E "warning:" build/xcodebuild.log | sort -u | head -20 || true
+	lab=build/lab/Build/Products/Debug-iphoneos/SnakeLab.app
+	for x in SnakeLabTunnel SnakeLabData SnakeLabControl; do
+		plutil -extract NSExtension xml1 -o - "$lab/PlugIns/$x.appex/Info.plist" | grep string
+	done
 	exit 0
 fi
 udid=$(sh scripts/simulator.sh)
