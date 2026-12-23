@@ -208,7 +208,8 @@ public sealed class Policy
     [JsonPropertyName("apps")] public List<string> Apps { get; set => field = value ?? []; } = [];
     [JsonPropertyName("exclude_apps")] public List<string> ExcludeApps { get; set => field = value ?? []; } = [];
     [JsonPropertyName("domains")] public List<string> Domains { get; set => field = value ?? []; } = [];
-    [JsonPropertyName("asns")] public List<int> Asns { get; set => field = value ?? []; } = [];
+    /// Up to 32 bits without a sign (RFC 6793), so more than an int holds.
+    [JsonPropertyName("asns")] public List<long> Asns { get; set => field = value ?? []; } = [];
     [JsonPropertyName("cidrs")] public List<string> Cidrs { get; set => field = value ?? []; } = [];
     [JsonPropertyName("lists")] public List<string> Lists { get; set => field = value ?? []; } = [];
     /// What blocked connections see: null or "reject" (refused at once) or
@@ -267,7 +268,8 @@ public sealed class RuleList
     [JsonPropertyName("description")] public string? Description { get; set; }
     [JsonPropertyName("source")] public string? Source { get; set; }
     [JsonPropertyName("domains")] public List<string> Domains { get; set => field = value ?? []; } = [];
-    [JsonPropertyName("asns")] public List<int> Asns { get; set => field = value ?? []; } = [];
+    /// Up to 32 bits without a sign (RFC 6793), so more than an int holds.
+    [JsonPropertyName("asns")] public List<long> Asns { get; set => field = value ?? []; } = [];
     [JsonPropertyName("cidrs")] public List<string> Cidrs { get; set => field = value ?? []; } = [];
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }

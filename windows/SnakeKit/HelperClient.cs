@@ -79,7 +79,7 @@ public sealed class CopyPolicy
     [System.Text.Json.Serialization.JsonPropertyName("enabled")] public bool Enabled { get; set; }
     [System.Text.Json.Serialization.JsonPropertyName("tunnels")] public List<string> Tunnels { get; set => field = value ?? []; } = [];
     [System.Text.Json.Serialization.JsonPropertyName("domains")] public List<string> Domains { get; set => field = value ?? []; } = [];
-    [System.Text.Json.Serialization.JsonPropertyName("asns")] public List<int> Asns { get; set => field = value ?? []; } = [];
+    [System.Text.Json.Serialization.JsonPropertyName("asns")] public List<long> Asns { get; set => field = value ?? []; } = [];
     [System.Text.Json.Serialization.JsonPropertyName("cidrs")] public List<string> Cidrs { get; set => field = value ?? []; } = [];
 }
 

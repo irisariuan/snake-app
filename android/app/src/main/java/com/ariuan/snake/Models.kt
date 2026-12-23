@@ -286,7 +286,8 @@ data class Policy(
     val apps: List<String> = emptyList(),
     val excludeApps: List<String> = emptyList(),
     val domains: List<String> = emptyList(),
-    val asns: List<Int> = emptyList(),
+    /** Up to 32 bits without a sign (RFC 6793), so more than an Int holds. */
+    val asns: List<Long> = emptyList(),
     val cidrs: List<String> = emptyList(),
     val lists: List<String> = emptyList(),
     val leak: Leak = Leak(),
@@ -402,7 +403,7 @@ data class Policy(
             apps = o.strings("apps"),
             excludeApps = o.strings("exclude_apps"),
             domains = o.strings("domains"),
-            asns = o.ints("asns"),
+            asns = o.longs("asns"),
             cidrs = o.strings("cidrs"),
             lists = o.strings("lists"),
             leak = Leak.from(o.optJSONObject("leak")),
@@ -445,7 +446,7 @@ fun Policy.with(r: Rule): Policy = when (r.kind) {
     RuleKind.App -> copy(apps = (apps + r.value).distinct(), excludeApps = excludeApps - r.value)
     RuleKind.ExcludedApp -> copy(excludeApps = (excludeApps + r.value).distinct(), apps = apps - r.value)
     RuleKind.Site -> if (r.value in domains) this else copy(domains = domains + r.value)
-    RuleKind.Asn -> r.value.toIntOrNull()?.let { copy(asns = (asns + it).distinct()) } ?: this
+    RuleKind.Asn -> networkNumber(r.value)?.let { copy(asns = (asns + it).distinct()) } ?: this
     RuleKind.Range -> copy(cidrs = (cidrs + r.value).distinct())
     RuleKind.RuleList -> copy(lists = (lists + r.value).distinct())
 }
@@ -458,6 +459,9 @@ fun Policy.without(r: Rule): Policy = when (r.kind) {
     RuleKind.Range -> copy(cidrs = cidrs - r.value)
     RuleKind.RuleList -> copy(lists = lists - r.value)
 }
+
+/** The number of a network; null when it cannot be one. */
+internal fun networkNumber(digits: String): Long? = digits.toLongOrNull()?.takeIf { it in 1..0xFFFFFFFFL }
 
 private val asnForm = Regex("^(?:[Aa][Ss])?\\s*(\\d{1,10})$")
 private val v4Form = Regex("^\\d{1,3}(\\.\\d{1,3}){3}(/\\d{1,2})?$")
@@ -481,7 +485,7 @@ fun typedRule(text: String): Rule? {
     if (named || locationOf(rule) != null) {
         return if (rule.isEmpty()) null else Rule(if (not) RuleKind.ExcludedApp else RuleKind.App, rule)
     }
-    asnForm.matchEntire(t)?.let { m -> return m.groupValues[1].toIntOrNull()?.let { Rule(RuleKind.Asn, it.toString()) } }
+    asnForm.matchEntire(t)?.let { m -> return networkNumber(m.groupValues[1])?.let { Rule(RuleKind.Asn, it.toString()) } }
     if (v4Form.matches(t) || v6Form.matches(t)) return Rule(RuleKind.Range, t)
     return Rule(RuleKind.Site, t)
 }
@@ -1288,6 +1292,11 @@ internal fun JSONObject.strings(key: String): List<String> {
 internal fun JSONObject.ints(key: String): List<Int> {
     val a = optJSONArray(key) ?: return emptyList()
     return List(a.length()) { a.optInt(it) }
+}
+
+internal fun JSONObject.longs(key: String): List<Long> {
+    val a = optJSONArray(key) ?: return emptyList()
+    return List(a.length()) { a.optLong(it) }
 }
 
 internal fun JSONObject.objects(key: String): List<JSONObject> {

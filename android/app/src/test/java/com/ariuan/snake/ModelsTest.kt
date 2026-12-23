@@ -196,7 +196,7 @@ class ModelsTest {
         assertEquals(Place(ACTION_DIRECT), a.otherRouters)
         assertEquals(Leak(blockQuic = true, ipv6 = LEAK_IPV6_BLOCK), a.leak)
         assertNull(a.killSwitch)
-        assertEquals(listOf(13335), a.asns)
+        assertEquals(listOf(13335L), a.asns)
         val b = c.policies[1]
         assertEquals(ACTION_VIA, b.action)
         assertEquals(key, b.via)
@@ -280,7 +280,7 @@ class ModelsTest {
         assertNull(typedRule("  "))
         // Adding twice changes nothing; an app is either taken or excluded.
         val q = p.with(Rule(RuleKind.Asn, "13335")).with(Rule(RuleKind.Site, "b.example")).with(Rule(RuleKind.ExcludedApp, "id:x.y"))
-        assertEquals(listOf(13335), q.asns)
+        assertEquals(listOf(13335L), q.asns)
         assertEquals(listOf("example.com", "b.example"), q.domains)
         assertTrue(q.apps.isEmpty())
         assertEquals(listOf("id:a.b", "id:x.y"), q.excludeApps)
@@ -873,7 +873,7 @@ class ModelsTest {
             apps = listOf("id:com.android.chrome", "folder:/system"),
             excludeApps = listOf("id:com.example.bank"),
             domains = listOf("example.com", "**.video.example"),
-            asns = listOf(13335),
+            asns = listOf(13335L),
             cidrs = listOf("203.0.113.0/24"),
             lists = listOf("ads"),
         )
@@ -885,7 +885,7 @@ class ModelsTest {
         // Comments, blank lines, AS prefixes and bare addresses.
         val q = RuleText.apply("# mine\nAPP: id:x\n", "asn:AS64500\n2001:db8::/32\n# c\n198.51.100.7\nip:192.0.2.0/24", Policy(2, "Q"))
         assertEquals(listOf("id:x"), q.apps)
-        assertEquals(listOf(64500), q.asns)
+        assertEquals(listOf(64500L), q.asns)
         assertEquals(listOf("2001:db8::/32", "198.51.100.7", "192.0.2.0/24"), q.cidrs)
         assertTrue(q.domains.isEmpty())
         // An if: rule over several lines may repeat one.
@@ -1144,5 +1144,16 @@ class ModelsTest {
         assertTrue(Config(policies = listOf(Policy(id = 1, name = "Work", action = ACTION_VIA))).watchesRouters)
         assertFalse(Config(profiles = listOf(Profile(id = 1, name = "Home"))).watchesRouters)
         assertTrue(Config(profiles = listOf(Profile(id = 1, name = "Home", routers = listOf("key")))).watchesRouters)
+    }
+
+    /** Network numbers have 32 bits: a larger one than an Int holds stays as it is. */
+    @Test
+    fun largeNetworkNumbers() {
+        val p = Config.parse("""{"policies":[{"id":1,"name":"x","asns":[4200000000]}]}""").policies[0]
+        assertEquals(listOf(4200000000L), p.asns)
+        assertEquals(4200000000L, p.toJson().getJSONArray("asns").getLong(0))
+        assertEquals(listOf(4294967295L), RuleText.apply("", "asn:4294967295\nasn:4294967296\nasn:0", p).asns)
+        assertEquals(1, RuleText.problems(RuleText.parse("asn:4294967296", RULES_SITES)).size)
+        assertEquals(listOf(4200000000L, 4200000001L), p.with(Rule(RuleKind.Asn, "4200000001")).asns)
     }
 }
