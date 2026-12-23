@@ -17,11 +17,11 @@ import Testing
         var meanwhile: (() -> Void)?
         private(set) var sync: PolicySync!
 
-        init(_ cloud: MemoryCloud, tunnels: [String] = ["Home"], file: URL? = nil) {
+        init(_ cloud: MemoryCloud, tunnels: [String] = ["Home"], safe: MemorySafe = MemorySafe(), file: URL? = nil) {
             saved = ClientConfig()
             saved.profileSwitches = true
             for t in tunnels { saved.tunnels.append(Tunnel(id: "\(t)-here", name: t, type: TunnelType.wireGuard, conf: "secret")) }
-            sync = PolicySync(cloud: cloud, settings: .init(
+            sync = PolicySync(cloud: cloud, safe: safe, settings: .init(
                 ready: { [unowned self] in ready },
                 read: { [unowned self] in saved },
                 change: { [unowned self] edit in
