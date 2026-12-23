@@ -14,6 +14,7 @@ struct SnakeApp: App {
         AppDependencyManager.shared.add(dependency: m)
         // The buttons of the widget extension run here too.
         WidgetActions.resume = { try await m.resumeFromCountdown() }
+        m.alerts.start(m)
     }
 
     var body: some Scene {

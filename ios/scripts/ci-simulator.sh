@@ -90,6 +90,7 @@ shot rule-editor 7 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=polic
 shot rule-options 14 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy "SIMCTL_CHILD_SNAKE_TEST_COMPLETE=drop["
 shot policy-routers 5 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=routers
 shot policies-nested 4 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=nested
+shot policy-path 5 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=path
 shot refused 4 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=refused
 shot tunnel-restarting 3 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=restart
 shot paused 6 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=paused

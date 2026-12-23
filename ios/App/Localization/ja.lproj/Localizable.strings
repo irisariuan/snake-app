@@ -43,6 +43,7 @@
 "Add from the Web" = "ウェブから追加";
 "Address" = "アドレス";
 "Address for Devices" = "デバイス用のアドレス";
+"Allow Notifications in Settings" = "「設定」で通知を許可";
 "Allow for All Apps" = "すべてのアプリで許可";
 "Allow the camera for Snake in Settings > Apps > Snake, or enter the address." = "「設定」>「アプリ」>「Snake」で Snake にカメラを許可するか、アドレスを入力してください。";
 "Alone (Isolated)" = "単独（独立）";
@@ -181,7 +182,9 @@
 "Everything goes out directly, kill switches too." = "すべてが直接通信します。キルスイッチも働きません。";
 "Export" = "書き出す";
 "Failed" = "失敗";
+"Fast Hop" = "高速ホップ";
 "Fill in what you know. One field is enough." = "わかる項目を入力してください。1 つだけでも十分です。";
+"Finding the path…" = "経路を調べています…";
 "First Choice" = "第 1 候補";
 "Folder" = "フォルダ";
 "For" = "期間";
@@ -303,6 +306,8 @@
 "Not Intercepted" = "傍受していないもの";
 "Not on the List Any More" = "リストにもうありません";
 "Nothing yet." = "まだ何もありません。";
+"Notifications" = "通知";
+"Notify About Problems" = "問題が起きたら通知";
 "Now linked to %@" = "現在の関連付け：%1$@";
 "Now linked to %lld" = "現在の関連付け：%1$lld";
 "Off" = "オフ";
@@ -444,6 +449,7 @@
 "Share Log" = "ログを共有";
 "Share the Profile" = "プロファイルを共有";
 "Show DNS Lookups" = "DNS 検索を表示";
+"Show Path" = "経路を表示";
 "Show QR Code" = "QR コードを表示";
 "Sign-In" = "サインイン";
 "Since Snake Was Switched On" = "Snake をオンにしてから";
@@ -528,6 +534,7 @@
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "ルーターが公開しているポリシーはまだありません。ルーターの Snake ページでポリシーを編集し、「Offer to the snake app on devices」をオンにしてください。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "リストのルールは、このポリシーに書かれているのと同じように働きます。リスト自体は「ルールリスト」で変更します。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "サーバーは、所有者が許可したデバイスだけを受け入れます。このデバイスコードを所有者に渡してください。snakey プログラムのサーバーでは、所有者が「snakey device add」を実行し、求められたらコードをペーストします。snake ルーターや Snake の入ったコンピュータでは、所有者がコードでデバイスを追加します。それまで、トンネルは自動的に再試行を続けます。";
+"The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "接続が通るサーバーを順に示しています。高速ホップを使うと、Snake は直接つながる最後のサーバーに接続し、その手前のサーバーを飛ばします。";
 "The start of each body, in memory only. They can hold passwords." = "各本文の先頭部分を、メモリ内だけに残します。パスワードが含まれることがあります。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "読み込んだときのトンネル設定です。このトンネルの鍵が含まれます。保存時にコアが確認します。";
@@ -602,6 +609,7 @@
 "When It Is Found" = "見つかったとき";
 "When No Profile Runs" = "プロファイルが動いていないとき";
 "When That Router Cannot Be Reached" = "そのルーターに接続できないとき";
+"When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "トンネルが切れたままのとき、そのために通信が直接出ていく、またはブロックされるとき、Snake がひとりでに停止したときに通知します。通知にトンネル、サイト、アドレスの名前は表示されません。";
 "Where Your Policies Say" = "ポリシーに従う";
 "While Serving" = "サーバー動作中";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake がオンの間は、再起動、ネットワークの変更、障害の後に iOS が自動的に起動し直します。「概要」タブで Snake をオフにすれば、オフになります。";

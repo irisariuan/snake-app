@@ -43,6 +43,7 @@
 "Add from the Web" = "從網路新增";
 "Address" = "位址";
 "Address for Devices" = "供裝置使用的位址";
+"Allow Notifications in Settings" = "在「設定」中允許通知";
 "Allow for All Apps" = "對所有 App 允許";
 "Allow the camera for Snake in Settings > Apps > Snake, or enter the address." = "請在「設定」>「App」>「Snake」中允許 Snake 使用相機，或輸入位址。";
 "Alone (Isolated)" = "單獨工作（獨立）";
@@ -181,7 +182,9 @@
 "Everything goes out directly, kill switches too." = "所有流量直接連線，斷網保護也不起作用。";
 "Export" = "匯出";
 "Failed" = "失敗";
+"Fast Hop" = "快速直達";
 "Fill in what you know. One field is enough." = "填寫你知道的內容。填一項就夠了。";
+"Finding the path…" = "正在尋找路徑…";
 "First Choice" = "首選";
 "Folder" = "資料夾";
 "For" = "持續時間";
@@ -303,6 +306,8 @@
 "Not Intercepted" = "未攔截";
 "Not on the List Any More" = "已不在列表中";
 "Nothing yet." = "尚無內容。";
+"Notifications" = "通知";
+"Notify About Problems" = "發生問題時通知";
 "Now linked to %@" = "當前關聯到%1$@";
 "Now linked to %lld" = "當前關聯到%1$lld";
 "Off" = "關閉";
@@ -444,6 +449,7 @@
 "Share Log" = "分享日誌";
 "Share the Profile" = "分享描述檔";
 "Show DNS Lookups" = "顯示 DNS 查詢";
+"Show Path" = "顯示路徑";
 "Show QR Code" = "顯示 QR Code";
 "Sign-In" = "登入";
 "Since Snake Was Switched On" = "Snake 開啟以來";
@@ -528,6 +534,7 @@
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "路由器尚未提供策略。在路由器的 Snake 頁面編輯策略，並開啟「Offer to the snake app on devices」。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的規則就像寫在此策略裡一樣生效。要更改列表本身，請前往「規則列表」。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "伺服器只接受其所有者允許的裝置，所以請把此裝置代碼交給所有者。如果伺服器使用 snakey 程式，所有者執行「snakey device add」，並在提示時貼上代碼。如果是 snake 路由器或裝有 Snake 的電腦，所有者用代碼加入此裝置。在此之前，通道會自動不斷重試。";
+"The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "您的連線依序經過的伺服器。啟用快速直達後，Snake 會直接連線到能連上的最後一台，並略過它前面的伺服器。";
 "The start of each body, in memory only. They can hold passwords." = "每個本文的開頭部分，僅保留在記憶體中。其中可能包含密碼。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "匯入時的通道設定。它包含此通道的金鑰。儲存時核心會檢查它。";
@@ -602,6 +609,7 @@
 "When It Is Found" = "找到時";
 "When No Profile Runs" = "沒有方案執行時";
 "When That Router Cannot Be Reached" = "無法連線該路由器時";
+"When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "通道持續中斷、流量因此直接連線或被阻擋，以及 Snake 自行停止時通知。通知中不會出現通道、網站或位址的名稱。";
 "Where Your Policies Say" = "依你的策略";
 "While Serving" = "提供服務時";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake 開啟時，如果裝置重新啟動、網路變化或出現故障，iOS 會自動重新啟動它。仍可在「概覽」分頁中關閉 Snake。";
