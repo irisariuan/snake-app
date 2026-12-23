@@ -937,20 +937,24 @@ final class AppModel {
         // Of these, one can be under way instead of a save.
         let following = followCalls.first { $0.answer != nil }
         let laterCalls = followCalls.filter { $0.answer == nil }
+        // Nothing but calls waits: they need no save of what is shown, and
+        // the helper may have changed the settings for the one under way.
+        let onlyCalls = saves.waiting - saves.calls == (before == nil ? 0 : 1) && shown.same(as: config)
         let done = DispatchSemaphore(value: 0)
         let answer = QuitAnswerBox()
         Task.detached {
             do {
-                var new = new, saved = false
+                var new = new, saved = onlyCalls
                 // The save under way goes first: this one is made on it.
                 if let before {
                     do {
                         let made = try await Self.revision(of: before.config, answer: before.answer, at: helper)
-                        saved = new.same(as: before.config)
+                        saved = saved || new.same(as: before.config)
                         if new.revision != nil { new.revision = made }
                     } catch {
                         if case HelperError.refused = error { throw error }
                         // Its answer was lost: this one is sent all the same.
+                        saved = false
                     }
                 }
                 if let following, let built = following.built {
@@ -961,7 +965,7 @@ final class AppModel {
                     let has = try? await Self.settings(of: helper)
                     let made = has?.holds(built) == true
                     if made, new.revision != nil { new.revision = has?.revision }
-                    saved = has?.holds(new) == true
+                    saved = saved || has?.holds(new) == true
                     if let refusal, case HelperError.refused(let why) = refusal {
                         answer.refusal = why
                         // What was changed since was made on top of it.
@@ -976,8 +980,10 @@ final class AppModel {
                         _ = try await helper.setConfig(new)
                     } else {
                         // Its answer comes once the tunnels are up: not waited for.
+                        // What the calls are to change shows in it already,
+                        // and the helper leaves that out.
                         let sent = new
-                        _ = try await Self.revision(of: sent, answer: Task { try await helper.setConfig(sent) }, at: helper)
+                        _ = try await Self.revision(of: sent, answer: Task { try await helper.setConfig(sent) }, at: helper, whole: false)
                     }
                 }
                 for later in laterCalls {
@@ -998,12 +1004,12 @@ final class AppModel {
 
     /// The revision a save made. Its answer comes only once the tunnels are
     /// up, which can take longer than a quit waits; the helper has the
-    /// settings before that.
-    private nonisolated static func revision(of sent: ClientConfig, answer: Task<HelperStatus, Error>, at helper: any HelperAPI) async throws -> String? {
+    /// settings before that. whole false: it need not have all that was sent.
+    private nonisolated static func revision(of sent: ClientConfig, answer: Task<HelperStatus, Error>, at helper: any HelperAPI, whole: Bool = true) async throws -> String? {
         let (first, tell) = AsyncStream.makeStream(of: Result<String?, Error>.self)
         let look = Task {
             while !Task.isCancelled, sent.revision != nil {
-                if let has = try? await settings(of: helper), has.revision != sent.revision, has.holds(sent) {
+                if let has = try? await settings(of: helper), has.revision != sent.revision, !whole || has.holds(sent) {
                     tell.yield(.success(has.revision))
                     return
                 }

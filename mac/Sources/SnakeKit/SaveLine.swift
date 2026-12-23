@@ -111,6 +111,8 @@ public final class SaveQueue<Config, Answer> {
     public private(set) var last: Task<Void, Never>?
     /// Saves the helper has not answered yet.
     public private(set) var waiting = 0
+    /// How many of them are calls (run), not saves.
+    public private(set) var calls = 0
 
     /// - Parameters:
     ///   - shown: the configuration on screen.
@@ -235,10 +237,14 @@ public final class SaveQueue<Config, Answer> {
         }
         let shownNow = line.count, built = new
         waiting += 1
+        calls += 1
         let previous = last
         let task = Task { () -> RunEnd in
             await previous?.value
-            defer { waiting -= 1 }
+            defer {
+                waiting -= 1
+                calls -= 1
+            }
             if let ticket, line.isUndone(ticket) { return .undone }
             do {
                 try await call(built)
