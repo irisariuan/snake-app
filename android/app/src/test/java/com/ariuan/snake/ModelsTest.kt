@@ -248,15 +248,19 @@ class ModelsTest {
     fun whatAPolicyDoesAtARouter() {
         val c = Config.parse(placesJson)
         val (a, b, block, d) = c.policies
-        assertEquals(Place(PLACE_ROUTER_POLICY, routerPolicy = "Tokyo apps"), a.placeAt(key))
+        assertEquals(Place(PLACE_ROUTER_POLICY, routerPolicy = "Tokyo apps"), a.placeAt(key, MODE_CONNECTED))
         // No choice for another router: the one for other routers.
-        assertEquals(Place(ACTION_DIRECT), a.placeAt("other"))
+        assertEquals(Place(ACTION_DIRECT), a.placeAt("other", MODE_CONNECTED))
         // Handing connections to the router whose network this is: it decides.
-        assertEquals(Place(PLACE_ROUTER_DECIDES), b.placeAt(key))
-        assertEquals(Place(ACTION_VIA, via = key), b.placeAt("other"))
+        assertEquals(Place(PLACE_ROUTER_DECIDES), b.placeAt(key, MODE_CONNECTED))
+        assertEquals(Place(ACTION_VIA, via = key), b.placeAt("other", MODE_CONNECTED))
         // Unset: block does as away, a tunnel policy leaves it to the router.
-        assertEquals(Place(ACTION_BLOCK), block.placeAt(key))
-        assertEquals(Place(PLACE_ROUTER_DECIDES), d.placeAt(key))
+        assertEquals(Place(ACTION_BLOCK), block.placeAt(key, MODE_CONNECTED))
+        assertEquals(Place(PLACE_ROUTER_DECIDES), d.placeAt(key, MODE_CONNECTED))
+        // Alone, it keeps the device's own tunnels; a choice still counts.
+        assertEquals(Place(ACTION_TUNNEL), d.placeAt(key, MODE_ISOLATED))
+        assertEquals(Place(PLACE_ROUTER_DECIDES), b.placeAt(key, MODE_ISOLATED))
+        assertEquals(Place(PLACE_ROUTER_POLICY, routerPolicy = "Tokyo apps"), a.placeAt(key, MODE_ISOLATED))
     }
 
     @Test
@@ -991,7 +995,10 @@ class ModelsTest {
         val bad = Status(tunnels = listOf(up.copy(running = false, error = "no answer within 10s"))).summary(true)
         assertEquals(SnakeState.TROUBLE, bad.state)
         assertEquals("No answer within 10s", bad.text)
-        assertEquals(SnakeState.AT_HOME, Status(home = HomeStatus(state = "home"), tunnels = listOf(up.copy(error = "x"))).summary(true).state)
+        val home = Status(mode = MODE_CONNECTED, home = HomeStatus(state = "home"), tunnels = listOf(up.copy(error = "x")))
+        assertEquals(SnakeState.AT_HOME, home.summary(true).state)
+        // Alone, the device's own tunnels work at a saved router too.
+        assertEquals(SnakeState.TROUBLE, home.copy(mode = MODE_ISOLATED).summary(true).state)
         assertEquals(SnakeState.PAUSED, Status(paused = Paused(""), tunnels = listOf(up)).summary(true).state)
     }
 

@@ -364,6 +364,7 @@
 "This may not have been saved. ": "此項可能未儲存。",
 "This profile asks for a user name and password.": "此設定檔要求使用者名稱和密碼。",
 "This router is not one of the saved ones, so {0} works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\") before you save it.": "此路由器不在已儲存之列，因此{0}在這裡單獨工作。儲存之前，請將指紋與路由器策略編輯器中「Offer to the snake app on devices」下方的指紋核對。",
+"This router is saved, but {0} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.": "此路由器已儲存，但{0}單獨運作：只有當策略的「路由器」分頁這樣設定，或策略設為透過路由器時，該策略才會使用路由器。",
 "This router is saved: it carries the traffic here, unless a policy says otherwise in its Routers tab.": "此路由器已儲存：在這裡由它承載流量，除非某個策略在其「路由器」分頁中另有設定。",
 "This tunnel cannot be used now. The router's policy chooses another one until it works again.": "此通道目前無法使用。在它恢復之前，由路由器的策略選擇其他通道。",
 "This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it.": "在此打開期間，它已被更改或移除。再次儲存會覆蓋那次更改，取消則保留它。",
