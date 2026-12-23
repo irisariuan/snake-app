@@ -28,6 +28,8 @@ private extension AppModel {
     func prepare() async {
         guard !demo else { return }
         await vpn.load()
+        // Found off: a countdown left over goes away.
+        await settleCountdown()
     }
 
     func requireOn() throws {
@@ -72,7 +74,9 @@ struct TurnOffSnake: AppIntent {
         await model.prepare()
         if !model.routing { return .result(dialog: "Snake is already off.") }
         model.setRouting(false)
-        switch await model.routingSettled() {
+        let end = await model.routingSettled()
+        await model.settleCountdown()
+        switch end {
         case .refused(_, let why)?: throw SnakeIntentError(reason: why)
         case nil: return .result(dialog: "Snake is still switching.")
         case .reached?: break
@@ -120,12 +124,14 @@ struct PauseSnake: LiveActivityIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         await model.prepare()
         try model.requireOn()
+        model.newPause()
         let paused: PauseStatus?
         do {
             paused = try await model.answer { try await model.helper.pause(minutes: length.rawValue) }.paused
         } catch {
             throw SnakeIntentError(reason: error.localizedDescription.sentence)
         }
+        await model.settleCountdown()
         let text = paused?.text ?? tr("Paused")
         return .result(dialog: "\(text).")
     }
@@ -147,6 +153,7 @@ struct ResumeSnake: LiveActivityIntent {
         } catch {
             throw SnakeIntentError(reason: error.localizedDescription.sentence)
         }
+        await model.settleCountdown()
         return .result(dialog: "Snake follows your policies again.")
     }
 }

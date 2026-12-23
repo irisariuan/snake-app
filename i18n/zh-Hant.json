@@ -2520,7 +2520,7 @@
   "Snake Is Paused": "Snake 已暫停",
   "Snake Was Paused": "Snake 曾被暫停",
   "Open Snake to see its state.": "打開 Snake 查看目前狀態。",
-  "Traffic goes out directly until you resume.": "在您恢復之前，流量直接連線。",
+  "Traffic goes out directly until you resume.": "在你恢復之前，流量直接連線。",
   "Traffic goes out directly.": "流量直接連線。"
  },
  "core": {
