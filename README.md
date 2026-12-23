@@ -113,6 +113,36 @@ parentheses are open. It is for names: `asn:` and `cidr:` go on lines of
 their own. An app or helper that is older than this rule does not load
 settings that have it, so update Snake before you write one.
 
+### Another server in place of a site's own
+
+    redirect:old.example.com;to:new.example.com
+    redirect:203.0.113.7;to:192.0.2.10
+
+    app asks for old.example.com
+              │
+              ▼
+    looks up new.example.com     through the tunnel of the policy with the
+              │                  rule, with its kill switch
+              ▼
+    connects to new.example.com  the same way
+
+- In front of `;to:` stands a site (with its subdomains; `=`, `*`, `~` and
+  `/regex/` work as usual), an address or a range; behind it one full name
+  or one address, without a port.
+- The app does not notice and still says the old name. A secure site (HTTPS)
+  therefore needs a certificate for the old name on the new server. This is
+  not a web redirect: the address bar stays as it is.
+- `!` and `drop:` rules come first. A `drop:cidr:` rule also counts for the
+  new address. Where a rule leads is not redirected again, so two sites can
+  be swapped.
+- Only the name the app asked for counts, not what it is an alias of.
+- Both names share their addresses now. A connection that says neither name
+  goes by the redirected one, unless a rule of its own is about the other.
+- It cannot lead to the device itself (127.0.0.1), and rule lists from files
+  or addresses cannot contain it.
+- An app or helper older than this rule does not load settings that have it,
+  so update Snake on all of them before you write one.
+
 ### Lookups of blocked sites
 
 | Rule | Connection | Lookup of the name |

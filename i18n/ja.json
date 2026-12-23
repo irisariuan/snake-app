@@ -2747,7 +2747,8 @@
   "Path of “{0}”": "「{0}」の経路",
   "This {0}": "この{0}",
   "This phone": "このスマートフォン",
-  "Actions for {0}": "{0} の操作"
+  "Actions for {0}": "{0} の操作",
+  "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name.": "サイト本来のサーバーの代わりに別のサーバーに接続するには、redirect:old.example.com;to:new.example.com と書きます。どちらの側にもアドレスを書けます。アプリは元の名前を使い続けるため、安全なサイトにはその名前の証明書が必要です。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
@@ -3446,6 +3447,23 @@
   "the tunnel's server passes traffic on through a tunnel of another kind": "トンネルのサーバーは、別の種類のトンネルで通信を先へ渡しています",
   "the tunnel's server sends traffic different ways by its own rules": "トンネルのサーバーは、自身のルールで通信を別々の経路に送っています",
   "there is no room for another pass at the servers further on": "先のサーバーには、これ以上パスを発行する空きがありません",
-  "{0} cannot be a server's address": "{0} はサーバーのアドレスになりません"
+  "{0} cannot be a server's address": "{0} はサーバーのアドレスになりません",
+  "connect to another site or address instead": "代わりに別のサイトまたはアドレスに接続",
+  "the site or address to connect to instead": "代わりに接続するサイトまたはアドレス",
+  "! and redirect: cannot be combined; write !name to exempt a name": "! と redirect: は一緒に使えません。除く名前は !名前 と書きます",
+  "redirect: takes no options, as in redirect:old.example.com;to:new.example.com": "redirect: にはオプションを付けられません。redirect:old.example.com;to:new.example.com のように書きます",
+  "say where it leads, as in redirect:old.example.com;to:new.example.com": "接続先を書いてください。例：redirect:old.example.com;to:new.example.com",
+  "write a site or an address after redirect:, as in redirect:old.example.com;to:new.example.com": "redirect: の後にサイトまたはアドレスを書いてください。例：redirect:old.example.com;to:new.example.com",
+  "a redirect cannot lead to {0}": "{0} を接続先にすることはできません",
+  "to: takes one name or one address, without a port or path, not \"{0}\"": "to: には名前かアドレスを 1 つ、ポートやパスなしで書きます。「{0}」は使えません",
+  "the redirect leads to where it starts": "接続先が元と同じです",
+  "redirect: takes one site or address; write a line for each": "redirect: に書けるサイトまたはアドレスは 1 つです。1 つにつき 1 行で書いてください",
+  "redirect: must be followed by a site or an address": "redirect: の後にはサイトまたはアドレスが必要です",
+  "a list from elsewhere cannot redirect sites: write the rule in the policy itself": "ほかから取得したリストでは、サイトの接続先を変えられません。ルールをポリシー自体に書いてください",
+  "the rules changed while the connection was being redirected": "接続先を切り替えている間にルールが変わりました",
+  "the resolver could not answer": "リゾルバが応答できませんでした",
+  "{0} could not be looked up: {1}": "{0} を検索できませんでした：{1}",
+  "{0} is refused ({1})": "{0} は拒否されました（{1}）",
+  "{0} has no address": "{0} にはアドレスがありません"
  }
 }

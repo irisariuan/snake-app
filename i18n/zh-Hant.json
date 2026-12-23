@@ -2747,7 +2747,8 @@
   "Path of “{0}”": "「{0}」的路徑",
   "This {0}": "這台{0}",
   "This phone": "這支手機",
-  "Actions for {0}": "{0}的動作"
+  "Actions for {0}": "{0}的動作",
+  "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name.": "要連接到另一台伺服器而不是網站自己的伺服器，請寫 redirect:old.example.com;to:new.example.com。兩邊都可以寫位址。App 仍使用舊名稱，因此安全網站需要有該名稱的憑證。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",
@@ -3446,6 +3447,23 @@
   "the tunnel's server passes traffic on through a tunnel of another kind": "通道的伺服器經由另一種通道轉交流量",
   "the tunnel's server sends traffic different ways by its own rules": "通道的伺服器依自己的規則讓流量走不同的路",
   "there is no room for another pass at the servers further on": "更遠的伺服器沒有空位發放更多通行證",
-  "{0} cannot be a server's address": "{0} 不能是伺服器的位址"
+  "{0} cannot be a server's address": "{0} 不能是伺服器的位址",
+  "connect to another site or address instead": "改為連接到另一個網站或位址",
+  "the site or address to connect to instead": "要改為連接的網站或位址",
+  "! and redirect: cannot be combined; write !name to exempt a name": "! 和 redirect: 不能一起使用；要排除某個名稱，請寫 !名稱",
+  "redirect: takes no options, as in redirect:old.example.com;to:new.example.com": "redirect: 不能帶選項，應寫成 redirect:old.example.com;to:new.example.com 這樣",
+  "say where it leads, as in redirect:old.example.com;to:new.example.com": "請寫明改為連接到哪裡，例如 redirect:old.example.com;to:new.example.com",
+  "write a site or an address after redirect:, as in redirect:old.example.com;to:new.example.com": "請在 redirect: 後面寫網站或位址，例如 redirect:old.example.com;to:new.example.com",
+  "a redirect cannot lead to {0}": "不能改為連接到 {0}",
+  "to: takes one name or one address, without a port or path, not \"{0}\"": "to: 只能寫一個名稱或一個位址，不帶連接埠或路徑，不能是「{0}」",
+  "the redirect leads to where it starts": "改為連接的目標與原來的相同",
+  "redirect: takes one site or address; write a line for each": "redirect: 只能寫一個網站或位址；請每個寫一行",
+  "redirect: must be followed by a site or an address": "redirect: 後面必須是網站或位址",
+  "a list from elsewhere cannot redirect sites: write the rule in the policy itself": "來自其他地方的列表不能改變網站的連接目標：請把這條規則直接寫在策略中",
+  "the rules changed while the connection was being redirected": "建立連線期間規則發生了變化",
+  "the resolver could not answer": "解析器無法回應",
+  "{0} could not be looked up: {1}": "無法查詢 {0}：{1}",
+  "{0} is refused ({1})": "{0} 被拒絕（{1}）",
+  "{0} has no address": "{0} 沒有位址"
  }
 }
