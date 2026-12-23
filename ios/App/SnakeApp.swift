@@ -15,7 +15,12 @@ struct SnakeApp: App {
         // system may run one right after launch, so register it first.
         AppDependencyManager.shared.add(dependency: m)
         // The buttons of the widget extension run here too.
-        WidgetActions.resume = { try await m.resumeFromCountdown() }
+        WidgetActions.resume = { try await m.resumeFromWidget() }
+        WidgetActions.pause = { try await m.pauseFromWidget(minutes: $0) }
+        WidgetActions.turnOn = { try await m.turnOnFromWidget() }
+        WidgetActions.policy = { try await m.switchPolicyFromWidget($0, on: $1) }
+        WidgetActions.profile = { try await m.runProfileFromControl($0) }
+        WidgetActions.askOff = { m.askOff() }
         m.alerts.start(m)
     }
 

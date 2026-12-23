@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -68,11 +69,14 @@ import com.ariuan.snake.ACTION_TUNNEL
 import com.ariuan.snake.ACTION_VIA
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
+import com.ariuan.snake.DNS_ANNOUNCED
 import com.ariuan.snake.DnsDraft
 import com.ariuan.snake.Editing
 import com.ariuan.snake.FALLBACK_BLOCK
 import com.ariuan.snake.FALLBACK_TUNNELS
+import com.ariuan.snake.FollowDetail
 import com.ariuan.snake.InstalledApp
+import com.ariuan.snake.Leak
 import com.ariuan.snake.MODE_CONNECTED
 import com.ariuan.snake.Policy
 import com.ariuan.snake.Rule
@@ -81,7 +85,11 @@ import com.ariuan.snake.Status
 import com.ariuan.snake.appRule
 import com.ariuan.snake.countries
 import com.ariuan.snake.countryName
+import com.ariuan.snake.keepingOwn
+import com.ariuan.snake.mayEdit
 import com.ariuan.snake.packageOfRule
+import com.ariuan.snake.sameOnRouter
+import com.ariuan.snake.savingOwn
 import com.ariuan.snake.Problem
 import com.ariuan.snake.RULES_APPS
 import com.ariuan.snake.RULES_SITES
@@ -117,10 +125,18 @@ fun PolicyEditor(
     // What is typed lives in model.drafts: it outlives a rotation.
     val drafts = model.drafts
     var p by rememberDraft(drafts, "policy") { original ?: config.newPolicy() }
-    var dns by rememberDraft(drafts, "policy.dns") { DnsDraft.of(p.leak) }
+    var dns by rememberDraft(drafts, "policy.dns") { DnsDraft.of(if (p.from == null) p.leak else p.leak.withoutAnnounced()) }
     // The profiles it is in; a new policy joins the running profile, else the default.
     var inProfiles by rememberDraft(drafts, "policy.profiles") { if (original != null) config.profilesUsing(original.id) else config.profilesForNewPolicy(status.profile) }
-    var tab by rememberSaveable { mutableStateOf(startTab.coerceIn(0, policyTabs.size - 1)) }
+    // Where a router's policy goes is chosen there (Follow.kt); its rules and
+    // options can be changed from here when the router's owner allowed it.
+    val from = original?.from
+    val locked = original != null && from != null && !status.mayEdit(original)
+    val tabs = if (from == null) policyTabs.indices.toList() else listOf(0, policyTabs.lastIndex)
+    val asFollowed by produceState<FollowDetail.Notes?>(null, from, status.follows) {
+        if (from != null && original != null) model.following()?.let { value = it.notes(original.id) }
+    }
+    var tab by rememberSaveable { mutableStateOf(startTab.takeIf { it in tabs } ?: 0) }
     var saving by remember { mutableStateOf(false) }
     // The rules as text (with comments and blank lines while editing),
     // and the core's last check of each box.
@@ -134,6 +150,8 @@ fun PolicyEditor(
     // What it was opened with, and the names there were: another app may
     // change them meanwhile (a computer's policies).
     val base = rememberDraft(drafts, "policy.base") { original?.let { it to config.profilesUsing(it.id) } }
+    // The same, and base moves on with a warning.
+    val opened = rememberDraft(drafts, "policy.opened") { original?.let { it to config.profilesUsing(it.id) } }
     val names = rememberDraft(drafts, "policy.names") { config.policies.map { it.name }.toSet() }
     val rules = RuleBoxes(
         apps = appsText,
@@ -149,26 +167,51 @@ fun PolicyEditor(
 
     val save: () -> Unit = save@{
         // A line saving would refuse: say which, and keep editing.
-        val appsProblem = rulesProblem(tr("Apps"), RULES_APPS, appsText, appsCheck)
-        val problem = appsProblem ?: rulesProblem(tr("Sites"), RULES_SITES, sitesText, sitesCheck)
+        // Unchanged, a router's rules stay as they are written there.
+        val was = opened.value
+        val asIs = from != null && was != null && sitesText == RuleText.sitesText(was.first)
+        val appsProblem = if (from != null) null else rulesProblem(tr("Apps"), RULES_APPS, appsText, appsCheck)
+        val problem = appsProblem ?: if (asIs) null else rulesProblem(tr("Sites"), RULES_SITES, sitesText, sitesCheck)
         if (problem != null) {
             model.report(Problem(tr("Could not save"), problem))
             if (appsProblem == null) showsSites = true
             tab = 0
             return@save
         }
-        dns.shown(p.leak).missing?.let {
+        dns.shown(if (p.from == null) p.leak else p.leak.withoutAnnounced()).missing?.let {
             model.report(Problem(tr("Could not save"), it))
             tab = policyTabs.lastIndex
             return@save
         }
         val now = model.config.value
         val has = base.value?.first?.id?.let { id -> now.policies.firstOrNull { it.id == id } }
-        if (!model.unchanged(base, has?.let { it to now.profilesUsing(it.id) })) return@save
+        // Of a router's policy, only a change of the router's part can
+        // replace a newer one. No longer allowed, the router refuses it, and
+        // what was typed can be edited again.
+        val whole = if (p.name == was?.first?.name) p else p.copy(name = p.name.trim())
+        val changesRouter = has?.from != null && was != null && !whole.sameOnRouter(was.first)
+        val same = when {
+            has?.from == null || was == null -> model.unchanged(base, has?.let { it to now.profilesUsing(it.id) })
+            // The switches, the folder and the profiles are not the router's.
+            changesRouter -> model.unchanged(base, has.keepingOwn(was.first) to was.second)
+            else -> true
+        }
+        if (!same) return@save
         val name = p.name.trim()
         if (has == null && !model.isNewName(names, now.policies.map { it.name }, name)) return@save
         // A new one's number may have been taken while the editor was open.
-        val out = p.copy(id = has?.id ?: now.newPolicy().id, name = name)
+        val out = p.copy(id = has?.id ?: now.newPolicy().id, name = name, from = has?.from)
+        if (has?.from != null && was != null) {
+            // The switches and the folder are saved here, the rest on the router.
+            val own = now.savingOwn(p, was.first, inProfiles, was.second)
+            val edit = Editing.OfPolicy(has.id)
+            if (own != now) model.save(own, edit = edit)
+            // Opened again after a refusal, that part is saved already.
+            opened.value = was.first.copy(enabled = p.enabled, folder = p.folder) to inProfiles
+            if (changesRouter) model.editFollowed(has, whole, edit)
+            onDone()
+            return@save
+        }
         val policies = if (has == null) now.policies + out else now.policies.map { if (it.id == out.id) out else it }
         // Shown at once; a refusal undoes it with a message (AppModel.save).
         model.save(now.copy(policies = policies).withPolicyIn(out.id, inProfiles), edit = Editing.OfPolicy(has?.id))
@@ -187,9 +230,9 @@ fun PolicyEditor(
                         TextButton(onClick = save, enabled = !saving && p.name.isNotBlank()) { Text(tr("Save")) }
                     },
                 )
-                PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
-                    policyTabs.forEachIndexed { i, name ->
-                        TabItem(selected = tab == i, onClick = { tab = i }, text = { Text(tr(name)) })
+                PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOf(tab).coerceAtLeast(0), edgePadding = 8.dp) {
+                    tabs.forEach { i ->
+                        TabItem(selected = tab == i, onClick = { tab = i }, text = { Text(tr(policyTabs[i])) })
                     }
                 }
             }
@@ -206,13 +249,20 @@ fun PolicyEditor(
                     .padding(horizontal = 16.dp)
                     .padding(top = 12.dp, bottom = 32.dp),
             ) {
-                when (tab) {
-                    0 -> RulesTab(model, config, p, rules, inProfiles, { inProfiles = it }) { p = it }
-                    1 -> AwayTab(model, config, p) { p = it }
-                    2 -> RoutersTab(model, config, status, p, startRouter) { p = it }
-                    else -> LeakTab(model, config, p, dns, { dns = it }) { p = it }
+                if (from != null && original != null && tab == 0) FollowedNote(config, status, original, from, asFollowed)
+                CompositionLocalProvider(LocalLocked provides locked) {
+                    when (tab) {
+                        0 -> RulesTab(model, config, p, rules, inProfiles, { inProfiles = it }) { p = it }
+                        1 -> AwayTab(model, config, p) { p = it }
+                        2 -> RoutersTab(model, config, status, p, startRouter) { p = it }
+                        else -> {
+                            if (from != null) FollowedOptions(model, p, asFollowed?.killForced != false) { p = it }
+                            LeakTab(model, config, p, dns, { dns = it }) { p = it }
+                        }
+                    }
                 }
-                if (tab == 0 && original != null) {
+                // The router's would come back.
+                if (tab == 0 && original != null && from == null) {
                     Spacer(Modifier.height(16.dp))
                     OutlinedButton(
                         onClick = {
@@ -242,7 +292,7 @@ fun SwitchRow(title: String, text: String, checked: Boolean, enabled: Boolean = 
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled, modifier = Modifier.padding(start = 12.dp))
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled && !LocalLocked.current, modifier = Modifier.padding(start = 12.dp))
     }
 }
 
@@ -267,31 +317,9 @@ internal fun rulesProblem(box: String, mode: String, text: String, check: RuleCh
     return RuleText.parse(text, mode).firstOrNull { it.problem != null }?.let { tr("Line {0} of {1} needs {2}.", it.number, box, it.problem) }
 }
 
-/** What the policy catches: apps and sites, each a box of rules, one per line. */
+/** What of a policy is the person's, whoever's it is: its folder, and where it is on. */
 @Composable
-private fun RulesTab(
-    model: AppModel,
-    config: Config,
-    p: Policy,
-    rules: RuleBoxes,
-    inProfiles: Set<Int>,
-    setProfiles: (Set<Int>) -> Unit,
-    set: (Policy) -> Unit,
-) {
-    // A computer's apps are its own: nothing of this phone's is offered for them.
-    val there = model.there
-    // Which list the app picker fills: null when it is closed.
-    var picking by rememberSaveable { mutableStateOf<RuleKind?>(null) }
-    var addingFolder by rememberSaveable { mutableStateOf(false) }
-
-    OutlinedTextField(
-        value = p.name,
-        onValueChange = { set(p.copy(name = it)) },
-        label = { Text(tr("Name")) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-
+private fun OwnPart(config: Config, p: Policy, inProfiles: Set<Int>, setProfiles: (Set<Int>) -> Unit, set: (Policy) -> Unit) {
     if (config.folders.isNotEmpty() || p.folder.isNotEmpty()) {
         SectionTitle(tr("Folder"))
         val names = (config.folders.map { it.name } + p.folder).filter { it.isNotEmpty() }.distinct()
@@ -308,6 +336,38 @@ private fun RulesTab(
         }
         SwitchRow(tr("When no profile runs"), "", p.enabled) { set(p.copy(enabled = it)) }
     }
+}
+
+/** What the policy catches: apps and sites, each a box of rules, one per line. */
+@Composable
+private fun RulesTab(
+    model: AppModel,
+    config: Config,
+    p: Policy,
+    rules: RuleBoxes,
+    inProfiles: Set<Int>,
+    setProfiles: (Set<Int>) -> Unit,
+    set: (Policy) -> Unit,
+) {
+    // A computer's apps are its own: nothing of this phone's is offered for them.
+    val there = model.there
+    val from = p.from
+    val locked = LocalLocked.current
+    // Which list the app picker fills: null when it is closed.
+    var picking by rememberSaveable { mutableStateOf<RuleKind?>(null) }
+    var addingFolder by rememberSaveable { mutableStateOf(false) }
+
+    OutlinedTextField(
+        value = p.name,
+        onValueChange = { set(p.copy(name = it)) },
+        enabled = !locked,
+        label = { Text(tr("Name")) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    // The switches and the folder are the person's, also of a router's policy.
+    CompositionLocalProvider(LocalLocked provides false) { OwnPart(config, p, inProfiles, setProfiles, set) }
 
     SwitchRow(
         tr("Route all traffic"),
@@ -317,16 +377,18 @@ private fun RulesTab(
             tr("Takes every connection of the apps below, also to private networks behind the tunnel. Only the network the device is on now stays direct. A private address the tunnel does not lead to cannot be reached.")
         },
         p.allTraffic,
+        enabled = from == null,
     ) {
-        set(p.copy(allTraffic = it))
+        set(p.copy(allTraffic = it, allTrafficRules = false))
         rules.show(false)
     }
     // It takes every site, so the site rules are hidden. They stay in the
     // policy and are not used meanwhile.
-    val hidesRules = p.allTraffic && !rules.shown
+    val hidesRules = p.allTraffic && !p.allTrafficRules && !rules.shown
     // An older helper leaves private networks out, and goes by the saved rules all the same.
     val older = p.allTraffic && !knows(model, "all_private")
     if (older) Note(tr("The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that."))
+    if (p.allTraffic && p.allTrafficRules) Note(tr("Its rules only block sites or leave them out."))
     if (hidesRules) {
         if (!older) RuleText.hiddenNote(rules.sites, p.lists.size)?.let { Note(it) }
         // The box checks itself while it shows. A site line may use a name
@@ -337,42 +399,44 @@ private fun RulesTab(
         }
     }
 
-    // Apps first: the core checks them first.
-    SectionTitle(tr("Apps"))
-    RuleEditor(
-        model = model,
-        text = rules.apps,
-        onChange = rules.setApps,
-        mode = RULES_APPS,
-        label = tr("Apps"),
-        placeholder = if (there == null) "app:id:com.android.chrome" else "app:/Applications/Safari.app",
-        onCheck = rules.checkedApps,
-        autoFocus = rules.focusApps,
-    )
-    if (there == null) FlowRow(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilledTonalButton(onClick = { picking = RuleKind.App }) { Text(tr("Add app")) }
-        OutlinedButton(onClick = { picking = RuleKind.ExcludedApp }) { Text(tr("Exclude apps")) }
-        OutlinedButton(onClick = { addingFolder = true }) { Text(tr("Add folder")) }
-    }
-    if (there != null) {
-        Note(
-            tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write the path of the app or its program on {0}; other ways to name one are suggested as you type. app[tag=web;route=false]: and a path only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. No apps: the policy covers every app.", there.here),
+    // Apps first: the core checks them first. A router's policy has none.
+    if (from == null) {
+        SectionTitle(tr("Apps"))
+        RuleEditor(
+            model = model,
+            text = rules.apps,
+            onChange = rules.setApps,
+            mode = RULES_APPS,
+            label = tr("Apps"),
+            placeholder = if (there == null) "app:id:com.android.chrome" else "app:/Applications/Safari.app",
+            onCheck = rules.checkedApps,
+            autoFocus = rules.focusApps,
         )
-    } else Note(
-        tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), exact:/path/base.apk (that file) or where:pattern (** is any number of folders). Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. app[tag=web;route=false]:id:com.android.chrome only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. Without route=false the app is covered as usual; apps with the same tag are a group. No apps: the policy covers every app."),
-    )
-    // The apps named by package, with their icons, to see at a glance which they are.
-    val named = p.apps.mapNotNull { packageOfRule(it) } + p.excludeApps.mapNotNull { packageOfRule(it) }
-    if (named.isNotEmpty() && there == null) {
-        FlowRow(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            named.distinct().forEach { pkg ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-                    AppIcon(model.icon(pkg), model.label(pkg))
-                    Text(
-                        model.label(pkg) + if (p.excludeApps.any { packageOfRule(it) == pkg }) tr(" (left out)") else "",
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(start = 6.dp),
-                    )
+        if (there == null) FlowRow(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(onClick = { picking = RuleKind.App }) { Text(tr("Add app")) }
+            OutlinedButton(onClick = { picking = RuleKind.ExcludedApp }) { Text(tr("Exclude apps")) }
+            OutlinedButton(onClick = { addingFolder = true }) { Text(tr("Add folder")) }
+        }
+        if (there != null) {
+            Note(
+                tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write the path of the app or its program on {0}; other ways to name one are suggested as you type. app[tag=web;route=false]: and a path only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. No apps: the policy covers every app.", there.here),
+            )
+        } else Note(
+            tr("One app per line. app: an app this policy covers, !app: an app it leaves out, # a note (not kept when you save). After app: write id:<package name> (suggested as you type), folder:/path (every app installed in it, for example /system for the apps that came with the phone), exact:/path/base.apk (that file) or where:pattern (** is any number of folders). Android tells Snake only which app a connection belongs to, so there are no rules by running process, process id, program name or parent program here. app[tag=web;route=false]:id:com.android.chrome only gives the app a name: then just the lines app[tag=web]:… under Sites and addresses are routed for it. Without route=false the app is covered as usual; apps with the same tag are a group. No apps: the policy covers every app."),
+        )
+        // The apps named by package, with their icons, to see at a glance which they are.
+        val named = p.apps.mapNotNull { packageOfRule(it) } + p.excludeApps.mapNotNull { packageOfRule(it) }
+        if (named.isNotEmpty() && there == null) {
+            FlowRow(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                named.distinct().forEach { pkg ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                        AppIcon(model.icon(pkg), model.label(pkg))
+                        Text(
+                            model.label(pkg) + if (p.excludeApps.any { packageOfRule(it) == pkg }) tr(" (left out)") else "",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
                 }
             }
         }
@@ -389,12 +453,14 @@ private fun RulesTab(
             placeholder = "example.com",
             onCheck = rules.checkedSites,
             appsText = rules.apps,
+            readOnly = locked,
         )
         Note(
             tr("One rule per line; words and sites seen lately are suggested as you type, and a wavy underline marks a line that needs fixing. example.com is a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=web]:example.com is a site for the apps with that tag only, {0} for one app that needs no line above.", if (there == null) "app:(id:com.android.chrome):example.com" else "app:(name:curl):example.com"),
         )
         // The lists to choose from; one that is gone still shows, to be switched off.
-        val lists = config.ruleLists.map { it.name } + p.lists.filter { config.ruleList(it) == null }
+        // A followed policy uses its router's.
+        val lists = config.ruleLists.filter { from == null || it.from?.router == from.router }.map { it.name } + p.lists.filter { config.ruleList(it) == null }
         if (lists.isNotEmpty()) {
             val counts = remember(config.ruleLists) { config.ruleCounts }
             SectionTitle(tr("Rule lists"))
@@ -560,7 +626,7 @@ private fun CountryPart(model: AppModel, p: Policy, set: (Policy) -> Unit) {
     val known = knows(model, "country")
     var picking by rememberSaveable { mutableStateOf(false) }
     Text(tr("Must come out in"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-    OutlinedButton(onClick = { picking = true }, enabled = known) {
+    OutlinedButton(onClick = { picking = true }, enabled = known && !LocalLocked.current) {
         Text(if (p.country.isEmpty()) tr("Any country") else countryName(p.country))
     }
     Note(
@@ -683,7 +749,27 @@ private fun LeakTab(model: AppModel, config: Config, p: Policy, dns: DnsDraft, s
         tr("Covers this policy's apps (every app when it names none) while the policy sends traffic through a tunnel."),
         Modifier.padding(bottom = 4.dp),
     )
-    LeakFields(model, config, p.leak, config.inherited(p).leak, above, dns, setDns) { set(p.copy(leak = it)) }
+    if (p.from == null) return LeakFields(model, config, p.leak, config.inherited(p).leak, above, dns, setDns) { set(p.copy(leak = it)) }
+    // Every option of a router's policy is set, also "the tunnel's own" server: nothing is above it.
+    LeakFields(model, config, p.leak.withoutAnnounced(), null, above, dns, setDns) {
+        set(p.copy(leak = if (it.dnsServer.isEmpty()) it.copy(dnsServer = DNS_ANNOUNCED) else it))
+    }
+}
+
+/** What an editor without a level above shows for "the tunnel's own": nothing set. */
+private fun Leak.withoutAnnounced(): Leak = if (dnsServer == DNS_ANNOUNCED) copy(dnsServer = "") else this
+
+/** The options of a followed policy that other policies have beside their tunnels. */
+@Composable
+private fun FollowedOptions(model: AppModel, p: Policy, killForced: Boolean, set: (Policy) -> Unit) {
+    SectionTitle(tr("Tunnels"))
+    SwitchRow(tr("Kill switch"), tr("When none of the tunnels works, block these connections instead of letting them out directly."), p.killSwitch == true, enabled = !killForced) {
+        set(p.copy(killSwitch = it))
+    }
+    Text(tr("Use first"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+    Choice(listOf(false to tr("The top one"), true to tr("The fastest")), p.fastest) { set(p.choosingFastest(it)) }
+    CountryPart(model, p, set)
+    Note(tr("Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device."))
 }
 
 /** Every installed app with a tick box; apps the person can open come first. */

@@ -43,6 +43,10 @@ class MainActivity : ComponentActivity() {
                 model.restartTunnel(id, id)
             }
         }
+        //   ... --es follow allowed | waiting: the first saved router is followed, or was asked
+        intent?.getStringExtra("follow")?.takeIf { model.demo && savedInstanceState == null }?.let { state ->
+            kotlin.concurrent.thread { Snake.core(this).call("POST", "/demo/follow/$state") }
+        }
         //   ... --es closed Office: that folder of the Policies page shows closed
         intent?.getStringExtra("closed")?.takeIf { model.demo && savedInstanceState == null }?.let { name ->
             getSharedPreferences(com.ariuan.snake.ui.POLICIES_PREFS, MODE_PRIVATE).edit()

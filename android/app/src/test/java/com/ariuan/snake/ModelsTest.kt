@@ -924,6 +924,8 @@ class ModelsTest {
         assertEquals("This tunnel is still in use by \u201cClaude\u201d. Take it out of that policy first.", p.text)
         val two = c.copy(policies = c.policies + Policy(id = 2, name = "", tunnels = listOf("tokyo")))
         assertEquals("This tunnel is still in use by \u201cClaude\u201d, \u201cPolicy 2\u201d. Take it out of those policies first.", two.deleteProblem("tokyo")!!.text)
+        val followed = Config(tunnels = c.tunnels, policies = listOf(Policy(id = 1, name = "TV", tunnels = listOf("tokyo"), from = Origin("k", 1))))
+        assertTrue(followed.deleteProblem("tokyo")!!.text.endsWith(" For a policy that follows a router, choose another tunnel on that router's page."))
         assertEquals("The tunnel \"x\" was deleted.", sentence("the tunnel \"x\" was deleted"))
         assertEquals("Fine.", sentence("Fine."))
     }
