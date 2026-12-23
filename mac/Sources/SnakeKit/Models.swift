@@ -452,6 +452,27 @@ public struct HomeStatus: Codable, Equatable, Sendable {
     /// Router policies the configuration names that the router does not offer.
     @NullAsEmpty public var missing: [String] = []
     public var error: String?
+    /// Whether the helper has looked at the network since it began to
+    /// route (nil: an older helper). Until then "away" is only a guess.
+    public var checked: Looked?
+
+    /// The helper's time of its last look, read only as whether there was
+    /// one: the time changes with every look, and the app would draw
+    /// everything again each time.
+    public struct Looked: Codable, Equatable, Sendable {
+        public var ever: Bool
+
+        public init(from decoder: Decoder) throws {
+            // Go's zero time: no look yet.
+            ever = try !decoder.singleValueContainer().decode(String.self).hasPrefix("0001-")
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var c = encoder.singleValueContainer()
+            try c.encode(ever ? "1970-01-01T00:00:00Z" : "0001-01-01T00:00:00Z")
+        }
+    }
+
     /// The saved router's name and group, when the router here is saved.
     public var name: String?
     public var group: String?
