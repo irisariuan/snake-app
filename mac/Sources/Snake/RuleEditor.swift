@@ -287,7 +287,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         }
 
         /// Puts a suggestion in place of the word typed so far. After a
-        /// keyword ("app:") or a folder ("/Applications/") the next
+        /// keyword ("app:"), an option's value or a folder ("/Applications/") the next
         /// suggestions follow at once, as in Xcode.
         func pick(_ item: RuleItem, in tv: RuleTextView) {
             guard let range = tv.pending else { return }
@@ -298,7 +298,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
             tv.inserting = true
             tv.insertText(item.text, replacementRange: NSRange(location: range.location, length: end - range.location))
             tv.inserting = false
-            if [":", "/", "=", "("].contains(where: { item.text.hasSuffix($0) }) {
+            if item.kind == "value" || [":", "/", "=", "(", "[", ";"].contains(where: { item.text.hasSuffix($0) }) {
                 recheck(cursor: tv.selectedRange().location)
             }
         }

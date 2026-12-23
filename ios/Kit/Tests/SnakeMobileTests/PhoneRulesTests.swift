@@ -53,6 +53,9 @@ import Testing
     #expect(items([("app:", "keyword")], "ap") == nil)
     #expect(items([("folder:", "keyword")], "example.com\n app:f") == nil)
     #expect(items([("tag=", "keyword")], "app[t") == nil)
+    #expect(items([("drop[", "keyword"), ("app[tag=", "keyword")], "d") == ["drop["])
+    #expect(items([("type=", "keyword")], "drop[t") == ["type="])
+    #expect(items([("true", "value")], "drop[blockDNS=") == ["true"])
     // An app line above does not count.
     #expect(items([("asn:", "keyword")], "app:/x\r\na") == ["asn:"])
     #expect(PhoneRules.completion(nil, in: "") == nil)

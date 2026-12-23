@@ -35,7 +35,7 @@ an app with a name for site lines
 only for the apps with this tag
 only for one app, such as app:(name:curl):example.com
 a network by its number, such as asn:13335
-# the same three without the example, on the iPhone
+# the same without the example, on the iPhone
 a network by its number
 an address range
 only for one app
@@ -47,6 +47,35 @@ a regular expression
 leave out what the rule matches
 block what the rule matches
 block a site and the lookups of its name
+# with options: also without the example, on the iPhone
+block with options
+route with options
+a session with options
+block with options, such as type=pretend
+route with options, such as ttl=10m
+a session with options, such as ttl=10m
+what the app sees when it is blocked
+refused at once
+opened, then never answered
+whether lookups of the name are blocked too
+a lookup answers that there is no such name
+only connections are blocked (the default)
+how long the rule holds
+10 minutes
+1 hour
+1 day
+it never ends by itself
+what a lookup does to the rule
+switches it on (the default)
+switches it off
+switches it on and off in turn
+what the time is counted from
+the last lookup; without one, no effect
+the last connection (the default)
+who else the rule holds for
+every device of the policy
+end the options
+add another option
 block these sites and the lookups of their names
 blockdns=1 for one app: a lookup is refused only when this device can tell that the app asked, which many systems do not say
 a rule that depends on which sites are open

@@ -64,7 +64,7 @@ public struct RuleLine: Codable, Equatable, Sendable {
 public struct RuleItem: Codable, Equatable, Sendable {
     public var text: String
     public var detail: String?
-    /// keyword, recent, path, name
+    /// keyword, value, recent, path, name
     public var kind: String
 
     public init(text: String, detail: String? = nil, kind: String) {
@@ -163,7 +163,18 @@ extension RuleCheck {
             let raw = String(ns.substring(with: NSRange(location: lineStart, length: c - lineStart))
                 .drop { $0 == " " || $0 == "\t" })
             let typed = raw.lowercased()
-            if let r = raw.range(of: "app:", options: .caseInsensitive), !raw[r.upperBound...].contains(":") {
+            if mode != .apps, let open = raw.lastIndex(of: "["), !raw[open...].contains("]"),
+               let known = options[raw[..<open].lowercased()] {
+                // The options of drop[...]: and route[...]:, a few of the core's.
+                let part = raw[raw.index(after: open)...].split(separator: ";", omittingEmptySubsequences: false).last ?? ""
+                let word = part.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+                let rest = word.count == 2 ? word[1] : part
+                let from = word.count == 2 ? known.first { $0.name.lowercased() == word[0].lowercased() }?.values ?? []
+                    : known.map { $0.name + "=" }
+                let items = from.filter { $0.lowercased().hasPrefix(rest.lowercased()) && $0.lowercased() != rest.lowercased() }
+                    .map { RuleItem(text: $0, kind: word.count == 2 ? "value" : "keyword") }
+                out.completion = RuleCompletion(start: c - rest.utf16.count, end: c, items: items)
+            } else if let r = raw.range(of: "app:", options: .caseInsensitive), !raw[r.upperBound...].contains(":") {
                 let rawRest = raw[r.upperBound...]
                 let rest = rawRest.lowercased()
                 let items = ["folder:", "exact:", "where:", "name:", "id:", "pid:", "children:"]
@@ -171,13 +182,19 @@ extension RuleCheck {
                 out.completion = RuleCompletion(start: c - rawRest.utf16.count, end: c, items: items)
             } else if !typed.contains(":") {
                 var words = ["app:", "!app:"]
-                if mode != .apps { words += ["asn:", "cidr:"] }
+                if mode != .apps { words += ["asn:", "cidr:", "drop:", "drop[", "route:", "route["] }
                 let items = words.filter { $0.hasPrefix(typed) && $0 != typed }.map { RuleItem(text: $0, kind: "keyword") }
                 out.completion = RuleCompletion(start: c - raw.utf16.count, end: c, items: items)
             }
         }
         return out
     }
+
+    private static let ttl = (name: "ttl", values: ["10m", "1h", "24h", "-1"])
+    private static let options: [String: [(name: String, values: [String])]] = [
+        "drop": [("type", ["reject", "pretend"]), ("blockDNS", ["true", "false"]), ttl],
+        "route": [ttl],
+    ]
 
     /// A few of the core's checks, for lines PolicyRules lets through.
     static func localProblem(_ l: PolicyRules.Line) -> String? {

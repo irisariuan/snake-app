@@ -1118,6 +1118,16 @@ final class OneShotServer: @unchecked Sendable {
         #expect(local.lines[2].error?.contains("app:") == true)
         #expect(local.lines[3].error == nil && local.lines[3].parts.first?.kind == "keyword")
         #expect(local.completion?.items.first?.text == "name:" && local.completion?.start == 43)
+
+        func offered(_ text: String) -> [String] {
+            RuleCheck.local(text, mode: .any, cursor: text.utf16.count).completion?.items.map(\.text) ?? []
+        }
+        #expect(offered("dr") == ["drop:", "drop["])
+        #expect(offered("x.example\nDrop[") == ["type=", "blockDNS=", "ttl="])
+        #expect(offered("drop[type=pretend;b") == ["blockDNS="])
+        #expect(offered("drop[type=") == ["reject", "pretend"])
+        #expect(offered("route[") == ["ttl="])
+        #expect(offered("route[type=").isEmpty && offered("drop[type=reject]:").isEmpty)
     }
 }
 

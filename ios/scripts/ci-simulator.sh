@@ -20,6 +20,11 @@ app=build/dd/Build/Products/Debug-iphonesimulator/Snake.app
 udid=$(sh scripts/simulator.sh)
 xcrun simctl boot "$udid" 2>/dev/null || true
 xcrun simctl bootstatus "$udid" -b
+# The keyboard's own page about sliding to type, shown once, would hide the
+# suggestions in the pictures. Apple does not document this setting.
+for domain in -g com.apple.keyboard.preferences com.apple.Preferences; do
+	xcrun simctl spawn "$udid" defaults write "$domain" DidShowContinuousPathIntroduction -bool true || true
+done
 xcrun simctl install "$udid" "$app"
 id=com.ariuan.snake
 
@@ -69,6 +74,7 @@ for tab in overview policies tunnels activity settings; do
 done
 shot policy-editor 5 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy
 shot rule-editor 7 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy SIMCTL_CHILD_SNAKE_TEST_COMPLETE=1
+shot rule-options 14 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy "SIMCTL_CHILD_SNAKE_TEST_COMPLETE=drop["
 shot policy-routers 5 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=routers
 shot policies-nested 4 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=nested
 shot refused 4 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=refused

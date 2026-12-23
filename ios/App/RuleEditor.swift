@@ -163,13 +163,13 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
         context.coordinator.view = tv
         context.coordinator.recheck(cursor: nil)
         // SNAKE_TEST_COMPLETE=1: types the start of a rule and shows the
-        // suggestions, for a picture.
-        if ProcessInfo.processInfo.environment["SNAKE_TEST_COMPLETE"] == "1" {
+        // suggestions, for a picture. Other text is typed as it is.
+        if let typed = ProcessInfo.processInfo.environment["SNAKE_TEST_COMPLETE"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak tv] in
                 guard let tv else { return }
                 tv.becomeFirstResponder()
                 tv.selectedRange = NSRange(location: (tv.text as NSString).length, length: 0)
-                tv.insertText("\nbad site.com\napp:(name:curl):example.com\na")
+                tv.insertText(typed == "1" ? "\nbad site.com\napp:(name:curl):example.com\na" : "\n" + typed)
             }
         }
         return tv
@@ -414,7 +414,7 @@ struct SuggestionStrip: View {
                     Button { choose(item) } label: { label(item) }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Suggestion \(item.text)")
-                        .accessibilityValue(item.detail ?? "")
+                        .accessibilityValue(said(item.detail ?? ""))
                 }
             }
             .padding(.horizontal, 6)

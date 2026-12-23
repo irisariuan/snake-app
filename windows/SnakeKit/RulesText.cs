@@ -49,7 +49,7 @@ public sealed class RuleCompletion
 
 public sealed class RuleItem
 {
-    public const string Keyword = "keyword", Recent = "recent", Path = "path", Name = "name";
+    public const string Keyword = "keyword", Recent = "recent", Path = "path", Name = "name", Value = "value";
     [JsonPropertyName("text")] public string Text { get; set; } = "";
     [JsonPropertyName("detail")] public string? Detail { get; set; }
     [JsonPropertyName("kind")] public string Kind { get; set; } = Keyword;
