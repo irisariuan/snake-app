@@ -19,5 +19,13 @@
 		<string>_snakey-pair._tcp</string>
 		<string>_snake-control._tcp</string>
 	</array>
+	<!-- iCloud's silent notices that the policies changed. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<!-- The iCloud container. Empty in the Simulator, whose builds are not signed: CloudKit ends an app without the entitlement. -->
+	<key>SnakeICloud</key>
+	<string>$(SNAKE_ICLOUD)</string>
 </dict>
 </plist>
