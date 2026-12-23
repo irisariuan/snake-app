@@ -312,7 +312,9 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         /// suggestions follow at once, as in Xcode.
         func pick(_ item: RuleItem, in tv: RuleTextView) {
             guard let range = tv.pending else { return }
-            let end = max(NSMaxRange(range), tv.selectedRange().location)
+            // Not up to the cursor, which may have moved on since (narrow
+            // keeps the range at the word while it is typed).
+            let end = NSMaxRange(range)
             guard end <= (tv.string as NSString).length else { return }
             tv.suggestions.hide()
             tv.pending = nil
