@@ -303,6 +303,7 @@ final class AppModel {
         guard !demo else { return }
         await vpn.load()
         if let why = vpn.unread { throw SnakeIntentError(reason: why) }
+        try await waitWhileSwitching()
     }
 
     func pauseFromWidget(minutes: Int) async throws {
@@ -391,6 +392,19 @@ final class AppModel {
         countdown.newPause()
     }
 
+    /// For what happens away from the screen. While the VPN starts or
+    /// stops, calls still reach the core in the app, whose changes (a
+    /// pause too) the one in the extension would miss.
+    func waitWhileSwitching() async throws {
+        var looks = 0
+        while !demo, [.connecting, .disconnecting].contains(vpn.status) {
+            guard looks < 20 else { throw ActionError(tr("Snake is still switching.")) }
+            looks += 1
+            try await Task.sleep(for: .milliseconds(500))
+            _ = vpn.look()
+        }
+    }
+
     /// Resume, on the countdown: the app may have been started for it
     /// in the background. Without a running VPN there is no pause left,
     /// and only the countdown goes away. When it is not known whether
@@ -400,6 +414,7 @@ final class AppModel {
         if !demo {
             await vpn.load()
             if let why = vpn.unread { throw SnakeIntentError(reason: why) }
+            try await waitWhileSwitching()
         }
         if routing { _ = try await answer { try await helper.resume() } }
         await settleCountdown()
