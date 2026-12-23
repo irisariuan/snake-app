@@ -9,6 +9,7 @@
 "On" = "オン";
 "Open Snake to do this." = "Snake を開いて操作してください。";
 "Open Snake to see its state." = "Snake を開いて現在の状態を確認してください。";
+"Open Snake to turn it on." = "オンにするには Snake を開いてください。";
 "Pause" = "一時停止";
 "Pause Snake" = "Snake を一時停止";
 "Paused" = "一時停止中";

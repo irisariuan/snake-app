@@ -14,10 +14,11 @@
 #
 # TEAM=ABCDE12345 (the id of a paid Apple developer team whose account is
 # in Xcode) signs the app with that team instead, for this Mac, and puts
-# the network extension (Extension/) inside, which macOS loads only from
-# an app signed so and kept in the Applications folder. Xcode registers
-# the app's ids and this Mac with the team by itself. Without TEAM the
-# app has no extension and works as it did without one.
+# the network extension (Extension/) and the widgets (Widgets/) inside.
+# macOS loads the extension only from an app signed so and kept in the
+# Applications folder. Xcode registers the app's ids and this Mac with the
+# team by itself. Without TEAM the app has neither and works as it did
+# without them.
 set -eu
 # Paths given relative to where the script was started from.
 if [ -n "${SNAKED:-}" ]; then
@@ -45,7 +46,7 @@ identity=-
 # the person, their account, team and certificates, so none of it is
 # repeated: only errors in this project's own files, and what is known.
 explain_signing() {
-	grep -oE "/mac/(Sources|Extension)/[A-Za-z/]+\.swift:[0-9]+:[0-9]+: error: [^\"]*" "$1" | sed "s|/Users/[^/]*|~|g" | sort -u | head -20
+	grep -oE "/(mac/(Sources|Extension|Widgets)|ios/WidgetViews)/[A-Za-z/]+\.swift:[0-9]+:[0-9]+: error: [^\"]*" "$1" | sed "s|/Users/[^/]*|~|g" | sort -u | head -20
 	while read -r line; do
 		! grep -qiE "${line%|*}" "$1" || echo "- ${line##*|}"
 	done <<-'EOF'
@@ -77,6 +78,7 @@ if [ -n "${TEAM:-}" ]; then
 	mkdir -p "$app/Contents/Resources"
 	[ -d "$app/Contents/Library/SystemExtensions/com.ariuan.snake.proxy.systemextension" ] \
 		|| { echo "the network extension is not in the app" >&2; exit 1; }
+	[ -d "$app/Contents/PlugIns/SnakeWidgets.appex" ] || { echo "the widgets are not in the app" >&2; exit 1; }
 	# Signed again below with the same certificate and entitlements, once
 	# the helper is inside. The certificate goes by its hash, not its name.
 	signing=$(mktemp -d)
@@ -112,6 +114,9 @@ if [ -z "$xcode_ok" ]; then
 	cp "$bin/Snake" "$app/Contents/MacOS/Snake"
 fi
 cp Support/Info.plist "$app/Contents/Info.plist"
+# The folder the app shares with its widgets, which only a build signed by
+# a team has (Support/Snake.entitlements, Support/Widgets.entitlements).
+[ "$identity" = - ] || plutil -insert SnakeAppGroup -string "$TEAM.com.ariuan.snake" "$app/Contents/Info.plist"
 # The commit it is built from, for the notice that GitHub has a newer one
 # (AppUpdate.swift). A copy without git has none.
 if commit=$(git rev-parse HEAD 2>/dev/null); then

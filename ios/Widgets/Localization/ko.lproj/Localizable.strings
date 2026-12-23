@@ -9,6 +9,7 @@
 "On" = "켬";
 "Open Snake to do this." = "Snake를 열어 이 작업을 하십시오.";
 "Open Snake to see its state." = "Snake를 열어 현재 상태를 확인하십시오.";
+"Open Snake to turn it on." = "켜려면 Snake를 여십시오.";
 "Pause" = "일시 정지";
 "Pause Snake" = "Snake 일시 정지";
 "Paused" = "일시 정지됨";

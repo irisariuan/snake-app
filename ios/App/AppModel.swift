@@ -349,7 +349,7 @@ final class AppModel {
         leaveGlance()
     }
 
-    @ObservationIgnored private lazy var glances = GlanceFeed()
+    @ObservationIgnored private lazy var glances = GlanceFeed(group: SnakeShared.appGroup)
 
     /// Leaves the widgets' copy of the state (SnakeGlance). Not while it
     /// is unknown, and "on" only once the VPN is up.

@@ -2723,6 +2723,8 @@
   "Turns Snake on or off. Turning it off asks first, in the app.": "开启或关闭 Snake。关闭前会先在 App 中询问。",
   "Snake Profile": "Snake 方案",
   "Switches Snake to a profile, or to choosing it automatically.": "将 Snake 切换到某个方案，或改为自动选择。",
+  "Open Snake to turn it on.": "打开 Snake 以开启。",
+  "Could not turn Snake off. ": "无法关闭 Snake。",
   "Show Path…": "显示路径…",
   "Show Path": "显示路径",
   "Show path": "显示路径",

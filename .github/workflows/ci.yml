@@ -55,6 +55,8 @@ jobs:
                 i18n/*) apps= ;;
                 android/*) apps=android ;;
                 windows/*) apps=windows ;;
+                # The Mac's widgets are made of the same views.
+                ios/WidgetViews/*) apps='mac ios' ;;
                 ios/*) apps=ios ;;
                 # The iPhone app builds on the Mac app's package and its icon.
                 mac/Sources/SnakeKit/*|mac/Sources/SnakeGlance/*|mac/Package.swift|mac/Support/Snake.icon/*) apps='mac ios' ;;

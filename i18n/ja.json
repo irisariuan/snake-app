@@ -2723,6 +2723,8 @@
   "Turns Snake on or off. Turning it off asks first, in the app.": "Snake をオンまたはオフにします。オフにするときは、先にアプリで確認します。",
   "Snake Profile": "Snake プロファイル",
   "Switches Snake to a profile, or to choosing it automatically.": "Snake を特定のプロファイルに切り替えるか、自動で選ぶようにします。",
+  "Open Snake to turn it on.": "オンにするには Snake を開いてください。",
+  "Could not turn Snake off. ": "Snake をオフにできませんでした。",
   "Show Path…": "経路を表示…",
   "Show Path": "経路を表示",
   "Show path": "経路を表示",

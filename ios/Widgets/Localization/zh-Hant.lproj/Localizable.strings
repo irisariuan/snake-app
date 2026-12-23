@@ -9,6 +9,7 @@
 "On" = "開啟";
 "Open Snake to do this." = "請打開 Snake 進行此操作。";
 "Open Snake to see its state." = "打開 Snake 查看目前狀態。";
+"Open Snake to turn it on." = "打開 Snake 以開啟。";
 "Pause" = "暫停";
 "Pause Snake" = "暫停 Snake";
 "Paused" = "已暫停";
