@@ -37,8 +37,9 @@ import Darwin
 /// what it says by closing its half.
 public enum WidgetWire {
     static let limit = 64 << 10
-    /// The app's actions take up to 22 s (SnakeKit's Actions).
-    static let patience = 25
+    /// The app's actions take up to 22 s (SnakeKit's Actions), and it
+    /// asks the helper before and after.
+    static let patience = 28
 
     static func path(in folder: URL) -> String { folder.appendingPathComponent("widgets.sock").path }
 
@@ -57,7 +58,7 @@ public enum WidgetWire {
         write(try JSONEncoder().encode(command), to: fd)
         shutdown(fd, SHUT_WR)
         guard let answer = try? JSONDecoder().decode(WidgetAnswer.self, from: read(from: fd)) else {
-            throw WidgetProblem("no answer")
+            throw POSIXError(.ETIMEDOUT)
         }
         if let problem = answer.problem { throw WidgetProblem(problem) }
     }
@@ -121,11 +122,15 @@ public enum WidgetWire {
 /// The app's side: answers the widgets' buttons while it runs.
 public final class WidgetListener: @unchecked Sendable {
     private let source: DispatchSourceRead
+    private let path: String
+    /// Tells this run's socket from one that a later run put there.
+    private let inode: ino_t?
 
     /// nil when the socket cannot be made; the widgets then show no
     /// buttons that need it.
-    /// - act: does it; what it throws is told to the widget.
-    public init?(folder: URL, act: @escaping @Sendable (WidgetCommand) async throws -> Void) {
+    /// - act: does it; what it throws is told to the widget. It also
+    ///   gets the moment of the press.
+    public init?(folder: URL, act: @escaping @Sendable (WidgetCommand, Date) async throws -> Void) {
         let path = WidgetWire.path(in: folder)
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { return nil }
@@ -136,6 +141,8 @@ public final class WidgetListener: @unchecked Sendable {
             return nil
         }
         _ = fcntl(fd, F_SETFL, O_NONBLOCK)
+        self.path = path
+        inode = Self.inode(path)
         source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .global(qos: .userInitiated))
         source.setEventHandler {
             let one = accept(fd, nil, nil)
@@ -149,7 +156,18 @@ public final class WidgetListener: @unchecked Sendable {
 
     deinit { source.cancel() }
 
-    private static func serve(_ fd: Int32, _ act: @escaping @Sendable (WidgetCommand) async throws -> Void) {
+    /// Nobody can connect once this returns.
+    public func stop() {
+        if let inode, Self.inode(path) == inode { unlink(path) }
+        source.cancel()
+    }
+
+    private static func inode(_ path: String) -> ino_t? {
+        var about = stat()
+        return stat(path, &about) == 0 ? about.st_ino : nil
+    }
+
+    private static func serve(_ fd: Int32, _ act: @escaping @Sendable (WidgetCommand, Date) async throws -> Void) {
         // An accepted socket takes O_NONBLOCK over from the listener.
         _ = fcntl(fd, F_SETFL, 0)
         WidgetWire.prepare(fd, seconds: 5)
@@ -161,9 +179,10 @@ public final class WidgetListener: @unchecked Sendable {
             close(fd)
             return
         }
+        let pressed = Date.now
         Task {
             var answer = WidgetAnswer()
-            do { try await act(command) } catch { answer.problem = error.localizedDescription }
+            do { try await act(command, pressed) } catch { answer.problem = error.localizedDescription }
             if let data = try? JSONEncoder().encode(answer) { WidgetWire.write(data, to: fd) }
             close(fd)
         }

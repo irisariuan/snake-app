@@ -220,6 +220,8 @@ final class AppModel {
             status = nil
             haveConfig = false
             problem = error.localizedDescription
+            // The helper ended, and its interface with it.
+            if !demo, TunnelInterface.isUp() == false { widgets?.off() }
         }
     }
 

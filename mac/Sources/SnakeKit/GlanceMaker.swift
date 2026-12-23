@@ -38,3 +38,46 @@ extension Glance.Tunnel.State {
         }
     }
 }
+
+extension ClientConfig {
+    /// Only what a Glance is made of. The iPhone's tunnel extension may
+    /// use little memory, and the rules can be long, so they are left
+    /// out. Never to be saved.
+    public static func outline(_ data: Data) throws -> ClientConfig {
+        struct Outline: Decodable {
+            struct Item: Decodable { var id: Int, name: String, enabled: Bool, folder: String? }
+            struct Holder: Decodable { var name: String, off: Bool?, parent: String? }
+            var policies: [Item]?
+            var folders: [Holder]?
+            var profiles: [Profile]?
+            var defaultProfile: Int?
+            var profilePick: Int?
+            var profileSwitches: Bool?
+
+            enum CodingKeys: String, CodingKey {
+                case policies, folders, profiles
+                case defaultProfile = "default_profile"
+                case profilePick = "profile_pick"
+                case profileSwitches = "profile_switches"
+            }
+        }
+        let read = try JSONDecoder().decode(Outline.self, from: data)
+        var c = ClientConfig()
+        c.policies = (read.policies ?? []).map {
+            var p = Policy(id: $0.id, name: $0.name, enabled: $0.enabled)
+            p.folder = $0.folder
+            return p
+        }
+        c.folders = (read.folders ?? []).map {
+            var f = Folder(name: $0.name)
+            f.off = $0.off
+            f.parent = $0.parent
+            return f
+        }
+        c.profiles = read.profiles ?? []
+        c.defaultProfile = read.defaultProfile
+        c.profilePick = read.profilePick
+        c.profileSwitches = read.profileSwitches
+        return c
+    }
+}

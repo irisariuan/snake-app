@@ -288,6 +288,8 @@ final class AppModel {
     /// is unknown, and "on" only once the VPN is up.
     private func leaveGlance() {
         guard computer == nil, haveConfig, demo || vpn.unread == nil else { return }
+        // Off already: nothing to ask any more.
+        if !demo, !routing { askOff = false }
         let up = demo || vpn.liveSession != nil
         guard !up || status != nil else { return }
         var g = Glance(status: status, config: config, on: up)
@@ -313,7 +315,14 @@ final class AppModel {
             throw SnakeIntentError(reason: tr("Snake is off. Turn it on first."))
         }
         newPause()
-        _ = try await answer { try await helper.pause(minutes: minutes) }
+        do {
+            _ = try await answer { try await helper.pause(minutes: minutes) }
+        } catch {
+            // The answer can be lost after the core paused.
+            await refresh()
+            await settleCountdown()
+            throw error
+        }
         await refresh()
         await settleCountdown()
     }
@@ -331,6 +340,8 @@ final class AppModel {
         if !routing {
             setRouting(true)
             if case .refused(_, let why)? = await routingSettled() { throw SnakeIntentError(reason: why) }
+            // Settled counts "connecting" as on, the widgets do not.
+            try? await waitWhileSwitching()
         }
         await refresh()
     }
