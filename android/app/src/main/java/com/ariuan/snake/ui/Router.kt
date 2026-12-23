@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import kotlinx.coroutines.launch
 import com.ariuan.snake.PLACE_ROUTER_POLICY
 import com.ariuan.snake.Place
+import com.ariuan.snake.following
 import com.ariuan.snake.forgetRouter
 import com.ariuan.snake.withRouterFrom
 import androidx.compose.material3.ButtonGroupDefaults
@@ -58,7 +59,7 @@ import com.ariuan.snake.tr
 import com.ariuan.snake.capital
 
 @Composable
-fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppModel, onRouter: (String) -> Unit, onComputers: () -> Unit) {
+fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppModel, onRouter: (String) -> Unit, onFollow: (String) -> Unit, onComputers: () -> Unit) {
     val connected = config.mode == MODE_CONNECTED
     val home = status.home
     Column(
@@ -93,6 +94,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
         )
         if (!config.watchesRouters) {
             SavedRouters(config, home, onRouter)
+            FollowRows(model, config, status, onFollow)
             if (model.there == null) ComputersRow(onComputers)
             return@Column
         }
@@ -163,6 +165,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             Note(tr("Choose one in a policy of {0} (its Routers tab), or for every policy at once in the router's settings below.", model.here))
         }
         SavedRouters(config, home, onRouter)
+        FollowRows(model, config, status, onFollow)
         if (home.missing.isNotEmpty()) {
             Note(tr("Not offered by the router any more: ") + home.missing.joinToString(", ") + tr(". Those policies follow their kill switch at home."))
         }
@@ -372,6 +375,6 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
         OutlinedButton(onClick = { finish(model.config.value.forgetRouter(key)) }, enabled = !saving) {
             Text(tr("Forget this router"), color = MaterialTheme.colorScheme.error)
         }
-        Note(tr("Every policy's choice for this router goes with it."))
+        Note(tr("Every policy's choice for this router goes with it.") + if (status.following(key) != null) tr(" The policies followed from it stay, as your own.") else "")
     }
 }

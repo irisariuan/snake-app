@@ -63,6 +63,11 @@ shot settings --es page policies --ez on true --es screen settings
 shot folder --es page policies --ez on true --es folder Office
 shot folder-nested --es page policies --ez on true --es folder Chat
 shot router-settings --es page router --ez on true --es screen router
+shot follow --es page router --es follow allowed --es screen follow
+shot follow-waiting --es page router --es follow waiting --es screen follow
+shot follow-ask --es page router --es screen follow
+shot follow-policy --es page policies --es follow allowed --ei policy 6 --es tab rules
+shot follow-policy-leak --es page policies --es follow allowed --ei policy 6 --es tab leak-protection
 shot tunnel-snakey --es page tunnels --ez on true --es tunnel home-vps
 shot tunnel-invite --es page tunnels --ez on true --es screen invite
 shot tunnel-pair --es page tunnels --ez on true --es screen pair

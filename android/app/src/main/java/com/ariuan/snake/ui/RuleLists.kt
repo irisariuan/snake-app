@@ -50,6 +50,7 @@ import com.ariuan.snake.RuleText
 import com.ariuan.snake.listProblem
 import com.ariuan.snake.policiesUsing
 import com.ariuan.snake.ruleCounts
+import com.ariuan.snake.routerName
 import com.ariuan.snake.ruleList
 import com.ariuan.snake.tr
 import com.ariuan.snake.withList
@@ -117,7 +118,7 @@ internal fun RuleListsPage(model: AppModel, config: Config, snackbar: SnackbarHo
                     count = count,
                     title = list.name,
                     supporting = listOfNotNull(
-                        details(list, counts[list.name] ?: 0, users),
+                        details(config, list, counts[list.name] ?: 0, users),
                         if (list.name in refreshing) tr("Refreshing\u2026") else said[list.name],
                     ).joinToString("\n"),
                     onClick = { onList(list.name) },
@@ -125,7 +126,7 @@ internal fun RuleListsPage(model: AppModel, config: Config, snackbar: SnackbarHo
                         ListMenu(
                             list,
                             refresh = list.name !in refreshing,
-                            delete = users.isEmpty(),
+                            delete = users.isEmpty() && list.from == null,
                             onRefresh = { lists.refresh(list) },
                             onExport = {
                                 exporting = list.name
@@ -175,14 +176,14 @@ internal fun RuleListsPage(model: AppModel, config: Config, snackbar: SnackbarHo
     }
 }
 
-private fun details(list: RuleList, count: Int, users: List<Policy>): String = listOfNotNull(
+private fun details(config: Config, list: RuleList, count: Int, users: List<Policy>): String = listOfNotNull(
     rulesText(count),
     when (users.size) {
         0 -> tr("no policy uses it")
         1 -> tr("used by \u201c{0}\u201d", users[0].name)
         else -> tr("used by {0} policies", users.size)
     },
-    list.site?.let { tr("from {0}", it) },
+    list.from?.let { tr("from the router \u201c{0}\u201d", config.routerName(it)) } ?: list.site?.let { tr("from {0}", it) },
 ).joinToString(" \u00b7 ")
 
 @Composable
@@ -191,7 +192,7 @@ private fun ListMenu(list: RuleList, refresh: Boolean, delete: Boolean, onRefres
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("More for {0}", list.name)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (list.site != null) {
+            if (list.site != null && list.from == null) {
                 DropdownMenuItem(text = { Text(tr("Refresh")) }, enabled = refresh, onClick = {
                     open = false
                     onRefresh()
@@ -268,13 +269,16 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
     EditorPage(
         title = if (name == null) tr("New rule list") else tr("Rule list"),
         snackbar = snackbar,
-        canSave = draft.list.name.isNotBlank(),
+        canSave = draft.list.from == null && draft.list.name.isNotBlank(),
         onSave = save,
         onBack = onDone,
     ) {
         complaint?.let { WarningLine(it) }
+        // A router's: only to look at.
+        val from = draft.list.from
         OutlinedTextField(
             value = draft.list.name,
+            enabled = from == null,
             onValueChange = { draft = draft.copy(list = draft.list.copy(name = it)) },
             label = { Text(tr("Name")) },
             singleLine = true,
@@ -282,20 +286,24 @@ internal fun RuleListEditor(model: AppModel, config: Config, name: String?, snac
         )
         OutlinedTextField(
             value = draft.list.source,
+            enabled = from == null,
             onValueChange = { draft = draft.copy(list = draft.list.copy(source = it)) },
             label = { Text(tr("Web address (optional)")) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         )
-        Note(tr("With a web address, Refresh downloads the list again and replaces the rules below."))
+        Note(
+            if (from != null) tr("From the router \u201c{0}\u201d: it can be changed on the router only.", config.routerName(from))
+            else tr("With a web address, Refresh downloads the list again and replaces the rules below."),
+        )
 
         SectionTitle(tr("Rules"))
         val text = rules
         if (text == null) {
             Note(tr("This list has {0} rules, too many to edit here.", remember(draft.list) { draft.list.count }))
         } else {
-            RuleEditor(model = model, text = text, onChange = { rules = it }, mode = RULES_SITES, label = tr("Rules"), placeholder = "example.com", onCheck = { check = it })
+            RuleEditor(model = model, text = text, onChange = { rules = it }, mode = RULES_SITES, label = tr("Rules"), placeholder = "example.com", onCheck = { check = it }, readOnly = from != null)
             Note(remember(text) { RuleText.summary(RuleText.parse(text, RULES_SITES)) })
         }
         draft.note?.let { Note(it) }

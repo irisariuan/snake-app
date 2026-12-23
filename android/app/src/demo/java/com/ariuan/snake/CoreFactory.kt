@@ -69,7 +69,32 @@ private class DemoCore : CoreApi {
     private val computers = DemoComputers()
     private val interception = DemoInterception()
 
+    private val follow = DemoFollow()
+
+    /** Counts the changes a followed router makes: the app then reads the settings again. */
+    private var changes = 0
+
+    /** The settings, once the sample router's owner decided. */
+    @Synchronized
+    private fun followed(): Config {
+        val c = Config.parse(config)
+        val now = follow.allowed(c)
+        if (now != c) changed(now)
+        return now
+    }
+
+    @Synchronized
+    private fun changed(c: Config) {
+        changes++
+        config = c.toJson().put("revision", "demo-$changes").toString()
+    }
+
     override fun call(method: String, path: String, body: String?): ApiResult = when {
+        method == "POST" && path.startsWith("/demo/follow") -> {
+            follow.sample("O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=", waiting = path.endsWith("waiting"))
+            ApiResult(200, "{}")
+        }
+        path.startsWith("/v1/follow") -> follow.call(method, path.removePrefix("/v1/follow"), JSONObject(body ?: "{}"), followed(), ::changed, ::status)
         path.startsWith("/v1/computers") || path.startsWith("/v1/remote/") -> computers.call(method, path, JSONObject(body ?: "{}"))
         path.startsWith("/v1/mitm") -> interception.call(method, path.removePrefix("/v1/mitm"), JSONObject(body ?: "{}"), Config.parse(config).intercepts)
         method == "GET" && path == "/v1/config" -> ApiResult(200, config)
@@ -149,7 +174,7 @@ private class DemoCore : CoreApi {
             }
         }
         method == "PUT" && path == "/v1/config" -> {
-            config = body ?: config
+            body?.let { changed(Config.parse(it)) }
             ApiResult(200, status())
         }
         method == "GET" && path == "/v1/records" -> ApiResult(200, if (on) records else "[]")
@@ -198,6 +223,7 @@ private class DemoCore : CoreApi {
     private val sampleHealth get() = JSONObject().put("checked", "2026-12-12T09:41:00Z").put("ok", true).put("rtt_ms", 23).put("exit_ip", "203.0.113.9").put("country", "JP")
 
     private fun status(): String {
+        followed()
         val cfg = JSONObject(config)
         val tunnels = JSONArray()
         val all = cfg.optJSONArray("tunnels") ?: JSONArray()
@@ -238,6 +264,8 @@ private class DemoCore : CoreApi {
         return JSONObject()
             .also { o -> pausedUntil?.takeIf { on }?.let { u -> o.put("paused", if (u.isEmpty()) JSONObject() else JSONObject().put("until", u)) } }
             .also { o -> running?.let { (p, why) -> o.put("profile", JSONObject().put("id", p.id).put("name", p.name).put("why", why)) } }
+            .also { o -> if (changes > 0) o.put("config_revision", "demo-$changes") }
+            .put("follows", follow.status())
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
             .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)
             .put("policies", demoWays(parsed, running?.first?.id, connected && on))

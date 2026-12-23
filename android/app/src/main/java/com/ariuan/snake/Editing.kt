@@ -17,6 +17,9 @@ sealed interface Editing {
     /** A saved router, by its key. */
     data class OfRouter(val key: String) : Editing
 
+    /** Following a saved router, by its key. Nothing waits to be saved there. */
+    data class OfFollow(val key: String) : Editing
+
     /** The list of profiles. */
     data object OfProfiles : Editing
 
@@ -57,6 +60,7 @@ fun Editing.existsIn(config: Config): Boolean = when (this) {
     is Editing.OfContentRule -> index == null || index in config.intercepts.rules.indices
     is Editing.OfFolder -> name == null || config.folder(name) != null
     is Editing.OfRouter -> config.savedRouter(key) != null
+    is Editing.OfFollow -> config.savedRouter(key) != null
     is Editing.OfList -> name == null || config.ruleList(name) != null
     is Editing.OfProfile -> id == null || config.profile(id) != null
 }

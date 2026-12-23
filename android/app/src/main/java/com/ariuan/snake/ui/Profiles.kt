@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,7 @@ import com.ariuan.snake.Status
 import com.ariuan.snake.profile
 import com.ariuan.snake.profileLinkedTo
 import com.ariuan.snake.replaceProfile
+import com.ariuan.snake.routerName
 import com.ariuan.snake.withNewProfile
 import com.ariuan.snake.withoutProfile
 import com.ariuan.snake.tr
@@ -115,6 +117,7 @@ fun ProfilesPage(model: AppModel, config: Config, status: Status, snackbar: Snac
                     )
                     val routers = config.routers.filter { it.key in p.routers }.map { it.title() }
                     val text = buildList {
+                        p.from?.let { add(tr("From \u201c{0}\u201d", config.routerName(it))) }
                         addAll(marks)
                         add(if (p.policies.size == 1) tr("1 policy") else tr("{0} policies", p.policies.size))
                         if (routers.isNotEmpty()) add(tr("runs on ") + routers.joinToString(", "))
@@ -212,16 +215,29 @@ fun ProfileEditor(model: AppModel, config: Config, id: Int?, snackbar: SnackbarH
         }
 
         if (original != null) {
+            val from = original.from
+            val goes = from?.let { tr("The router \u201c{0}\u201d is then not followed any more, and its policies go with the profile.", config.routerName(it)) }
+            var deleting by rememberSaveable { mutableStateOf(false) }
+            if (deleting && from != null) {
+                Confirm(tr("Delete the profile \u201c{0}\u201d?", original.name), goes.orEmpty(), tr("Delete"), onClose = { deleting = false }) {
+                    model.deleteFollowed(from.router)
+                    onDone()
+                }
+            }
             Spacer(Modifier.height(24.dp))
             OutlinedButton(
                 enabled = !saving,
                 onClick = {
+                    if (from != null) {
+                        deleting = true
+                        return@OutlinedButton
+                    }
                     // Shown at once; a refusal undoes it with a message (AppModel.save).
                     model.save(model.config.value.withoutProfile(original.id))
                     onDone()
                 },
             ) { Text(tr("Delete profile"), color = MaterialTheme.colorScheme.error) }
-            Note(tr("Its policies stay; only this set of them goes."))
+            Note(goes ?: tr("Its policies stay; only this set of them goes."))
         }
     }
 }

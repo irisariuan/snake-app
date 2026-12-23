@@ -21,6 +21,8 @@ data class RuleList(
     val domains: List<String> = emptyList(),
     val asns: List<Long> = emptyList(),
     val cidrs: List<String> = emptyList(),
+    /** The router whose list it is (null: this device's own). */
+    val from: Origin? = null,
     /** What this app does not know, kept as it came. */
     val rest: Map<String, String> = emptyMap(),
 ) {
@@ -72,13 +74,14 @@ data class RuleList(
         if (domains.isNotEmpty()) put("domains", JSONArray(domains))
         if (asns.isNotEmpty()) put("asns", JSONArray(asns))
         if (cidrs.isNotEmpty()) put("cidrs", JSONArray(cidrs))
+        from?.let { put("from", it.toJson()) }
     }
 
     companion object {
         /** The longest list shown as text to edit, in lines: a text field lays all of them out. */
         const val EDIT_MAX = 2000
 
-        private val known = setOf("name", "description", "source", "domains", "asns", "cidrs")
+        private val known = setOf("name", "description", "source", "domains", "asns", "cidrs", "from")
 
         fun from(o: JSONObject) = RuleList(
             name = o.optString("name"),
@@ -87,6 +90,7 @@ data class RuleList(
             domains = o.strings("domains"),
             asns = o.longs("asns"),
             cidrs = o.strings("cidrs"),
+            from = Origin.of(o),
             rest = o.rest(known),
         )
     }

@@ -300,6 +300,10 @@ data class Policy(
     val selection: String = "",
     /** The country its tunnels must come out in, a code of two letters ("" any). */
     val country: String = "",
+    /** With allTraffic, its rules are used all the same, but only to block sites or leave them out (a router's). */
+    val allTrafficRules: Boolean = false,
+    /** The router it follows (null: this device's own policy). */
+    val from: Origin? = null,
     val rest: Map<String, String> = emptyMap(),
 ) {
     /** Blocked connections stay silent. */
@@ -378,13 +382,15 @@ data class Policy(
         if (dropMode.isNotEmpty()) put("drop_mode", dropMode)
         if (selection.isNotEmpty()) put("selection", selection)
         if (country.isNotEmpty()) put("expected_country", country)
+        if (allTrafficRules) put("all_traffic_rules", true)
+        from?.let { put("from", it.toJson()) }
     }
 
     companion object {
         private val known = setOf(
             "id", "name", "enabled", "action", "via", "via_fallback", "at_routers", "other_routers", "tunnels", "router_policy",
             "router_policies", "kill_switch", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists", "leak", "all_traffic", "folder", "drop_mode", "selection",
-            "expected_country",
+            "expected_country", "all_traffic_rules", "from",
         )
 
         fun from(o: JSONObject) = Policy(
@@ -412,6 +418,8 @@ data class Policy(
             dropMode = o.optString("drop_mode"),
             selection = o.optString("selection"),
             country = o.optString("expected_country"),
+            allTrafficRules = o.optBoolean("all_traffic_rules"),
+            from = Origin.of(o),
             rest = o.rest(known),
         )
     }
@@ -521,7 +529,7 @@ fun Config.forgetRouter(key: String): Config = copy(
     routers = routers.filter { it.key != key },
     policies = policies.map { withoutRouter(it, key) },
     profiles = profiles.map { it.copy(routers = it.routers - key) },
-)
+).stopFollowing(key, remove = false)
 
 private fun Config.withoutRouter(policy: Policy, key: String): Policy {
     val tunnels = tunnelsOf(policy).isNotEmpty()
@@ -728,7 +736,7 @@ data class Config(
     /** true: a policy's on/off belongs to each profile (Profile.policies is the set on in it); see adoptProfileSwitches. */
     val profileSwitches: Boolean = false,
     val rest: Map<String, String> = emptyMap(),
-    /** A computer's settings: which ones these are (see Revisions). Not a setting: never sent with them. */
+    /** Which settings these are (see Revisions); null: a core that is stopped. Not a setting: never sent with them. */
     val revision: String? = null,
     /** A computer's settings hold something this app does not know and would remove. Not a setting either. */
     val newer: Boolean = false,
@@ -886,6 +894,7 @@ data class Config(
         private val known = setOf(
             "version", "mode", "tunnels", "policies", "rule_lists", "routers", "router_port", "router", "block_dot", "block_doh",
             "doh_canary", "sniff_sni", "mitm", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick", "profile_switches",
+            "revision",
         )
 
         fun parse(text: String): Config {
@@ -901,8 +910,8 @@ data class Config(
                 version = o.optInt("version", 1),
                 mode = o.optString("mode", MODE_ISOLATED),
                 tunnels = o.objects("tunnels").map(Tunnel::from),
-                policies = o.objects("policies").map(Policy::from),
-                ruleLists = o.objects("rule_lists").map(RuleList::from),
+                policies = o.objects("policies").map { Policy.from(it) },
+                ruleLists = o.objects("rule_lists").map { RuleList.from(it) },
                 routers = routers,
                 routerPort = o.optInt("router_port").takeIf { it != 0 } ?: (old?.port ?: 0),
                 blockDot = o.optString("block_dot"),
@@ -913,10 +922,11 @@ data class Config(
                 otherDns = o.optString("other_dns"),
                 global = Settings.from(o.optJSONObject("global")),
                 folders = o.objects("folders").map(Folder::from),
-                profiles = o.objects("profiles").map(Profile::from),
+                profiles = o.objects("profiles").map { Profile.from(it) },
                 defaultProfile = o.optInt("default_profile"),
                 profilePick = o.optInt("profile_pick"),
                 profileSwitches = o.optBoolean("profile_switches"),
+                revision = o.optString("revision").ifEmpty { null },
                 rest = o.rest(known),
             )
         }
@@ -1044,6 +1054,8 @@ data class Status(
     val revision: String? = null,
     /** The settings it knows that older ones drop without a word. */
     val features: List<String> = emptyList(),
+    /** The routers it follows, or asked to. */
+    val follows: List<FollowStatus> = emptyList(),
 ) {
     /** Whether it keeps and applies a setting (snake-core daemon.features). Before its first answer nothing is held against it. */
     fun knows(feature: String): Boolean = version.isEmpty() || feature in features
@@ -1066,6 +1078,7 @@ data class Status(
                 configRevision = o.optString("config_revision").ifEmpty { null },
                 revision = o.optString("revision").ifEmpty { null },
                 features = o.strings("features"),
+                follows = o.objects("follows").map(FollowStatus::from),
                 // A helper from before "running" existed is always running.
                 running = o.optBoolean("running", true),
                 mode = o.optString("mode", MODE_ISOLATED),
@@ -1728,6 +1741,8 @@ data class Profile(
     val routers: List<String> = emptyList(),
     /** Ids of the policies that are on in this profile. */
     val policies: List<Int> = emptyList(),
+    /** The router whose policies it has (null: this device's own profile). */
+    val from: Origin? = null,
     val rest: Map<String, String> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
@@ -1736,11 +1751,12 @@ data class Profile(
         put("name", name)
         if (routers.isNotEmpty()) put("routers", JSONArray(routers))
         put("policies", JSONArray(policies))
+        from?.let { put("from", it.toJson()) }
     }
 
     companion object {
-        private val known = setOf("id", "name", "routers", "policies")
-        fun from(o: JSONObject) = Profile(o.optInt("id"), o.optString("name"), o.strings("routers"), o.ints("policies"), o.rest(known))
+        private val known = setOf("id", "name", "routers", "policies", "from")
+        fun from(o: JSONObject) = Profile(o.optInt("id"), o.optString("name"), o.strings("routers"), o.ints("policies"), Origin.of(o), o.rest(known))
     }
 }
 

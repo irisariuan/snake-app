@@ -139,6 +139,90 @@ class SaveQueue<C>(
         }
     }
 
+    /** How a change ended that the core makes itself (see addCall). */
+    sealed interface CallEnd {
+        /** note: made, but the core has a word about it. */
+        data class Made(val note: String? = null) : CallEnd
+
+        /** The reason, and how many later changes were undone with it. */
+        data class Refused(val why: String, val later: Int) : CallEnd
+
+        /** The same, but the core cannot say what it has: only the answer may be lost. */
+        data class Unknown(val why: String, val later: Int) : CallEnd
+
+        /** Not sent: a change before it was refused, and this one was made on top of it. */
+        data object Undone : CallEnd
+    }
+
+    /** Such a change, waiting for its turn. */
+    class Call<C> internal constructor(
+        /** null: it shows nothing, so it is not undone with a refused one. */
+        internal val ticket: Ticket<C>?,
+        internal val built: C,
+        internal val shownThen: Int,
+        internal val early: Boolean,
+    )
+
+    /**
+     * A change that the core makes by itself (following a router), not by a
+     * save. change is what the screen shows of it at once (null: nothing).
+     * It takes its turn between the saves (runCall): they are made on top of
+     * each other.
+     */
+    @Synchronized
+    fun addCall(change: ((C) -> C)?): Call<C> {
+        if (!read) return Call(null, shown(), made, early = true)
+        val ticket = change?.let { add(it(shown())) }
+        if (ticket == null) waiting++
+        return Call(ticket, shown(), made, early = false)
+    }
+
+    /**
+     * Has the core make it: call gets what the screen showed with it, and
+     * answers null, or why it was refused. In line with run.
+     *
+     * The saves in line behind it were not made on what the core itself put
+     * in (a profile). Only when the core has just what the screen showed may
+     * they be sent as made on it: saved finds that out.
+     */
+    fun runCall(c: Call<C>, call: (C) -> String?): CallEnd {
+        if (c.early) return CallEnd.Refused(NOT_READ_YET, 0)
+        return try {
+            ask(c, call)
+        } finally {
+            synchronized(this) { waiting-- }
+        }
+    }
+
+    private fun ask(c: Call<C>, call: (C) -> String?): CallEnd {
+        val ticket = c.ticket
+        if (ticket != null && synchronized(this) { ticket.round != rounds }) return CallEnd.Undone
+        val why = call(c.built)
+        val has = saved()
+        synchronized(this) {
+            val newest = made == c.shownThen
+            if (why == null) {
+                // The core changed the configuration in its own way.
+                if (has == null) unsure() else if (newest) show(has)
+                return CallEnd.Made()
+            }
+            if (has != null && ticket != null && holds(has, c.built)) {
+                if (newest) show(has)
+                return CallEnd.Made(why)
+            }
+            val later = if (ticket == null) 0 else made - ticket.number
+            if (ticket != null) {
+                rounds++
+                show(has ?: ticket.before)
+            } else if (has != null && newest) {
+                show(has)
+            }
+            if (has != null) return CallEnd.Refused(why, later)
+            unsure()
+            return CallEnd.Unknown(why, later)
+        }
+    }
+
     /** Changes wait for the core's word. */
     val busy: Boolean @Synchronized get() = waiting > 0
 

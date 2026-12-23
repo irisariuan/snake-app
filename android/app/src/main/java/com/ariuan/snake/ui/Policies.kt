@@ -89,6 +89,7 @@ import com.ariuan.snake.folderIsIn
 import com.ariuan.snake.Policy
 import com.ariuan.snake.PolicyRow
 import com.ariuan.snake.policyRows
+import com.ariuan.snake.routerName
 import com.ariuan.snake.stepRow
 import com.ariuan.snake.tr
 
@@ -287,8 +288,8 @@ internal fun summary(p: Policy, config: Config, status: Status, shown: Int?): St
         if (p.cidrs.isNotEmpty()) add(if (p.cidrs.size == 1) tr("1 address range") else tr("{0} address ranges", p.cidrs.size))
         if (p.lists.isNotEmpty()) add(if (p.lists.size == 1) tr("1 list") else tr("{0} lists", p.lists.size))
     }.joinToString(", ").ifEmpty { tr("Nothing chosen yet") }.replaceFirstChar { it.uppercase() }
-    val way = policyWayLine(p, config, status, shown) ?: return what
-    return "$what · $way"
+    val from = p.from?.let { tr("From \u201c{0}\u201d", config.routerName(it)) }
+    return listOfNotNull(from, what, policyWayLine(p, config, status, shown)).joinToString(" · ")
 }
 
 /** Up and down arrows of Reorder mode, named for TalkBack ("Move Work up"). */
