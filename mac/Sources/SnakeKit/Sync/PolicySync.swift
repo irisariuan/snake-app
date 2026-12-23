@@ -350,10 +350,14 @@ public final class PolicySync {
             guard list?.contains(where: { $0.kind == Missing.tunnel && $0.id == ref }) == true else { return }
             list?.removeAll { $0.kind == Missing.tunnel && $0.id == ref }
             if list?.isEmpty == true { list = nil }
-            guard !tunnels.contains(tunnel) else { return }
             let order = item?.texts("tunnels") ?? []
-            let behind = Set(order.drop { $0 != ref }.compactMap { links[$0] })
-            tunnels.insert(tunnel, at: tunnels.firstIndex(where: behind.contains) ?? tunnels.count)
+            let behind = Set(order.drop { $0 != ref }.compactMap { links[$0] }).subtracting([tunnel])
+            let at = tunnels.firstIndex(where: behind.contains) ?? tunnels.count
+            if let i = tunnels.firstIndex(of: tunnel) {
+                if i < at { return }
+                tunnels.remove(at: i)
+            }
+            tunnels.insert(tunnel, at: at)
         }
         var c = config
         c.policies = c.policies.map { p in

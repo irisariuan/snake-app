@@ -236,6 +236,20 @@ import Testing
         #expect(mac.saved.global?.tunnels == ["Home-here"])
     }
 
+    @Test func choosingATunnelKeepsTheOrderElsewhere() async throws {
+        let cloud = MemoryCloud()
+        let mac = Device(cloud, tunnels: ["A", "B", "C"]), phone = Device(cloud, tunnels: ["A", "C"])
+        mac.add("One", tunnels: ["B-here", "A-here", "C-here"])
+        _ = await mac.sync.turnOn()
+        _ = await phone.sync.turnOn()
+        phone.saved = phone.sync.use("C-here", for: try #require(phone.saved.missingTunnels.first), in: phone.saved)
+        #expect(phone.saved.policies[0].tunnels == ["C-here", "A-here"])
+        await phone.sync.sync()
+        await mac.sync.sync()
+        #expect(phone.saved.policies[0].tunnels == ["C-here", "A-here"])
+        #expect(mac.saved.policies[0].tunnels == ["B-here", "A-here", "C-here"])
+    }
+
     @Test func anotherWayNeedsNoChoice() {
         var old = ClientConfig()
         old.policies = [Policy(id: 1, name: "One"), Policy(id: 2, name: "Two")]
