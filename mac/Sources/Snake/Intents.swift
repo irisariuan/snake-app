@@ -267,7 +267,7 @@ struct GetSnakeStatus: AppIntent {
 
 /// Runs an action of the model; its reason is what Shortcuts shows.
 @MainActor
-private func explained<T>(_ action: () async throws -> T) async throws -> T {
+func explained<T>(_ action: () async throws -> T) async throws -> T {
     do {
         return try await action()
     } catch {

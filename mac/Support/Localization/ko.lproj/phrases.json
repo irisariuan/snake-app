@@ -233,6 +233,7 @@
 "No answer to the last check: {0}": "마지막 확인에 응답이 없었습니다: {0}",
 "No computer is waiting on this network.": "이 네트워크에 대기 중인 컴퓨터가 없습니다.",
 "No policy matches it. It goes out directly.": "일치하는 정책이 없습니다. 직접 나갑니다.",
+"No profile chosen": "선택한 프로필 없음",
 "No rules": "규칙 없음",
 "No server is waiting on the network of {0}.": "{0}의 네트워크에 대기 중인 서버가 없습니다.",
 "No server is waiting on this network.": "이 네트워크에 대기 중인 서버가 없습니다.",

@@ -233,6 +233,7 @@
 "No answer to the last check: {0}": "上次检查没有应答：{0}",
 "No computer is waiting on this network.": "此网络中没有等待配对的电脑。",
 "No policy matches it. It goes out directly.": "没有匹配的策略。它会直连发出。",
+"No profile chosen": "未选择方案",
 "No rules": "没有规则",
 "No server is waiting on the network of {0}.": "{0}的网络中没有等待配对的服务器。",
 "No server is waiting on this network.": "此网络中没有等待配对的服务器。",

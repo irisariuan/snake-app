@@ -468,6 +468,7 @@
 "Running Now" = "지금 실행 중";
 "Runs on These Routers' Networks" = "이 라우터의 네트워크에서 실행";
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "하나의 프로필을 어디서나 실행하거나, 자동으로 현재 라우터에 연결된 프로필을, 없으면 기본 프로필을 실행합니다.";
+"Runs this profile while the Focus is on. Afterwards Snake goes back to the profile from before, unless you picked another one meanwhile." = "집중 모드가 켜져 있는 동안 이 프로필을 실행합니다. 이후 Snake는 이전 프로필로 돌아가며, 그동안 다른 프로필을 선택했다면 돌아가지 않습니다.";
 "STUN Servers" = "STUN 서버";
 "Same as This App's" = "이 앱의 버전과 같음";
 "Sample data is shown. No helper is in use." = "샘플 데이터가 표시됩니다. 도우미를 사용하지 않습니다.";
@@ -483,6 +484,7 @@
 "Server Not Available" = "서버를 사용할 수 없음";
 "Server Settings" = "서버 설정";
 "Set ${policy} to ${state}" = "${policy}을(를) ${state}(으)로 설정";
+"Set Snake Profile" = "Snake 프로필 설정";
 "Set Up Helper" = "도우미 설정";
 "Set Up for This Router" = "이 라우터용으로 설정";
 "Set by Each Policy" = "정책별 설정";
