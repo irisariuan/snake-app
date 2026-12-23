@@ -29,6 +29,7 @@ no tunnel is up
 no tunnel was up
 tunnel “{0}” is not on this device
 router “{0}” is not saved on this device
+The browser was sent to {0}
 
 # snake-core rules/rules
 an app this policy covers
@@ -130,7 +131,6 @@ type=pretend works on routers only: this device refuses the connection at once
 connect to another site or address instead
 the site or address to connect to instead
 ! and redirect: cannot be combined; write !name to exempt a name
-redirect: takes no options, as in redirect:old.example.com;to:new.example.com
 say where it leads, as in redirect:old.example.com;to:new.example.com
 write a site or an address after redirect:, as in redirect:old.example.com;to:new.example.com
 a redirect cannot lead to {0}
@@ -138,6 +138,14 @@ to: takes one name or one address, without a port or path, not "{0}"
 the redirect leads to where it starts
 redirect: takes one site or address; write a line for each
 redirect: must be followed by a site or an address
+send the browser to another site instead
+what redirect: does
+connect to the other server, unseen by the app (the default)
+tell the browser to go there
+redirect: takes the option mode= only, not "{0}"
+mode must be connect or browser, not "{0}"
+mode= stands there twice
+write the option as in redirect[mode=browser]:old.example.com;to:new.example.com
 
 # snake-core decide/decide
 {0}: {1}: not applied until the address list is downloaded
@@ -373,6 +381,10 @@ the resolver could not answer
 {0} could not be looked up: {1}
 {0} is refused ({1})
 {0} has no address
+the connection names another site than the one looked up at this address
+this device has not been given Snake's certificate: only http:// pages can be sent on
+HTTPS interception is paused: without it only http:// pages can be sent on
+the app did not take Snake's certificate: {0}
 
 # snake-core gateway
 the network's router does not answer: try again
@@ -695,6 +707,8 @@ the regular expression: {0}
 the regular expression matches the empty text
 the replacement is longer than 64 KB
 the address belongs to what the app sends, not to the answer
+HTTPS interception is off: without it only http:// pages can be sent on
+this site is not among those of HTTPS interception: without it only http:// pages can be sent on
 
 # snake-core daemon/follow.go, daemon/followfit.go, router/follow.go, shared/follow
 the kill switch is always on here while one of the policy's tunnels is not on this device: change it on the router's page

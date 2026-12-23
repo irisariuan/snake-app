@@ -2748,7 +2748,8 @@
   "This {0}": "这台{0}",
   "This phone": "这部手机",
   "Actions for {0}": "{0}的操作",
-  "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name.": "要连接到另一台服务器而不是网站自己的服务器，请写 redirect:old.example.com;to:new.example.com。两边都可以写地址。App 仍使用旧名称，因此安全网站需要有该名称的证书。"
+  "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name.": "要连接到另一台服务器而不是网站自己的服务器，请写 redirect:old.example.com;to:new.example.com。两边都可以写地址。App 仍使用旧名称，因此安全网站需要有该名称的证书。",
+  "To show another site in the browser instead, write redirect[mode=browser]:old.example.com;to:new.example.com. Secure pages (https) need HTTPS interception to be on for the old site.": "要让浏览器改为显示另一个网站，请写 redirect[mode=browser]:old.example.com;to:new.example.com。安全网页（https）需要为旧网站开启 HTTPS 拦截。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
@@ -3451,7 +3452,6 @@
   "connect to another site or address instead": "改为连接到另一个网站或地址",
   "the site or address to connect to instead": "要改为连接的网站或地址",
   "! and redirect: cannot be combined; write !name to exempt a name": "! 和 redirect: 不能一起使用；要排除某个名称，请写 !名称",
-  "redirect: takes no options, as in redirect:old.example.com;to:new.example.com": "redirect: 不能带选项，应写成 redirect:old.example.com;to:new.example.com 这样",
   "say where it leads, as in redirect:old.example.com;to:new.example.com": "请写明改为连接到哪里，例如 redirect:old.example.com;to:new.example.com",
   "write a site or an address after redirect:, as in redirect:old.example.com;to:new.example.com": "请在 redirect: 后面写网站或地址，例如 redirect:old.example.com;to:new.example.com",
   "a redirect cannot lead to {0}": "不能改为连接到 {0}",
@@ -3464,6 +3464,21 @@
   "the resolver could not answer": "解析器无法应答",
   "{0} could not be looked up: {1}": "无法查询 {0}：{1}",
   "{0} is refused ({1})": "{0} 被拒绝（{1}）",
-  "{0} has no address": "{0} 没有地址"
+  "{0} has no address": "{0} 没有地址",
+  "The browser was sent to {0}": "已让浏览器改为打开 {0}",
+  "send the browser to another site instead": "让浏览器改为打开另一个网站",
+  "what redirect: does": "redirect: 的作用",
+  "connect to the other server, unseen by the app (the default)": "连接到另一台服务器，App 不会察觉（默认）",
+  "tell the browser to go there": "告诉浏览器改为前往那里",
+  "redirect: takes the option mode= only, not \"{0}\"": "redirect: 只能带选项 mode=，不能带“{0}”",
+  "mode must be connect or browser, not \"{0}\"": "mode 必须是 connect 或 browser，不能是“{0}”",
+  "mode= stands there twice": "mode= 写了两次",
+  "write the option as in redirect[mode=browser]:old.example.com;to:new.example.com": "请这样写选项：redirect[mode=browser]:old.example.com;to:new.example.com",
+  "the connection names another site than the one looked up at this address": "连接所写的网站与在此地址查询到的网站不同",
+  "this device has not been given Snake's certificate: only http:// pages can be sent on": "此设备没有 Snake 的证书：只能处理 http:// 网页的跳转",
+  "HTTPS interception is paused: without it only http:// pages can be sent on": "HTTPS 拦截已暂停：没有它，只能处理 http:// 网页的跳转",
+  "the app did not take Snake's certificate: {0}": "App 未接受 Snake 的证书：{0}",
+  "HTTPS interception is off: without it only http:// pages can be sent on": "HTTPS 拦截已关闭：没有它，只能处理 http:// 网页的跳转",
+  "this site is not among those of HTTPS interception: without it only http:// pages can be sent on": "此网站不在 HTTPS 拦截的网站中：没有它，只能处理 http:// 网页的跳转"
  }
 }
