@@ -116,6 +116,7 @@
 "Clear" = "消去";
 "Close" = "閉じる";
 "Close without saving the profile?" = "プロファイルを保存せずに閉じますか？";
+"Closes a tunnel and connects it again. Returns whether it is connected; a slow one may need longer than the action waits." = "トンネルを閉じて接続し直します。接続できたかどうかを返します。遅いトンネルでは、このアクションが待つ時間より長くかかることがあります。";
 "Code" = "コード";
 "Compare Icons Instead" = "代わりにアイコンを照合";
 "Compare all seven, in this order, with the device’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared." = "7 つすべてを、この順番でデバイスの画面と比べてください。1 つでも違う場合は、誰かが間に入っている可能性があります。「違う」をタップすれば、何も共有されません。";
@@ -231,6 +232,12 @@
 "Inside" = "親フォルダ";
 "Intercept HTTPS" = "HTTPS を傍受";
 "Invite" = "招待";
+"Is ${policy} on" = "${policy}はオン";
+"Is ${tunnel} connected" = "${tunnel}は接続中";
+"Is Policy On" = "ポリシーがオンか";
+"Is Snake Policy On" = "Snake のポリシーがオンか";
+"Is Snake Tunnel Connected" = "Snake のトンネルが接続中か";
+"Is Tunnel Connected" = "トンネルが接続中か";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$@に接続できなくなります。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$lldに接続できなくなります。";
 "Its Policies" = "ルーターのポリシー";
@@ -331,6 +338,7 @@
 "On In" = "オンにするプロファイル";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %@ to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "保存したルーター以外のネットワークで使います。「ルーター経由」では、通信は%1$@からそのルーターへのトンネルを通り、ルーター自身の現在のポリシーが行き先を決めます。ここには何もコピーされません。";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "保存したルーター以外のネットワークで使います。「ルーター経由」では、通信は%1$lldからそのルーターへのトンネルを通り、ルーター自身の現在のポリシーが行き先を決めます。ここには何もコピーされません。";
+"On or Off" = "オンまたはオフ";
 "On the network of a saved router that has no answer of its own here. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "ここで個別に設定していない、保存済みルーターのネットワークで使います。ルーターが決める：通信はそのまま送られ、ルーター自身のルールが経路を決めます。ルーターのポリシーの 1 つ：どのルーターでも、その名前のポリシーを使います。";
 "One of the Router's Policies" = "ルーターのポリシーの 1 つ";
 "One of the tunnels of %@ that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "%1$@のトンネルのうち、このルーター（の VPN サーバー）につながるもの。「経由」でこのルーターを指定したポリシーは、%2$@が外出先にあるときこのトンネルで通信を送り、そこからはルーター自身のポリシーが経路を決めます。";
@@ -394,6 +402,9 @@
 "Reading %lld…" = "%1$lldを読み込み中…";
 "Received" = "受信";
 "Recognise Sites by Server Name" = "サーバー名でサイトを識別";
+"Reconnect ${tunnel}" = "${tunnel}を再接続";
+"Reconnect Snake Tunnel" = "Snake のトンネルを再接続";
+"Reconnect Tunnel" = "トンネルを再接続";
 "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking." = "保存した設定で接続し直します。これを通る接続は少しの間止まります。キルスイッチがオンなら、漏れずに待機します。";
 "Records about the servers that know the names there. They do not answer the question." = "そこの名前を管理するサーバーについてのレコードです。質問への回答ではありません。";
 "Refresh" = "更新";
@@ -415,6 +426,8 @@
 "Result" = "結果";
 "Resume" = "再開";
 "Resume Snake" = "Snake を再開";
+"Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "ポリシーが実行中のプロファイルでオンで、Snake がオンかつ一時停止中でないかどうかを返します。オンでも接続中とは限りません。トンネルが切れていることがあります。";
+"Returns whether a tunnel is connected now." = "トンネルが今接続されているかどうかを返します。";
 "Reverse DNS Name" = "逆引き DNS の名前";
 "Room at the Meeting Point" = "待ち合わせポイントのルーム";
 "Route All Traffic" = "すべての通信をルーティング";
@@ -451,6 +464,7 @@
 "Server on %@" = "%1$@のサーバー";
 "Server on %lld" = "%1$lldのサーバー";
 "Set" = "設定";
+"Set ${policy} to ${state}" = "${policy}を${state}にする";
 "Set by Each Policy" = "各ポリシーで設定";
 "Settings" = "設定";
 "Share Log" = "ログを共有";
@@ -504,6 +518,7 @@
 "Switch Snake to ${profile}" = "Snake を${profile}に切り替え";
 "Switches Snake's VPN off. Nothing is routed or blocked until it is on again." = "Snake の VPN をオフにします。再びオンにするまで、ルーティングもブロックも行われません。";
 "Switches Snake's VPN on, so this device's traffic follows your policies." = "Snake の VPN をオンにして、このデバイスの通信をポリシーに従わせます。";
+"Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "現在実行中のプロファイルでポリシーを切り替えます。ポリシーがオフの間、その通信はトンネルを通らずに直接出ていくことがあります。オンかどうかを返します。";
 "Tags" = "タグ";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "「設定」>「VPN」から Snake を取り除きます。ポリシーとトンネルはアプリに残ります。";
 "Tap a profile to choose its policies and routers. A policy can be in several profiles." = "プロファイルをタップすると、ポリシーとルーターを選べます。1 つのポリシーを複数のプロファイルに入れられます。";
@@ -591,10 +606,13 @@
 "Tunnel Name" = "トンネル名";
 "Tunnel to This Router" = "このルーターへのトンネル";
 "Tunnels" = "トンネル";
+"Turn" = "切り替え先";
 "Turn Off" = "オフにする";
 "Turn Off Snake" = "Snake をオフにする";
 "Turn On" = "オンにする";
 "Turn On Snake" = "Snake をオンにする";
+"Turn Policy On or Off" = "ポリシーをオン／オフ";
+"Turn Snake Policy On or Off" = "Snake のポリシーをオン／オフ";
 "Type" = "種類";
 "Undo" = "取り消す";
 "Unencrypted" = "暗号化しない";
@@ -637,6 +655,7 @@
 "iOS does not trust the certificate yet" = "iOS はまだこの証明書を信頼していません";
 "iOS trusts the certificate" = "iOS はこの証明書を信頼しています";
 "living room, Wi-Fi 7" = "リビング, Wi-Fi 7";
+"the Opposite" = "逆の状態";
 "“%@” can now connect to %@." = "「%1$@」は%2$@に接続できるようになりました。";
 "“%@” can now connect to %lld." = "「%1$@」は%2$lldに接続できるようになりました。";
 "“%@” was added." = "「%1$@」を追加しました。";

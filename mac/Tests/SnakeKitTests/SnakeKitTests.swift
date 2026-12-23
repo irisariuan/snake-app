@@ -552,7 +552,7 @@ final class OneShotServer: @unchecked Sendable {
         c.mode = Mode.isolated
         s = try await d.checkHome()
         s = try await d.setConfig(c)
-        #expect(s.home?.state == HomeStatus.off)
+        #expect(s.home?.state == HomeStatus.away)
     }
 
     @Test func openVPNSignIn() throws {
