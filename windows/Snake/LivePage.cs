@@ -73,6 +73,13 @@ public abstract class LivePage : UserControl
 
     protected abstract void Build(StackPanel page);
 
+    /// The page's scrolling part.
+    protected ScrollViewer Scroller => (ScrollViewer)Content;
+
+    /// Asked before the page is built again: a page that can show the new
+    /// data by changing what is on screen does so and answers true.
+    protected virtual bool Update() => false;
+
     /// While true the page is not redrawn (a page saving its own form).
     protected bool HoldRedraw { get; set; }
 
@@ -84,7 +91,9 @@ public abstract class LivePage : UserControl
         if (HoldRedraw) return;
         var key = FullKey();
         if (key == shown) return;
+        var first = shown is null;
         shown = key;
+        if (!first && Update()) return;
         body.Children.Clear();
         if (Back is { } back) body.Children.Add(Ui.Button(Tr.T("Back"), "\uE72B", back));
         Build(body);
