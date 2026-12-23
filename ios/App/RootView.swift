@@ -82,6 +82,7 @@ struct RootView: View {
             if new == .active {
                 model.start()
                 model.sync?.start()
+                Task { await model.alerts.read() }
             } else if new == .background {
                 model.stop()
                 model.finishSync()

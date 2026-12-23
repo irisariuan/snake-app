@@ -4,6 +4,7 @@ import SwiftUI
 struct OverviewView: View {
     @Environment(AppModel.self) private var model
     @Environment(VPNController.self) private var vpn
+    @State private var path: ShownPath?
 
     var body: some View {
         Form {
@@ -78,6 +79,8 @@ struct OverviewView: View {
                                 .disabled(!model.canRestart(t.id))
                             Button("Check Now", systemImage: "stethoscope") { model.checkTunnel(t.id) }
                                 .disabled(!model.canRestart(t.id))
+                            Button("Show Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { path = ShownPath(tunnel: t.id, name: t.label) }
+                                .disabled(!model.canRestart(t.id))
                         }
                     }
                 }
@@ -98,6 +101,7 @@ struct OverviewView: View {
             }
         }
         .navigationTitle("Snake")
+        .sheet(item: $path) { model.pathSheet($0) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 if model.status?.paused != nil {

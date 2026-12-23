@@ -52,6 +52,14 @@ public struct Tunnel: Codable, Equatable, Identifiable, Sendable {
     public var conf: String
     public var username: String?
     public var password: String?
+    /// Connects straight to the furthest snakey server behind this one
+    /// that allows it (nil: off).
+    public var fastHop: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, type, enabled, conf, username, password
+        case fastHop = "fast_hop"
+    }
 
     public init(id: String, name: String, type: String, enabled: Bool = true, conf: String,
                 username: String? = nil, password: String? = nil) {
@@ -613,6 +621,8 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var routerPolicies: [String: [String]]?
     /// The helper runs but routes nothing: Snake was quit (nil: routing, or an older helper).
     public var stopped: Bool?
+    /// The device has no network: the tunnels wait for one (nil: it has one, or an older helper).
+    public var offline: Bool?
     /// The running pause (nil: not paused, or an older helper).
     public var paused: PauseStatus?
     /// The profile running now (nil: every policy runs, or an older helper).
@@ -630,7 +640,7 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var features: [String]?
 
     enum CodingKeys: String, CodingKey {
-        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, paused, profile, policies, stats, unsupported, features
+        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, offline, paused, profile, policies, stats, unsupported, features
         case routerPolicies = "router_policies"
         case configRevision = "config_revision"
         case revision
@@ -652,9 +662,12 @@ public struct PolicyWay: Codable, Equatable, Sendable {
     public var router: String?
     public var routerPolicy: String?
     public var text: String
+    /// What goes wrong with its traffic: direct, blocked or backup (nil:
+    /// nothing, or an older helper; see ProblemWatch).
+    public var problem: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, state, tunnel, router, text
+        case id, state, tunnel, router, text, problem
         case routerPolicy = "router_policy"
     }
 

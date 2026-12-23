@@ -67,6 +67,8 @@ struct SettingsView: View {
                 Text("While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off.")
             }
 
+            ProblemAlertsSection(alerts: model.alerts)
+
             Section {
                 NavigationLink("Default") { GlobalSettingsView() }
                     .disabled(model.status == nil)

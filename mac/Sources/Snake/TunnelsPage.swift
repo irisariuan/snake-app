@@ -8,6 +8,7 @@ struct TunnelsPage: View {
     @State private var importing = false
     @State private var deleting: Tunnel?
     @State private var editing: Tunnel?
+    @State private var path: ShownPath?
     @State private var inviting = false
     @State private var pasting = false
     @State private var pairing = false
@@ -52,6 +53,8 @@ struct TunnelsPage: View {
                                     Button("Restart") { model.restartTunnel(tunnel.id) }
                                         .disabled(model.status?.tunnels.contains { $0.id == tunnel.id } != true)
                                     Button("Check Now") { model.checkTunnel(tunnel.id) }
+                                        .disabled(model.status?.tunnels.contains { $0.id == tunnel.id && $0.running } != true)
+                                    Button("Show Path…") { path = ShownPath(tunnel: tunnel.id, name: tunnel.label) }
                                         .disabled(model.status?.tunnels.contains { $0.id == tunnel.id && $0.running } != true)
                                     Divider()
                                     Button("Delete…", role: .destructive) { deleting = tunnel }
@@ -121,6 +124,7 @@ struct TunnelsPage: View {
         .sheet(item: $editing) { tunnel in
             TunnelEditor(tunnel: tunnel)
         }
+        .sheet(item: $path) { model.pathSheet($0) }
         .onChange(of: model.reopen, initial: true) {
             // "Edit Again" after a refused save.
             if case .tunnel(let t)? = model.reopen?.draft {
@@ -263,6 +267,14 @@ struct TunnelEditor: View {
         _password = State(initialValue: tunnel.password ?? "")
     }
 
+    @State private var path: ShownPath?
+
+    private var fastHopText: String {
+        knowsFastHop ? Tunnel.fastHopNote : tr("Fast Hop: the Snake that runs this tunnel is older and would not keep this. Update it first.")
+    }
+
+    private var knowsFastHop: Bool { model.status?.knows("path") ?? true }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -334,10 +346,16 @@ struct TunnelEditor: View {
                                     get: { pt },
                                     set: { tunnel.setSnakeyPassthrough($0) }))
                             }
+                            Toggle("Fast Hop", isOn: Binding(
+                                get: { tunnel.fastHop == true },
+                                set: { tunnel.fastHop = $0 ? true : nil }))
+                                .disabled(!knowsFastHop)
+                            Button("Show Path…") { path = ShownPath(tunnel: tunnel.id, name: tunnel.label) }
+                                .disabled(model.status?.tunnels.contains { $0.id == tunnel.id && $0.running } != true)
                         } header: {
                             Text("Connection")
                         } footer: {
-                            Text(tr("Automatic tries \(offered.map(\.name).joined(separator: tr(", then "))), and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Krait reaches a server with no open port, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed.\n\nPace Uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what \(model.here) sends over Viper.") + (tunnel.snakeyPassthrough == nil ? "" : "\n\n" + Tunnel.passthroughNote(model.computer == nil ? tr("Mac") : tr("computer"))))
+                            Text(tr("Automatic tries \(offered.map(\.name).joined(separator: tr(", then "))), and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Krait reaches a server with no open port, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed.\n\nPace Uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what \(model.here) sends over Viper.") + (tunnel.snakeyPassthrough == nil ? "" : "\n\n" + Tunnel.passthroughNote(model.computer == nil ? tr("Mac") : tr("computer"))) + "\n\n" + fastHopText)
                         }
                     }
                 }
@@ -386,6 +404,7 @@ struct TunnelEditor: View {
                 }
             }
             .formStyle(.grouped)
+            .sheet(item: $path) { model.pathSheet($0) }
             .navigationTitle(tunnel.name.isEmpty ? tr("Tunnel") : tunnel.label)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

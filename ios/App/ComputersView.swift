@@ -207,6 +207,7 @@ struct ComputerMissing: View {
 /// One computer: its state, its tunnels and the way to its pages.
 private struct ComputerView: View {
     @Environment(ComputerModel.self) private var model
+    @State private var path: ShownPath?
 
     var body: some View {
         // Not a Group, which hands the polling to what it shows now.
@@ -287,6 +288,7 @@ private struct ComputerView: View {
                 }
             }
         }
+        .sheet(item: $path) { model.pages.pathSheet($0) }
         .polling { await model.refresh() }
     }
 
@@ -306,6 +308,8 @@ private struct ComputerView: View {
                 Button("Restart", systemImage: "arrow.clockwise") { model.pages.restartTunnel(t.id) }
                     .disabled(!t.running)
                 Button("Check Now", systemImage: "stethoscope") { model.pages.checkTunnel(t.id) }
+                    .disabled(!t.running)
+                Button("Show Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { path = ShownPath(tunnel: t.id, name: t.label) }
                     .disabled(!t.running)
             }
     }
