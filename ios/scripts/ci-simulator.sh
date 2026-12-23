@@ -77,7 +77,8 @@ countdown() {
 	sleep 6
 	xcrun simctl launch "$udid" com.apple.Preferences
 	sleep 4
-	xcrun simctl io "$udid" screenshot shots/pause-countdown.png
+	# Without the mask the picture leaves the island out.
+	xcrun simctl io "$udid" screenshot --mask=black shots/pause-countdown.png
 	xcrun simctl terminate "$udid" com.apple.Preferences || true
 	xcrun simctl terminate "$udid" $id || true
 }
