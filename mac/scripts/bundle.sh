@@ -117,6 +117,11 @@ cp Support/Info.plist "$app/Contents/Info.plist"
 if commit=$(git rev-parse HEAD 2>/dev/null); then
 	plutil -insert SnakeCommit -string "$commit" "$app/Contents/Info.plist"
 fi
+# Policies through iCloud: only in an app signed for it, as CloudKit ends
+# one that is not.
+if [ "$identity" != - ] && grep -q iCloud.com.ariuan.snake "$signing/entitlements.plist"; then
+	plutil -insert SnakeICloud -string iCloud.com.ariuan.snake "$app/Contents/Info.plist"
+fi
 # The translations (written by i18n/phrases.py). macOS offers the app in
 # the languages whose folders are here.
 cp -R Support/Localization/*.lproj "$app/Contents/Resources/"
