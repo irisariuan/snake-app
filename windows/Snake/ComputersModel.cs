@@ -123,7 +123,13 @@ public sealed partial class AppModel
     /// call: its state stays on screen while a few in a row do not come back.
     private async Task RefreshRemote()
     {
-        if (busy || Line.Waiting > 0) return;
+        if (busy) return;
+        if (Line.Waiting > 0)
+        {
+            // As in Refresh. Not before this computer lets its activity be read.
+            if (FullAccess) await ReadActivity();
+            return;
+        }
         busy = true;
         var mark = Line.Mark;
         try
