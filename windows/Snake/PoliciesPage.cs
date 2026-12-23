@@ -577,7 +577,10 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
 
         var folder = new ComboBox { Header = Tr.T("Folder"), IsEditable = true, HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = Tr.T("None") };
         foreach (var f in c.FolderNames()) folder.Items.Add(f);
-        folder.Text = p.Folder ?? "";
+        // Text set before the box is on the screen does not show.
+        folder.SelectedItem = p.Folder;
+        var folderShown = "";
+        folder.Loaded += (_, _) => folderShown = folder.Text.Trim();
         var profileBoxes = c.Profiles.Select(pr => (pr.Id, box: new CheckBox { Content = pr.Name, IsChecked = pr.Policies.Contains(id) })).ToList();
         var ownSwitch = new CheckBox { Content = Tr.T("When no profile runs"), IsChecked = p.Enabled };
 
@@ -707,7 +710,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             var to = folder.Text.Trim();
             var inProfiles = profileBoxes.Where(b => b.box.IsChecked == true).Select(b => b.Id).ToHashSet();
             var kept = opened.Copy();
-            if (to != (opened.Folder ?? "")) kept.Folder = to.Length > 0 ? to : null;
+            if (to != folderShown && to != (opened.Folder ?? "")) kept.Folder = to.Length > 0 ? to : null;
             if (profileBoxes.Count > 0) kept.Enabled = ownSwitch.IsChecked == true;
             Task<string?>? mine = null, theirs = null;
             if (kept.Folder != opened.Folder || kept.Enabled != opened.Enabled || !inProfiles.SetEquals(were))
