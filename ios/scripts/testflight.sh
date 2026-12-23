@@ -21,6 +21,12 @@
 # the app group and the signing files in the account by itself
 # (-allowProvisioningUpdates).
 #
+# Policies through iCloud (mac/Sources/SnakeKit/Sync/ICloud.swift) need,
+# once per account: the container iCloud.com.ariuan.snake and Push
+# Notifications on the app's id, and in the CloudKit Console the record
+# type "Policies" with the field "data" of the type Encrypted Bytes,
+# deployed to Production. An app that uses Production cannot make them.
+#
 # Builds are marked "TestFlight Internal Only": they go to people in the
 # App Store Connect team and cannot be sent to outside testers or the
 # App Store. INTERNAL=false makes a build without that mark (Apple
@@ -53,7 +59,7 @@ logged() {
 		exit 1
 	fi
 }
-# Stops unless the app and its tunnel ($1 = Snake.app) are signed with what
+# Stops unless the app and its extensions ($1 = Snake.app) are signed with what
 # the VPN needs; without it the build installs but cannot start its VPN.
 entitled() {
 	for f in "$1" "$1/PlugIns/SnakeTunnel.appex"; do
@@ -62,8 +68,18 @@ entitled() {
 			case "$ent" in *"$want"*) ;; *) echo "$f lacks the entitlement $want" >&2; exit 1;; esac
 		done
 	done
+	# Without its entitlement CloudKit ends the app.
+	ent=$(codesign -d --entitlements - --xml "$1" 2>/dev/null) || ent=
+	for want in iCloud.com.ariuan.snake CloudKit Production aps-environment; do
+		case "$ent" in *"$want"*) ;; *) echo "$1 lacks the entitlement $want" >&2; exit 1;; esac
+	done
+	[ "$(/usr/libexec/PlistBuddy -c "Print :SnakeICloud" "$1/Info.plist" 2>/dev/null)" = iCloud.com.ariuan.snake ] \
+		|| { echo "$1 does not name its iCloud container" >&2; exit 1; }
+	f=$1/Extensions/SnakeFocusFilter.appex
+	ent=$(codesign -d --entitlements - --xml "$f" 2>/dev/null) || ent=
+	case "$ent" in *group.com.ariuan.snake*) ;; *) echo "$f lacks the app group" >&2; exit 1;; esac
 }
-phrases='ITMS-[0-9]+|Cloud signing permission error|No Accounts|Failed to Use Accounts|No Team Found in Archive|No profiles for .com\.ariuan\.snake(\.tunnel)?. were found|No signing certificate|maximum number of certificates|requires a provisioning profile|doesn.t (include|support|match) the [A-Za-z ]*(capability|entitlement)|Unable to authenticate|[Aa]uthentication (failed|credentials are missing or invalid)|NOT_AUTHORIZED|FORBIDDEN[A-Z._]*|agreement[a-z ]* (missing|expired|updated)|[Rr]equired agreement|bundle version must be higher|already been used|status code:? [0-9]+|HTTP [0-9]{3}|timed out|network connection was lost|EXPORT FAILED|EXPORT SUCCEEDED'
+phrases='ITMS-[0-9]+|Cloud signing permission error|No Accounts|Failed to Use Accounts|No Team Found in Archive|No profiles for .com\.ariuan\.snake(\.[a-z]+)?. were found|No signing certificate|maximum number of certificates|requires a provisioning profile|doesn.t (include|support|match) the [A-Za-z .-]*(capability|entitlement)|doesn.t (include|support) the iCloud\.com\.ariuan\.snake iCloud Container|Unable to authenticate|[Aa]uthentication (failed|credentials are missing or invalid)|NOT_AUTHORIZED|FORBIDDEN[A-Z._]*|agreement[a-z ]* (missing|expired|updated)|[Rr]equired agreement|bundle version must be higher|already been used|status code:? [0-9]+|HTTP [0-9]{3}|timed out|network connection was lost|EXPORT FAILED|EXPORT SUCCEEDED'
 if [ "$what" != upload ]; then
 	sh scripts/check-intents.sh
 	# Without the core the app builds but routes nothing.
@@ -87,6 +103,8 @@ if [ "$what" != upload ]; then
 			[ ! -e "$f" ] || codesign --force --sign - "$f"
 		done
 		codesign --force --sign - --entitlements Support/Tunnel.entitlements "$app/PlugIns/SnakeTunnel.appex"
+		codesign --force --sign - "$app/PlugIns/SnakeWidgets.appex"
+		codesign --force --sign - --entitlements Support/Focus.entitlements "$app/Extensions/SnakeFocusFilter.appex"
 		codesign --force --sign - --entitlements Support/Snake.entitlements "$app"
 		codesign --verify --deep --strict "$app"
 		# The export takes the entitlements from these signatures.
@@ -136,6 +154,10 @@ if [ -n "${ASC_KEY_PATH:-}" ]; then
 		-exportOptionsPlist build/CheckOptions.plist -allowProvisioningUpdates "$@"
 	unzip -q build/check/*.ipa -d build/check
 	entitled build/check/Payload/Snake.app
+	# "development" would send iCloud's notices to the wrong server.
+	codesign -d --entitlements build/check/app.plist --xml build/check/Payload/Snake.app 2>/dev/null
+	[ "$(/usr/libexec/PlistBuddy -c "Print :aps-environment" build/check/app.plist 2>/dev/null)" = production ] \
+		|| { echo "the app is not signed for production push notices" >&2; exit 1; }
 	echo "signed by Apple, with what the VPN needs"
 	[ "${SEND:-true}" != false ] || { echo "not sent (SEND=false)"; exit 0; }
 fi

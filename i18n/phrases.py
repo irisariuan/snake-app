@@ -140,8 +140,12 @@ class App:
 def apps():
     demo = {"Demo.swift", "DemoServer.swift", "DemoInterception.swift", "DemoComputers.swift", "PairingIconData.swift", "UnixHTTP.swift"}
     yield App("mac", ["mac/Sources/Snake", "mac/Sources/SnakeKit"], skip=demo)
-    yield App("ios", ["ios/App", "ios/Kit/Sources/SnakeMobile", "mac/Sources/SnakeKit"],
+    yield App("ios", ["ios/App", "ios/Shared", "ios/Kit/Sources/SnakeMobile", "mac/Sources/SnakeKit"],
               skip=demo | {"SelfTest.swift", "FileCore.swift"}, plist="ios/Snake.xcodeproj/project.pbxproj")
+    # The iPhone app's widget extension reads its own bundle's files.
+    yield App("ios-widgets", ["ios/Widgets", "ios/Shared"])
+    # So does the Focus filter's.
+    yield App("ios-focus", ["ios/Focus", "ios/Kit/Sources/SnakeFocus"])
     yield App("android", ["android/app/src/main/java"], skip={"PairingIconData.kt"})
     yield App("windows", ["windows/Snake", "windows/SnakeKit"],
               skip={"Demo.cs", "DemoServer.cs", "DemoInterception.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
@@ -187,17 +191,27 @@ def phrases_json(app, core):
     return json.dumps({"app": app, "core": core}, ensure_ascii=False, indent=0, sort_keys=True) + "\n"
 
 
+APPLE_FOLDERS = {
+    "mac": "mac/Support/Localization", "ios": "ios/App/Localization", "ios-widgets": "ios/Widgets/Localization",
+    "ios-focus": "ios/Focus/Localization",
+}
+
+
 def outputs(app, language, words, core):
     """path -> content of the files the app reads for one language."""
     called = {k: words[k] for k in app.called if k in words}
-    if app.name in ("mac", "ios"):
-        folder = {"mac": "mac/Support/Localization", "ios": "ios/App/Localization"}[app.name] + f"/{language}.lproj"
+    if app.name in APPLE_FOLDERS:
+        folder = APPLE_FOLDERS[app.name] + f"/{language}.lproj"
         system = {}
         for key, (_, args) in app.direct.items():
             if key in words:
                 system.update(apple_strings(key, args, words[key]))
         yield f"{folder}/Localizable.strings", strings_file(system)
-        yield f"{folder}/phrases.json", phrases_json(called, core)
+        if app.name == "ios-widgets":  # no tr() and no texts of the core there
+            return
+        yield f"{folder}/phrases.json", phrases_json(called, {} if app.name == "ios-focus" else core)
+        if app.name == "ios-focus":  # nothing to say to Siri
+            return
         spoken = {spoken_text(k, a): spoken_text(words[k], a) for k, (_, a) in app.spoken.items() if k in words}
         yield f"{folder}/AppShortcuts.strings", strings_file(spoken)
         if app.plist:
@@ -258,7 +272,7 @@ def checked(language, words, core, found, core_list):
         yield f"{over!r} (\" over {{0}}\") has to be a part of {connected!r} (\"Connected over {{0}}\")"
     for app in found:
         for key, where in app.keys().items():
-            if app.name == "ios" and "Intents.swift" in where and APPLE.search(words.get(key, "")):
+            if (app.name == "ios-focus" or app.name == "ios" and "Intents.swift" in where) and APPLE.search(words.get(key, "")):
                 yield f"names an Apple product in a Shortcuts text, which Apple refuses: {words[key]!r}"
         for key, (_, args) in app.spoken.items():
             if key in words and "applicationName" not in spoken_text(words[key], args):
@@ -273,7 +287,7 @@ def main():
     wrong = [f"{u}: is it shown? Mark it for the translations (i18n/README.md)" for app in found for u in app.unmarked]
     files = {}
     for app in found:
-        if app.name in ("mac", "ios"):
+        if app.name in APPLE_FOLDERS:
             # English too: without its folder a system set to English and
             # then Japanese would pick Japanese.
             for path, content in outputs(app, "en", {}, {}):

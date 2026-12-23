@@ -9,6 +9,9 @@ content).
 | --- | --- |
 | `App/` | The app (SwiftUI): Overview, Policies, Tunnels, Activity, Settings (with Computers: other computers with Snake that this device manages) |
 | `Tunnel/` | The packet tunnel extension the system starts when Snake is on |
+| `Widgets/` | The widget extension: the countdown on the Lock Screen and in the Dynamic Island while Snake is paused |
+| `Focus/` | The Focus filter's extension: leaves the profile a Focus asks for in the app group, where `Tunnel/` picks it up |
+| `Shared/` | What the app and the widget extension both compile |
 | `Kit/` | Swift package `SnakeMobile`: what both share (uses `SnakeKit` from `../mac`) |
 | `Support/` | Entitlements and the extension's Info.plist |
 | `scripts/` | Building the core, CI builds, Simulator pictures |
@@ -51,11 +54,11 @@ part of a free account
 ([supported capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios)),
 and the Simulator has no VPN support. When the account exists:
 
-1. In Xcode, select the project, and for both targets (`Snake`,
-   `SnakeTunnel`) choose the team under Signing & Capabilities. Signing
+1. In Xcode, select the project, and for all four targets
+   (`Snake`, `SnakeTunnel`, `SnakeWidgets`, `SnakeFocusFilter`) choose the team under Signing & Capabilities. Signing
    is set to automatic.
-2. Xcode then registers the two app ids (`com.ariuan.snake`,
-   `com.ariuan.snake.tunnel`), the app group `group.com.ariuan.snake`
+2. Xcode then registers the four app ids (`com.ariuan.snake`,
+   `com.ariuan.snake.tunnel`, `com.ariuan.snake.widgets`, `com.ariuan.snake.focus`), the app group `group.com.ariuan.snake`
    and the Network Extensions capability (packet tunnel); the
    entitlement files in `Support/` already ask for them.
 3. Run on the iPhone. The first time Snake is switched on, iOS asks to

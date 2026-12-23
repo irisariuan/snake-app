@@ -29,9 +29,17 @@ private extension AppModel {
     func prepare() async {
         guard !demo else { return }
         await vpn.load()
+        // Found off: a countdown left over goes away.
+        if !routing { await settleCountdown() }
+    }
+
+    /// Fails when nothing is known about the VPN, which is not "off".
+    func requireKnown() throws {
+        if !demo, !routing, let why = vpn.unread { throw SnakeIntentError(reason: why) }
     }
 
     func requireOn() throws {
+        try requireKnown()
         guard routing else { throw SnakeIntentError(reason: tr("Snake is off. Turn it on first.")) }
     }
 }
@@ -39,15 +47,8 @@ private extension AppModel {
 extension AppModel: ActionModel {
     func actionState() async throws -> ActionState {
         await prepare()
-        // While the VPN starts or stops, calls still reach the core in
-        // the app, whose changes the one in the extension would miss.
-        var looks = 0
-        while !demo, [.connecting, .disconnecting].contains(vpn.status) {
-            guard looks < 20 else { throw ActionError(tr("Snake is still switching.")) }
-            looks += 1
-            try await Task.sleep(for: .milliseconds(500))
-            _ = vpn.look()
-        }
+        try requireKnown()
+        try await waitWhileSwitching()
         do {
             return ActionState(routing: routing, status: try await statusNow())
         } catch {
@@ -107,9 +108,12 @@ struct TurnOffSnake: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         await model.prepare()
-        if !model.routing { return .result(dialog: "Snake is already off.") }
+        // Not when that could not be read: switching off reads again.
+        if !model.routing, model.vpn.unread == nil { return .result(dialog: "Snake is already off.") }
         model.setRouting(false)
-        switch await model.routingSettled() {
+        let end = await model.routingSettled()
+        await model.settleCountdown()
+        switch end {
         case .refused(_, let why)?: throw SnakeIntentError(reason: why)
         case nil: return .result(dialog: "Snake is still switching.")
         case .reached?: break
@@ -135,7 +139,10 @@ enum PauseLength: Int, AppEnum {
     ]
 }
 
-struct PauseSnake: AppIntent {
+/// A LiveActivityIntent, so that the pause countdown (PauseCountdown.swift)
+/// may start while the app is in the background.
+/// https://developer.apple.com/documentation/appintents/liveactivityintent
+struct PauseSnake: LiveActivityIntent {
     static let title: LocalizedStringResource = "Pause Snake"
     static let description = IntentDescription(
         "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant.")
@@ -155,19 +162,22 @@ struct PauseSnake: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         await model.prepare()
+        try await model.waitWhileSwitching()
         try model.requireOn()
+        model.newPause()
         let paused: PauseStatus?
         do {
             paused = try await model.answer { try await model.helper.pause(minutes: length.rawValue) }.paused
         } catch {
             throw SnakeIntentError(reason: error.localizedDescription.sentence)
         }
+        await model.settleCountdown()
         let text = paused?.text ?? tr("Paused")
         return .result(dialog: "\(text).")
     }
 }
 
-struct ResumeSnake: AppIntent {
+struct ResumeSnake: LiveActivityIntent {
     static let title: LocalizedStringResource = "Resume Snake"
     static let description = IntentDescription("Ends a pause: your policies apply again.")
     static let supportedModes: IntentModes = .background
@@ -177,12 +187,14 @@ struct ResumeSnake: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         await model.prepare()
+        try await model.waitWhileSwitching()
         try model.requireOn()
         do {
             _ = try await model.answer { try await model.helper.resume() }
         } catch {
             throw SnakeIntentError(reason: error.localizedDescription.sentence)
         }
+        await model.settleCountdown()
         return .result(dialog: "Snake follows your policies again.")
     }
 }
@@ -252,6 +264,7 @@ struct GetSnakeStatus: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         await model.prepare()
+        try model.requireKnown()
         var parts: [String] = []
         if model.routing {
             let s = await model.readStatus()

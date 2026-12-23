@@ -133,17 +133,20 @@ public final class TunnelCore: @unchecked Sendable {
 public enum LocalCore {
     public static func make(directory: URL) -> any CoreTransport {
         if TunnelCore.available, let core = try? TunnelCore.open(directory: directory, log: { _ in }) {
-            return InProcess(core: core)
+            return InProcess(core)
         }
         return FileCore(directory: directory)
     }
+}
 
-    struct InProcess: CoreTransport {
-        let core: TunnelCore
+/// Calls a core in this process.
+public struct InProcess: CoreTransport {
+    let core: TunnelCore
 
-        func call(_ request: CoreRequest, timeout: Int) async throws -> CoreReply {
-            let core = core
-            return await Task.detached { core.call(request) }.value
-        }
+    public init(_ core: TunnelCore) { self.core = core }
+
+    public func call(_ request: CoreRequest, timeout: Int) async throws -> CoreReply {
+        let core = core
+        return await Task.detached { core.call(request) }.value
     }
 }

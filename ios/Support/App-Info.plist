@@ -2,11 +2,30 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- The countdown while Snake is paused (Shared/PauseAttributes.swift), and the background start that takes it away after the pause (App/PauseCountdown.swift). -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.ariuan.snake.pause-ended</string>
+	</array>
 	<!-- Bonjour service types the app browses (TN3179): snakey servers waiting for a device to pair, and computers waiting for one to manage them. -->
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_snakey-pair._tcp</string>
 		<string>_snake-control._tcp</string>
 	</array>
+	<!-- iCloud's silent notices that the policies changed. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<!-- The iCloud container. Empty in the Simulator, whose builds are not signed: CloudKit ends an app without the entitlement. -->
+	<key>SnakeICloud</key>
+	<string>$(SNAKE_ICLOUD)</string>
 </dict>
 </plist>
