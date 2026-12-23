@@ -33,7 +33,9 @@ extension ClientConfig {
     /// was renamed.
     func hasPick(_ reference: String) -> Bool {
         guard let p = profiles.first(where: { $0.id == profilePick }) else { return reference == Self.automaticPick }
-        return reference != Self.automaticPick && (p.name == Self.name(in: reference) || "\(p.id)" == reference.prefix { $0 != "/" })
+        guard reference != Self.automaticPick else { return false }
+        if let uid = p.uid, uid == Self.uid(in: reference) { return true }
+        return p.name == Self.name(in: reference) || String(p.id) == Self.number(in: reference)
     }
 
     /// The choice is still the Focus's, not one the person made since.
