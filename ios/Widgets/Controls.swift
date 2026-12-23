@@ -82,8 +82,9 @@ struct ProfileControl: ControlWidget {
         func currentValue(configuration: ChooseControlProfile) async throws -> Shown {
             let want = configuration.profile ?? .auto
             guard let g = GlanceNow.read().glance else { return Shown(profile: want, picked: false) }
-            let picked = want.id == ControlProfile.automatic ? !g.picked : g.picked && g.profile?.reference == want.id
-            return Shown(profile: want, picked: picked)
+            if want.id == ControlProfile.automatic { return Shown(profile: want, picked: !g.picked) }
+            guard let now = g.profile(reference: want.id) else { return Shown(profile: want, picked: false) }
+            return Shown(profile: ControlProfile(id: want.id, name: now.name), picked: g.picked && g.profile == now)
         }
     }
 }
@@ -121,12 +122,13 @@ struct ControlProfile: AppEntity {
         }
 
         func entities(for identifiers: [String]) async throws -> [ControlProfile] {
-            // One that was deleted or renamed, or cannot be read now,
-            // stays what it is: without it the button would stand for
-            // "Automatically". A press then says that it is gone.
-            let all = all
+            // One that was deleted, or cannot be read now, stays what it
+            // is: without it the button would stand for "Automatically".
+            // A press then says that it is gone.
+            let g = GlanceNow.read().glance
             return identifiers.map { id in
-                all.first { $0.id == id } ?? ControlProfile(id: id, name: Glance.Named.name(in: id))
+                if id == ControlProfile.automatic { return .auto }
+                return ControlProfile(id: id, name: g?.profile(reference: id)?.name ?? Glance.Named.name(in: id))
             }
         }
 

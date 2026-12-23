@@ -54,10 +54,7 @@ extension ClientConfig {
     }
 
     static func uid(in reference: String) -> String? {
-        // Only before the slash: a name may have a "~" too.
-        guard let slash = reference.firstIndex(of: "/") else { return nil }
-        let head = reference[..<slash]
-        return head.firstIndex(of: "~").map { String(head[head.index(after: $0)...]) }
+        Glance.Named.uid(in: reference)
     }
 
     /// The name in a reference, for a message about one that is gone.

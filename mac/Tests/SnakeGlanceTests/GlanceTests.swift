@@ -64,3 +64,14 @@ private func glance(on: Bool = true, pause: Glance.Pause? = nil) -> Glance {
     try Data("{".utf8).write(to: file.url)
     #expect(file.read() == nil)
 }
+
+@Test func aProfileIsFoundAfterARename() {
+    var g = glance()
+    let home = Glance.Named(reference: "7~u7/House", name: "House"), away = Glance.Named(reference: "8/Away~/x", name: "Away~/x")
+    g.profiles = [home, away]
+    #expect(g.profile(reference: "7~u7/Home") == home)
+    #expect(g.profile(reference: "7/House") == home)
+    #expect(g.profile(reference: "7/Home") == nil)
+    #expect(g.profile(reference: "8/Away~/x") == away)
+    #expect(Glance.Named.uid(in: "8/Away~/x") == nil)
+}
