@@ -47,15 +47,8 @@ private extension AppModel {
 extension AppModel: ActionModel {
     func actionState() async throws -> ActionState {
         await prepare()
-        // While the VPN starts or stops, calls still reach the core in
-        // the app, whose changes the one in the extension would miss.
-        var looks = 0
-        while !demo, [.connecting, .disconnecting].contains(vpn.status) {
-            guard looks < 20 else { throw ActionError(tr("Snake is still switching.")) }
-            looks += 1
-            try await Task.sleep(for: .milliseconds(500))
-            _ = vpn.look()
-        }
+        try requireKnown()
+        try await waitWhileSwitching()
         do {
             return ActionState(routing: routing, status: try await statusNow())
         } catch {
@@ -169,6 +162,7 @@ struct PauseSnake: LiveActivityIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         await model.prepare()
+        try await model.waitWhileSwitching()
         try model.requireOn()
         model.newPause()
         let paused: PauseStatus?
@@ -193,6 +187,7 @@ struct ResumeSnake: LiveActivityIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         await model.prepare()
+        try await model.waitWhileSwitching()
         try model.requireOn()
         do {
             _ = try await model.answer { try await model.helper.resume() }
