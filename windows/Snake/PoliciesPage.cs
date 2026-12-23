@@ -575,12 +575,11 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var asFollowed = Ui.Note("");
         asFollowed.Visibility = Visibility.Collapsed;
 
-        var folder = new ComboBox { Header = Tr.T("Folder"), IsEditable = true, HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = Tr.T("None") };
-        foreach (var f in c.FolderNames()) folder.Items.Add(f);
-        // Text set before the box is on the screen does not show.
-        folder.SelectedItem = p.Folder;
-        var folderShown = "";
-        folder.Loaded += (_, _) => folderShown = folder.Text.Trim();
+        var folders = c.FolderNames().ToList();
+        var folder = new ComboBox { Header = Tr.T("Folder"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        folder.Items.Add(Tr.T("None"));
+        foreach (var f in folders) folder.Items.Add(f);
+        folder.SelectedIndex = string.IsNullOrEmpty(p.Folder) ? 0 : folders.IndexOf(p.Folder) + 1;
         var profileBoxes = c.Profiles.Select(pr => (pr.Id, box: new CheckBox { Content = pr.Name, IsChecked = pr.Policies.Contains(id) })).ToList();
         var ownSwitch = new CheckBox { Content = Tr.T("When no profile runs"), IsChecked = p.Enabled };
 
@@ -707,10 +706,10 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             }
             // Only a change of the router's part can replace a newer one.
             if (typed is not null && changed() is { } elsewhere) return elsewhere;
-            var to = folder.Text.Trim();
+            var to = folder.SelectedIndex > 0 ? folders[folder.SelectedIndex - 1] : "";
             var inProfiles = profileBoxes.Where(b => b.box.IsChecked == true).Select(b => b.Id).ToHashSet();
             var kept = opened.Copy();
-            if (to != folderShown && to != (opened.Folder ?? "")) kept.Folder = to.Length > 0 ? to : null;
+            if (to != (opened.Folder ?? "")) kept.Folder = to.Length > 0 ? to : null;
             if (profileBoxes.Count > 0) kept.Enabled = ownSwitch.IsChecked == true;
             Task<string?>? mine = null, theirs = null;
             if (kept.Folder != opened.Folder || kept.Enabled != opened.Enabled || !inProfiles.SetEquals(were))
