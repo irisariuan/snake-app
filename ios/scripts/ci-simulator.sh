@@ -20,6 +20,11 @@ app=build/dd/Build/Products/Debug-iphonesimulator/Snake.app
 udid=$(sh scripts/simulator.sh)
 xcrun simctl boot "$udid" 2>/dev/null || true
 xcrun simctl bootstatus "$udid" -b
+# The keyboard's own page about sliding to type, shown once, would hide the
+# suggestions in the pictures. Apple does not document this setting.
+for domain in -g com.apple.keyboard.preferences com.apple.Preferences; do
+	xcrun simctl spawn "$udid" defaults write "$domain" DidShowContinuousPathIntroduction -bool true || true
+done
 xcrun simctl install "$udid" "$app"
 id=com.ariuan.snake
 
