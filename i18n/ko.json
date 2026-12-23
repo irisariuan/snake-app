@@ -966,6 +966,7 @@
   "Not allowed": "허용되지 않음",
   "Not answered": "응답 없음",
   "Not followed": "따르지 않음",
+  "Once you stop following it, changes on the router no longer arrive here.": "따르기를 중지하면 라우터의 변경 내용이 더 이상 여기에 반영되지 않습니다.",
   "Only the router can change this policy. Its switches and its folder are yours.": "이 정책은 라우터에서만 변경할 수 있습니다. 스위치와 폴더는 직접 정할 수 있습니다.",
   "Open the router's Snake page, go to Policies and allow “{0}” if it shows the same code.": "라우터의 Snake 페이지에서 ‘정책’으로 이동하여 같은 코드가 표시되면 “{0}”을(를) 허용하십시오.",
   "Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it.": "터널을 키, 사용자 이름, 암호와 함께 iCloud에 저장합니다. 내용은 iCloud 키체인에 있는, 내 기기에만 있는 키로 잠깁니다. 대부분의 서버는 키 하나를 한 번에 한 기기에서만 쓰게 하므로, 두 기기가 같은 터널을 동시에 쓰면 서로 연결이 끊길 수 있습니다. 같은 이름의 터널이 이미 있는 기기는 자기 터널을 유지합니다.",

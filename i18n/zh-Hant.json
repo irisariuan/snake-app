@@ -966,6 +966,7 @@
   "Not allowed": "未獲允許",
   "Not answered": "無人回應",
   "Not followed": "未跟隨",
+  "Once you stop following it, changes on the router no longer arrive here.": "停止跟隨後，路由器上的變更不會再同步到這裡。",
   "Only the router can change this policy. Its switches and its folder are yours.": "只有路由器能更改此策略。它的開關和資料夾由你決定。",
   "Open the router's Snake page, go to Policies and allow “{0}” if it shows the same code.": "打開路由器的 Snake 頁面，進入「策略」，如果顯示的代碼相同，就允許「{0}」。",
   "Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it.": "將通道連同其金鑰、使用者名稱和密碼存放到 iCloud，並用只有你的裝置才擁有的金鑰（儲存在 iCloud 鑰匙圈中）鎖定。大多數伺服器只允許一個金鑰同時由一部裝置使用：兩部裝置同時使用同一通道時，可能會互相斷線。如果某部裝置已有自己的同名通道，則會保留自己的通道。",

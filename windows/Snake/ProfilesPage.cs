@@ -72,6 +72,7 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
             if (c.DefaultProfile == p.Id) tags.Add(Tr.T("Default"));
             var routers = (p.Routers ?? []).Select(k => c.Routers.FirstOrDefault(r => r.Key == k)?.Shown).Where(n => n is not null).ToList();
             var detail = (p.Policies.Count == 1 ? Tr.T("1 policy") : Tr.F($"{p.Policies.Count} policies")) + (routers.Count > 0 ? Tr.T(", runs on ") + string.Join(", ", routers) : "");
+            if (p.From is { } from) detail = Tr.F($"From \u201c{c.RouterName(from.Router)}\u201d") + " · " + detail;
             var title = p.Name + (tags.Count > 0 ? "  ·  " + string.Join(", ", tags) : "");
             var glyph = running?.Id == p.Id ? "" : "";
             page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(title, detail)),
@@ -81,7 +82,16 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
 
     private async Task Remove(int id)
     {
-        await Report(await Model.Save(cfg => cfg.RemoveProfile(id)));
+        if (Model.Config.Profiles.Find(p => p.Id == id) is not { } p) return;
+        if (p.From is not { } from)
+        {
+            await Report(await Model.Save(cfg => cfg.RemoveProfile(id)));
+            return;
+        }
+        // Its policies go too, and the router is not followed any more.
+        if (!await Ui.Confirm(Root, Tr.F($"Delete the profile \u201c{p.Name}\u201d?"),
+            Tr.F($"The router \u201c{Model.Config.RouterName(from.Router)}\u201d is then not followed any more, and its policies go with the profile."), Tr.T("Delete"))) return;
+        await Report(await Model.StopFollowing(from.Router, remove: true));
     }
 
     /// A profile: name, default, the routers that switch to it and its policies.
@@ -146,7 +156,8 @@ public sealed class ProfilesPage(AppModel model) : LivePage(model)
                 else if (cfg.DefaultProfile == p.Id) cfg.DefaultProfile = null;
             }));
         });
-        if (id is not null)
+        // A followed one goes with its policies: its row asks first.
+        if (id is not null && p.From is null)
         {
             dialog.SecondaryButtonText = Tr.T("Delete");
             Editors.OnSecond(dialog, problem, () => Saved.Behind(Model, Tr.F($"Deleting the profile \u201c{p.Name}\u201d"), Model.Save(cfg => cfg.RemoveProfile(p.Id))));

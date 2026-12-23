@@ -20,6 +20,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     {
         switch (what[0])
         {
+            case "followed" when Model.Config.Policies.Find(p => p.From is not null) is { } first: _ = Edit(first.Id, what.Length > 1 ? int.Parse(what[1]) : 0); break;
             case "policy": _ = Edit(int.Parse(what[1]), what.Length > 2 ? int.Parse(what[2]) : 0, tryRules: what.Length > 3 && what[3] == "try"); break;
             case "test": _ = TestDialog.Show(Model, Root, "mail.example.org"); break;
             case "path": _ = ShowPath(int.Parse(what[1])); break;
@@ -110,14 +111,17 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         // What it covers, then how its connections go right now (the
         // helper's phrases, the same on every app).
         var way = PolicyWays.Line(p, c, Model.Status, shown);
-        var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : Tr.F($"Policy {p.Id}"), Covers(p) + (way is null ? "" : " " + way + ".")));
+        var lead = Ui.Lead(Ui.Icon(glyph, 20), Ui.Label(p.Name.Length > 0 ? p.Name : Tr.F($"Policy {p.Id}"), (p.From is { } from ? Tr.F($"From \u201c{c.RouterName(from.Router)}\u201d") + ". " : "") + Covers(p) + (way is null ? "" : " " + way + ".")));
         var left = new Grid { ColumnSpacing = 8 };
         left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         left.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         left.Children.Add(number);
         Grid.SetColumn(lead, 1);
         left.Children.Add(lead);
-        return Ui.Row(left, Ui.Across(8, on, PathDialog.Button(p.Name, () => _ = ShowPath(id)), up, down, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id)), Editors.Remove(() => _ = Remove(id))));
+        var remove = Editors.Remove(() => _ = Remove(id));
+        // The router's would come back.
+        remove.IsEnabled = p.From is null;
+        return Ui.Row(left, Ui.Across(8, on, PathDialog.Button(p.Name, () => _ = ShowPath(id)), up, down, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id)), remove));
     }
 
     private async Task ShowPath(int id)
@@ -188,7 +192,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
     private async Task Remove(int id)
     {
         var p = Model.Config.Policies.FirstOrDefault(x => x.Id == id);
-        if (p is null) return;
+        if (p is null or { From: not null }) return;
         if (!await Ui.Confirm(Root, Tr.F($"Remove \"{p.Name}\"?"), Tr.T("Its connections then follow the next policy that matches, or go out directly."), Tr.T("Remove"))) return;
         await Report(await Model.Save(cfg => cfg.Policies.RemoveAll(x => x.Id == id)));
     }
@@ -237,6 +241,11 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var c = Model.Config;
         var p = id is null ? c.NewPolicy() : c.Copy().Policies.FirstOrDefault(x => x.Id == id);
         if (p is null) return;
+        if (p.From is not null)
+        {
+            await EditFollowed(p, tab);
+            return;
+        }
         var changed = id is null ? null : Model.Watch(x => new { p = x.Policies.Find(y => y.Id == id), on = x.Profiles.Where(y => y.Policies.Contains(id.Value)).Select(y => y.Id).Order() });
         var known = c.Policies.Select(x => x.Id).ToHashSet();
 
@@ -537,6 +546,184 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 if (cfg.Profiles.Count > 0) cfg.SetProfilesOf(p.Id, inProfiles);
                 if (newFolder is not null && cfg.Folders.All(f => f.Name != newFolder)) cfg.Folders.Add(new Folder { Name = newFolder });
             }));
+        });
+        await Ui.InTurn(dialog);
+        Rebuild();
+    }
+
+    /// A policy of a followed router. Its switches and its folder are saved
+    /// here; the rest is changed on the router, when its owner allowed that.
+    /// Where it goes is chosen there (FollowDialog has its tunnels).
+    private async Task EditFollowed(Policy p, int tab)
+    {
+        var c = Model.Config;
+        var id = p.Id;
+        var from = p.From!;
+        var may = Model.Status?.MayEdit(p) == true;
+        var opened = p.Copy();
+        var were = c.Profiles.Where(x => x.Policies.Contains(id)).Select(x => x.Id).ToHashSet();
+        // What is the person's own does not count.
+        var changed = Model.Watch(x =>
+        {
+            if (x.Policies.Find(y => y.Id == id)?.Copy() is not { } q) return null;
+            (q.Enabled, q.Folder) = (true, null);
+            return q;
+        });
+
+        var note = Ui.Note(may ? Tr.T("What you change here is saved on the router, for every device that uses this policy. Its switches and its folder are only yours.")
+            : Tr.T("Only the router can change this policy. Its switches and its folder are yours."));
+        var asFollowed = Ui.Note("");
+        asFollowed.Visibility = Visibility.Collapsed;
+
+        var folders = c.FolderNames().ToList();
+        var folder = new ComboBox { Header = Tr.T("Folder"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        folder.Items.Add(Tr.T("None"));
+        foreach (var f in folders) folder.Items.Add(f);
+        folder.SelectedIndex = string.IsNullOrEmpty(p.Folder) ? 0 : folders.IndexOf(p.Folder) + 1;
+        var profileBoxes = c.Profiles.Select(pr => (pr.Id, box: new CheckBox { Content = pr.Name, IsChecked = pr.Policies.Contains(id) })).ToList();
+        var ownSwitch = new CheckBox { Content = Tr.T("When no profile runs"), IsChecked = p.Enabled };
+
+        var name = new TextBox { Header = Tr.T("Name"), Text = p.Name };
+        var savedSites = RulesText.Sites(p);
+        var sites = may ? new RuleEditor(Model.Helper, RulesText.ModeSites, Tr.T("Sites"), savedSites, "example.com", filesHere: false) : null;
+        // The router's lists; one that is gone still shows, to be switched off.
+        var listBoxes = c.RuleLists.Where(l => l.From?.Router == from.Router).Select(l => l.Name).Concat(p.Lists).Distinct()
+            .Select(n => (Name: n, box: new CheckBox { Content = c.FindList(n) is null ? n + Tr.T(" (no longer saved)") : n, IsChecked = p.Lists.Contains(n) })).ToList();
+        var blocked = new RadioButtons { Header = Tr.T("Blocked connections are"), MaxColumns = 2, IsEnabled = Model.Status?.Knows("drop_mode") ?? true };
+        blocked.Items.Add(Tr.T("Refused at once"));
+        blocked.Items.Add(Tr.T("Left unanswered"));
+        blocked.SelectedIndex = p.Pretends ? 1 : 0;
+
+        var rules = Ui.Stack(12, name);
+        if (p.AllTraffic == true)
+        {
+            rules.Children.Add(new CheckBox { Content = Tr.T("Route all traffic"), IsChecked = true, IsEnabled = false });
+            if (p.AllTrafficRules == true) rules.Children.Add(Ui.Note(Tr.T("Its rules only block sites or leave them out.")));
+        }
+        rules.Children.Add(Ui.Heading(Tr.T("Sites")));
+        rules.Children.Add(sites?.View ?? Editors.RulesToRead(savedSites));
+        if (listBoxes.Count > 0)
+        {
+            rules.Children.Add(Ui.Heading(Tr.T("Rule lists")));
+            foreach (var (_, box) in listBoxes) rules.Children.Add(box);
+        }
+        rules.Children.Add(blocked);
+        // The box to read is not in what is off: it can still be scrolled.
+        if (!may) foreach (var x in rules.Children.OfType<Control>().Where(x => x is not TextBox { IsReadOnly: true })) x.IsEnabled = false;
+
+        var own = Ui.Stack(12, Ui.Heading(Tr.F($"From the router \u201c{c.RouterName(from.Router)}\u201d")), asFollowed, note, folder);
+        if (profileBoxes.Count > 0)
+        {
+            own.Children.Add(Ui.Heading(Tr.T("On in")));
+            foreach (var (_, box) in profileBoxes) own.Children.Add(box);
+            own.Children.Add(ownSwitch);
+        }
+        var rulesTab = Ui.Stack(12, own, rules);
+
+        // The options other policies have beside their tunnels.
+        // Off until it is known whether it is forced on (ReadNotes).
+        var kill = new CheckBox { Content = Tr.T("Kill switch"), IsChecked = p.KillSwitch == true, IsEnabled = false };
+        var first = new RadioButtons { Header = Tr.T("Use first"), MaxColumns = 2, IsEnabled = Model.Status?.Knows("selection") ?? true };
+        first.Items.Add(Tr.T("The top one"));
+        first.Items.Add(Tr.T("The fastest"));
+        first.SelectedIndex = p.Fastest ? 1 : 0;
+        var countries = Countries.All(p.Country);
+        var country = new ComboBox { Header = Tr.T("Must come out in"), HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = Model.Status?.Knows("country") ?? true };
+        country.Items.Add(Tr.T("Any country"));
+        foreach (var (_, called) in countries) country.Items.Add(called);
+        country.SelectedIndex = countries.FindIndex(x => x.Code == p.Country) + 1;
+        var (leak, readLeak) = Editors.FollowedLeak(c, Model.Status, p.Leak);
+        var options = Ui.Stack(12, Ui.Heading(Tr.T("Tunnels")), kill, Ui.Note(Tr.T("When none of the tunnels works, block these connections instead of letting them out directly.")), first, country,
+            Ui.Note(Tr.T("Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device.")),
+            Ui.Heading(Tr.T("Leak protection")), leak);
+        UIElement optionsTab = may ? options : Editors.Off(options);
+
+        var tabs = new SelectorBar();
+        tabs.Items.Add(new SelectorBarItem { Text = Tr.T("Rules") });
+        tabs.Items.Add(new SelectorBarItem { Text = Tr.T("Leak protection") });
+        void ShowTab()
+        {
+            var at = tabs.Items.IndexOf(tabs.SelectedItem);
+            rulesTab.Visibility = at != 1 ? Visibility.Visible : Visibility.Collapsed;
+            optionsTab.Visibility = at == 1 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        tabs.SelectionChanged += (_, _) => ShowTab();
+        tabs.SelectedItem = tabs.Items[tab > 0 ? 1 : 0];
+        ShowTab();
+
+        async Task ReadNotes()
+        {
+            if (await Model.ReadFollowing() is not { } following) return;
+            var notes = following.NotesOf(id);
+            asFollowed.Text = string.Join("\n", (notes?.Notes ?? []).Select(Tr.Said));
+            asFollowed.Visibility = notes?.Notes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            // On whatever the router says: not to be changed from here.
+            if (may) kill.IsEnabled = notes?.KillForced != true;
+        }
+        _ = ReadNotes();
+
+        // The router's part as it is typed; null: problem says what is wrong.
+        // Made from the policy as it was opened, so that a newer one is never
+        // taken for a change of the person.
+        async Task<(Policy? policy, string? problem)> Typed()
+        {
+            var q = opened.Copy();
+            if (name.Text.Trim().Length == 0) return (null, Tr.T("Give the policy a name (Rules)."));
+            if (name.Text != p.Name) q.Name = name.Text.Trim();
+            var lists = listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name).ToList();
+            // Unchanged, the router's rules stay as they are written there.
+            var text = sites!.Text();
+            // In the router's order.
+            lists = [.. opened.Lists.Where(lists.Contains), .. lists.Except(opened.Lists)];
+            if (text == savedSites.Replace("\r\n", "\n")) q.Lists = lists;
+            else
+            {
+                if (await sites.Problem() is { } wrong) return (null, wrong);
+                if (Rule.Apply(q, [.. RulesText.Read("", text), .. lists.Select(l => new Rule(RuleKind.List, l))]) is { } bad) return (null, bad);
+            }
+            var (l, leakProblem) = readLeak();
+            if (leakProblem is not null) return (null, leakProblem + Tr.T(" (Leak protection)"));
+            q.Leak = l;
+            q.Pretends = blocked.SelectedIndex == 1;
+            q.Fastest = first.SelectedIndex == 1;
+            q.Country = country.SelectedIndex > 0 ? countries[country.SelectedIndex - 1].Code : null;
+            if (kill.IsEnabled && kill.IsChecked != (p.KillSwitch == true)) q.KillSwitch = kill.IsChecked == true;
+            return (q, null);
+        }
+
+        var problem = Editors.Problem();
+        var dialog = Editors.Dialog(Root, Tr.T("Edit policy"), Ui.Stack(14, problem, tabs, rulesTab, optionsTab), 640);
+        Editors.OnSave(dialog, problem, async () =>
+        {
+            if (Model.Config.Policies.Find(x => x.Id == id) is not { From: not null } has) return Tr.T("This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it.");
+            has = has.Copy();
+            Policy? typed = null;
+            if (may)
+            {
+                (typed, var wrong) = await Typed();
+                if (typed is null) return wrong;
+                if (typed.SameOnRouter(opened)) typed = null;
+            }
+            // Only a change of the router's part can replace a newer one.
+            if (typed is not null && changed() is { } elsewhere) return elsewhere;
+            var to = folder.SelectedIndex > 0 ? folders[folder.SelectedIndex - 1] : "";
+            var inProfiles = profileBoxes.Where(b => b.box.IsChecked == true).Select(b => b.Id).ToHashSet();
+            var kept = opened.Copy();
+            if (to != (opened.Folder ?? "")) kept.Folder = to.Length > 0 ? to : null;
+            if (profileBoxes.Count > 0) kept.Enabled = ownSwitch.IsChecked == true;
+            Task<string?>? mine = null, theirs = null;
+            if (kept.Folder != opened.Folder || kept.Enabled != opened.Enabled || !inProfiles.SetEquals(were))
+                mine = Model.Save(cfg => cfg.SaveOwn(kept, opened, inProfiles, were));
+            if (typed is not null) theirs = Model.EditFollowed(has, typed);
+            if (mine is null && theirs is null) return (string?)null;
+            // The second is undone with the first, which then has the reason.
+            async Task<string?> Both()
+            {
+                var refused = mine is null ? null : await mine;
+                var also = theirs is null ? null : await theirs;
+                return refused ?? also;
+            }
+            return Saved.Behind(Model, Tr.F($"Saving \u201c{(typed ?? has).Name}\u201d"), Both());
         });
         await Ui.InTurn(dialog);
         Rebuild();

@@ -966,6 +966,7 @@
   "Not allowed": "許可されていません",
   "Not answered": "応答がありませんでした",
   "Not followed": "フォローしていません",
+  "Once you stop following it, changes on the router no longer arrive here.": "フォローをやめると、ルーターでの変更はここに届かなくなります。",
   "Only the router can change this policy. Its switches and its folder are yours.": "このポリシーを変更できるのはルーターだけです。オン／オフとフォルダは自分で決められます。",
   "Open the router's Snake page, go to Policies and allow “{0}” if it shows the same code.": "ルーターの Snake ページで「ポリシー」を開き、同じコードが表示されていれば「{0}」を許可してください。",
   "Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it.": "トンネルを鍵、ユーザ名、パスワードと一緒に iCloud に保存します。内容は、あなたのデバイスだけが iCloud キーチェーンに持つ鍵でロックされます。多くのサーバーでは、1 つの鍵を同時に使えるデバイスは 1 台だけです。2 台が同じトンネルを同時に使うと、互いに接続が切れることがあります。同じ名前のトンネルをすでに持っているデバイスでは、そのトンネルが残ります。",
