@@ -20,7 +20,7 @@ struct SnakeApp: App {
         WidgetActions.turnOn = { try await m.turnOnFromWidget() }
         WidgetActions.policy = { try await m.switchPolicyFromWidget($0, on: $1) }
         WidgetActions.profile = { try await m.runProfileFromControl($0) }
-        WidgetActions.askOff = { m.askOff = true }
+        WidgetActions.askOff = { m.askOff() }
         m.alerts.start(m)
     }
 

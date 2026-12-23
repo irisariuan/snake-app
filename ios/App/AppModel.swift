@@ -352,7 +352,7 @@ final class AppModel {
     private func leaveGlance() {
         guard computer == nil, haveConfig, demo || vpn.unread == nil else { return }
         // Off already: nothing to ask any more.
-        if !demo, !routing { askOff = false }
+        if !demo, !routing { dropAskOff() }
         // While an action waits for its answer, the state is a guess.
         guard statusLine.waiting == 0 else { return }
         let up = demo || vpn.liveSession != nil
@@ -412,8 +412,17 @@ final class AppModel {
     }
 
     /// A control in Control Center asked to turn Snake off: the question
-    /// is on screen (RootView).
-    var askOff = false
+    /// waits its turn among the alerts, and until a sheet is gone.
+    func askOff() {
+        guard !notices.contains(where: \.asksOff) else { return }
+        notices.append(Notice(title: tr("Turn Off Snake?"), text: tr("Nothing is routed or blocked until it is on again."), asksOff: true))
+    }
+
+    /// An unanswered question has lost its reason.
+    func dropAskOff() {
+        if let first = notices.first, first.asksOff { dismissNotice(first.id) }
+        notices.removeAll(where: \.asksOff)
+    }
 
     func runProfileFromControl(_ reference: String?) async throws {
         try await readyForWidget()
@@ -872,6 +881,8 @@ struct Notice: Identifiable {
     var base: ClientConfig?
     /// The computer it is about.
     var there: AppModel?
+    /// Asks whether to turn Snake off, instead of telling something.
+    var asksOff = false
 }
 
 /// What an editor held when its save was refused.
