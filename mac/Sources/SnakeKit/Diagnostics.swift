@@ -210,7 +210,9 @@ extension LookupAnswer.Entry {
 
 private extension String {
     var capitalizedStart: String { prefix(1).uppercased() + dropFirst() }
+}
 
+extension String {
     /// Line breaks and other characters that do not show, written out.
     var escapingControls: String {
         let odd: (Unicode.Scalar) -> Bool = {

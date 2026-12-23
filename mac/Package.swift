@@ -2,7 +2,7 @@
 import PackageDescription
 
 // SnakeKit: talks to the routing helper (snaked) and holds the data
-// types. No UI, so the iPhone app can use it too.
+// types, and the views that the Mac and iPhone apps share.
 // SnakeFlows: what the Mac app's network extension (Extension/, built by
 // Xcode only) does with a connection.
 // Snake: the Mac app (SwiftUI, macOS 26).

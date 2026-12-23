@@ -59,6 +59,10 @@ struct HelperPage: View {
                     run(["uninstall"])
                 }
                 .disabled(bundled == nil || working)
+                if model.config.mitm != nil {
+                    Text("Before you remove it, stop trusting its certificate on the HTTPS Interception page.")
+                        .foregroundStyle(.secondary)
+                }
             } header: {
                 Text("Install")
             } footer: {
