@@ -305,6 +305,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         rulesTab.Children.Add(knowsDrop
             ? Ui.Note(Tr.T("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com."))
             : Editors.Older(false));
+        rulesTab.Children.Add(Ui.Note(Tr.T("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")));
         if (profileBoxes.Count > 0)
         {
             rulesTab.Children.Add(Ui.Heading(Tr.T("On in")));
