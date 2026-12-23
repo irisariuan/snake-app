@@ -59,8 +59,12 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
      */
     val drafts = com.ariuan.snake.ui.Drafts()
 
-    /** The model on screen: this one, or for this phone the one of a screen opened since. */
-    private val shownNow: AppModel get() = if (there != null) this else Snake.screen ?: this
+    /** A tunnel was added with no form left to open it. In a dialog when the next screen has to say so. */
+    private fun tellAdded(name: String) {
+        val text = tr("Added \u201c{0}\u201d. Its page shows the pin for the server's owner.", name)
+        val on = if (there != null) this else Snake.screen
+        if (on != null) on.message.value = text else tellLater(Problem(name, text))
+    }
 
     /** Shows a problem on the screen there is, or on the next one. */
     private fun tellLater(p: Problem) {
@@ -389,20 +393,20 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             }
             when (outcome) {
                 is SaveQueue.Outcome.Saved -> Unit
-                is SaveQueue.Outcome.Refused -> report(
+                is SaveQueue.Outcome.Refused -> tellLater(
                     Problem(
                         tr("Could not save"),
                         sentence(outcome.why) + tr(" The change was undone.") + SaveQueue.alsoUndone(outcome.later),
                         edit, typed,
                     ),
                 )
-                is SaveQueue.Outcome.Unknown -> report(
+                is SaveQueue.Outcome.Unknown -> tellLater(
                     Problem(tr("This may not have been saved"), sentence(outcome.why) + SaveQueue.alsoUndone(outcome.later), edit, typed),
                 )
                 // The refusal before it already said so; an editor's
                 // draft gets its own dialog, so it can be opened again.
                 is SaveQueue.Outcome.Undone -> if (edit != null) {
-                    report(Problem(tr("Could not save"), SaveQueue.UNDONE_WITH_EARLIER, edit, typed))
+                    tellLater(Problem(tr("Could not save"), SaveQueue.UNDONE_WITH_EARLIER, edit, typed))
                 }
             }
             ended(outcome, answer)
@@ -614,7 +618,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                         inviting.value = false
                         if (id != null) {
                             if (inviteForms > 0) invited.value = id
-                            else shownNow.message.value = tr("Added \u201c{0}\u201d. Its page shows the pin for the server's owner.", name)
+                            else tellAdded(name)
                         }
                     }
                 },
