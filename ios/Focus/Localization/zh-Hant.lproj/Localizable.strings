@@ -1,0 +1,4 @@
+// Written by i18n/phrases.py.
+"Profile" = "方案";
+"Runs this profile while the Focus is on. Afterwards Snake goes back to the profile from before, unless you picked another one meanwhile." = "專注模式開啟期間執行此方案。之後 Snake 會回到先前的方案，除非你在此期間選擇了其他方案。";
+"Set Snake Profile" = "設定 Snake 方案";

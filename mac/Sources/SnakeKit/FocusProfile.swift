@@ -116,6 +116,9 @@ public final class FocusProfiles {
         }
     }
 
+    /// Nothing is left to be tried again (a profile that is gone is not).
+    public var isDone: Bool { next == nil }
+
     /// The system did not say which Focus is on: only what is still to be
     /// done is tried again.
     public func lookFailed() async throws {
