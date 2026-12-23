@@ -211,8 +211,7 @@ private struct PolicyColumn: View {
                         .lineLimit(1)
                         .privacySensitive()
                 }
-                .toggleStyle(.switch)
-                .tint(.green)
+                .toggleStyle(DrawnSwitch())
             }
         }
     }
@@ -238,5 +237,28 @@ private struct PolicyColumn: View {
         case .on, .paused: entry.glance?.tunnels ?? []
         case .off, .unknown: []
         }
+    }
+}
+
+/// A switch made of shapes. The system's own switch does not show in a
+/// widget: a "no entry" sign stands in its place, as for every view that
+/// widgets cannot draw.
+/// https://developer.apple.com/documentation/widgetkit/swiftui-views
+private struct DrawnSwitch: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            configuration.label
+            Spacer(minLength: 4)
+            Capsule()
+                .fill(configuration.isOn ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary.opacity(0.35)))
+                .frame(width: 40, height: 24)
+                .overlay(alignment: configuration.isOn ? .trailing : .leading) {
+                    Circle().fill(.white).padding(2)
+                }
+        }
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityValue(configuration.isOn ? Text("On") : Text("Off"))
     }
 }
