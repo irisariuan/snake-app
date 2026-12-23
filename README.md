@@ -154,11 +154,12 @@ With `mode=browser` this device answers for a.com itself:
 
 - Nobody is asked where a.com is, and nothing is sent to it. It need not
   exist any more.
-- `http://` pages always work. `https://` pages need HTTPS interception to be
+- `http://` pages work without anything else. `https://` pages need HTTPS interception to be
   on, with a.com among its sites, because the browser wants a certificate for
   a.com. Devices that use this computer as their server get only `http://`
   pages sent on.
-- Everything else that goes to a.com is refused.
+- Pages on other ports than the usual ones (80 and 443), and everything else
+  that goes to a.com, are refused.
 - A rule leaves its own target alone, so `a.com;to:www.a.com` works. Two rules
   that lead to each other go round until the browser gives up.
 - The computer's own resolver asks for all apps, so an app that the policy

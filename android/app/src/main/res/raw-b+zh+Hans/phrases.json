@@ -1542,7 +1542,7 @@
 "the answer is not signed with the router's key": "应答没有用路由器的密钥签名",
 "the answer is to another question": "应答对应的是另一个问题",
 "the app did not accept Snake's certificate": "App 未接受 Snake 的证书",
-"the app did not take Snake's certificate: {0}": "App 不接受 Snake 的证书：{0}",
+"the app did not take Snake's certificate: {0}": "App 未接受 Snake 的证书：{0}",
 "the app does not accept Snake's certificate": "App 不接受 Snake 的证书",
 "the app does not accept Snake's certificate, and its connections to this site are blocked": "App 不接受 Snake 的证书，它与此网站的连接已被阻止",
 "the app hung up several times: it seems not to accept Snake's certificate": "App 多次挂断：它似乎不接受 Snake 的证书",

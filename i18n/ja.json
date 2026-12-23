@@ -3477,7 +3477,7 @@
   "the connection names another site than the one looked up at this address": "接続に書かれたサイトが、このアドレスで検索されたサイトと異なります",
   "this device has not been given Snake's certificate: only http:// pages can be sent on": "このデバイスには Snake の証明書がありません：転送できるのは http:// のページだけです",
   "HTTPS interception is paused: without it only http:// pages can be sent on": "HTTPS の傍受は一時停止中です：これがないと、転送できるのは http:// のページだけです",
-  "the app did not take Snake's certificate: {0}": "アプリが Snake の証明書を受け入れませんでした：{0}",
+  "the app did not take Snake's certificate: {0}": "アプリが Snake の証明書を受け付けませんでした：{0}",
   "HTTPS interception is off: without it only http:// pages can be sent on": "HTTPS の傍受がオフです：これがないと、転送できるのは http:// のページだけです",
   "this site is not among those of HTTPS interception: without it only http:// pages can be sent on": "このサイトは HTTPS の傍受の対象ではありません：これがないと、転送できるのは http:// のページだけです"
  }

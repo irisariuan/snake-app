@@ -3477,7 +3477,7 @@
   "the connection names another site than the one looked up at this address": "连接所写的网站与在此地址查询到的网站不同",
   "this device has not been given Snake's certificate: only http:// pages can be sent on": "此设备没有 Snake 的证书：只能处理 http:// 网页的跳转",
   "HTTPS interception is paused: without it only http:// pages can be sent on": "HTTPS 拦截已暂停：没有它，只能处理 http:// 网页的跳转",
-  "the app did not take Snake's certificate: {0}": "App 不接受 Snake 的证书：{0}",
+  "the app did not take Snake's certificate: {0}": "App 未接受 Snake 的证书：{0}",
   "HTTPS interception is off: without it only http:// pages can be sent on": "HTTPS 拦截已关闭：没有它，只能处理 http:// 网页的跳转",
   "this site is not among those of HTTPS interception: without it only http:// pages can be sent on": "此网站不在 HTTPS 拦截的网站中：没有它，只能处理 http:// 网页的跳转"
  }
