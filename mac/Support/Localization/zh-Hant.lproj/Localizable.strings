@@ -495,6 +495,7 @@
 "Running Now" = "正在執行";
 "Runs on These Routers' Networks" = "在這些路由器的網路中執行";
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "在所有網路執行某一個方案，或選擇「自動」：執行與當前路由器關聯的方案，否則執行預設方案。";
+"Runs this profile while the Focus is on. Afterwards Snake goes back to the profile from before, unless you picked another one meanwhile." = "專注模式開啟期間執行此方案。之後 Snake 會回到先前的方案，除非你在此期間選擇了其他方案。";
 "STUN Servers" = "STUN 伺服器";
 "Same as This App's" = "與此 App 的相同";
 "Sample data is shown. No helper is in use." = "當前顯示的是範例資料。未使用輔助程式。";
@@ -510,6 +511,7 @@
 "Server Not Available" = "伺服器不可用";
 "Server Settings" = "伺服器設定";
 "Set ${policy} to ${state}" = "將${policy}設為${state}";
+"Set Snake Profile" = "設定 Snake 方案";
 "Set Up Helper" = "設定輔助程式";
 "Set Up for This Router" = "為此路由器單獨設定";
 "Set by Each Policy" = "由各策略決定";

@@ -495,6 +495,7 @@
 "Running Now" = "実行中";
 "Runs on These Routers' Networks" = "これらのルーターのネットワークで実行";
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "1 つのプロファイルをどこでも使うか、「自動」で、今いる場所のルーターに関連付けたプロファイル（なければデフォルト）を使います。";
+"Runs this profile while the Focus is on. Afterwards Snake goes back to the profile from before, unless you picked another one meanwhile." = "集中モードがオンの間、このプロファイルを実行します。その後 Snake は以前のプロファイルに戻ります。ただし、その間に別のものを選んだ場合は戻りません。";
 "STUN Servers" = "STUN サーバー";
 "Same as This App's" = "この App と同じ";
 "Sample data is shown. No helper is in use." = "サンプルデータを表示しています。ヘルパーは使っていません。";
@@ -510,6 +511,7 @@
 "Server Not Available" = "サーバーを利用できません";
 "Server Settings" = "サーバー設定";
 "Set ${policy} to ${state}" = "${policy}を${state}にする";
+"Set Snake Profile" = "Snake のプロファイルを設定";
 "Set Up Helper" = "ヘルパーを設定";
 "Set Up for This Router" = "このルーター用に設定";
 "Set by Each Policy" = "各ポリシーで設定";
