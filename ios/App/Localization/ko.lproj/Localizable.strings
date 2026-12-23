@@ -66,6 +66,7 @@
 "App" = "앱";
 "App rules never match on %@." = "앱 규칙은 %1$@에서 일치하지 않습니다.";
 "App rules never match on %lld." = "앱 규칙은 %1$lld에서 일치하지 않습니다.";
+"Apps" = "앱";
 "Apps refuse intercepted sites until iOS trusts the certificate. Its key never leaves this %@. To stop trusting it, remove the profile in Settings > General > VPN & Device Management." = "iOS가 이 인증서를 신뢰할 때까지 앱은 가로챈 사이트를 거부합니다. 인증서의 키는 이 %1$@을(를) 절대 벗어나지 않습니다. 신뢰를 중단하려면 설정 > 일반 > VPN 및 기기 관리에서 프로파일을 제거하십시오.";
 "Apps refuse intercepted sites until iOS trusts the certificate. Its key never leaves this %lld. To stop trusting it, remove the profile in Settings > General > VPN & Device Management." = "iOS가 이 인증서를 신뢰할 때까지 앱은 가로챈 사이트를 거부합니다. 인증서의 키는 이 %1$lld을(를) 절대 벗어나지 않습니다. 신뢰를 중단하려면 설정 > 일반 > VPN 및 기기 관리에서 프로파일을 제거하십시오.";
 "Ask Again" = "다시 시도";

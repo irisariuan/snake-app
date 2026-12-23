@@ -916,6 +916,13 @@ class ModelsTest {
     }
 
     @Test
+    fun hiddenRulesAreCounted() {
+        assertNull(RuleText.hiddenNote("# a note\n", 0))
+        val note = RuleText.hiddenNote("drop:ads.example\n\ncidr:192.168.1.0/24", 2)!!
+        assertTrue(note, "1 site rule · 1 address range · 2 rule lists." in note)
+    }
+
+    @Test
     fun appLinesAddAndRemove() {
         var t = RuleText.addingApps("# browsers\napp:id:a", listOf("id:a", "id:b"))
         assertEquals("# browsers\napp:id:a\napp:id:b", t)

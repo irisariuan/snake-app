@@ -126,6 +126,20 @@ object RuleText {
         return if (parts.isEmpty()) tr("No rules") else parts.joinToString(" · ")
     }
 
+    /**
+     * What the editor says in place of the sites box and the rule lists
+     * while "Route all traffic" hides them; null when there are none.
+     */
+    fun hiddenNote(sites: String, lists: Int): String? {
+        val lines = parse(sites, RULES_SITES).filter { it.kind == Kind.Site || it.kind == Kind.Asn || it.kind == Kind.Address }
+        val parts = listOfNotNull(
+            lines.takeIf { it.isNotEmpty() }?.let { summary(it) },
+            if (lists == 0) null else if (lists == 1) tr("1 rule list") else tr("{0} rule lists", lists),
+        )
+        if (parts.isEmpty()) return null
+        return tr("Your rules are hidden, not deleted: {0}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.", parts.joinToString(" · "))
+    }
+
     /** The text with app rules added as lines (after the last line), skipping rules already there. */
     fun addingApps(text: String, rules: List<String>, leftOut: Boolean = false): String {
         val prefix = if (leftOut) LEFT_OUT else APP

@@ -873,6 +873,7 @@
 "Write the address without https:// and without a port.": "주소는 https:// 와 포트 없이 입력하십시오.",
 "Write the meeting point’s whole address, such as https://meet.example.org.": "만남 지점의 전체 주소를 https://meet.example.org와 같이 입력하십시오.",
 "Yes, for HTTPS interception": "예, HTTPS 가로채기를 위해서입니다",
+"Your rules are hidden, not deleted: {0}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.": "규칙은 삭제되지 않고 숨겨져 있습니다: {0}. drop: 또는 !로 시작하는 줄과 로컬 주소처럼 여전히 의미가 있는 규칙은 계속 작동합니다. 보거나 변경하려면 이 항목을 끄세요.",
 "a WireGuard": "WireGuard",
 "a direct path to a server with no open port, as WebRTC finds it": "WebRTC와 같은 방식으로 열린 포트가 없는 서버까지 직접 경로를 찾음",
 "a network number, such as asn:13335": "네트워크 번호(예: asn:13335)",

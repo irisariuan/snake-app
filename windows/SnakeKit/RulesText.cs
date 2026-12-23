@@ -116,6 +116,18 @@ public static class RulesText
         return null;
     }
 
+    /// What the editor says in place of the Sites box and the rule lists
+    /// while "Route all traffic" hides them; null when there are none.
+    public static string? HiddenNote(string sites, int lists)
+    {
+        var n = Read("", sites).Count;
+        List<string> parts = [];
+        if (n > 0) parts.Add(n == 1 ? Tr.T("1 rule") : Tr.F($"{n} rules"));
+        if (lists > 0) parts.Add(lists == 1 ? Tr.T("1 rule list") : Tr.F($"{lists} rule lists"));
+        return parts.Count == 0 ? null
+            : Tr.F($"Your rules are hidden, not deleted: {string.Join(" · ", parts)}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.");
+    }
+
     /// Reads both boxes into rules. Lines the check calls errors are
     /// refused before this, so what is left is taken as it is.
     public static List<Rule> Read(string apps, string sites)

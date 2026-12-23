@@ -128,6 +128,7 @@ fun PolicyEditor(
     }
     var appsCheck by rememberDraft<RuleCheck?>(drafts, "policy.appsCheck") { null }
     var sitesCheck by rememberDraft<RuleCheck?>(drafts, "policy.sitesCheck") { null }
+    var showsSites by rememberSaveable { mutableStateOf(false) }
     // What it was opened with, and the names there were: another app may
     // change them meanwhile (a computer's policies).
     val base = rememberDraft(drafts, "policy.base") { original?.let { it to config.profilesUsing(it.id) } }
@@ -139,14 +140,18 @@ fun PolicyEditor(
         setSites = { sitesText = it; p = RuleText.apply(appsText, it, p) },
         checkedApps = { appsCheck = it },
         checkedSites = { sitesCheck = it },
+        shown = showsSites,
+        show = { showsSites = it },
         focusApps = sampleRules,
     )
 
     val save: () -> Unit = save@{
         // A line saving would refuse: say which, and keep editing.
-        val problem = rulesProblem(tr("Apps"), RULES_APPS, appsText, appsCheck) ?: rulesProblem(tr("Sites"), RULES_SITES, sitesText, sitesCheck)
+        val appsProblem = rulesProblem(tr("Apps"), RULES_APPS, appsText, appsCheck)
+        val problem = appsProblem ?: rulesProblem(tr("Sites"), RULES_SITES, sitesText, sitesCheck)
         if (problem != null) {
             model.report(Problem(tr("Could not save"), problem))
+            if (appsProblem == null) showsSites = true
             tab = 0
             return@save
         }
@@ -247,6 +252,9 @@ internal class RuleBoxes(
     val setSites: (String) -> Unit,
     val checkedApps: (RuleCheck?) -> Unit,
     val checkedSites: (RuleCheck?) -> Unit,
+    /** The sites box shows also with "Route all traffic" on: saving found a problem in it. */
+    val shown: Boolean = false,
+    val show: (Boolean) -> Unit = {},
     /** Put the cursor in the apps box at once (demo pictures). */
     val focusApps: Boolean = false,
 )
@@ -307,7 +315,14 @@ private fun RulesTab(
             tr("Takes every connection of the apps below, except to the local network.")
         },
         p.allTraffic,
-    ) { set(p.copy(allTraffic = it)) }
+    ) {
+        set(p.copy(allTraffic = it))
+        rules.show(false)
+    }
+    // It takes every site, so the site rules are hidden. They stay in the
+    // policy, and those that say more than "take it" still act.
+    val hidesRules = p.allTraffic && !rules.shown
+    if (hidesRules) RuleText.hiddenNote(rules.sites, p.lists.size)?.let { Note(it) }
 
     // Apps first: the core checks them first.
     SectionTitle(tr("Apps"))
@@ -350,31 +365,33 @@ private fun RulesTab(
         }
     }
 
-    SectionTitle(tr("Sites and addresses"))
-    RuleEditor(
-        model = model,
-        text = rules.sites,
-        onChange = rules.setSites,
-        mode = RULES_SITES,
-        label = tr("Rules"),
-        placeholder = "example.com",
-        onCheck = rules.checkedSites,
-        appsText = rules.apps,
-    )
-    Note(
-        tr("One rule per line; words and sites seen lately are suggested as you type, and a wavy underline marks a line that needs fixing. example.com is a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=web]:example.com is a site for the apps with that tag only, {0} for one app that needs no line above.", if (there == null) "app:(id:com.android.chrome):example.com" else "app:(name:curl):example.com"),
-    )
-    // The lists to choose from; one that is gone still shows, to be switched off.
-    val lists = config.ruleLists.map { it.name } + p.lists.filter { config.ruleList(it) == null }
-    if (lists.isNotEmpty()) {
-        val counts = remember(config.ruleLists) { config.ruleCounts }
-        SectionTitle(tr("Rule lists"))
-        lists.forEach { name ->
-            SwitchRow(name, counts[name]?.let { rulesText(it) } ?: tr("No longer saved"), name in p.lists) { on ->
-                set(p.copy(lists = if (on) p.lists + name else p.lists - name))
+    if (!hidesRules) {
+        SectionTitle(tr("Sites and addresses"))
+        RuleEditor(
+            model = model,
+            text = rules.sites,
+            onChange = rules.setSites,
+            mode = RULES_SITES,
+            label = tr("Rules"),
+            placeholder = "example.com",
+            onCheck = rules.checkedSites,
+            appsText = rules.apps,
+        )
+        Note(
+            tr("One rule per line; words and sites seen lately are suggested as you type, and a wavy underline marks a line that needs fixing. example.com is a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). With apps above, only these sites in those apps; with no rules here, everything those apps do. app[tag=web]:example.com is a site for the apps with that tag only, {0} for one app that needs no line above.", if (there == null) "app:(id:com.android.chrome):example.com" else "app:(name:curl):example.com"),
+        )
+        // The lists to choose from; one that is gone still shows, to be switched off.
+        val lists = config.ruleLists.map { it.name } + p.lists.filter { config.ruleList(it) == null }
+        if (lists.isNotEmpty()) {
+            val counts = remember(config.ruleLists) { config.ruleCounts }
+            SectionTitle(tr("Rule lists"))
+            lists.forEach { name ->
+                SwitchRow(name, counts[name]?.let { rulesText(it) } ?: tr("No longer saved"), name in p.lists) { on ->
+                    set(p.copy(lists = if (on) p.lists + name else p.lists - name))
+                }
             }
+            Note(tr("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule lists."))
         }
-        Note(tr("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule lists."))
     }
 
     val knowsDrop = knows(model, "drop_mode")

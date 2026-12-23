@@ -201,6 +201,19 @@ func fixture(_ name: String) throws -> Data {
         #expect(records.dropFirst().allSatisfy { !$0.isLookup })
     }
 
+    /// What Route All Traffic hides in the policy editor stays as typed.
+    @Test func hiddenRules() {
+        #expect(PolicyRules.hiddenNote(PolicyRules.parse("app:/Applications/Safari.app\n# a note"), lists: 0) == nil)
+        let note = PolicyRules.hiddenNote(PolicyRules.parse("app:name:curl\ndrop:ads.example\ncidr:192.168.1.0/24"), lists: 1)
+        #expect(note?.contains(": 1 site rule · 1 address range · 1 rule list.") == true)
+
+        let text = "example.com\napp:name:curl\nif:a.example\nthen:route:(\nb.example\n)\nelse:drop:(\nb.example\n)\n"
+        #expect(PolicyRules.replacingApps(in: text, with: "app:name:curl") == text)
+        let rest = "example.com\nif:a.example\nthen:route:(\nb.example\n)\nelse:drop:(\nb.example\n)"
+        #expect(PolicyRules.replacingApps(in: text, with: "app:name:git") == "app:name:git\n\n" + rest)
+        #expect(PolicyRules.replacingApps(in: text, with: "") == rest)
+    }
+
     @Test func splitApps() throws {
         let text = "app:/Applications/Safari.app\n!app:name:softwareupdated\n\nexample.com\nasn:13335"
         let split = PolicyRules.splitApps(text)

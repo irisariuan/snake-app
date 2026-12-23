@@ -21,6 +21,14 @@ struct PolicyEditor: View {
 
     @State private var policy: Policy
     @State private var rules: String
+    /// Route All Traffic takes every site, so the rules are hidden. They stay
+    /// in the policy, and those that say more than "take it" still act. Off
+    /// too after saving found a problem in them.
+    @State private var hidesRules: Bool
+    /// The app lines of the rules, edited by themselves while the others are
+    /// hidden, and whether there were any then.
+    @State private var apps: String
+    @State private var hadApps: Bool
     @State private var leak: Leak
     @State private var dnsDraft = DNSDraft()
     @State private var tab: Tab
@@ -45,7 +53,12 @@ struct PolicyEditor: View {
         typedProfiles = inProfiles
         _tab = State(initialValue: tab)
         _policy = State(initialValue: policy)
-        _rules = State(initialValue: PolicyRules.text(of: policy))
+        let text = PolicyRules.text(of: policy)
+        let apps = PolicyRules.splitApps(text).apps
+        _rules = State(initialValue: text)
+        _hidesRules = State(initialValue: policy.allTraffic == true)
+        _apps = State(initialValue: apps)
+        _hadApps = State(initialValue: !apps.isEmpty)
         _leak = State(initialValue: policy.leak ?? Leak())
     }
 
@@ -55,7 +68,8 @@ struct PolicyEditor: View {
     private var knowsSelection: Bool { model.status?.knows("selection") ?? true }
     private var knowsDropMode: Bool { model.status?.knows("drop_mode") ?? true }
 
-    private var lines: [PolicyRules.Line] { PolicyRules.parse(rules) }
+    private var lines: [PolicyRules.Line] { PolicyRules.parse(allRules) }
+    private var allRules: String { hidesRules ? PolicyRules.replacingApps(in: rules, with: apps) : rules }
 
     /// The policy as the level above leaves it: what unset fields come to.
     private var above: Policy {
@@ -157,11 +171,42 @@ struct PolicyEditor: View {
             }
         }
         Section {
-            Toggle(isOn: Binding(get: { policy.allTraffic ?? false }, set: { policy.allTraffic = $0 ? true : nil })) {
+            Toggle(isOn: Binding(get: { policy.allTraffic ?? false }, set: {
+                policy.allTraffic = $0 ? true : nil
+                hideRules($0)
+            })) {
                 Text("Route All Traffic")
                 Text("Every destination except the local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
             }
+        } footer: {
+            if hidesRules, let note = PolicyRules.hiddenNote(lines, lists: policy.lists.count) { Text(note) }
         }
+        if hidesRules {
+            if model.computer != nil || hadApps { appsSection }
+        } else {
+            ruleSections
+        }
+        Section {
+            Picker(selection: $policy.pretends) {
+                Text("Refused at Once").tag(false)
+                Text("Left Unanswered").tag(true)
+            } label: {
+                Text("Blocked Connections Are")
+                if !knowsDropMode {
+                    Text("The Snake that runs the policies is older and would not keep this. Update it first.")
+                }
+            }
+            .disabled(!knowsDropMode)
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.")
+                Text("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")
+            }
+        }
+    }
+
+    /// The rules and the rule lists: what Route All Traffic hides.
+    @ViewBuilder private var ruleSections: some View {
         let parsed = lines
         Section {
             RuleEditor(text: $rules, mode: .any, label: tr("Rules"), placeholder: "example.com")
@@ -171,9 +216,7 @@ struct PolicyEditor: View {
         } header: {
             Text("Rules")
         } footer: {
-            Text(tr("One rule per line; words are suggested above the keyboard as you type, and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). ") + (model.computer == nil
-                ? tr("A line that is struck through is not supported on this \(deviceName). It stays in the policy: app rules work on the computers that share it.")
-                : tr("app: and the path of a program on \(model.here) an app, !app: an app left out. app[tag=web;route=false]: and a path only gives that app a name: then just the lines app[tag=web]:example.com are routed for it.")))
+            Text(tr("One rule per line; words are suggested above the keyboard as you type, and a dotted underline marks a line that needs fixing. example.com a site and its subdomains (.example.com only the subdomains, as on the router), asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a note (not kept when you save). ") + appsHelp)
         }
         if !listNames.isEmpty {
             Section {
@@ -196,23 +239,35 @@ struct PolicyEditor: View {
                 Text("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists.")
             }
         }
+    }
+
+    /// The app lines alone: with Route All Traffic they say whose traffic.
+    @ViewBuilder private var appsSection: some View {
         Section {
-            Picker(selection: $policy.pretends) {
-                Text("Refused at Once").tag(false)
-                Text("Left Unanswered").tag(true)
-            } label: {
-                Text("Blocked Connections Are")
-                if !knowsDropMode {
-                    Text("The Snake that runs the policies is older and would not keep this. Update it first.")
-                }
-            }
-            .disabled(!knowsDropMode)
+            RuleEditor(text: $apps, mode: .any, label: tr("Apps"), placeholder: "app:/Applications/Safari.app")
+        } header: {
+            Text("Apps")
         } footer: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.")
-                Text("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")
-            }
+            Text(appsHelp)
         }
+    }
+
+    private var appsHelp: String {
+        model.computer == nil
+            ? tr("A line that is struck through is not supported on this \(deviceName). It stays in the policy: app rules work on the computers that share it.")
+            : tr("app: and the path of a program on \(model.here) an app, !app: an app left out. app[tag=web;route=false]: and a path only gives that app a name: then just the lines app[tag=web]:example.com are routed for it.")
+    }
+
+    /// Hides the rules but the app lines, or shows them all again.
+    private func hideRules(_ hide: Bool) {
+        guard hide != hidesRules else { return }
+        if hide {
+            apps = PolicyRules.splitApps(rules).apps
+            hadApps = !apps.isEmpty
+        } else {
+            rules = PolicyRules.replacingApps(in: rules, with: apps)
+        }
+        hidesRules = hide
     }
 
     /// The rule lists to choose from; one that is gone still shows, to be
@@ -368,6 +423,7 @@ struct PolicyEditor: View {
         let parsed = lines
         guard PolicyRules.apply(parsed, to: &p) else {
             complaint = PolicyRules.problems(parsed).first
+            hideRules(false)
             tab = .rules
             return
         }

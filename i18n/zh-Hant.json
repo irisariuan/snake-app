@@ -2182,6 +2182,7 @@
   "Your change to the Default page may not have been saved. ": "對「預設」頁面的更改可能未儲存。",
   "Your change to the Default page was undone. ": "對「預設」頁面的更改已撤銷。",
   "Your router is routing": "由你的路由器進行路由",
+  "Your rules are hidden, not deleted: {0}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.": "你的規則已隱藏，並未刪除：{0}。仍有意義的規則（例如 drop: 或 ! 開頭的行，以及區域網路位址）會繼續生效。要查看或更改，請關閉此項。",
   "a WireGuard": "WireGuard",
   "a direct path to a server with no open port, as WebRTC finds it": "以 WebRTC 的方式找到直接路徑，連線到沒有開放連接埠的伺服器",
   "a file name anywhere": "任意位置的檔名",

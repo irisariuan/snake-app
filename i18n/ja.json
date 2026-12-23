@@ -2182,6 +2182,7 @@
   "Your change to the Default page may not have been saved. ": "「デフォルト」ページへの変更は保存されていない可能性があります。",
   "Your change to the Default page was undone. ": "「デフォルト」ページへの変更は取り消されました。",
   "Your router is routing": "ルーターがルーティング中",
+  "Your rules are hidden, not deleted: {0}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.": "ルールは削除されず、非表示になっています：{0}。drop: や ! で始まる行、ローカルアドレスなど、意味のあるルールは引き続き働きます。表示または変更するには、これをオフにしてください。",
   "a WireGuard": "WireGuard",
   "a direct path to a server with no open port, as WebRTC finds it": "WebRTC と同じ方法で、開いているポートのないサーバーへの直接の経路を見つけます",
   "a file name anywhere": "場所を問わないファイル名",

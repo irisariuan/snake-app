@@ -272,9 +272,38 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         })).ToList();
         // With profiles, the policy's own switch counts only while none runs.
         var ownSwitch = new CheckBox { Content = Tr.T("When no profile runs"), IsChecked = p.Enabled };
+        // "Route all traffic" takes every site, so the Sites box and the rule
+        // lists are hidden. They stay in the policy, and those that say more
+        // than "take it" still act.
+        var both = Ui.Note(Tr.T("With apps and sites both listed, a connection must match one of each."));
+        var hiddenNote = Ui.Note("");
+        var sitesPart = Ui.Stack(12, Ui.Heading(Tr.T("Sites")),
+            Ui.Note(Tr.T("Names (example.com, *.example.org), networks (asn:13335) and address ranges (cidr:203.0.113.0/24). app[tag=web]:example.com is for the programs with that tag only, app:(name:curl):example.com for one program that needs no line above.")),
+            sites.View);
+        if (listBoxes.Count > 0)
+        {
+            sitesPart.Children.Add(Ui.Heading(Tr.T("Rule lists")));
+            foreach (var (_, box) in listBoxes) sitesPart.Children.Add(box);
+            sitesPart.Children.Add(Ui.Note(Tr.T("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule lists.")));
+        }
+        // The text of a box that was never on the screen is not read back.
+        var savedSites = RulesText.Sites(p);
+        var sitesSeen = false;
+        string SitesText() => sitesSeen ? sites.Text() : savedSites;
+        void ShowSites(bool show)
+        {
+            sitesSeen |= show;
+            both.Visibility = sitesPart.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            var note = show ? null : RulesText.HiddenNote(SitesText(), listBoxes.Count(x => x.box.IsChecked == true));
+            hiddenNote.Text = note ?? "";
+            hiddenNote.Visibility = note is null ? Visibility.Collapsed : Visibility.Visible;
+        }
+        all.Checked += (_, _) => ShowSites(false);
+        all.Unchecked += (_, _) => ShowSites(true);
+        ShowSites(all.IsChecked != true);
         var rulesTab = Ui.Stack(12, name, folder,
-            Ui.Stack(2, all, Ui.Note(Tr.T("Takes every destination of its programs, or of every program when it names none, except the local network. First in the list it works like an ordinary VPN; last it catches what no other policy took."))),
-            Ui.Note(Tr.T("With apps and sites both listed, a connection must match one of each.")),
+            Ui.Stack(2, all, Ui.Note(Tr.T("Takes every destination of its programs, or of every program when it names none, except the local network. First in the list it works like an ordinary VPN; last it catches what no other policy took.")), hiddenNote),
+            both,
             Ui.Heading(Tr.T("Apps")),
             Ui.Note(Tr.T("One rule per line, coloured as it is read; a wavy line marks a problem. Suggestions come as you type (Ctrl+Space). Lines starting with # are notes and are not kept.")),
             new Expander
@@ -287,15 +316,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             },
             // They look on this computer.
             apps.View, Model.Computer is null ? Ui.Across(8, pick, running, pickFolder) : Ui.Across(8),
-            Ui.Heading(Tr.T("Sites")),
-            Ui.Note(Tr.T("Names (example.com, *.example.org), networks (asn:13335) and address ranges (cidr:203.0.113.0/24). app[tag=web]:example.com is for the programs with that tag only, app:(name:curl):example.com for one program that needs no line above.")),
-            sites.View);
-        if (listBoxes.Count > 0)
-        {
-            rulesTab.Children.Add(Ui.Heading(Tr.T("Rule lists")));
-            foreach (var (_, box) in listBoxes) rulesTab.Children.Add(box);
-            rulesTab.Children.Add(Ui.Note(Tr.T("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule lists.")));
-        }
+            sitesPart);
         var knowsDrop = Model.Status?.Knows("drop_mode") ?? true;
         var blocked = new RadioButtons { Header = Tr.T("Blocked connections are"), MaxColumns = 2, IsEnabled = knowsDrop };
         blocked.Items.Add(Tr.T("Refused at once"));
@@ -452,8 +473,12 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             if (name.Text.Trim().Length == 0) return Tr.T("Give the policy a name (Rules).");
             if (await apps.Problem() is { } appsBad) return appsBad;
-            if (await sites.Problem() is { } sitesBad) return sitesBad;
-            var bad = Rule.Apply(p, [.. RulesText.Read(apps.Text(), sites.Text()),
+            if (await sites.Problem() is { } sitesBad)
+            {
+                ShowSites(true);
+                return sitesBad;
+            }
+            var bad = Rule.Apply(p, [.. RulesText.Read(apps.Text(), SitesText()),
                 .. listBoxes.Where(x => x.box.IsChecked == true).Select(x => new Rule(RuleKind.List, x.Name))]);
             if (bad is not null) return bad;
             var (l, leakProblem) = readLeak();

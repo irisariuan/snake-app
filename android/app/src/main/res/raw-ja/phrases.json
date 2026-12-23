@@ -873,6 +873,7 @@
 "Write the address without https:// and without a port.": "アドレスは https:// とポートを付けずに書いてください。",
 "Write the meeting point’s whole address, such as https://meet.example.org.": "待ち合わせポイントのアドレスを、https://meet.example.org のように省略せずに入力してください。",
 "Yes, for HTTPS interception": "はい、HTTPS の傍受のためです",
+"Your rules are hidden, not deleted: {0}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.": "ルールは削除されず、非表示になっています：{0}。drop: や ! で始まる行、ローカルアドレスなど、意味のあるルールは引き続き働きます。表示または変更するには、これをオフにしてください。",
 "a WireGuard": "WireGuard",
 "a direct path to a server with no open port, as WebRTC finds it": "WebRTC と同じ方法で、開いているポートのないサーバーへの直接の経路を見つけます",
 "a network number, such as asn:13335": "ネットワーク番号（例：asn:13335）",

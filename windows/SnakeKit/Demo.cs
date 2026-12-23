@@ -73,7 +73,7 @@ public sealed partial class DemoHelper : IHelperApi
                 new Policy { Id = 2, Name = "Work sites", Folder = "Work", Tunnels = ["office"], KillSwitch = false, Domains = ["example.org", "*.example.net"], Cidrs = ["10.20.0.0/16"], Asns = [64500], Lists = ["Video sites"] },
                 new Policy { Id = 4, Name = "Work tools", Folder = "Meetings", Action = Words.Via, Via = RouterKey, ViaFallback = Words.FallbackBlock, Apps = ["name:/^teams.*$/"] },
                 new Policy { Id = 3, Name = "No updates on hotspot", Enabled = false, Action = Words.Block, Apps = ["name:MoUsoCoreWorker"] },
-                new Policy { Id = 5, Name = "Everything else", Tunnels = ["home"], AllTraffic = true },
+                new Policy { Id = 5, Name = "Everything else", Tunnels = ["home"], AllTraffic = true, Cidrs = ["192.168.50.0/24"] },
             ],
         };
         // Each profile keeps its own switches ("No updates on hotspot",
