@@ -61,6 +61,7 @@ struct SnakeApp: App {
 
         Settings {
             SettingsView()
+                .environment(model)
         }
     }
 }

@@ -290,6 +290,13 @@ extension AppModel {
 
     /// The device the model is about, inside a sentence.
     var here: String { computer.map { "“\($0.name)”" } ?? tr("this \(deviceName)") }
+    /// The way of a policy's or a tunnel's connections.
+    func pathSheet(_ shown: ShownPath) -> PathSheet {
+        PathSheet(shown, device: computer?.name ?? tr("This \(deviceName)"),
+                  symbol: computer != nil ? "desktopcomputer" : deviceName == "iPad" ? "ipad" : "iphone") { [helper] in
+            try await helper.path(of: $0)
+        }
+    }
     /// The title of one of its pages.
     func title(_ page: String) -> String { computer.map { tr("\(page) on \($0.name)") } ?? page }
     /// Its settings and activity can be reached: another computer's only
