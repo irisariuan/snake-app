@@ -104,6 +104,9 @@ final class AppModel {
     /// The computers this device manages (ComputersModel.swift).
     @ObservationIgnored private(set) lazy var computers = ComputersModel(app: self)
 
+    /// The notifications about problems.
+    @ObservationIgnored let alerts = ProblemAlerts()
+
     let helper: any HelperAPI
     let vpn: VPNController
     let demo: Bool
@@ -264,6 +267,7 @@ final class AppModel {
             if saves.waiting == 0 { statusLine.take(s, askedAt: mark) } else { statusLine.passed(mark) }
             // Not over the failure of a newer round.
             if statusLine.isNewestReading(mark) { problem = nil }
+            if !demo, vpn.status == .connected { alerts.askWhenItHelps(config) }
         } catch {
             // A reading that failed is as old as one that came back: it
             // does not take a newer action's result off the screen. The
@@ -562,6 +566,7 @@ final class AppModel {
     func setRouting(_ on: Bool) {
         guard !demo, line.flip(on) else { return }
         Task {
+            defer { if !routing { alerts.seen() } }
             if case .refused(let on, let why) = await line.follow() {
                 say(on ? tr("Could Not Turn On Snake") : tr("Could Not Turn Off Snake"), why)
             }

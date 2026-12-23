@@ -326,6 +326,7 @@
 "None (Every Policy)" = "なし（すべてのポリシー）";
 "Not Intercepted" = "傍受していないもの";
 "Nothing yet." = "まだ何もありません。";
+"Notify About Problems" = "問題が起きたら通知";
 "Now linked to %@" = "現在の関連付け：%1$@";
 "Now linked to %lld" = "現在の関連付け：%1$lld";
 "Off" = "オフ";
@@ -533,6 +534,7 @@
 "The helper makes a new key for this device. The key stays on %lld; the server’s owner gets only its device code, which the next step shows." = "ヘルパーがこのデバイス用の新しい鍵を作ります。鍵は%1$lldに残ります。サーバーの所有者に渡すのはデバイスコードだけで、次の手順で表示されます。";
 "The helper that is running is not the one inside this app." = "動作中のヘルパーは、この App に入っているものではありません。";
 "The helper that is running is older and does not use it. Update the helper above." = "動作中のヘルパーは古く、これを使いません。上でヘルパーをアップデートしてください。";
+"The helper that runs is older and does not say when a tunnel has a problem. Update it on the Helper page." = "動作中のヘルパーは古く、トンネルの問題を知らせません。「ヘルパー」ページでアップデートしてください。";
 "The icons show up here in a moment." = "まもなくここにアイコンが表示されます。";
 "The line that starts with “snakey-invite:”. The server’s owner gets it from “snakey device invite” on the server." = "「snakey-invite:」で始まる行。サーバーの所有者が、サーバーで「snakey device invite」を実行して取得します。";
 "The name is only for this Mac. Change the address when the computer got another one on the network. Its name there, such as studio.local, keeps working." = "この名前はこの Mac だけで使われます。ネットワーク上でコンピュータのアドレスが変わったら、アドレスを変更してください。studio.local のようなネットワーク上の名前は、そのまま使い続けられます。";
@@ -633,6 +635,7 @@
 "When It Is Found" = "見つかったとき";
 "When No Profile Runs" = "プロファイルが動いていないとき";
 "When That Router Cannot Be Reached" = "そのルーターに接続できないとき";
+"When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "トンネルが切れたままのとき、そのために通信が直接出ていく、またはブロックされるとき、Snake がひとりでに停止したときに通知します。通知にトンネル、サイト、アドレスの名前は表示されません。";
 "Where Your Policies Say" = "ポリシーに従う";
 "While Serving" = "サーバー動作中";
 "Who Is Responsible" = "担当サーバー";
@@ -646,6 +649,7 @@
 "home.example.org or 203.0.113.7" = "home.example.org または 203.0.113.7";
 "living room, Wi-Fi 7" = "リビング, Wi-Fi 7";
 "macOS asks for an administrator password. The helper starts with the Mac and only your account can control it. While it runs, all traffic of this Mac passes through it; connections that no policy covers go out as before." = "macOS から管理者パスワードを求められます。ヘルパーは Mac と同時に起動し、あなたのアカウントだけが操作できます。動作中は、この Mac のすべての通信がヘルパーを通ります。どのポリシーにも該当しない接続は、これまでどおり送信されます。";
+"macOS does not let Snake notify you. Allow it in System Settings > Notifications." = "macOS が Snake の通知を許可していません。「システム設定」>「通知」で許可してください。";
 "macOS does not trust the certificate yet" = "macOS はまだこの証明書を信頼していません";
 "macOS then tells Snake which app opened a connection and for which site, so per-app and site policies match more exactly. It works beside the helper: whatever it does not take goes through the helper as before, under the same policies. macOS asks for your permission the first time." = "macOS が、どのアプリがどのサイトへの接続を開いたかを Snake に伝えるため、アプリやサイトごとのポリシーがより正確に一致します。ヘルパーと並んで動作します。これが受け持たない通信は、これまでどおり同じポリシーでヘルパーを通ります。初回は macOS から許可を求められます。";
 "macOS trusts the certificate" = "macOS はこの証明書を信頼しています";

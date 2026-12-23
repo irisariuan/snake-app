@@ -326,6 +326,7 @@
 "None (Every Policy)" = "無（所有策略）";
 "Not Intercepted" = "未攔截";
 "Nothing yet." = "尚無內容。";
+"Notify About Problems" = "發生問題時通知";
 "Now linked to %@" = "當前關聯到%1$@";
 "Now linked to %lld" = "當前關聯到%1$lld";
 "Off" = "關閉";
@@ -533,6 +534,7 @@
 "The helper makes a new key for this device. The key stays on %lld; the server’s owner gets only its device code, which the next step shows." = "輔助程式會為此裝置生成新金鑰。金鑰保留在%1$lld上；伺服器的所有者只會得到它的裝置代碼，下一步會顯示。";
 "The helper that is running is not the one inside this app." = "正在執行的輔助程式不是此 App 內附帶的那個。";
 "The helper that is running is older and does not use it. Update the helper above." = "正在執行的輔助程式版本較舊，不會使用它。請更新上面的輔助程式。";
+"The helper that runs is older and does not say when a tunnel has a problem. Update it on the Helper page." = "正在執行的輔助程式版本較舊，不會回報通道發生的問題。請在「輔助程式」頁面更新。";
 "The icons show up here in a moment." = "圖示馬上會顯示在這裡。";
 "The line that starts with “snakey-invite:”. The server’s owner gets it from “snakey device invite” on the server." = "以「snakey-invite:」開頭的那一行。伺服器的所有者在伺服器上執行「snakey device invite」即可獲得。";
 "The name is only for this Mac. Change the address when the computer got another one on the network. Its name there, such as studio.local, keeps working." = "該名稱僅在這台 Mac 上使用。如果電腦在網路中換了位址，請更改這裡的位址。它在網路中的名稱（例如 studio.local）會一直有效。";
@@ -633,6 +635,7 @@
 "When It Is Found" = "找到時";
 "When No Profile Runs" = "沒有方案執行時";
 "When That Router Cannot Be Reached" = "無法連線該路由器時";
+"When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "通道持續中斷、流量因此直接連線或被封鎖，以及 Snake 自行停止時通知。通知中不會出現通道、網站或位址的名稱。";
 "Where Your Policies Say" = "依你的策略";
 "While Serving" = "提供服務時";
 "Who Is Responsible" = "由誰負責";
@@ -646,6 +649,7 @@
 "home.example.org or 203.0.113.7" = "home.example.org 或 203.0.113.7";
 "living room, Wi-Fi 7" = "客廳，Wi-Fi 7";
 "macOS asks for an administrator password. The helper starts with the Mac and only your account can control it. While it runs, all traffic of this Mac passes through it; connections that no policy covers go out as before." = "macOS 會要求輸入管理員密碼。輔助程式隨 Mac 啟動，且只有你的帳號可以控制它。它執行時，這台 Mac 的所有流量都會經過它；沒有策略覆蓋的連線照常發出。";
+"macOS does not let Snake notify you. Allow it in System Settings > Notifications." = "macOS 不允許 Snake 傳送通知。請在「系統設定」>「通知」中允許。";
 "macOS does not trust the certificate yet" = "macOS 尚未信任此憑證";
 "macOS then tells Snake which app opened a connection and for which site, so per-app and site policies match more exactly. It works beside the helper: whatever it does not take goes through the helper as before, under the same policies. macOS asks for your permission the first time." = "macOS 會告訴 Snake 是哪個 App 為哪個網站打開了連線，因此按 App 和網站設定的策略符合得更準確。它與輔助程式一起工作：它沒有接管的流量照常經過輔助程式，遵循同樣的策略。首次使用時 macOS 會請求你的許可。";
 "macOS trusts the certificate" = "macOS 信任此憑證";

@@ -326,6 +326,7 @@
 "None (Every Policy)" = "없음(모든 정책)";
 "Not Intercepted" = "가로채지 않음";
 "Nothing yet." = "아직 없습니다.";
+"Notify About Problems" = "문제가 생기면 알림";
 "Now linked to %@" = "현재 %1$@에 연결됨";
 "Now linked to %lld" = "현재 %1$lld에 연결됨";
 "Off" = "끔";
@@ -533,6 +534,7 @@
 "The helper makes a new key for this device. The key stays on %lld; the server’s owner gets only its device code, which the next step shows." = "도우미가 이 기기의 새 키를 만듭니다. 키는 %1$lld에 남습니다. 서버 소유자는 기기 코드만 받으며, 다음 단계에 표시됩니다.";
 "The helper that is running is not the one inside this app." = "실행 중인 도우미가 이 앱에 포함된 도우미가 아닙니다.";
 "The helper that is running is older and does not use it. Update the helper above." = "실행 중인 도우미가 오래되어 이를 사용하지 않습니다. 위에서 도우미를 업데이트하십시오.";
+"The helper that runs is older and does not say when a tunnel has a problem. Update it on the Helper page." = "실행 중인 도우미가 오래되어 터널의 문제를 알려 주지 않습니다. 도우미 페이지에서 업데이트하십시오.";
 "The icons show up here in a moment." = "잠시 후 아이콘이 여기에 표시됩니다.";
 "The line that starts with “snakey-invite:”. The server’s owner gets it from “snakey device invite” on the server." = "“snakey-invite:”로 시작하는 줄. 서버 소유자가 서버에서 “snakey device invite”로 얻습니다.";
 "The name is only for this Mac. Change the address when the computer got another one on the network. Its name there, such as studio.local, keeps working." = "이 이름은 이 Mac에서만 사용됩니다. 네트워크에서 컴퓨터의 주소가 바뀌면 주소를 변경하십시오. studio.local과 같은 네트워크 이름은 계속 작동합니다.";
@@ -633,6 +635,7 @@
 "When It Is Found" = "찾았을 때";
 "When No Profile Runs" = "실행 중인 프로필이 없을 때";
 "When That Router Cannot Be Reached" = "해당 라우터에 연결할 수 없을 때";
+"When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "터널이 계속 끊겨 있을 때, 그 때문에 트래픽이 직접 나가거나 차단될 때, Snake가 스스로 멈췄을 때 알립니다. 알림에는 터널, 사이트, 주소가 표시되지 않습니다.";
 "Where Your Policies Say" = "정책에 따라";
 "While Serving" = "서비스 제공 중";
 "Who Is Responsible" = "담당 서버";
@@ -646,6 +649,7 @@
 "home.example.org or 203.0.113.7" = "home.example.org 또는 203.0.113.7";
 "living room, Wi-Fi 7" = "거실, Wi-Fi 7";
 "macOS asks for an administrator password. The helper starts with the Mac and only your account can control it. While it runs, all traffic of this Mac passes through it; connections that no policy covers go out as before." = "macOS가 관리자 암호를 요청합니다. 도우미는 Mac과 함께 시작되며 사용자의 계정만 제어할 수 있습니다. 실행되는 동안 이 Mac의 모든 트래픽이 도우미를 거칩니다. 정책이 적용되지 않는 연결은 이전처럼 나갑니다.";
+"macOS does not let Snake notify you. Allow it in System Settings > Notifications." = "macOS가 Snake의 알림을 허용하지 않습니다. 시스템 설정 > 알림에서 허용하십시오.";
 "macOS does not trust the certificate yet" = "macOS가 아직 이 인증서를 신뢰하지 않습니다";
 "macOS then tells Snake which app opened a connection and for which site, so per-app and site policies match more exactly. It works beside the helper: whatever it does not take goes through the helper as before, under the same policies. macOS asks for your permission the first time." = "macOS가 어떤 앱이 어떤 사이트로 연결을 열었는지 Snake에 알려 주므로 앱별, 사이트별 정책이 더 정확하게 일치합니다. 도우미와 함께 작동합니다. 이것이 맡지 않는 트래픽은 이전처럼 같은 정책에 따라 도우미를 거칩니다. 처음에는 macOS가 허용 여부를 묻습니다.";
 "macOS trusts the certificate" = "macOS가 이 인증서를 신뢰합니다";
