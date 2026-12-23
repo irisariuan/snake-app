@@ -168,6 +168,8 @@ final class AppModel {
 
     func start() {
         guard loop == nil else { return }
+        // They may have changed while the app was in the background.
+        haveConfig = false
         loop = Task { [weak self] in
             if self?.demo == false { await self?.vpn.load() }
             while !Task.isCancelled {
@@ -258,9 +260,9 @@ final class AppModel {
             // in line, or one made while the helper was asked): then
             // the next round reads again.
             // The core has others than the screen when the tunnel extension
-            // changed them for a Focus. It has no revision while the VPN
-            // is off.
-            let old = s.configRevision != nil && s.configRevision != revisions.newest(config.revision)
+            // changed them for a Focus. The one in the app names no
+            // revision: when the VPN goes off this reads once more.
+            let old = s.configRevision != revisions.newest(config.revision)
             if !haveConfig || old, try await saves.reread() {
                 haveConfig = true
                 // Profile names in spoken Shortcuts phrases.
