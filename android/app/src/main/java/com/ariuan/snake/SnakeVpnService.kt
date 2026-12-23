@@ -71,7 +71,7 @@ class SnakeVpnService : VpnService() {
     /** The networks the device is on, which "Route all traffic" leaves alone. */
     private var networks: String = ""
 
-    /** Held while [networks] is read or changed and the core told, so the core has the newest last. */
+    /** Held while [network] and what is known of it change and the core is told, so the newest comes last. */
     private val networksLock = Any()
 
     /** Another real network became the best one; the core has not been told yet. Callback thread only. */
@@ -99,16 +99,20 @@ class SnakeVpnService : VpnService() {
     // again whenever another network becomes the best one.
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(n: Network) {
-            if (n != network) moved = true
-            network = n
+            synchronized(networksLock) {
+                if (n != network) moved = true
+                network = n
+            }
             setUnderlyingNetworks(arrayOf(n))
         }
 
         // Always follows onAvailable. The core is told of another
         // network only here, when its gateway and resolvers are known.
         override fun onLinkPropertiesChanged(n: Network, lp: LinkProperties) {
-            if (n != network) return
-            read(lp)
+            synchronized(networksLock) {
+                if (n != network) return
+                read(lp)
+            }
             if (moved) {
                 moved = false
                 tell?.post { report.moved() }
@@ -122,11 +126,13 @@ class SnakeVpnService : VpnService() {
         // no longer satisfies this request or callback."
         // https://developer.android.com/reference/android/net/ConnectivityManager.NetworkCallback#onLost(android.net.Network)
         override fun onLost(n: Network) {
-            if (n != network) return
-            network = null
-            gateway = ""
-            resolvers = ""
-            tellNetworks("")
+            synchronized(networksLock) {
+                if (n != network) return
+                network = null
+                gateway = ""
+                resolvers = ""
+                tellNetworks("")
+            }
             tell?.post { report.lost() }
         }
     }
@@ -303,11 +309,14 @@ class SnakeVpnService : VpnService() {
         if (!still()) return false
         val core = Snake.core(this)
         // The real network as it is now, before the VPN exists.
-        cm.activeNetwork?.let { n ->
-            val caps = cm.getNetworkCapabilities(n)
-            if (caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) {
+        // What the callback was told already is newer.
+        synchronized(networksLock) {
+            val n = network ?: cm.activeNetwork?.takeIf {
+                cm.getNetworkCapabilities(it)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) == true
+            }
+            if (n != null) {
                 network = n
-                synchronized(networksLock) { cm.getLinkProperties(n)?.let { read(it) } }
+                cm.getLinkProperties(n)?.let { read(it) }
             }
         }
         val setup = JSONObject(core.tunSetup())

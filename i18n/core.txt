@@ -316,7 +316,8 @@ the virtual interface stopped
 
 # snake-core engine
 no tunnel is usable and the kill switch is on
-this private address is not on the network the device is on, and no tunnel of the policy leads to it
+no tunnel is usable and the kill switch is on ({0})
+this private address is not on the network the device is on, and no tunnel of the policy leads to it ({0})
 {0} does not lead to {1} (its AllowedIPs leave it out)
 the tunnel is still connecting; the connection was not let out directly meanwhile
 no answer within {0}

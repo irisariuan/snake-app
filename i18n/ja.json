@@ -3080,7 +3080,8 @@
   "block these sites and the lookups of their names": "これらのサイトをブロックし、名前の検索も拒否",
   "unknown option \"{0}\" (ttl, onlookup, share, set, type, blockdns)": "不明なオプション「{0}」（ttl、onlookup、share、set、type、blockdns）",
   "blockdns=1 for one app: a lookup is refused only when this device can tell that the app asked, which many systems do not say": "1 つのアプリに対する blockdns=1：そのアプリからの検索だとこのデバイスで判別できる場合だけ拒否します。多くのシステムはどのアプリからの検索かを知らせません",
-  "this private address is not on the network the device is on, and no tunnel of the policy leads to it": "このプライベートアドレスはデバイスが今つながっているネットワークになく、ポリシーのどのトンネルも通じていません",
-  "{0} does not lead to {1} (its AllowedIPs leave it out)": "{0} は {1} に通じていません（AllowedIPs に含まれていません）"
+  "{0} does not lead to {1} (its AllowedIPs leave it out)": "{0} は {1} に通じていません（AllowedIPs に含まれていません）",
+  "this private address is not on the network the device is on, and no tunnel of the policy leads to it ({0})": "このプライベートアドレスはデバイスが今つながっているネットワークになく、ポリシーのどのトンネルも通じていません（{0}）",
+  "no tunnel is usable and the kill switch is on ({0})": "使えるトンネルがなく、キルスイッチがオンです（{0}）"
  }
 }
