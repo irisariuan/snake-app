@@ -15,7 +15,7 @@ struct ActivityView: View {
             let r = row.record
             if r.isLookup && !showsLookups { return false }
             if needle.isEmpty { return true }
-            let hay = [r.isLookup ? "dns lookup" : "", r.app.shownName, r.app.path ?? "", r.name ?? "", r.dst, r.verdict.policyName ?? "", r.via].joined(separator: " ").lowercased()
+            let hay = [r.isLookup ? "dns lookup" : "", r.app.shownName, r.app.path ?? "", r.name ?? "", r.shownReverseName ?? "", r.dst, r.verdict.policyName ?? "", r.via].joined(separator: " ").lowercased()
             return hay.contains(needle)
         }
     }
@@ -180,6 +180,7 @@ struct RecordDetail: View {
                         LabeledContent(record.isLookup ? tr("Name") : tr("Site"), value: name)
                     }
                     LabeledContent(record.isLookup ? tr("Server Asked") : tr("Address"), value: record.dst)
+                    if let name = record.shownReverseName { LabeledContent("Reverse DNS Name", value: name) }
                     if let answers = record.answers, !answers.isEmpty {
                         LabeledContent("Answer", value: answers.joined(separator: "\n"))
                     }

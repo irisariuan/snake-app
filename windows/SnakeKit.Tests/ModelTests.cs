@@ -315,6 +315,13 @@ public class ModelTests
     }
 
     [Fact]
+    public void ReadsAReverseName()
+    {
+        Assert.Equal("host.example", Json.Read<FlowRecord>("""{"time":"2026-12-13T08:00:00Z","network":"tcp","dst":"203.0.113.9:80","reverse_name":"host.example","via":"home"}""").ReverseName);
+        Assert.Null(Json.Read<FlowRecord>("""{"time":"2026-12-13T08:00:00Z","network":"tcp","dst":"1.1.1.1:443","via":"direct"}""").ReverseName);
+    }
+
+    [Fact]
     public void TunnelNamesDifferWithinAType()
     {
         var c = new ClientConfig();

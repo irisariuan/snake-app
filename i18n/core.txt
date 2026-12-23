@@ -104,6 +104,9 @@ a name for the app
 false: route only the sites listed for it
 only named: site lines say what is routed
 a plain app line (the default)
+an address counts by its own name too
+when an app uses an address it never looked up
+only names that were looked up (the default)
 a tag of the policy's apps
 a tag in use: its apps are a group
 route only the sites listed for it
@@ -127,6 +130,7 @@ type=pretend works on routers only: this device refuses the connection at once
 {0}: {1}: not applied until the address list is downloaded
 {0}: drop rules with type=pretend refuse at once on this device
 {0}: share= with a device or a group is not applied on this device
+{0}: matchreversedns= is not applied: the policy has no tunnel of its own to ask for the name through
 
 # snake-core engine, daemon, control, snakey (assembled)
 an invite starts with {0}
@@ -585,13 +589,18 @@ unknown directive @{0} (ignored)
 ! and drop: cannot be combined; write !name to exempt a name from drop rules
 drop: must be followed by a domain rule, asn: or cidr:
 session: must be followed by a domain rule (a session starts with a DNS lookup)
-unknown option "{0}" (ttl, onlookup, share, set, type, blockdns)
+unknown option "{0}" (ttl, onlookup, share, set, type, blockdns, matchreversedns)
 blockdns must be 0 or 1, not "{0}"
 blockdns=1 does not go with ttl, onlookup, share or set: those start with the answer to a lookup
 drop[...]: blockdns=1 needs a domain rule: which names lead to an address is only known after the lookup
 route[...]: blockdns= is for drop rules and drop actions
 session[...]: blockdns= is for drop rules and drop actions
 {0}: {1}[...]: blockdns= is for drop actions
+matchreversedns must be 0 or 1, not "{0}"
+matchreversedns=1 does not go with onlookup=1, set=0 or set=toggle: those act when a device looks a name up
+drop[...]: matchreversedns= is for route: rules and route actions
+session[...]: matchreversedns= is for route: rules and route actions
+{0}: {1}[...]: matchreversedns= is for route actions
 if: needs at least one condition that is not negated
 expected ;then:ACTION after the if: condition (if:COND;then:route:EXPR)
 unexpected "{0}" at the end

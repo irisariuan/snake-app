@@ -2511,7 +2511,10 @@
   "Takes every connection of the apps below, also to private networks behind the tunnel. Only the network the device is on now stays direct. A private address the tunnel does not lead to cannot be reached.": "터널 반대편의 사설 네트워크로 가는 연결을 포함해 아래 앱의 모든 연결을 처리합니다. 기기가 지금 연결된 네트워크만 직접 연결됩니다. 터널이 닿지 않는 사설 주소에는 연결할 수 없습니다.",
   "Takes every destination of its programs, or of every program when it names none, private networks behind the tunnel included. Only the network the computer is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list it works like an ordinary VPN; last it catches what no other policy took.": "정책의 프로그램(지정하지 않으면 모든 프로그램)의 모든 목적지를 처리하며, 터널 반대편의 사설 네트워크도 포함합니다. 컴퓨터가 지금 연결된 네트워크만 직접 연결됩니다. 터널이 닿지 않는 사설 주소에는 연결할 수 없습니다. 목록의 맨 위에서는 일반 VPN처럼 작동하고, 맨 아래에서는 다른 정책이 맡지 않은 트래픽을 처리합니다.",
   "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.": "정책을 실행하는 Snake가 오래되었습니다. 이 항목을 켜도 사설 네트워크는 터널 밖에 있고 저장된 규칙도 계속 적용됩니다. 바꾸려면 업데이트하십시오.",
-  "Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.": "이 항목이 켜져 있는 동안 규칙은 저장되어 있지만 사용되지 않습니다: {0}. drop: 줄도 마찬가지이므로 차단하던 사이트가 다시 열립니다. 규칙을 보고 사용하려면 이 항목을 끄십시오."
+  "Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.": "이 항목이 켜져 있는 동안 규칙은 저장되어 있지만 사용되지 않습니다: {0}. drop: 줄도 마찬가지이므로 차단하던 사이트가 다시 열립니다. 규칙을 보고 사용하려면 이 항목을 끄십시오.",
+  "Reverse DNS Name": "역방향 DNS 이름",
+  "Reverse DNS name": "역방향 DNS 이름",
+  "Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone.": "이름을 조회하지 않고 주소를 바로 쓰는 앱도 있습니다. route: 규칙은 주소 자체의 이름과도 일치시킬 수 있습니다: route[matchReverseDNS=true]:**.example.com. 이런 이름이 없거나 일반적인 이름만 있는 주소가 많으므로 이것에만 의존하지 마십시오."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
@@ -3060,7 +3063,7 @@
   "type=pretend works on routers only: this device refuses the connection at once": "type=pretend는 라우터에서만 작동합니다. 이 기기는 연결을 즉시 거부합니다",
   "unexpected \"{0}\" at the end": "끝에 불필요한 “{0}”이(가) 있습니다",
   "unknown directive @{0} (ignored)": "알 수 없는 지시어 @{0}(무시됨)",
-  "unknown option \"{0}\" (ttl, onlookup, share, set, type, blockdns)": "알 수 없는 옵션 “{0}”(ttl, onlookup, share, set, type, blockdns)",
+  "unknown option \"{0}\" (ttl, onlookup, share, set, type, blockdns, matchreversedns)": "알 수 없는 옵션 “{0}”(ttl, onlookup, share, set, type, blockdns, matchreversedns)",
   "unknown tunnel type \"{0}\"": "알 수 없는 터널 종류 “{0}”",
   "unterminated /regex/": "/정규 표현식/을 닫는 /가 없음",
   "use * (one label) or ** (any labels)": "*(한 단계) 또는 **(모든 단계)를 사용하십시오",
@@ -3125,6 +3128,15 @@
   "{0}: {1}": "{0}: {1}",
   "{0}: {1}: not applied until the address list is downloaded": "{0}: {1}: 주소 목록을 다운로드할 때까지 적용되지 않음",
   "{0}: {1}[...]: blockdns= is for drop actions": "{0}: {1}[...]: blockdns=는 drop 동작용입니다",
-  "{0}; the straight way to its server is ready": "{0}, 서버로 직접 가는 경로도 준비됨"
+  "{0}; the straight way to its server is ready": "{0}, 서버로 직접 가는 경로도 준비됨",
+  "an address counts by its own name too": "주소 자체의 이름으로도 일치",
+  "drop[...]: matchreversedns= is for route: rules and route actions": "drop[...]: matchreversedns=는 route: 규칙과 route 동작용입니다",
+  "matchreversedns must be 0 or 1, not \"{0}\"": "matchreversedns는 “{0}”이(가) 아니라 0 또는 1이어야 합니다",
+  "matchreversedns=1 does not go with onlookup=1, set=0 or set=toggle: those act when a device looks a name up": "matchreversedns=1은 onlookup=1, set=0, set=toggle과 함께 쓸 수 없습니다. 이 옵션들은 기기가 이름을 조회할 때 작동하기 때문입니다",
+  "only names that were looked up (the default)": "조회된 이름만(기본값)",
+  "session[...]: matchreversedns= is for route: rules and route actions": "session[...]: matchreversedns=는 route: 규칙과 route 동작용입니다",
+  "when an app uses an address it never looked up": "앱이 조회한 적 없는 주소를 쓸 때",
+  "{0}: matchreversedns= is not applied: the policy has no tunnel of its own to ask for the name through": "{0}: matchreversedns=는 적용되지 않습니다. 이 정책에는 이름을 조회할 자체 터널이 없습니다",
+  "{0}: {1}[...]: matchreversedns= is for route actions": "{0}: {1}[...]: matchreversedns=는 route 동작용입니다"
  }
 }
