@@ -616,7 +616,7 @@ final class AppModel {
     /// none while an action (pause, resume, turn on, a tunnel's restart,
     /// a profile switch) waits for its answer, and none that was asked
     /// for before the newest action was shown (see StatusLine).
-    @ObservationIgnored private lazy var statusLine = StatusLine<HelperStatus>(
+    @ObservationIgnored private(set) lazy var statusLine = StatusLine<HelperStatus>(
         shown: { [weak self] in self?.status },
         show: { [weak self] in
             guard let self, self.status != $0 else { return }

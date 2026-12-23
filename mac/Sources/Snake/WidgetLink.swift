@@ -46,8 +46,8 @@ final class WidgetLink {
 extension AppModel {
     /// Leaves the widgets' copy of the state, after each reading.
     func leaveGlance() {
-        // While an action waits for its answer, the state is a guess.
-        guard computer == nil, configRead, statusLine.waiting == 0, let widgets, let status else { return }
+        // While an action or a save waits for its answer, this is a guess.
+        guard computer == nil, configRead, statusLine.waiting == 0, saves.waiting == 0, let widgets, let status else { return }
         var g = Glance(status: status, config: config, on: true)
         g.sample = demo
         widgets.show(g)
