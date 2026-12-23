@@ -2582,7 +2582,14 @@
   "Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.": "此項開啟時，你的規則會保留但不使用：{0}。這也包括 drop: 開頭的行，因此它們封鎖的網站會恢復連線。關閉此項即可查看並使用這些規則。",
   "Reverse DNS Name": "反向 DNS 名稱",
   "Reverse DNS name": "反向 DNS 名稱",
-  "Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone.": "有些 App 不查詢網域就直接使用位址。route: 規則也可以比對位址自己的名稱：route[matchReverseDNS=true]:**.example.com。許多位址沒有這樣的名稱，或只有一個通用名稱，因此不要只依賴它。"
+  "Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone.": "有些 App 不查詢網域就直接使用位址。route: 規則也可以比對位址自己的名稱：route[matchReverseDNS=true]:**.example.com。許多位址沒有這樣的名稱，或只有一個通用名稱，因此不要只依賴它。",
+  "Open Snake to do this.": "請打開 Snake 進行此操作。",
+  "The Pause Is Over": "暫停時間已到",
+  "Snake Is Paused": "Snake 已暫停",
+  "Snake Was Paused": "Snake 曾被暫停",
+  "Open Snake to see its state.": "打開 Snake 查看目前狀態。",
+  "Traffic goes out directly until you resume.": "在你恢復之前，流量直接連線。",
+  "Traffic goes out directly.": "流量直接連線。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

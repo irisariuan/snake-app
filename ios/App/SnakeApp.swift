@@ -13,6 +13,8 @@ struct SnakeApp: App {
         // system may run one right after launch, so register it first.
         AppDependencyManager.shared.add(dependency: m)
         m.alerts.start(m)
+        // The buttons of the widget extension run here too.
+        WidgetActions.resume = { try await m.resumeFromCountdown() }
     }
 
     var body: some Scene {
@@ -23,6 +25,9 @@ struct SnakeApp: App {
                 .task {
                     if SelfTest.wanted != nil { await SelfTest.run() }
                 }
+        }
+        .backgroundTask(.appRefresh(PauseCountdown.refreshTask)) { [model] in
+            await model.pauseMayHaveEnded()
         }
     }
 }
