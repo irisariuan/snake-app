@@ -389,10 +389,15 @@ jobs:
           if-no-files-found: ignore
 
   mac-pictures:
-    # A picture of every page and sheet of the built app, sample data.
+    # A picture of every page and sheet of the built app, sample data, in
+    # two parts: each picture takes about 9 seconds.
     needs: mac
     runs-on: macos-26
     timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     defaults:
       run:
         working-directory: mac
@@ -407,7 +412,8 @@ jobs:
           mkdir -p build
           ditto -x -k Snake.zip build
           codesign --verify --deep --strict build/Snake.app
-      - name: start the app with sample data and take pictures
+      - name: "pictures, part 1: the pages, the sheets of tunnels, server and computers"
+        if: matrix.part == 1
         continue-on-error: true
         run: |
           mkdir -p shots
@@ -448,6 +454,12 @@ jobs:
             kill $pid
             wait $pid 2>/dev/null || true
           done
+          ls -l shots
+      - name: "pictures, part 2: policies and the other sheets"
+        if: matrix.part == 2
+        continue-on-error: true
+        run: |
+          mkdir -p shots
           # A policy's editor (tunnel order, rules, leak protection).
           SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy build/Snake.app/Contents/MacOS/Snake &
           pid=$!
@@ -463,7 +475,7 @@ jobs:
             if [ $shot = rules ]; then
               SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy SNAKE_TEST_RULES=1 build/Snake.app/Contents/MacOS/Snake &
             elif [ $shot = options ]; then
-              SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy "SNAKE_TEST_COMPLETE=drop[" build/Snake.app/Contents/MacOS/Snake &
+              SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy SNAKE_TEST_COMPLETE="drop[" build/Snake.app/Contents/MacOS/Snake &
             elif [ $shot = typed ]; then
               # Typed into an empty box: the placeholder must be gone.
               SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy SNAKE_TEST_TYPE=1 build/Snake.app/Contents/MacOS/Snake &
@@ -583,7 +595,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.part }}
           path: mac/shots
           if-no-files-found: ignore
   windows:

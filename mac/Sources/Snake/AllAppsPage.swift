@@ -33,7 +33,7 @@ struct AllAppsPage: View {
             } else {
                 Form {
                     Section {
-                        TunnelListEditor(tunnels: setting(\.tunnels, empty: []), inherited: [])
+                        TunnelListEditor(tunnels: setting(\.tunnels, empty: []), missing: global(\.missing), inherited: [])
                         TriPicker(title: tr("Kill Switch"), value: global(\.killSwitch), inherited: nil)
                     } header: {
                         Text("Tunnels")

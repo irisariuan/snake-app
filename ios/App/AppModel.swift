@@ -112,6 +112,26 @@ final class AppModel {
     let vpn: VPNController
     let demo: Bool
 
+    /// The policies through iCloud. nil: this build cannot, or this is
+    /// another computer's model.
+    @ObservationIgnored private(set) var sync: PolicySync?
+
+    /// The policies are the same on the person's other devices.
+    var synced: Bool { sync?.isOn == true }
+
+    /// What a save sends, with what an edit settled.
+    private func prepared(_ new: ClientConfig) -> ClientConfig {
+        var c = new
+        c.tidyMissing(since: config)
+        return sync?.prepared(c) ?? c
+    }
+    /// The system's VPN was looked at once: before that nothing says whether
+    /// the core runs in the extension or in the app.
+    @ObservationIgnored private var vpnRead = false
+
+    /// The model of this run of the app, for the system's notices.
+    @ObservationIgnored static weak var current: AppModel?
+
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var haveConfig = false
     /// Which of the core's answers may replace the state on screen:
@@ -163,8 +183,47 @@ final class AppModel {
             ? DemoHelper()
             : TransportHelper(transport: PhoneCore(vpn: vpn, local: LocalCore.make(directory: SnakeShared.coreDirectory())))
         let model = AppModel(helper: helper, vpn: vpn, demo: demo)
+        current = model
+        model.prepareSync()
         if let tab = env["SNAKE_TAB"].flatMap(AppTab.init(rawValue:)) { model.tab = tab }
         return model
+    }
+
+    private func prepareSync() {
+        sync = .make(
+            demo: demo, file: URL.applicationSupportDirectory.appending(path: "Snake/icloud-sync.json"),
+            settings: .init(
+                ready: { [weak self] in
+                    guard let self else { return .notYet }
+                    if !demo, !vpnRead {
+                        await vpn.load()
+                        vpnRead = true
+                    }
+                    return .yes
+                },
+                read: { [saves] in try await saves.settled() },
+                change: { [weak self, saves] in
+                    let why = try await saves.change($0)
+                    // The person's own changes went with it.
+                    if let why, saves.undoneWithLast > 0 { self?.alert = tr("The policies from iCloud were refused on this device: \(why)") }
+                    return why
+                }),
+            listen: { UIApplication.shared.registerForRemoteNotifications() })
+        // SNAKE_TEST_SYNC=1 (sample data only) switches it on, for pictures.
+        if demo, ProcessInfo.processInfo.environment["SNAKE_TEST_SYNC"] == "1" { Task { await sync?.turnOn() } }
+    }
+
+    /// The app leaves the foreground: a change of the last seconds still
+    /// goes to iCloud.
+    func finishSync() {
+        guard let sync else { return }
+        sync.stop()
+        guard sync.pending else { return }
+        let time = BackgroundTime(for: "Sync policies")
+        Task {
+            await sync.sync()
+            time.end()
+        }
     }
 
     func start() {
@@ -458,7 +517,7 @@ final class AppModel {
     func save(_ new: ClientConfig) async -> String? {
         let time = computer.map { _ in BackgroundTime(for: "Change Snake on another computer") }
         defer { time?.end() }
-        return await saves.save(new)
+        return await saves.save(prepared(new))
     }
 
     /// A change made away from the screen (a Shortcut), which may run
@@ -483,7 +542,7 @@ final class AppModel {
     /// change, false when it went with a refused one before it.
     func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, base: ClientConfig? = nil, onSaved: (() -> Void)? = nil,
                notSaved: ((_ refused: Bool) -> Void)? = nil) {
-        saves.add(new) { [weak self] outcome in
+        saves.add(prepared(new)) { [weak self] outcome in
             let undone = what.map { tr("\($0) was undone. ") } ?? tr("That change was undone. ")
             switch outcome {
             case .saved:
@@ -525,6 +584,7 @@ final class AppModel {
             // result that is newer than the save (see StatusLine).
             self?.saveAnswer = $0
             if let self, let sent = self.saveSent { self.statusLine.answer($0, sentAt: sent) }
+            self?.sync?.changed()
             // Profile names in spoken Shortcuts phrases.
             if self?.computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
         },
