@@ -246,7 +246,7 @@ private fun TunnelsHere(model: AppModel, config: Config, detail: FollowDetail, t
         Text(t.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
         val options = buildList {
             add("" to tr("Automatic: {0}", called(t.now)))
-            config.tunnels.forEach { add(it.id to it.label) }
+            config.tunnels.forEach { add(it.id to config.tunnelName(it.id)) }
             if (through || t.choice == FollowDetail.VIA) add(FollowDetail.VIA to tr("Through the router"))
             add(FollowDetail.BLOCK to tr("Blocked"))
         }
