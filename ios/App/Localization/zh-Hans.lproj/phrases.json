@@ -415,6 +415,7 @@
 "The settings that all policies share were changed on two devices at the same time. The ones from iCloud are used.": "所有策略共用的设置在两台设备上同时被更改。现在使用 iCloud 中的设置。",
 "The tunnel did not answer.": "隧道没有应答。",
 "The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.": "先尝试应答最快的隧道，然后从上到下尝试其他隧道。只有当另一条明显更快时才会更换，且最多每 15 分钟一次，因为更换后网站会看到你来自别处。为了比较，在你使用期间，Snake 每 2 分钟经由每条隧道建立一次连接。",
+"The tunnel “{0}” is not the same on this device and in iCloud, so this device keeps its own and does not share it.": "隧道“{0}”在此设备上与 iCloud 中的不同，因此此设备保留自己的隧道，且不会共享它。",
 "The tunnel “{0}” was changed on two devices at the same time. The version from iCloud is used.": "隧道“{0}”同时在两台设备上被更改。现使用 iCloud 中的版本。",
 "The tunnel's own": "隧道自带的",
 "The tunnels are tried in the order above.": "按上面的顺序尝试隧道。",

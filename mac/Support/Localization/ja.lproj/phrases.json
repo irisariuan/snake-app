@@ -437,6 +437,7 @@
 "The settings of the folder “{0}” were changed on two devices at the same time. The ones from iCloud are used.": "フォルダ「{0}」の設定が 2 台のデバイスで同時に変更されました。iCloud の設定を使用します。",
 "The settings that all policies share were changed on two devices at the same time. The ones from iCloud are used.": "すべてのポリシーに共通の設定が 2 台のデバイスで同時に変更されました。iCloud の設定を使用します。",
 "The tunnel that answers fastest is tried first, then the others from the top. It changes only for one that is clearly faster, at most every 15 minutes, as sites then see you come from elsewhere. To compare them, Snake opens a connection through each every 2 minutes while you use them.": "応答が最も速いトンネルを最初に試し、その後は上から順に試します。切り替えると、サイトからは別の場所から来たように見えるため、明らかに速いものがある場合だけ、最大でも 15 分に 1 回切り替えます。比較のため、使用中は 2 分ごとに各トンネルで接続を 1 つ開きます。",
+"The tunnel “{0}” is not the same on this device and in iCloud, so this device keeps its own and does not share it.": "トンネル「{0}」はこのデバイスと iCloud で内容が異なるため、このデバイスは自分のトンネルを残し、共有しません。",
 "The tunnel “{0}” was changed on two devices at the same time. The version from iCloud is used.": "トンネル「{0}」が 2 台のデバイスで同時に変更されました。iCloud の内容を使います。",
 "The tunnel's own": "トンネル自身のもの",
 "The tunnels are tried in the order above.": "上の順番でトンネルを試します。",

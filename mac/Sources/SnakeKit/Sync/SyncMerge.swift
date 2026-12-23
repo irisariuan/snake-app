@@ -13,6 +13,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
     case order
     /// The other device's way to connect is used.
     case tunnel(name: String)
+    /// The devices have different ones under this name.
+    case tunnelApart(name: String)
     /// Another device took the tunnels out of iCloud.
     case tunnelsRemoved
 
@@ -30,6 +32,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
             tr("The order of the policies was changed on two devices at the same time. The one from iCloud is used.")
         case .tunnel(let name):
             tr("The tunnel “\(name)” was changed on two devices at the same time. The version from iCloud is used.")
+        case .tunnelApart(let name):
+            tr("The tunnel “\(name)” is not the same on this device and in iCloud, so this device keeps its own and does not share it.")
         case .tunnelsRemoved:
             tr("Another device removed the tunnels from iCloud, so they are no longer synced. The tunnels on this device stay.")
         }

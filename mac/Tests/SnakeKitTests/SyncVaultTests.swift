@@ -415,6 +415,54 @@ import Testing
         await mac.sync.sync()
         #expect(try await vault(cloud.inner)?.tunnels.values.first?.text("conf") == "edited")
     }
+
+    /// Each has its own Home. The phone switches it off everywhere and on again while the Mac sleeps.
+    @Test(arguments: [true, false]) func ownTunnelOfTheSameName(removedByPhone: Bool) async throws {
+        let cloud = MemoryCloud(), safe = MemorySafe()
+        let mac = Device(cloud, tunnels: ["Home"], safe: safe), phone = Device(cloud, tunnels: ["Home"], safe: safe)
+        mac.saved.tunnels[0].conf = "mac key"; phone.saved.tunnels[0].conf = "phone key"
+        mac.add("One")
+        _ = await mac.sync.turnOn(); await mac.sync.addTunnels()
+        _ = await phone.sync.turnOn()
+        if removedByPhone {
+            await phone.sync.addTunnels()
+            #expect(phone.saved.tunnels[0].conf == "phone key")
+            await phone.sync.leaveTunnels(removing: true)
+        } else { await cloud.empty(); await phone.sync.sync() }
+        await phone.sync.addTunnels()
+        await mac.sync.sync()
+        #expect(mac.saved.tunnels.contains { $0.conf == "mac key" })
+        #expect(phone.saved.tunnels.contains { $0.conf == "phone key" })
+        #expect(mac.sync.notes.map(\.what).contains(.tunnelApart(name: "Home")))
+    }
+
+    /// The phone lacks the Mac's newest key, takes the tunnels out and shares them again.
+    @Test(arguments: [true, false]) func anOldKeyOverTheNew(removed: Bool) async throws {
+        let cloud = MemoryCloud(), safe = MemorySafe()
+        let mac = Device(cloud, tunnels: ["Home"], safe: safe), phone = Device(cloud, tunnels: [], safe: safe)
+        mac.add("One")
+        _ = await mac.sync.turnOn(); await mac.sync.addTunnels()
+        _ = await phone.sync.turnOn(); await phone.sync.addTunnels()
+        mac.saved.tunnels[0].conf = "NEW"
+        await mac.sync.sync()
+        if removed { await phone.sync.leaveTunnels(removing: true); await phone.sync.addTunnels() } else { await cloud.empty(); await phone.sync.sync() }
+        await mac.sync.sync()
+        #expect(mac.saved.tunnels.contains { $0.conf == "NEW" })
+    }
+
+    /// What the app on main wrote to disk.
+    @Test func stateOfTheAppBefore() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let cloud = MemoryCloud()
+        let mac = Device(cloud, file: file); mac.add("One")
+        _ = await mac.sync.turnOn(); await mac.sync.onDisk()
+        var top = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        var st = try #require(top["state"] as? [String: Any])
+        #expect(st.removeValue(forKey: "picked") != nil)
+        top["state"] = st
+        try JSONSerialization.data(withJSONObject: top).write(to: file)
+        #expect(Device(cloud, file: file).sync.isOn)
+    }
 }
 
 /// Runs a hook once, right after the upload went through.

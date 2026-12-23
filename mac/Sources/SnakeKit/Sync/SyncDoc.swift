@@ -102,6 +102,17 @@ public struct SyncState: Codable, Equatable, Sendable {
     var vault: VaultState?
 
     public init() {}
+
+    /// Also what an older app kept, which lacks the newer parts: a sync that
+    /// forgets where it was goes off.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        base = try c.decodeIfPresent(SyncDoc.self, forKey: .base)
+        local = try c.decode(SyncLocal.self, forKey: .local)
+        links = try c.decode([String: String].self, forKey: .links)
+        picked = try c.decodeIfPresent([String: String].self, forKey: .picked) ?? [:]
+        vault = try c.decodeIfPresent(VaultState.self, forKey: .vault)
+    }
 }
 
 /// The part of a device's settings that is shared, with uids for policies

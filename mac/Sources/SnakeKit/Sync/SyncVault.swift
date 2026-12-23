@@ -5,6 +5,9 @@ import Foundation
 /// in what a device keeps on disk; a device without the switch hands it on
 /// as it is.
 struct SyncVault: Codable, Equatable, Sendable {
+    /// Made with it. In another vault nothing that a device remembers holds:
+    /// it may have been filled by one that knew less.
+    var id = ""
     /// By the document's id of the tunnel.
     var tunnels: [String: SyncFields] = [:]
     /// Tunnels deleted on a device: the others keep theirs, each for itself.
@@ -30,6 +33,8 @@ public struct SealedVault: Codable, Equatable, Sendable {
 
 /// What a device remembers of the vault.
 struct VaultState: Codable, Equatable, Sendable {
+    /// The vault (its id) that the next two are about.
+    var vault = ""
     /// The document's tunnels that are the same here, and which one it is.
     var shared: [String: String] = [:]
     /// Those that this device has its own for (its id), or deleted one: it
@@ -62,14 +67,16 @@ struct VaultRound {
          newID: () -> String) throws {
         self.tunnels = tunnels
         self.links = links
-        vault = theirs ?? SyncVault()
-        done.own = state.own
-        let shared = state.shared
+        vault = theirs ?? SyncVault(id: newID())
+        done.vault = vault.id
+        let same = theirs?.id == state.vault, last = same ? last : nil
+        let shared = same ? state.shared : [:]
+        done.own = same ? state.own : [:]
         var deleted = Set<String>(), taken = Set<String>()
 
         func at(_ id: String?) -> Int? { id.flatMap { id in self.tunnels.firstIndex { $0.id == id } } }
 
-        // Deleted elsewhere. What is gone without that word goes there again.
+        // Deleted elsewhere.
         for (ref, id) in shared where vault.gone.contains(ref) { done.own[ref] = id }
         // Those with a link first: the others may look the same.
         let refs = vault.tunnels.keys.sorted { (at(links[$0]) == nil ? 1 : 0, $0) < (at(links[$1]) == nil ? 1 : 0, $1) }
@@ -101,6 +108,7 @@ struct VaultRound {
                         done.shared[ref] = id
                     } else {
                         done.own[ref] = id
+                        notices.append(.tunnelApart(name: self.tunnels[i].name))
                     }
                     taken.insert(id)
                 } else {
