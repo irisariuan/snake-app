@@ -41,8 +41,9 @@ public sealed class SaveQueue<TConfig>(
     /// Undone: it was not sent, because a change before it was refused
     /// and this one was made on top of it. Later: how many changes were
     /// undone with this refused one. Unsure: the helper could not be asked
-    /// what it has, so it may have taken the change after all.
-    public readonly record struct Outcome(string? Why, bool Undone, int Later = 0, bool Unsure = false)
+    /// what it has, so it may have taken the change after all. Note: saved,
+    /// but the helper has a word about it.
+    public readonly record struct Outcome(string? Why, bool Undone, int Later = 0, bool Unsure = false, string? Note = null)
     {
         public bool Saved => Why is null;
     }
@@ -164,6 +165,62 @@ public sealed class SaveQueue<TConfig>(
                 catch (Exception) { }
             }
             return new Outcome(null, false);
+        }
+    }
+
+    /// A change that the helper makes by itself (following a router), not by
+    /// a save. change makes what the screen shows of it at once (null:
+    /// nothing, and then it is not undone with a refused one). It takes its
+    /// turn between the saves: they are made on top of each other.
+    ///
+    /// The saves in line behind it were not made on what the helper itself
+    /// put in (a profile). Only when the helper has just what the screen
+    /// showed may they be sent as made on it: holds finds that out.
+    public Task<Outcome> Call(Func<TConfig, TConfig>? change, Func<Task> call)
+    {
+        var before = shown();
+        if (change is not null)
+        {
+            show(change(before));
+            made++;
+        }
+        var built = shown();
+        var number = made;
+        var round = rounds;
+        waiting++;
+        return InTurn(async () =>
+        {
+            try { return await Make(); }
+            finally { waiting--; }
+        });
+
+        async Task<Outcome> Make()
+        {
+            if (change is not null && round != rounds) return new Outcome(UndoneWithEarlier, true);
+            string? why = null;
+            try { await call(); }
+            catch (Exception e) { why = explain(e); }
+            var has = before;
+            var asked = true;
+            try { has = await saved(); }
+            catch (Exception) { asked = false; }
+            var holding = asked && holds?.Invoke(has, built) == true;
+            if (why is null || (change is not null && holding))
+            {
+                // The helper changed the configuration in its own way.
+                if (!asked) unsure();
+                else if (number == made) show(has);
+                return new Outcome(null, false, Note: why);
+            }
+            var later = change is null ? 0 : made - number;
+            if (change is not null)
+            {
+                rounds++;
+                show(has);
+            }
+            else if (asked && number == made) show(has);
+            if (!asked) unsure();
+            return new Outcome(why, false, later, !asked);
         }
     }
 

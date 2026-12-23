@@ -276,4 +276,74 @@ public class SaveQueueTests
         Assert.Equal(1, await asked);
         Assert.Equal(0, far.Queue.Unsent);
     }
+
+    /// What the helper changes by itself takes its turn, and a newer change
+    /// stays on screen.
+    [Fact]
+    public async Task ACallTakesItsTurnBetweenTheSaves()
+    {
+        var far = new FarEnd { Screen = ["a", "followed"], Has = ["a", "followed"], HoldSaves = true };
+        var first = far.Queue.Add(["a", "followed", "b"]);
+        var asked = false;
+        var call = far.Queue.Call(c => [.. c.Where(w => w != "followed")], () =>
+        {
+            asked = true;
+            far.Has = ["a", "b", "by-helper"];
+            return Task.CompletedTask;
+        });
+        Assert.Equal("a b", Words(far.Screen));
+        var last = far.Queue.Add(["a", "b", "c"]);
+        Assert.False(asked);
+        far.Go();
+        Assert.True((await Ended(first)).Saved);
+        Assert.True((await Ended(call)).Saved);
+        Assert.True(asked);
+        Assert.Equal("a b c", Words(far.Screen));
+        far.Go();
+        Assert.True((await Ended(last)).Saved);
+    }
+
+    /// Refused: the screen goes back, with what was changed since. A call
+    /// that showed nothing takes nothing with it.
+    [Fact]
+    public async Task ARefusedCallIsUndone()
+    {
+        var far = new FarEnd { Screen = ["a"], Has = ["a"] };
+        var gate = new TaskCompletionSource();
+        var call = far.Queue.Call(c => [.. c, "x"], async () => { await gate.Task; throw new IOException("no x"); });
+        var later = far.Queue.Add(["a", "x", "y"]);
+        gate.SetResult();
+        Assert.Equal(new("no x", false, 1), await Ended(call));
+        Assert.True((await Ended(later)).Undone);
+        Assert.Equal("a", Words(far.Screen));
+        Assert.Empty(far.Sent);
+
+        gate = new();
+        var quiet = far.Queue.Call(null, async () => { await gate.Task; throw new IOException("no"); });
+        var kept = far.Queue.Add(["a", "z"]);
+        gate.SetResult();
+        Assert.Equal(new("no", false), await Ended(quiet));
+        Assert.True((await Ended(kept)).Saved);
+        Assert.Equal("a z", Words(far.Screen));
+    }
+
+    /// Made, with a word about it; and one whose answer was lost while the
+    /// helper is gone.
+    [Fact]
+    public async Task WhatBecameOfACallIsAsked()
+    {
+        var far = new FarEnd { Screen = ["a"], Has = ["a"] };
+        var made = await Ended(far.Queue.Call(c => [.. c, "z"], () =>
+        {
+            far.Has = ["a", "z"];
+            throw new IOException("but");
+        }));
+        Assert.Equal(new(null, false, Note: "but"), made);
+        Assert.Equal("a z", Words(far.Screen));
+        far.Down = true;
+        var lost = await Ended(far.Queue.Call(null, () => throw new IOException("lost")));
+        Assert.Equal(new("lost", false, 0, true), lost);
+        Assert.Equal(1, far.Unsure);
+        Assert.Equal("a z", Words(far.Screen));
+    }
 }

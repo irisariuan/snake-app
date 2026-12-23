@@ -954,6 +954,7 @@
   "Not allowed": "許可されていません",
   "Not answered": "応答がありませんでした",
   "Not followed": "フォローしていません",
+  "Once you stop following it, changes on the router no longer arrive here.": "フォローをやめると、ルーターでの変更はここに届かなくなります。",
   "Only the router can change this policy. Its switches and its folder are yours.": "このポリシーを変更できるのはルーターだけです。オン／オフとフォルダは自分で決められます。",
   "Open the router's Snake page, go to Policies and allow “{0}” if it shows the same code.": "ルーターの Snake ページで「ポリシー」を開き、同じコードが表示されていれば「{0}」を許可してください。",
   "Remove Its Policies": "ポリシーを削除",

@@ -954,6 +954,7 @@
   "Not allowed": "未获允许",
   "Not answered": "无人回应",
   "Not followed": "未跟随",
+  "Once you stop following it, changes on the router no longer arrive here.": "停止跟随后，路由器上的更改不会再同步到这里。",
   "Only the router can change this policy. Its switches and its folder are yours.": "只有路由器能更改此策略。它的开关和文件夹由你决定。",
   "Open the router's Snake page, go to Policies and allow “{0}” if it shows the same code.": "打开路由器的 Snake 页面，进入“策略”，如果显示的代码相同，就允许“{0}”。",
   "Remove Its Policies": "移除其策略",
