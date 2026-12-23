@@ -386,6 +386,15 @@ struct RouterDetail: View {
             } footer: {
                 Text("Labels, separated by commas, to find routers with the search field. They do not change where traffic goes.")
             }
+            if let names = model.status?.offered(by: RouterLink(key: key)) {
+                Section("Offered by the Router") {
+                    if names.isEmpty {
+                        Text("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\".")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(names, id: \.self) { Label($0, systemImage: "arrow.triangle.branch") }
+                }
+            }
             if let complaint {
                 Section("Could Not Save") {
                     Label(complaint.sentence, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
@@ -643,7 +652,7 @@ struct RouterView: View {
                 : tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair.")
         default:
             if alone {
-                return tr("\(here.sentence) works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.")
+                return tr("\(here.sentence) works alone. It still looks for saved routers, because a policy can use their policies and a profile can be linked to one.")
             }
             let why = home.error.map { " (\(said($0)))" } ?? ""
             return tr("No home router on this network\(why). \(here.sentence) uses its own tunnels.")

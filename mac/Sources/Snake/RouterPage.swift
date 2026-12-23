@@ -243,7 +243,7 @@ struct RouterPage: View {
                 + tr("Compare the fingerprint with the one in the router's policy editor (under \"Offer to the snake app on devices\"), then save this router. Nothing else is needed to pair.")
         default:
             if model.config.mode != Mode.connected {
-                return tr("\(hereFirst) works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.")
+                return tr("\(hereFirst) works alone. It still looks for saved routers, because a policy can use their policies and a profile can be linked to one.")
             }
             let why = home.error.map { " (\(said($0)))" } ?? ""
             return tr("None of your saved routers is on this network\(why). \(hereFirst) uses its own tunnels.")
@@ -364,10 +364,10 @@ struct RouterEditor: View {
         if isHere {
             return tr("This router offers \(liveOffered.isEmpty ? tr("no policies") : liveOffered.joined(separator: ", ")) to devices. ") + change
         }
-        if (router.offered ?? []).isEmpty {
-            return tr("The policies this router offers are known once \(model.here) is on its network. ") + change
+        guard let last = model.status?.offered(by: router) ?? router.offered else {
+            return tr("This router's policies show here once \(model.here) has been on its network with Snake on, or has reached it through the tunnel to it.") + " " + change
         }
-        return tr("It offered \((router.offered ?? []).joined(separator: ", ")) when \(model.here) was last on its network. ") + change
+        return tr("When last seen, this router offered \(last.isEmpty ? tr("no policies") : last.joined(separator: ", ")) to devices. ") + change
     }
 
     private func save() {

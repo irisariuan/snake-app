@@ -527,10 +527,11 @@ extension ClientConfig {
 
     /// Whether the device looks for its saved routers on each network, as
     /// the helper decides it (snake-core WatchesRouters): in connected
-    /// mode, and while a policy goes through a router or a profile is
-    /// linked to one.
+    /// mode, and alone as soon as a router is saved (its policies can be
+    /// chosen only after they were seen), a policy goes through a router
+    /// or a profile is linked to one.
     public var watchesRouters: Bool {
-        mode == Mode.connected || policies.contains { $0.action == "via" } || profiles.contains { !$0.routers.isEmpty }
+        mode == Mode.connected || !routers.isEmpty || policies.contains { $0.action == "via" } || profiles.contains { !$0.routers.isEmpty }
     }
 
     /// The saved router with this key.

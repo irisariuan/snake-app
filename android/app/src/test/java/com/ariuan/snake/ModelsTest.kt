@@ -1159,6 +1159,22 @@ class ModelsTest {
         assertTrue(Config(policies = listOf(Policy(id = 1, name = "Work", action = ACTION_VIA))).watchesRouters)
         assertFalse(Config(profiles = listOf(Profile(id = 1, name = "Home"))).watchesRouters)
         assertTrue(Config(profiles = listOf(Profile(id = 1, name = "Home", routers = listOf("key")))).watchesRouters)
+        // Alone: its policies can be chosen only after they were seen.
+        assertTrue(Config(routers = listOf(RouterLink(key = "key"))).watchesRouters)
+    }
+
+    @Test
+    fun routerPoliciesAreKnownAwayToo() {
+        val s = Status.parse(
+            """{"home":{"state":"home","key":"here","policies":[{"id":1,"name":"Live"}]},"router_policies":{"here":["Old"],"office":["Guests"],"silent":[]}}""",
+        )
+        // On its network the live list wins; elsewhere the last one.
+        assertEquals(listOf("Live"), s.offered(RouterLink(key = "here")))
+        assertEquals(listOf("Guests"), s.offered(RouterLink(key = "office", offered = listOf("Noted"))))
+        // It offers none, which is not the same as not seen yet.
+        assertEquals(emptyList<String>(), s.offered(RouterLink(key = "silent")))
+        assertEquals(null, s.offered(RouterLink(key = "new")))
+        assertEquals(listOf("Noted"), Status().offered(RouterLink(key = "office", offered = listOf("Noted"))))
     }
 
     @Test

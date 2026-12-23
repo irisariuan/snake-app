@@ -102,7 +102,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         if (looks && !connected)
             page.Children.Add(Ui.Note(home.State == HomeStatus.Home
                 ? Tr.F($"This router is saved, but {Model.Here} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.")
-                : Tr.F($"{Model.HereFirst} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.")));
+                : Tr.F($"{Model.HereFirst} works alone. It still looks for saved routers, because a policy can use their policies and a profile can be linked to one.")));
 
         var typing = search.FocusState != FocusState.Unfocused;
         search = new TextBox { PlaceholderText = Tr.T("Search"), Width = 280, IsSpellCheckEnabled = false, Text = search.Text };
@@ -182,7 +182,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
             {
                 // A router being saved is not in the list yet: offer what it offers now.
                 var cfg = isNew ? WithRouter(c, r, home) : c;
-                var (box, read) = Editors.PlacePicker(cfg, Model.Status, p, key, p.AtRouters?.GetValueOrDefault(key));
+                var (box, read) = Editors.PlacePicker(cfg, Model.Status, Model.Here, p, key, p.AtRouters?.GetValueOrDefault(key));
                 box.Header = p.Name.Length > 0 ? p.Name : Tr.F($"Policy {p.Id}");
                 form.Children.Add(box);
                 readPlaces.Add((p.Id, read));

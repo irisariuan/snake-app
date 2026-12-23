@@ -549,6 +549,10 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var snakey: Bool?
     /// Connected mode (nil: an older helper without it).
     public var home: HomeStatus?
+    /// The names of the policies each saved router offers, by its key, as
+    /// last seen; a router not seen yet is absent (nil: none was, or an
+    /// older helper).
+    public var routerPolicies: [String: [String]]?
     /// The helper runs but routes nothing: Snake was quit (nil: routing, or an older helper).
     public var stopped: Bool?
     /// The running pause (nil: not paused, or an older helper).
@@ -569,6 +573,7 @@ public struct HelperStatus: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, paused, profile, policies, stats, unsupported, features
+        case routerPolicies = "router_policies"
         case configRevision = "config_revision"
         case revision
     }
@@ -605,6 +610,22 @@ public struct PolicyWay: Codable, Equatable, Sendable {
 public extension HelperStatus {
     /// The live way of a policy, when the helper says.
     func way(of id: Int) -> PolicyWay? { policies?.first { $0.id == id } }
+
+    /// The names of the policies a saved router offers: live on its
+    /// network, else as last seen. nil: never seen, so not known.
+    func offered(by router: RouterLink) -> [String]? {
+        if let home, home.key == router.key { return home.policies.map(\.name) }
+        return routerPolicies?[router.key] ?? router.offered
+    }
+
+    /// The names any of these saved routers offers, each once.
+    func offered(byAnyOf routers: [RouterLink]) -> [String] {
+        var names: [String] = []
+        for r in routers {
+            for n in offered(by: r) ?? [] where !names.contains(n) { names.append(n) }
+        }
+        return names
+    }
 
     /// Whether it keeps and applies a setting (snake-core daemon.features).
     func knows(_ feature: String) -> Bool { features?.contains(feature) == true }

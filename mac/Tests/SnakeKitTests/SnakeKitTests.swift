@@ -581,6 +581,32 @@ final class OneShotServer: @unchecked Sendable {
     #expect(!c.watchesRouters)
     c.profiles[0].routers = ["key"]
     #expect(c.watchesRouters)
+    c.profiles = []
+    // Alone: its policies can be chosen only after they were seen.
+    c.routers = [RouterLink(key: "key")]
+    #expect(c.watchesRouters)
+}
+
+@Test func routerPoliciesAreKnownAwayToo() throws {
+    var s = try GoTime.decoder().decode(HelperStatus.self, from: fixture("status-home"))
+    #expect(s.routerPolicies == ["office": ["Guests"]])
+    let here = RouterLink(key: s.home?.key ?? "")
+    let live = s.home?.policies.map(\.name) ?? []
+    var office = RouterLink(key: "office"), silent = RouterLink(key: "silent")
+    s.routerPolicies = [here.key: ["Old"], "office": ["Guests"], "silent": []]
+    // On its network the live list wins; elsewhere the last one.
+    #expect(!live.isEmpty && s.offered(by: here) == live)
+    #expect(s.offered(by: office) == ["Guests"])
+    #expect(s.offered(byAnyOf: [here, office, office]) == live + ["Guests"])
+    // It offers none, which is not the same as not seen yet.
+    #expect(s.offered(by: silent) == [])
+    s.routerPolicies = nil
+    #expect(s.offered(by: office) == nil)
+    // An older helper: what the app itself noted.
+    office.offered = ["Noted"]
+    silent.offered = nil
+    #expect(s.offered(by: office) == ["Noted"] && s.offered(by: silent) == nil)
+    s.home = nil
 }
 
 @Test func saveWaitsLongerThanTheSlowestTunnel() {

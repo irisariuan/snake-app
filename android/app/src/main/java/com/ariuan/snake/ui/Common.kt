@@ -40,6 +40,7 @@ import com.ariuan.snake.Leak
 import com.ariuan.snake.PLACE_ROUTER_DECIDES
 import com.ariuan.snake.PLACE_ROUTER_POLICY
 import com.ariuan.snake.RouterPolicy
+import com.ariuan.snake.Status
 import com.ariuan.snake.Place
 import com.ariuan.snake.RouterLink
 import com.ariuan.snake.tr
@@ -412,6 +413,11 @@ internal fun ownTunnels(model: AppModel): String = if (model.there == null) tr("
 
 /** Where the saved routers are. */
 internal fun routersPage(model: AppModel): String = model.page(if (model.there == null) tr("Router") else tr("Routers"))
+
+/** Why a saved router has no policy to choose. */
+internal fun nothingOffered(model: AppModel, status: Status, r: RouterLink): String =
+    if (status.offered(r) != null) tr("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\".")
+    else tr("This router's policies show here once {0} has been on its network with Snake on, or has reached it through the tunnel to it.", model.here)
 
 /** The words for a place's action, as lists and notes say it. here: the device it is about (AppModel.here). */
 fun placeText(pl: Place, config: Config, here: String): String = when (pl.action) {

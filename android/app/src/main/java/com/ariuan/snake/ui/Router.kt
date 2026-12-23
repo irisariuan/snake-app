@@ -99,7 +99,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
 
         if (!connected && home.state == "home") {
             Note(tr("This router is saved, but {0} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.", model.here))
-        } else if (!connected) Note(tr("{0} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.", model.here.replaceFirstChar { it.uppercase() }))
+        } else if (!connected) Note(tr("{0} works alone. It still looks for saved routers, because a policy can use their policies and a profile can be linked to one.", model.here.replaceFirstChar { it.uppercase() }))
         SectionTitle(tr("This network"))
         Group {
             val rows = buildList {
@@ -298,7 +298,7 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
         onDone()
     }
     val here = status.home.state == "home" && status.home.key == key
-    val names = ((if (here) status.home.policies.map { it.name } else emptyList()) + r.offered).distinct()
+    val names = status.offered(r).orEmpty()
     EditorPage(
         title = original.label,
         snackbar = snackbar,
@@ -365,7 +365,7 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
             if (!place.isSet) Note(tr("Now: {0}.", placeText(p.placeAt(key, c.mode), c, model.here)))
         }
         if (names.isEmpty() && c.policies.isNotEmpty()) {
-            Note(tr("This router's own policies show as choices once {0} has been on its network with Snake on.", model.here))
+            Note(nothingOffered(model, status, r))
         }
 
         Spacer(Modifier.height(16.dp))
