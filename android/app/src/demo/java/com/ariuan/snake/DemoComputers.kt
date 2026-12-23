@@ -90,6 +90,8 @@ internal class DemoComputers {
                 ok(fullStatus().put("revision", "$revision"))
             }
         parts[0] == "records" -> ok(records)
+        parts[0].startsWith("logs") -> DemoDiagnostics.logs(parts[0])
+        parts[0] == "lookup" -> DemoDiagnostics.lookup(body.toString())
         parts[0] == "lists" -> DemoLists.answer(parts.last(), body.toString())
         parts[0] == "rules" -> ok(DemoRules.check(body.toString()))
         parts[0] == "snakey" && parts.last() == "nearby" -> ok("""[{"name":"home-router","addr":"192.168.50.1:7445"}]""")

@@ -26,6 +26,10 @@ public partial interface IHelperApi
     Task<HelperStatus> RestartTunnelAsync(string id, CancellationToken ct = default);
     /// Asks through a tunnel whether it answers and where it comes out.
     Task<TunnelHealth> CheckTunnelAsync(string id, CancellationToken ct = default);
+    /// What the helper reported after a line of its log (0: all it has).
+    Task<List<LogLine>> LogsAsync(long after, CancellationToken ct = default);
+    /// Asks DNS one question.
+    Task<LookupAnswer> LookupAsync(LookupQuestion question, CancellationToken ct = default);
     /// Reads a rule list's file, in one of the common formats. Nothing is saved.
     Task<RuleListImport> ReadListAsync(string text, CancellationToken ct = default);
     /// A list as the text of a .rules file.
@@ -199,18 +203,24 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
     }
 
     public Task<RuleListImport> ReadListAsync(string text, CancellationToken ct = default) =>
-        Lists(Call<RuleListImport>(HttpMethod.Post, "/v1/lists/read", Json.Write(new { text }), 60, ct));
+        Known(Call<RuleListImport>(HttpMethod.Post, "/v1/lists/read", Json.Write(new { text }), 60, ct), OlderLists);
 
     public async Task<string> ListTextAsync(RuleList list, CancellationToken ct = default) =>
-        (await Lists(Call<RuleListText>(HttpMethod.Post, "/v1/lists/text", Json.Write(list), 60, ct))).Text;
+        (await Known(Call<RuleListText>(HttpMethod.Post, "/v1/lists/text", Json.Write(list), 60, ct), OlderLists)).Text;
 
-    private static async Task<T> Lists<T>(Task<T> call)
+    private static string OlderLists => Tr.T("the running helper is older and cannot read rule lists; update Snake there");
+
+    public Task<List<LogLine>> LogsAsync(long after, CancellationToken ct = default) =>
+        Known(Call<List<LogLine>>(HttpMethod.Get, $"/v1/logs?after={after}", null, 15, ct), Tr.T("the running helper is older and does not show its log; update Snake there"));
+
+    public Task<LookupAnswer> LookupAsync(LookupQuestion question, CancellationToken ct = default) =>
+        Known(Call<LookupAnswer>(HttpMethod.Post, "/v1/lookup", Json.Write(question), 60, ct), Tr.T("the running helper is older and cannot look up a name; update Snake there"));
+
+    /// A call that a helper from before it does not know: older says so.
+    private static async Task<T> Known<T>(Task<T> call, string older)
     {
         try { return await call; }
-        catch (HelperException e) when (e.Older)
-        {
-            throw new HelperException(Tr.T("the running helper is older and cannot read rule lists; update Snake there"));
-        }
+        catch (HelperException e) when (e.Older) { throw new HelperException(older); }
     }
 
     public async Task RestartHelperAsync(CancellationToken ct = default)

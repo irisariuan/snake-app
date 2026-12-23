@@ -49,6 +49,7 @@ public sealed class MainWindow : Window
             ["profiles"] = () => new ProfilesPage(model),
             ["activity"] = () => new ActivityPage(model),
             ["settings"] = () => new SettingsPage(model),
+            ["diagnostics"] = () => new DiagnosticsPage(model),
             ["helper"] = () => new HelperPage(model),
         };
         nav = new NavigationView
@@ -69,6 +70,7 @@ public sealed class MainWindow : Window
         nav.MenuItems.Add(Item(Tr.T("Computers"), "computers", Ui.Glyph.Computer));
         nav.MenuItems.Add(Item(Tr.T("Activity"), "activity", Ui.Glyph.History));
         nav.MenuItems.Add(Item(Tr.T("Default"), "settings", "\uE713"));
+        nav.MenuItems.Add(Item(Tr.T("Diagnostics"), "diagnostics", Ui.Glyph.Diagnostic));
         helperItem = Item(Tr.T("Helper"), "helper", Ui.Glyph.Repair);
         nav.FooterMenuItems.Add(helperItem);
         // Closing the window keeps routing (the helper is a service of its
@@ -438,6 +440,7 @@ public sealed class MainWindow : Window
             "server" => new ServerPage(there, this) { Back = Back },
             "activity" => new ActivityPage(there) { Back = Back },
             "settings" => new SettingsPage(there) { Back = Back },
+            "diagnostics" => new DiagnosticsPage(there) { Back = Back },
             _ => new ComputerPage(there, p => ShowComputer(there, p)) { Back = () => nav.Content = pages["computers"]() },
         };
     }

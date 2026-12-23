@@ -95,6 +95,8 @@ private class DemoCore : CoreApi {
             ApiResult(200, sampleHealth.toString())
         }
         method == "POST" && path == "/v1/test" -> ApiResult(200, """{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"rule":"corp.example.com","matched":true,"place":"away"}""")
+        method == "GET" && path.startsWith("/v1/logs") -> DemoDiagnostics.logs(path)
+        method == "POST" && path == "/v1/lookup" -> DemoDiagnostics.lookup(body ?: "{}")
         method == "POST" && path.startsWith("/v1/lists/") -> DemoLists.answer(path.removePrefix("/v1/lists/"), body ?: "{}")
         method == "POST" && path == "/v1/rules/check" -> ApiResult(200, DemoRules.check(body ?: "{}"))
         method == "POST" && path == "/v1/snakey/import" -> {

@@ -166,6 +166,7 @@ public sealed class ComputerPage : LivePage
         ("server", Tr.T("Server"), Ui.Glyph.Server, Tr.T("Devices that connect through it")),
         ("activity", Tr.T("Activity"), Ui.Glyph.History, Tr.T("The connections of its programs")),
         ("settings", Tr.T("Default"), "\uE713", Tr.T("Settings for every policy")),
+        ("diagnostics", Tr.T("Diagnostics"), Ui.Glyph.Diagnostic, Tr.T("Look up a name in DNS, and read what Snake did lately.")),
     ];
 
     protected override string Key()
