@@ -275,9 +275,15 @@ final class AppModel {
     /// Reads the settings the first time, and again when the helper has
     /// others than the screen: another app may have changed them.
     private func readConfig(_ s: HelperStatus) async throws {
-        guard !haveConfig || s.configRevision != revisions.newest(config.revision), try await saves.reread() else { return }
+        // The core has others than the screen when the tunnel extension
+        // changed them for a Focus, or a followed router did. The one in the
+        // app names no revision: when the VPN goes off this reads once more.
+        let old = s.configRevision != revisions.newest(config.revision)
+        guard !haveConfig || old, try await saves.reread() else { return }
         haveConfig = true
         if !configRead { configRead = true }
+        // Profile names in spoken Shortcuts phrases.
+        if computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
     }
 
     /// Reads the activity: up to 500 connections, so only while the
@@ -319,15 +325,7 @@ final class AppModel {
             // Not over a change that is newer than the reading (a save
             // in line, or one made while the helper was asked): then
             // the next round reads again.
-            // The core has others than the screen when the tunnel extension
-            // changed them for a Focus. The one in the app names no
-            // revision: when the VPN goes off this reads once more.
-            let old = s.configRevision != revisions.newest(config.revision)
-            if !haveConfig || old, try await saves.reread() {
-                haveConfig = true
-                // Profile names in spoken Shortcuts phrases.
-                SnakeShortcuts.updateAppShortcutParameters()
-            }
+            try await readConfig(s)
             // Not over an action's result that is newer than the
             // reading, or still on its way (see StatusLine), and not
             // while a save waits: its answer brings the state.
@@ -682,6 +680,46 @@ final class AppModel {
         }
     }
 
+    /// A call about a followed router (SnakeKit Follow.swift). It can change
+    /// the settings at the core, so it takes its turn between the saves.
+    func follow(_ expected: @escaping (inout HelperStatus) -> Void, _ change: ((inout ClientConfig) -> Void)?,
+                _ call: @escaping @Sendable () async throws -> HelperStatus) async -> String? {
+        await runFollow(expected, change, call).complaint
+    }
+
+    private func runFollow(_ expected: @escaping (inout HelperStatus) -> Void, _ change: ((inout ClientConfig) -> Void)?,
+                           _ call: @escaping @Sendable () async throws -> HelperStatus) async -> SaveQueue<ClientConfig, HelperStatus>.RunEnd {
+        // An edit is made at a router: also on this device it takes a moment.
+        let time = BackgroundTime(for: "Change Snake on another computer")
+        defer { time.end() }
+        let mark = statusLine.begin(expected)
+        var said: HelperStatus?
+        let end = await saves.run(change) { _ in said = try await call() }
+        if let said { statusLine.took(mark, said) } else { statusLine.refused(mark) }
+        if case .made(let note?) = end { say(tr("Saved, with a Problem"), note.sentence) }
+        Task {
+            if computer == nil { await refresh() } else { await refresh(there: .settings) }
+        }
+        return end
+    }
+
+    /// Changes a followed policy, which its router does. base: the settings
+    /// the editor started from.
+    func editFollowed(_ p: Policy, base: ClientConfig?, opened: ClientConfig?) {
+        guard let was = (base ?? config).policies.first(where: { $0.id == p.id }) else { return }
+        let helper = helper
+        Task {
+            let what = tr("Saving “\(p.name)”"), text: String
+            let end = await runFollow({ _ in }, { $0.putFollowed(p) }, { try await helper.editFollowed(base: was, policy: p) })
+            if case .unknown(let why, let later) = end {
+                text = tr("\(what) may not have worked. ") + why.sentence + SaveLine.alsoUndone(later)
+            } else if let why = end.complaint {
+                text = tr("\(what) was undone. ") + why.sentence
+            } else { return }
+            say(tr("Could Not Save"), text, draft: .policy(p, isNew: false), base: opened?.withOwn(of: p.id, from: config))
+        }
+    }
+
     /// The profile whose switches the policy list shows and changes: the
     /// one running now (nil: none runs, so each policy's own switch).
     var shownProfile: Int? {
@@ -932,4 +970,14 @@ extension String {
     /// The core writes its reasons in lower case: as a sentence, with a
     /// capital first letter.
     var sentence: String { prefix(1).uppercased() + dropFirst() }
+}
+
+extension AppModel: FollowHost {
+    var followName: String { computer?.name ?? UIDevice.current.name }
+    func change(_ what: String, _ edit: (inout ClientConfig) -> Void) {
+        var c = config
+        edit(&c)
+        apply(c, what: what)
+    }
+    func followRefused(_ why: String) { say(tr("Could Not Change What Is Followed"), why.sentence) }
 }

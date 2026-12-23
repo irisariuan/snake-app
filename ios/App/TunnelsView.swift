@@ -159,11 +159,11 @@ struct TunnelsView: View {
             } else {
                 let names = users.map { "“\($0)”" }.formatted(.list(type: .and))
                 let which = users.count == 1 ? tr("that policy") : tr("those policies")
-                if byName {
-                    Text("This tunnel is still in use by \(names). Take it out of \(which) first.")
-                } else {
-                    Text("This tunnel is still in use by \(names), also through a saved router, a folder or the Default page. Choose another way for \(which) first.")
-                }
+                let says = byName
+                    ? tr("This tunnel is still in use by \(names). Take it out of \(which) first.")
+                    : tr("This tunnel is still in use by \(names), also through a saved router, a folder or the Default page. Choose another way for \(which) first.")
+                let followed = model.config.follows(using: tunnel.id) ? " " + tr("For a policy that follows a router, choose another tunnel on that router's page.") : ""
+                Text(says + followed)
             }
         }
     }

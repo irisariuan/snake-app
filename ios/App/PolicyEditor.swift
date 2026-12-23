@@ -39,10 +39,14 @@ struct PolicyEditor: View {
     /// The profiles this policy is in (ids); read from the configuration on appear.
     @State private var inProfiles: Set<Int> = []
     @State private var profilesRead = false
+    /// What the options were when the editor opened.
+    private let oldLeak: Leak
     /// How many rules each rule list has.
     @State private var ruleCounts: [String: Int] = [:]
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
+    /// The same when the editor opened: `base` moves on with a warning.
+    @State private var opened: ClientConfig?
     private let isNew: Bool
 
     /// The profiles as chosen before a refused save.
@@ -56,10 +60,14 @@ struct PolicyEditor: View {
         let text = PolicyRules.text(of: policy)
         let apps = PolicyRules.splitApps(text).apps
         _rules = State(initialValue: text)
-        _hidesRules = State(initialValue: policy.allTraffic == true && !refused)
+        _hidesRules = State(initialValue: policy.allTraffic == true && policy.allTrafficRules != true && !refused)
         _apps = State(initialValue: apps)
         _hadApps = State(initialValue: !apps.isEmpty)
-        _leak = State(initialValue: policy.leak ?? Leak())
+        var leak = policy.leak ?? Leak()
+        // Followed: every option is set, also "the tunnel's own" server.
+        if policy.from != nil, leak.dnsServer == "announced" { leak.dnsServer = nil }
+        oldLeak = leak
+        _leak = State(initialValue: leak)
     }
 
     /// An older helper would drop the country, and the policy would come out
@@ -73,6 +81,11 @@ struct PolicyEditor: View {
 
     private var lines: [PolicyRules.Line] { PolicyRules.parse(allRules) }
     private var allRules: String { hidesRules ? PolicyRules.replacingApps(in: rules, with: apps) : rules }
+
+    /// A router's policy (SnakeKit Follow.swift): where it goes is chosen
+    /// there, and its rules and options are changed there too.
+    private var tabs: [Tab] { policy.from == nil ? Tab.allCases : [.rules, .leak] }
+    private var locked: Bool { policy.from != nil && model.status?.mayEdit(policy) != true }
 
     /// The policy as the level above leaves it: what unset fields come to.
     private var above: Policy {
@@ -99,7 +112,7 @@ struct PolicyEditor: View {
                             .foregroundStyle(.red)
                     }
                 }
-                if !isNew, tab == .rules {
+                if !isNew, policy.from == nil, tab == .rules {
                     Section {
                         Button("Delete Policy", role: .destructive) { remove() }
                     }
@@ -110,6 +123,7 @@ struct PolicyEditor: View {
                 guard !profilesRead else { return }
                 profilesRead = true
                 base = model.editorBase()
+                opened = base
                 let c = model.config
                 if let typedProfiles {
                     inProfiles = typedProfiles
@@ -128,7 +142,7 @@ struct PolicyEditor: View {
                 // (HIG: segmented controls switch views in a toolbar).
                 ToolbarItem(placement: .principal) {
                     Picker("Part", selection: $tab) {
-                        ForEach(Tab.allCases, id: \.self) { Text($0.title).tag($0) }
+                        ForEach(tabs, id: \.self) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
@@ -150,8 +164,10 @@ struct PolicyEditor: View {
     // MARK: Rules: what the policy catches
 
     @ViewBuilder private var rulesTab: some View {
+        if let from = policy.from { FollowedNote(host: model, policy: policy, from: from) }
         Section {
             TextField("Name", text: $policy.name)
+                .disabled(locked)
             if model.config.profiles.isEmpty {
                 Toggle("On", isOn: $policy.enabled)
             }
@@ -177,6 +193,7 @@ struct PolicyEditor: View {
         Section {
             Toggle(isOn: Binding(get: { policy.allTraffic ?? false }, set: {
                 policy.allTraffic = $0 ? true : nil
+                policy.allTrafficRules = nil
                 hideRules($0)
             })) {
                 Text("Route All Traffic")
@@ -185,12 +202,17 @@ struct PolicyEditor: View {
         } footer: {
             if !knowsPrivate, policy.allTraffic == true {
                 Text("The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.")
-            } else if hidesRules, let note = PolicyRules.hiddenNote(lines, lists: policy.lists.count) { Text(note) }
+            } else if hidesRules, let note = PolicyRules.hiddenNote(lines, lists: policy.lists.count) {
+                Text(note)
+            } else if policy.allTraffic == true, policy.allTrafficRules == true {
+                Text("Its rules only block sites or leave them out.")
+            }
         }
+        .disabled(policy.from != nil)
         if hidesRules {
-            if model.computer != nil || hadApps { appsSection }
+            if policy.from == nil, model.computer != nil || hadApps { appsSection }
         } else {
-            ruleSections
+            ruleSections.disabled(locked)
         }
         Section {
             Picker(selection: $policy.pretends) {
@@ -202,7 +224,7 @@ struct PolicyEditor: View {
                     Text("The Snake that runs the policies is older and would not keep this. Update it first.")
                 }
             }
-            .disabled(!knowsDropMode)
+            .disabled(!knowsDropMode || locked)
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 Text("For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.")
@@ -280,7 +302,8 @@ struct PolicyEditor: View {
     /// The rule lists to choose from; one that is gone still shows, to be
     /// switched off.
     private var listNames: [String] {
-        let names = model.config.ruleLists.map(\.name)
+        // A followed policy uses its router's.
+        let names = model.config.ruleLists.filter { policy.from == nil || $0.from?.router == policy.from?.router }.map(\.name)
         return names + policy.lists.filter { !names.contains($0) }
     }
 
@@ -416,8 +439,10 @@ struct PolicyEditor: View {
     // MARK: Leak protection, as on the router
 
     @ViewBuilder private var leakTab: some View {
+        if policy.from != nil { FollowedOptions(host: model, policy: $policy).disabled(locked) }
         Section {
-            LeakEditor(leak: $leak, inherited: above.leak ?? Leak(), draft: $dnsDraft)
+            LeakEditor(leak: $leak, inherited: policy.from == nil ? above.leak ?? Leak() : nil, draft: $dnsDraft)
+                .disabled(locked)
         } header: {
             Text("Leak Protection")
         } footer: {
@@ -429,7 +454,8 @@ struct PolicyEditor: View {
         var p = policy
         p.name = p.name.trimmingCharacters(in: .whitespaces)
         let parsed = lines
-        guard PolicyRules.apply(parsed, to: &p) else {
+        // Unchanged, a router's rules stay as they are written there.
+        guard p.from != nil && rules == PolicyRules.text(of: policy) || PolicyRules.apply(parsed, to: &p) else {
             complaint = PolicyRules.problems(parsed).first
             hideRules(false)
             tab = .rules
@@ -440,14 +466,25 @@ struct PolicyEditor: View {
             tab = .leak
             return
         }
-        p.leak = leak.isEmpty ? nil : leak
-        if !isNew, let changed = model.changedElsewhere(&base, { c in
+        if policy.from == nil || leak != oldLeak { p.leak = leak.isEmpty ? nil : leak }
+        let was = opened?.policies.first { $0.id == p.id }
+        // Of a router's policy, only a change of the router's part can
+        // replace a newer one. No longer allowed, the router refuses it, and
+        // what was typed can be edited again.
+        if p.from != nil, policy.name == was?.name { p.name = policy.name }
+        let changesRouter = was.map { !p.sameOnRouter(as: $0) } == true
+        if !isNew, p.from == nil || changesRouter, let changed = model.changedElsewhere(&base, { c in
+            if p.from != nil { return c.routersPart(of: p.id) }
             var part = ClientConfig()
             part.policies = c.policies.filter { $0.id == p.id }
             part.profiles = c.profiles(using: p.id).sorted().map { Profile(id: $0, name: "") }
             return part
         }) {
             complaint = changed
+            return
+        }
+        if p.from != nil {
+            if let was { saveFollowed(p, was: was, changesRouter: changesRouter) }
             return
         }
         // One of this name came while the editor was open: also when this
@@ -482,6 +519,15 @@ struct PolicyEditor: View {
         var c = model.config
         c.policies.removeAll { $0.id == policy.id }
         model.apply(c, what: tr("Deleting “\(policy.name)”"))
+        dismiss()
+    }
+
+    /// The switches and the folder are saved here, the rest on the router.
+    private func saveFollowed(_ p: Policy, was: Policy, changesRouter: Bool) {
+        var c = model.config
+        c.saveOwn(p, opened: was, profiles: inProfiles, were: opened?.profiles(using: p.id) ?? inProfiles)
+        if !c.same(as: model.config) { model.apply(c, what: tr("Saving “\(p.name)”")) }
+        if changesRouter { model.editFollowed(p, base: base, opened: opened) }
         dismiss()
     }
 }

@@ -113,6 +113,8 @@ public final class SaveQueue<Config, Answer> {
     public private(set) var undoneWithLast = 0
     /// Saves the helper has not answered yet.
     public private(set) var waiting = 0
+    /// How many of them are calls (run), not saves.
+    public private(set) var calls = 0
 
     /// - Parameters:
     ///   - shown: the configuration on screen.
@@ -198,6 +200,84 @@ public final class SaveQueue<Config, Answer> {
                 done(has == nil ? .unknown(why, later: later) : .refused(why, later: later))
             }
         }
+    }
+
+    /// How a change ended that the helper makes itself (see `run`).
+    public enum RunEnd: Equatable, Sendable {
+        /// note: made, but the helper has a word about it.
+        case made(note: String?)
+        /// The reason, and how many later changes were undone with it.
+        case refused(String, later: Int)
+        /// The same, but the helper cannot be asked what it has: only the answer may be lost.
+        case unknown(String, later: Int)
+        /// Not sent: a change before it was refused, and this one was made on top of it.
+        case undone
+    }
+
+    /// A change that the helper makes by itself (following a router), not
+    /// by a save. It takes its turn between the saves: they are made on
+    /// top of each other. `change` is what the screen shows of it at once
+    /// (nil: nothing); `call` has the helper make it, and gets what the
+    /// screen showed with it.
+    ///
+    /// The saves in line behind it were not made on what the helper itself
+    /// put in (a profile): only when the helper has just what the screen
+    /// showed does `holds` hear of it, and they go on. Otherwise they are
+    /// refused, as after a change from elsewhere.
+    public func run(_ change: ((inout Config) -> Void)?, _ call: @escaping (Config) async throws -> Void) async -> RunEnd {
+        guard read else {
+            await last?.value
+            return .refused(Self.notReadYet, later: 0)
+        }
+        let before = shown()
+        var new = before
+        change?(&new)
+        // One that shows nothing is not undone with a refused one.
+        let ticket: SaveLine.Ticket?
+        if change == nil { ticket = nil } else {
+            show(new)
+            ticket = line.show()
+        }
+        let shownNow = line.count, built = new
+        waiting += 1
+        calls += 1
+        let previous = last
+        let task = Task { () -> RunEnd in
+            await previous?.value
+            defer {
+                waiting -= 1
+                calls -= 1
+            }
+            if let ticket, line.isUndone(ticket) { return .undone }
+            do {
+                try await call(built)
+                // The helper changed the configuration in its own way.
+                let has = try? await saved()
+                if let has {
+                    _ = holds(has, built)
+                    if line.count == shownNow { show(has) }
+                }
+                if has == nil { unsure() }
+                return .made(note: nil)
+            } catch {
+                let why = explain(error)
+                let has = try? await saved()
+                guard let ticket else {
+                    if let has, line.count == shownNow { show(has) }
+                    return has == nil ? .unknown(why, later: 0) : .refused(why, later: 0)
+                }
+                if let has, holds(has, built) {
+                    if line.isNewest(ticket) { show(has) }
+                    return .made(note: why)
+                }
+                let later = line.refuse(ticket)
+                show(has ?? before)
+                if has == nil { unsure() }
+                return has == nil ? .unknown(why, later: later) : .refused(why, later: later)
+            }
+        }
+        last = Task { _ = await task.value }
+        return await task.value
     }
 
     /// The app's regular reading of the helper's configuration onto
