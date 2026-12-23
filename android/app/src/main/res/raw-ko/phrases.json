@@ -43,7 +43,7 @@
 "1. Give the device this invite": "1. 기기에 이 초대 전달",
 "1. Save the certificate as a file.\n2. Open Android’s settings, search there for “CA certificate” and install that file. Android warns you first.": "1. 인증서를 파일로 저장하십시오.\n2. Android 설정을 열고 “CA 인증서”를 검색하여 그 파일을 설치하십시오. 먼저 Android가 경고를 표시합니다.",
 "2. Add the device": "2. 기기 추가",
-"A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "차단된 사이트의 이름도 조회는 됩니다. 조회까지 거부하려면 drop[blockDNS=true]:ads.example.com이라고 쓰세요.",
+"A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "차단된 사이트의 이름도 조회는 됩니다. 조회까지 거부하려면 drop[blockDNS=true]:ads.example.com이라고 쓰십시오.",
 "A change made before it was refused, so this one was not saved.": "이전 변경이 거부되어 이 변경은 저장되지 않았습니다.",
 "A content rule cannot leave an app out: list the apps it is for.": "콘텐츠 규칙에서는 앱을 제외할 수 없습니다. 적용할 앱을 적으십시오.",
 "A device with an older version connected from {0}. It cannot take these icons, but you can compare its own.": "이전 버전을 사용하는 기기가 {0}에서 연결했습니다. 이 아이콘을 입력할 수는 없지만 그 기기의 아이콘을 비교할 수 있습니다.",

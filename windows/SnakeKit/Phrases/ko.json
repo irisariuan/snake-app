@@ -43,7 +43,7 @@
 "1 site": "사이트 1개",
 "1. Give the device this invite": "1. 기기에 이 초대 전달",
 "2. Add the device": "2. 기기 추가",
-"A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "차단된 사이트의 이름도 조회는 됩니다. 조회까지 거부하려면 drop[blockDNS=true]:ads.example.com이라고 쓰세요.",
+"A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "차단된 사이트의 이름도 조회는 됩니다. 조회까지 거부하려면 drop[blockDNS=true]:ads.example.com이라고 쓰십시오.",
 "A change made before it was refused, so this one was not saved.": "이전 변경이 거부되어 이 변경은 저장되지 않았습니다.",
 "A connection follows the first policy in this list that matches it; the numbers show the order. A connection no policy matches goes out directly. A setting a policy leaves alone comes from its folder, then the folders that one is in, then from the Default page.": "연결은 이 목록에서 처음으로 일치하는 정책을 따릅니다. 번호는 순서를 나타냅니다. 일치하는 정책이 없는 연결은 직접 나갑니다. 정책에서 정하지 않은 설정은 해당 폴더, 그 상위 폴더, 기본값 페이지 순으로 가져옵니다.",
 "A device with an older version connected from {0}. It cannot take these icons, but you can compare its own.": "이전 버전을 사용하는 기기가 {0}에서 연결했습니다. 이 아이콘을 입력할 수는 없지만 그 기기의 아이콘을 비교할 수 있습니다.",
