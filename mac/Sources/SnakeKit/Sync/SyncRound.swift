@@ -17,7 +17,8 @@ public struct SyncRound: Sendable {
     ///   - config: this device's settings now.
     ///   - state: what the last round kept.
     ///   - cloud: what iCloud holds; nil: nothing.
-    public init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, newID: @escaping () -> String = { UUID().uuidString.lowercased() }) {
+    /// Throws when `cloud` cannot be used here (SyncError).
+    public init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
         var c = config
         c.adoptProfileSwitches()
         c.fillUIDs(newID)
@@ -26,18 +27,19 @@ public struct SyncRound: Sendable {
         let theirs = cloud ?? state.base
         let links = Self.linked(state.links, theirs ?? SyncDoc(), c)
 
-        func export() -> (SyncDoc, [String: String]) {
-            var e = SyncExport(c, state: state, links: links, known: theirs?.tunnels ?? [:], newID: newID)
+        func export() throws -> (SyncDoc, [String: String]) {
+            let there = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: links)) } ?? SyncLocal()
+            var e = SyncExport(c, state: state, links: links, theirs: theirs ?? SyncDoc(), there: there, newID: newID)
             let d = e.doc()
             return (d, e.links)
         }
-        var (mine, all) = export()
+        var (mine, all) = try export()
         if let theirs {
             let twins = SyncMerge.twins(base: state.base, mine: mine, theirs: theirs)
             if !twins.isEmpty {
                 for i in c.policies.indices { c.policies[i].uid = c.policies[i].uid.map { twins[$0] ?? $0 } }
                 for i in c.profiles.indices { c.profiles[i].uid = c.profiles[i].uid.map { twins[$0] ?? $0 } }
-                (mine, all) = export()
+                (mine, all) = try export()
             }
             var m = SyncMerge(base: state.base, mine: mine, theirs: theirs, newID: newID)
             doc = m.doc()
@@ -47,12 +49,12 @@ public struct SyncRound: Sendable {
             notices = []
         }
         uploads = cloud != doc
-        self.config = Self.applied(doc, to: c, links: all)
+        self.config = try Self.applied(doc, to: c, links: all)
 
         var s = SyncState()
         s.links = all
         s.base = theirs
-        s.local = theirs.map { SyncLocal(Self.applied($0, to: c, links: all)) } ?? SyncLocal()
+        s.local = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: all)) } ?? SyncLocal()
         pulled = s
         s.base = doc
         s.local = SyncLocal(self.config)

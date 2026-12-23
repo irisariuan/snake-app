@@ -30,9 +30,9 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
 
 /// Joins what this device changed and what the others changed since `base`.
 struct SyncMerge {
-    let base: SyncDoc
-    let mine: SyncDoc
-    let theirs: SyncDoc
+    private(set) var base: SyncDoc
+    private(set) var mine: SyncDoc
+    private(set) var theirs: SyncDoc
     let newID: () -> String
     private(set) var notices: [SyncNotice] = []
 
@@ -41,6 +41,11 @@ struct SyncMerge {
         self.mine = mine
         self.theirs = theirs
         self.newID = newID
+        for list in [\SyncDoc.folders, \SyncDoc.lists] {
+            let here = self.mine.renamed(list, since: self.base), there = self.theirs.renamed(list, since: self.base)
+            for (old, new) in here where there[old] == nil && self.theirs.rename(list, old, new) { _ = self.base.rename(list, old, new) }
+            for (old, new) in there where here[old] == nil && self.mine.rename(list, old, new) { _ = self.base.rename(list, old, new) }
+        }
     }
 
     /// Policies and profiles of this device that are the same as ones in
@@ -117,6 +122,14 @@ struct SyncMerge {
                 clash = clash || !Self.light.contains(k)
             }
         }
+        // Each change was right for the policy it was made in: a policy one
+        // device sent out directly must not take what the other added to it.
+        let about = Set(b.parts.keys).union(m.parts.keys).union(t.parts.keys).filter { SyncUnits.isPlace($0) || SyncUnits.takes.contains($0) }
+        if about.contains(where: { m[$0] != b[$0] && m[$0] != t[$0] }), about.contains(where: { t[$0] != b[$0] && m[$0] != t[$0] }),
+           out.goesDirect || out.usesTags {
+            for k in about { (out[k], own[k]) = (t[k], m[k]) }
+            clash = true
+        }
         return Merged(fields: out.fields, mine: own.fields, clash: clash)
     }
 
@@ -125,7 +138,8 @@ struct SyncMerge {
     private func items(_ list: KeyPath<SyncDoc, [SyncFields]>, _ key: String,
                        clash: (_ used: SyncFields, _ mine: SyncFields) -> Void) -> [SyncFields] {
         let b = base[keyPath: list].byKey(key), m = mine[keyPath: list].byKey(key), t = theirs[keyPath: list].byKey(key)
-        let order = SyncOrder.merged(base: base[keyPath: list].keys(key), mine: mine[keyPath: list].keys(key), theirs: theirs[keyPath: list].keys(key)).order
+        let all = list == \.policies ? Set((mine.policies + theirs.policies).filter(\.takesAll).keys(key)) : []
+        let order = SyncOrder.merged(base: base[keyPath: list].keys(key), mine: mine[keyPath: list].keys(key), theirs: theirs[keyPath: list].keys(key), all: all).order
         return order.compactMap { k in
             switch (m[k], t[k]) {
             case (let m?, let t?):
@@ -179,19 +193,8 @@ struct SyncMerge {
 
     private mutating func folders() -> [SyncFields] {
         var found: [SyncNotice] = []
-        var out = items(\.folders, "name") { used, _ in found.append(.folder(name: used.text("name") ?? "")) }
+        let out = items(\.folders, "name") { used, _ in found.append(.folder(name: used.text("name") ?? "")) }
         notices += found
-        // Two folders that each device put into the other one.
-        for i in out.indices {
-            var seen: Set<String> = [out[i].text("name") ?? ""], next = out[i].text("parent")
-            while let n = next, let f = out.first(where: { $0.text("name") == n }) {
-                if !seen.insert(n).inserted {
-                    out[i]["parent"] = nil
-                    break
-                }
-                next = f.text("parent")
-            }
-        }
         return out
     }
 
@@ -207,11 +210,20 @@ struct SyncMerge {
         }
         let b = here(base), m = here(mine), t = here(theirs)
         let mineHas = Set(mine.policies.keys("uid")), theirsHas = Set(theirs.policies.keys("uid"))
+        let baseHas = Set(base.policies.keys("uid"))
         let order = SyncOrder.merged(base: base.profiles.keys("uid"), mine: mine.profiles.keys("uid"), theirs: theirs.profiles.keys("uid")).order
         var names = Set<String>(), linked = Set<String>()
         var out: [SyncFields] = order.compactMap { u in
             guard let mp = m[u], let tp = t[u] else {
-                guard let one = m[u] ?? t[u], one != b[u] else { return nil }
+                guard var one = m[u] ?? t[u], one != b[u] else { return nil }
+                if b[u] == nil {
+                    // A profile and a policy that never met: the policy goes
+                    // on doing what it did where it was made.
+                    let (has, other) = m[u] != nil ? (mineHas, theirs) : (theirsHas, mine)
+                    let new = Set(other.policies.filter { $0["enabled"] == .bool(true) }.keys("uid")).subtracting(has).subtracting(baseHas)
+                    let on = Set(one.texts("policies")).union(new)
+                    one.set("policies", all.filter(on.contains))
+                }
                 return one
             }
             let was = b[u] ?? [:]
@@ -239,23 +251,30 @@ struct SyncMerge {
         return out
     }
 
-    /// Folders and lists that a policy still names were deleted on one side
-    /// while the other began to use them: they stay.
+    /// Folders and lists that a policy (or a folder) still names were deleted
+    /// on one side while the other began to use them: they stay.
     private func revive(_ d: inout SyncDoc) {
-        func add(_ name: String, _ list: WritableKeyPath<SyncDoc, [SyncFields]>, parent: Bool) {
-            guard !name.isEmpty, !d[keyPath: list].keys("name").contains(name) else { return }
-            let had = [theirs, mine, base].lazy.compactMap { $0[keyPath: list].byKey("name")[name] }.first
-            var f = had ?? ["name": .string(name)]
-            if parent, let p = f.text("parent"), !d.folders.keys("name").contains(p) { f["parent"] = nil }
-            d[keyPath: list].append(f)
+        func add(_ name: String?, _ list: WritableKeyPath<SyncDoc, [SyncFields]>) {
+            guard let name, !name.isEmpty, !d[keyPath: list].keys("name").contains(name) else { return }
+            let had = [theirs, mine, base].lazy.compactMap { $0[keyPath: list].byKey("name")[name] }.first ?? ["name": .string(name)]
+            d[keyPath: list].append(had)
+            add(had.text("parent"), \.folders)
         }
+        for f in d.folders { add(f.text("parent"), \.folders) }
         for p in d.policies {
-            if let f = p.text("folder") { add(f, \.folders, parent: true) }
-            for l in p.texts("lists") { add(l, \.lists, parent: false) }
+            add(p.text("folder"), \.folders)
+            for l in p.texts("lists") { add(l, \.lists) }
         }
-        let names = Set(d.folders.keys("name"))
-        for i in d.folders.indices where d.folders[i].text("parent").map({ !names.contains($0) }) ?? false {
-            d.folders[i]["parent"] = nil
+        // Two folders that each device put into the other one.
+        for i in d.folders.indices {
+            var seen: Set<String> = [d.folders[i].text("name") ?? ""], next = d.folders[i].text("parent")
+            while let n = next, let f = d.folders.first(where: { $0.text("name") == n }) {
+                if !seen.insert(n).inserted {
+                    d.folders[i]["parent"] = nil
+                    break
+                }
+                next = f.text("parent")
+            }
         }
     }
 
@@ -268,5 +287,53 @@ struct SyncMerge {
             n += 1
         }
         return out
+    }
+}
+
+extension SyncDoc {
+    /// The names in `list` (folders or rule lists) that policies use.
+    private func uses(_ list: WritableKeyPath<SyncDoc, [SyncFields]>) -> [String: [String]] {
+        Dictionary(policies.compactMap { p in
+            p.text("uid").map { ($0, list == \.folders ? [p.text("folder")].compactMap { $0 } : p.texts("lists")) }
+        }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// Folders or rule lists with another name since `base`: the name is
+    /// gone, and what used it uses a new one, or nothing did and the new one
+    /// holds the same.
+    func renamed(_ list: WritableKeyPath<SyncDoc, [SyncFields]>, since base: SyncDoc) -> [String: String] {
+        let was = base[keyPath: list].byKey("name"), now = self[keyPath: list].byKey("name")
+        let gone = was.keys.filter { now[$0] == nil }.sorted()
+        var new = now.keys.filter { was[$0] == nil }.sorted()
+        guard !gone.isEmpty, !new.isEmpty else { return [:] }
+        let before = base.uses(list), after = uses(list)
+        var out: [String: String] = [:]
+        for g in gone {
+            let users = before.compactMap { uid, names in names.contains(g) ? after[uid] : nil }
+            let i = new.firstIndex { n in
+                users.isEmpty ? was[g]?.without(["name", "at"]) == now[n]?.without(["name", "at"]) : users.allSatisfy { $0.contains(n) }
+            }
+            if let i { out[g] = new.remove(at: i) }
+        }
+        return out
+    }
+
+    /// Gives one another name, with all that names it. false: it is not
+    /// there, or the name is taken.
+    mutating func rename(_ list: WritableKeyPath<SyncDoc, [SyncFields]>, _ old: String, _ new: String) -> Bool {
+        let names = self[keyPath: list].keys("name")
+        guard !names.contains(new), let i = names.firstIndex(of: old) else { return false }
+        self[keyPath: list][i]["name"] = .string(new)
+        for i in policies.indices {
+            if list == \.folders {
+                if policies[i].text("folder") == old { policies[i]["folder"] = .string(new) }
+            } else {
+                policies[i].set("lists", policies[i].texts("lists").map { $0 == old ? new : $0 })
+            }
+        }
+        if list == \.folders {
+            for i in folders.indices where folders[i].text("parent") == old { folders[i]["parent"] = .string(new) }
+        }
+        return true
     }
 }

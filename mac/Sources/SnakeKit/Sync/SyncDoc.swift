@@ -48,6 +48,10 @@ public struct SyncDoc: Codable, Equatable, Sendable {
         struct Format: Decodable { var format: Int }
         guard try JSONDecoder().decode(Format.self, from: data).format <= format else { throw SyncError.newerApp }
         var d = try JSONDecoder().decode(SyncDoc.self, from: data)
+        func whole(_ list: [SyncFields], _ keys: String...) -> Bool {
+            list.allSatisfy { f in keys.allSatisfy { f.text($0)?.trimmingCharacters(in: .whitespaces).isEmpty == false } }
+        }
+        guard whole(d.policies, "uid"), whole(d.profiles, "uid", "name"), whole(d.folders, "name"), whole(d.lists, "name") else { throw SyncError.unreadable }
         d.policies = d.policies.unique("uid")
         d.profiles = d.profiles.unique("uid")
         d.folders = d.folders.unique("name")
@@ -74,6 +78,9 @@ public struct SyncDoc: Codable, Equatable, Sendable {
 public enum SyncError: Error, Equatable {
     /// Another device runs a newer app that shares more than this one can read.
     case newerApp
+    /// Something in iCloud is not as this app writes it. Leaving out what it
+    /// cannot read could send traffic past a policy, so it takes nothing.
+    case unreadable
 }
 
 /// What this device keeps between two rounds of the sync. It stays on the

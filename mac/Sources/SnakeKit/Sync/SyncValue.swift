@@ -9,7 +9,10 @@ public enum SyncValue: Codable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.singleValueContainer()
-        if c.decodeNil() {
+        // Text first: a wrong guess is slow, and rule lists are long.
+        if let v = try? c.decode(String.self) {
+            self = .string(v)
+        } else if c.decodeNil() {
             self = .null
         } else if let v = try? c.decode(Bool.self) {
             self = .bool(v)
@@ -17,8 +20,6 @@ public enum SyncValue: Codable, Equatable, Sendable {
             self = .int(v)
         } else if let v = try? c.decode(Double.self) {
             self = .double(v)
-        } else if let v = try? c.decode(String.self) {
-            self = .string(v)
         } else if let v = try? c.decode([SyncValue].self) {
             self = .array(v)
         } else {

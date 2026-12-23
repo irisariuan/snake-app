@@ -4,27 +4,30 @@ import Foundation
 struct SyncExport {
     let config: ClientConfig
     let state: SyncState
-    /// Tunnels iCloud knows by now.
-    let known: [String: SyncDoc.TunnelName]
+    /// What iCloud holds, and how that looks in this device's settings.
+    let theirs: SyncDoc
+    let there: SyncLocal
+    private var known: [String: SyncDoc.TunnelName] { theirs.tunnels }
     private(set) var links: [String: String]
     private var tunnels: [String: SyncDoc.TunnelName]
     private let now: SyncLocal
     private let brought: FromRouters
     private let newID: () -> String
-
     /// Routers that were saved here at the last round and were forgotten since.
-    private var forgotten: Set<String> { state.local.routers.subtracting(now.routers) }
+    private let forgotten: Set<String>
 
-    init(_ config: ClientConfig, state: SyncState, links: [String: String], known: [String: SyncDoc.TunnelName],
+    init(_ config: ClientConfig, state: SyncState, links: [String: String], theirs: SyncDoc, there: SyncLocal,
          newID: @escaping () -> String) {
         self.config = config
         self.state = state
         self.links = links
-        self.known = known
+        self.theirs = theirs
+        self.there = there
         self.newID = newID
-        tunnels = known.merging(state.base?.tunnels ?? [:]) { a, _ in a }
+        tunnels = theirs.tunnels.merging(state.base?.tunnels ?? [:]) { a, _ in a }
         brought = FromRouters(config)
         now = SyncLocal(config, but: brought)
+        forgotten = state.local.routers.subtracting(now.routers)
     }
 
     /// What this device wants the document to be: the last one, with what
@@ -32,14 +35,14 @@ struct SyncExport {
     mutating func doc() -> SyncDoc {
         let base = state.base ?? SyncDoc()
         var d = SyncDoc()
-        let before = state.base == nil ? SyncLocal() : state.local
-        d.policies = items(now.policies, before.policies, base.policies, key: "uid")
+        let before = state.base == nil ? SyncLocal() : state.local.forgetting(forgotten)
+        d.policies = items(now.policies, before.policies, base.policies, theirs.policies, there.policies, key: "uid")
         d.policies = ordered(d.policies, now: now.policies, before: before.policies, base: base.policies, key: "uid")
-        d.profiles = items(now.profiles, before.profiles, base.profiles, key: "uid")
+        d.profiles = items(now.profiles, before.profiles, base.profiles, theirs.profiles, there.profiles, key: "uid")
         d.profiles = ordered(d.profiles, now: now.profiles, before: before.profiles, base: base.profiles, key: "uid")
-        d.folders = items(now.folders, before.folders, base.folders, key: "name", hidden: brought.folders)
-        d.lists = items(now.lists, before.lists, base.lists, key: "name", hidden: brought.lists)
-        d.global = item(now.global, before.global, base.global)
+        d.folders = items(now.folders, before.folders, base.folders, theirs.folders, there.folders, key: "name", hidden: brought.folders)
+        d.lists = items(now.lists, before.lists, base.lists, theirs.lists, there.lists, key: "name", hidden: brought.lists)
+        d.global = now.global == there.global ? theirs.global : item(now.global, before.global, base.global)
         d.defaultProfile = now.defaultProfile == before.defaultProfile || isRoutersDefault ? base.defaultProfile : now.defaultProfile
         var names = base.routers
         for r in config.routers where names[r.key] == nil { names[r.key] = r.name ?? "" }
@@ -54,28 +57,31 @@ struct SyncExport {
 
     /// Items here now, and those of the document that this device has
     /// from a router under the same name (`hidden`).
-    private mutating func items(_ now: [SyncFields], _ before: [SyncFields], _ base: [SyncFields], key: String,
-                                hidden: Set<String> = []) -> [SyncFields] {
+    private mutating func items(_ now: [SyncFields], _ before: [SyncFields], _ base: [SyncFields],
+                                _ theirs: [SyncFields], _ there: [SyncFields], key: String, hidden: Set<String> = []) -> [SyncFields] {
         let was = before.byKey(key), doc = base.byKey(key), here = now.byKey(key)
+        let cloud = theirs.byKey(key), seen = there.byKey(key)
+        /// Just as iCloud has it, also after a round that this device could
+        /// not write down.
+        func same(_ k: String) -> SyncFields? { here[k] == seen[k] ? cloud[k] : nil }
         var out: [SyncFields] = []
         for b in base {
             guard let k = b.text(key) else { continue }
             if let n = here[k] {
-                out.append(item(n, was[k] ?? [:], b))
-            } else if hidden.contains(k) || was[k] == nil {
-                // Never here (this app could not read it), so not deleted here.
+                out.append(same(k) ?? item(n, was[k] ?? [:], b))
+            } else if hidden.contains(k) {
                 out.append(b)
             }
         }
         for n in now {
-            if let k = n.text(key), doc[k] == nil { out.append(item(n, [:], [:])) }
+            if let k = n.text(key), doc[k] == nil { out.append(same(k) ?? item(n, [:], [:])) }
         }
         return out
     }
 
     /// The document's order, unless it was changed here.
     private func ordered(_ list: [SyncFields], now: [SyncFields], before: [SyncFields], base: [SyncFields], key: String) -> [SyncFields] {
-        let order = SyncOrder.merged(base: before.keys(key), mine: now.keys(key), theirs: base.keys(key)).order
+        let order = SyncOrder.merged(base: before.keys(key), mine: now.keys(key), theirs: base.keys(key), all: Set(list.filter(\.takesAll).keys(key))).order
         let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         return list.sorted { rank[$0.text(key) ?? ""] ?? .max < rank[$1.text(key) ?? ""] ?? .max }
     }
@@ -84,12 +90,11 @@ struct SyncExport {
     private mutating func item(_ now: SyncFields, _ was: SyncFields, _ base: SyncFields) -> SyncFields {
         let n = SyncUnits(now), w = SyncUnits(was), b = SyncUnits(base)
         var out = b
-        let keepsPlaces = !base.isEmpty && !forgotten.isDisjoint(with: base.routersNamed)
         for k in Set(n.parts.keys).union(w.parts.keys) where !["tunnels", "missing"].contains(k) {
-            if n[k] == w[k] || keepsPlaces && SyncUnits.isPlace(k) { continue }
+            if n[k] == w[k] { continue }
             switch k {
             case "routers":
-                let gone = Set(was.texts(k)).subtracting(now.texts(k)).subtracting(forgotten)
+                let gone = Set(was.texts(k)).subtracting(now.texts(k))
                 out[k] = SyncOrder.set(base.texts(k), adding: now.texts(k), removing: gone)
             case "policies":
                 out[k] = SyncOrder.set(base.texts(k), adding: now.texts(k), removing: Set(was.texts(k)).subtracting(now.texts(k)))
@@ -162,25 +167,59 @@ enum SyncOrder {
 
     /// One order out of two that came from `base`. Whoever moved something
     /// wins; when both did, theirs does (`clash`). What only one has stays
-    /// behind what it follows there.
-    static func merged(base: [String], mine: [String], theirs: [String]) -> (order: [String], clash: Bool) {
-        let m = Set(mine), t = Set(theirs), b = Set(base)
-        let both = m.intersection(t).intersection(b)
-        let was = base.filter(both.contains)
-        let movedHere = mine.filter(both.contains) != was, movedThere = theirs.filter(both.contains) != was
+    /// behind what it follows there, but no policy ends up below one that
+    /// takes everything (`all`) unless it was below it before.
+    static func merged(base: [String], mine: [String], theirs: [String], all: Set<String> = []) -> (order: [String], clash: Bool) {
+        let both = Set(mine).intersection(theirs).intersection(base)
+        let was = base.filter(both.contains), here = mine.filter(both.contains), there = theirs.filter(both.contains)
+        let movedHere = here != was, movedThere = there != was
         let mineLeads = movedHere && !movedThere
         var out = mineLeads ? mine : theirs
         let other = mineLeads ? theirs : mine
+        let place = Dictionary(other.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         var has = Set(out)
         for (i, k) in other.enumerated() where has.insert(k).inserted {
-            if let ahead = i > 0 ? out.firstIndex(of: other[i - 1]) : nil {
-                out.insert(k, at: ahead + 1)
+            func isAhead(_ e: String) -> Bool { place[e].map { $0 < i } ?? false }
+            let at: Int
+            if all.contains(k) {
+                at = out.firstIndex { e in place[e].map { $0 > i } ?? false } ?? out.count
             } else {
                 // Two lists that never met: theirs, then mine.
-                out.insert(k, at: base.isEmpty ? out.count : 0)
+                let behind = i > 0 ? out.firstIndex(of: other[i - 1]).map { $0 + 1 } : nil
+                let wanted = behind ?? (base.isEmpty ? out.count : 0)
+                at = out[..<wanted].firstIndex { all.contains($0) && !isAhead($0) } ?? wanted
             }
+            out.insert(k, at: at)
         }
-        let clash = movedHere && movedThere && mine.filter(both.contains) != theirs.filter(both.contains)
-        return (out, clash)
+        return (out, movedHere && movedThere && here != there)
+    }
+}
+
+extension SyncLocal {
+    /// As the app leaves the settings when these routers are forgotten: that
+    /// is about this device, and no word about the policies.
+    func forgetting(_ routers: Set<String>) -> SyncLocal {
+        guard !routers.isEmpty else { return self }
+        var c = ClientConfig(), out = self
+        c.global = try? global.decoded(PolicySettings.self)
+        c.folders = folders.compactMap { try? $0.decoded(Folder.self) }
+        c.routers = self.routers.sorted().map { RouterLink(key: $0) }
+        let old = policies.enumerated().map { i, f in try? f.merging(["id": .int(Int64(i))]) { a, _ in a }.decoded(Policy.self) }
+        c.policies = old.compactMap { $0 }
+        for key in routers.sorted() { c.forgetRouter(key: key) }
+        let now = Dictionary(c.policies.map { ($0.id, SyncFields(of: $0).without(["id"])) }, uniquingKeysWith: { a, _ in a })
+        for i in out.policies.indices { out.policies[i] = now[i] ?? out.policies[i] }
+        for i in out.profiles.indices {
+            out.profiles[i].set("routers", out.profiles[i].texts("routers").filter { !routers.contains($0) })
+        }
+        return out
+    }
+}
+
+extension SyncFields {
+    /// The policy takes every destination of every app.
+    var takesAll: Bool {
+        self["enabled"] != nil && texts("apps").isEmpty && (self["all_traffic"] == .bool(true)
+            || ["domains", "asns", "cidrs", "lists"].allSatisfy { self[$0]?.tidied == nil })
     }
 }

@@ -3,7 +3,7 @@ import Foundation
 extension SyncRound {
     /// The document as this device's settings: its own tunnels in place of
     /// the document's, and what it lacks said in `missing`.
-    static func applied(_ doc: SyncDoc, to config: ClientConfig, links: [String: String]) -> ClientConfig {
+    static func applied(_ doc: SyncDoc, to config: ClientConfig, links: [String: String]) throws -> ClientConfig {
         var c = config
         let brought = FromRouters(c)
         let tunnels = Set(c.tunnels.map(\.id)), routers = Set(c.routers.map(\.key))
@@ -32,25 +32,32 @@ extension SyncRound {
             return f
         }
 
-        c.global = (try? here(doc.global).decoded(PolicySettings.self)).flatMap { $0.isEmpty ? nil : $0 }
+        /// One left out could send traffic past a policy, so all or nothing.
+        func read<T: Decodable>(_ f: SyncFields, _ type: T.Type) throws -> T {
+            do { return try f.decoded(type) } catch { throw SyncError.unreadable }
+        }
+
+        let global = try read(here(doc.global), PolicySettings.self)
+        c.global = global.isEmpty ? nil : global
 
         // Folders and lists: what a router brought stays.
-        var folders = doc.folders.compactMap { try? here($0).decoded(Folder.self) }
+        var folders = try doc.folders.map { try read(here($0), Folder.self) }
         let names = Set(folders.map(\.name))
         folders += c.folders.filter { !names.contains($0.name) && brought.folders.contains($0.name) }
-        c.ruleLists = doc.lists.compactMap { try? $0.decoded(RuleList.self) }.filter { !brought.lists.contains($0.name) }
+        c.ruleLists = try doc.lists.map { try read($0, RuleList.self) }.filter { !brought.lists.contains($0.name) }
             + c.ruleLists.filter { brought.lists.contains($0.name) }
 
         // Policies keep their number here, and the places among those of a router.
+        let before = Dictionary(c.policies.compactMap { p in p.uid.map { ($0, p) } }, uniquingKeysWith: { a, _ in a })
         let ids = Dictionary(c.policies.compactMap { p in p.uid.map { ($0, p.id) } }, uniquingKeysWith: { a, _ in a })
         var next = c.nextPolicyID
-        var list = doc.policies.compactMap { f -> Policy? in
+        var list = try doc.policies.map { f -> Policy in
             var f = here(f)
             let id = f.text("uid").flatMap { ids[$0] } ?? next
             f["id"] = .int(Int64(id))
             if f["enabled"] == nil { f["enabled"] = .bool(false) }
             if f["name"] == nil { f["name"] = .string("") }
-            guard let p = try? f.decoded(Policy.self) else { return nil }
+            let p = try read(f, Policy.self)
             if id == next { next += 1 }
             return p
         }[...]
@@ -74,7 +81,7 @@ extension SyncRound {
             p["id"] = .int(Int64(old?.id ?? nextProfile))
             p["policies"] = nil
             if p["name"] == nil { p["name"] = .string("") }
-            guard var q = try? p.decoded(Profile.self) else { continue }
+            var q = try read(p, Profile.self)
             if old == nil { nextProfile += 1 }
             q.routers = f.texts("routers").filter(routers.contains)
             q.policies = f.texts("policies").compactMap { numbers[$0] } + (old?.policies.filter(brought.policies.contains) ?? [])
@@ -96,11 +103,31 @@ extension SyncRound {
         // only a router's policy carries, on a device that works alone.
         for i in c.policies.indices where !brought.policies.contains(c.policies[i].id) {
             let p = c.policies[i], uses = c.effective(p)
-            if p.awayAction == .tunnel, uses.tunnels.isEmpty, (uses.missing ?? []).isEmpty,
-               c.mode != Mode.connected || !c.routerCarries(p) {
+            guard uses.tunnels.isEmpty, (uses.missing ?? []).isEmpty else { continue }
+            if p.awayAction == .tunnel ? c.mode != Mode.connected || !c.routerCarries(p) : c.handsToNoTunnel(p) && !config.wentTheSame(before[p.uid ?? ""], as: p) {
                 c.policies[i].missing = [Missing(kind: Missing.choice)]
             }
         }
         return c
+    }
+}
+
+extension ClientConfig {
+    /// It hands traffic to a saved router that no tunnel of this device ends
+    /// at, and has no tunnel of its own: the traffic would go out directly.
+    fileprivate func handsToNoTunnel(_ p: Policy) -> Bool {
+        let ids = Set(tunnels.map(\.id))
+        let places = [Place(action: p.awayAction, via: p.via), p.otherRouters ?? Place()] + (p.atRouters ?? [:]).values
+        return p.viaFallback != "block" && places.contains { pl in
+            pl.kind == .via && !(savedRouter(key: pl.via ?? "")?.tunnel.map(ids.contains) ?? false)
+        }
+    }
+
+    /// It was here already, going where it goes now: that was chosen on this
+    /// device.
+    fileprivate func wentTheSame(_ old: Policy?, as p: Policy) -> Bool {
+        guard let old, effective(old).tunnels.isEmpty, (old.missing ?? []).isEmpty else { return false }
+        return old.awayAction == p.awayAction && old.via == p.via && old.viaFallback == p.viaFallback
+            && old.atRouters == p.atRouters && old.otherRouters == p.otherRouters
     }
 }

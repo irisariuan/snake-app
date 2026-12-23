@@ -56,8 +56,21 @@ struct SyncUnits: Equatable {
         set { parts[part] = newValue }
     }
 
-    /// Where the traffic goes: what forgetting a router rewrites.
+    /// Where the traffic goes.
     static func isPlace(_ part: String) -> Bool {
-        part == "way" || part == "other_routers" || part == "kill_switch" || part.hasPrefix("at_routers/")
+        part == "way" || part == "other_routers" || part.hasPrefix("at_routers/")
     }
+
+    /// Which traffic the policy takes.
+    static let takes: Set<String> = ["all_traffic", "apps", "exclude_apps", "domains", "asns", "cidrs", "lists"]
+
+    /// Somewhere the traffic goes out as it is.
+    var goesDirect: Bool {
+        parts.contains { k, v in
+            Self.isPlace(k) && ["direct", "router_decides"].contains(v.fields?.text("action"))
+        }
+    }
+
+    /// A site line for a tag of the policy's apps means nothing without them.
+    var usesTags: Bool { (parts["domains"]?.strings ?? []).contains { $0.range(of: "tag=", options: .caseInsensitive) != nil } }
 }

@@ -18,7 +18,7 @@ import Testing
         /// Reads and writes `cloud` as the app does.
         @discardableResult
         mutating func sync(_ cloud: inout SyncDoc?) throws -> [SyncNotice] {
-            let r = SyncRound(config, state: state, cloud: cloud)
+            let r = try SyncRound(config, state: state, cloud: cloud)
             (config, state) = (r.config, r.done)
             if r.uploads { cloud = try SyncDoc.read(r.doc.data()) }
             return r.notices
@@ -61,7 +61,7 @@ import Testing
         #expect(phone["Video"].tunnels.isEmpty)
         #expect(phone.config.effective(phone["Video"]).killSwitch == true)
         #expect(phone.config.profiles.map(\.name) == ["Away"])
-        #expect(phone.config.profiles[0].policies == [phone["Video"].id])
+        #expect(Set(phone.config.profiles[0].policies) == [phone["Video"].id, phone["Mine"].id])
         #expect(phone.config.defaultProfile == phone.config.profiles[0].id)
         #expect(mac["Mine"].tunnels == ["Home-here"])
     }
@@ -204,7 +204,7 @@ import Testing
         try b.sync(&cloud)
         #expect(a["Only there"].missing == nil)
         #expect(b["Only there"].missing == [Missing(kind: Missing.choice)])
-        #expect(!SyncRound(b.config, state: b.state, cloud: cloud).uploads)
+        #expect(try !SyncRound(b.config, state: b.state, cloud: cloud).uploads)
     }
 
     @Test func whatANewerAppAddsStays() throws {
@@ -220,15 +220,196 @@ import Testing
         #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":2,"policies":7}"#.utf8)) }
     }
 
-    @Test func aPolicyItCannotReadIsNotDeleted() throws {
-        var (a, _, cloud) = try pair()
-        cloud?.policies[1]["tunnels"] = .string("odd")
-        cloud?.policies[1]["domains"] = .int(3)
+    @Test func whatItCannotReadStopsTheRound() throws {
+        let (a, _, cloud) = try pair()
+        for edit: (inout SyncDoc) -> Void in [
+            { $0.policies[1]["domains"] = .int(3) },
+            { $0.folders = [["name": .string("F"), "leak": .int(1)]] },
+            { $0.lists = [["name": .string("L"), "domains": .bool(true)]] },
+            { $0.global = ["kill_switch": .string("odd")] },
+        ] {
+            var odd = try #require(cloud)
+            edit(&odd)
+            #expect(throws: SyncError.unreadable) { try SyncRound(a.config, state: a.state, cloud: odd) }
+        }
+        for edit: (inout SyncDoc) -> Void in [
+            { $0.policies[1]["uid"] = nil },
+            { $0.profiles = [["uid": .string("x")]] },
+            { $0.folders = [["name": .string("  ")]] },
+        ] {
+            var odd = try #require(cloud)
+            edit(&odd)
+            #expect(throws: SyncError.unreadable) { try SyncDoc.read(odd.data()) }
+        }
+    }
+
+    // What a review found.
+
+    @Test func policiesStayOnWhenTheFirstProfileArrives() throws {
+        var cloud: SyncDoc?
+        var mac = Device(tunnels: ["Home"]), phone = Device(tunnels: ["Home"])
+        mac.add("Video", tunnels: ["Home-here"])
+        mac.config.addProfile(name: "Away")
+        mac.config.setOn(true, policy: 1, in: 1)
+        mac.config.defaultProfile = 1
+        try mac.sync(&cloud)
+        phone.add("Bank", tunnels: ["Home-here"]) { $0.domains = ["bank.example"] }
+        phone.add("Off", tunnels: ["Home-here"]) { $0.enabled = false }
+        try phone.sync(&cloud)
+        try mac.sync(&cloud)
+        for d in [mac, phone] {
+            #expect(d.config.isOn(d["Bank"].id, in: d.config.defaultProfile))
+            #expect(!d.config.isOn(d["Off"].id, in: d.config.defaultProfile))
+        }
+    }
+
+    @Test func aDirectPolicyTakesNoMoreThanItDid() throws {
+        var (a, b, cloud) = try pair()
+        a["One"].kind = .direct
+        b["One"].allTraffic = true
         try a.sync(&cloud)
-        #expect(a.names == ["One"])
-        a["One"].enabled = false
+        #expect(try b.sync(&cloud).count == 1)
+        #expect(b["One"].kind == .direct && b["One"].allTraffic != true)
+        #expect(b["One (other version)"].allTraffic == true && b["One (other version)"].kind == .tunnel)
+    }
+
+    @Test func aTagAndItsRuleStayTogether() throws {
+        var (a, b, cloud) = try pair { $0["One"].apps = ["[tag=s]:/Applications/Safari.app"] }
+        a["One"].apps = []
+        b["One"].domains.append("app[tag=s]:x.example")
         try a.sync(&cloud)
-        #expect(cloud?.policies.count == 2)
+        #expect(try b.sync(&cloud).count == 1)
+        #expect(b["One"].apps.isEmpty && b["One"].domains == ["one.example"])
+    }
+
+    @Test func forgettingARouterKeepsOtherChanges() throws {
+        var (a, b, cloud) = try pair { d in
+            d["Two"].kind = .direct
+            d["Two"].atRouters = ["r1": Place(action: .tunnel)]
+        }
+        a.config.forgetRouter(key: "r1")
+        a["Two"].kind = .block
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(a["Two"].kind == .block && b["Two"].kind == .block)
+        b.config.routers.append(RouterLink(key: "r1"))
+        try b.sync(&cloud)
+        #expect(b["Two"].atRouters?["r1"]?.kind == .tunnel)
+    }
+
+    @Test func aRouterWithNoTunnelHereIsNotDirect() throws {
+        var (a, b, cloud) = try pair { d in
+            d.config.routers[0].tunnel = "Work-here"
+            d.add("Via") { p in
+                p.awayAction = .via
+                p.via = "r1"
+            }
+        }
+        #expect(a["Via"].missing == nil)
+        b.config.routers.append(RouterLink(key: "r1"))
+        try b.sync(&cloud)
+        #expect(b["Via"].missing == [Missing(kind: Missing.choice)])
+        try b.sync(&cloud)
+        #expect(b["Via"].missing == [Missing(kind: Missing.choice)])
+        b.config.routers[0].tunnel = "Home-here"
+        try b.sync(&cloud)
+        #expect(b["Via"].missing == nil)
+        // Made here that way: the person's own choice.
+        a.config.routers.append(RouterLink(key: "r2"))
+        a.add("Own") { p in
+            p.awayAction = .via
+            p.via = "r2"
+        }
+        try a.sync(&cloud)
+        #expect(a["Own"].missing == nil)
+    }
+
+    @Test func nothingFallsBelowAPolicyThatTakesAll() throws {
+        var cloud: SyncDoc?
+        var a = Device(tunnels: ["Home"]), b = Device(tunnels: ["Home"])
+        a.add("Rest", tunnels: ["Home-here"]) { $0.allTraffic = true }
+        b.add("Ads") { $0.kind = .block; $0.domains = ["ads.example"] }
+        b.add("Bank", tunnels: ["Home-here"]) { $0.domains = ["bank.example"] }
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.names == ["Ads", "Bank", "Rest"])
+        try a.sync(&cloud)
+        a.config.policies.removeAll { $0.name == "Rest" }
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        a.add("New") { $0.kind = .block; $0.domains = ["new.example"] }
+        b.add("All", tunnels: ["Home-here"]) { $0.allTraffic = true }
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.names == ["Ads", "Bank", "New", "All"])
+    }
+
+    @Test func foldersKeepTheirKillSwitch() throws {
+        func start() throws -> (Device, Device, SyncDoc?) {
+            try pair { d in
+                d.config.folders = [Folder(name: "P")]
+                d.config.folders[0].killSwitch = true
+                d.config.ruleLists = [RuleList(name: "L")]
+                d["One"].folder = "P"
+                d["One"].lists = ["L"]
+            }
+        }
+        // Deleted here, and a folder made in it there.
+        var (a, b, cloud) = try start()
+        a["One"].folder = nil
+        a.config.folders = []
+        var sub = Folder(name: "Sub")
+        sub.parent = "P"
+        b.config.folders.append(sub)
+        b["Two"].folder = "Sub"
+        b.config.groupFolders()
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.config.effective(b["Two"]).killSwitch == true)
+        // Renamed here, and changed there; both ways round.
+        for first in 0..<2 {
+            (a, b, cloud) = try start()
+            a.config.folders[0].name = "Q"
+            a["One"].folder = "Q"
+            a.config.ruleLists[0].name = "M"
+            a["One"].lists = ["M"]
+            b.config.folders[0].tunnels = ["Home-here"]
+            b.config.ruleLists[0].domains = ["secret.example"]
+            b["Two"].folder = "P"
+            b.config.groupFolders()
+            if first == 0 { try a.sync(&cloud) } else { try b.sync(&cloud) }
+            if first == 0 { try b.sync(&cloud) } else { try a.sync(&cloud) }
+            try a.sync(&cloud)
+            try b.sync(&cloud)
+            for d in [a, b] {
+                #expect(d.config.folders.map(\.name) == ["Q"] && d.config.folders[0].tunnels?.count == 1 && d.config.folders[0].killSwitch == true)
+                #expect(d["Two"].folder == "Q")
+                #expect(d.config.ruleLists.map(\.name) == ["M"] && d.config.ruleLists[0].domains == ["secret.example"])
+            }
+        }
+    }
+
+    @Test func aRoundThatWasNotWrittenDownIsNoClash() throws {
+        var (a, b, cloud) = try pair()
+        a["Two"].tunnels = ["Work-here", "Home-here"]
+        try a.sync(&cloud)
+        b.config = try SyncRound(b.config, state: b.state, cloud: cloud).config
+        #expect(try b.sync(&cloud).isEmpty)
+        #expect(b.names == ["One", "Two"])
+        try a.sync(&cloud)
+        #expect(a["Two"].tunnels == ["Work-here", "Home-here"])
+    }
+
+    @Test func aLongListIsNoWork() throws {
+        var (a, b, cloud) = try pair()
+        var l = RuleList(name: "Long")
+        l.domains = (0..<20_000).map { "site\($0).example" }
+        a.config.ruleLists = [l]
+        let start = Date()
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.config.ruleLists.first?.domains.count == 20_000)
+        #expect(Date().timeIntervalSince(start) < 20)
     }
 
     @Test func theSameOnBothIsOne() throws {
@@ -246,7 +427,7 @@ import Testing
         try a.sync(&cloud)
         #expect(try b.sync(&cloud).isEmpty)
         try a.sync(&cloud)
-        #expect(a.names == ["Same", "Own 1", "Own 0"] && b.names == a.names)
+        #expect(a.names == ["Same", "Own 0", "Own 1"] && b.names == a.names)
         #expect(b["Same"].id == id)
         #expect(b.config.profiles.count == 1 && b.config.profiles[0].policies.count == 2)
     }
@@ -267,7 +448,7 @@ import Testing
         b["One"].enabled = false
         try a.sync(&cloud)
         // Saved here, and the upload failed.
-        let r = SyncRound(b.config, state: b.state, cloud: cloud)
+        let r = try SyncRound(b.config, state: b.state, cloud: cloud)
         (b.config, b.state) = (r.config, r.pulled)
         #expect(r.uploads && b["One"].domains == ["a.example"])
         a["One"].domains = ["again.example"]
@@ -278,7 +459,7 @@ import Testing
         // Saved here, and nothing kept of the round: the same is no clash.
         a["Two"].domains = ["two.example"]
         try a.sync(&cloud)
-        b.config = SyncRound(b.config, state: b.state, cloud: cloud).config
+        b.config = try SyncRound(b.config, state: b.state, cloud: cloud).config
         #expect(try b.sync(&cloud).isEmpty)
         #expect(b.names == ["One", "Two"])
     }
@@ -353,7 +534,7 @@ import Testing
             switch Int.random(in: 0..<4, using: &rng) {
             case 0: break
             case 1:
-                let r = SyncRound(devices[i].config, state: devices[i].state, cloud: cloud)
+                let r = try SyncRound(devices[i].config, state: devices[i].state, cloud: cloud)
                 (devices[i].config, devices[i].state) = (r.config, r.pulled)
             default: try devices[i].sync(&cloud)
             }
@@ -362,7 +543,7 @@ import Testing
         for _ in 0..<2 { for i in devices.indices { try devices[i].sync(&cloud) } }
         let end = try #require(cloud)
         for d in devices {
-            let r = SyncRound(d.config, state: d.state, cloud: cloud)
+            let r = try SyncRound(d.config, state: d.state, cloud: cloud)
             #expect(!r.uploads)
             #expect(r.config == d.config)
             #expect(d.config.policies.compactMap(\.uid) .sorted() == end.policies.keys("uid").sorted())
