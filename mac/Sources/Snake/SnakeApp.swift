@@ -26,6 +26,9 @@ struct SnakeApp: App {
         // Shortcuts actions (Intents.swift) use the same model; the
         // system may run one right after launch, so register it first.
         AppDependencyManager.shared.add(dependency: m)
+        let focus = FocusWatch(model: m)
+        AppDependencyManager.shared.add(dependency: focus)
+        if !m.demo { Task { await focus.run() } }
     }
 
     var body: some Scene {

@@ -235,6 +235,7 @@
 "No answer to the last check: {0}": "前回の確認に応答がありませんでした：{0}",
 "No computer is waiting on this network.": "このネットワークで待機中のコンピュータはありません。",
 "No policy matches it. It goes out directly.": "一致するポリシーはありません。直接通信します。",
+"No profile chosen": "プロファイル未選択",
 "No rules": "ルールなし",
 "No server is waiting on the network of {0}.": "{0}のネットワークで待機中のサーバーはありません。",
 "No server is waiting on this network.": "このネットワークで待機中のサーバーはありません。",
