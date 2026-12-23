@@ -98,5 +98,7 @@ class FollowTest {
         assertEquals(now.copy(folder = "Mine"), saved.policies[0])
         assertEquals(were, saved.profilesUsing(opened.id))
         assertEquals(emptySet<Int>(), c.savingOwn(opened, opened, emptySet(), were).profilesUsing(opened.id))
+        // Another app put it in a profile that the editor left alone.
+        assertEquals(were, c.savingOwn(opened, opened, emptySet(), emptySet()).profilesUsing(opened.id))
     }
 }

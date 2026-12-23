@@ -122,8 +122,8 @@ internal fun FollowPage(model: AppModel, config: Config, status: Status, key: St
         }
     }
 
-    // Asked again, it keeps the name it asked with before.
-    fun ask() = send("", JSONObject().put("name", info?.name?.takeIf { it.isNotEmpty() && status.following(key) != null } ?: name.trim()), { it.asking(key) })
+    // Asked again, "" keeps the name it asked with before.
+    fun ask() = send("", JSONObject().put("name", if (status.following(key) == null) name.trim() else ""), { it.asking(key) })
     fun stop(remove: Boolean) =
         send("/stop", JSONObject().put("remove", remove), { it.notFollowing(key) }) { it.stopFollowing(key, remove) }
 
