@@ -86,7 +86,7 @@ struct InterceptionPage: View {
                     Label(said(problem), systemImage: "exclamationmark.triangle").foregroundStyle(.red)
                 }
             } footer: {
-                Text("Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that come with macOS, and does less than a browser: it does not look up whether it was revoked.")
+                Text("Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked.")
             }
             if let a = state.authority { certificate(a) }
             InterceptionSettings(config: settings, change: change, editSites: editSites, editRule: { editingRule = $0 },

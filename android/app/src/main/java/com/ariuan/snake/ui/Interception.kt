@@ -199,7 +199,7 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
     EditorPage(tr("HTTPS interception"), snackbar, canSave = false, onSave = null, onBack = onDone) {
         SwitchRow(tr("Intercept HTTPS"), tr("Snake opens the secure connections to the sites you list, so that you can look into them and change them."), m.on) { on -> change { it.copy(on = on) } }
         (state.status?.problem?.ifEmpty { null } ?: state.problem)?.let { WarningLine(it) }
-        Note(tr("Between the app and Snake the connection is secured with a certificate that only this phone has, and between Snake and the site with the site\u2019s own. Snake checks that one against the certificates that come with Android, and does not look up whether it was revoked."))
+        Note(tr("Between the app and Snake the connection is secured with a certificate that only this phone has, and between Snake and the site with the site\u2019s own. Snake checks that one against the certificates that Android trusts, and does not look up whether it was revoked."))
 
         state.authority?.let { a -> Certificate(model, a, state.installed, state.renewing) { renewing = true } }
 
@@ -558,19 +558,19 @@ private fun ExchangeDetails(model: AppModel, from: Exchange, onClose: () -> Unit
         if (e.app.isNotEmpty()) add(tr("App") to model.label(e.app))
         e.time?.let { add(tr("Time") to it.clock()) }
         add(tr("Answer") to e.outcome)
-        if (e.error.isNotEmpty()) add(tr("Problem") to sentence(e.error))
+        if (e.error.isNotEmpty()) add(tr("Problem") to sentence(e.error).controlsShown())
         add(tr("Sent") to bytesText(e.sent))
         add(tr("Received") to bytesText(e.received))
         if (e.matches.isNotEmpty()) add(tr("Content rules") to e.matches.joinToString("\n") { it.rule + " \u00b7 " + if (it.count == 1) tr("1 match") else tr("{0} matches", it.count) })
     }
     val texts = listOf(
-        tr("Request headers") to e.requestHeaders.joinToString("\n"), tr("Request body") to e.requestBody,
-        tr("Answer headers") to e.answerHeaders.joinToString("\n"), tr("Answer body") to e.answerBody,
+        tr("Request headers") to e.requestHeaders.joinToString("\n") { it.controlsShown() }, tr("Request body") to e.requestBody,
+        tr("Answer headers") to e.answerHeaders.joinToString("\n") { it.controlsShown() }, tr("Answer body") to e.answerBody,
     ).filter { it.second.isNotEmpty() }
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text(tr("Close")) } },
-        title = { Text(e.host, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        title = { Text(e.host.controlsShown(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             SelectionContainer {
                 Column(Modifier.verticalScroll(rememberScrollState())) {

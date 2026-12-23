@@ -77,8 +77,8 @@
 "Away" = "外出先";
 "Away from My Routers" = "自分のルーターから離れているとき";
 "Be the Router for Devices Without an App" = "アプリのないデバイスのルーターになる";
-"Between the app and Snake the connection is secured with a certificate that only this %@ has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that come with iOS, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections." = "アプリと Snake の間の接続は、この %1$@ だけが持つ証明書で保護され、Snake とサイトの間はサイト自身の証明書で保護されます。Snake はサイトの証明書を iOS に付属の証明書で確認しますが、Safari ほどは確認しません。失効しているかどうかは調べません。iCloud プライベートリレーがオンの場合、Snake には Safari の接続が見えません。";
-"Between the app and Snake the connection is secured with a certificate that only this %lld has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that come with iOS, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections." = "アプリと Snake の間の接続は、この %1$lld だけが持つ証明書で保護され、Snake とサイトの間はサイト自身の証明書で保護されます。Snake はサイトの証明書を iOS に付属の証明書で確認しますが、Safari ほどは確認しません。失効しているかどうかは調べません。iCloud プライベートリレーがオンの場合、Snake には Safari の接続が見えません。";
+"Between the app and Snake the connection is secured with a certificate that only this %@ has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that iOS trusts, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections." = "アプリと Snake の間の接続は、この %1$@ だけが持つ証明書で保護され、Snake とサイトの間はサイト自身の証明書で保護されます。Snake はサイトの証明書を iOS が信頼する証明書で確認しますが、Safari ほどは確認しません。失効しているかどうかは調べません。iCloud プライベートリレーがオンの場合、Snake には Safari の接続が見えません。";
+"Between the app and Snake the connection is secured with a certificate that only this %lld has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that iOS trusts, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections." = "アプリと Snake の間の接続は、この %1$lld だけが持つ証明書で保護され、Snake とサイトの間はサイト自身の証明書で保護されます。Snake はサイトの証明書を iOS が信頼する証明書で確認しますが、Safari ほどは確認しません。失効しているかどうかは調べません。iCloud プライベートリレーがオンの場合、Snake には Safari の接続が見えません。";
 "Block" = "ブロック";
 "Block Apps That Refuse the Certificate" = "証明書を拒否するアプリをブロック";
 "Block for All Apps" = "すべてのアプリでブロック";
@@ -197,6 +197,7 @@
 "HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS の傍受";
 "Hidden" = "非表示";
+"If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "Safari 以外のブラウザが開いた場合は、代わりにプロファイルをメールで自分に共有し、「メール」で開いてください。";
 "Import a File" = "ファイルを読み込む";
 "Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a snakey server by entering the icons it shows. Its keys stay on %@." = "WireGuard（.conf）または OpenVPN（.ovpn）ファイルを読み込むか、snakey サーバーに表示されたアイコンを入力してペアリングしてください。鍵は%1$@に残ります。";
 "Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a snakey server by entering the icons it shows. Its keys stay on %lld." = "WireGuard（.conf）または OpenVPN（.ovpn）ファイルを読み込むか、snakey サーバーに表示されたアイコンを入力してペアリングしてください。鍵は%1$lldに残ります。";
