@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -94,6 +95,7 @@ import com.ariuan.snake.ruleCounts
 import com.ariuan.snake.ruleList
 import com.ariuan.snake.said
 import androidx.compose.material3.Tab as TabItem
+import kotlinx.coroutines.delay
 
 /** The editor's tabs, in order; pictures open one by its name. */
 val policyTabs = listOf(mark("Rules"), mark("Away"), mark("Routers"), mark("Leak protection"))
@@ -322,7 +324,15 @@ private fun RulesTab(
     // It takes every site, so the site rules are hidden. They stay in the
     // policy, and those that say more than "take it" still act.
     val hidesRules = p.allTraffic && !rules.shown
-    if (hidesRules) RuleText.hiddenNote(rules.sites, p.lists.size)?.let { Note(it) }
+    if (hidesRules) {
+        RuleText.hiddenNote(rules.sites, p.lists.size)?.let { Note(it) }
+        // The box checks itself while it shows. A site line may use a name
+        // given in the apps box, so the check follows that one too.
+        LaunchedEffect(rules.sites, rules.apps) {
+            delay(150)
+            rules.checkedSites(model.checkRules(rules.sites, RULES_SITES, null, rules.apps))
+        }
+    }
 
     // Apps first: the core checks them first.
     SectionTitle(tr("Apps"))

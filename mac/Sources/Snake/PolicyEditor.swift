@@ -362,9 +362,9 @@ struct PolicyEditor: View {
     /// The router the Routers tab shows: a saved router's key, or "" for
     /// every other router.
     @State private var routerShown: String
-    /// Shows the site rules with Route All Traffic on: saving found a
-    /// problem in them.
-    @State private var showsRules = false
+    /// Shows the site rules with Route All Traffic on: a save was refused,
+    /// and the reason may be in them.
+    @State private var showsRules: Bool
     @State private var choosingApp = false
     @State private var choosingProcess = false
     @State private var choosingFolder = false
@@ -379,7 +379,8 @@ struct PolicyEditor: View {
     @State private var base: ClientConfig?
     private let isNew: Bool
 
-    init(policy: Policy, isNew: Bool, tab: Tab = .rules) {
+    init(policy: Policy, isNew: Bool, tab: Tab = .rules, refused: Bool = false) {
+        _showsRules = State(initialValue: refused)
         self.isNew = isNew
         _policy = State(initialValue: policy)
         _apps = State(initialValue: PolicyRules.appsText(of: policy))

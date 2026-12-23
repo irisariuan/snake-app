@@ -52,7 +52,7 @@ struct RootView: View {
             let shown = r.there ?? model
             Group {
                 switch r.draft {
-                case .policy(let p, let isNew, let profiles): PolicyEditor(policy: p, isNew: isNew, inProfiles: profiles)
+                case .policy(let p, let isNew, let profiles): PolicyEditor(policy: p, isNew: isNew, inProfiles: profiles, refused: true)
                 case .folder(let name, let typed): SettingsEditor(folder: name, draft: typed)
                 case .tunnel(let t): TunnelEditor(tunnel: t)
                 case .profile(let p, let isNew, let isDefault): ProfileEditor(profile: p, isNew: isNew, isDefault: isDefault)

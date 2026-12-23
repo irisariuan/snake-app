@@ -450,6 +450,7 @@
 "and {0} more": "ほか {0} 行",
 "any router": "任意のルーター",
 "app: and the path of a program on {0} an app, !app: an app left out. app[tag=web;route=false]: and a path only gives that app a name: then just the lines app[tag=web]:example.com are routed for it.": "app: と{0}上のプログラムのパスはアプリ、!app: は除外するアプリです。app[tag=web;route=false]: とパスは、そのアプリに名前を付けるだけで、app[tag=web]:example.com の行だけがルーティングされます。",
+"app: and the path of a program on {0} is an app whose traffic is routed, !app: an app left out. No apps: the traffic of every app is routed.": "app: と{0}上のプログラムのパスは通信をルーティングするアプリ、!app: は除外するアプリです。アプリの指定がなければ、すべてのアプリの通信をルーティングします。",
 "asked of ": "問い合わせ先：",
 "by its helper {0}": "ヘルパー {0} による",
 "canary names answered": "カナリア名に応答",

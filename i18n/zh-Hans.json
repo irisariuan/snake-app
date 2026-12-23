@@ -2213,6 +2213,7 @@
   "any router": "任意路由器",
   "app lines go in the Apps box": "App 行应写在“App”框中",
   "app: and the path of a program on {0} an app, !app: an app left out. app[tag=web;route=false]: and a path only gives that app a name: then just the lines app[tag=web]:example.com are routed for it.": "app: 加{0}上程序的路径表示一个 App，!app: 表示排除的 App。app[tag=web;route=false]: 加路径只给该 App 起一个名称：这样只有 app[tag=web]:example.com 这些行会对它生效。",
+  "app: and the path of a program on {0} is an app whose traffic is routed, !app: an app left out. No apps: the traffic of every app is routed.": "app: 加{0}上程序的路径表示要路由其流量的 App，!app: 表示排除的 App。没有 App 时：路由所有 App 的流量。",
   "app:C:\\Program Files\\App\\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts.": "app:C:\\Program Files\\App\\app.exe 按完整路径指定一个程序；app:name:curl 指定任意位置的文件名（可用通配符和 name:/正则/）；app:pid:1234 指定一个正在运行的进程。!app: 排除一个程序；app:children: 还包括它启动的程序。",
   "as at the router {0}": "按在路由器{0}的网络处理",
   "as away from saved routers": "按不在已保存路由器的网络处理",

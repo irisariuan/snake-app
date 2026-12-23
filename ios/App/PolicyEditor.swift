@@ -23,7 +23,7 @@ struct PolicyEditor: View {
     @State private var rules: String
     /// Route All Traffic takes every site, so the rules are hidden. They stay
     /// in the policy, and those that say more than "take it" still act. Off
-    /// too after saving found a problem in them.
+    /// too after a save was refused: the reason may be in them.
     @State private var hidesRules: Bool
     /// The app lines of the rules, edited by themselves while the others are
     /// hidden, and whether there were any then.
@@ -48,7 +48,7 @@ struct PolicyEditor: View {
     /// The profiles as chosen before a refused save.
     private let typedProfiles: Set<Int>?
 
-    init(policy: Policy, isNew: Bool, tab: Tab = .rules, inProfiles: Set<Int>? = nil) {
+    init(policy: Policy, isNew: Bool, tab: Tab = .rules, inProfiles: Set<Int>? = nil, refused: Bool = false) {
         self.isNew = isNew
         typedProfiles = inProfiles
         _tab = State(initialValue: tab)
@@ -56,7 +56,7 @@ struct PolicyEditor: View {
         let text = PolicyRules.text(of: policy)
         let apps = PolicyRules.splitApps(text).apps
         _rules = State(initialValue: text)
-        _hidesRules = State(initialValue: policy.allTraffic == true)
+        _hidesRules = State(initialValue: policy.allTraffic == true && !refused)
         _apps = State(initialValue: apps)
         _hadApps = State(initialValue: !apps.isEmpty)
         _leak = State(initialValue: policy.leak ?? Leak())
@@ -248,7 +248,7 @@ struct PolicyEditor: View {
         } header: {
             Text("Apps")
         } footer: {
-            Text(appsHelp)
+            Text(model.computer == nil ? appsHelp : tr("app: and the path of a program on \(model.here) is an app whose traffic is routed, !app: an app left out. No apps: the traffic of every app is routed."))
         }
     }
 
