@@ -2,14 +2,14 @@ import Foundation
 
 /// The way connections take, server by server (snake-core daemon/path.go).
 /// The helper words `text` and the notes.
-public struct NetworkPath: Decodable, Equatable, Sendable {
+public struct NetworkPath: Codable, Equatable, Sendable {
     /// How the connections go now, as in the policy list.
     public var text: String
     /// The servers in order, this device not among them. Empty when there
     /// is no way to show, for example with routing paused.
     @NullAsEmpty public var hops: [Hop] = []
 
-    public struct Hop: Decodable, Equatable, Sendable {
+    public struct Hop: Codable, Equatable, Sendable {
         /// router, server (a snakey one), wireguard or openvpn.
         public var kind: String
         public var name: String
