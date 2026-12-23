@@ -74,6 +74,8 @@ struct ActivityPage: View {
                 .overlay {
                     if rows.isEmpty && !search.isEmpty {
                         ContentUnavailableView.search(text: search)
+                    } else if rows.isEmpty, let problem = model.activityProblem {
+                        ContentUnavailableView(model.title(.activity), systemImage: "exclamationmark.triangle", description: Text(problem))
                     } else if rows.isEmpty && (model.recordsRead || model.status?.stopped == true) {
                         ContentUnavailableView(
                             "No Connections Yet", systemImage: "list.bullet.rectangle",

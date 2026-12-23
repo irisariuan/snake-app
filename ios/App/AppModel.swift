@@ -21,6 +21,8 @@ final class AppModel {
     /// The records were read once (an empty list then means that there
     /// are none).
     private(set) var recordsRead = false
+    /// Why this device's activity could not be read the last time.
+    private(set) var activityProblem: String?
     /// Why the core cannot be reached.
     var problem: String?
     /// Alerts waiting to be shown, oldest first: a second refusal does
@@ -213,9 +215,15 @@ final class AppModel {
     }
 
     /// Reads the activity: up to 500 connections, so only while the
-    /// Activity page shows. One that cannot be read says nothing here:
-    /// the regular reading of the state does.
-    func readActivity() async { try? await readRecords() }
+    /// Activity page shows.
+    func readActivity() async {
+        do {
+            try await readRecords()
+            if activityProblem != nil { activityProblem = nil }
+        } catch {
+            if !Task.isCancelled { activityProblem = reason(error).sentence }
+        }
+    }
 
     private func readRecords() async throws {
         // Numbered as asked: the records of a slower, older round do not
@@ -232,7 +240,9 @@ final class AppModel {
 
     /// Another computer's activity is kept only while its page shows.
     func forgetRecords() {
-        if computer != nil, !records.isEmpty { records = [] }
+        guard computer != nil else { return }
+        if !records.isEmpty { records = [] }
+        if recordsRead { recordsRead = false }
     }
 
     func refresh() async {

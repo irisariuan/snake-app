@@ -49,6 +49,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** The records were read once: an empty list then means that there are none. */
     val recordsRead = MutableStateFlow(false)
 
+    /** Why the activity could not be read the last time; null: it was. */
+    val activityProblem = MutableStateFlow<String?>(null)
+
     /** The configuration was read at least once. */
     val loaded = MutableStateFlow(false)
 
@@ -166,7 +169,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         try {
             readRecords()
         } catch (e: Exception) {
-            // The regular reading of the state says what is wrong.
+            activityProblem.value = sentence(e.message ?: e.toString())
         }
     }
 
@@ -175,13 +178,17 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         // Numbered as asked: the records of a slower, older round do
         // not replace those of a newer one.
         val r = calls.raw("GET", "/records")
-        if (!r.ok) return
+        if (!r.ok) {
+            activityProblem.value = sentence(apiError(r.body))
+            return
+        }
         val list = Record.parseList(r.body).sortedByDescending { it.time }
         synchronized(recordsLock) {
             if (round > recordsShown) {
                 recordsShown = round
                 records.value = list
                 recordsRead.value = true
+                activityProblem.value = null
             }
         }
     }
@@ -190,6 +197,8 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     fun forgetRecords() = synchronized(recordsLock) {
         recordsShown = recordsAsked
         records.value = emptyList()
+        recordsRead.value = false
+        activityProblem.value = null
     }
 
     /** Rounds of refresh that asked for the records, and the newest of them whose records are shown (both under recordsLock). */

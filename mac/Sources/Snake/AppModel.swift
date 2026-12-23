@@ -56,6 +56,8 @@ final class AppModel {
     /// The records were read since the Activity page opened (an empty
     /// list then means that there are none).
     private(set) var recordsRead = false
+    /// Why this Mac's activity could not be read the last time.
+    private(set) var activityProblem: String?
     /// Why the helper cannot be reached.
     var problem: String?
     /// This Mac as a server for other devices, read while the Server
@@ -227,10 +229,17 @@ final class AppModel {
     }
 
     /// Reads the activity: up to 500 connections, so only while the
-    /// Activity page shows. One that cannot be read (Snake is stopped)
-    /// says nothing here: the state on screen says why.
+    /// Activity page shows. A stopped helper has none and refuses.
     func readActivity() async {
-        if (try? await readRecords()) == nil, status?.stopped == true { records = [] }
+        do {
+            try await readRecords()
+            if activityProblem != nil { activityProblem = nil }
+        } catch {
+            guard !Task.isCancelled else { return }
+            let stopped = HelperError.notRouting(error)
+            if stopped, !records.isEmpty { records = [] }
+            activityProblem = stopped ? nil : error.localizedDescription
+        }
     }
 
     private func readRecords() async throws {
@@ -249,6 +258,7 @@ final class AppModel {
     /// Another computer's activity is kept only while its page shows.
     func forgetRecords() {
         if !records.isEmpty { records = [] }
+        if recordsRead { recordsRead = false }
     }
 
     /// The same for a computer this Mac manages. It is on a network that

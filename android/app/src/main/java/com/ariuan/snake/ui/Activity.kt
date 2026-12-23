@@ -57,6 +57,7 @@ private const val SHOW_LOOKUPS = "show_lookups"
 fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
     val config by model.config.collectAsStateWithLifecycle()
     val read by model.recordsRead.collectAsStateWithLifecycle()
+    val problem by model.activityProblem.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     // Whether name lookups show between the connections: remembered.
@@ -90,6 +91,8 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
             )
         }
         when {
+            records.isEmpty() && problem != null -> Note(problem.orEmpty(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+
             records.isEmpty() -> if (read) Note(
                 if (routing) tr("Nothing yet. Each new connection and name lookup shows here with the app that made it and where it went.")
                 else tr("Connections show here while Snake is on."),
