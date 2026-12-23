@@ -24,6 +24,9 @@
 "30 Minutes" = "30분";
 "5 Minutes" = "5분";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "차단된 사이트의 이름도 조회는 됩니다. 조회까지 거부하려면 drop[blockDNS=true]:ads.example.com이라고 쓰십시오.";
+"A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$@에서 연결한 기기는 이 아이콘을 입력할 수 없습니다. 이전 버전일 가능성이 큽니다. 대신 기기 자체의 아이콘과 비교할 수 있습니다.";
+"A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$lld에서 연결한 기기는 이 아이콘을 입력할 수 없습니다. 이전 버전일 가능성이 큽니다. 대신 기기 자체의 아이콘과 비교할 수 있습니다.";
+"A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "이전 버전을 사용하는 기기가 연결했으며 아이콘 7개를 요구합니다. 기기를 업데이트하거나, 기기에서 중지하고 다시 연결하십시오. 그러면 아이콘을 비교할 수 있습니다.";
 "A device with an older version tried to connect. To compare icons with it, start again." = "이전 버전을 사용하는 기기가 연결을 시도했습니다. 아이콘을 비교하려면 다시 시작하십시오.";
 "A helper update is ready" = "도우미 업데이트가 준비됨";
 "A lookup follows the policy of the app that asked and the name it asked for%@. Lookups no policy takes, and those the system makes for itself, go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly." = "DNS 조회는 요청한 앱과 조회한 이름에 해당하는 정책을 따릅니다%1$@. 저장된 라우터가 트래픽을 처리하는 경우를 제외하고 어떤 정책에도 해당하지 않는 조회와 시스템 자체 조회가 여기에서 선택한 경로로 나갑니다. 해당 터널이 응답할 수 없으면 직접 나갑니다.";
@@ -717,6 +720,7 @@
 "With My Router (Connected)" = "내 라우터와 함께(연결)";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "웹 주소가 있으면 ‘새로 고침’이 목록을 다시 다운로드해 아래 규칙을 바꿉니다.";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "메뉴 막대 항목을 표시하면 윈도우를 닫을 때 Snake가 Dock에서 사라지고 메뉴 막대에 남습니다. 표시하지 않으면 윈도우를 닫을 때 Snake가 종료됩니다. Snake를 종료하면 다시 열 때까지 라우팅이 중지됩니다.";
+"With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 추가됩니다. 틀리면 대기가 끝나고 새 아이콘이 필요합니다.";
 "Works For" = "대신하는 앱";
 "Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기에 있는 이 터널들을 사용합니다. 여기에 같은 이름의 터널을 추가하거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
 "connected over %@" = "연결됨(%1$@)";

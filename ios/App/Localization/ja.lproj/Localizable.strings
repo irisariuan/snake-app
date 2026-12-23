@@ -20,6 +20,9 @@
 "30 Minutes" = "30 分";
 "5 Minutes" = "5 分";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "ブロックしたサイトの名前も検索は行われます。検索も拒否するには drop[blockDNS=true]:ads.example.com と書きます。";
+"A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$@ から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。";
+"A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$lld から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。";
+"A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "古いバージョンのデバイスが接続し、7 つのアイコンを求めています。デバイスをアップデートするか、デバイス側で中止してもう一度接続してください。そうすればアイコンを照合できます。";
 "A device with an older version tried to connect. To compare icons with it, start again." = "古いバージョンのデバイスが接続しようとしました。アイコンを照合するには、もう一度始めてください。";
 "A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from %@Default. Tap a folder's name to change it." = "フォルダは、中のポリシーが自分で設定していないトンネル、キルスイッチ、漏洩防止を与えます。フォルダで設定していないものは、%1$@「デフォルト」に従います。フォルダの名前をタップすると変更できます。";
 "A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from %lldDefault. Tap a folder's name to change it." = "フォルダは、中のポリシーが自分で設定していないトンネル、キルスイッチ、漏洩防止を与えます。フォルダで設定していないものは、%1$lld「デフォルト」に従います。フォルダの名前をタップすると変更できます。";
@@ -671,6 +674,7 @@
 "WireGuard Server" = "WireGuard サーバー";
 "With My Router (Connected)" = "自分のルーターと連携（接続）";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "ウェブアドレスがあると、「更新」でリストをもう一度ダウンロードし、下のルールを置き換えます。";
+"With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが追加されます。間違えると待機が終わり、新しいアイコンが必要になります。";
 "Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスにあるこれらのトンネルを使っています。同じ名前のトンネルをここに追加するか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS では、アプリが自分を閉じて開き直すことはできません。Snake のルーティングを停止して開始し直し、すべてを読み込み直します。その間、アプリは直接接続します。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS は接続元のアプリを知らせないため、表示されません。";
