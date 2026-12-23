@@ -10,7 +10,8 @@
 # (.github/workflows/testflight.yml): the app is signed with no identity,
 # only so that it carries its entitlements, and "upload" gives it the real
 # signature. There "upload" signs in with an App Store Connect API key:
-# ASC_KEY_PATH (the .p8 file), ASC_KEY_ID and ASC_ISSUER_ID.
+# ASC_KEY_PATH (the .p8 file), ASC_KEY_ID and ASC_ISSUER_ID. SEND=false
+# then stops after signing.
 #
 # Needs: Xcode 27 or later (older ones refuse the icon file) with the
 # paid account added (Settings > Accounts; its team must not be a
@@ -135,6 +136,8 @@ if [ -n "${ASC_KEY_PATH:-}" ]; then
 		-exportOptionsPlist build/CheckOptions.plist -allowProvisioningUpdates "$@"
 	unzip -q build/check/*.ipa -d build/check
 	entitled build/check/Payload/Snake.app
+	echo "signed by Apple, with what the VPN needs"
+	[ "${SEND:-true}" != false ] || { echo "not sent (SEND=false)"; exit 0; }
 fi
 logged build/upload.log xcodebuild -exportArchive -archivePath "$archive" -exportPath build/export \
 	-exportOptionsPlist build/ExportOptions.plist -allowProvisioningUpdates "$@"

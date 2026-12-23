@@ -25,6 +25,10 @@ on:
       core:
         description: "snake-core branch, tag or commit"
         default: main
+      send:
+        description: "Send to TestFlight (off: only try the signing)"
+        type: boolean
+        default: true
   pull_request:
     paths:
       - .github/workflows/testflight.yml
@@ -82,6 +86,7 @@ jobs:
     environment: testflight
     env:
       TEAM: 8HTD64FM7S
+      SEND: ${{ inputs.send }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -108,4 +113,3 @@ jobs:
           mkdir -p ios/build
           tar -C ios/build -xzf "$RUNNER_TEMP/Snake.xcarchive.tgz"
           sh ios/scripts/testflight.sh upload
-          echo "sent; App Store Connect shows the build once Apple has processed it"
