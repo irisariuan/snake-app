@@ -43,6 +43,7 @@
 "Add from the Web" = "웹에서 추가";
 "Address" = "주소";
 "Address for Devices" = "기기용 주소";
+"Allow Notifications in Settings" = "설정에서 알림 허용";
 "Allow for All Apps" = "모든 앱에서 허용";
 "Allow the camera for Snake in Settings > Apps > Snake, or enter the address." = "설정 > 앱 > Snake에서 Snake의 카메라 사용을 허용하거나 주소를 입력하십시오.";
 "Alone (Isolated)" = "단독(독립)";
@@ -305,6 +306,8 @@
 "Not Intercepted" = "가로채지 않음";
 "Not on the List Any More" = "더 이상 목록에 없음";
 "Nothing yet." = "아직 없습니다.";
+"Notifications" = "알림";
+"Notify About Problems" = "문제가 생기면 알림";
 "Now linked to %@" = "현재 %1$@에 연결됨";
 "Now linked to %lld" = "현재 %1$lld에 연결됨";
 "Off" = "끔";
@@ -605,6 +608,7 @@
 "When It Is Found" = "찾았을 때";
 "When No Profile Runs" = "실행 중인 프로필이 없을 때";
 "When That Router Cannot Be Reached" = "해당 라우터에 연결할 수 없을 때";
+"When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "터널이 계속 끊겨 있을 때, 그 때문에 트래픽이 직접 나가거나 차단될 때, Snake가 스스로 멈췄을 때 알립니다. 알림에는 터널, 사이트, 주소가 표시되지 않습니다.";
 "Where Your Policies Say" = "정책에 따라";
 "While Serving" = "서비스 제공 중";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake가 켜져 있는 동안에는 재시동, 네트워크 변경 또는 오류 후에 iOS가 자동으로 다시 시작합니다. 개요 탭에서 Snake를 끄면 여전히 꺼집니다.";

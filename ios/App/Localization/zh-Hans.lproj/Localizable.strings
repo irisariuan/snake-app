@@ -43,6 +43,7 @@
 "Add from the Web" = "从网络添加";
 "Address" = "地址";
 "Address for Devices" = "供设备使用的地址";
+"Allow Notifications in Settings" = "在“设置”中允许通知";
 "Allow for All Apps" = "对所有 App 允许";
 "Allow the camera for Snake in Settings > Apps > Snake, or enter the address." = "请在“设置”>“App”>“Snake”中允许 Snake 使用相机，或输入地址。";
 "Alone (Isolated)" = "单独工作（独立）";
@@ -305,6 +306,8 @@
 "Not Intercepted" = "未拦截";
 "Not on the List Any More" = "已不在列表中";
 "Nothing yet." = "暂无内容。";
+"Notifications" = "通知";
+"Notify About Problems" = "出现问题时通知";
 "Now linked to %@" = "当前关联到%1$@";
 "Now linked to %lld" = "当前关联到%1$lld";
 "Off" = "关闭";
@@ -605,6 +608,7 @@
 "When It Is Found" = "找到时";
 "When No Profile Runs" = "没有方案运行时";
 "When That Router Cannot Be Reached" = "无法连接该路由器时";
+"When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "隧道持续中断、流量因此直连或被阻止，以及 Snake 自行停止时通知。通知中不会出现隧道、网站或地址的名称。";
 "Where Your Policies Say" = "按你的策略";
 "While Serving" = "提供服务时";
 "While Snake is on, iOS starts it again by itself after a restart, a change of network or a failure. Switching Snake off on the Overview tab still switches it off." = "Snake 开启时，如果设备重新启动、网络变化或出现故障，iOS 会自动重新启动它。仍可在“概览”标签页中关闭 Snake。";
