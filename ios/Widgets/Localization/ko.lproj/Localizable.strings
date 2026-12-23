@@ -17,6 +17,7 @@
 "Profile" = "프로필";
 "Resume" = "재개";
 "Resume Snake" = "Snake 재개";
+"Shows only whether Snake is on or off." = "Snake가 켜져 있는지 꺼져 있는지만 표시합니다.";
 "Shows whether Snake is on, and pauses it for 5 minutes." = "Snake가 켜져 있는지 표시하고 5분 동안 일시 정지할 수 있습니다.";
 "Snake Is Off" = "Snake가 꺼져 있음";
 "Snake Is On" = "Snake가 켜져 있음";

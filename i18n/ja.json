@@ -2584,7 +2584,8 @@
   "Snake Profile": "Snake プロファイル",
   "Switches Snake to a profile, or to choosing it automatically.": "Snake を特定のプロファイルに切り替えるか、自動で選ぶようにします。",
   "Open Snake to turn it on.": "オンにするには Snake を開いてください。",
-  "Could not turn Snake off. ": "Snake をオフにできませんでした。"
+  "Could not turn Snake off. ": "Snake をオフにできませんでした。",
+  "Shows only whether Snake is on or off.": "Snake がオンかオフかだけを表示します。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

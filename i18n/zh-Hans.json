@@ -2584,7 +2584,8 @@
   "Snake Profile": "Snake 方案",
   "Switches Snake to a profile, or to choosing it automatically.": "将 Snake 切换到某个方案，或改为自动选择。",
   "Open Snake to turn it on.": "打开 Snake 以开启。",
-  "Could not turn Snake off. ": "无法关闭 Snake。"
+  "Could not turn Snake off. ": "无法关闭 Snake。",
+  "Shows only whether Snake is on or off.": "只显示 Snake 是开启还是关闭。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
