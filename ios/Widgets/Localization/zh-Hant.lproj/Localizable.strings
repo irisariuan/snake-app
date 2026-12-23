@@ -3,6 +3,7 @@
 "%lld tunnels connected" = "已連線 %1$lld 個通道";
 "No policies yet." = "還沒有策略。";
 "Nothing is routed or blocked." = "不會路由或阻擋任何流量。";
+"Off" = "關閉";
 "On" = "開啟";
 "Open Snake to do this." = "請打開 Snake 進行此操作。";
 "Open Snake to see its state." = "打開 Snake 查看目前狀態。";

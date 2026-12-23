@@ -3,6 +3,7 @@
 "%lld tunnels connected" = "%1$lld 個のトンネルが接続中";
 "No policies yet." = "ポリシーはまだありません。";
 "Nothing is routed or blocked." = "ルーティングもブロックも行われません。";
+"Off" = "オフ";
 "On" = "オン";
 "Open Snake to do this." = "Snake を開いて操作してください。";
 "Open Snake to see its state." = "Snake を開いて現在の状態を確認してください。";
