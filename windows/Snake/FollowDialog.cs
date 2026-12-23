@@ -85,7 +85,8 @@ public sealed class FollowDialog
     {
         var got = await model.ReadFollowing();
         if (got is null || waiting > 0 || !open) return;
-        info = got;
+        // The boxes on screen hold the parts of the one they show.
+        if (Json.Write(info) != Json.Write(got)) info = got;
         Update();
     }
 

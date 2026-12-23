@@ -12,7 +12,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
     protected override string Key() => Json.Write(new
     {
         Model.Problem, Model.Config.Mode, Model.Config.Routers, Model.Config.WatchesRouters, Model.Status?.Home, Model.Status?.Stopped, f = Model.Status?.Follows.Select(f => new { f.Router, f.Text }).ToList(), knows = Model.Status?.Knows("follow_router"),
-        p = Model.Config.Policies.Select(p => new { p.Id, p.Name, p.AtRouters, p.Via }).ToList(),
+        p = Model.Config.Policies.Select(p => new { p.Id, p.Name, p.AtRouters, p.Via, followed = p.From is not null }).ToList(),
     });
 
     // Kept across builds, each of which makes new controls.
