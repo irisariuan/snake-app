@@ -1,20 +1,23 @@
 import Foundation
 
-/// What a Focus filter has to know to undo itself: the choice of profile
-/// from before the Focus and the one the Focus made. Each is a reference
-/// (ClientConfig.reference(of:)) or ClientConfig.automaticPick.
-public struct FocusProfile: Codable, Equatable, Sendable {
-    public var before: String
-    public var set: String
-    /// The system named this Focus when it was asked (focusLooked), so
-    /// that it names none later means the Focus is over.
-    public var seen: Bool
-
-    public init(before: String, set: String, seen: Bool = false) {
-        self.before = before
-        self.set = set
-        self.seen = seen
-    }
+/// The profile a Focus runs, and what is needed to go back afterwards.
+/// Profiles are references (ClientConfig.reference(of:)) or
+/// ClientConfig.automaticPick.
+struct FocusProfile: Codable, Equatable {
+    /// The choice from before the Focus.
+    var before: String
+    /// What the Focus asks for.
+    var set: String
+    /// The choice when `set` was last tried.
+    var previous: String
+    /// `set` was saved for certain. Until then an answer may have been
+    /// lost, or the app quit first.
+    var done = false
+    /// The system named this Focus when it was asked, so that it names
+    /// none later means the Focus is over.
+    var seen: Bool
+    /// The Focus is over, but going back has not worked yet.
+    var ended = false
 }
 
 extension ClientConfig {
@@ -26,61 +29,119 @@ extension ClientConfig {
         profiles.first { $0.id == profilePick }.map { reference(of: $0) } ?? Self.automaticPick
     }
 
-    /// The profile a saved choice means here. It was made on this device a
-    /// while ago, so one that was only renamed since still counts.
-    private func profile(picked reference: String) -> Profile? {
-        guard reference != Self.automaticPick else { return nil }
-        return profile(reference: reference) ?? profiles.first { "\($0.id)" == reference.prefix { $0 != "/" } }
-    }
-
-    /// Whether a saved choice is still the one in use.
+    /// Whether a saved choice is the one in use, also after its profile
+    /// was renamed.
     func hasPick(_ reference: String) -> Bool {
-        reference == Self.automaticPick ? profilePick == nil : profilePick != nil && profilePick == profile(picked: reference)?.id
+        guard let p = profiles.first(where: { $0.id == profilePick }) else { return reference == Self.automaticPick }
+        return reference != Self.automaticPick && (p.name == Self.name(in: reference) || "\(p.id)" == reference.prefix { $0 != "/" })
     }
 
-    /// A saved choice as runProfile takes it (nil: automatically, also
-    /// when the profile is gone).
-    func resolvedPick(_ reference: String) -> String? {
-        profile(picked: reference).map { self.reference(of: $0) }
+    /// The choice is still the Focus's, not one the person made since.
+    func isLeft(to f: FocusProfile) -> Bool {
+        hasPick(f.set) || !f.done && hasPick(f.previous)
     }
 }
 
-extension ActionModel {
-    /// Runs the profile a Focus asks for; nil, when it ended or asks for
-    /// none, goes back to the choice from before the Focus. A choice the
-    /// person made meanwhile stays. From one Focus to the next the choice
-    /// from before the first is kept.
-    ///
-    /// `memory` is what `remember` was given last. Calls must not overlap.
-    public func focusChanged(to wish: String?, seen: Bool = false, memory: FocusProfile?, remember: (FocusProfile?) -> Void) async throws {
-        if wish == nil, memory == nil { return }
-        let c = try await actionSettings()
-        let untouched = memory.map { c.hasPick($0.set) } ?? false
-        if let wish {
-            // First, so that a quit in between does not lose it.
-            remember(FocusProfile(before: untouched ? memory!.before : c.pickReference, set: wish, seen: seen))
-            do {
-                try await runProfile(wish == ClientConfig.automaticPick ? nil : wish)
-            } catch {
-                remember(memory)
-                throw error
-            }
-        } else if let memory {
-            if untouched { try await runProfile(c.resolvedPick(memory.before)) }
-            remember(nil)
+/// Runs the profile a Focus asks for and goes back when it ends. A profile
+/// the person picks meanwhile stays, and from one Focus to the next the
+/// choice from before the first is kept.
+///
+/// Every decision is made on the settings that are about to be changed,
+/// after the saves in line, and one change at a time.
+@MainActor
+public final class FocusProfiles {
+    private let model: any ActionModel
+    private let store: (Data?) -> Void
+    private(set) var memory: FocusProfile? {
+        didSet { if memory != oldValue { store(memory.flatMap { try? JSONEncoder().encode($0) }) } }
+    }
+    /// What the system named last; it may name a Focus a little too long.
+    private var named: String?
+    private var last: Task<Void, Error>?
+
+    /// `store` keeps what `stored` brings back at the next start.
+    public init(model: any ActionModel, stored: Data?, store: @escaping (Data?) -> Void) {
+        self.model = model
+        self.store = store
+        memory = stored.flatMap { try? JSONDecoder().decode(FocusProfile.self, from: $0) }
+    }
+
+    /// The system says that a Focus started, with the profile it asks for,
+    /// or that it ended (nil).
+    public func changed(to wish: String?) async throws {
+        try await inTurn { [self] in
+            if let wish { try await start(wish, seen: false) } else { try await end() }
         }
     }
 
-    /// Compares with the profile the Focus asks for now, for a change the
-    /// system did not tell about (the app was closed, or the system
-    /// forgot). A profile picked by hand during the Focus stays.
-    public func focusLooked(_ now: String?, memory: FocusProfile?, remember: (FocusProfile?) -> Void) async throws {
-        if var memory, memory.set == now {
-            guard !memory.seen else { return }
-            memory.seen = true
-            remember(memory)
-        } else if now != nil || memory?.seen == true {
-            try await focusChanged(to: now, seen: true, memory: memory, remember: remember)
+    /// The profile the Focus asks for when the system is asked. This finds
+    /// a change it did not tell about, and finishes one that failed.
+    public func looked(_ now: String?) async throws {
+        try await inTurn { [self] in
+            if let m = memory, m.ended || m.set == now {
+                if !m.ended { memory?.seen = true }
+                try await finish()
+            } else if let now {
+                if now != named { try await start(now, seen: true) }
+            } else if memory?.seen == true {
+                try await end()
+            }
+            named = now
         }
+    }
+
+    /// The system did not say which Focus is on.
+    public func lookFailed() async throws {
+        try await inTurn { [self] in try await finish() }
+    }
+
+    private func finish() async throws {
+        guard let m = memory else { return }
+        if m.ended {
+            try await end()
+        } else if !m.done {
+            try await start(m.set, seen: m.seen, again: true)
+        }
+    }
+
+    private func start(_ wish: String, seen: Bool, again: Bool = false) async throws {
+        let old = memory
+        try await model.choose { [self] c in
+            let left = old.map { c.isLeft(to: $0) } ?? false
+            // Picked by hand after the first try.
+            if again, !left { return .leave }
+            var target: Profile?
+            if wish != ClientConfig.automaticPick {
+                target = c.profile(reference: wish)
+                if target == nil { throw ActionError.noProfile(wish) }
+            }
+            let now = c.pickReference
+            // Before the save, so that a quit in between does not lose it.
+            memory = FocusProfile(before: left ? old!.before : now, set: wish, previous: now, seen: seen)
+            return .run(target)
+        }
+        memory?.done = true
+        named = wish
+    }
+
+    private func end() async throws {
+        guard let m = memory else { return }
+        memory?.ended = true
+        named = m.set
+        try await model.choose { c in
+            // By name: a new profile may have the number of a deleted one.
+            c.isLeft(to: m) ? .run(m.before == ClientConfig.automaticPick ? nil : c.profile(reference: m.before)) : .leave
+        }
+        memory = nil
+    }
+
+    private func inTurn(_ change: @escaping @MainActor () async throws -> Void) async throws {
+        let before = last
+        let task = Task { @MainActor in
+            _ = await before?.result
+            try await change()
+        }
+        last = task
+        try await task.value
     }
 }

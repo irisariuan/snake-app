@@ -39,7 +39,7 @@ extension ClientConfig {
     private static func reference(_ id: Int, _ name: String) -> String { "\(id)/\(name)" }
 
     /// The name in a reference, for a message about one that is gone.
-    static func name(in reference: String) -> String {
+    public static func name(in reference: String) -> String {
         guard let slash = reference.firstIndex(of: "/") else { return reference }
         return String(reference[reference.index(after: slash)...])
     }
@@ -151,6 +151,17 @@ public protocol ActionModel: AnyObject {
 /// Thrown out of a change that has nothing to do, so nothing is saved.
 private struct AlreadySo: Error {}
 
+/// What becomes of the choice of profile (run nil: automatically).
+enum ProfileChoice {
+    case run(Profile?), leave
+}
+
+extension ActionError {
+    static func noProfile(_ reference: String) -> ActionError {
+        ActionError(tr("The profile “\(ClientConfig.name(in: reference))” no longer exists."))
+    }
+}
+
 /// `seconds`: how long an action may take. The system gives one in the
 /// background about 30, and the app may have had to start for it.
 extension ActionModel {
@@ -187,23 +198,30 @@ extension ActionModel {
     /// returns its name.
     @discardableResult
     public func runProfile(_ reference: String?, seconds: Double = 22) async throws -> String? {
+        try await choose(seconds: seconds) { c in
+            guard let reference else { return .run(nil) }
+            guard let p = c.profile(reference: reference) else { throw ActionError.noProfile(reference) }
+            return .run(p)
+        }
+    }
+
+    /// Changes the choice of profile to what `choice` says, asked with the
+    /// settings that are about to be changed. Returns the profile's name.
+    @discardableResult
+    func choose(seconds: Double = 22, _ choice: @escaping (ClientConfig) throws -> ProfileChoice) async throws -> String? {
         let end = ContinuousClock.now + .seconds(seconds)
         // On the iPhone this waits while the VPN starts or stops.
         _ = try await actionState()
-        let box = Box<Profile>()
+        let box = Box<Profile?>()
         try await save(until: end) { c in
-            if let reference {
-                guard let p = c.profile(reference: reference) else {
-                    throw ActionError(tr("The profile “\(ClientConfig.name(in: reference))” no longer exists."))
-                }
-                box.value = p
-            }
-            if c.profilePick == box.value?.id { throw AlreadySo() }
-            c.profilePick = box.value?.id
+            guard case .run(let p) = try choice(c) else { throw AlreadySo() }
+            box.value = .some(p)
+            if c.profilePick == p?.id { throw AlreadySo() }
+            c.profilePick = p?.id
         } holds: { c in
-            c.profilePick == box.value?.id && (reference == nil || box.value != nil)
+            box.value.map { c.profilePick == $0?.id } ?? false
         }
-        return box.value?.name
+        return (box.value ?? nil)?.name
     }
 
     /// Restarts a tunnel and waits for its server.

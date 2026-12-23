@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import os
 import SnakeKit
 
 // Snake's Focus filter: a profile for as long as a Focus is on. People add
@@ -8,9 +9,36 @@ import SnakeKit
 // The system runs it with the chosen profile when the Focus starts, and
 // with the parameters' default values (no profile) when it ends:
 // https://developer.apple.com/documentation/appintents/defining-your-app-s-focus-filter
-// A Focus that began or ended while Snake was closed is looked up when
-// Snake opens (FocusProfiles.watch); quitting stops routing, so nothing
-// ran in the wrong profile until then.
+// A Focus that began or ended while Snake was closed is noticed when Snake
+// opens (FocusWatch). After a log out or restart the Mac keeps its routing
+// without the app: until Snake opens, the profile from before stays then.
+
+/// The profile of a Focus filter. Unlike ProfileEntity it never needs the
+/// helper or an existing profile to be read back: one that is gone must
+/// not look like a Focus that ended.
+struct FocusProfileEntity: AppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Profile"
+    static let defaultQuery = FocusProfileQuery()
+
+    /// ClientConfig.reference(of:) or ClientConfig.automaticPick.
+    let id: String
+
+    var name: String { id == ClientConfig.automaticPick ? tr("Automatically") : ClientConfig.name(in: id) }
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+}
+
+struct FocusProfileQuery: EntityQuery {
+    @Dependency private var model: AppModel
+
+    func entities(for identifiers: [String]) async throws -> [FocusProfileEntity] {
+        identifiers.map { FocusProfileEntity(id: $0) }
+    }
+
+    func suggestedEntities() async throws -> [FocusProfileEntity] {
+        let config = try await model.actionSettings()
+        return ([ClientConfig.automaticPick] + config.profiles.map { config.reference(of: $0) }).map { FocusProfileEntity(id: $0) }
+    }
+}
 
 struct SnakeFocusFilter: SetFocusFilterIntent {
     static let title: LocalizedStringResource = "Set Snake Profile"
@@ -19,71 +47,74 @@ struct SnakeFocusFilter: SetFocusFilterIntent {
     static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Profile")
-    var profile: ProfileEntity?
+    var profile: FocusProfileEntity?
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: "\(profile?.name ?? tr("No profile chosen"))")
     }
 
-    @Dependency private var model: AppModel
+    @Dependency private var focus: FocusWatch
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        try await explained { try await FocusProfiles.shared.changed(to: profile?.id, on: model) }
+        try await explained { try await focus.profiles.changed(to: profile?.id) }
         return .result()
     }
 }
 
-/// Carries out what the Focus asks for, one change at a time, and keeps
-/// what is needed to undo it.
+/// Keeps the Focus's profile, and asks the system for the Focus filter now
+/// and then: for one that changed while Snake was closed, or that macOS
+/// did not tell about (reported since macOS 26.5:
+/// https://developer.apple.com/forums/thread/826766).
 @MainActor
-final class FocusProfiles {
-    static let shared = FocusProfiles()
+final class FocusWatch {
+    let profiles: FocusProfiles
 
-    private static let key = "focusProfile"
-    private var last: Task<Void, Error>?
+    private enum Look: Sendable {
+        case filter(String?), unknown(String), late
+    }
 
-    private var memory: FocusProfile? {
-        get { UserDefaults.standard.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(FocusProfile.self, from: $0) } }
-        set {
-            let data = newValue.flatMap { try? JSONEncoder().encode($0) }
-            UserDefaults.standard.set(data, forKey: Self.key)
+    private let log = Logger(subsystem: "com.ariuan.snake", category: "focus")
+
+    init(model: AppModel) {
+        let key = "focusProfile"
+        profiles = FocusProfiles(model: model, stored: UserDefaults.standard.data(forKey: key)) {
+            UserDefaults.standard.set($0, forKey: key)
         }
     }
 
-    /// The Focus started (with a profile) or ended (nil).
-    func changed(to wish: String?, on model: AppModel) async throws {
-        try await inTurn { [self] in
-            try await model.focusChanged(to: wish, memory: memory) { memory = $0 }
-        }
-    }
-
-    /// Asks the system for the Focus filter now and then: one that changed
-    /// while Snake was closed, or that macOS did not tell about (reported
-    /// since macOS 26.5: https://developer.apple.com/forums/thread/826766).
-    func watch(_ model: AppModel) async {
+    func run() async {
+        var pause = 2.0, problem: String?
         while !Task.isCancelled {
-            // A helper that does not answer yet: the next round tries again.
-            try? await inTurn { [self] in
-                let now: String?
+            let look = await within(seconds: 5, late: Look.late) {
                 do {
-                    now = try await SnakeFocusFilter.current.profile?.id
+                    return .filter(try await SnakeFocusFilter.current.profile?.id)
                 } catch SetFocusFilterIntentError.notFound {
-                    now = nil
+                    return .filter(nil)
+                } catch {
+                    return .unknown(error.localizedDescription)
                 }
-                try await model.focusLooked(now, memory: memory) { memory = $0 }
             }
-            try? await Task.sleep(for: .seconds(20))
+            let before = problem
+            problem = nil
+            do {
+                switch look {
+                case .filter(let profile):
+                    try await profiles.looked(profile)
+                case .unknown(let reason):
+                    problem = reason
+                    try await profiles.lookFailed()
+                case .late:
+                    try await profiles.lookFailed()
+                }
+                pause = 20
+            } catch {
+                // Soon again (the helper may be starting), then less often.
+                problem = error.localizedDescription
+                pause = min(pause * 2, 20)
+            }
+            if let problem, problem != before { log.error("the Focus filter: \(problem)") }
+            try? await Task.sleep(for: .seconds(pause))
         }
-    }
-
-    private func inTurn(_ change: @escaping @MainActor () async throws -> Void) async throws {
-        let before = last
-        let task = Task {
-            _ = await before?.result
-            try await change()
-        }
-        last = task
-        try await task.value
     }
 }

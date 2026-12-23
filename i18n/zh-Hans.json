@@ -1514,7 +1514,7 @@
   "Runs this profile while the Focus is on. Afterwards Snake goes back to the profile from before, unless you picked another one meanwhile.": "专注模式开启期间运行此方案。之后 Snake 会回到之前的方案，除非你在此期间选择了其他方案。",
   "Runs where no linked router is found and nothing is picked by hand.": "在找不到已关联路由器且没有手动选择时运行。",
   "Runs where no linked router is found. None: every policy runs there.": "在找不到已关联路由器的地方运行。无：在那里所有策略都会运行。",
-  "Set Snake Profile": "设定 Snake 方案",
+  "Set Snake Profile": "设置 Snake 方案",
   "Set {0} to {1}": "将{0}设为{1}",
   "Snake did not answer.": "Snake 没有响应。",
   "Snake is off, so it does not know which profile runs here. Turn it on or pick a profile first.": "Snake 已关闭，因此不知道这里运行哪个方案。请先开启它或选择一个方案。",

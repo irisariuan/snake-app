@@ -481,7 +481,7 @@
 "Server Not Available" = "服务器不可用";
 "Server Settings" = "服务器设置";
 "Set ${policy} to ${state}" = "将${policy}设为${state}";
-"Set Snake Profile" = "设定 Snake 方案";
+"Set Snake Profile" = "设置 Snake 方案";
 "Set Up Helper" = "设置辅助程序";
 "Set Up for This Router" = "为此路由器单独设置";
 "Set by Each Policy" = "由各策略决定";
