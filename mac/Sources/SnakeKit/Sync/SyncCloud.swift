@@ -10,17 +10,25 @@ public protocol SyncCloud: Sendable {
     /// Puts `data` in place of the copy with this tag (nil: of none), and
     /// returns its tag. Throws CloudError.changed when another device was
     /// faster.
-    func write(_ data: Data, over tag: Data?) async throws -> Data
+    func write(_ data: Data, over tag: CloudTag?) async throws -> CloudTag
     /// Asks to be told when another device changes it.
     func watch() async throws
 }
 
+/// Names one version of the copy.
+public struct CloudTag: Codable, Equatable, Sendable {
+    let version: String
+    /// What the cloud needs to replace that version.
+    var record = Data()
+
+    public static func == (a: CloudTag, b: CloudTag) -> Bool { a.version == b.version }
+}
+
 public struct CloudCopy: Equatable, Sendable {
     public var data: Data
-    /// Names this version of it.
-    public var tag: Data
+    public var tag: CloudTag
 
-    public init(data: Data, tag: Data) {
+    public init(data: Data, tag: CloudTag) {
         self.data = data
         self.tag = tag
     }
@@ -79,7 +87,7 @@ public actor MemoryCloud: SyncCloud {
 
     public init(owner: String = "sample", copy: Data? = nil) {
         self.owner = owner
-        self.copy = copy.map { CloudCopy(data: $0, tag: Data("0".utf8)) }
+        self.copy = copy.map { CloudCopy(data: $0, tag: CloudTag(version: "0")) }
     }
 
     public func account() throws -> String {
@@ -93,12 +101,12 @@ public actor MemoryCloud: SyncCloud {
         return copy
     }
 
-    public func write(_ data: Data, over tag: Data?) throws -> Data {
+    public func write(_ data: Data, over tag: CloudTag?) throws -> CloudTag {
         try fail()
         guard tag == copy?.tag else { throw CloudError.changed }
         writes += 1
         erased = false
-        let new = CloudCopy(data: data, tag: Data("\(writes)".utf8))
+        let new = CloudCopy(data: data, tag: CloudTag(version: "\(writes)"))
         copy = new
         return new.tag
     }

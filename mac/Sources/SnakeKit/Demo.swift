@@ -360,6 +360,8 @@ public actor DemoHelper: HelperAPI {
         for own in config.policies where own.awayAction == .tunnel {
             let p = config.effective(own)
             if p.tunnels.isEmpty, config.mode == Mode.connected, config.routerCarries(p) { continue }
+            // Blocked, as the core does it.
+            if p.tunnels.isEmpty, !(p.missing ?? []).isEmpty { continue }
             if p.tunnels.isEmpty { throw HelperError.refused("policy \"\(p.name)\": no tunnel chosen") }
             for t in p.tunnels where !ids.contains(t) {
                 throw HelperError.refused("policy \"\(p.name)\": unknown tunnel \"\(t)\"")

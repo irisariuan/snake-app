@@ -104,7 +104,7 @@ extension SyncRound {
         for i in c.policies.indices where !brought.policies.contains(c.policies[i].id) {
             let p = c.policies[i], uses = c.effective(p)
             guard uses.tunnels.isEmpty, (uses.missing ?? []).isEmpty else { continue }
-            if p.awayAction == .tunnel ? c.mode != Mode.connected || !c.routerCarries(p) : c.handsToNoTunnel(p) && !config.wentTheSame(before[p.uid ?? ""], as: p) {
+            if c.lacksWay(p), p.awayAction == .tunnel || !config.wentTheSame(before[p.uid ?? ""], as: p) {
                 c.policies[i].missing = [Missing(kind: Missing.choice)]
             }
         }
@@ -115,7 +115,7 @@ extension SyncRound {
 extension ClientConfig {
     /// It hands traffic to a saved router that no tunnel of this device ends
     /// at, and has no tunnel of its own: the traffic would go out directly.
-    fileprivate func handsToNoTunnel(_ p: Policy) -> Bool {
+    func handsToNoTunnel(_ p: Policy) -> Bool {
         let ids = Set(tunnels.map(\.id))
         let places = [Place(action: p.awayAction, via: p.via), p.otherRouters ?? Place()] + (p.atRouters ?? [:]).values
         return p.viaFallback != "block" && places.contains { pl in

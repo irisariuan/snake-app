@@ -37,7 +37,7 @@ struct SettingsView: View {
                 Text("Alone: this \(deviceName) uses its own tunnels everywhere. With my router: at home the router carries the traffic and this \(deviceName) tells it which policy each connection follows; away from home it uses its own tunnels.")
             }
 
-            if let sync = model.sync { PolicySyncSections(sync: sync, config: model.config) }
+            if let sync = model.sync { PolicySyncSections(sync: sync, config: model.config) { model.apply($0) } }
 
             Section {
                 NavigationLink("Computers") { ComputersView() }

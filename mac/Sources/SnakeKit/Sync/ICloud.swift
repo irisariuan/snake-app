@@ -55,10 +55,10 @@ public struct ICloud: SyncCloud {
         }
     }
 
-    public func write(_ data: Data, over tag: Data?) async throws -> Data {
+    public func write(_ data: Data, over tag: CloudTag?) async throws -> CloudTag {
         let packed = try (data as NSData).compressed(using: .zlib) as Data
         guard packed.count <= Self.limit else { throw CloudError.tooLarge }
-        let r = tag.flatMap(Self.record(of:)) ?? CKRecord(recordType: Self.type, recordID: Self.record)
+        let r = tag.flatMap { Self.record(of: $0.record) } ?? CKRecord(recordType: Self.type, recordID: Self.record)
         r.encryptedValues[Self.field] = packed
         do {
             return try await save(r)
@@ -77,7 +77,7 @@ public struct ICloud: SyncCloud {
     }
 
     /// Refused when the record changed since `r` was read.
-    private func save(_ r: CKRecord) async throws -> Data {
+    private func save(_ r: CKRecord) async throws -> CloudTag {
         let (saved, _) = try await run {
             try await $0.modifyRecords(saving: [r], deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: true)
         }
@@ -119,12 +119,12 @@ public struct ICloud: SyncCloud {
         do { return try await body() } catch { throw said(error) }
     }
 
-    /// The version of a record: its fields for the system, without contents.
-    private static func tag(_ r: CKRecord) -> Data {
+    /// With the record's fields for the system, without its contents.
+    private static func tag(_ r: CKRecord) -> CloudTag {
         let c = NSKeyedArchiver(requiringSecureCoding: true)
         r.encodeSystemFields(with: c)
         c.finishEncoding()
-        return c.encodedData
+        return CloudTag(version: r.recordChangeTag ?? UUID().uuidString, record: c.encodedData)
     }
 
     private static func record(of tag: Data) -> CKRecord? {

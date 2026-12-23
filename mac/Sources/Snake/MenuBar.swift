@@ -101,7 +101,7 @@ struct SettingsView: View {
             Section {
                 Toggle("Ask Before Quitting", isOn: $askBeforeQuitting)
             }
-            if let sync = model.sync { PolicySyncSections(sync: sync, config: model.config) }
+            if let sync = model.sync { PolicySyncSections(sync: sync, config: model.config) { model.apply($0) } }
             UpdateSettings()
         }
         .formStyle(.grouped)

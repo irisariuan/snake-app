@@ -7,9 +7,12 @@ import SwiftUI
 public struct PolicySyncSections: View {
     private let sync: PolicySync
     private let config: ClientConfig
+    private let apply: (ClientConfig) -> Void
 
-    public init(sync: PolicySync, config: ClientConfig) {
+    /// - Parameter apply: shows new settings at once and saves them.
+    public init(sync: PolicySync, config: ClientConfig, apply: @escaping (ClientConfig) -> Void) {
         self.sync = sync
+        self.apply = apply
         self.config = config
     }
 
@@ -30,7 +33,7 @@ public struct PolicySyncSections: View {
                         Text("Never")
                     }
                 }
-                Button("Sync Now") { Task { await sync.sync() } }
+                Button("Sync Now") { Task { await sync.syncNow() } }
                     .disabled(sync.busy)
             }
             if let problem = sync.problem {
@@ -47,7 +50,7 @@ public struct PolicySyncSections: View {
                     LabeledContent(m.name ?? "") {
                         Menu("Choose a Tunnel") {
                             ForEach(config.tunnels) { t in
-                                Button(t.label) { sync.use(t.id, for: m) }
+                                Button(t.label) { apply(sync.use(t.id, for: m, in: config)) }
                             }
                         }
                         .fixedSize()

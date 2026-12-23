@@ -62,9 +62,11 @@ import Testing
         #expect(await cloud.written == writes)
         // The person says which tunnel it is.
         phone.saved.tunnels.append(Tunnel(id: "h", name: "Zuhause", type: TunnelType.wireGuard, conf: "k"))
-        phone.sync.use("h", for: phone.saved.missingTunnels[0])
+        phone.saved = phone.sync.use("h", for: phone.saved.missingTunnels[0], in: phone.saved)
+        #expect(phone.saved.policies[0].tunnels == ["h"])
         await phone.sync.sync()
         #expect(phone.saved.policies[0].tunnels == ["h"])
+        #expect(await cloud.written == writes)
         #expect(phone.saved.missingTunnels.isEmpty)
         await mac.sync.sync()
         #expect(mac.saved.policies[0].tunnels == ["Home-here"])
@@ -157,6 +159,8 @@ import Testing
         #expect(asked == 1 && phone.sync.problem?.contains("no") == true)
         #expect(phone.names == ["One"])
         phone.refusal = nil
+        await phone.sync.syncNow()
+        #expect(Set(phone.names) == ["One", "Two"] && phone.sync.problem == nil)
         phone.add("Three")
         await phone.sync.sync()
         await mac.sync.sync()
@@ -186,12 +190,14 @@ import Testing
         _ = await phone.sync.turnOn()
         phone.saved.policies.removeAll { $0.name == "One" }
         await phone.sync.sync()
+        await mac.sync.onDisk()
         let again = Device(cloud, file: file)
         again.saved = mac.saved
         #expect(again.sync.isOn && again.sync.last != nil)
         await again.sync.sync()
         #expect(again.names == ["Two"])
         again.sync.turnOff()
+        await again.sync.onDisk()
         #expect(!Device(cloud, file: file).sync.isOn)
     }
 
@@ -247,5 +253,51 @@ import Testing
         new.tidyMissing(since: old)
         #expect(new.policies[0].missing == nil)
         #expect(new.policies[1].missing?.map(\.kind) == [Missing.tunnel])
+    }
+
+    @Test func anEditThatLeavesNoWayStaysBlocked() throws {
+        var old = ClientConfig()
+        old.profileSwitches = true
+        old.routers = [RouterLink(key: "r1"), RouterLink(key: "r2")]
+        old.policies = [Policy(id: 1, name: "One")]
+        old.policies[0].awayAction = .via
+        old.policies[0].via = "r2"
+        old.policies[0].missing = [Missing(kind: Missing.choice)]
+        var new = old
+        new.policies[0].atRouters = ["r1": Place(action: .block)]
+        new.tidyMissing(since: old)
+        #expect(new.effective(new.policies[0]).killSwitch == true)
+        // Taking the missing tunnel out leaves none either, also a folder's.
+        old.policies[0].missing = nil
+        old.global = PolicySettings()
+        old.global?.missing = [Missing(kind: Missing.tunnel, id: "t")]
+        new = old
+        new.global = nil
+        new.tidyMissing(since: old)
+        #expect(new.policies[0].missing?.map(\.kind) == [Missing.choice])
+        new.policies[0].viaFallback = "block"
+        var last = new
+        last.policies[0].domains = ["a.example"]
+        last.tidyMissing(since: new)
+        #expect(last.policies[0].missing == nil)
+    }
+
+    @Test func aTunnelChosenDuringARoundStays() async throws {
+        let cloud = MemoryCloud()
+        let mac = Device(cloud, tunnels: ["A", "B", "C"]), phone = Device(cloud, tunnels: ["A", "C", "X"])
+        mac.add("One", tunnels: ["A-here", "B-here", "C-here"])
+        _ = await mac.sync.turnOn()
+        _ = await phone.sync.turnOn()
+        let lacks = try #require(phone.saved.missingTunnels.first)
+        mac.add("Two", tunnels: ["B-here"])
+        await mac.sync.sync()
+        // While the round saves its settings.
+        phone.meanwhile = { phone.saved = phone.sync.use("X-here", for: lacks, in: phone.saved) }
+        await phone.sync.sync()
+        #expect(phone.saved.policies.map(\.tunnels) == [["A-here", "X-here", "C-here"], ["X-here"]])
+        #expect(phone.saved.missingTunnels.isEmpty)
+        let written = await cloud.written
+        await phone.sync.sync()
+        #expect(await cloud.written == written)
     }
 }

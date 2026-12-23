@@ -170,7 +170,7 @@ struct TunnelsPage: View {
                 Button("OK", role: .cancel) {}
             }
         } message: { tunnel in
-            let users = model.config.policies(using: tunnel.id)
+            let users = model.synced ? model.config.policies(through: tunnel.id) : model.config.policies(using: tunnel.id)
             if users.isEmpty {
                 Text("Its keys are removed from \(model.here).")
             } else if model.synced {

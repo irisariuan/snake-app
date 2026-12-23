@@ -199,7 +199,12 @@ final class AppModel {
                     return s.knows("missing") ? .yes : .no(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
                 },
                 read: { [saves] in try await saves.settled() },
-                change: { [saves] in try await saves.change($0) }),
+                change: { [weak self, saves] in
+                    let why = try await saves.change($0)
+                    // The person's own changes went with it.
+                    if let why, saves.undoneWithLast > 0 { self?.alert = tr("The policies from iCloud were refused on this device: \(why)") }
+                    return why
+                }),
             listen: { NSApplication.shared.registerForRemoteNotifications() })
         sync?.start()
         // SNAKE_TEST_SYNC=1 (sample data only) switches it on, for pictures.

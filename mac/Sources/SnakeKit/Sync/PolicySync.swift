@@ -50,12 +50,12 @@ public final class PolicySync {
     public private(set) var notes: [Note]
 
     /// What stays on this device between two runs of the app.
-    private struct Kept: Codable {
+    private struct Kept: Codable, Equatable, Sendable {
         var on = false
         var account: String?
         var state = SyncState()
         /// The version of iCloud's copy that `state` comes from.
-        var tag: Data?
+        var tag: CloudTag?
         var last: Date?
         var notes: [Note]? = nil
     }
@@ -75,10 +75,15 @@ public final class PolicySync {
     /// The settings after the last round: nothing to do while they and
     /// iCloud's copy are the same.
     @ObservationIgnored private var settled: ClientConfig?
-    /// What was refused here is not tried again until something changes: it
-    /// would show for a moment each time.
-    @ObservationIgnored private var refused: (tag: Data?, config: ClientConfig, why: Refused)?
+    /// What was refused here is not tried again for half an hour unless
+    /// something changes: it would show for a moment each time.
+    @ObservationIgnored private var refused: (tag: CloudTag?, config: ClientConfig, why: Refused, until: Date)?
+    /// Tunnels chosen by the person that no round has taken in yet.
+    @ObservationIgnored private var picks: [String: String] = [:]
     @ObservationIgnored private var watching = false
+    /// The state on disk, once `writing` is through.
+    @ObservationIgnored private var written: Kept
+    @ObservationIgnored private var writing: Task<Void, Never>?
     @ObservationIgnored private var round: Task<Void, Never>?
     @ObservationIgnored private var again = false
     @ObservationIgnored private var soon: Task<Void, Never>?
@@ -95,7 +100,7 @@ public final class PolicySync {
         self.wait = wait
         self.listen = listen
         let k = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Kept.self, from: $0) } ?? Kept()
-        kept = k
+        (kept, written) = (k, k)
         isOn = k.on
         last = k.last
         notes = k.notes ?? []
@@ -162,11 +167,13 @@ public final class PolicySync {
                     kept.last = last
                 } catch is NotYet {
                     changed()
+                    continue
                 } catch {
                     failed(error)
                 }
                 save()
             } while again && isOn
+            await writing?.value
         }
         round = task
         await task.value
@@ -177,7 +184,7 @@ public final class PolicySync {
     public func turnOn() async -> String? {
         guard !isOn else { return nil }
         isOn = true
-        (problem, first) = (nil, true)
+        (problem, first, refused) = (nil, true, nil)
         await sync()
         first = false
         if isOn {
@@ -231,15 +238,15 @@ public final class PolicySync {
             }
             let config = try await settings.read()
             if let settled, copy != nil, copy?.tag == kept.tag, config.same(as: settled) { return await watch() }
-            let state = kept.state
-            let data = copy?.data
-            let round = try await Task.detached {
-                try SyncRound(config, state: state, cloud: data.map(SyncDoc.read))
+            let state = kept.state, data = copy?.data, picked = picks
+            let (round, new) = try await Task.detached {
+                let r = try SyncRound(config, state: state, cloud: data.map(SyncDoc.read))
+                return (r, r.uploads ? try r.doc.data() : Data())
             }.value
             // Switched off meanwhile.
             guard isOn else { return }
             if !round.config.same(as: config) {
-                if let refused, refused.tag == copy?.tag, refused.config.same(as: config) { throw refused.why }
+                if let refused, refused.tag == copy?.tag, refused.config.same(as: config), Date() < refused.until { throw refused.why }
                 do {
                     let why = try await settings.change { c in
                         // Another change was faster: with that one, again.
@@ -250,32 +257,42 @@ public final class PolicySync {
                     }
                     if let why {
                         let said = Refused(errorDescription: tr("The policies from iCloud were refused on this device: \(why)"))
-                        refused = (copy?.tag, config, said)
+                        // Not when only the answer was lost.
+                        if !why.hasPrefix(SaveLine.unsure) { refused = (copy?.tag, config, said, Date() + 1800) }
                         throw said
                     }
                 } catch is Moved {
                     continue
                 }
             }
-            kept.state = round.pulled
+            keep(round.pulled)
             kept.tag = copy?.tag
             note(round.notices)
             save()
+            // On disk before iCloud has it.
+            await writing?.value
             guard isOn else { return }
             if round.uploads && (copy != nil || !round.doc.isEmpty) || erased {
                 do {
-                    kept.tag = try await cloud.write(round.doc.data(), over: copy?.tag)
+                    kept.tag = try await cloud.write(round.uploads ? new : round.doc.data(), over: copy?.tag)
                 } catch CloudError.changed {
                     continue
                 }
                 // A new copy may be in a new zone, which nobody watches yet.
                 if copy == nil { watching = false }
             }
-            kept.state = round.done
+            keep(round.done)
+            for (ref, t) in picked where picks[ref] == t { picks[ref] = nil }
             settled = round.config
             return await watch()
         }
         if isOn { throw CloudError.changed }
+    }
+
+    /// With what was chosen since the round began.
+    private func keep(_ state: SyncState) {
+        kept.state = state
+        kept.state.links.merge(picks) { _, new in new }
     }
 
     /// Another person's iCloud never gets these policies by itself, and this
@@ -295,6 +312,7 @@ public final class PolicySync {
 
     private func forget() {
         kept.state = SyncState()
+        picks = [:]
         kept.tag = nil
         settled = nil
     }
@@ -318,13 +336,51 @@ public final class PolicySync {
         save()
     }
 
-    /// This device's tunnel for one of the document's that it lacks.
-    public func use(_ tunnel: String, for missing: Missing) {
-        guard let ref = missing.id else { return }
+    /// The settings with `tunnel` of this device in the place of one that it
+    /// lacks. Later rounds keep to that.
+    public func use(_ tunnel: String, for missing: Missing, in config: ClientConfig) -> ClientConfig {
+        guard let ref = missing.id else { return config }
+        picks[ref] = tunnel
         kept.state.links[ref] = tunnel
         settled = nil
         save()
-        Task { await sync() }
+        let links = kept.state.links, doc = kept.state.base
+        /// In the document's order, or it would change on the other devices.
+        func fill(_ tunnels: inout [String], _ list: inout [Missing]?, _ item: SyncFields?) {
+            guard list?.contains(where: { $0.kind == Missing.tunnel && $0.id == ref }) == true else { return }
+            list?.removeAll { $0.kind == Missing.tunnel && $0.id == ref }
+            if list?.isEmpty == true { list = nil }
+            guard !tunnels.contains(tunnel) else { return }
+            let order = item?.texts("tunnels") ?? []
+            let behind = Set(order.drop { $0 != ref }.compactMap { links[$0] })
+            tunnels.insert(tunnel, at: tunnels.firstIndex(where: behind.contains) ?? tunnels.count)
+        }
+        var c = config
+        c.policies = c.policies.map { p in
+            var p = p, tunnels = p.tunnels
+            fill(&tunnels, &p.missing, doc?.policies.first { $0.text("uid") == p.uid })
+            p.tunnels = tunnels
+            return p
+        }
+        c.folders = c.folders.map { f in
+            var f = f, tunnels = f.tunnels ?? []
+            fill(&tunnels, &f.missing, doc?.folders.first { $0.text("name") == f.name })
+            f.tunnels = tunnels.isEmpty ? nil : tunnels
+            return f
+        }
+        if var g = c.global {
+            var tunnels = g.tunnels ?? []
+            fill(&tunnels, &g.missing, doc?.global)
+            g.tunnels = tunnels.isEmpty ? nil : tunnels
+            c.global = g
+        }
+        return c
+    }
+
+    /// The button: also what was refused before.
+    public func syncNow() async {
+        refused = nil
+        await sync()
     }
 
     /// The settings after an edit made here, before they are shown.
@@ -343,13 +399,22 @@ public final class PolicySync {
         config.removeTunnel(id: tunnel.id, leaving: Missing(kind: Missing.tunnel, id: ref, name: tunnel.name, type: tunnel.type))
     }
 
+    /// Away from the main thread, one after another: long rule lists make it large.
     private func save() {
         guard let file else { return }
         kept.on = isOn && !first
         kept.notes = notes
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONEncoder().encode(kept).write(to: file, options: .atomic)
+        guard kept != written else { return }
+        written = kept
+        writing = Task.detached { [kept, before = writing] in
+            await before?.value
+            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? JSONEncoder().encode(kept).write(to: file, options: .atomic)
+        }
     }
+
+    /// For tests.
+    func onDisk() async { await writing?.value }
 }
 
 extension PolicySync {
