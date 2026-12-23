@@ -23,11 +23,17 @@ struct StateEntry: TimelineEntry {
     let glance: Glance?
 }
 
+/// The copy of the state, as it is this moment.
+enum GlanceNow {
+    static func file() -> Glance? { GlanceFile(group: "group.com.ariuan.snake")?.read() }
+
+    static func read() -> (glance: Glance?, state: Glance.State) {
+        let g = file(), now = Date.now
+        return (g, g?.state(at: now, running: TunnelInterface.isUp(), checked: now) ?? .unknown)
+    }
+}
+
 struct StateProvider: TimelineProvider {
-    private static let group = "group.com.ariuan.snake"
-
-    private func read() -> Glance? { GlanceFile(group: Self.group)?.read() }
-
     private func entry(_ g: Glance?, at date: Date, running: Bool?, checked: Date) -> StateEntry {
         StateEntry(date: date, state: g?.state(at: date, running: running, checked: checked) ?? .unknown, glance: g)
     }
@@ -38,7 +44,7 @@ struct StateProvider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (StateEntry) -> Void) {
         if context.isPreview { return completion(placeholder(in: context)) }
-        completion(entry(read(), at: .now, running: TunnelInterface.isUp(), checked: .now))
+        completion(entry(GlanceNow.file(), at: .now, running: TunnelInterface.isUp(), checked: .now))
     }
 
     /// The app and the tunnel ask for a new timeline when something
@@ -47,7 +53,7 @@ struct StateProvider: TimelineProvider {
     /// to find out, and each look counts against the day's (Apple:
     /// "typically includes from 40 to 70 refreshes").
     func getTimeline(in context: Context, completion: @escaping (Timeline<StateEntry>) -> Void) {
-        let now = Date.now, g = read(), running = TunnelInterface.isUp()
+        let now = Date.now, g = GlanceNow.file(), running = TunnelInterface.isUp()
         let moments = [now] + (g?.changes(after: now) ?? [])
         let entries = moments.map { entry(g, at: $0, running: running, checked: now) }
         let routes = ![.off, .unknown].contains(entries[0].state)

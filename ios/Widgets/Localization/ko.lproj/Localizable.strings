@@ -1,6 +1,8 @@
 // Written by i18n/phrases.py.
 "%@ tunnels connected" = "터널 %1$@개 연결됨";
 "%lld tunnels connected" = "터널 %1$lld개 연결됨";
+"Automatically" = "자동";
+"Choose Profile" = "프로필 선택";
 "No policies yet." = "아직 정책이 없습니다.";
 "Nothing is routed or blocked." = "아무것도 라우팅되거나 차단되지 않습니다.";
 "Off" = "끔";
@@ -9,20 +11,28 @@
 "Open Snake to see its state." = "Snake를 열어 현재 상태를 확인하십시오.";
 "Pause" = "일시 정지";
 "Pause Snake" = "Snake 일시 정지";
+"Paused" = "일시 정지됨";
 "Policy" = "정책";
+"Profile" = "프로필";
 "Resume" = "재개";
 "Resume Snake" = "Snake 재개";
 "Shows whether Snake is on, and pauses it for 5 minutes." = "Snake가 켜져 있는지 표시하고 5분 동안 일시 정지할 수 있습니다.";
 "Snake Is Off" = "Snake가 꺼져 있음";
 "Snake Is On" = "Snake가 켜져 있음";
 "Snake Is Paused" = "Snake 일시 정지됨";
+"Snake Profile" = "Snake 프로필";
 "Snake Was Paused" = "Snake가 일시 정지되어 있었습니다";
 "Switch Policy" = "정책 전환";
+"Switch Snake Profile" = "Snake 프로필 전환";
+"Switches Snake to a profile, or to choosing it automatically." = "Snake를 특정 프로필로 전환하거나 자동으로 선택하도록 합니다.";
 "The Pause Is Over" = "일시 정지 시간이 끝났습니다";
 "Traffic goes out directly until you resume." = "재개할 때까지 트래픽이 직접 나갑니다.";
 "Traffic goes out directly." = "트래픽이 직접 나갑니다.";
 "Turn On" = "켜기";
 "Turn On Snake" = "Snake 켜기";
+"Turn Snake On or Off" = "Snake 켜기 또는 끄기";
+"Turns Snake on or off. Turning it off asks first, in the app." = "Snake를 켜거나 끕니다. 끌 때는 먼저 앱에서 확인합니다.";
+"Unknown" = "알 수 없음";
 "Until Resumed" = "재개할 때까지";
 "“%@” has a problem" = "“%1$@”에 문제가 있습니다";
 "“%@” is connected" = "“%1$@”이(가) 연결됨";

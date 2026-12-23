@@ -1,6 +1,8 @@
 // Written by i18n/phrases.py.
 "%@ tunnels connected" = "已連線 %1$@ 個通道";
 "%lld tunnels connected" = "已連線 %1$lld 個通道";
+"Automatically" = "自動";
+"Choose Profile" = "選取方案";
 "No policies yet." = "還沒有策略。";
 "Nothing is routed or blocked." = "不會路由或阻擋任何流量。";
 "Off" = "關閉";
@@ -9,20 +11,28 @@
 "Open Snake to see its state." = "打開 Snake 查看目前狀態。";
 "Pause" = "暫停";
 "Pause Snake" = "暫停 Snake";
+"Paused" = "已暫停";
 "Policy" = "策略";
+"Profile" = "方案";
 "Resume" = "恢復";
 "Resume Snake" = "恢復 Snake";
 "Shows whether Snake is on, and pauses it for 5 minutes." = "顯示 Snake 是否已開啟，並可暫停 5 分鐘。";
 "Snake Is Off" = "Snake 已關閉";
 "Snake Is On" = "Snake 已開啟";
 "Snake Is Paused" = "Snake 已暫停";
+"Snake Profile" = "Snake 方案";
 "Snake Was Paused" = "Snake 曾被暫停";
 "Switch Policy" = "切換策略";
+"Switch Snake Profile" = "切換 Snake 方案";
+"Switches Snake to a profile, or to choosing it automatically." = "將 Snake 切換到某個方案，或改為自動選擇。";
 "The Pause Is Over" = "暫停時間已到";
 "Traffic goes out directly until you resume." = "在你恢復之前，流量直接連線。";
 "Traffic goes out directly." = "流量直接連線。";
 "Turn On" = "開啟";
 "Turn On Snake" = "開啟 Snake";
+"Turn Snake On or Off" = "開啟或關閉 Snake";
+"Turns Snake on or off. Turning it off asks first, in the app." = "開啟或關閉 Snake。關閉前會先在 App 中詢問。";
+"Unknown" = "未知";
 "Until Resumed" = "直到手動恢復";
 "“%@” has a problem" = "「%1$@」出現問題";
 "“%@” is connected" = "「%1$@」已連線";

@@ -355,6 +355,8 @@ final class AppModel {
     /// is unknown, and "on" only once the VPN is up.
     private func leaveGlance() {
         guard computer == nil, haveConfig, demo || vpn.unread == nil else { return }
+        // Off already: nothing to ask any more.
+        if !demo, !routing { dropAskOff() }
         // While an action or a save waits for its answer, this is a guess.
         guard statusLine.waiting == 0, saves.waiting == 0 else { return }
         let up = demo || vpn.liveSession != nil
@@ -409,6 +411,31 @@ final class AppModel {
             if case .refused(_, let why)? = await routingSettled() { throw SnakeIntentError(reason: why) }
             // Settled counts "connecting" as on, the widgets do not.
             try? await waitWhileSwitching()
+        }
+        await refresh()
+    }
+
+    /// A control in Control Center asked to turn Snake off: the question
+    /// waits its turn among the alerts, and until a sheet is gone.
+    func askOff() {
+        guard !notices.contains(where: \.asksOff) else { return }
+        notices.append(Notice(title: tr("Turn Off Snake?"), text: tr("Nothing is routed or blocked until it is on again."), asksOff: true))
+    }
+
+    /// An unanswered question has lost its reason.
+    func dropAskOff() {
+        guard notices.contains(where: \.asksOff) else { return }
+        if let first = notices.first, first.asksOff { dismissNotice(first.id) }
+        notices.removeAll(where: \.asksOff)
+    }
+
+    func runProfileFromControl(_ reference: String?) async throws {
+        try await readyForWidget()
+        do {
+            _ = try await runProfile(reference)
+        } catch {
+            await refresh()
+            throw error
         }
         await refresh()
     }
@@ -902,6 +929,8 @@ struct Notice: Identifiable {
     var base: ClientConfig?
     /// The computer it is about.
     var there: AppModel?
+    /// Asks whether to turn Snake off, instead of telling something.
+    var asksOff = false
 }
 
 /// What an editor held when its save was refused.

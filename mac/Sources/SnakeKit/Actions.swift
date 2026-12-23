@@ -1,4 +1,5 @@
 import Foundation
+import SnakeGlance
 
 // What an action made away from the app's screens does (Shortcuts, Siri,
 // a widget's button): it finds the policy it was set up with, waits for
@@ -53,16 +54,12 @@ extension ClientConfig {
     }
 
     static func uid(in reference: String) -> String? {
-        // Only before the slash: a name may have a "~" too.
-        guard let slash = reference.firstIndex(of: "/") else { return nil }
-        let head = reference[..<slash]
-        return head.firstIndex(of: "~").map { String(head[head.index(after: $0)...]) }
+        Glance.Named.uid(in: reference)
     }
 
     /// The name in a reference, for a message about one that is gone.
     public static func name(in reference: String) -> String {
-        guard let slash = reference.firstIndex(of: "/") else { return reference }
-        return String(reference[reference.index(after: slash)...])
+        Glance.Named.name(in: reference)
     }
 }
 

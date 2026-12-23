@@ -41,6 +41,10 @@ public final class PolicySync {
     }
 
     public private(set) var isOn: Bool
+    /// The tunnels with their keys and sign-ins go along.
+    public private(set) var withTunnels: Bool
+    /// Why they did not, while the rest did.
+    public private(set) var tunnelProblem: String?
     /// A round is under way.
     public private(set) var busy = false
     /// The last round that went through.
@@ -58,6 +62,11 @@ public final class PolicySync {
         var tag: CloudTag?
         var last: Date?
         var notes: [Note]? = nil
+        /// The person wants the tunnels taken out of iCloud.
+        var removeTunnels: Bool? = nil
+        /// What was known when the tunnels were switched off here: with it
+        /// they go on from there.
+        var paused: VaultState? = nil
     }
 
     private struct Moved: Error {}
@@ -67,6 +76,7 @@ public final class PolicySync {
     }
 
     @ObservationIgnored private let cloud: any SyncCloud
+    @ObservationIgnored private let safe: any SyncSafe
     @ObservationIgnored private let settings: Settings
     @ObservationIgnored private let file: URL?
     @ObservationIgnored private let wait: Duration
@@ -90,11 +100,13 @@ public final class PolicySync {
     @ObservationIgnored private var loop: Task<Void, Never>?
 
     /// - Parameters:
+    ///   - safe: seals the tunnels, when they go along.
     ///   - file: where to keep the state; nil: only while the app runs.
     ///   - wait: from a change to the round that shares it.
     ///   - listen: starts taking the system's notices of a change.
-    public init(cloud: any SyncCloud, settings: Settings, file: URL?, wait: Duration = .seconds(3), listen: @escaping () -> Void = {}) {
+    public init(cloud: any SyncCloud, safe: any SyncSafe, settings: Settings, file: URL?, wait: Duration = .seconds(3), listen: @escaping () -> Void = {}) {
         self.cloud = cloud
+        self.safe = safe
         self.settings = settings
         self.file = file
         self.wait = wait
@@ -102,6 +114,7 @@ public final class PolicySync {
         let k = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Kept.self, from: $0) } ?? Kept()
         (kept, written) = (k, k)
         isOn = k.on
+        withTunnels = k.state.vault != nil
         last = k.last
         notes = k.notes ?? []
     }
@@ -207,6 +220,40 @@ public final class PolicySync {
         save()
     }
 
+    /// Shares the tunnels too, with their keys and sign-ins.
+    public func addTunnels() async {
+        guard isOn, !withTunnels else { return }
+        withTunnels = true
+        tunnelProblem = nil
+        kept.state.vault = kept.paused ?? VaultState()
+        kept.state.vault?.fresh = true
+        kept.paused = nil
+        kept.removeTunnels = nil
+        settled = nil
+        save()
+        await sync()
+    }
+
+    /// The tunnels stay here, and on the other devices.
+    /// - Parameter removing: takes them out of iCloud, which ends this on the
+    ///   other devices as well.
+    public func leaveTunnels(removing: Bool) async {
+        guard withTunnels else { return }
+        let was = kept.state.vault
+        noTunnels()
+        if removing { kept.removeTunnels = true } else { kept.paused = was }
+        settled = nil
+        save()
+        if removing { await sync() }
+    }
+
+    private func noTunnels() {
+        withTunnels = false
+        tunnelProblem = nil
+        kept.state.vault = nil
+        kept.paused = nil
+    }
+
     private func failed(_ error: Error) {
         // Switched off meanwhile.
         guard isOn else { return }
@@ -214,6 +261,10 @@ public final class PolicySync {
         let why = error as? CloudError
         if why == .erased || first && why?.passes != true {
             let text = problem
+            if why == .erased {
+                // Deleted there on purpose: the keys do not go back.
+                noTunnels()
+            }
             turnOff()
             problem = text
         }
@@ -235,16 +286,27 @@ public final class PolicySync {
             } catch CloudError.erased where first {
                 // Switched on again after that: this device's go there.
                 erased = true
+                noTunnels()
             }
             let config = try await settings.read()
-            if let settled, copy != nil, copy?.tag == kept.tag, config.same(as: settled) { return await watch() }
-            let state = kept.state, data = copy?.data, picked = picks
-            let (round, new) = try await Task.detached {
-                let r = try SyncRound(config, state: state, cloud: data.map(SyncDoc.read))
-                return (r, r.uploads ? try r.doc.data() : Data())
+            if let settled, kept.removeTunnels != true, copy != nil, copy?.tag == kept.tag, config.same(as: settled) { return await watch() }
+            let state = kept.state, data = copy?.data, picked = picks, remove = kept.removeTunnels == true
+            let (round, new, removed) = try await Task.detached { [safe, erased] in
+                var theirs = try data.map(SyncDoc.read), state = state
+                let had = theirs?.vault.map { $0 != .removed } ?? false
+                // Another device took the tunnels out: that ends it here too.
+                let removed = state.vault?.seen == true && state.vault?.fresh == false && theirs?.vault == .removed
+                if removed { state.vault = nil }
+                if remove, had { theirs?.vault = .removed }
+                let r = try SyncRound(config, state: state, cloud: theirs, safe: safe)
+                var doc = r.doc
+                // For the devices that did not hear of it.
+                if erased { doc.vault = .removed }
+                return (r, r.uploads || erased || remove && had ? try doc.data() : nil, removed)
             }.value
             // Switched off meanwhile.
             guard isOn else { return }
+            guard withTunnels == (state.vault != nil), remove == (kept.removeTunnels == true) else { continue }
             if !round.config.same(as: config) {
                 if let refused, refused.tag == copy?.tag, refused.config.same(as: config), Date() < refused.until { throw refused.why }
                 do {
@@ -265,6 +327,12 @@ public final class PolicySync {
                     continue
                 }
             }
+            if removed {
+                noTunnels()
+                note([.tunnelsRemoved])
+            } else if withTunnels {
+                tunnelProblem = round.vaultProblem
+            }
             keep(round.pulled)
             kept.tag = copy?.tag
             note(round.notices)
@@ -272,9 +340,10 @@ public final class PolicySync {
             // On disk before iCloud has it.
             await writing?.value
             guard isOn else { return }
-            if round.uploads && (copy != nil || !round.doc.isEmpty) || erased {
+            guard withTunnels == (state.vault != nil && !removed), remove == (kept.removeTunnels == true) else { continue }
+            if new != nil && (copy != nil || !round.doc.isEmpty) || erased {
                 do {
-                    kept.tag = try await cloud.write(round.uploads ? new : round.doc.data(), over: copy?.tag)
+                    kept.tag = try await cloud.write(new ?? round.doc.data(), over: copy?.tag)
                 } catch CloudError.changed {
                     continue
                 }
@@ -282,8 +351,11 @@ public final class PolicySync {
                 if copy == nil { watching = false }
             }
             keep(round.done)
+            if remove { kept.removeTunnels = nil }
             for (ref, t) in picked where picks[ref] == t { picks[ref] = nil }
-            settled = round.config
+            // Its key may come at any time.
+            let same = withTunnels == (state.vault != nil && !removed) && kept.removeTunnels != true
+            settled = round.vaultProblem == nil && same ? round.config : nil
             return await watch()
         }
         if isOn { throw CloudError.changed }
@@ -291,8 +363,12 @@ public final class PolicySync {
 
     /// With what was chosen since the round began.
     private func keep(_ state: SyncState) {
+        let vault = kept.state.vault
         kept.state = state
+        // The switch may have been used since.
+        if withTunnels != (state.vault != nil) { kept.state.vault = vault }
         kept.state.links.merge(picks) { _, new in new }
+        kept.state.picked.merge(picks) { _, new in new }
     }
 
     /// Another person's iCloud never gets these policies by itself, and this
@@ -311,6 +387,8 @@ public final class PolicySync {
     }
 
     private func forget() {
+        noTunnels()
+        kept.removeTunnels = nil
         kept.state = SyncState()
         picks = [:]
         kept.tag = nil
@@ -342,6 +420,7 @@ public final class PolicySync {
         guard let ref = missing.id else { return config }
         picks[ref] = tunnel
         kept.state.links[ref] = tunnel
+        kept.state.picked[ref] = tunnel
         settled = nil
         save()
         let links = kept.state.links, doc = kept.state.base
@@ -425,10 +504,10 @@ extension PolicySync {
     /// The app's: through iCloud, or with sample data only in memory. nil: this
     /// build cannot use iCloud.
     public static func make(demo: Bool, file: URL, settings: Settings, listen: @escaping () -> Void) -> PolicySync? {
-        if demo { return PolicySync(cloud: MemoryCloud(copy: sample), settings: settings, file: nil) }
+        if demo { return PolicySync(cloud: MemoryCloud(copy: sample), safe: MemorySafe(), settings: settings, file: nil) }
         #if canImport(CloudKit)
         guard let cloud = ICloud() else { return nil }
-        let sync = PolicySync(cloud: cloud, settings: settings, file: file, listen: listen)
+        let sync = PolicySync(cloud: cloud, safe: KeychainSafe(), settings: settings, file: file, listen: listen)
         // Kept for the app's life, as the sync is.
         NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak sync] _ in
             Task { @MainActor in await sync?.sync() }

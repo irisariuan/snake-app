@@ -29,11 +29,11 @@ LANGUAGES = ["zh-Hans", "zh-Hant", "ja", "ko"]
 # bracket follows).
 SWIFT_VIEWS = (
     "Text|Button|Label|Toggle|Section|Picker|TextField|SecureField|LabeledContent|Menu|ProgressView|Window"
-    "|DisclosureGroup|Link|Stepper|NavigationLink|Tab|ContentUnavailableView"
+    "|ControlWidgetToggle|DisclosureGroup|Link|Stepper|NavigationLink|Tab|ContentUnavailableView"
 )
 SWIFT_MODIFIERS = (
     "help|navigationTitle|navigationSubtitle|accessibilityLabel|accessibilityHint|accessibilityValue"
-    "|alert|confirmationDialog|badge|configurationDisplayName|description"
+    "|alert|confirmationDialog|badge|configurationDisplayName|displayName|description"
 )
 SWIFT_DIRECT = re.compile(
     rf"(?<![\w.])(?:{SWIFT_VIEWS})\(\s*$|\.(?:{SWIFT_MODIFIERS})\(\s*$"
@@ -70,7 +70,7 @@ NOT_TEXTS = {
     "\n**.video.example # streaming\n=example.org\nexa mple.com", "Cascadia Mono, Consolas", "ddd HH:mm",
     "%.1f s", "%.1f GB", "%.1f MB", "%.0f KB", "folder arrow", "Library/Application Support/Snake",
     'do shell script "{0}" with administrator privileges', "Snake on this Mac", "Change Snake on another computer",
-    "Add a client", "Pair with a computer", "Save Default settings", "Sync policies", "Office Files", "Hand the certificate to Safari", ", such as ", "routing is stopped",
+    "Add a client", "Pair with a computer", "Save Default settings", "Sync policies", "Office Files", "Hand the certificate to Safari", "Snake tunnels in iCloud", ", such as ", "routing is stopped",
     "Could Not Save", "Saving “{0}” was undone. Unknown tunnel “old”.", "Home Server", "Living Room PC",
     "settings changed meanwhile",  # looked for in an answer
     "start: {0} (not told: another switch followed)", "DNS over TLS", "DNS over HTTPS",

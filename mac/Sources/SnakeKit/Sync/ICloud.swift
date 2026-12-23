@@ -3,8 +3,9 @@ import CloudKit
 import Foundation
 
 /// The person's private iCloud database. The document is one record in a zone
-/// of its own; its contents are encrypted with keys of the person's iCloud
-/// Keychain (CKRecord.encryptedValues), so Apple's servers do not see them.
+/// of its own, with encrypted contents (CKRecord.encryptedValues). Only with
+/// Advanced Data Protection are the keys for that on the person's devices
+/// alone, so what is secret is sealed before (SyncSafe).
 public struct ICloud: SyncCloud {
     private static let zone = CKRecordZone.ID(zoneName: "Policies")
     private static let record = CKRecord.ID(recordName: "policies", zoneID: zone)
