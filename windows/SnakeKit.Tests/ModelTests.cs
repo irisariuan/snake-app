@@ -798,6 +798,23 @@ public class ModelTests
         var c = new ClientConfig { Profiles = [new Profile { Routers = ["key"] }] };
         Assert.True(c.WatchesRouters);
         Assert.DoesNotContain("atches", Json.Write(c));
+        // Alone: its policies can be chosen only after they were seen.
+        Assert.True(new ClientConfig { Routers = [new RouterLink { Key = "key" }] }.WatchesRouters);
+    }
+
+    [Fact]
+    public void RouterPoliciesAreKnownAwayToo()
+    {
+        var s = Json.Read<HelperStatus>("""
+            {"home":{"state":"home","key":"here","policies":[{"id":1,"name":"Live"}]},"router_policies":{"here":["Old"],"office":["Guests"],"silent":[]}}
+            """)!;
+        // On its network the live list wins; elsewhere the last one.
+        Assert.Equal(["Live"], s.Offered("here", null));
+        Assert.Equal(["Guests"], s.Offered("office", new RouterLink { Key = "office", Offered = ["Noted"] }));
+        // It offers none, which is not the same as not seen yet.
+        Assert.Empty(s.Offered("silent", null)!);
+        Assert.Null(s.Offered("new", null));
+        Assert.Equal(["Noted"], new HelperStatus().Offered("office", new RouterLink { Key = "office", Offered = ["Noted"] }));
     }
 
     [Fact]

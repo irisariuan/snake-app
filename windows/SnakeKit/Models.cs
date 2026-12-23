@@ -318,10 +318,11 @@ public sealed class ClientConfig
     [JsonPropertyName("rule_lists")] public List<RuleList> RuleLists { get; set => field = value ?? []; } = [];
     /// Whether the device looks for its saved routers on each network, as
     /// the helper decides it (snake-core WatchesRouters): in connected
-    /// mode, and while a policy goes through a router or a profile is
-    /// linked to one.
+    /// mode, and alone as soon as a router is saved (its policies can be
+    /// chosen only after they were seen), a policy goes through a router
+    /// or a profile is linked to one.
     [JsonIgnore] public bool WatchesRouters =>
-        Mode == SnakeKit.Mode.Connected || Policies.Any(p => p.Kind == PolicyKind.Via) || Profiles.Any(p => p.Routers is { Count: > 0 });
+        Mode == SnakeKit.Mode.Connected || Routers.Count > 0 || Policies.Any(p => p.Kind == PolicyKind.Via) || Profiles.Any(p => p.Routers is { Count: > 0 });
     [JsonPropertyName("routers")] public List<RouterLink> Routers { get; set => field = value ?? []; } = [];
     /// The one saved router of older versions; the helper moves it into Routers.
     [JsonPropertyName("router")] public RouterLink? Router { get; set; }
@@ -488,6 +489,10 @@ public sealed class HelperStatus
     /// Routing was stopped from the app: no adapter, no routes, no tunnels.
     [JsonPropertyName("stopped")] public bool? Stopped { get; set; }
     [JsonPropertyName("home")] public HomeStatus? Home { get; set; }
+    /// The names of the policies each saved router offers, by its key, as
+    /// last seen; one not seen yet is absent (null: none was, or an older
+    /// helper).
+    [JsonPropertyName("router_policies")] public Dictionary<string, List<string>>? RouterPolicies { get; set; }
     /// The profile running now; null: every policy runs.
     [JsonPropertyName("profile")] public ProfileStatus? Profile { get; set; }
     /// Routing is paused (null: not paused).
@@ -503,6 +508,11 @@ public sealed class HelperStatus
     [JsonPropertyName("revision")] public string? Revision { get; set; }
     /// The settings it knows that older ones drop without a word.
     [JsonPropertyName("features")] public List<string> Features { get; set => field = value ?? []; } = [];
+
+    /// The names of the policies a saved router offers: live on its
+    /// network, else as last seen. null: never seen, so not known.
+    public List<string>? Offered(string key, RouterLink? saved) =>
+        Home?.Key == key ? Home.Policies.Select(p => p.Name).ToList() : RouterPolicies?.GetValueOrDefault(key) ?? saved?.Offered;
 
     /// Whether it keeps and applies a setting (snake-core daemon.features).
     public bool Knows(string feature) => Features.Contains(feature);

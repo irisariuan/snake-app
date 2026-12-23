@@ -608,7 +608,7 @@ private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Polic
     val r = config.savedRouter(picked)
     if (r == null) {
         SectionTitle(tr("At other routers"))
-        val names = config.routers.flatMap { it.offered }.distinct()
+        val names = config.routers.flatMap { status.offered(it).orEmpty() }.distinct()
         PlaceChooser(model, config, p.otherRouters, null, tr("Not chosen"), names, if (home.state == "home") home.policies else emptyList()) { set(p.copy(otherRouters = it)) }
         Note(
             tr("Holds at saved routers that have no choice of their own here, and at routers you save later. ") +
@@ -627,7 +627,7 @@ private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Polic
     }
     val here = home.state == "home" && home.key == r.key
     SectionTitle(tr("At ") + r.label + (if (r.group.isNotEmpty() && r.group != r.name) " (${r.group})" else "") + if (here) tr(" · here now") else "")
-    val names = ((if (here) home.policies.map { it.name } else emptyList()) + r.offered).distinct()
+    val names = status.offered(r).orEmpty()
     val place = p.atRouters[r.key] ?: com.ariuan.snake.Place()
     if (!place.isSet) {
         // Not set up: it does what "Other routers" says.
@@ -639,7 +639,7 @@ private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Polic
         return
     }
     PlaceChooser(model, config, place, r, null, names, if (here) home.policies else emptyList()) { pl -> set(p.copy(atRouters = p.atRouters + (r.key to pl))) }
-    if (names.isEmpty()) Note(tr("This router's policies show here once {0} has been on its network with Snake on.", model.here))
+    if (names.isEmpty()) Note(nothingOffered(model, status, r))
     TextButton(onClick = { set(p.copy(atRouters = p.atRouters - r.key)) }) { Text(tr("Do as for other routers instead")) }
 }
 

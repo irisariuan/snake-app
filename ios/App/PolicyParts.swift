@@ -268,6 +268,11 @@ struct PlacePicker: View {
                 Text("Choose…").tag("")
                 ForEach(offered(router, keeping: place.routerPolicy), id: \.self) { Text($0).tag($0) }
             }
+            if let why = nothingOffered(router) {
+                Label(why, systemImage: "info.circle")
+                    .foregroundStyle(.secondary)
+                    .font(.caption)
+            }
             tunnelPicker(model.status?.home?.offered(place, at: router.key))
         }
         if place.kind == .via, let key = place.via, model.config.savedRouter(key: key)?.tunnel == nil {
@@ -316,19 +321,27 @@ struct PlacePicker: View {
         return Place(action: kind, routerPolicy: place.routerPolicy, routerTunnel: place.routerTunnel)
     }
 
+    /// What a saved router offers; nil: not known yet.
+    private func known(_ r: RouterLink) -> [String]? {
+        guard let status = model.status else { return r.offered }
+        return status.offered(by: r)
+    }
+
+    /// Why there is no policy to choose (nil: there is one).
+    private func nothingOffered(_ r: RouterLink) -> String? {
+        guard offered(r, keeping: nil).isEmpty, !model.config.routers.isEmpty else { return nil }
+        let seen = r.key.isEmpty ? model.config.routers.allSatisfy { known($0) != nil } : known(r) != nil
+        return seen
+            ? tr("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\".")
+            : tr("This router's policies show here once \(model.here) has been on its network with Snake on, or has reached it through the tunnel to it.")
+    }
+
     /// The router's policies: live when this device is on its network, else as last seen.
     private func offered(_ r: RouterLink, keeping chosen: String?) -> [String] {
-        var names: [String]
-        if r.key.isEmpty {
-            // Any router: the names every saved router offered, and the live ones.
-            names = (model.status?.home?.policies ?? []).map(\.name)
-            for saved in model.config.routers {
-                for n in saved.offered ?? [] where !names.contains(n) { names.append(n) }
-            }
-        } else {
-            names = model.status?.home?.key == r.key
-                ? (model.status?.home?.policies ?? []).map(\.name) : (r.offered ?? [])
-        }
+        // An empty key: any saved router.
+        var names = r.key.isEmpty
+            ? model.status?.offered(byAnyOf: model.config.routers) ?? []
+            : known(r) ?? []
         if let chosen, !chosen.isEmpty, !names.contains(chosen) { names.append(chosen) }
         return names
     }

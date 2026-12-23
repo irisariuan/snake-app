@@ -382,7 +382,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             var place = p.AtRouters?.GetValueOrDefault(r.Key);
             var setUp = place is { IsEmpty: false };
-            var (box, read) = Editors.PlacePicker(c, Model.Status, p, r.Key, place);
+            var (box, read) = Editors.PlacePicker(c, Model.Status, Model.Here, p, r.Key, place);
             box.Header = Tr.T("On this router's own network, matching connections");
             which.Items.Add(r.Shown + (setUp ? Tr.T("  (set up)") : ""));
             if (setUp)
@@ -400,7 +400,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             places.Children.Add(Ui.Stack(12, waiting, box));
             readPlaces.Add((r.Key, () => box.Visibility == Visibility.Visible ? read() : null));
         }
-        var (other, readOther) = Editors.PlacePicker(c, Model.Status, p, null, p.OtherRouters);
+        var (other, readOther) = Editors.PlacePicker(c, Model.Status, Model.Here, p, null, p.OtherRouters);
         other.Header = Tr.T("At saved routers without a choice of their own");
         which.Items.Add(Tr.T("Other routers"));
         places.Children.Add(Ui.Stack(12, other, Ui.Note(Tr.T("This also counts for routers you save later."))));

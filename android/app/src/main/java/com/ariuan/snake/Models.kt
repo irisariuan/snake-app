@@ -742,10 +742,11 @@ data class Config(
 
     /**
      * Whether the device looks for its saved routers on each network, as the core decides it (WatchesRouters):
-     * in connected mode, and while a policy goes through a router or a profile is linked to one.
+     * in connected mode, and alone as soon as a router is saved (its policies can be chosen only after they were seen),
+     * a policy goes through a router or a profile is linked to one.
      */
     val watchesRouters: Boolean
-        get() = mode == MODE_CONNECTED || policies.any { it.action == ACTION_VIA } || profiles.any { it.routers.isNotEmpty() }
+        get() = mode == MODE_CONNECTED || routers.isNotEmpty() || policies.any { it.action == ACTION_VIA } || profiles.any { it.routers.isNotEmpty() }
 
     fun savedRouter(key: String): RouterLink? = routers.firstOrNull { it.key == key }
 
@@ -977,6 +978,8 @@ data class Status(
     val iface: String = "",
     val tunnels: List<TunnelStatus> = emptyList(),
     val home: HomeStatus = HomeStatus(),
+    /** The names of the policies each saved router offers, by its key, as last seen; one not seen yet is absent. */
+    val routerPolicies: Map<String, List<String>> = emptyMap(),
     val openvpn: Boolean = false,
     /** The core can run snakey tunnels on this device. */
     val snakey: Boolean = false,
@@ -1000,6 +1003,11 @@ data class Status(
 ) {
     /** Whether it keeps and applies a setting (snake-core daemon.features). Before its first answer nothing is held against it. */
     fun knows(feature: String): Boolean = version.isEmpty() || feature in features
+
+    /** The names of the policies a saved router offers: live on its network, else as last seen. null: never seen, so not known. */
+    fun offered(r: RouterLink): List<String>? =
+        if (home.key.isNotEmpty() && home.key == r.key) home.policies.map { it.name }
+        else routerPolicies[r.key] ?: r.offered.ifEmpty { null }
 
     /** The live way of a policy, when the core says. */
     fun way(id: Int): PolicyWay? = policies.firstOrNull { it.id == id }
@@ -1051,6 +1059,7 @@ data class Status(
                     missing = h.strings("missing"),
                     error = h.optString("error"),
                 ),
+                routerPolicies = o.optJSONObject("router_policies")?.let { m -> m.keys().asSequence().associateWith { m.strings(it) } }.orEmpty(),
                 openvpn = o.optBoolean("openvpn"),
                 snakey = o.optBoolean("snakey"),
                 paused = o.optJSONObject("paused")?.let { Paused(it.optString("until")) },

@@ -196,7 +196,7 @@ public static class Editors
 
     /// What a policy does at a saved router (key set) or at the saved
     /// routers without a choice of their own (key null).
-    public static (ComboBox box, Func<Place?> read) PlacePicker(ClientConfig config, HelperStatus? status, Policy p, string? key, Place? now)
+    public static (ComboBox box, Func<Place?> read) PlacePicker(ClientConfig config, HelperStatus? status, string here, Policy p, string? key, Place? now)
     {
         var box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
         var places = new List<Place?>();
@@ -206,11 +206,17 @@ public static class Editors
             places.Add(place);
         }
         Add(key is not null ? Tr.T("As \"Other routers\" says") : config.Mode != Mode.Connected ? Tr.T("The usual: the same as away") : Tr.T("The usual: tunnel policies leave it to the router, others do the same as away"), null);
+        string? nothing = null;
         Add(Tr.T("The router decides by its own rules"), new Place { Action = Words.RouterDecides });
         if (key is not null)
         {
-            var offered = config.Routers.FirstOrDefault(r => r.Key == key)?.Offered?.ToList() ?? [];
-            if (status?.Home?.Key == key) offered.AddRange(status.Home.Policies.Select(x => x.Name));
+            var saved = config.Routers.FirstOrDefault(r => r.Key == key);
+            var known = status is null ? saved?.Offered : status.Offered(key, saved);
+            var offered = known?.ToList() ?? [];
+            if (offered.Count == 0)
+                nothing = known is not null
+                    ? Tr.T("The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\".")
+                    : Tr.F($"This router's policies show here once {here} has been on its network with Snake on, or has reached it through the tunnel to it.");
             if (now?.Action == Words.RouterPolicy && !string.IsNullOrEmpty(now.RouterPolicy)) offered.Add(now.RouterPolicy!);
             foreach (var name in offered.Distinct())
             {
@@ -241,7 +247,7 @@ public static class Editors
             var pl = places[Math.Max(0, box.SelectedIndex)];
             var rp = key is not null && status?.Home?.Key == key ? status.Home.Policies.FirstOrDefault(x => x.Name == pl?.RouterPolicy) : null;
             var pick = rp?.Choices.FirstOrDefault(x => x.Tunnel == pl?.RouterTunnel);
-            box.Description = string.IsNullOrEmpty(pl?.RouterTunnel) || rp is null || pick?.Usable == true ? null
+            box.Description = string.IsNullOrEmpty(pl?.RouterTunnel) || rp is null || pick?.Usable == true ? nothing
                 : pick is null ? Tr.T("The router does not offer this tunnel any more. Its policy chooses the tunnel.")
                 : Tr.T("This tunnel cannot be used now. The router's policy chooses another one until it works again.");
         }
