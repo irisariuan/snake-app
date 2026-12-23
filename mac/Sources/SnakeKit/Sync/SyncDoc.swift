@@ -95,6 +95,9 @@ public struct SyncState: Codable, Equatable, Sendable {
     var local = SyncLocal()
     /// This device's tunnel (its id) for each tunnel of the document.
     public var links: [String: String] = [:]
+    /// Links that say no more than that the person chose a tunnel of this
+    /// device in place of one it lacked.
+    var picked: [String: String] = [:]
     /// nil: this device does not share its tunnels.
     var vault: VaultState?
 

@@ -32,13 +32,17 @@ public struct SealedVault: Codable, Equatable, Sendable {
 struct VaultState: Codable, Equatable, Sendable {
     /// The document's tunnels that are the same here, and which one it is.
     var shared: [String: String] = [:]
-    /// Those that this device has its own for, or deleted one: it takes
-    /// nothing from iCloud for them and puts nothing there.
-    var own: Set<String> = []
+    /// Those that this device has its own for (its id), or deleted one: it
+    /// takes nothing from iCloud for them and puts that one not there.
+    var own: [String: String] = [:]
     /// The vault after the last round that could open it.
     var last: SealedVault?
+    /// There was one in iCloud, though it may not have been opened here.
+    var seen = false
     /// The person switched it on since the last round.
     var fresh = false
+    /// What holds if the last upload arrived without an answer (one or none).
+    var sent: [VaultState] = []
 }
 
 /// This device's tunnels and those in the vault become the same.
@@ -54,19 +58,19 @@ struct VaultRound {
     /// - Parameters:
     ///   - last: the vault after the last round.
     ///   - theirs: the one in iCloud; nil: none.
-    init(_ tunnels: [Tunnel], links: [String: String], state: VaultState, last: SyncVault?, theirs: SyncVault?,
+    init(_ tunnels: [Tunnel], links: [String: String], picked: [String: String] = [:], state: VaultState, last: SyncVault?, theirs: SyncVault?,
          newID: () -> String) throws {
         self.tunnels = tunnels
         self.links = links
         vault = theirs ?? SyncVault()
         done.own = state.own
-        // Without one in iCloud everything here goes there again.
-        let shared = theirs == nil ? [:] : state.shared
+        let shared = state.shared
         var deleted = Set<String>(), taken = Set<String>()
 
         func at(_ id: String?) -> Int? { id.flatMap { id in self.tunnels.firstIndex { $0.id == id } } }
 
-        for ref in shared.keys where vault.tunnels[ref] == nil { done.own.insert(ref) }
+        // Deleted elsewhere. What is gone without that word goes there again.
+        for (ref, id) in shared where vault.gone.contains(ref) { done.own[ref] = id }
         // Those with a link first: the others may look the same.
         let refs = vault.tunnels.keys.sorted { (at(links[$0]) == nil ? 1 : 0, $0) < (at(links[$1]) == nil ? 1 : 0, $1) }
         for ref in refs {
@@ -84,19 +88,19 @@ struct VaultRound {
                 let was = last?.tunnels[ref].flatMap(Tunnel.init(shared:))
                 merge(ref, i, was: was, there: there)
                 done.shared[ref] = id
-            } else if !done.own.contains(ref) {
+            } else if done.own[ref] == nil {
                 let i = at(links[ref]) ?? self.tunnels.firstIndex { !taken.contains($0.id) && $0.opensTheSame(there) }
                     ?? self.tunnels.firstIndex { !taken.contains($0.id) && $0.isNamed(as: there) }
                 if let i {
                     let id = self.tunnels[i].id
-                    // Chosen by the person in its place: a tunnel of its own.
-                    if links[ref] == id, !self.tunnels[i].opensTheSame(there), !self.tunnels[i].isNamed(as: there) { continue }
+                    // Only chosen in its place.
+                    if picked[ref] == id, !self.tunnels[i].opensTheSame(there) { continue }
                     self.links[ref] = id
                     if self.tunnels[i].opensTheSame(there), !taken.contains(id) {
                         merge(ref, i, was: nil, there: there)
                         done.shared[ref] = id
                     } else {
-                        done.own.insert(ref)
+                        done.own[ref] = id
                     }
                     taken.insert(id)
                 } else {
@@ -113,8 +117,10 @@ struct VaultRound {
         }
         for t in self.tunnels where !taken.contains(t.id) {
             let known = self.links.filter { $0.value == t.id }.keys.sorted()
-            if known.contains(where: done.own.contains) { continue }
-            let ref = known.first { vault.tunnels[$0] == nil && !vault.gone.contains($0) } ?? newID()
+            if known.contains(where: { done.own[$0] == t.id }) { continue }
+            let ref = known.first { r in
+                vault.tunnels[r] == nil && !vault.gone.contains(r) && (picked[r] != t.id || shared[r] == t.id)
+            } ?? newID()
             self.links[ref] = t.id
             vault.tunnels[ref] = t.shared
             done.shared[ref] = t.id

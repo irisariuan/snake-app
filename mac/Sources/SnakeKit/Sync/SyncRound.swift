@@ -25,18 +25,28 @@ public struct SyncRound: Sendable {
     public init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
         var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: String?
-        if let safe, let kept = state.vault {
+        if let safe, var kept = state.vault {
+            let old = cloud?.vault.flatMap { $0 == .removed ? nil : $0 }
+            if let old, let sent = kept.sent.first, sent.last == old { kept = sent }
             do {
-                let old = cloud?.vault.flatMap { $0 == .removed ? nil : $0 }
                 let there = try old.map { try SyncVault.read(safe.open($0)) }
                 // One that cannot be opened any more says nothing.
                 let last = kept.last.flatMap { try? SyncVault.read(safe.open($0)) }
-                var v = try VaultRound(c.tunnels, links: state.links, state: kept, last: last, theirs: there, newID: newID)
+                var v = try VaultRound(c.tunnels, links: state.links, picked: state.picked, state: kept, last: last, theirs: there, newID: newID)
                 if v.vault != there, there != nil || !v.vault.tunnels.isEmpty { sealed = try safe.seal(v.vault.data(), with: old?.key) }
                 (v.pulled.last, v.done.last) = (old, sealed == .removed ? nil : sealed)
+                v.pulled.seen = kept.seen || old != nil
+                v.done.seen = v.pulled.seen || v.done.last != nil
+                v.pulled.fresh = kept.fresh && old == nil
+                if v.done.last != old { v.pulled.sent = [v.done] }
                 (c.tunnels, state.links, state.vault, vault) = (v.tunnels, v.links, v.done, v)
             } catch {
-                // The policies do not wait for it, and nothing is noted.
+                // The policies do not wait for it, and nothing is noted but
+                // that it is there.
+                if old != nil {
+                    state.vault?.seen = true
+                    state.vault?.fresh = false
+                }
                 problem = error.localizedDescription
             }
         }
@@ -77,6 +87,7 @@ public struct SyncRound: Sendable {
 
         var s = SyncState()
         s.links = all
+        s.picked = state.picked.filter { all[$0.key] == $0.value }
         s.vault = vault?.pulled ?? state.vault
         s.base = theirs
         s.local = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: all)) } ?? SyncLocal()

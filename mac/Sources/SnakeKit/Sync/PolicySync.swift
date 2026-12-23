@@ -291,15 +291,18 @@ public final class PolicySync {
             let config = try await settings.read()
             if let settled, kept.removeTunnels != true, copy != nil, copy?.tag == kept.tag, config.same(as: settled) { return await watch() }
             let state = kept.state, data = copy?.data, picked = picks, remove = kept.removeTunnels == true
-            let (round, new, removed) = try await Task.detached { [safe] in
+            let (round, new, removed) = try await Task.detached { [safe, erased] in
                 var theirs = try data.map(SyncDoc.read), state = state
                 let had = theirs?.vault.map { $0 != .removed } ?? false
                 // Another device took the tunnels out: that ends it here too.
-                let removed = state.vault?.last != nil && state.vault?.fresh == false && theirs?.vault == .removed
+                let removed = state.vault?.seen == true && state.vault?.fresh == false && theirs?.vault == .removed
                 if removed { state.vault = nil }
                 if remove, had { theirs?.vault = .removed }
                 let r = try SyncRound(config, state: state, cloud: theirs, safe: safe)
-                return (r, r.uploads || remove && had ? try r.doc.data() : nil, removed)
+                var doc = r.doc
+                // For the devices that did not hear of it.
+                if erased { doc.vault = .removed }
+                return (r, r.uploads || erased || remove && had ? try doc.data() : nil, removed)
             }.value
             // Switched off meanwhile.
             guard isOn else { return }
@@ -365,6 +368,7 @@ public final class PolicySync {
         // The switch may have been used since.
         if withTunnels != (state.vault != nil) { kept.state.vault = vault }
         kept.state.links.merge(picks) { _, new in new }
+        kept.state.picked.merge(picks) { _, new in new }
     }
 
     /// Another person's iCloud never gets these policies by itself, and this
@@ -416,6 +420,7 @@ public final class PolicySync {
         guard let ref = missing.id else { return config }
         picks[ref] = tunnel
         kept.state.links[ref] = tunnel
+        kept.state.picked[ref] = tunnel
         settled = nil
         save()
         let links = kept.state.links, doc = kept.state.base

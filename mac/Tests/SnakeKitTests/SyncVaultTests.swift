@@ -326,17 +326,109 @@ import Testing
         await mac.sync.addTunnels()
         #expect(try await vault(cloud)?.tunnels.values.first?.text("conf") == "NEW")
     }
+
+    /// The other device slept through all of it.
+    @Test(arguments: 0..<10) func aStandInIsNotUploadedAsTheOther(_ n: Int) async throws {
+        let cloud = MemoryCloud(), a = MemorySafe(), b = MemorySafe()
+        let (mac, phone) = await both(cloud, a, b, ["Home", "Work"])
+        phone.saved.tunnels[phone.saved.tunnels.firstIndex { $0.name == "Work" }!].conf = "workkey"
+        await phone.sync.sync(); await mac.sync.sync()
+        await phone.sync.leaveTunnels(removing: true)
+        phone.sync.delete(phone.saved.tunnels.first { $0.name == "Home" }!, from: &phone.saved)
+        phone.saved = phone.sync.use(phone.saved.tunnels[0].id, for: phone.saved.missingTunnels[0], in: phone.saved)
+        await phone.sync.addTunnels()
+        await mac.sync.sync()
+        #expect(mac.saved.tunnels.contains { $0.conf == "secret" })
+    }
+
+    /// One device is on again without tunnels; the other had not heard.
+    @Test func erasedMeansErasedForAll() async throws {
+        let cloud = MemoryCloud(), a = MemorySafe(), b = MemorySafe()
+        let (mac, phone) = await both(cloud, a, b)
+        await cloud.erase()
+        await mac.sync.sync()
+        #expect(!mac.sync.isOn)
+        _ = await mac.sync.turnOn()
+        #expect(try await vault(cloud) == nil)
+        await phone.sync.sync()
+        #expect(try await vault(cloud) == nil)
+        #expect(!phone.sync.withTunnels)
+    }
+
+    @Test func removingAlsoEndsItWhereTheKeyIsMissing() async throws {
+        let cloud = MemoryCloud(), a = MemorySafe(), b = MemorySafe()
+        let mac = Device(cloud, tunnels: ["Home"], safe: a), phone = Device(cloud, tunnels: ["Phone"], safe: b)
+        phone.saved.tunnels[0].conf = "phonekey"
+        mac.add("One"); _ = await mac.sync.turnOn(); await mac.sync.addTunnels()
+        _ = await phone.sync.turnOn(); await phone.sync.addTunnels()
+        #expect(phone.sync.tunnelProblem != nil)
+        await mac.sync.leaveTunnels(removing: true)
+        await phone.sync.sync()
+        #expect(try await vault(cloud) == nil)
+        #expect(!phone.sync.withTunnels)
+    }
+
+    @Test func aStandInOfTheFirstDevice() async throws {
+        let cloud = MemoryCloud(), a = MemorySafe()
+        let mac = Device(cloud, tunnels: ["Home"], safe: a), phone = Device(cloud, tunnels: ["Work"], safe: a)
+        phone.saved.tunnels[0].conf = "workkey"
+        mac.add("One"); _ = await mac.sync.turnOn()
+        _ = await phone.sync.turnOn()
+        phone.saved = phone.sync.use("Work-here", for: phone.saved.missingTunnels[0], in: phone.saved)
+        await phone.sync.addTunnels()
+        await mac.sync.addTunnels()
+        await phone.sync.sync(); await mac.sync.sync()
+        #expect(Set(mac.saved.tunnels.map(\.name)) == ["Home", "Work"])
+        #expect(phone.saved.policies[0].tunnels == ["Work-here"])
+    }
+
+    @Test func aNewTunnelForADeletedOne() async throws {
+        let cloud = MemoryCloud(), a = MemorySafe(), b = MemorySafe()
+        let (mac, phone) = await both(cloud, a, b)
+        phone.sync.delete(phone.saved.tunnels[0], from: &phone.saved)
+        await phone.sync.sync(); await mac.sync.sync()
+        mac.sync.delete(mac.saved.tunnels[0], from: &mac.saved)
+        mac.saved.tunnels.append(Tunnel(id: "new", name: "New", type: TunnelType.wireGuard, conf: "newkey"))
+        mac.saved = mac.sync.use("new", for: mac.saved.missingTunnels[0], in: mac.saved)
+        await mac.sync.sync(); await phone.sync.sync(); await mac.sync.sync()
+        #expect(phone.saved.tunnels.map(\.name) == ["New"])
+    }
+
+    /// The first device that comes back never got the newest tunnel.
+    @Test func emptiedTheNewestTunnelStays() async throws {
+        let cloud = MemoryCloud(), a = MemorySafe(), b = MemorySafe()
+        let (mac, phone) = await both(cloud, a, b)
+        mac.saved.tunnels.append(Tunnel(id: "new", name: "New", type: TunnelType.wireGuard, conf: "newkey"))
+        await mac.sync.sync()
+        await cloud.empty()
+        await phone.sync.sync(); await mac.sync.sync(); await phone.sync.sync()
+        #expect(phone.saved.tunnels.contains { $0.name == "New" })
+    }
+
+    @Test func anUploadWithoutAnAnswer() async throws {
+        let cloud = HookCloud(), safe = MemorySafe()
+        let mac = HookDevice(cloud, safe)
+        _ = await mac.sync.turnOn()
+        await cloud.lose()
+        await mac.sync.addTunnels()
+        mac.saved.tunnels[0].conf = "edited"
+        await mac.sync.sync()
+        #expect(try await vault(cloud.inner)?.tunnels.values.first?.text("conf") == "edited")
+    }
 }
 
 /// Runs a hook once, right after the upload went through.
 actor HookCloud: SyncCloud {
     let inner = MemoryCloud()
+    var lost = false
+    func lose() { lost = true }
     var hook: (@Sendable () async -> Void)?
     func set(_ h: @escaping @Sendable () async -> Void) { hook = h }
     func account() async throws -> String { try await inner.account() }
     func read() async throws -> CloudCopy? { try await inner.read() }
     func write(_ d: Data, over t: CloudTag?) async throws -> CloudTag {
         let r = try await inner.write(d, over: t)
+        if lost { lost = false; throw CloudError.unreachable }
         if let h = hook { hook = nil; await h() }
         return r
     }
