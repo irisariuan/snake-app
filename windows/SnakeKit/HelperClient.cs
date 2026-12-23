@@ -265,7 +265,7 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
         try { return await Call<ServerView>(HttpMethod.Get, "/v1/server", null, 15, ct); }
         catch (HelperException e) when (!e.NotRunning && e.Message.Contains("404"))
         {
-            throw new HelperException(Tr.T("This helper is older and cannot serve other devices; update it on the Helper page."));
+            throw new HelperException(Tr.T("This helper is older and cannot serve other devices; update it on the Helper page."), older: true);
         }
     }
 
