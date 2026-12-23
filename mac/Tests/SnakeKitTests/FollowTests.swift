@@ -2,6 +2,11 @@ import Foundation
 import Testing
 @testable import SnakeKit
 
+private extension DemoHelper {
+    /// The router's owner had time to decide.
+    func askedLongAgo(_ router: String) { sampleFollows[router]?.asked = .distantPast }
+}
+
 struct FollowTests {
     private let key = DemoHelper.routerKey
 
@@ -11,7 +16,7 @@ struct FollowTests {
         let asked = try await demo.follow(router: key, name: "Mac")
         #expect(asked.following(key)?.isWaiting == true)
         #expect(asked.following(key)?.profile == nil)
-        demo.sampleFollows[key]?.asked = .distantPast
+        await demo.askedLongAgo(key)
         #expect(try await demo.status().following(key)?.state == "ok")
         return demo
     }
@@ -56,7 +61,7 @@ struct FollowTests {
         #expect(Set(profile.policies).isSuperset(of: c.policies(from: key).map(\.id)))
         #expect(!c.policies(from: key).isEmpty)
         // Nothing of the router's may go out directly when its tunnel is not here.
-        #expect(c.policies(from: key).allSatisfy { $0.killSwitch })
+        #expect(c.policies(from: key).allSatisfy { $0.killSwitch == true })
         let info = try await demo.following()
         #expect(info.follows.count == 1 && info.follows[0].tunnels.count == 2)
     }

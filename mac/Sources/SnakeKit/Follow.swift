@@ -98,6 +98,10 @@ public struct FollowInfo: Codable, Equatable, Sendable {
     @NullAsEmpty public var follows: [FollowDetail] = []
 }
 
+// Not inside their functions: a protocol's functions are generic.
+private struct StopQuestion: Encodable { var router: String, remove: Bool }
+private struct TunnelsQuestion: Encodable { var router: String, tunnels: [String: String] }
+
 extension HelperAPI {
     static var noFollowing: String { tr("The Snake that runs the policies is older and cannot follow a router. Update it first.") }
 
@@ -121,14 +125,12 @@ extension HelperAPI {
     /// Ends following. remove: its policies go; else they stay as the
     /// person's own.
     public func stopFollowing(router: String, remove: Bool) async throws -> HelperStatus {
-        struct Question: Encodable { var router: String, remove: Bool }
-        return try await ask("POST", "/stop", Question(router: router, remove: remove))
+        try await ask("POST", "/stop", StopQuestion(router: router, remove: remove))
     }
 
     /// What the router's tunnels are here (FollowDetail.Tunnel.choice by id).
     public func setFollowTunnels(router: String, _ tunnels: [String: String]) async throws -> HelperStatus {
-        struct Question: Encodable { var router: String, tunnels: [String: String] }
-        return try await ask("POST", "/tunnels", Question(router: router, tunnels: tunnels))
+        try await ask("POST", "/tunnels", TunnelsQuestion(router: router, tunnels: tunnels))
     }
 
     /// Changes a followed policy on the router. base: as it was read.
@@ -182,7 +184,8 @@ extension ClientConfig {
             let gone = Set(policies(from: router).map(\.id))
             policies.removeAll { gone.contains($0.id) }
             for i in profiles.indices { profiles[i].policies.removeAll { gone.contains($0) } }
-            ruleLists.removeAll { l in l.from?.router == router && policies(usingList: l.name).isEmpty }
+            let unused = Set(ruleLists.filter { $0.from?.router == router && policies(usingList: $0.name).isEmpty }.map(\.name))
+            ruleLists.removeAll { $0.from?.router == router && unused.contains($0.name) }
             return
         }
         for i in policies.indices where policies[i].from?.router == router { policies[i].from = nil }
