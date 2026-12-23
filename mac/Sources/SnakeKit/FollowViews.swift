@@ -186,7 +186,7 @@ public struct FollowSheet: View {
         } header: {
             Text("Name of This Device")
         } footer: {
-            Text("The router's owner sees this name and allows the device on the router's Snake page, under Policies. For this, \(host.here) must be on the router's network, or have a tunnel to the router.")
+            Text("The router's owner sees this name and allows the device on the router's Snake page, under Policies. The device must be on the router's network, or have a tunnel to the router.")
         }
         Section {
             Label("The router's policies become a profile here. You choose when it runs.", systemImage: "square.stack.3d.up")
@@ -255,7 +255,7 @@ public struct FollowSheet: View {
             Section {
                 ForEach(list) { t in
                     Picker(selection: choice(t)) {
-                        Text("Automatic (now \(called(t.now)))").tag("")
+                        Text("Automatic: \(called(t.now))").tag("")
                         ForEach(host.config.tunnels) { Text(verbatim: $0.label).tag($0.id) }
                         if router.tunnel != nil || t.choice == FollowDetail.Tunnel.via {
                             Text("Through the Router").tag(FollowDetail.Tunnel.via)

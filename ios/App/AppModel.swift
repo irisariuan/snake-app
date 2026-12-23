@@ -438,23 +438,23 @@ final class AppModel {
     /// the settings at the core, so it takes its turn between the saves.
     func follow(_ expected: @escaping (inout HelperStatus) -> Void, _ change: ((inout ClientConfig) -> Void)?,
                 _ call: @escaping @Sendable () async throws -> HelperStatus) async -> String? {
+        await runFollow(expected, change, call).complaint
+    }
+
+    private func runFollow(_ expected: @escaping (inout HelperStatus) -> Void, _ change: ((inout ClientConfig) -> Void)?,
+                           _ call: @escaping @Sendable () async throws -> HelperStatus) async -> SaveQueue<ClientConfig, HelperStatus>.RunEnd {
         // An edit is made at a router: also on this device it takes a moment.
-        let time = BackgroundTime(for: "Change Snake")
+        let time = BackgroundTime(for: "Change Snake on another computer")
         defer { time.end() }
         let mark = statusLine.begin(expected)
         var said: HelperStatus?
-        let end = await saves.run(change) { [self] in
-            let old = based(config).revision
-            let s = try await call()
-            revisions.saved(from: old, made: s.configRevision)
-            said = s
-        }
+        let end = await saves.run(change) { _ in said = try await call() }
         if let said { statusLine.took(mark, said) } else { statusLine.refused(mark) }
         if case .made(let note?) = end { say(tr("Saved, with a Problem"), note.sentence) }
         Task {
             if computer == nil { await refresh() } else { await refresh(there: .settings) }
         }
-        return end.complaint
+        return end
     }
 
     /// Changes a followed policy, which its router does. base: the settings
@@ -463,8 +463,14 @@ final class AppModel {
         guard let was = (base ?? config).policies.first(where: { $0.id == p.id }) else { return }
         let helper = helper
         Task {
-            guard let why = await follow({ _ in }, { $0.replace(p) }, { try await helper.editFollowed(base: was, policy: p) }) else { return }
-            say(tr("Could Not Save"), tr("\(tr("Saving “\(p.name)”")) was undone. ") + why.sentence, draft: .policy(p, isNew: false), base: base)
+            let what = tr("Saving “\(p.name)”"), text: String
+            let end = await runFollow({ _ in }, { $0.replace(p) }, { try await helper.editFollowed(base: was, policy: p) })
+            if case .unknown(let why, let later) = end {
+                text = tr("\(what) may not have worked. ") + why.sentence + SaveLine.alsoUndone(later)
+            } else if let why = end.complaint {
+                text = tr("\(what) was undone. ") + why.sentence
+            } else { return }
+            say(tr("Could Not Save"), text, draft: .policy(p, isNew: false), base: base)
         }
     }
 

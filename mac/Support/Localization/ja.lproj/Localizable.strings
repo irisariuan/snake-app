@@ -87,8 +87,8 @@
 "Ask It" = "問い合わせ方法";
 "Asking the router…" = "ルーターに問い合わせ中…";
 "Automatic" = "自動";
-"Automatic (now %@)" = "自動（現在は %1$@）";
-"Automatic (now %lld)" = "自動（現在は %1$lld）";
+"Automatic: %@" = "自動：%1$@";
+"Automatic: %lld" = "自動：%1$lld";
 "Automatically" = "自動";
 "Automatically: on the network of a router linked to a profile, that profile runs; everywhere else the default profile runs. A profile picked by hand runs everywhere until you choose Automatically again." = "自動：プロファイルを関連付けたルーターのネットワークではそのプロファイル、それ以外ではデフォルトのプロファイルが動作します。手動で選んだプロファイルは、再び「自動」を選ぶまでどこでも動作します。";
 "Away" = "外出先";
@@ -583,8 +583,7 @@
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "ルーターが公開しているポリシーはまだありません。ルーターの Snake ページでポリシーを編集し、「Offer to the snake app on devices」をオンにしてください。";
 "The router “%@” is then not followed any more, and its policies go with the profile." = "ルーター「%1$@」のフォローは終了し、そのポリシーもプロファイルと一緒に削除されます。";
 "The router “%lld” is then not followed any more, and its policies go with the profile." = "ルーター「%1$lld」のフォローは終了し、そのポリシーもプロファイルと一緒に削除されます。";
-"The router's owner sees this name and allows the device on the router's Snake page, under Policies. For this, %@ must be on the router's network, or have a tunnel to the router." = "ルーターの所有者にはこの名前が表示され、ルーターの Snake ページの「ポリシー」でこのデバイスを許可します。そのためには、%1$@がルーターのネットワークにあるか、ルーターへのトンネルを持っている必要があります。";
-"The router's owner sees this name and allows the device on the router's Snake page, under Policies. For this, %lld must be on the router's network, or have a tunnel to the router." = "ルーターの所有者にはこの名前が表示され、ルーターの Snake ページの「ポリシー」でこのデバイスを許可します。そのためには、%1$lldがルーターのネットワークにあるか、ルーターへのトンネルを持っている必要があります。";
+"The router's owner sees this name and allows the device on the router's Snake page, under Policies. The device must be on the router's network, or have a tunnel to the router." = "ルーターの所有者にはこの名前が表示され、ルーターの Snake ページの「ポリシー」でこのデバイスを許可します。デバイスは、ルーターのネットワークにあるか、ルーターへのトンネルを持っている必要があります。";
 "The router's policies become a profile here. You choose when it runs." = "ルーターのポリシーが、ここでは 1 つのプロファイルになります。いつ使うかは自分で選べます。";
 "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly." = "ルーターのトンネルの鍵はコピーされません。代わりに、ここにある同じ名前のトンネルを使います。ない場合、通信はルーターを経由するかブロックされ、直接出ていくことはありません。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "リストのルールは、このポリシーに書かれているのと同じように働きます。リスト自体は「ルールリスト」で変更します。";

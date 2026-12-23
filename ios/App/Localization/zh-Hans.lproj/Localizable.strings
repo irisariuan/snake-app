@@ -79,8 +79,8 @@
 "Ask It" = "查询方式";
 "Asking the router…" = "正在询问路由器…";
 "Automatic" = "自动";
-"Automatic (now %@)" = "自动（当前为 %1$@）";
-"Automatic (now %lld)" = "自动（当前为 %1$lld）";
+"Automatic: %@" = "自动：%1$@";
+"Automatic: %lld" = "自动：%1$lld";
 "Automatically" = "自动";
 "Automatically: on the network of a router linked to a profile, that profile runs; everywhere else the default profile runs. A profile picked by hand runs everywhere until you choose Automatically again." = "自动：在关联了方案的路由器网络中运行该方案；其他地方运行默认方案。手动选择的方案会在所有网络运行，直到你再次选择“自动”。";
 "Away" = "外出";
@@ -544,8 +544,7 @@
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "路由器尚未提供策略。在路由器的 Snake 页面编辑策略，并开启“Offer to the snake app on devices”。";
 "The router “%@” is then not followed any more, and its policies go with the profile." = "之后将不再跟随路由器“%1$@”，它的策略会随此方案一起删除。";
 "The router “%lld” is then not followed any more, and its policies go with the profile." = "之后将不再跟随路由器“%1$lld”，它的策略会随此方案一起删除。";
-"The router's owner sees this name and allows the device on the router's Snake page, under Policies. For this, %@ must be on the router's network, or have a tunnel to the router." = "路由器的主人会看到这个名称，并在路由器 Snake 页面的“策略”中允许此设备。为此，%1$@必须在该路由器的网络中，或有通往该路由器的隧道。";
-"The router's owner sees this name and allows the device on the router's Snake page, under Policies. For this, %lld must be on the router's network, or have a tunnel to the router." = "路由器的主人会看到这个名称，并在路由器 Snake 页面的“策略”中允许此设备。为此，%1$lld必须在该路由器的网络中，或有通往该路由器的隧道。";
+"The router's owner sees this name and allows the device on the router's Snake page, under Policies. The device must be on the router's network, or have a tunnel to the router." = "路由器的主人会看到这个名称，并在路由器 Snake 页面的“策略”中允许此设备。此设备必须在该路由器的网络中，或有通往该路由器的隧道。";
 "The router's policies become a profile here. You choose when it runs." = "路由器的策略会成为这里的一个方案。何时运行由你决定。";
 "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly." = "路由器的隧道密钥不会被拷贝，而是使用这里的同名隧道；如果没有，流量会经由路由器或被拦截，绝不会直连。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的规则就像写在此策略里一样生效。要更改列表本身，请前往“规则列表”。";

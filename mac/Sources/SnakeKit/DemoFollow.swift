@@ -4,6 +4,7 @@ import Foundation
 extension DemoHelper {
     struct SampleFollow {
         var asked = Date()
+        var name = "MacBook"
         var profile: Int?
         var choices: [String: String] = [:]
     }
@@ -35,6 +36,10 @@ extension DemoHelper {
                 p.leak = Leak()
                 p.leak?.dnsServer = "announced"
                 p.leak?.blockDoH = true
+                p.leak?.blockDoT = true
+                p.leak?.blockQUIC = false
+                p.leak?.webRTC = true
+                p.leak?.ipv6 = "tunnel"
                 p.atRouters = [key: Place(action: .routerDecides)]
                 if id == 4 {
                     p.tunnels = ["tokyo"]
@@ -68,7 +73,7 @@ extension DemoHelper {
 
     public func followCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
         struct Question: Decodable {
-            var router: String?, remove: Bool?, tunnels: [String: String]?, base: Policy?, policy: Policy?
+            var router: String?, name: String?, remove: Bool?, tunnels: [String: String]?, base: Policy?, policy: Policy?
         }
         let q = try body.map { try JSONDecoder().decode(Question.self, from: $0) }
         let key = q?.router ?? ""
@@ -85,9 +90,9 @@ extension DemoHelper {
                 }
                 return ["router": key, "others": 2, "tunnels": f.profile == nil ? [] : tunnels, "policies": notes]
             }
-            return try JSONSerialization.data(withJSONObject: ["name": "MacBook", "code": "4F7K-92QD", "follows": list])
+            return try JSONSerialization.data(withJSONObject: ["name": sampleFollows.values.first?.name ?? "MacBook", "code": "4F7K-92QD", "follows": list])
         case "/v1/follow":
-            sampleFollows[key] = SampleFollow(profile: sampleFollows[key]?.profile)
+            sampleFollows[key] = SampleFollow(name: q?.name ?? "MacBook", profile: sampleFollows[key]?.profile)
         case "/v1/follow/stop":
             sampleFollows[key] = nil
             cfg.stopFollowing(key, remove: q?.remove ?? false)

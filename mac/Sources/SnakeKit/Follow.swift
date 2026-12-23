@@ -208,6 +208,7 @@ extension SaveQueue.RunEnd {
         switch self {
         case .made: nil
         case .refused(let why, let later): why + SaveLine.alsoUndone(later)
+        case .unknown(let why, let later): SaveLine.unsure + why + SaveLine.alsoUndone(later)
         case .undone: SaveQueue<Config, Answer>.undoneWithEarlier
         }
     }
