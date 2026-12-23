@@ -10,5 +10,19 @@
 	<array>
 		<string>group.com.ariuan.snake</string>
 	</array>
+	<!-- Policies through iCloud (SnakeKit/Sync/ICloud.swift). Production, as in TestFlight, so that a build made in Xcode shares the same data. -->
+	<key>com.apple.developer.icloud-container-environment</key>
+	<string>Production</string>
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.com.ariuan.snake</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudKit</string>
+	</array>
+	<!-- iCloud's silent notices of a change. Apple's signing for TestFlight makes it "production". -->
+	<key>aps-environment</key>
+	<string>development</string>
 </dict>
 </plist>
