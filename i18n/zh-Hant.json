@@ -2751,7 +2751,9 @@
   "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name.": "要連接到另一台伺服器而不是網站自己的伺服器，請寫 redirect:old.example.com;to:new.example.com。兩邊都可以寫位址。App 仍使用舊名稱，因此安全網站需要有該名稱的憑證。",
   "To show another site in the browser instead, write redirect[mode=browser]:old.example.com;to:new.example.com. Secure pages (https) need HTTPS interception to be on for the old site.": "要讓瀏覽器改為顯示另一個網站，請寫 redirect[mode=browser]:old.example.com;to:new.example.com。安全網頁（https）需要為舊網站開啟 HTTPS 攔截。",
   "Tap the {0} icons the router shows, in the same order. The same icon can come more than once. To see them, open Policies on the router's Snake page and press “Let a device copy”.": "按相同順序點按路由器顯示的 {0} 個圖示。同一個圖示可能出現多次。要查看圖示，請在路由器的 Snake 頁面上打開「策略」，然後按「允許裝置拷貝」。",
-  "Continue": "繼續"
+  "Continue": "繼續",
+  "Press the {0} icons the router shows, in the same order. The same icon can come more than once. To see them, open Policies on the router's Snake page and press “Let a device copy”.": "按相同順序按下路由器顯示的 {0} 個圖示。同一個圖示可能出現多次。要查看圖示，請在路由器的 Snake 頁面上打開「策略」，然後按「允許裝置拷貝」。",
+  "Not copied": "未拷貝"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

@@ -267,26 +267,39 @@ public sealed partial class DemoHelper : IHelperApi
         return new PairResult { Conf = SnakeyConf, Pin = "sha256:X1ya0H5jA9zXyW0Iq8mO1hYw3c9xT0bVf2nKp7rL4sE", MambaKey = "q8mO1hYw3c9xT0bVf2nKp7rL4sD6uE1gH5jA9zXyW0I=", Listed = Environment.MachineName };
     }
 
-    public Task<RouterCopies> CopiesAsync(CancellationToken ct = default) => Task.FromResult(new RouterCopies
-    {
-        Router = "Home", Key = RouterKey,
-        Policies =
-        [
-            new CopyPolicy { Name = "Tokyo Apps", Enabled = true, Tunnels = ["Tokyo"], Domains = ["netflix.com", "*.nflxvideo.net"] },
-            new CopyPolicy { Name = "Work", Enabled = true, Tunnels = ["wgc2"], Cidrs = ["10.20.0.0/16"] },
-        ],
-    });
+    private static List<CopyPolicy> Copyable =>
+    [
+        new CopyPolicy { Name = "Tokyo Apps", Enabled = true, Tunnels = ["Tokyo"], Domains = ["netflix.com", "*.nflxvideo.net"] },
+        new CopyPolicy { Name = "Work", Enabled = true, Tunnels = ["wgc2"], Cidrs = ["10.20.0.0/16"] },
+    ];
 
-    public async Task<List<Policy>> CopyAsync(List<string> names, CancellationToken ct = default)
+    /// Any four icons are the right ones, but not four times the first.
+    public Task<RouterCopies> CopiesAsync(IReadOnlyList<int>? icons = null, CancellationToken ct = default)
     {
-        var all = await CopiesAsync(ct);
+        var c = new RouterCopies { Router = "Home", Key = RouterKey };
+        if (icons is null) c.Enter = 4;
+        else if (icons.Count != 4 || icons.All(n => n == 0))
+        {
+            c.Enter = 4;
+            c.Problem = "those are not the icons the router shows: check them and their order, and enter them again";
+        }
+        else
+        {
+            c.Id = "demo";
+            c.Policies = Copyable;
+        }
+        return Task.FromResult(c);
+    }
+
+    public Task<List<Policy>> CopyAsync(List<string> names, string? id = null, CancellationToken ct = default)
+    {
         var next = cfg.NextPolicyId();
-        return all.Policies.Where(p => names.Count == 0 || names.Contains(p.Name)).Select(p => new Policy
+        return Task.FromResult(Copyable.Where(p => names.Count == 0 || names.Contains(p.Name)).Select(p => new Policy
         {
             Id = next++, Name = p.Name, Enabled = p.Enabled, Folder = "Home", Domains = p.Domains, Asns = p.Asns, Cidrs = p.Cidrs,
             Tunnels = cfg.Tunnels.Where(t => p.Tunnels.Contains(t.Name)).Select(t => t.Id).ToList(),
             AtRouters = new() { [RouterKey] = new Place { Action = Words.RouterDecides } },
-        }).ToList();
+        }).ToList());
     }
 
     public Task<HelperStatus> CheckHomeAsync(CancellationToken ct = default) => StatusAsync(ct);

@@ -52,10 +52,12 @@ public partial interface IHelperApi
     /// The person's answer. When it is right the result holds the tunnel
     /// to add; nothing is saved.
     Task<PairResult> PairAnswerAsync(string id, PairAnswer answer, CancellationToken ct = default);
-    /// The policies the router of this network lets the device copy.
-    Task<RouterCopies> CopiesAsync(CancellationToken ct = default);
+    /// The policies the saved router of this network lets this computer
+    /// copy, or how many icons it asks for first (RouterCopies.Enter).
+    /// icons: the ones its page shows, once the person has entered them.
+    Task<RouterCopies> CopiesAsync(IReadOnlyList<int>? icons = null, CancellationToken ct = default);
     /// Those of them, by name, as policies of this device (rules only). Nothing is saved.
-    Task<List<Policy>> CopyAsync(List<string> names, CancellationToken ct = default);
+    Task<List<Policy>> CopyAsync(List<string> names, string? id = null, CancellationToken ct = default);
     /// This computer as a server for other devices (Server.cs).
     Task<ServerView> ServerAsync(CancellationToken ct = default);
     /// Saves and applies the server's setup. A refusal can come after
@@ -98,6 +100,12 @@ public sealed class RouterCopies
     [System.Text.Json.Serialization.JsonPropertyName("router")] public string Router { get; set; } = "";
     [System.Text.Json.Serialization.JsonPropertyName("key")] public string Key { get; set; } = "";
     [System.Text.Json.Serialization.JsonPropertyName("policies")] public List<CopyPolicy> Policies { get; set => field = value ?? []; } = [];
+    /// The router asks for this many icons before it gives its policies.
+    [System.Text.Json.Serialization.JsonPropertyName("enter")] public int Enter { get; set; }
+    /// What was wrong with the icons just entered.
+    [System.Text.Json.Serialization.JsonPropertyName("problem")] public string? Problem { get; set; }
+    /// Names policies got with icons: the router gives them once.
+    [System.Text.Json.Serialization.JsonPropertyName("id")] public string? Id { get; set; }
 }
 
 internal sealed class CopiedPolicies
@@ -271,10 +279,13 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
     public Task<PairResult> PairAnswerAsync(string id, PairAnswer answer, CancellationToken ct = default) =>
         Call<PairResult>(HttpMethod.Post, $"/v1/snakey/pair/join/{Uri.EscapeDataString(id)}/answer", answer.Body, 600, ct);
 
-    public Task<RouterCopies> CopiesAsync(CancellationToken ct = default) => Call<RouterCopies>(HttpMethod.Get, "/v1/home/copies", null, 20, ct);
+    public Task<RouterCopies> CopiesAsync(IReadOnlyList<int>? icons = null, CancellationToken ct = default) =>
+        icons is null
+            ? Call<RouterCopies>(HttpMethod.Get, "/v1/home/copies?icons=1", null, 20, ct)
+            : Call<RouterCopies>(HttpMethod.Post, "/v1/home/copies/icons", Json.Write(new Dictionary<string, IReadOnlyList<int>> { ["icons"] = icons }), 20, ct);
 
-    public async Task<List<Policy>> CopyAsync(List<string> names, CancellationToken ct = default) =>
-        (await Call<CopiedPolicies>(HttpMethod.Post, "/v1/home/copies", Json.Write(new Dictionary<string, List<string>> { ["names"] = names }), 20, ct)).Policies;
+    public async Task<List<Policy>> CopyAsync(List<string> names, string? id = null, CancellationToken ct = default) =>
+        (await Call<CopiedPolicies>(HttpMethod.Post, "/v1/home/copies", Json.Write(new { names, id = id ?? "" }), 20, ct)).Policies;
 
     public async Task<ServerView> ServerAsync(CancellationToken ct = default)
     {
