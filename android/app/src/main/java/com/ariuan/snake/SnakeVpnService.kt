@@ -19,6 +19,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.PowerManager
 import android.os.Process
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
@@ -42,6 +43,7 @@ import kotlin.concurrent.thread
  */
 class SnakeVpnService : VpnService() {
     private lateinit var cm: ConnectivityManager
+    private lateinit var power: PowerManager
     private var callbackThread: HandlerThread? = null
 
     // The core is told of the network on a thread of its own, in the
@@ -85,6 +87,14 @@ class SnakeVpnService : VpnService() {
     // https://developer.android.com/reference/android/content/Intent#ACTION_PACKAGE_ADDED
     private val appsChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = names.forget()
+    }
+
+    // Nobody sees the notification while the screen is off: the rounds
+    // that keep it true rest until it is on again. Only for a receiver
+    // registered while running, and only the system can send it.
+    // https://developer.android.com/reference/android/content/Intent#ACTION_SCREEN_ON
+    private val screenOn = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = startPolling()
     }
     private val lock = Any()
     private var started = false
@@ -156,6 +166,7 @@ class SnakeVpnService : VpnService() {
     override fun onCreate() {
         super.onCreate()
         cm = getSystemService(ConnectivityManager::class.java)
+        power = getSystemService(PowerManager::class.java)
         Snake.service = this
         val t = HandlerThread("snake-network-callback").also { it.start() }
         callbackThread = t
@@ -179,6 +190,7 @@ class SnakeVpnService : VpnService() {
             addDataScheme("package")
         }
         ContextCompat.registerReceiver(this, appsChanged, apps, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(this, screenOn, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_EXPORTED)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -273,9 +285,7 @@ class SnakeVpnService : VpnService() {
                 Snake.alwaysOn.value = always
                 Snake.lockdown.value = lockdown
                 Snake.startError.value = null
-                // One round at a time, also after a quick off and on.
-                ticker.removeCallbacks(poll)
-                ticker.post(poll)
+                startPolling()
             },
             // CoreTurns tells only the last wish's failure, so the reason
             // shows at once. The service stops on the main thread, in
@@ -400,10 +410,12 @@ class SnakeVpnService : VpnService() {
             // Was not registered.
         }
         callbackThread?.quitSafely()
-        try {
-            unregisterReceiver(appsChanged)
-        } catch (e: Exception) {
-            // Was not registered.
+        for (receiver in listOf(appsChanged, screenOn)) {
+            try {
+                unregisterReceiver(receiver)
+            } catch (e: Exception) {
+                // Was not registered.
+            }
         }
         // What still waits is not told: it would reach the core of a
         // service started after this one.
@@ -500,7 +512,13 @@ class SnakeVpnService : VpnService() {
     private val ticker = Handler(android.os.Looper.getMainLooper())
     private val recheck = Runnable { thread(name = "snake-pause") { showState(Pause.status(this)) } }
 
-    /** The state is read again every few seconds while routing, so the notification follows the tunnels. */
+    /** One line of rounds at a time, also after a quick off and on. */
+    private fun startPolling() {
+        ticker.removeCallbacks(poll)
+        ticker.post(poll)
+    }
+
+    /** The state is read again every few seconds while routing and the screen is on, so the notification follows the tunnels. */
     private val poll = object : Runnable {
         override fun run() {
             // Switched off, also while it was still starting (the start
@@ -508,6 +526,8 @@ class SnakeVpnService : VpnService() {
             // rounds end here. They ran on for ever before, one thread
             // and one call of the core every five seconds.
             if (synchronized(lock) { !started }) return
+            // Goes on with the screen (screenOn).
+            if (!power.isInteractive) return
             thread(name = "snake-state") { Pause.status(this@SnakeVpnService)?.let { showState(it) } }
             ticker.postDelayed(this, STATE_POLL_MS)
         }
