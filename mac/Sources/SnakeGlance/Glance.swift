@@ -18,7 +18,16 @@ public struct Glance: Codable, Equatable, Sendable {
             self.name = name
         }
 
-        /// The name in a reference ("7/Home"), for one that is gone.
+        /// The identity in a reference ("7~uid/Home"), which stays the
+        /// same after a rename. Older references have none.
+        public static func uid(in reference: String) -> String? {
+            // Only before the slash: a name may have a "~" too.
+            guard let slash = reference.firstIndex(of: "/") else { return nil }
+            let head = reference[..<slash]
+            return head.firstIndex(of: "~").map { String(head[head.index(after: $0)...]) }
+        }
+
+        /// The name in a reference, for one that is gone.
         public static func name(in reference: String) -> String {
             guard let slash = reference.firstIndex(of: "/") else { return reference }
             return String(reference[reference.index(after: slash)...])
@@ -90,6 +99,14 @@ public struct Glance: Codable, Equatable, Sendable {
 }
 
 public extension Glance {
+    /// The profile a saved reference was made for, found the way
+    /// SnakeKit's ClientConfig.profile(reference:) does it: the same
+    /// profile can have an older and a newer reference.
+    func profile(reference: String) -> Named? {
+        if let uid = Named.uid(in: reference), let p = profiles.first(where: { Named.uid(in: $0.reference) == uid }) { return p }
+        return profiles.first { $0.name == Named.name(in: reference) }
+    }
+
     /// How old a copy may get and still be shown as the state. After
     /// that the widget says that it does not know.
     static let trusted: TimeInterval = 90 * 60

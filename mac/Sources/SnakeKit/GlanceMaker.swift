@@ -45,7 +45,7 @@ extension ClientConfig {
     /// out. Never to be saved.
     public static func outline(_ data: Data) throws -> ClientConfig {
         struct Outline: Decodable {
-            struct Item: Decodable { var id: Int, name: String, enabled: Bool, folder: String? }
+            struct Item: Decodable { var id: Int, uid: String?, name: String, enabled: Bool, folder: String? }
             struct Holder: Decodable { var name: String, off: Bool?, parent: String? }
             var policies: [Item]?
             var folders: [Holder]?
@@ -65,6 +65,7 @@ extension ClientConfig {
         var c = ClientConfig()
         c.policies = (read.policies ?? []).map {
             var p = Policy(id: $0.id, name: $0.name, enabled: $0.enabled)
+            p.uid = $0.uid
             p.folder = $0.folder
             return p
         }

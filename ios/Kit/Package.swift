@@ -15,10 +15,17 @@ let hasCore = FileManager.default.fileExists(
 var mobileDependencies: [Target.Dependency] = [
     .product(name: "SnakeKit", package: "mac"),
     "CSnakeSystem",
+    "SnakeFocus",
 ]
 var targets: [Target] = [
     // The system's resolver list, which only C can ask for.
     .target(name: "CSnakeSystem", linkerSettings: [.linkedLibrary("resolv")]),
+    // What the Focus filter's extension needs, without the core.
+    .target(
+        name: "SnakeFocus",
+        dependencies: [.product(name: "SnakeKit", package: "mac")],
+        swiftSettings: [.swiftLanguageMode(.v5)]
+    ),
     .testTarget(
         name: "SnakeMobileTests",
         dependencies: ["SnakeMobile"],
@@ -38,7 +45,10 @@ targets.append(.target(
 let package = Package(
     name: "SnakeMobile",
     platforms: [.iOS(.v26), .macOS(.v26)],
-    products: [.library(name: "SnakeMobile", targets: ["SnakeMobile"])],
+    products: [
+        .library(name: "SnakeMobile", targets: ["SnakeMobile"]),
+        .library(name: "SnakeFocus", targets: ["SnakeFocus"]),
+    ],
     dependencies: [.package(path: "../../mac")],
     targets: targets
 )

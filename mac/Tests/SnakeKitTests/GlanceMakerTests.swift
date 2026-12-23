@@ -55,6 +55,7 @@ struct GlanceMakerTests {
         var c = config
         c.policies[0].domains = ["example.com"]
         c.policies[1].folder = "In"
+        c.policies[1].uid = "u2"
         var out = Folder(name: "Out"), within = Folder(name: "In")
         out.off = true
         within.parent = "Out"
