@@ -14,6 +14,7 @@
 "3. In Settings, open General > About > Certificate Trust Settings and switch %lld on." = "3. 「設定」で「一般」>「情報」>「証明書信頼設定」を開き、%1$lld をオンにします。";
 "30 Minutes" = "30 分";
 "5 Minutes" = "5 分";
+"A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "ブロックしたサイトの名前も検索は行われます。検索も拒否するには drop[blockDNS=true]:ads.example.com と書きます。";
 "A device with an older version connected from %@. It cannot take these icons, but you can compare its own." = "古いバージョンのデバイスが %1$@ から接続しました。このアイコンは入力できませんが、そのデバイスのアイコンを照合できます。";
 "A device with an older version connected from %lld. It cannot take these icons, but you can compare its own." = "古いバージョンのデバイスが %1$lld から接続しました。このアイコンは入力できませんが、そのデバイスのアイコンを照合できます。";
 "A device with an older version tried to connect. To compare icons with it, start again." = "古いバージョンのデバイスが接続しようとしました。アイコンを照合するには、もう一度始めてください。";

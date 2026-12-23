@@ -2507,7 +2507,8 @@
   "“{0}” was added.": "「{0}」を追加しました。",
   "“{0}” was not added.": "「{0}」は追加されませんでした。",
   "“{0}” was not added. {1}": "「{0}」は追加されませんでした。{1}",
-  "…or paste the file's text here": "…またはファイルのテキストをここに貼り付け"
+  "…or paste the file's text here": "…またはファイルのテキストをここに貼り付け",
+  "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "ブロックしたサイトの名前も検索は行われます。検索も拒否するには drop[blockDNS=true]:ads.example.com と書きます。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
@@ -3005,7 +3006,6 @@
   "type=pretend works on routers only: this device refuses the connection at once": "type=pretend はルーターでのみ有効です。このデバイスでは接続をすぐに拒否します",
   "unexpected \"{0}\" at the end": "末尾に余分な「{0}」があります",
   "unknown directive @{0} (ignored)": "不明な指定 @{0}（無視しました）",
-  "unknown option \"{0}\" (ttl, onlookup, share, set, type)": "不明なオプション「{0}」（ttl、onlookup、share、set、type）",
   "unknown tunnel type \"{0}\"": "不明なトンネルの種類「{0}」",
   "use * (one label) or ** (any labels)": "*（1 階層）か **（任意の階層）を使ってください",
   "waiting for a network connection": "ネットワーク接続を待っています",
@@ -3066,6 +3066,16 @@
   "{0}: via_fallback \"{1}\": want tunnels or block": "{0}：via_fallback「{1}」：tunnels か block を指定してください",
   "{0}: {1}": "{0}：{1}",
   "{0}: {1}: not applied until the address list is downloaded": "{0}：{1}：アドレスリストをダウンロードするまで適用されません",
-  "{0}; the straight way to its server is ready": "{0}。サーバーへの直接経路も準備完了"
+  "{0}; the straight way to its server is ready": "{0}。サーバーへの直接経路も準備完了",
+  "blockdns must be 0 or 1, not \"{0}\"": "blockdns は「{0}」ではなく 0 か 1 にしてください",
+  "blockdns=1 does not go with ttl, onlookup, share or set: those start with the answer to a lookup": "blockdns=1 は ttl、onlookup、share、set と一緒に使えません。これらは検索の応答から始まるためです",
+  "drop[...]: blockdns=1 needs a domain rule: which names lead to an address is only known after the lookup": "drop[...]：blockdns=1 にはドメインルールが必要です。どの名前がそのアドレスを指すかは、検索の後でしか分かりません",
+  "route[...]: blockdns= is for drop rules and drop actions": "route[...]：blockdns= は drop ルールと drop の動作用です",
+  "session[...]: blockdns= is for drop rules and drop actions": "session[...]：blockdns= は drop ルールと drop の動作用です",
+  "{0}: {1}[...]: blockdns= is for drop actions": "{0}：{1}[...]：blockdns= は drop の動作用です",
+  "block a site and the lookups of its name": "サイトをブロックし、その名前の検索も拒否",
+  "block these sites and the lookups of their names": "これらのサイトをブロックし、名前の検索も拒否",
+  "unknown option \"{0}\" (ttl, onlookup, share, set, type, blockdns)": "不明なオプション「{0}」（ttl、onlookup、share、set、type、blockdns）",
+  "blockdns=1 for one app: a lookup is refused only when this device can tell that the app asked, which many systems do not say": "1 つのアプリに対する blockdns=1：そのアプリからの検索だとこのデバイスで判別できる場合だけ拒否します。多くのシステムはどのアプリからの検索かを知らせません"
  }
 }

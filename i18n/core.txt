@@ -46,6 +46,9 @@ every name that contains a word
 a regular expression
 leave out what the rule matches
 block what the rule matches
+block a site and the lookups of its name
+block these sites and the lookups of their names
+blockdns=1 for one app: a lookup is refused only when this device can tell that the app asked, which many systems do not say
 a rule that depends on which sites are open
 route what and:( ), or:( ) and not: describe
 while one of the if: sites is open
@@ -550,7 +553,13 @@ unknown directive @{0} (ignored)
 ! and drop: cannot be combined; write !name to exempt a name from drop rules
 drop: must be followed by a domain rule, asn: or cidr:
 session: must be followed by a domain rule (a session starts with a DNS lookup)
-unknown option "{0}" (ttl, onlookup, share, set, type)
+unknown option "{0}" (ttl, onlookup, share, set, type, blockdns)
+blockdns must be 0 or 1, not "{0}"
+blockdns=1 does not go with ttl, onlookup, share or set: those start with the answer to a lookup
+drop[...]: blockdns=1 needs a domain rule: which names lead to an address is only known after the lookup
+route[...]: blockdns= is for drop rules and drop actions
+session[...]: blockdns= is for drop rules and drop actions
+{0}: {1}[...]: blockdns= is for drop actions
 if: needs at least one condition that is not negated
 expected ;then:ACTION after the if: condition (if:COND;then:route:EXPR)
 unexpected "{0}" at the end

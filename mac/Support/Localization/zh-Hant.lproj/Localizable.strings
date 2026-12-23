@@ -18,6 +18,7 @@
 "2. Add the Device" = "2. 新增該裝置";
 "30 Minutes" = "30 分鐘";
 "5 Minutes" = "5 分鐘";
+"A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "被阻擋網站的網域仍會被查詢。要同時拒絕查詢，請寫 drop[blockDNS=true]:ads.example.com。";
 "A device with an older version connected from %@. It cannot take these icons, but you can compare its own." = "一台使用舊版本的裝置已從 %1$@ 連線。它無法輸入這些圖示，但你可以比對它自己的圖示。";
 "A device with an older version connected from %lld. It cannot take these icons, but you can compare its own." = "一台使用舊版本的裝置已從 %1$lld 連線。它無法輸入這些圖示，但你可以比對它自己的圖示。";
 "A device with an older version tried to connect. To compare icons with it, start again." = "一台使用舊版本的裝置曾嘗試連線。要與它比對圖示，請重新開始。";

@@ -2507,7 +2507,8 @@
   "“{0}” was added.": "已添加“{0}”。",
   "“{0}” was not added.": "未添加“{0}”。",
   "“{0}” was not added. {1}": "未添加“{0}”。{1}",
-  "…or paste the file's text here": "…或在此粘贴文件的文本"
+  "…or paste the file's text here": "…或在此粘贴文件的文本",
+  "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "被拦截网站的域名仍会被查询。要同时拒绝查询，请写 drop[blockDNS=true]:ads.example.com。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
@@ -3005,7 +3006,6 @@
   "type=pretend works on routers only: this device refuses the connection at once": "type=pretend 仅在路由器上有效：此设备会立即拒绝连接",
   "unexpected \"{0}\" at the end": "末尾有多余的“{0}”",
   "unknown directive @{0} (ignored)": "未知指令 @{0}（已忽略）",
-  "unknown option \"{0}\" (ttl, onlookup, share, set, type)": "未知选项“{0}”（ttl、onlookup、share、set、type）",
   "unknown tunnel type \"{0}\"": "未知的隧道类型“{0}”",
   "use * (one label) or ** (any labels)": "请使用 *（一级）或 **（任意级）",
   "waiting for a network connection": "正在等待网络连接",
@@ -3066,6 +3066,16 @@
   "{0}: via_fallback \"{1}\": want tunnels or block": "{0}：via_fallback“{1}”：应为 tunnels 或 block",
   "{0}: {1}": "{0}：{1}",
   "{0}: {1}: not applied until the address list is downloaded": "{0}：{1}：下载地址列表后才会应用",
-  "{0}; the straight way to its server is ready": "{0}；直达其服务器的线路已就绪"
+  "{0}; the straight way to its server is ready": "{0}；直达其服务器的线路已就绪",
+  "blockdns must be 0 or 1, not \"{0}\"": "blockdns 必须为 0 或 1，而不是“{0}”",
+  "blockdns=1 does not go with ttl, onlookup, share or set: those start with the answer to a lookup": "blockdns=1 不能与 ttl、onlookup、share 或 set 一起使用：它们从查询得到应答时才开始",
+  "drop[...]: blockdns=1 needs a domain rule: which names lead to an address is only known after the lookup": "drop[...]：blockdns=1 需要域名规则：哪些域名指向某个地址，查询之后才知道",
+  "route[...]: blockdns= is for drop rules and drop actions": "route[...]：blockdns= 仅用于 drop 规则和 drop 动作",
+  "session[...]: blockdns= is for drop rules and drop actions": "session[...]：blockdns= 仅用于 drop 规则和 drop 动作",
+  "{0}: {1}[...]: blockdns= is for drop actions": "{0}：{1}[...]：blockdns= 仅用于 drop 动作",
+  "block a site and the lookups of its name": "拦截网站，并拒绝查询其域名",
+  "block these sites and the lookups of their names": "拦截这些网站，并拒绝查询其域名",
+  "unknown option \"{0}\" (ttl, onlookup, share, set, type, blockdns)": "未知的选项“{0}”（ttl、onlookup、share、set、type、blockdns）",
+  "blockdns=1 for one app: a lookup is refused only when this device can tell that the app asked, which many systems do not say": "blockdns=1 用于单个应用时：只有本设备能判断是该应用发起的查询才会被拒绝，而许多系统不提供这一信息"
  }
 }

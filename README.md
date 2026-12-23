@@ -100,6 +100,22 @@ at each new connection, a router at each name lookup. Connections already
 open stay as they are. `type=pretend` refuses at once here, `share=`
 knows only `global`, and such a rule cannot be for one app (`app[tag=…]:`).
 
+### Lookups of blocked sites
+
+| Rule | Connection | Lookup of the name |
+|---|---|---|
+| `drop:ads.example.com` | blocked | goes where the other traffic goes: through the tunnel that takes it, else directly |
+| `drop[blockDNS=true]:ads.example.com` | blocked | answered "no such name" on the device, nobody is asked |
+
+The device learns a name's addresses from its lookups, and forgets them
+after a while (10 minutes at the least). When it refuses every lookup, an
+app that still has an old address can connect again after that. Reading
+server names (`sniff_sni`) covers this for port 443.
+
+It is for names only, not for `asn:` or `cidr:`. With a rule or policy for
+some apps, a lookup is refused only when the device can tell which app
+asked. Many systems have a service that asks for all apps.
+
 ## Windows
 
 A WinUI 3 app (Windows App SDK, C#, .NET 10). It is not packaged: the

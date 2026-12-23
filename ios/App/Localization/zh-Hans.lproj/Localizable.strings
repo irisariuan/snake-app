@@ -14,6 +14,7 @@
 "3. In Settings, open General > About > Certificate Trust Settings and switch %lld on." = "3. 在“设置”中打开“通用”>“关于本机”>“证书信任设置”，然后开启 %1$lld。";
 "30 Minutes" = "30 分钟";
 "5 Minutes" = "5 分钟";
+"A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "被拦截网站的域名仍会被查询。要同时拒绝查询，请写 drop[blockDNS=true]:ads.example.com。";
 "A device with an older version connected from %@. It cannot take these icons, but you can compare its own." = "一台使用旧版本的设备已从 %1$@ 连接。它无法输入这些图标，但你可以比对它自己的图标。";
 "A device with an older version connected from %lld. It cannot take these icons, but you can compare its own." = "一台使用旧版本的设备已从 %1$lld 连接。它无法输入这些图标，但你可以比对它自己的图标。";
 "A device with an older version tried to connect. To compare icons with it, start again." = "一台使用旧版本的设备曾尝试连接。要与它比对图标，请重新开始。";
