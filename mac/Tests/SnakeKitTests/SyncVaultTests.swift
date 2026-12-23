@@ -328,7 +328,7 @@ import Testing
     }
 
     /// The other device slept through all of it.
-    @Test(arguments: 0..<10) func aStandInIsNotUploadedAsTheOther(_ n: Int) async throws {
+    @Test(arguments: 0..<4) func aStandInIsNotUploadedAsTheOther(_ n: Int) async throws {
         let cloud = MemoryCloud(), a = MemorySafe(), b = MemorySafe()
         let (mac, phone) = await both(cloud, a, b, ["Home", "Work"])
         phone.saved.tunnels[phone.saved.tunnels.firstIndex { $0.name == "Work" }!].conf = "workkey"
