@@ -337,7 +337,6 @@
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "이 라우터(라우터의 VPN 서버)에서 끝나는 %1$lld의 터널 중 하나. 이 라우터를 경유하도록 설정된 정책은 %2$lld이(가) 밖에 있을 때 이 터널로 트래픽을 보내고, 거기서부터 라우터의 정책이 라우팅합니다.";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "한 줄에 하나씩, example.com/shop처럼 경로도 적을 수 있습니다. 비워 두면 가로채는 모든 사이트입니다. 규칙이 가로챌 사이트를 추가하지는 않습니다.";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "정책과 마찬가지로 한 줄에 규칙 하나입니다. example.com은 사이트와 그 하위 도메인, asn:13335는 네트워크, cidr:203.0.113.0/24 또는 주소만 쓰면 주소 범위, #은 주석입니다.";
-"One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too." = "한 줄에 사이트 하나씩 적습니다. 이름은 하위 도메인도 포함하고, *는 모든 사이트이며, !이름은 다른 항목과 관계없이 그 사이트를 건드리지 않습니다. 들여다보려는 사이트만 적으십시오. Snake는 비밀번호를 포함해 그 사이트로 보내는 모든 내용을 읽을 수 있습니다.";
 "Only Sites Whose Name Can Be Hidden" = "이름을 숨길 수 있는 사이트만";
 "Open Snake to do this." = "Snake를 열어 이 작업을 하십시오.";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "기기의 %1$@ 앱에서 파일을 여십시오. 기기의 키가 들어 있으니 비공개로 옮기고 이후 삭제하십시오. Snake는 사본을 보관하지 않으니 지금 저장하십시오.";
@@ -491,7 +490,6 @@
 "Snakey Server" = "Snakey 서버";
 "Snakey Traffic" = "Snakey 트래픽";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "일부 앱은 자기 사이트의 인증서만 받아들이므로 그 연결은 열 수 없습니다. Snake는 잠시 후 다시 시도합니다.";
-"Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone." = "이름을 조회하지 않고 주소를 바로 쓰는 앱도 있습니다. route: 규칙은 주소 자체의 이름과도 일치시킬 수 있습니다: route[matchReverseDNS=true]:**.example.com. 이런 이름이 없거나 일반적인 이름만 있는 주소가 많으므로 이것에만 의존하지 마십시오.";
 "Spare Resolvers" = "예비 리졸버";
 "Start Again" = "다시 시작";
 "State" = "상태";
