@@ -571,6 +571,9 @@ a rule for one app stands on one line: its brackets are not closed
 this line cannot stand inside another rule: write it above or below
 a drop: rule in a list has at most {0} lines and {1} characters: write several rules
 "{0}": only domain rules (and not:, and:, or:) go in an expression; write regexes as /.../
+{0}: needs ( ... ), e.g. {1}:(a.com, b.com)
+expected , or )
+unterminated /regex/
 expected , or ) in {0}:( ... )
 expected a domain rule
 expected a domain rule at "{0}"
