@@ -352,16 +352,18 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     {
         var t = Model.Config.Tunnels.FirstOrDefault(x => x.Id == id);
         if (t is null) return;
-        // A tunnel a policy uses cannot go: the policy would be left without it.
-        var used = Model.Config.PoliciesUsing(id);
+        // A tunnel a policy needs cannot go: the policy would be left without it.
+        var (used, byName) = Model.Config.PoliciesKeeping(id);
         if (used.Count > 0)
         {
-            await Ui.Tell(Root, Tr.F($"Could not remove \u201c{t.Label}\u201d"),
-                Tr.F($"This tunnel is still in use by {Format.Quoted(used)}. Take it out of {(used.Count == 1 ? Tr.T("that policy") : Tr.T("those policies"))} first.")
-                    + (Model.Config.Policies.Any(p => p.From is not null && p.Tunnels.Contains(id)) ? " " + Tr.T("For a policy that follows a router, choose another tunnel on that router's page.") : ""));
+            var which = used.Count == 1 ? Tr.T("that policy") : Tr.T("those policies");
+            await Ui.Tell(Root, Tr.F($"Could not remove \u201c{t.Label}\u201d"), (byName
+                ? Tr.F($"This tunnel is still in use by {Format.Quoted(used)}. Take it out of {which} first.")
+                : Tr.F($"This tunnel is still in use by {Format.Quoted(used)}, also through a saved router, a folder or the Default page. Choose another way for {which} first."))
+                + (Model.Config.Policies.Any(p => p.From is not null && p.Tunnels.Contains(id)) ? " " + Tr.T("For a policy that follows a router, choose another tunnel on that router's page.") : ""));
             return;
         }
-        if (!await Ui.Confirm(Root, Tr.F($"Remove \u201c{t.Label}\u201d?"), Tr.T("No policy uses it."), Tr.T("Remove"))) return;
+        if (!await Ui.Confirm(Root, Tr.F($"Remove \u201c{t.Label}\u201d?"), Tr.F($"Its keys are removed from {Model.Here}."), Tr.T("Remove"))) return;
         await Report(await Model.Save(c => c.RemoveTunnel(id)));
     }
 

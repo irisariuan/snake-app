@@ -251,15 +251,7 @@
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$lldに接続できなくなります。";
 "Its Policies" = "ルーターのポリシー";
 "Its keys are removed from %@." = "鍵は%1$@から削除されます。";
-"Its keys are removed from %@. %@ will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "この鍵は%1$@から削除されます。%2$@は、ほかのデバイスでは引き続きこのトンネルを使います。%3$@では、ほかにトンネルがなければその通信はブロックされます。";
-"Its keys are removed from %@. %@ will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "この鍵は%1$@から削除されます。%2$@は、ほかのデバイスでは引き続きこのトンネルを使います。%3$lldでは、ほかにトンネルがなければその通信はブロックされます。";
-"Its keys are removed from %@. %lld will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "この鍵は%1$@から削除されます。%2$lldは、ほかのデバイスでは引き続きこのトンネルを使います。%3$@では、ほかにトンネルがなければその通信はブロックされます。";
-"Its keys are removed from %@. %lld will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "この鍵は%1$@から削除されます。%2$lldは、ほかのデバイスでは引き続きこのトンネルを使います。%3$lldでは、ほかにトンネルがなければその通信はブロックされます。";
 "Its keys are removed from %lld." = "鍵は%1$lldから削除されます。";
-"Its keys are removed from %lld. %@ will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "この鍵は%1$lldから削除されます。%2$@は、ほかのデバイスでは引き続きこのトンネルを使います。%3$@では、ほかにトンネルがなければその通信はブロックされます。";
-"Its keys are removed from %lld. %@ will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "この鍵は%1$lldから削除されます。%2$@は、ほかのデバイスでは引き続きこのトンネルを使います。%3$lldでは、ほかにトンネルがなければその通信はブロックされます。";
-"Its keys are removed from %lld. %lld will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "この鍵は%1$lldから削除されます。%2$lldは、ほかのデバイスでは引き続きこのトンネルを使います。%3$@では、ほかにトンネルがなければその通信はブロックされます。";
-"Its keys are removed from %lld. %lld will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "この鍵は%1$lldから削除されます。%2$lldは、ほかのデバイスでは引き続きこのトンネルを使います。%3$lldでは、ほかにトンネルがなければその通信はブロックされます。";
 "Its policies stay on the %@." = "ポリシーは%1$@に残ります。";
 "Its policies stay on the %lld." = "ポリシーは%1$lldに残ります。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "そのプロファイルは完全に使えなくなります。再び接続を許可するには、もう一度追加して新しいプロファイルを渡してください。";
@@ -614,10 +606,6 @@
 "This router has no tunnel of %@ yet: choose one for it under %lldRouters." = "このルーターには%1$@のトンネルがまだありません。%2$lld「ルーター」で選んでください。";
 "This router has no tunnel of %lld yet: choose one for it under %@Routers." = "このルーターには%1$lldのトンネルがまだありません。%2$@「ルーター」で選んでください。";
 "This router has no tunnel of %lld yet: choose one for it under %lldRouters." = "このルーターには%1$lldのトンネルがまだありません。%2$lld「ルーター」で選んでください。";
-"This tunnel is still in use by %@. Take it out of %@ first." = "このトンネルはまだ%1$@で使われています。先に%2$@から外してください。";
-"This tunnel is still in use by %@. Take it out of %lld first." = "このトンネルはまだ%1$@で使われています。先に%2$lldから外してください。";
-"This tunnel is still in use by %lld. Take it out of %@ first." = "このトンネルはまだ%1$lldで使われています。先に%2$@から外してください。";
-"This tunnel is still in use by %lld. Take it out of %lld first." = "このトンネルはまだ%1$lldで使われています。先に%2$lldから外してください。";
 "Through %@" = "%1$@ 経由";
 "Through %lld" = "%1$lld 経由";
 "Through a Tunnel" = "トンネル経由";

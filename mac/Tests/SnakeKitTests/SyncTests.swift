@@ -401,6 +401,43 @@ import Testing
         #expect(b["Two"].atRouters?["r1"]?.kind == .tunnel)
     }
 
+    /// A policy blocked because its router's tunnel was deleted stays so
+    /// through rounds and saves, until it has a way again.
+    @Test func aDeletedTunnelToARouterStaysBlocked() throws {
+        var (a, _, cloud) = try pair { d in
+            d.config.mode = Mode.connected
+            d.config.routers[0].tunnel = "Home-here"
+            d.config.routers.append(RouterLink(key: "r2", name: "R2"))
+            d.config.tunnels.append(Tunnel(id: "off", name: "Off", type: TunnelType.wireGuard, enabled: false, conf: "secret"))
+            d.add("Spare off", tunnels: ["off"]) { p in
+                p.awayAction = .via
+                p.via = "r1"
+            }
+            d.add("Router's") { p in
+                p.atRouters = ["r2": Place(action: .routerPolicy)]
+                p.otherRouters = Place(action: .via, via: "r1")
+            }
+        }
+        let names = ["Spare off", "Router's"], choice = [Missing(kind: Missing.choice)]
+        #expect(names.allSatisfy { a[$0].missing == nil })
+        a.config.removeTunnel(id: "Home-here", leaving: Missing(kind: Missing.tunnel, id: "Home-here", name: "Home", type: TunnelType.wireGuard))
+        #expect(names.allSatisfy { a[$0].missing == choice })
+        try a.sync(&cloud)
+        #expect(names.allSatisfy { a[$0].missing == choice })
+        var old = a.config
+        a["Spare off"].domains = ["one.example"]
+        a.config.tidyMissing(since: old)
+        #expect(names.allSatisfy { a[$0].missing == choice })
+        // A way again: its own tunnel on, or one to the router.
+        old = a.config
+        a.config.tunnels[a.config.tunnels.firstIndex { $0.id == "off" }!].enabled = true
+        a.config.tidyMissing(since: old)
+        #expect(a["Spare off"].missing == nil && a["Router's"].missing == choice)
+        a.config.routers[0].tunnel = "off"
+        try a.sync(&cloud)
+        #expect(names.allSatisfy { a[$0].missing == nil })
+    }
+
     @Test func aRouterWithNoTunnelHereIsNotDirect() throws {
         var (a, b, cloud) = try pair { d in
             d.config.routers[0].tunnel = "Work-here"

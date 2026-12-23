@@ -251,15 +251,7 @@
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它会断开连接，重新配对之前无法再连接到%1$lld。";
 "Its Policies" = "它的策略";
 "Its keys are removed from %@." = "它的密钥会从%1$@上移除。";
-"Its keys are removed from %@. %@ will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "其密钥将从%1$@移除。%2$@在你的其他设备上仍会使用它。在%3$@上，如果它们没有其他隧道，其流量会被阻止。";
-"Its keys are removed from %@. %@ will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "其密钥将从%1$@移除。%2$@在你的其他设备上仍会使用它。在%3$lld上，如果它们没有其他隧道，其流量会被阻止。";
-"Its keys are removed from %@. %lld will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "其密钥将从%1$@移除。%2$lld在你的其他设备上仍会使用它。在%3$@上，如果它们没有其他隧道，其流量会被阻止。";
-"Its keys are removed from %@. %lld will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "其密钥将从%1$@移除。%2$lld在你的其他设备上仍会使用它。在%3$lld上，如果它们没有其他隧道，其流量会被阻止。";
 "Its keys are removed from %lld." = "它的密钥会从%1$lld上移除。";
-"Its keys are removed from %lld. %@ will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "其密钥将从%1$lld移除。%2$@在你的其他设备上仍会使用它。在%3$@上，如果它们没有其他隧道，其流量会被阻止。";
-"Its keys are removed from %lld. %@ will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "其密钥将从%1$lld移除。%2$@在你的其他设备上仍会使用它。在%3$lld上，如果它们没有其他隧道，其流量会被阻止。";
-"Its keys are removed from %lld. %lld will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "其密钥将从%1$lld移除。%2$lld在你的其他设备上仍会使用它。在%3$@上，如果它们没有其他隧道，其流量会被阻止。";
-"Its keys are removed from %lld. %lld will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "其密钥将从%1$lld移除。%2$lld在你的其他设备上仍会使用它。在%3$lld上，如果它们没有其他隧道，其流量会被阻止。";
 "Its policies stay on the %@." = "其中的策略仍保留在%1$@中。";
 "Its policies stay on the %lld." = "其中的策略仍保留在%1$lld中。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "它的配置文件将永久失效。要让它重新接入，请再次添加并给它新的配置文件。";
@@ -614,10 +606,6 @@
 "This router has no tunnel of %@ yet: choose one for it under %lldRouters." = "此路由器还没有%1$@的隧道：请在%2$lld“路由器”中为它选择。";
 "This router has no tunnel of %lld yet: choose one for it under %@Routers." = "此路由器还没有%1$lld的隧道：请在%2$@“路由器”中为它选择。";
 "This router has no tunnel of %lld yet: choose one for it under %lldRouters." = "此路由器还没有%1$lld的隧道：请在%2$lld“路由器”中为它选择。";
-"This tunnel is still in use by %@. Take it out of %@ first." = "此隧道仍被%1$@使用。请先从%2$@中移除它。";
-"This tunnel is still in use by %@. Take it out of %lld first." = "此隧道仍被%1$@使用。请先从%2$lld中移除它。";
-"This tunnel is still in use by %lld. Take it out of %@ first." = "此隧道仍被%1$lld使用。请先从%2$@中移除它。";
-"This tunnel is still in use by %lld. Take it out of %lld first." = "此隧道仍被%1$lld使用。请先从%2$lld中移除它。";
 "Through %@" = "通过%1$@";
 "Through %lld" = "通过%1$lld";
 "Through a Tunnel" = "通过隧道";
