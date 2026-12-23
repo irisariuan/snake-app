@@ -103,8 +103,11 @@ extension SyncRound {
         // only a router's policy carries, on a device that works alone.
         for i in c.policies.indices where !brought.policies.contains(c.policies[i].id) {
             let p = c.policies[i], uses = c.effective(p)
-            guard uses.tunnels.isEmpty, (uses.missing ?? []).isEmpty else { continue }
-            if c.lacksWay(p), p.awayAction == .tunnel || !config.wentTheSame(before[p.uid ?? ""], as: p) {
+            guard (uses.missing ?? []).isEmpty else { continue }
+            let old = before[p.uid ?? ""]
+            if uses.tunnels.isEmpty && c.lacksWay(p) && (p.awayAction == .tunnel || !config.wentTheSame(old, as: p))
+                || c.staysBlocked(p, after: old)
+            {
                 c.policies[i].missing = [Missing(kind: Missing.choice)]
             }
         }
@@ -115,12 +118,21 @@ extension SyncRound {
 extension ClientConfig {
     /// It hands traffic to a saved router that no tunnel of this device ends
     /// at, and has no tunnel of its own: the traffic would go out directly.
+    /// On that router's own network the way is the router's.
     func handsToNoTunnel(_ p: Policy) -> Bool {
         let ids = Set(tunnels.map(\.id))
-        let places = [Place(action: p.awayAction, via: p.via), p.otherRouters ?? Place()] + (p.atRouters ?? [:]).values
+        let places = [Place(action: p.awayAction, via: p.via), p.otherRouters ?? Place()] + (p.atRouters ?? [:]).filter { $0.value.via != $0.key }.values
         return p.viaFallback != "block" && places.contains { pl in
             pl.kind == .via && !(savedRouter(key: pl.via ?? "")?.tunnel.map(ids.contains) ?? false)
         }
+    }
+
+    /// It was blocked for want of a way and still has none: a tunnel of its
+    /// own that is switched off carries nothing, and the traffic would go out
+    /// directly.
+    func staysBlocked(_ p: Policy, after old: Policy?) -> Bool {
+        guard old?.missing?.contains(where: { $0.kind == Missing.choice }) == true, handsToNoTunnel(p) else { return false }
+        return tunnels.filter(\.enabled).allSatisfy { !effective(p).tunnels.contains($0.id) }
     }
 
     /// It was here already, going where it goes now: that was chosen on this

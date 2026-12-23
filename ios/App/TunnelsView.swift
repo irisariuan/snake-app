@@ -134,7 +134,7 @@ struct TunnelsView: View {
             // A tunnel a policy still uses stays: the policy would be
             // left without its tunnel. With the sync, taking it out of the
             // policy would take it out on the other devices too.
-            if model.synced || model.config.policies(using: tunnel.id).isEmpty {
+            if model.synced || model.config.policies(keeping: tunnel.id).names.isEmpty {
                 Button("Delete", role: .destructive) {
                     var c = model.config
                     if model.synced { model.sync?.delete(tunnel, from: &c) } else { c.removeTunnel(id: tunnel.id) }
@@ -144,22 +144,38 @@ struct TunnelsView: View {
                 Button("OK", role: .cancel) {}
             }
         } message: { tunnel in
-            let users = model.synced ? model.config.policies(through: tunnel.id) : model.config.policies(using: tunnel.id)
-            if users.isEmpty {
+            let (kept, byName) = model.config.policies(keeping: tunnel.id)
+            let through = model.config.policies(through: tunnel.id)
+            let users = model.synced ? through : kept
+            // Policies that reach a router through it, and have no other way.
+            let via = model.synced ? kept.filter { !through.contains($0) } : []
+            if !via.isEmpty {
+                let blocked = tr("Traffic of \(via.map { "“\($0)”" }.formatted(.list(type: .and))) via a saved router is blocked on \(model.here) until you choose another way.")
+                Text((users.isEmpty ? tr("Its keys are removed from \(model.here).") : stillUsed(by: users)) + " " + blocked)
+            } else if users.isEmpty {
                 Text("Its keys are removed from \(model.here).")
             } else if model.synced {
-                Text("Its keys are removed from \(model.here). \(users.map { "“\($0)”" }.formatted(.list(type: .and))) will still use it on your other devices. On \(model.here), their traffic is blocked when they have no other tunnel.")
+                Text(stillUsed(by: users))
             } else {
-                Text("This tunnel is still in use by \(users.map { "“\($0)”" }.formatted(.list(type: .and))). Take it out of \(users.count == 1 ? tr("that policy") : tr("those policies")) first.")
-                    + Text(verbatim: model.config.follows(using: tunnel.id)
-                        ? " " + tr("For a policy that follows a router, choose another tunnel on that router's page.") : "")
+                let names = users.map { "“\($0)”" }.formatted(.list(type: .and))
+                let which = users.count == 1 ? tr("that policy") : tr("those policies")
+                let says = byName
+                    ? tr("This tunnel is still in use by \(names). Take it out of \(which) first.")
+                    : tr("This tunnel is still in use by \(names), also through a saved router, a folder or the Default page. Choose another way for \(which) first.")
+                let followed = model.config.follows(using: tunnel.id) ? " " + tr("For a policy that follows a router, choose another tunnel on that router's page.") : ""
+                Text(says + followed)
             }
         }
     }
 
+    /// Of a tunnel deleted here that the other devices keep.
+    private func stillUsed(by users: [String]) -> String {
+        tr("Its keys are removed from \(model.here). \(users.map { "“\($0)”" }.formatted(.list(type: .and))) will still use it on your other devices. On \(model.here), their traffic is blocked when they have no other tunnel.")
+    }
+
     private var deletingTitle: String {
         guard let t = deleting else { return "" }
-        return model.synced || model.config.policies(using: t.id).isEmpty
+        return model.synced || model.config.policies(keeping: t.id).names.isEmpty
             ? tr("Delete the tunnel “\(t.label)”?")
             : tr("Could Not Delete “\(t.label)”")
     }
