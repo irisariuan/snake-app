@@ -52,7 +52,6 @@ public partial interface IHelperApi
     /// The person's answer. When it is right the result holds the tunnel
     /// to add; nothing is saved.
     Task<PairResult> PairAnswerAsync(string id, PairAnswer answer, CancellationToken ct = default);
-    /// The policies the router of this network lets the device copy.
     /// The policies the saved router of this network lets this computer
     /// copy, or how many icons it asks for first (RouterCopies.Enter).
     /// icons: the ones its page shows, once the person has entered them.
