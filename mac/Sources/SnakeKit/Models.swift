@@ -867,9 +867,46 @@ public enum GoTime {
             fraction = Double("0." + digits) ?? 0
             base = String(text[..<dot]) + after.dropFirst(digits.count)
         }
+        // Foundation's formatter takes most of the time a list of
+        // connections takes to read, so it only gets what is unusual.
+        if let s = seconds(base) { return Date(timeIntervalSince1970: s).addingTimeInterval(fraction) }
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime]
         return f.date(from: base)?.addingTimeInterval(fraction)
+    }
+
+    /// The seconds since 1970 of "2026-12-23T14:05:09Z" or "…+08:00";
+    /// nil for a time before 1970 and for anything else.
+    private static func seconds(_ text: String) -> Double? {
+        let t = Array(text.utf8)
+        guard t.count == 20 || t.count == 25 else { return nil }
+        func number(_ from: Int, _ length: Int) -> Int? {
+            var n = 0
+            for b in t[from..<from + length] {
+                guard (48...57).contains(b) else { return nil }
+                n = n * 10 + Int(b) - 48
+            }
+            return n
+        }
+        func has(_ at: Int, _ c: Character) -> Bool { t[at] == c.asciiValue }
+        guard has(4, "-"), has(7, "-"), has(10, "T"), has(13, ":"), has(16, ":"),
+              let year = number(0, 4), let month = number(5, 2), let day = number(8, 2),
+              let hour = number(11, 2), let minute = number(14, 2), let second = number(17, 2),
+              year >= 1970, (1...12).contains(month), day >= 1, hour < 24, minute < 60, second < 60 else { return nil }
+        let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
+        let lengths = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        guard day <= lengths[month - 1] else { return nil }
+        var offset = 0
+        if t.count == 20 {
+            guard has(19, "Z") else { return nil }
+        } else {
+            guard has(19, "+") || has(19, "-"), has(22, ":"), let h = number(20, 2), let m = number(23, 2), h < 24, m < 60 else { return nil }
+            offset = (h * 3600 + m * 60) * (has(19, "-") ? -1 : 1)
+        }
+        let before = year - 1
+        let days = before * 365 + before / 4 - before / 100 + before / 400 - 719_162
+            + lengths[..<(month - 1)].reduce(0, +) + day - 1
+        return Double(days * 86400 + hour * 3600 + minute * 60 + second - offset)
     }
 
     public static func decoder() -> JSONDecoder {
