@@ -23,7 +23,7 @@ public struct WidgetProblem: LocalizedError, Equatable {
     public var errorDescription: String? { reason }
 }
 
-#if canImport(Darwin)
+#if os(macOS)
 import Darwin
 
 /// The way from the Mac's widgets to the app. macOS runs a widget's
