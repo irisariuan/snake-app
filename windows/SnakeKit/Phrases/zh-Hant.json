@@ -1464,6 +1464,7 @@
 "snakey server: {0}": "snakey 伺服器：{0}",
 "socket owner \"{0}\" is not a security identifier: {1}": "通訊端所有者「{0}」不是安全識別符號：{1}",
 "socket owner \"{0}\" is not a user id": "通訊端所有者「{0}」不是使用者 ID",
+"something went wrong in Snake: see its log": "Snake 發生問題：請查看它的日誌",
 "start an app line with app: (or !app: to leave the app out); sites go in the Sites box": "App 行請以 app: 開頭（排除 App 則用 !app:）；網站應寫在「網站」框中",
 "start openvpn: {0}": "啟動 openvpn：{0}",
 "start: {0}": "啟動：{0}",
