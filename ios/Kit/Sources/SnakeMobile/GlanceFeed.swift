@@ -95,7 +95,11 @@ public final class TunnelGlance: @unchecked Sendable {
 
     /// After a call that may have changed something.
     public func changed() {
-        queue.async { [weak self] in self?.look() }
+        queue.async { [weak self] in
+            // Before the start nothing is routed yet.
+            guard let self, timer != nil else { return }
+            look()
+        }
     }
 
     /// Returns once the widgets' copy says off.
