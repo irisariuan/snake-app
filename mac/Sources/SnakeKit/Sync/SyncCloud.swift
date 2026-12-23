@@ -1,0 +1,119 @@
+import Foundation
+
+/// The place where the person's devices leave the shared document: iCloud
+/// (ICloud.swift), or memory for sample data and tests.
+public protocol SyncCloud: Sendable {
+    /// Whose place it is: an id that says nothing about the person.
+    func account() async throws -> String
+    /// What is there; nil: nothing.
+    func read() async throws -> CloudCopy?
+    /// Puts `data` in place of the copy with this tag (nil: of none), and
+    /// returns its tag. Throws CloudError.changed when another device was
+    /// faster.
+    func write(_ data: Data, over tag: Data?) async throws -> Data
+    /// Asks to be told when another device changes it.
+    func watch() async throws
+}
+
+public struct CloudCopy: Equatable, Sendable {
+    public var data: Data
+    /// Names this version of it.
+    public var tag: Data
+
+    public init(data: Data, tag: Data) {
+        self.data = data
+        self.tag = tag
+    }
+}
+
+public enum CloudError: Error, Equatable {
+    case noAccount
+    /// Not allowed on this device, such as by a manager of it.
+    case restricted
+    /// Another device wrote since the copy was read.
+    case changed
+    /// The person deleted Snake's data in the iCloud settings.
+    case erased
+    case tooLarge
+    case full
+    /// It may work later.
+    case unreachable
+    case failed(String)
+
+    /// Trying again later may help by itself.
+    var passes: Bool { self == .unreachable || self == .changed }
+}
+
+extension CloudError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .noAccount: tr("This device is not signed in to iCloud, or iCloud is off for Snake. Look in the system's settings.")
+        case .restricted: tr("This device is not allowed to use iCloud.")
+        case .changed: tr("Another device is changing the policies at the moment. Snake tries again soon.")
+        case .erased: tr("Snake's data was deleted from iCloud, so the sync was switched off. The policies on this device stay.")
+        case .tooLarge: tr("The policies and rule lists are too large for iCloud. Remove what you do not need, or use an address for a long list.")
+        case .full: tr("Your iCloud storage is full.")
+        case .unreachable: tr("iCloud cannot be reached now. Snake tries again soon.")
+        case .failed(let why): tr("iCloud answered with an error: \(why)")
+        }
+    }
+}
+
+extension SyncError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .newerApp: tr("Another device has a newer version of Snake. Update Snake on this device to sync again.")
+        case .unreadable: tr("Snake cannot read what is in iCloud, so nothing was changed on this device.")
+        }
+    }
+}
+
+/// A cloud in memory.
+public actor MemoryCloud: SyncCloud {
+    private var copy: CloudCopy?
+    private var writes = 0
+    private var owner: String
+    /// What the next calls throw.
+    private var failure: CloudError?
+    private var erased = false
+
+    public init(owner: String = "sample", copy: Data? = nil) {
+        self.owner = owner
+        self.copy = copy.map { CloudCopy(data: $0, tag: Data("0".utf8)) }
+    }
+
+    public func account() throws -> String {
+        try fail()
+        return owner
+    }
+
+    public func read() throws -> CloudCopy? {
+        try fail()
+        if erased { throw CloudError.erased }
+        return copy
+    }
+
+    public func write(_ data: Data, over tag: Data?) throws -> Data {
+        try fail()
+        guard tag == copy?.tag else { throw CloudError.changed }
+        writes += 1
+        erased = false
+        let new = CloudCopy(data: data, tag: Data("\(writes)".utf8))
+        copy = new
+        return new.tag
+    }
+
+    public func watch() throws {}
+
+    private func fail() throws {
+        if let failure { throw failure }
+    }
+
+    // For tests.
+    var written: Int { writes }
+    func set(failure: CloudError?) { self.failure = failure }
+    func set(owner: String) { self.owner = owner }
+    func empty() { copy = nil }
+    /// As when the person deletes the data in the system's settings.
+    func erase() { (copy, erased) = (nil, true) }
+}

@@ -1,0 +1,251 @@
+import Foundation
+import Testing
+@testable import SnakeKit
+
+/// When the sync runs, and what it does when something goes wrong.
+@MainActor
+@Suite struct SyncAppTests {
+    /// An app with its helper.
+    @MainActor
+    final class Device {
+        var saved: ClientConfig
+        var refusal: String?
+        var shown = ClientConfig()
+        var saves = 0
+        var ready = PolicySync.Ready.yes
+        /// Runs before the settings are changed.
+        var meanwhile: (() -> Void)?
+        private(set) var sync: PolicySync!
+
+        init(_ cloud: MemoryCloud, tunnels: [String] = ["Home"], file: URL? = nil) {
+            saved = ClientConfig()
+            saved.profileSwitches = true
+            for t in tunnels { saved.tunnels.append(Tunnel(id: "\(t)-here", name: t, type: TunnelType.wireGuard, conf: "secret")) }
+            sync = PolicySync(cloud: cloud, settings: .init(
+                ready: { [unowned self] in ready },
+                read: { [unowned self] in saved },
+                change: { [unowned self] edit in
+                    meanwhile?()
+                    meanwhile = nil
+                    var c = saved
+                    try edit(&c)
+                    if let refusal { return refusal }
+                    saved = c
+                    saves += 1
+                    return nil
+                }), file: file, wait: .milliseconds(20))
+        }
+
+        func add(_ name: String, tunnels: [String] = ["Home-here"]) {
+            var p = Policy(id: saved.nextPolicyID, name: name)
+            p.tunnels = tunnels
+            saved.policies.append(p)
+        }
+
+        var names: [String] { saved.policies.map(\.name) }
+    }
+
+    @Test func turningItOnSharesThePolicies() async throws {
+        let cloud = MemoryCloud()
+        let mac = Device(cloud), phone = Device(cloud, tunnels: [])
+        mac.add("One")
+        #expect(await mac.sync.turnOn() == nil)
+        #expect(mac.sync.isOn && mac.sync.last != nil && mac.sync.problem == nil)
+        #expect(await phone.sync.turnOn() == nil)
+        #expect(phone.names == ["One"])
+        #expect(phone.saved.missingTunnels.map(\.name) == ["Home"])
+        // Nothing changed: nothing is saved or written.
+        let (saves, writes) = (phone.saves, await cloud.written)
+        await phone.sync.sync()
+        await mac.sync.sync()
+        #expect(phone.saves == saves)
+        #expect(await cloud.written == writes)
+        // The person says which tunnel it is.
+        phone.saved.tunnels.append(Tunnel(id: "h", name: "Zuhause", type: TunnelType.wireGuard, conf: "k"))
+        phone.sync.use("h", for: phone.saved.missingTunnels[0])
+        await phone.sync.sync()
+        #expect(phone.saved.policies[0].tunnels == ["h"])
+        #expect(phone.saved.missingTunnels.isEmpty)
+        await mac.sync.sync()
+        #expect(mac.saved.policies[0].tunnels == ["Home-here"])
+    }
+
+    @Test func anEmptyDeviceWritesNothing() async {
+        let cloud = MemoryCloud()
+        let mac = Device(cloud)
+        #expect(await mac.sync.turnOn() == nil)
+        #expect(await cloud.written == 0)
+    }
+
+    @Test func aChangeIsSharedSoon() async throws {
+        let cloud = MemoryCloud()
+        let mac = Device(cloud)
+        mac.add("One")
+        _ = await mac.sync.turnOn()
+        mac.add("Two")
+        mac.sync.changed()
+        mac.sync.changed()
+        #expect(mac.sync.pending)
+        for _ in 0..<200 where mac.sync.pending { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(await cloud.written == 2)
+    }
+
+    @Test func itGoesOffAgainWithoutAnAccount() async {
+        let cloud = MemoryCloud()
+        await cloud.set(failure: .noAccount)
+        let mac = Device(cloud)
+        #expect(await mac.sync.turnOn() == CloudError.noAccount.localizedDescription)
+        #expect(!mac.sync.isOn)
+        // Without a network it waits, and once it is on it stays on.
+        await cloud.set(failure: .unreachable)
+        #expect(await mac.sync.turnOn() == nil)
+        #expect(mac.sync.isOn && mac.sync.problem != nil)
+        await cloud.set(failure: .noAccount)
+        await mac.sync.sync()
+        #expect(mac.sync.isOn && mac.sync.problem == CloudError.noAccount.localizedDescription)
+        await cloud.set(failure: nil)
+        await mac.sync.sync()
+        #expect(mac.sync.problem == nil && mac.sync.last != nil)
+    }
+
+    @Test func anotherAccountGetsNothing() async throws {
+        let cloud = MemoryCloud()
+        let mac = Device(cloud)
+        mac.add("One")
+        _ = await mac.sync.turnOn()
+        await cloud.empty()
+        await cloud.set(owner: "another")
+        await mac.sync.sync()
+        #expect(!mac.sync.isOn && mac.sync.problem != nil)
+        #expect(try await cloud.read() == nil)
+        #expect(mac.names == ["One"])
+        // Unless the person says so.
+        #expect(await mac.sync.turnOn() == nil)
+        #expect(try await cloud.read() != nil)
+    }
+
+    @Test func dataDeletedInTheSettingsTurnsItOff() async {
+        let cloud = MemoryCloud()
+        let mac = Device(cloud)
+        mac.add("One")
+        _ = await mac.sync.turnOn()
+        await cloud.erase()
+        await mac.sync.sync()
+        #expect(!mac.sync.isOn && mac.sync.problem == CloudError.erased.localizedDescription)
+        #expect(mac.names == ["One"])
+        #expect(await mac.sync.turnOn() == nil)
+        await mac.sync.sync()
+        #expect(mac.sync.isOn && mac.sync.problem == nil)
+        #expect(await cloud.written == 2)
+    }
+
+    @Test func aRefusalIsSaidAndNotRepeated() async {
+        let cloud = MemoryCloud()
+        let mac = Device(cloud), phone = Device(cloud)
+        mac.add("One")
+        _ = await mac.sync.turnOn()
+        _ = await phone.sync.turnOn()
+        mac.add("Two")
+        await mac.sync.sync()
+        phone.refusal = "no"
+        var asked = 0
+        phone.meanwhile = { asked += 1 }
+        await phone.sync.sync()
+        #expect(phone.sync.problem?.contains("no") == true && phone.sync.isOn)
+        phone.meanwhile = { asked += 1 }
+        await phone.sync.sync()
+        #expect(asked == 1 && phone.sync.problem?.contains("no") == true)
+        #expect(phone.names == ["One"])
+        phone.refusal = nil
+        phone.add("Three")
+        await phone.sync.sync()
+        await mac.sync.sync()
+        #expect(Set(phone.names) == ["One", "Two", "Three"] && mac.names == phone.names)
+    }
+
+    @Test func aChangeMadeMeanwhileStays() async {
+        let cloud = MemoryCloud()
+        let mac = Device(cloud), phone = Device(cloud)
+        mac.add("One")
+        _ = await mac.sync.turnOn()
+        phone.meanwhile = { phone.add("Mine") }
+        #expect(await phone.sync.turnOn() == nil)
+        #expect(Set(phone.names) == ["One", "Mine"])
+        await mac.sync.sync()
+        #expect(mac.names == phone.names)
+    }
+
+    @Test func itGoesOnAfterARestart() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "sync-\(UUID().uuidString)/s.json")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let cloud = MemoryCloud()
+        let mac = Device(cloud, file: file), phone = Device(cloud)
+        mac.add("One")
+        mac.add("Two")
+        _ = await mac.sync.turnOn()
+        _ = await phone.sync.turnOn()
+        phone.saved.policies.removeAll { $0.name == "One" }
+        await phone.sync.sync()
+        let again = Device(cloud, file: file)
+        again.saved = mac.saved
+        #expect(again.sync.isOn && again.sync.last != nil)
+        await again.sync.sync()
+        #expect(again.names == ["Two"])
+        again.sync.turnOff()
+        #expect(!Device(cloud, file: file).sync.isOn)
+    }
+
+    @Test func itWaitsForTheHelper() async throws {
+        let cloud = MemoryCloud()
+        let mac = Device(cloud)
+        mac.add("One")
+        mac.ready = .no("old")
+        #expect(await mac.sync.turnOn() == "old")
+        mac.ready = .notYet
+        #expect(await mac.sync.turnOn() == nil)
+        #expect(await cloud.written == 0)
+        mac.ready = .yes
+        for _ in 0..<200 where mac.sync.pending { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(await cloud.written == 1)
+    }
+
+    @Test func aTunnelDeletedHereStaysOnTheOthers() async {
+        let cloud = MemoryCloud()
+        let mac = Device(cloud, tunnels: ["Home", "Work"]), phone = Device(cloud, tunnels: ["Home", "Work"])
+        mac.add("One", tunnels: ["Work-here", "Home-here"])
+        mac.add("Two")
+        mac.saved.global = { var g = PolicySettings(); g.tunnels = ["Home-here"]; return g }()
+        _ = await mac.sync.turnOn()
+        _ = await phone.sync.turnOn()
+        let home = phone.saved.tunnels[0]
+        phone.sync.delete(home, from: &phone.saved)
+        // Said at once, before a round.
+        #expect(phone.saved.policies[1].missing?.map(\.name) == ["Home"])
+        #expect(phone.saved.effective(phone.saved.policies[1]).killSwitch == true)
+        let before = phone.saved
+        await phone.sync.sync()
+        #expect(phone.saved.same(as: before))
+        await mac.sync.sync()
+        #expect(mac.saved.policies.map(\.tunnels) == [["Work-here", "Home-here"], ["Home-here"]])
+        #expect(mac.saved.global?.tunnels == ["Home-here"])
+    }
+
+    @Test func anotherWayNeedsNoChoice() {
+        var old = ClientConfig()
+        old.policies = [Policy(id: 1, name: "One"), Policy(id: 2, name: "Two")]
+        old.policies[0].missing = [Missing(kind: Missing.choice)]
+        old.policies[1].awayAction = .via
+        old.policies[1].via = "gone"
+        old.policies[1].missing = [Missing(kind: Missing.router, id: "gone"), Missing(kind: Missing.tunnel, id: "t")]
+        var new = old
+        new.policies[0].domains = ["a.example"]
+        new.tidyMissing(since: old)
+        #expect(new.policies[0].missing?.count == 1)
+        new.policies[0].awayAction = .direct
+        new.policies[1].awayAction = .tunnel
+        new.policies[1].via = nil
+        new.tidyMissing(since: old)
+        #expect(new.policies[0].missing == nil)
+        #expect(new.policies[1].missing?.map(\.kind) == [Missing.tunnel])
+    }
+}

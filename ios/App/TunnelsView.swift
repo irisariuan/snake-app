@@ -128,11 +128,12 @@ struct TunnelsView: View {
             presenting: deleting
         ) { tunnel in
             // A tunnel a policy still uses stays: the policy would be
-            // left without its tunnel.
-            if model.config.policies(using: tunnel.id).isEmpty {
+            // left without its tunnel. With the sync, taking it out of the
+            // policy would take it out on the other devices too.
+            if model.synced || model.config.policies(using: tunnel.id).isEmpty {
                 Button("Delete", role: .destructive) {
                     var c = model.config
-                    c.removeTunnel(id: tunnel.id)
+                    if model.synced { model.sync?.delete(tunnel, from: &c) } else { c.removeTunnel(id: tunnel.id) }
                     model.apply(c, what: tr("Deleting “\(tunnel.label)”"))
                 }
             } else {
@@ -142,6 +143,8 @@ struct TunnelsView: View {
             let users = model.config.policies(using: tunnel.id)
             if users.isEmpty {
                 Text("Its keys are removed from \(model.here).")
+            } else if model.synced {
+                Text("Its keys are removed from \(model.here). \(users.map { "“\($0)”" }.formatted(.list(type: .and))) will still use it on your other devices. On \(model.here), their traffic is blocked when they have no other tunnel.")
             } else {
                 Text("This tunnel is still in use by \(users.map { "“\($0)”" }.formatted(.list(type: .and))). Take it out of \(users.count == 1 ? tr("that policy") : tr("those policies")) first.")
             }
@@ -150,7 +153,7 @@ struct TunnelsView: View {
 
     private var deletingTitle: String {
         guard let t = deleting else { return "" }
-        return model.config.policies(using: t.id).isEmpty
+        return model.synced || model.config.policies(using: t.id).isEmpty
             ? tr("Delete the tunnel “\(t.label)”?")
             : tr("Could Not Delete “\(t.label)”")
     }

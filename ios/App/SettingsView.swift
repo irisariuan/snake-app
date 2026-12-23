@@ -37,6 +37,8 @@ struct SettingsView: View {
                 Text("Alone: this \(deviceName) uses its own tunnels everywhere. With my router: at home the router carries the traffic and this \(deviceName) tells it which policy each connection follows; away from home it uses its own tunnels.")
             }
 
+            if let sync = model.sync { PolicySyncSections(sync: sync, config: model.config) }
+
             Section {
                 NavigationLink("Computers") { ComputersView() }
             } footer: {
@@ -188,7 +190,7 @@ struct GlobalSettingsView: View {
     var body: some View {
         Form {
             Section {
-                TunnelListEditor(tunnels: setting(\.tunnels, empty: []), inherited: [])
+                TunnelListEditor(tunnels: setting(\.tunnels, empty: []), missing: global(\.missing), inherited: [])
                 TriPicker(title: tr("Kill Switch"), value: global(\.killSwitch), inherited: nil)
             } header: {
                 Text("Tunnels")

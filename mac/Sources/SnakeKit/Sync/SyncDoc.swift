@@ -180,6 +180,8 @@ extension ClientConfig {
     /// Gives every policy and profile that has none its uid. The second of
     /// two with the same one is a copy, so a new one.
     public mutating func fillUIDs(_ new: () -> String = { UUID().uuidString.lowercased() }) {
+        func whole(_ uids: [String?]) -> Bool { !uids.contains { $0?.isEmpty ?? true } && Set(uids).count == uids.count }
+        if whole(policies.map(\.uid)), whole(profiles.map(\.uid)) { return }
         let brought = FromRouters(self)
         var seen = Set<String>()
         for i in policies.indices where !brought.policies.contains(policies[i].id) {
@@ -191,5 +193,44 @@ extension ClientConfig {
             if let u = profiles[i].uid, !u.isEmpty, seen.insert(u).inserted { continue }
             profiles[i].uid = new()
         }
+    }
+}
+
+extension ClientConfig {
+    /// The tunnels of the person's other devices that policies here name and
+    /// this device lacks.
+    public var missingTunnels: [Missing] {
+        var seen = Set<String>()
+        var all: [Missing] = global?.missing ?? []
+        for f in folders { all += f.missing ?? [] }
+        for p in policies { all += p.missing ?? [] }
+        return all.filter { m in m.kind == Missing.tunnel && m.id.map { seen.insert($0).inserted } == true }
+    }
+
+    /// After an edit made here to `old`: a policy that was given another way
+    /// no longer lacks one, nor a router it does not name any more.
+    public mutating func tidyMissing(since old: ClientConfig) {
+        for i in policies.indices {
+            guard let list = policies[i].missing, !list.isEmpty,
+                  let was = old.policies.first(where: { $0.id == policies[i].id }) else { continue }
+            let p = policies[i], before = was.routersNamed.subtracting(p.routersNamed)
+            let chosen = p.awayAction != was.awayAction || p.via != was.via || p.viaFallback != was.viaFallback
+                || p.otherRouters != was.otherRouters || p.atRouters != was.atRouters || p.tunnels != was.tunnels
+            let left = list.filter { m in
+                switch m.kind {
+                case Missing.choice: !chosen
+                case Missing.router: !(m.id.map(before.contains) ?? false)
+                default: true
+                }
+            }
+            policies[i].missing = left.isEmpty ? nil : left
+        }
+    }
+}
+
+extension Policy {
+    fileprivate var routersNamed: Set<String> {
+        let places = [Place(action: awayAction, via: via), otherRouters ?? Place()] + (atRouters ?? [:]).values
+        return Set(places.compactMap(\.via)).union((atRouters ?? [:]).keys)
     }
 }

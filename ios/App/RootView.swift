@@ -79,7 +79,13 @@ struct RootView: View {
         }
         .onChange(of: phase, initial: true) { _, new in
             // Nothing is read while the app is in the background.
-            if new == .active { model.start() } else if new == .background { model.stop() }
+            if new == .active {
+                model.start()
+                model.sync?.start()
+            } else if new == .background {
+                model.stop()
+                model.finishSync()
+            }
         }
     }
 }

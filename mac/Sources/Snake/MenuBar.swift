@@ -87,6 +87,7 @@ struct SnakeMenu: View {
 /// The app's settings window: whether the menu bar item is shown.
 /// Apple's guidance is to let people decide that in the settings.
 struct SettingsView: View {
+    @Environment(AppModel.self) private var model
     @AppStorage(MenuBarSetting.key) private var showMenuBarExtra = true
     @AppStorage(QuitSetting.key) private var askBeforeQuitting = true
 
@@ -100,6 +101,7 @@ struct SettingsView: View {
             Section {
                 Toggle("Ask Before Quitting", isOn: $askBeforeQuitting)
             }
+            if let sync = model.sync { PolicySyncSections(sync: sync, config: model.config) }
             UpdateSettings()
         }
         .formStyle(.grouped)
@@ -395,6 +397,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         DockPresence.show()
         return true
+    }
+
+    /// The system's silent notice that the policies in iCloud changed.
+    func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+        Task { @MainActor in await AppModel.current?.sync?.sync() }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {

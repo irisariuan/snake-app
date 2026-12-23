@@ -238,6 +238,16 @@ public final class SaveQueue<Config, Answer> {
         }
     }
 
+    /// What the helper has, once no change is on its way there.
+    public func settled() async throws -> Config {
+        while true {
+            while waiting > 0, let last { await last.value }
+            let mark = line.count
+            let has = try await saved()
+            if waiting == 0, line.count == mark { return has }
+        }
+    }
+
     /// Like `add`, for a sheet that stays open until its change is
     /// saved: waits for the helper's word and returns its complaint
     /// (the change is then undone), or nil when it was saved.
