@@ -45,6 +45,19 @@ public sealed class RuleCompletion
     [JsonPropertyName("start")] public int Start { get; set; }
     [JsonPropertyName("end")] public int End { get; set; }
     [JsonPropertyName("items")] public List<RuleItem> Items { get; set => field = value ?? []; } = [];
+
+    /// Where a rule can go on in the next line, Enter stays a new line until
+    /// a word is started: after ( , ; but not among options in [ ].
+    public static bool NewLineFits(string text, int cursor)
+    {
+        var line = text[..Math.Clamp(cursor, 0, text.Length)];
+        line = line[(line.LastIndexOf('\n') + 1)..];
+        return line.LastIndexOf('[') <= line.LastIndexOf(']') && (line.Length == 0 || "(,; \t".Contains(line[^1]));
+    }
+
+    /// The suggestion goes on from the word as it is typed by now.
+    public static bool GoesOn(RuleItem item, string word) =>
+        item.Text.Length > word.Length && item.Text.StartsWith(word, StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed class RuleItem

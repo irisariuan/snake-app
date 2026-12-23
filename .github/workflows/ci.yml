@@ -162,8 +162,10 @@ jobs:
           script: sh scripts/pictures.sh app/build/outputs/apk/demo/debug/app-demo-debug.apk shots ${{ matrix.part }}/3
       - name: pictures as text (small copies, readable from the job log)
         continue-on-error: true
+        # A help for reading only: a slow download never costs the job.
+        timeout-minutes: 1
         run: |
-          command -v convert >/dev/null || { sudo apt-get update -q; sudo apt-get install -y -q imagemagick; }
+          command -v convert >/dev/null || { sudo apt-get update -q; sudo apt-get install -y -q --no-install-recommends imagemagick; }
           for f in shots/*.png; do
             convert "$f" -resize 540x -quality 60 "${f%.png}.jpg"
             echo "BEGIN-PICTURE $(basename "${f%.png}.jpg")"
@@ -457,9 +459,11 @@ jobs:
           kill $pid
           wait $pid 2>/dev/null || true
           # The rule editor: colours, a mistake underlined, suggestions.
-          for shot in rules complete typed; do
+          for shot in rules complete options typed; do
             if [ $shot = rules ]; then
               SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy SNAKE_TEST_RULES=1 build/Snake.app/Contents/MacOS/Snake &
+            elif [ $shot = options ]; then
+              SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy "SNAKE_TEST_COMPLETE=drop[" build/Snake.app/Contents/MacOS/Snake &
             elif [ $shot = typed ]; then
               # Typed into an empty box: the placeholder must be gone.
               SNAKE_DEMO=1 SNAKE_PAGE=policies SNAKE_TEST_EDIT=policy SNAKE_TEST_TYPE=1 build/Snake.app/Contents/MacOS/Snake &

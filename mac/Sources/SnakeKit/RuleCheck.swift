@@ -217,3 +217,22 @@ extension RuleCheck {
         return nil
     }
 }
+
+extension RuleCompletion {
+    /// Where a rule can go on in the next line, Return stays a new line
+    /// until a word is started: after ( , ; but not among options in [ ].
+    /// `cursor` counts UTF-16 units.
+    public static func newLineFits(_ text: String, at cursor: Int) -> Bool {
+        let before = (text as NSString).substring(to: min(max(cursor, 0), text.utf16.count))
+        let line = before.components(separatedBy: "\n").last ?? ""
+        if let open = line.lastIndex(of: "["), !line[open...].contains("]") { return false }
+        guard let last = line.last else { return true }
+        return "(,; \t".contains(last)
+    }
+
+    /// The suggestions that go on from the word as it is typed by now.
+    public static func goingOn(_ items: [RuleItem], from word: String) -> [RuleItem] {
+        let typed = word.lowercased()
+        return items.filter { $0.text.lowercased().hasPrefix(typed) && $0.text.lowercased() != typed }
+    }
+}

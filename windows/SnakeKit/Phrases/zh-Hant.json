@@ -16,7 +16,7 @@
 " Devices that use this computer as their server are then cut off.": "將此電腦用作伺服器的裝置屆時會斷開連線。",
 " The change made after it was undone too.": "之後所做的更改也已撤銷。",
 " The {0} changes made after it were undone too.": "之後所做的 {0} 項更改也已撤銷。",
-" These policies go via it: {0}. Each changes to its own tunnels, or is turned off when it has none.": "以下策略經由它：{0}。每個策略會改用自己的通道；沒有通道的會被關閉。",
+" These policies go via it: {0}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.": "以下策略經由它：{0}。每個策略會改用自己的通道。沒有通道的策略之後會直接連線；如果不允許它在沒有通道時外出，則會被阻擋。",
 " When no tunnel works, it goes out directly.": "沒有可用通道時會直接發出。",
 " When no tunnel works, it is blocked.": "沒有可用通道時會被阻擋。",
 " Windows tries a refused connection three times, so a blocked one can show three times.": "Windows 會對被拒絕的連線嘗試三次，因此被阻擋的連線可能會顯示三次。",

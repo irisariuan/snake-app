@@ -32,7 +32,7 @@
   " The change was undone.": " 변경이 취소되었습니다.",
   " The edit made on this page since was undone too.": " 이후 이 페이지에서 편집한 내용도 취소되었습니다.",
   " The {0} changes made after it were undone too.": " 이후의 변경 {0}개도 취소되었습니다.",
-  " These policies go via it: {0}. Each changes to its own tunnels, or is turned off when it has none.": " 다음 정책이 이 라우터를 경유합니다: {0}. 각 정책은 자체 터널로 바뀌며, 터널이 없으면 꺼집니다.",
+  " These policies go via it: {0}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.": " 다음 정책이 이 라우터를 경유합니다: {0}. 각 정책은 자체 터널로 바뀝니다. 터널이 없는 정책은 이후 직접 연결되며, 터널 없이 나갈 수 없는 정책이면 차단됩니다.",
   " This app carries a newer helper: choose Update Helper on the Helper page.": " 이 앱에 더 새로운 도우미가 있습니다. 도우미 페이지에서 “도우미 업데이트”를 선택하십시오.",
   " Update Snake there to change its policies and tunnels and see its activity from this {0}.": " 이 {0}에서 정책과 터널을 변경하고 활동을 보려면 그곳의 Snake를 업데이트하십시오.",
   " When no tunnel works, it goes out directly.": " 작동하는 터널이 없으면 직접 나갑니다.",

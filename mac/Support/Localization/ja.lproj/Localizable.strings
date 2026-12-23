@@ -339,8 +339,6 @@
 "On This Router's Network" = "このルーターのネットワーク上";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %@ to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "保存したルーター以外のネットワークで使います。「ルーター経由」では、通信は%1$@からそのルーターへのトンネルを通り、ルーター自身の現在のポリシーが行き先を決めます。ここには何もコピーされません。";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "保存したルーター以外のネットワークで使います。「ルーター経由」では、通信は%1$lldからそのルーターへのトンネルを通り、ルーター自身の現在のポリシーが行き先を決めます。ここには何もコピーされません。";
-"On its network %@ then works alone, with its own tunnels, until you save the router again." = "以後、そのネットワークでは、再びルーターを保存するまで%1$@は自分のトンネルで単独動作します。";
-"On its network %lld then works alone, with its own tunnels, until you save the router again." = "以後、そのネットワークでは、再びルーターを保存するまで%1$lldは自分のトンネルで単独動作します。";
 "On this network it finds %@ by itself. A phone can scan the code too." = "このネットワークでは、%1$@が自動的に見つかります。スマートフォンならコードを読み取ることもできます。";
 "On this network it finds %lld by itself. A phone can scan the code too." = "このネットワークでは、%1$lldが自動的に見つかります。スマートフォンならコードを読み取ることもできます。";
 "One app per line, as in a policy. Empty: every app." = "ポリシーと同じ書き方で、1 行に 1 つのアプリ。空の場合：すべてのアプリ。";

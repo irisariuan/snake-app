@@ -339,8 +339,6 @@
 "On This Router's Network" = "在此路由器的网络中";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %@ to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "在不属于任何已保存路由器的网络中。经由路由器：流量通过%1$@到该路由器的隧道，由路由器自己当前的策略决定去向；这些策略不会拷贝到这里。";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "在不属于任何已保存路由器的网络中。经由路由器：流量通过%1$lld到该路由器的隧道，由路由器自己当前的策略决定去向；这些策略不会拷贝到这里。";
-"On its network %@ then works alone, with its own tunnels, until you save the router again." = "之后在它的网络中，%1$@会用自己的隧道单独工作，直到你重新保存该路由器。";
-"On its network %lld then works alone, with its own tunnels, until you save the router again." = "之后在它的网络中，%1$lld会用自己的隧道单独工作，直到你重新保存该路由器。";
 "On this network it finds %@ by itself. A phone can scan the code too." = "在此网络中，设备会自动找到%1$@。手机也可以扫描二维码。";
 "On this network it finds %lld by itself. A phone can scan the code too." = "在此网络中，设备会自动找到%1$lld。手机也可以扫描二维码。";
 "One app per line, as in a policy. Empty: every app." = "每行一个 App，写法与策略中相同。留空：所有 App。";

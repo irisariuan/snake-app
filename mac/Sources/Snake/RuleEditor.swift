@@ -138,18 +138,19 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         context.coordinator.view = tv
         tv.ask = { [weak tv, coordinator = context.coordinator] in
             guard let tv else { return }
-            coordinator.recheck(cursor: tv.selectedRange().location)
+            coordinator.recheck(cursor: tv.selectedRange().location, asked: true)
         }
         context.coordinator.recheck(cursor: nil)
         // SNAKE_TEST_COMPLETE=1: types the start of an app rule into the
-        // Apps editor and asks for suggestions, for a picture.
-        if mode == .apps, ProcessInfo.processInfo.environment["SNAKE_TEST_COMPLETE"] == "1" {
+        // Apps editor and asks for suggestions, for a picture. Other text
+        // is typed into the Sites editor.
+        if let typed = ProcessInfo.processInfo.environment["SNAKE_TEST_COMPLETE"], mode == (typed == "1" ? .apps : .sites) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak tv] in
                 guard let tv else { return }
                 tv.window?.makeFirstResponder(tv)
                 let end = (tv.string as NSString).length
                 tv.setSelectedRange(NSRange(location: end, length: 0))
-                tv.insertText("\napp:na", replacementRange: NSRange(location: end, length: 0))
+                tv.insertText("\n" + (typed == "1" ? "app:na" : typed), replacementRange: NSRange(location: end, length: 0))
                 context.coordinator.recheck(cursor: (tv.string as NSString).length)
             }
         }
@@ -203,12 +204,14 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         func textDidChange(_ notification: Notification) {
             guard let tv = view else { return }
             parent.text = tv.string
+            narrow(tv)
             recheck(cursor: typed ? tv.selectedRange().location : nil)
             typed = false
         }
 
         /// Asks the helper again, a moment after the last key.
-        func recheck(cursor: Int?) {
+        /// asked: the user asked for the suggestions (Esc), so one is selected.
+        func recheck(cursor: Int?, asked: Bool = false) {
             task?.cancel()
             if cursor == nil { view?.suggestions.hide() }
             let text = view?.string ?? parent.text
@@ -222,7 +225,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
                 guard !Task.isCancelled, let self, let tv = self.view, tv.string == text else { return }
                 self.apply(result, to: tv)
                 if let cursor, tv.selectedRange() == NSRange(location: cursor, length: 0) {
-                    self.offer(result.completion, in: tv, cursor: cursor)
+                    self.offer(result.completion, in: tv, cursor: cursor, asked: asked)
                 } else {
                     tv.suggestions.hide()
                 }
@@ -265,8 +268,8 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         }
 
         /// Shows the suggestions through the text system's completion list.
-        private func offer(_ c: RuleCompletion?, in tv: RuleTextView, cursor: Int) {
-            guard var c else { return }
+        private func offer(_ c: RuleCompletion?, in tv: RuleTextView, cursor: Int, asked: Bool) {
+            guard var c else { tv.suggestions.hide(); return }
             let ns = tv.string as NSString
             guard c.start >= 0, c.start <= cursor, cursor <= ns.length else { return }
             let typed = ns.substring(with: NSRange(location: c.start, length: cursor - c.start))
@@ -283,7 +286,25 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
                 self.pick(item, in: tv)
             }
             let word = tv.firstRect(forCharacterRange: NSRange(location: c.start, length: 0), actualRange: nil)
-            tv.suggestions.show(c.items, under: word, in: window)
+            // A site that only contains what is typed is not selected: Return
+            // after a finished example.com must not make it www.example.com.
+            let fits = typed.isEmpty ? !RuleCompletion.newLineFits(tv.string, at: cursor)
+                : !RuleCompletion.goingOn(Array(c.items.prefix(1)), from: typed).isEmpty
+            tv.suggestions.show(c.items, under: word, in: window, pick: asked || fits)
+        }
+
+        /// While the helper is asked again, the open list keeps only what
+        /// goes on from the word as it is now: Return must not pick a
+        /// suggestion made for an older text.
+        private func narrow(_ tv: RuleTextView) {
+            guard tv.suggestions.isShown, !tv.inserting, let range = tv.pending, let window = tv.window else { return }
+            let at = tv.selectedRange()
+            guard at.length == 0, at.location >= range.location else { tv.suggestions.hide(); return }
+            let now = NSRange(location: range.location, length: at.location - range.location)
+            let word = (tv.string as NSString).substring(with: now)
+            tv.pending = now
+            let rect = tv.firstRect(forCharacterRange: NSRange(location: now.location, length: 0), actualRange: nil)
+            tv.suggestions.show(RuleCompletion.goingOn(tv.suggestions.items, from: word), under: rect, in: window, pick: !word.isEmpty)
         }
 
         /// Puts a suggestion in place of the word typed so far. After a
@@ -291,7 +312,9 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         /// suggestions follow at once, as in Xcode.
         func pick(_ item: RuleItem, in tv: RuleTextView) {
             guard let range = tv.pending else { return }
-            let end = max(NSMaxRange(range), tv.selectedRange().location)
+            // Not up to the cursor, which may have moved on since (narrow
+            // keeps the range at the word while it is typed).
+            let end = NSMaxRange(range)
             guard end <= (tv.string as NSString).length else { return }
             tv.suggestions.hide()
             tv.pending = nil
@@ -331,6 +354,11 @@ final class RuleTextView: NSTextView {
         if suggestions.isShown { suggestions.hide() } else { ask?() }
     }
 
+    /// The cursor is at the end of the word that the suggestions replace.
+    private var atWord: Bool {
+        pending.map { selectedRange() == NSRange(location: NSMaxRange($0), length: 0) } ?? false
+    }
+
     /// While the list is open, the arrows, Return and Tab work in it and
     /// Esc closes it, as in Xcode.
     override func doCommand(by selector: Selector) {
@@ -338,10 +366,12 @@ final class RuleTextView: NSTextView {
             switch selector {
             case #selector(moveUp(_:)): suggestions.move(-1); return
             case #selector(moveDown(_:)): suggestions.move(1); return
-            case #selector(insertNewline(_:)), #selector(insertTab(_:)):
-                if let item = suggestions.selected { suggestions.choose?(item) }
+            case #selector(insertNewline(_:)) where suggestions.selected != nil && atWord,
+                 #selector(insertTab(_:)) where atWord:
+                if let item = suggestions.selected ?? suggestions.items.first { suggestions.choose?(item) }
                 return
             case #selector(cancelOperation(_:)): suggestions.hide(); return
+            case #selector(insertNewline(_:)), #selector(insertTab(_:)): suggestions.hide()
             default: break
             }
         }

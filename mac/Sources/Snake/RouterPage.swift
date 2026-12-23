@@ -64,8 +64,10 @@ struct RouterPage: View {
                 c.forgetRouter(key: r.key)
                 model.apply(c)
             }
-        } message: { _ in
-            Text("On its network \(model.here) then works alone, with its own tunnels, until you save the router again.")
+        } message: { r in
+            let via = model.config.policies.filter { $0.awayAction == .via && $0.via == r.key }.map(\.name).joined(separator: ", ")
+            Text(tr("On its network \(model.here) then works alone, with its own tunnels, until you save the router again.")
+                + (via.isEmpty ? "" : tr(" These policies go via it: \(via). Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.")))
         }
         .onChange(of: model.config.routers, initial: true) {
             // SNAKE_TEST_EDIT=router opens the first saved router's sheet (for pictures).
