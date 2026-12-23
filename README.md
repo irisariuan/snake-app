@@ -59,7 +59,7 @@ computer it also says which devices may manage it; a phone only manages
 others. A paired device may do almost everything there, so it can also
 read that computer's tunnel keys and activity.
 
-## HTTPS interception
+### HTTPS interception
 
 On the Mac and the iPhone, Snake can open the HTTPS connections to sites you
 list, show them live, and record, block or change what is in them with content
