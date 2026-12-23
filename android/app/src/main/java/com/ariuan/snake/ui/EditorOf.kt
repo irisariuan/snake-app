@@ -75,6 +75,8 @@ internal fun EditorOf(
 
             is Editing.OfRouter -> key(e) { RouterEditor(model, config, status, e.key, snackbar, onDone = back) }
 
+            is Editing.OfFollow -> key(e) { FollowPage(model, config, status, e.key, snackbar, onDone = back) }
+
             is Editing.OfTunnel -> {
                 BackHandler { back() }
                 // A fresh editor for each tunnel: after an invite, the new tunnel's page opens.

@@ -60,6 +60,8 @@ class RuleListWork(private val model: AppModel) {
 
     /** Downloads a list again from its address. */
     fun refresh(was: RuleList) {
+        // A router's list is changed there.
+        if (was.from != null) return
         val url = RuleListDownload.address(was.source) ?: return
         val name = was.name
         if (name in refreshing.value) return

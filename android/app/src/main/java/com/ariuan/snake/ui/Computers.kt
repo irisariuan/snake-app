@@ -381,7 +381,7 @@ private fun PageThere(computers: ComputersModel, there: ComputerModel, page: Com
                         onDefault = { edit(Editing.OfSettings) },
                     )
                     ComputerPage.TUNNELS -> TunnelsScreen(config, status, model) { edit(Editing.OfTunnel(it)) }
-                    ComputerPage.ROUTERS -> RouterScreen(config, status, routing = status.running, model, onRouter = { edit(Editing.OfRouter(it)) }, onComputers = {})
+                    ComputerPage.ROUTERS -> RouterScreen(config, status, routing = status.running, model, onRouter = { edit(Editing.OfRouter(it)) }, onFollow = { edit(Editing.OfFollow(it)) }, onComputers = {})
                     ComputerPage.ACTIVITY -> {
                         val records by model.records.collectAsStateWithLifecycle()
                         ActivityScreen(records, routing = status.running, model)
