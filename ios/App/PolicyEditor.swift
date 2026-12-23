@@ -78,6 +78,7 @@ struct PolicyEditor: View {
     private var above: Policy {
         var p = policy
         p.tunnels = []
+        p.missing = nil
         p.killSwitch = nil
         p.leak = nil
         return model.config.effective(p)
@@ -304,7 +305,8 @@ struct PolicyEditor: View {
             Text("On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of \(model.here) to that router, and the router's own, current policies decide where it goes; nothing of them is copied here.")
         }
         Section {
-            TunnelListEditor(tunnels: $policy.tunnels, inherited: above.tunnels, ordered: !policy.fastest)
+            TunnelListEditor(tunnels: $policy.tunnels, missing: $policy.missing, inherited: above.tunnels,
+                             inheritedMissing: above.missing, ordered: !policy.fastest)
             TriPicker(title: tr("Kill Switch"), value: $policy.killSwitch, inherited: above.killSwitch ?? false)
         } header: {
             Text("My Tunnels")
@@ -497,6 +499,7 @@ struct SettingsEditor: View {
     /// The folder this one is in ("": the top level).
     @State private var parent = ""
     @State private var tunnels: [String] = []
+    @State private var missing: [Missing]?
     @State private var killSwitch: Bool?
     @State private var leak = Leak()
     @State private var dnsDraft = DNSDraft()
@@ -520,7 +523,8 @@ struct SettingsEditor: View {
                     }
                 }
                 Section {
-                    TunnelListEditor(tunnels: $tunnels, inherited: folder == nil ? [] : fromAbove.tunnels)
+                    TunnelListEditor(tunnels: $tunnels, missing: $missing, inherited: folder == nil ? [] : fromAbove.tunnels,
+                                     inheritedMissing: folder == nil ? nil : fromAbove.missing)
                     TriPicker(title: tr("Kill Switch"), value: $killSwitch,
                               inherited: folder == nil ? nil : (fromAbove.killSwitch ?? false))
                 } header: {
@@ -599,6 +603,7 @@ struct SettingsEditor: View {
             s = model.config.global ?? PolicySettings()
         }
         tunnels = s.tunnels ?? []
+        missing = s.missing
         killSwitch = s.killSwitch
         leak = s.leak ?? Leak()
     }
@@ -610,6 +615,7 @@ struct SettingsEditor: View {
         }
         var s = PolicySettings()
         s.tunnels = tunnels.isEmpty ? nil : tunnels
+        s.missing = missing
         s.killSwitch = killSwitch
         s.leak = leak.isEmpty ? nil : leak
         if let changed = model.changedElsewhere(&base, { c in

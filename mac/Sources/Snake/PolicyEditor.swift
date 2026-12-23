@@ -68,8 +68,11 @@ struct TriPicker: View {
 struct TunnelListEditor: View {
     @Environment(AppModel.self) private var model
     @Binding var tunnels: [String]
+    /// What it names and the device lacks.
+    @Binding var missing: [Missing]?
     /// Shown while the list is empty and something above gives tunnels.
     var inherited: [String] = []
+    var inheritedMissing: [Missing]? = nil
     /// False: they are used by speed, so the top one is not the first choice.
     var ordered = true
 
@@ -78,10 +81,11 @@ struct TunnelListEditor: View {
             Text("Import a tunnel on the Tunnels page first.")
                 .foregroundStyle(.secondary)
         }
-        if tunnels.isEmpty && !inherited.isEmpty {
-            LabeledContent("Inherited", value: inherited.map(model.tunnelName).joined(separator: tr(", then ")))
+        if tunnels.isEmpty && !names.isEmpty && !(missing ?? []).contains(where: { $0.kind == Missing.tunnel }) {
+            LabeledContent("Inherited", value: names.joined(separator: tr(", then ")))
                 .foregroundStyle(.secondary)
         }
+        MissingRows($missing, here: model.here)
         ForEach(Array(tunnels.enumerated()), id: \.element) { index, id in
             HStack {
                 Text(verbatim: "\(index + 1).")
@@ -115,6 +119,11 @@ struct TunnelListEditor: View {
             }
             .fixedSize()
         }
+    }
+
+    /// The inherited tunnels.
+    private var names: [String] {
+        inherited.map(model.tunnelName) + (inheritedMissing ?? []).filter { $0.kind == Missing.tunnel }.map { tr("\($0.name ?? "") (not on \(model.here))") }
     }
 
     private func move(_ index: Int, by step: Int) {
@@ -242,6 +251,9 @@ struct PlacePicker: View {
                     Text("Via \(RouterPage.title(r))").tag("via:" + r.key)
                 }
             }
+            if place.kind == .via, model.config.savedRouter(key: place.via ?? "") == nil {
+                Text("Via a Router Not Saved Here").tag(tag(place))
+            }
             Text("Directly").tag("direct")
             Text("Blocked").tag("block")
             if router != nil {
@@ -262,7 +274,7 @@ struct PlacePicker: View {
             }
             tunnelPicker(model.status?.home?.offered(place, at: router.key))
         }
-        if place.kind == .via, let key = place.via, model.config.savedRouter(key: key)?.tunnel == nil {
+        if place.kind == .via, let router = model.config.savedRouter(key: place.via ?? ""), router.tunnel == nil {
             Label("This router has no tunnel of \(model.here) yet: set one in its sheet on the Routers page.", systemImage: "exclamationmark.triangle")
                 .foregroundStyle(.orange)
                 .font(.caption)
@@ -409,6 +421,7 @@ struct PolicyEditor: View {
     private var above: Policy {
         var p = policy
         p.tunnels = []
+        p.missing = nil
         p.killSwitch = nil
         p.leak = nil
         return model.config.effective(p)
@@ -653,7 +666,8 @@ struct PolicyEditor: View {
             Text("On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of \(model.here) to that router, and the router's own, current policies decide where it goes; nothing of them is copied here.")
         }
         Section {
-            TunnelListEditor(tunnels: $policy.tunnels, inherited: above.tunnels, ordered: !policy.fastest)
+            TunnelListEditor(tunnels: $policy.tunnels, missing: $policy.missing, inherited: above.tunnels,
+                             inheritedMissing: above.missing, ordered: !policy.fastest)
             TriPicker(title: tr("Kill Switch"), value: $policy.killSwitch, inherited: above.killSwitch ?? false)
         } header: {
             Text("My Tunnels")
@@ -828,6 +842,7 @@ struct SettingsEditor: View {
     @State private var name = ""
     @State private var off = false
     @State private var tunnels: [String] = []
+    @State private var missing: [Missing]?
     @State private var killSwitch: Bool?
     @State private var leak = Leak()
     @State private var dnsDraft = DNSDraft()
@@ -845,7 +860,8 @@ struct SettingsEditor: View {
                     }
                 }
                 Section {
-                    TunnelListEditor(tunnels: $tunnels, inherited: folder == nil ? [] : (fromAbove.tunnels))
+                    TunnelListEditor(tunnels: $tunnels, missing: $missing, inherited: folder == nil ? [] : fromAbove.tunnels,
+                                     inheritedMissing: folder == nil ? nil : fromAbove.missing)
                     TriPicker(title: tr("Kill Switch"), value: $killSwitch,
                               inherited: folder == nil ? nil : (fromAbove.killSwitch ?? false))
                 } header: {
@@ -911,6 +927,7 @@ struct SettingsEditor: View {
             s = model.config.global ?? PolicySettings()
         }
         tunnels = s.tunnels ?? []
+        missing = s.missing
         killSwitch = s.killSwitch
         leak = s.leak ?? Leak()
     }
@@ -922,6 +939,7 @@ struct SettingsEditor: View {
         }
         var s = PolicySettings()
         s.tunnels = tunnels.isEmpty ? nil : tunnels
+        s.missing = missing
         s.killSwitch = killSwitch
         s.leak = leak.isEmpty ? nil : leak
         if let changed = model.changedElsewhere(&base, { c in
