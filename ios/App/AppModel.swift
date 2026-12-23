@@ -304,8 +304,12 @@ final class AppModel {
         await countdown.settled()
     }
 
-    /// For Shortcuts: a pause is about to be asked for.
-    func newPause() { countdown.newPause() }
+    /// A pause is about to be asked for.
+    func newPause() {
+        // A pause of another computer has no countdown here.
+        guard computer == nil else { return }
+        countdown.newPause()
+    }
 
     /// Resume, on the countdown: the app may have been started for it
     /// in the background. Without a running VPN there is no pause left,
@@ -548,7 +552,7 @@ final class AppModel {
     /// Pauses routing (0 minutes: until resumed): everything goes out
     /// directly, kill switches included; tunnels stay connected.
     func pause(minutes: Int) {
-        countdown.newPause()
+        newPause()
         let until = minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil
         optimistic({ $0.paused = PauseStatus(until: until) }, title: tr("Could Not Pause")) { [helper] in
             try await helper.pause(minutes: minutes)

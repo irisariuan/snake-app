@@ -29,10 +29,16 @@ private extension AppModel {
         guard !demo else { return }
         await vpn.load()
         // Found off: a countdown left over goes away.
-        await settleCountdown()
+        if !routing { await settleCountdown() }
+    }
+
+    /// Fails when nothing is known about the VPN, which is not "off".
+    func requireKnown() throws {
+        if !demo, !routing, let why = vpn.unread { throw SnakeIntentError(reason: why) }
     }
 
     func requireOn() throws {
+        try requireKnown()
         guard routing else { throw SnakeIntentError(reason: tr("Snake is off. Turn it on first.")) }
     }
 }
@@ -72,7 +78,8 @@ struct TurnOffSnake: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         await model.prepare()
-        if !model.routing { return .result(dialog: "Snake is already off.") }
+        // Not when that could not be read: switching off reads again.
+        if !model.routing, model.vpn.unread == nil { return .result(dialog: "Snake is already off.") }
         model.setRouting(false)
         let end = await model.routingSettled()
         await model.settleCountdown()
@@ -240,6 +247,7 @@ struct GetSnakeStatus: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         await model.prepare()
+        try model.requireKnown()
         var parts: [String] = []
         if model.routing {
             let s = await model.readStatus()
