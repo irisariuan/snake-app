@@ -1,0 +1,95 @@
+package com.ariuan.snake
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class InterceptionTest {
+    /** As maps and lists, to compare: Android's JSONObject has no such call. */
+    private fun plain(v: Any?): Any? = when (v) {
+        is JSONObject -> v.keys().asSequence().associateWith { plain(v.get(it)) }
+        is JSONArray -> (0 until v.length()).map { plain(v.get(it)) }
+        else -> v
+    }
+
+    @Test
+    fun settingsKeepWhatTheyDoNotKnow() {
+        val text = """{"mode":"isolated","mitm":{"on":true,"domains":["example.com"],"later":{"a":1},
+            "rules":[{"direction":"upload","where":"url","pattern":"/track","action":"block","new":[2]}]}}"""
+        val c = Config.parse(text)
+        assertTrue(c.rest.isEmpty())
+        val back = c.toJson().getJSONObject("mitm")
+        assertEquals(plain(JSONObject(text).getJSONObject("mitm")), plain(back))
+        // Empty ones stay as they came, and are not kept once the person emptied them.
+        assertNotNull(Config.parse("""{"mitm":{}}""").toJson().optJSONObject("mitm"))
+        assertNull(Config().intercepting(Interception()).toJson().optJSONObject("mitm"))
+        assertNull(Config.parse("{}").mitm)
+    }
+
+    @Test
+    fun sitesOfAText() {
+        assertEquals(
+            listOf("example.com", "*", "!bank.example.com", "a.example"),
+            Interception.sites("  https://Example.com/shop\n\n*.example.com\n*\n! *.bank.example.com.\nhttp://a.example/\n"),
+        )
+        assertEquals("1 site", Interception(domains = listOf("a.example", "!b.a.example")).sitesText)
+        assertEquals("Every site", Interception(domains = listOf("*")).sitesText)
+    }
+
+    @Test
+    fun ruleTakesItsPlace() {
+        val a = ContentRule(pattern = "a")
+        val b = ContentRule(pattern = "b")
+        val m = Interception(rules = listOf(a, b))
+        assertEquals(listOf(a.copy(disabled = true), b), m.withRule(a.copy(disabled = true), a).rules)
+        assertEquals(listOf(a, b, a), m.withRule(a, null).rules)
+        // Deleted meanwhile: it is added again.
+        assertEquals(3, m.withRule(b, ContentRule(pattern = "gone")).rules.size)
+    }
+
+    @Test
+    fun ruleIsTidied() {
+        val r = ContentRule(name = " x ", direction = CONTENT_UPLOAD, where = CONTENT_URL, pattern = " p ", replace = "left")
+        assertEquals(CONTENT_BODY, r.towards(CONTENT_DOWNLOAD).where)
+        val t = r.tidied(" a.example/shop \n\n", "app:id:com.example.a\n# why\napp[tag=x]:id:b\napp:id:com.example.a")
+        assertEquals(ContentRule(name = "x", direction = CONTENT_UPLOAD, where = CONTENT_URL, pattern = " p ", sites = listOf("a.example/shop"), apps = listOf("id:com.example.a", "[tag=x]:id:b")), t)
+        assertEquals("app:id:com.example.a\napp[tag=x]:id:b", t.appsText)
+        assertNotNull(ContentRule.appsProblem("app:id:a\n!app:id:b"))
+        assertNull(ContentRule.appsProblem("app:id:a"))
+    }
+
+    @Test
+    fun liveTrafficAdds() {
+        fun e(id: Long, status: Int = 0) = Exchange(id, status = status)
+        var l = LiveTraffic().adding(LiveTraffic(listOf(e(1), e(2)), 2), 0)
+        // The first one got its answer.
+        l = l.adding(LiveTraffic(listOf(e(1, 200), e(3)), 4, content = true), 2)
+        assertEquals(listOf(1L, 2L, 3L), l.events.map { it.id })
+        assertEquals(200, l.events[0].status)
+        assertTrue(l.content)
+        // An answer to an older question.
+        assertEquals(l, l.adding(LiveTraffic(listOf(e(9)), 9), 2))
+        // The core started again.
+        assertEquals(listOf(1L), l.adding(LiveTraffic(listOf(e(1)), 1), 4).events.map { it.id })
+        val many = LiveTraffic().adding(LiveTraffic((1L..300).map { e(it) }, 300), 0)
+        assertEquals(listOf(200L, 101L), listOf(many.events.size.toLong(), many.events[0].id))
+    }
+
+    @Test
+    fun readsTheCore() {
+        val s = InterceptionStatus.parse("""{"on":true,"ca":{"subject":"Snake CA","fingerprint":"AB","not_after":"2036-11-28T10:00:00Z"},"intercepted":1,"hidden":0,
+            "list":[{"app":{"id":"com.example.a"},"name":"a.example","until":"2026-12-24T10:00:00Z","reason":"why"}]}""")
+        assertEquals(InterceptionStatus.LeftAlone("com.example.a", "a.example", "why", false), s.list[0])
+        assertNotNull(s.ca?.notAfter)
+        assertTrue(InterceptionStatus.parse("""{"on":false,"list":null}""").list.isEmpty())
+        val e = Exchange.parse("""{"id":3,"time":"2026-12-24T10:00:00.5+01:00","app":{"id":"x"},"host":"a.example","method":"GET","path":"/","status":200,"received":2048,"done":true,"edited":true,"matches":[{"rule":"r","action":"replace","count":2}]}""")
+        assertEquals("200 \u00b7 X \u00b7 2 KB \u00b7 changed by a rule", e.detail("X"))
+        assertEquals("Blocked", e.copy(blocked = "upload").outcome)
+        assertEquals("abc", String(Authority.parse("""{"info":{"subject":"s"},"der":"YWJj"}""").der))
+        assertTrue(Record.parseList("""[{"intercepted":true}]""")[0].intercepted)
+    }
+}

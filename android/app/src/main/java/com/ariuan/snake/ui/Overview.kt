@@ -82,6 +82,7 @@ fun OverviewScreen(
     checking: Set<String> = emptySet(),
     onCheck: (String, String) -> Unit = { _, _ -> },
     onDiagnostics: () -> Unit = {},
+    onInterception: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -233,7 +234,10 @@ fun OverviewScreen(
             Text(tr("Open Android's VPN settings"))
         }
 
-        Group(Modifier.padding(top = 20.dp)) { GroupItem(index = 0, count = 1, title = tr("Diagnostics"), supporting = tr("Look up a name in DNS, and read what Snake did lately."), onClick = onDiagnostics) }
+        Group(Modifier.padding(top = 20.dp)) {
+            GroupItem(index = 0, count = 2, title = tr("Diagnostics"), supporting = tr("Look up a name in DNS, and read what Snake did lately."), onClick = onDiagnostics)
+            GroupItem(index = 1, count = 2, title = tr("HTTPS interception"), supporting = tr("Look into the secure connections to sites you list, and change them."), onClick = onInterception)
+        }
 
         if (status.unsupported.isNotEmpty()) {
             SectionTitle(tr("Rules not applied"), Modifier.fillMaxWidth())

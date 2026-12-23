@@ -138,6 +138,9 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.screen == "pair-icons" -> Editing.OfTunnel(null, from = "pair", pairAtOnce = "192.168.50.1:7445")
             open.screen == "profiles" -> Editing.OfProfiles
             open.screen == "diagnostics" -> Editing.OfDiagnostics
+            open.screen == "interception" -> Editing.OfInterception
+            open.screen == "interception-rule" -> Editing.OfContentRule(0)
+            open.screen == "interception-live" -> Editing.OfLiveTraffic
             open.screen == "lists" -> Editing.OfLists
             open.screen == "list" -> config.ruleLists.firstOrNull()?.let { Editing.OfList(it.name) }
             open.screen == "profile" -> config.profiles.firstOrNull()?.let { Editing.OfProfile(it.id) }
@@ -216,6 +219,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     when {
                         e is Editing.OfProfile -> Editing.OfProfiles
                         e is Editing.OfList -> Editing.OfLists
+                        e is Editing.OfContentRule || e == Editing.OfInterceptedSites || e == Editing.OfLiveTraffic -> Editing.OfInterception
                         e is Editing.OfFolder && e.fromSettings -> Editing.OfSettings
                         else -> null
                     },
@@ -300,6 +304,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     checking = checking,
                     onCheck = { id, name -> model.checkTunnel(id, name) },
                     onDiagnostics = { edit(Editing.OfDiagnostics) },
+                    onInterception = { edit(Editing.OfInterception) },
                     onVpnSettings = {
                         // The system's VPN page, where always-on and
                         // "Block connections without VPN" are.
@@ -388,6 +393,10 @@ private val EditingSaver = listSaver<Editing?, String>(
             Editing.OfProfiles -> listOf("profiles")
             Editing.OfLists -> listOf("lists")
             Editing.OfDiagnostics -> listOf("diagnostics")
+            Editing.OfInterception -> listOf("interception")
+            Editing.OfInterceptedSites -> listOf("interception-sites")
+            is Editing.OfContentRule -> listOfNotNull("interception-rule", e.index?.toString())
+            Editing.OfLiveTraffic -> listOf("interception-live")
             is Editing.OfList -> listOfNotNull("list", e.name)
             Editing.OfComputers -> listOf("computers")
             is Editing.OfProfile -> listOfNotNull("profile", e.id?.toString())
@@ -403,6 +412,10 @@ private val EditingSaver = listSaver<Editing?, String>(
             "profiles" -> Editing.OfProfiles
             "lists" -> Editing.OfLists
             "diagnostics" -> Editing.OfDiagnostics
+            "interception" -> Editing.OfInterception
+            "interception-sites" -> Editing.OfInterceptedSites
+            "interception-rule" -> Editing.OfContentRule(l.getOrNull(1)?.toIntOrNull())
+            "interception-live" -> Editing.OfLiveTraffic
             "list" -> Editing.OfList(l.getOrNull(1))
             "computers" -> Editing.OfComputers
             "profile" -> Editing.OfProfile(l.getOrNull(1)?.toIntOrNull())

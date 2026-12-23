@@ -676,6 +676,8 @@ data class Config(
     val dohCanary: Boolean? = null,
     /** Recognise sites by the server name a secure connection begins with. */
     val sniffSni: Boolean = false,
+    /** HTTPS interception (null: never set; see intercepts). */
+    val mitm: Interception? = null,
     /** Away from saved routers, name lookups no policy takes go through this tunnel (id); "": directly. */
     val otherDns: String = "",
     /** Fill in what folders and policies leave unset. */
@@ -708,6 +710,7 @@ data class Config(
         if (blockDoh.isNotEmpty()) put("block_doh", blockDoh)
         dohCanary?.let { put("doh_canary", it) }
         if (sniffSni) put("sniff_sni", true)
+        mitm?.let { put("mitm", it.toJson()) }
         if (otherDns.isNotEmpty()) put("other_dns", otherDns)
         if (!global.isEmpty) put("global", JSONObject().also { global.writeTo(it) })
         if (folders.isNotEmpty()) put("folders", JSONArray().also { a -> folders.forEach { a.put(it.toJson()) } })
@@ -842,7 +845,7 @@ data class Config(
     companion object {
         private val known = setOf(
             "version", "mode", "tunnels", "policies", "rule_lists", "routers", "router_port", "router", "block_dot", "block_doh",
-            "doh_canary", "sniff_sni", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick", "profile_switches",
+            "doh_canary", "sniff_sni", "mitm", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick", "profile_switches",
         )
 
         fun parse(text: String): Config {
@@ -866,6 +869,7 @@ data class Config(
                 blockDoh = o.optString("block_doh"),
                 dohCanary = o.optBool("doh_canary"),
                 sniffSni = o.optBoolean("sniff_sni"),
+                mitm = o.optJSONObject("mitm")?.let(Interception::from),
                 otherDns = o.optString("other_dns"),
                 global = Settings.from(o.optJSONObject("global")),
                 folders = o.objects("folders").map(Folder::from),
@@ -1108,6 +1112,8 @@ data class Record(
     val owners: List<String> = emptyList(),
     /** How long the core took to answer the app, in milliseconds; null when not known. */
     val tookMs: Long? = null,
+    /** Snake opened the connection (HTTPS interception). */
+    val intercepted: Boolean = false,
 ) {
     /** "120 ms" or "2.3 s"; null when not known. */
     val took: String? get() = tookMs?.let { if (it < 1000) tr("{0} ms", it) else tr("{0} s", String.format(java.util.Locale.ROOT, "%.1f", it / 1000.0)) }
@@ -1220,6 +1226,7 @@ data class Record(
                     program = app.optString("path"),
                     owners = app.strings("owners"),
                     tookMs = if (o.has("took_ms")) o.optLong("took_ms") else null,
+                    intercepted = o.optBoolean("intercepted"),
                 )
             }
             return out
