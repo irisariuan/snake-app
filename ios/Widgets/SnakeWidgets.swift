@@ -5,6 +5,7 @@ import WidgetKit
 @main
 struct SnakeWidgets: WidgetBundle {
     var body: some Widget {
+        StateWidget()
         PauseCountdownActivity()
     }
 }

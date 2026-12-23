@@ -527,6 +527,7 @@
 "Suggestion %@" = "候補 %1$@";
 "Suggestion %lld" = "候補 %1$lld";
 "Swipe a tunnel to restart it." = "トンネルをスワイプすると再起動できます。";
+"Switch Policy" = "ポリシーを切り替え";
 "Switch Profile" = "プロファイルを切り替え";
 "Switch Snake Profile" = "Snake のプロファイルを切り替え";
 "Switch Snake to ${profile}" = "Snake を${profile}に切り替え";
