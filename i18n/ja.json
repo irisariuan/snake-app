@@ -1687,7 +1687,6 @@
   "The packet size (MTU) goes from 576 to 1372. Leave it empty for the default.": "パケットサイズ（MTU）は 576～1372 です。デフォルトを使う場合は空のままにします。",
   "The policies keep the order of the Policies page: the first that matches a connection decides.": "ポリシーの順番は「ポリシー」ページと同じです。接続に最初に一致したものが使われます。",
   "The policies keep the order of the {0}: the first that matches a connection decides.": "ポリシーの順番は{0}と同じです。接続に最初に一致したものが使われます。",
-  "The policies this router offers are known once {0} is on its network. ": "このルーターが公開しているポリシーは、{0}がそのネットワークに入るとわかります。",
   "The policy “{0}” uses this list, so it needs a rule. Without one the policy could take everything of its apps.": "ポリシー「{0}」がこのリストを使っているため、ルールが 1 つ以上必要です。ルールがないと、ポリシーがアプリの通信をすべて対象にすることがあります。",
   "The port and UDP or TCP are written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.": "ポートと UDP／TCP の別は、各クライアントのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのクライアントを削除して追加し直してください。ネットワークを変更できるのは、クライアントがないときだけです。",
   "The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.": "ポートと UDP／TCP の別は、各クライアントのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのクライアントを削除して追加し直してください。ネットワークを変更できるのは、クライアントがないときだけです。",

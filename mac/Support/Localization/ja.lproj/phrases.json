@@ -349,7 +349,6 @@
 "The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again.": "古いバージョンのデバイスが離れたか、アイコンが違うと答えました。何も共有されていません。もう一度照合するには、最初から始めてください。",
 "The other computer shows it under its QR code. Both must be on the same network.": "相手のコンピュータの QR コードの下に表示されます。両方が同じネットワークにある必要があります。",
 "The packet size (MTU) goes from 576 to 1372. Leave it empty for the default.": "パケットサイズ（MTU）は 576～1372 です。デフォルトを使う場合は空のままにします。",
-"The policies this router offers are known once {0} is on its network. ": "このルーターが公開しているポリシーは、{0}がそのネットワークに入るとわかります。",
 "The policy “{0}” uses this list, so it needs a rule. Without one the policy could take everything of its apps.": "ポリシー「{0}」がこのリストを使っているため、ルールが 1 つ以上必要です。ルールがないと、ポリシーがアプリの通信をすべて対象にすることがあります。",
 "The profile cannot be shown again. You would have to remove the client and add it again.": "プロファイルはもう一度表示できません。その場合、クライアントを削除して追加し直す必要があります。",
 "The profile is {0}. It holds this tunnel’s keys, so open it only where nobody else can see the screen. A change takes effect when you save: the tunnel then connects again with the new text, and its line in the list says what is wrong if the text cannot be used.": "プロファイルは、{0}です。このトンネルの鍵が含まれるため、ほかの人に画面を見られない場所でだけ開いてください。変更は保存すると有効になります。トンネルは新しい内容で接続し直し、使えない場合はリストの行に理由が表示されます。",

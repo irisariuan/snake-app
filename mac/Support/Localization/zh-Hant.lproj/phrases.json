@@ -349,7 +349,6 @@
 "The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again.": "舊版本的裝置已離開，或表示圖示不一致。沒有與它共享任何內容。要再次與它比對，請重新開始。",
 "The other computer shows it under its QR code. Both must be on the same network.": "另一台電腦會在 QR Code 下方顯示它。兩者必須在同一網路中。",
 "The packet size (MTU) goes from 576 to 1372. Leave it empty for the default.": "封包大小（MTU）的範圍是 576 到 1372。留空則使用預設值。",
-"The policies this router offers are known once {0} is on its network. ": "{0}接入此路由器的網路後，才能知道它提供哪些策略。",
 "The policy “{0}” uses this list, so it needs a rule. Without one the policy could take everything of its apps.": "策略「{0}」正在使用此列表，因此列表至少需要一條規則。沒有規則時，該策略可能會接管其 App 的全部流量。",
 "The profile cannot be shown again. You would have to remove the client and add it again.": "設定檔無法再次顯示。否則你需要移除該用戶端並重新加入。",
 "The profile is {0}. It holds this tunnel’s keys, so open it only where nobody else can see the screen. A change takes effect when you save: the tunnel then connects again with the new text, and its line in the list says what is wrong if the text cannot be used.": "設定檔是{0}。它包含此通道的金鑰，請只在旁人看不到螢幕的地方打開。儲存後更改生效：通道會用新的文字重新連線；如果文字無法使用，列表中的對應行會說明原因。",

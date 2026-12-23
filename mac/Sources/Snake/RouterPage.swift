@@ -365,7 +365,7 @@ struct RouterEditor: View {
             return tr("This router offers \(liveOffered.isEmpty ? tr("no policies") : liveOffered.joined(separator: ", ")) to devices. ") + change
         }
         guard let last = model.status?.offered(by: router) ?? router.offered else {
-            return tr("The policies this router offers are known once \(model.here) is on its network. ") + change
+            return tr("This router's policies show here once \(model.here) has been on its network with Snake on, or has reached it through the tunnel to it.") + " " + change
         }
         return tr("When last seen, this router offered \(last.isEmpty ? tr("no policies") : last.joined(separator: ", ")) to devices. ") + change
     }

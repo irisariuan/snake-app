@@ -349,7 +349,6 @@
 "The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again.": "이전 버전의 기기가 떠났거나 아이콘이 다르다고 답했습니다. 그 기기와 아무것도 공유되지 않았습니다. 다시 비교하려면 처음부터 다시 시작하십시오.",
 "The other computer shows it under its QR code. Both must be on the same network.": "다른 컴퓨터의 QR 코드 아래에 표시됩니다. 둘 다 같은 네트워크에 있어야 합니다.",
 "The packet size (MTU) goes from 576 to 1372. Leave it empty for the default.": "패킷 크기(MTU)의 범위는 576~1372입니다. 기본값을 사용하려면 비워 두십시오.",
-"The policies this router offers are known once {0} is on its network. ": "이 라우터가 제공하는 정책은 {0}이(가) 해당 네트워크에 있으면 알 수 있습니다. ",
 "The policy “{0}” uses this list, so it needs a rule. Without one the policy could take everything of its apps.": "정책 “{0}”에서 이 목록을 사용하므로 규칙이 하나 이상 필요합니다. 규칙이 없으면 정책이 해당 앱의 모든 트래픽에 적용될 수 있습니다.",
 "The profile cannot be shown again. You would have to remove the client and add it again.": "프로필은 다시 표시할 수 없습니다. 그러면 클라이언트를 제거하고 다시 추가해야 합니다.",
 "The profile is {0}. It holds this tunnel’s keys, so open it only where nobody else can see the screen. A change takes effect when you save: the tunnel then connects again with the new text, and its line in the list says what is wrong if the text cannot be used.": "프로필은 {0}입니다. 이 터널의 키가 들어 있으니 다른 사람이 화면을 볼 수 없는 곳에서만 여십시오. 변경 사항은 저장하면 적용됩니다. 터널이 새 텍스트로 다시 연결되며, 텍스트를 사용할 수 없으면 목록의 해당 줄에 문제가 표시됩니다.",

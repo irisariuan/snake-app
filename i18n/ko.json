@@ -1687,7 +1687,6 @@
   "The packet size (MTU) goes from 576 to 1372. Leave it empty for the default.": "패킷 크기(MTU)의 범위는 576~1372입니다. 기본값을 사용하려면 비워 두십시오.",
   "The policies keep the order of the Policies page: the first that matches a connection decides.": "정책은 정책 페이지의 순서를 유지합니다. 연결과 처음으로 일치하는 정책이 결정합니다.",
   "The policies keep the order of the {0}: the first that matches a connection decides.": "정책은 {0}의 순서를 유지합니다. 연결과 처음으로 일치하는 정책이 결정합니다.",
-  "The policies this router offers are known once {0} is on its network. ": "이 라우터가 제공하는 정책은 {0}이(가) 해당 네트워크에 있으면 알 수 있습니다. ",
   "The policy “{0}” uses this list, so it needs a rule. Without one the policy could take everything of its apps.": "정책 “{0}”에서 이 목록을 사용하므로 규칙이 하나 이상 필요합니다. 규칙이 없으면 정책이 해당 앱의 모든 트래픽에 적용될 수 있습니다.",
   "The port and UDP or TCP are written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.": "포트와 UDP 또는 TCP 여부는 각 클라이언트의 프로필에 기록됩니다. 여기를 변경하면 이전에 전달한 프로필이 작동하지 않습니다. 해당 클라이언트를 제거하고 다시 추가하십시오. 클라이언트가 없을 때만 네트워크를 변경할 수 있습니다.",
   "The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.": "포트와 UDP 또는 TCP 여부는 각 클라이언트의 프로필에 기록됩니다. 여기를 변경하면 이전에 전달한 프로필이 작동하지 않습니다. 해당 클라이언트를 제거하고 다시 추가하십시오. 클라이언트가 없을 때만 네트워크를 변경할 수 있습니다.",

@@ -1687,7 +1687,6 @@
   "The packet size (MTU) goes from 576 to 1372. Leave it empty for the default.": "数据包大小（MTU）的范围是 576 到 1372。留空则使用默认值。",
   "The policies keep the order of the Policies page: the first that matches a connection decides.": "策略保持“策略”页面中的顺序：第一个匹配连接的策略说了算。",
   "The policies keep the order of the {0}: the first that matches a connection decides.": "策略保持{0}中的顺序：第一个匹配连接的策略说了算。",
-  "The policies this router offers are known once {0} is on its network. ": "{0}接入此路由器的网络后，才能知道它提供哪些策略。",
   "The policy “{0}” uses this list, so it needs a rule. Without one the policy could take everything of its apps.": "策略“{0}”正在使用此列表，因此列表至少需要一条规则。没有规则时，该策略可能会接管其应用的全部流量。",
   "The port and UDP or TCP are written into each client's profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.": "端口以及 UDP 或 TCP 会写入每个客户端的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些客户端并重新添加。只有在没有客户端时才能更改网络。",
   "The port and UDP or TCP are written into each client’s profile. After a change here, the profiles handed out before stop working: remove those clients and add them again. The network can change only while there are no clients.": "端口以及 UDP 或 TCP 会写入每个客户端的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些客户端并重新添加。只有在没有客户端时才能更改网络。",
