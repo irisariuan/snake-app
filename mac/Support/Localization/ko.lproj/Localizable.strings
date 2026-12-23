@@ -186,8 +186,8 @@
 "Entered %lld of %lld" = "%2$lld개 중 %1$lld개 입력함";
 "Every app goes out directly, as if Snake were off; kill switches too. Tunnels stay connected." = "Snake가 꺼진 것처럼 모든 앱이 직접 나갑니다. 킬 스위치도 작동하지 않습니다. 터널은 연결된 상태로 유지됩니다.";
 "Every app there goes out directly, as if Snake were off; kill switches too." = "Snake가 꺼진 것처럼 그곳의 모든 앱이 직접 나갑니다. 킬 스위치도 작동하지 않습니다.";
-"Every destination of the policy's apps (of every app when none are listed), except the local network of %@. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "정책에 있는 앱(목록이 없으면 모든 앱)의 모든 목적지. 단, %1$@의 로컬 네트워크는 제외합니다. 목록의 맨 위에 두면 일반 VPN처럼 작동하고, 맨 아래에 두면 다른 정책이 맡지 않은 트래픽을 처리합니다.";
-"Every destination of the policy's apps (of every app when none are listed), except the local network of %lld. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "정책에 있는 앱(목록이 없으면 모든 앱)의 모든 목적지. 단, %1$lld의 로컬 네트워크는 제외합니다. 목록의 맨 위에 두면 일반 VPN처럼 작동하고, 맨 아래에 두면 다른 정책이 맡지 않은 트래픽을 처리합니다.";
+"Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that %@ is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "정책에 있는 앱(목록이 없으면 모든 앱)의 모든 목적지. 터널 반대편의 사설 네트워크도 포함합니다. %1$@이(가) 지금 연결된 네트워크만 직접 연결됩니다. 터널이 닿지 않는 사설 주소에는 연결할 수 없습니다. 목록의 맨 위에 두면 일반 VPN처럼 작동하고, 맨 아래에 두면 다른 정책이 맡지 않은 트래픽을 처리합니다.";
+"Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that %lld is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "정책에 있는 앱(목록이 없으면 모든 앱)의 모든 목적지. 터널 반대편의 사설 네트워크도 포함합니다. %1$lld이(가) 지금 연결된 네트워크만 직접 연결됩니다. 터널이 닿지 않는 사설 주소에는 연결할 수 없습니다. 목록의 맨 위에 두면 일반 VPN처럼 작동하고, 맨 아래에 두면 다른 정책이 맡지 않은 트래픽을 처리합니다.";
 "Every match is replaced. With a regular expression, $1 stands for its first group. An answer that arrives bit by bit reaches the app with a small delay." = "일치하는 모든 부분이 바뀝니다. 정규식에서 $1은 첫 번째 그룹을 뜻합니다. 조금씩 도착하는 응답은 약간 늦게 앱에 전달됩니다.";
 "Every saved router not set up on its own above. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "위에서 따로 설정하지 않은 모든 저장된 라우터. 라우터가 결정: 트래픽이 그대로 나가고 해당 라우터의 규칙이 라우팅합니다. 라우터의 정책 중 하나: 어떤 라우터든 해당 이름의 정책을 사용합니다.";
 "Everything" = "모두";
@@ -518,6 +518,7 @@
 "Text to Look For" = "찾을 텍스트";
 "The Fastest" = "가장 빠른 터널";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "정책을 실행하는 Snake가 오래되어 이 설정을 저장하지 않습니다. 먼저 업데이트하십시오.";
+"The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "정책을 실행하는 Snake가 오래되었습니다. 이 항목을 켜도 사설 네트워크는 터널 밖에 있고 저장된 규칙도 계속 적용됩니다. 바꾸려면 업데이트하십시오.";
 "The Top One" = "맨 위 터널";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 파일, 또는 AdBlock·hosts·dnsmasq 형식 차단 목록의 주소입니다.";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "이 네트워크에서의 기기 주소이며, 기기의 네트워크 설정에 표시됩니다. 이후 규칙과 활동 페이지에서 이 이름을 사용합니다.";

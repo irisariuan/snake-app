@@ -97,7 +97,8 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     public var atRouters: [String: Place]?
     /// What it does at saved routers not in atRouters.
     public var otherRouters: Place?
-    /// Every destination of its apps but the local network.
+    /// Every destination of its apps but the networks the device is on. The
+    /// policy's own rules are not used meanwhile.
     public var allTraffic: Bool?
     /// Its folder in the list.
     public var folder: String?

@@ -464,7 +464,7 @@
 "Yes": "是",
 "Your Last Change May Not Be Saved": "上次更改可能未儲存",
 "Your Last Change Was Not Saved": "上次更改未儲存",
-"Your rules are hidden, not deleted: {0}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.": "你的規則已隱藏，並未刪除：{0}。仍有意義的規則（例如 drop: 或 ! 開頭的行，以及區域網路位址）會繼續生效。要查看或更改，請關閉此項。",
+"Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.": "此項開啟時，你的規則會保留但不使用：{0}。這也包括 drop: 開頭的行，因此它們封鎖的網站會恢復連線。關閉此項即可查看並使用這些規則。",
 "a WireGuard": "WireGuard",
 "a direct path to a server with no open port, as WebRTC finds it": "以 WebRTC 的方式找到直接路徑，連線到沒有開放連接埠的伺服器",
 "a network number, such as asn:13335": "網路編號，例如 asn:13335",

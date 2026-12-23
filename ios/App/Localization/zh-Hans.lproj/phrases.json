@@ -436,7 +436,7 @@
 "Write the meeting point’s whole address, such as https://meet.example.org.": "请填写会合点的完整地址，例如 https://meet.example.org。",
 "Your change to the Default page may not have been saved. ": "对“默认”页面的更改可能未保存。",
 "Your change to the Default page was undone. ": "对“默认”页面的更改已撤销。",
-"Your rules are hidden, not deleted: {0}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.": "你的规则已隐藏，并未删除：{0}。仍有意义的规则（例如 drop: 或 ! 开头的行，以及本地地址）继续生效。要查看或更改，请关闭此项。",
+"Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.": "此项开启时，你的规则会保留但不使用：{0}。这也包括 drop: 开头的行，因此它们拦截的网站会恢复访问。关闭此项即可查看并使用这些规则。",
 "a WireGuard": "WireGuard",
 "a direct path to a server with no open port, as WebRTC finds it": "以 WebRTC 的方式找到直接路径，连接没有开放端口的服务器",
 "a network number, such as asn:13335": "网络编号，例如 asn:13335",

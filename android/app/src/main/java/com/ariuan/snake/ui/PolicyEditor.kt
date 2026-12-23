@@ -312,9 +312,9 @@ private fun RulesTab(
     SwitchRow(
         tr("Route all traffic"),
         if (p.apps.isEmpty()) {
-            tr("Takes every connection of every app, except to the local network. Policies above it in the list still go first.")
+            tr("Takes every connection of every app, also to private networks behind the tunnel. Only the network the device is on now stays direct. A private address the tunnel does not lead to cannot be reached. Policies above it in the list still go first.")
         } else {
-            tr("Takes every connection of the apps below, except to the local network.")
+            tr("Takes every connection of the apps below, also to private networks behind the tunnel. Only the network the device is on now stays direct. A private address the tunnel does not lead to cannot be reached.")
         },
         p.allTraffic,
     ) {
@@ -322,10 +322,13 @@ private fun RulesTab(
         rules.show(false)
     }
     // It takes every site, so the site rules are hidden. They stay in the
-    // policy, and those that say more than "take it" still act.
+    // policy and are not used meanwhile.
     val hidesRules = p.allTraffic && !rules.shown
+    // An older helper leaves private networks out, and goes by the saved rules all the same.
+    val older = p.allTraffic && !knows(model, "all_private")
+    if (older) Note(tr("The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that."))
     if (hidesRules) {
-        RuleText.hiddenNote(rules.sites, p.lists.size)?.let { Note(it) }
+        if (!older) RuleText.hiddenNote(rules.sites, p.lists.size)?.let { Note(it) }
         // The box checks itself while it shows. A site line may use a name
         // given in the apps box, so the check follows that one too.
         LaunchedEffect(rules.sites, rules.apps) {

@@ -36,6 +36,9 @@ interface CoreApi {
     val running: Boolean
     fun networkChanged()
 
+    /** The networks the device is on ("192.168.1.0/24"), separated by commas: mobile.Core.SetNetworks. */
+    fun setNetworks(networks: String)
+
     /** The device lost its real network (false) or has one again (true): mobile.Core.SetOnline. */
     fun setOnline(online: Boolean)
 }
@@ -95,6 +98,9 @@ object Snake : CoreHost {
     }
 
     private val logLines = ArrayDeque<String>()
+
+    /** The networks the device is on changed. Nothing to tell before there is a core: its start is told. */
+    fun networks(list: String) = coreOrNull?.setNetworks(list)
 
     fun core(context: Context): CoreApi {
         coreOrNull?.let { return it }

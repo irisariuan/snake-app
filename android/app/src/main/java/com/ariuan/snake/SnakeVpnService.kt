@@ -68,6 +68,10 @@ class SnakeVpnService : VpnService() {
     var resolvers: String = ""
         private set
 
+    /** The networks the device is on, which "Route all traffic" leaves alone. */
+    @Volatile
+    private var networks: String = ""
+
     /** Another real network became the best one; the core has not been told yet. Callback thread only. */
     private var moved = false
 
@@ -120,6 +124,8 @@ class SnakeVpnService : VpnService() {
             network = null
             gateway = ""
             resolvers = ""
+            networks = ""
+            Snake.networks(networks)
             tell?.post { report.lost() }
         }
     }
@@ -128,6 +134,10 @@ class SnakeVpnService : VpnService() {
         resolvers = lp.dnsServers.mapNotNull { it.hostAddress }.joinToString(",")
         gateway = lp.routes.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address && it.hasGateway() }
             ?.gateway?.hostAddress ?: ""
+        networks = lp.routes.filter { !it.isDefaultRoute }
+            .mapNotNull { r -> r.destination.address.hostAddress?.let { "$it/${r.destination.prefixLength}" } }
+            .distinct().joinToString(",")
+        Snake.networks(networks)
     }
 
     override fun onCreate() {
@@ -316,6 +326,7 @@ class SnakeVpnService : VpnService() {
             ?: throw IllegalStateException(tr("Android has not allowed Snake to be the VPN (or another VPN is set as always-on)"))
         // From here the core owns the descriptor and closes it.
         val atStart = network != null
+        core.setNetworks(networks)
         core.start(pfd.detachFd())
         // A new core takes it that there is a network. Read again when
         // the turn comes, so a network that came meanwhile counts.

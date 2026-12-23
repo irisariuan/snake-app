@@ -22,7 +22,7 @@ struct PolicyEditor: View {
     @State private var policy: Policy
     @State private var rules: String
     /// Route All Traffic takes every site, so the rules are hidden. They stay
-    /// in the policy, and those that say more than "take it" still act. Off
+    /// in the policy and are not used meanwhile. Shown
     /// too after a save was refused: the reason may be in them.
     @State private var hidesRules: Bool
     /// The app lines of the rules, edited by themselves while the others are
@@ -66,6 +66,9 @@ struct PolicyEditor: View {
     /// anywhere.
     private var knowsCountry: Bool { model.status?.knows("country") ?? true }
     private var knowsSelection: Bool { model.status?.knows("selection") ?? true }
+    /// An older helper leaves private networks out of Route All Traffic, and
+    /// goes by the saved rules all the same.
+    private var knowsPrivate: Bool { model.status?.knows("all_private") ?? true }
     private var knowsDropMode: Bool { model.status?.knows("drop_mode") ?? true }
 
     private var lines: [PolicyRules.Line] { PolicyRules.parse(allRules) }
@@ -176,10 +179,12 @@ struct PolicyEditor: View {
                 hideRules($0)
             })) {
                 Text("Route All Traffic")
-                Text("Every destination except the local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
+                Text("Every destination, private networks behind the tunnel included. Only the network that \(model.here) is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
             }
         } footer: {
-            if hidesRules, let note = PolicyRules.hiddenNote(lines, lists: policy.lists.count) { Text(note) }
+            if !knowsPrivate, policy.allTraffic == true {
+                Text("The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.")
+            } else if hidesRules, let note = PolicyRules.hiddenNote(lines, lists: policy.lists.count) { Text(note) }
         }
         if hidesRules {
             if model.computer != nil || hadApps { appsSection }

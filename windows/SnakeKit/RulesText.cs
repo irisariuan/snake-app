@@ -125,7 +125,7 @@ public static class RulesText
         if (n > 0) parts.Add(n == 1 ? Tr.T("1 rule") : Tr.F($"{n} rules"));
         if (lists > 0) parts.Add(lists == 1 ? Tr.T("1 rule list") : Tr.F($"{lists} rule lists"));
         return parts.Count == 0 ? null
-            : Tr.F($"Your rules are hidden, not deleted: {string.Join(" · ", parts)}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.");
+            : Tr.F($"Your rules are saved but not used while this is on: {string.Join(" · ", parts)}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.");
     }
 
     /// Reads both boxes into rules. Lines the check calls errors are
