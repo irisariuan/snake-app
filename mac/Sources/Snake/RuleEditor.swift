@@ -286,8 +286,11 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
                 self.pick(item, in: tv)
             }
             let word = tv.firstRect(forCharacterRange: NSRange(location: c.start, length: 0), actualRange: nil)
-            tv.suggestions.show(c.items, under: word, in: window,
-                                pick: asked || !typed.isEmpty || !RuleCompletion.newLineFits(tv.string, at: cursor))
+            // A site that only contains what is typed is not selected: Return
+            // after a finished example.com must not make it www.example.com.
+            let fits = typed.isEmpty ? !RuleCompletion.newLineFits(tv.string, at: cursor)
+                : !RuleCompletion.goingOn(Array(c.items.prefix(1)), from: typed).isEmpty
+            tv.suggestions.show(c.items, under: word, in: window, pick: asked || fits)
         }
 
         /// While the helper is asked again, the open list keeps only what
@@ -349,6 +352,11 @@ final class RuleTextView: NSTextView {
         if suggestions.isShown { suggestions.hide() } else { ask?() }
     }
 
+    /// The cursor is at the end of the word that the suggestions replace.
+    private var atWord: Bool {
+        pending.map { selectedRange() == NSRange(location: NSMaxRange($0), length: 0) } ?? false
+    }
+
     /// While the list is open, the arrows, Return and Tab work in it and
     /// Esc closes it, as in Xcode.
     override func doCommand(by selector: Selector) {
@@ -356,11 +364,12 @@ final class RuleTextView: NSTextView {
             switch selector {
             case #selector(moveUp(_:)): suggestions.move(-1); return
             case #selector(moveDown(_:)): suggestions.move(1); return
-            case #selector(insertNewline(_:)) where suggestions.selected != nil && selectedRange().length == 0,
-                 #selector(insertTab(_:)) where selectedRange().length == 0:
+            case #selector(insertNewline(_:)) where suggestions.selected != nil && atWord,
+                 #selector(insertTab(_:)) where atWord:
                 if let item = suggestions.selected ?? suggestions.items.first { suggestions.choose?(item) }
                 return
             case #selector(cancelOperation(_:)): suggestions.hide(); return
+            case #selector(insertNewline(_:)), #selector(insertTab(_:)): suggestions.hide()
             default: break
             }
         }

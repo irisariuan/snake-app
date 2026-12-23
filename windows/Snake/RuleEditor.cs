@@ -239,7 +239,10 @@ public sealed class RuleEditor
         }
         if (list.Items.Count == 0) { popup.Hide(); return; }
         (listText, listStart, listEnd) = (text, c.Start, c.End);
-        list.SelectedIndex = asked || c.End > c.Start || !RuleCompletion.NewLineFits(text, c.End) ? 0 : -1;
+        // A site that only contains what is typed is not selected: Enter
+        // after a finished example.com must not make it www.example.com.
+        var fits = c.End > c.Start ? RuleCompletion.GoesOn(items[0], text[c.Start..c.End]) : !RuleCompletion.NewLineFits(text, c.End);
+        list.SelectedIndex = asked || fits ? 0 : -1;
         edit.Document.Selection.GetRect(PointOptions.ClientCoordinates, out var rect, out _);
         popup.ShowAt(edit, new FlyoutShowOptions
         {
@@ -334,7 +337,7 @@ public sealed class RuleEditor
                 break;
             case VirtualKey.Enter or VirtualKey.Tab:
                 Narrow(); // the text may be newer than its event
-                if (!popup.IsOpen || edit.Document.Selection.Length != 0 || (e.Key == VirtualKey.Enter && list.SelectedIndex < 0))
+                if (!popup.IsOpen || edit.Document.Selection.Length != 0 || edit.Document.Selection.StartPosition != listEnd || (e.Key == VirtualKey.Enter && list.SelectedIndex < 0))
                 {
                     popup.Hide();
                     break;

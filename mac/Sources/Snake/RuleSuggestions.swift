@@ -128,7 +128,7 @@ struct SuggestionView: View {
                 .padding(6)
             }
             .scrollIndicators(.never)
-            .onChange(of: list.selected) { _, i in proxy.scrollTo(i) }
+            .onChange(of: list.selected) { _, i in proxy.scrollTo(max(i, 0)) }
         }
     }
 }
