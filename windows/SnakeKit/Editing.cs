@@ -448,7 +448,7 @@ public sealed record Rule(RuleKind Kind, string Value)
     {
         var t = text.Trim();
         var lo = t.ToLowerInvariant();
-        if (lo.StartsWith("children:")) return RuleKind.Program;
+        if (AppRules.ChildrenEnd(lo) > 0) return RuleKind.Program;
         if (lo.StartsWith("name:") || lo.StartsWith("pid:") || lo.StartsWith("id:") || lo.StartsWith("path:") || lo.StartsWith("folder:") || lo.StartsWith("exact:") || lo.StartsWith("where:")) return RuleKind.Program;
         if (t.StartsWith('/') && !t.StartsWith("//") && !lo.EndsWith('/') && !t.Contains('.') ) return RuleKind.Program;
         if (t.StartsWith(@"\\") || (t.Length >= 3 && t[1] == ':' && (t[2] == '\\' || t[2] == '/'))) return RuleKind.Program;
@@ -505,21 +505,37 @@ public enum RuleKind { Program, NotProgram, Site, Asn, Range, List }
 
 /// The children: option of app rules: a rule with it also covers the
 /// programs that app starts (a terminal's commands, an editor's tools).
+/// children[depth=2]: goes only that many steps down.
 public static class AppRules
 {
     private const string Prefix = "children:";
 
-    public static bool HasChildren(string rule) => rule.TrimStart().StartsWith(Prefix, StringComparison.OrdinalIgnoreCase);
+    /// The length of the children: or children[...]: a rule starts with, or
+    /// 0 when it has none (as config.ChildrenEnd in the core).
+    public static int ChildrenEnd(string rule)
+    {
+        const string word = "children";
+        if (rule.Length <= word.Length || !rule.StartsWith(word, StringComparison.OrdinalIgnoreCase)) return 0;
+        if (rule[word.Length] == ':') return Prefix.Length;
+        if (rule[word.Length] != '[') return 0;
+        var close = rule.IndexOf(']');
+        return close > 0 && close + 1 < rule.Length && rule[close + 1] == ':' ? close + 2 : 0;
+    }
+
+    public static bool HasChildren(string rule) => ChildrenEnd(rule.TrimStart()) > 0;
 
     /// True when there are rules and every one has the option.
     public static bool AllHaveChildren(IReadOnlyCollection<string> rules) => rules.Count > 0 && rules.All(HasChildren);
 
-    /// Puts the option on every rule, or takes it off.
+    /// Puts the option on every rule, or takes it off. A rule that has it
+    /// already keeps its depth.
     public static List<string> SetChildren(IEnumerable<string> rules, bool on) => rules.Select(rule =>
     {
         var bare = rule.Trim();
-        if (HasChildren(bare)) bare = bare[Prefix.Length..].Trim();
-        return on ? Prefix + bare : bare;
+        var end = ChildrenEnd(bare);
+        var word = end > Prefix.Length ? bare[..end] : Prefix;
+        bare = bare[end..].Trim();
+        return on ? word + bare : bare;
     }).ToList();
 }
 

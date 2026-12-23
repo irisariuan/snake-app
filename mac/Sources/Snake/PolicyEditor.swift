@@ -664,7 +664,7 @@ struct PolicyEditor: View {
                 get: { AppRules.allHaveChildren(appRules) },
                 set: { apps = PolicyRules.replacingAppRules(in: apps, with: AppRules.setChildren(appRules, $0)) })) {
                 Text("Include Programs These Apps Start")
-                Text("For example the commands run in a terminal, or the tools an editor runs.")
+                Text("For example the commands run in a terminal, or the tools an editor runs. To cover only some steps down, write the number yourself: app:children[depth=1]: is what the app starts itself, depth=2 also what those programs start.")
             }
             .disabled(appRules.isEmpty)
         }

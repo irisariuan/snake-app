@@ -745,7 +745,6 @@
   "For devices that have an OpenVPN app but not Snake.": "用于装有 OpenVPN App 但没有 Snake 的设备。",
   "For devices that have {0} app but not Snake.": "适用于装有 {0} App 但没有 Snake 的设备。",
   "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.": "适用于 drop: 规则和执行拦截的策略。选择不予应答时，连接会打开但一直没有回应，应用不会得知自己被拦截，只会等待。规则也可以单独指定：drop[type=pretend]:ads.example.com 或 drop[type=reject]:ads.example.com。",
-  "For example the commands run in a terminal, or the tools an editor runs.": "例如在终端中运行的命令，或编辑器运行的工具。",
   "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these.": "用于没有自行设置的策略和文件夹。策略自己的设置优先于所在文件夹，文件夹的设置优先于这里。",
   "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works.": "用于没有自行选择隧道的策略。开启断网保护后，这些隧道都不可用时，相应流量会被拦截。",
   "For policies that choose none.": "用于没有选择任何隧道的策略。",
@@ -2382,7 +2381,6 @@
   "app lines go in the Apps box": "App 行应写在“App”框中",
   "app: and the path of a program on {0} an app, !app: an app left out. app[tag=web;route=false]: and a path only gives that app a name: then just the lines app[tag=web]:example.com are routed for it.": "app: 加{0}上程序的路径表示一个 App，!app: 表示排除的 App。app[tag=web;route=false]: 加路径只给该 App 起一个名称：这样只有 app[tag=web]:example.com 这些行会对它生效。",
   "app: and the path of a program on {0} is an app whose traffic is routed, !app: an app left out. No apps: the traffic of every app is routed.": "app: 加{0}上程序的路径表示要路由其流量的 App，!app: 表示排除的 App。没有 App 时：路由所有 App 的流量。",
-  "app:C:\\Program Files\\App\\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts.": "app:C:\\Program Files\\App\\app.exe 按完整路径指定一个程序；app:name:curl 指定任意位置的文件名（可用通配符和 name:/正则/）；app:pid:1234 指定一个正在运行的进程。!app: 排除一个程序；app:children: 还包括它启动的程序。",
   "as at the router {0}": "按在路由器{0}的网络处理",
   "as away from saved routers": "按不在已保存路由器的网络处理",
   "asked of ": "查询服务器：",
@@ -2753,7 +2751,10 @@
   "Tap the {0} icons the router shows, in the same order. The same icon can come more than once. To see them, open Policies on the router's Snake page and press “Let a device copy”.": "按相同顺序点按路由器显示的 {0} 个图标。同一个图标可能出现多次。要查看图标，请在路由器的 Snake 页面上打开“策略”，然后按“允许设备拷贝”。",
   "Continue": "继续",
   "Press the {0} icons the router shows, in the same order. The same icon can come more than once. To see them, open Policies on the router's Snake page and press “Let a device copy”.": "按相同顺序按下路由器显示的 {0} 个图标。同一个图标可能出现多次。要查看图标，请在路由器的 Snake 页面上打开“策略”，然后按“允许设备拷贝”。",
-  "Not copied": "未拷贝"
+  "Not copied": "未拷贝",
+  "For example the commands run in a terminal, or the tools an editor runs. To cover only some steps down, write the number yourself: app:children[depth=1]: is what the app starts itself, depth=2 also what those programs start.": "例如在终端中运行的命令，或编辑器运行的工具。如果只想包括往下几层，请自己写上层数：app:children[depth=1]: 是 App 自己启动的程序，depth=2 还包括那些程序启动的程序。",
+  "app:C:\\Program Files\\App\\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts. app:children[depth=1]: covers only those it starts itself, depth=2 also what those start, and so on.": "app:C:\\Program Files\\App\\app.exe 按完整路径指定一个程序；app:name:curl 指定任意位置的文件名（可用通配符和 name:/正则/）；app:pid:1234 指定一个正在运行的进程。!app: 排除一个程序；app:children: 还包括它启动的程序。app:children[depth=1]: 只包括它自己启动的程序，depth=2 还包括那些程序启动的程序，依此类推。",
+  "the programs it starts, down to a number of steps": "它启动的程序，只到指定的层数"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
@@ -3488,6 +3489,19 @@
   "the router shows four icons: enter them in the snake app. If the app does not ask for them, update it": "路由器显示了四个图标：请在 snake App 中输入它们。如果 App 没有要求输入，请更新 App",
   "those are not the icons the router shows: check them and their order, and enter them again": "这些不是路由器显示的图标：请检查图标及其顺序，然后重新输入",
   "those are not the icons the router shows, and copying is now closed: press \"Let a device copy\" on the router's snake page again for new icons": "这些不是路由器显示的图标，拷贝现已关闭：请在路由器的 snake 页面上再按一次“允许设备拷贝”以显示新的图标",
-  "copying is closed on the router: on the router's snake page, open Policies, press \"Let a device copy\" and try again within 10 minutes": "路由器上的拷贝功能已关闭：请在路由器的 snake 页面中打开“策略”，按下“允许设备拷贝”，并在 10 分钟内重试"
+  "copying is closed on the router: on the router's snake page, open Policies, press \"Let a device copy\" and try again within 10 minutes": "路由器上的拷贝功能已关闭：请在路由器的 snake 页面中打开“策略”，按下“允许设备拷贝”，并在 10 分钟内重试",
+  "the programs it starts, down to a number of steps": "它启动的程序，只到指定的层数",
+  "how many steps down": "往下几层",
+  "only the programs the app starts itself": "只包括 App 自己启动的程序",
+  "also the programs that those start": "也包括那些程序启动的程序",
+  "one step further": "再往下一层",
+  "programs up to this many steps down": "往下到这个层数为止的程序",
+  "write the depth as in children[depth=3]:": "请按 children[depth=3]: 的格式写层数",
+  "write children once, as in children[depth=3]:": "children 只写一次，例如 children[depth=3]:",
+  "the options of app come before children, as in app[tag=dev]:children[depth=3]:": "app 的选项要写在 children 前面，例如 app[tag=dev]:children[depth=3]:",
+  "children: has no option \"{0}\"; there is depth=": "children: 没有“{0}”选项；可用的是 depth=",
+  "depth= is written twice": "depth= 写了两次",
+  "depth is a whole number from 1; for no limit write children: alone": "depth 是从 1 开始的整数；不限层数时只写 children:",
+  "write depth= and a number between [ and ], such as children[depth=3]:": "请在 [ 和 ] 之间写 depth= 和一个数字，例如 children[depth=3]:"
  }
 }

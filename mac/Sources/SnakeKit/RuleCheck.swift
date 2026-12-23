@@ -123,7 +123,11 @@ extension RuleCheck {
                 }
                 let rest = ns.substring(from: at).lowercased()
                 var skip = 0
-                for k in ["children:", "folder:", "exact:", "where:", "name:", "id:", "pid:"] where rest.dropFirst(skip).hasPrefix(k) {
+                if let end = AppRules.childrenEnd(rest) {
+                    skip = rest[..<end].utf16.count
+                    parts.append(RulePart(start: at, len: skip, kind: "keyword"))
+                }
+                for k in ["folder:", "exact:", "where:", "name:", "id:", "pid:"] where rest.dropFirst(skip).hasPrefix(k) {
                     parts.append(RulePart(start: at + skip, len: k.utf16.count, kind: "keyword"))
                     skip += k.utf16.count
                 }
@@ -177,7 +181,7 @@ extension RuleCheck {
             } else if let r = raw.range(of: "app:", options: .caseInsensitive), !raw[r.upperBound...].contains(":") {
                 let rawRest = raw[r.upperBound...]
                 let rest = rawRest.lowercased()
-                let items = ["folder:", "exact:", "where:", "name:", "id:", "pid:", "children:"]
+                let items = ["folder:", "exact:", "where:", "name:", "id:", "pid:", "children:", "children[depth="]
                     .filter { $0.hasPrefix(rest) && $0 != rest }.map { RuleItem(text: $0, kind: "keyword") }
                 out.completion = RuleCompletion(start: c - rawRest.utf16.count, end: c, items: items)
             } else if !typed.contains(":") {

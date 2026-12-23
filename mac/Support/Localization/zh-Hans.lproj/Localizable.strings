@@ -233,7 +233,7 @@
 "For 5 Minutes" = "5 分钟";
 "For Devices Away from Home" = "供不在家的设备使用";
 "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "适用于 drop: 规则和执行拦截的策略。选择不予应答时，连接会打开但一直没有回应，应用不会得知自己被拦截，只会等待。规则也可以单独指定：drop[type=pretend]:ads.example.com 或 drop[type=reject]:ads.example.com。";
-"For example the commands run in a terminal, or the tools an editor runs." = "例如在终端中运行的命令，或编辑器运行的工具。";
+"For example the commands run in a terminal, or the tools an editor runs. To cover only some steps down, write the number yourself: app:children[depth=1]: is what the app starts itself, depth=2 also what those programs start." = "例如在终端中运行的命令，或编辑器运行的工具。如果只想包括往下几层，请自己写上层数：app:children[depth=1]: 是 App 自己启动的程序，depth=2 还包括那些程序启动的程序。";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "用于没有自行设置的策略和文件夹。策略自己的设置优先于所在文件夹，文件夹的设置优先于这里。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "用于没有自行选择隧道的策略。开启断网保护后，这些隧道都不可用时，相应流量会被拦截。";
 "Forget" = "移除";
