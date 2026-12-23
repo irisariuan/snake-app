@@ -399,7 +399,7 @@
 "Result" = "結果";
 "Resume" = "恢復";
 "Resume Snake" = "恢復 Snake";
-"Returns whether a policy works now: it is on in the profile that runs, and Snake is on and not paused." = "傳回策略目前是否生效：它在執行的方案中已開啟，而且 Snake 已開啟且未暫停。";
+"Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "傳回策略在執行的方案中是否已開啟，且 Snake 已開啟並未暫停。開啟不代表已連線：它的通道可能已中斷。";
 "Returns whether a tunnel is connected now." = "傳回通道目前是否已連線。";
 "Reverse DNS Name" = "反向 DNS 名稱";
 "Room at the Meeting Point" = "會合點中的房間";

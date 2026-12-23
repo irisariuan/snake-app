@@ -446,7 +446,7 @@
 "Resume Routing" = "ルーティングを再開";
 "Resume Routing There" = "相手のルーティングを再開";
 "Resume Snake" = "Snake を再開";
-"Returns whether a policy works now: it is on in the profile that runs, and Snake is on and not paused." = "ポリシーが今有効かどうかを返します。実行中のプロファイルでオンになっていて、Snake がオンで一時停止していない場合に有効です。";
+"Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "ポリシーが実行中のプロファイルでオンで、Snake がオンかつ一時停止中でないかどうかを返します。オンでも接続中とは限りません。トンネルが切れていることがあります。";
 "Returns whether a tunnel is connected now." = "トンネルが今接続されているかどうかを返します。";
 "Reverse DNS Name" = "逆引き DNS の名前";
 "Room at the Meeting Point" = "待ち合わせポイントのルーム";

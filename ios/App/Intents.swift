@@ -39,8 +39,20 @@ private extension AppModel {
 extension AppModel: ActionModel {
     func actionState() async throws -> ActionState {
         await prepare()
-        guard let s = await readStatus() else { throw ActionError(tr("Snake did not answer.")) }
-        return ActionState(routing: routing, status: s)
+        // While the VPN starts or stops, calls still reach the core in
+        // the app, whose changes the one in the extension would miss.
+        var looks = 0
+        while !demo, [.connecting, .disconnecting].contains(vpn.status) {
+            guard looks < 20 else { throw ActionError(tr("Snake is still switching.")) }
+            looks += 1
+            try await Task.sleep(for: .milliseconds(500))
+            _ = vpn.look()
+        }
+        do {
+            return ActionState(routing: routing, status: try await statusNow())
+        } catch {
+            throw ActionError(reason(error))
+        }
     }
 
     func actionSettings() async throws -> ClientConfig {
@@ -380,7 +392,7 @@ struct ReconnectTunnel: AppIntent {
 struct CheckPolicy: AppIntent {
     static let title: LocalizedStringResource = "Is Snake Policy On"
     static let description = IntentDescription(
-        "Returns whether a policy works now: it is on in the profile that runs, and Snake is on and not paused.")
+        "Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down.")
     static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Policy")

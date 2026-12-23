@@ -289,9 +289,12 @@ final class AppModel {
     /// The core's state read now, for a step away from the screen (a
     /// Shortcut); nil when it cannot be read. It goes on screen under
     /// the rule of StatusLine.
-    func readStatus() async -> HelperStatus? {
+    func readStatus() async -> HelperStatus? { try? await statusNow() }
+
+    /// The same, with the reason when it cannot be read.
+    func statusNow() async throws -> HelperStatus {
         let mark = statusLine.mark
-        guard let s = try? await helper.status() else { return nil }
+        let s = try await helper.status()
         // The helper answered: an older round's problem is not left up.
         if statusLine.take(s, askedAt: mark) { problem = nil }
         return s

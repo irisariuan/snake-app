@@ -393,7 +393,7 @@ struct ReconnectTunnel: AppIntent {
 struct CheckPolicy: AppIntent {
     static let title: LocalizedStringResource = "Is Snake Policy On"
     static let description = IntentDescription(
-        "Returns whether a policy works now: it is on in the profile that runs, and Snake is on and not paused.")
+        "Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down.")
     static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Policy")

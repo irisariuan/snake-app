@@ -446,7 +446,7 @@
 "Resume Routing" = "라우팅 재개";
 "Resume Routing There" = "그곳의 라우팅 재개";
 "Resume Snake" = "Snake 재개";
-"Returns whether a policy works now: it is on in the profile that runs, and Snake is on and not paused." = "정책이 지금 적용되는지를 반환합니다. 실행 중인 프로필에서 켜져 있고, Snake가 켜져 있으며 일시 정지되지 않은 경우입니다.";
+"Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "정책이 실행 중인 프로필에서 켜져 있고, Snake가 켜져 있으며 일시 정지되지 않았는지를 반환합니다. 켜져 있다고 연결된 것은 아닙니다. 터널이 끊겨 있을 수 있습니다.";
 "Returns whether a tunnel is connected now." = "터널이 지금 연결되어 있는지를 반환합니다.";
 "Reverse DNS Name" = "역방향 DNS 이름";
 "Room at the Meeting Point" = "만남 지점의 방";

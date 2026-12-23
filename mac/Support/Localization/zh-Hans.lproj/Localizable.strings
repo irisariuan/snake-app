@@ -446,7 +446,7 @@
 "Resume Routing" = "恢复路由";
 "Resume Routing There" = "恢复那里的路由";
 "Resume Snake" = "恢复 Snake";
-"Returns whether a policy works now: it is on in the profile that runs, and Snake is on and not paused." = "返回策略当前是否生效：它在运行的方案中已开启，并且 Snake 已开启且未暂停。";
+"Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "返回策略在运行的方案中是否已开启，且 Snake 已开启并未暂停。开启不代表已连接：它的隧道可能已断开。";
 "Returns whether a tunnel is connected now." = "返回隧道当前是否已连接。";
 "Reverse DNS Name" = "反向 DNS 名称";
 "Room at the Meeting Point" = "会合点中的房间";

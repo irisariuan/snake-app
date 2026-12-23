@@ -12,6 +12,10 @@ private final class FakeModel: ActionModel {
     /// What each reading after a restart shows, in order; the last stays.
     var tunnelStates: [String] = []
     var restarted: [String] = []
+    var restartSays = FakeModel.down("restarting")
+    /// How long a save takes, and whether it is written before that.
+    var slow: Duration?
+    var writesFirst = true
 
     init(routing: Bool = true, extra: String = "") {
         state = ActionState(routing: routing, status: Self.status(extra))
@@ -31,6 +35,7 @@ private final class FakeModel: ActionModel {
     }
 
     static let up = #"{"id":"tokyo","name":"Tokyo","type":"wireguard","running":true,"last_handshake":"2026-12-23T10:00:00Z","rx":0,"tx":0}"#
+    static let again = up.replacingOccurrences(of: "T10:00", with: "T11:00")
     static func down(_ error: String) -> String {
         #"{"id":"tokyo","name":"Tokyo","type":"wireguard","running":true,"error":"\#(error)","rx":0,"tx":0}"#
     }
@@ -48,6 +53,10 @@ private final class FakeModel: ActionModel {
         var c = config
         try edit(&c)
         saves += 1
+        if let slow {
+            if writesFirst { config = c }
+            try? await Task.sleep(for: slow)
+        }
         if let refusal { return refusal }
         config = c
         return nil
@@ -55,7 +64,7 @@ private final class FakeModel: ActionModel {
 
     func actionRestart(tunnel id: String) async throws -> HelperStatus {
         restarted.append(id)
-        return Self.status("", tunnels: Self.down("restarting"))
+        return Self.status("", tunnels: restartSays)
     }
 }
 
@@ -77,10 +86,7 @@ private final class FakeModel: ActionModel {
         // Deleted, and a new policy took the number.
         c.policies[0] = Policy(id: 1, name: "Bank")
         #expect(c.policy(reference: work) == nil)
-        // Made again under another number.
-        c.policies.append(Policy(id: 7, name: "Work"))
-        #expect(c.policy(reference: work)?.id == 7)
-        // Two of that name and neither has the number: nobody knows which.
+        // Another one of the same name is not it either.
         c.policies.append(Policy(id: 8, name: "Work"))
         #expect(c.policy(reference: work) == nil)
         #expect(c.policy(reference: "8/Work")?.id == 8)
@@ -110,7 +116,7 @@ private final class FakeModel: ActionModel {
         #expect(m.config.profiles[1].policies == [1])
         #expect(m.config.policies[1].enabled == false)
         // Away the default profile runs.
-        m.state.status = FakeModel.status("")
+        m.state.status = FakeModel.status(#","home":{"state":"away","policies":[],"missing":[]}"#)
         #expect(try await m.switchPolicy("2/Streaming", to: .opposite).profile == "Away")
         #expect(m.config.profiles[1].policies == [1, 2])
     }
@@ -133,6 +139,7 @@ private final class FakeModel: ActionModel {
     @Test func saysWhyAPolicyThatIsOnDoesNothing() async throws {
         let off = FakeModel(routing: false)
         #expect(try await off.switchPolicy("1/Work", to: .on).text == "“Work” is on. It has no effect until Snake is on.")
+        #expect(try await off.policyWorks("1/Work") == ActionAnswer(yes: false, text: "“Work” has no effect now: Snake is off."))
         let paused = FakeModel(extra: #","paused":{}"#)
         let answer = try await paused.policyWorks("1/Work")
         #expect(!answer.yes && answer.text == "“Work” is on. It has no effect until the pause ends.")
@@ -164,35 +171,84 @@ private final class FakeModel: ActionModel {
         #expect(m.config.profilePick == nil)
     }
 
+    @Test func doesNotGuessTheProfile() async {
+        // Off, or on but not looked yet: at home another profile may run.
+        for routing in [false, true] {
+            let m = FakeModel(routing: routing, extra: #","home":{"state":"off","policies":[],"missing":[]}"#)
+            withProfiles(m)
+            m.config.mode = Mode.connected
+            #expect(!m.state.knowsPlace(for: m.config))
+            if !routing { await #expect(throws: ActionError.self) { try await m.switchPolicy("1/Work", to: .off) } }
+            #expect(m.saves == 0)
+            m.config.profilePick = 1
+            #expect(m.state.knowsPlace(for: m.config))
+        }
+    }
+
+    @Test func aSlowSaveThatWasWrittenIsDone() async throws {
+        let m = FakeModel()
+        m.slow = .seconds(2)
+        let done = try await m.switchPolicy("1/Work", to: .off, seconds: 0.05)
+        #expect(!done.on && done.connecting)
+        #expect(m.config.policies[0].enabled == false)
+        let lost = FakeModel()
+        (lost.slow, lost.writesFirst) = (.seconds(2), false)
+        await #expect(throws: ActionError("This may not have been saved.")) {
+            try await lost.switchPolicy("1/Work", to: .off, seconds: 0.05)
+        }
+    }
+
+    @Test func saysWhenAPolicyThatIsOnGoesOutDirectly() async throws {
+        let m = FakeModel(extra: #","policies":[{"id":1,"state":"direct","text":"Not tunnelled"}]"#)
+        #expect(try await m.policyWorks("1/Work") == ActionAnswer(yes: true, text: "“Work” is on. Not tunnelled"))
+    }
+
     @Test func waitsUntilTheTunnelIsBack() async throws {
         let m = FakeModel()
-        m.tunnelStates = [FakeModel.up, FakeModel.down("restarting"), FakeModel.down("restarting"), FakeModel.up]
-        let end = try await m.reconnect(tunnel: "tokyo", looks: 5, pause: {})
+        m.tunnelStates = [FakeModel.up, FakeModel.down("restarting"), FakeModel.down("starting"), FakeModel.up]
+        let end = try await m.reconnect(tunnel: "tokyo", seconds: 5, look: 0.01)
         #expect(end.yes && end.text == "“Tokyo” is connected again.")
         #expect(m.restarted == ["tokyo"])
     }
 
+    @Test func theOldSessionIsNotTakenForTheNewOne() async throws {
+        let m = FakeModel()
+        (m.tunnelStates, m.restartSays) = ([FakeModel.up], FakeModel.up)
+        #expect(try await m.reconnect(tunnel: "tokyo", seconds: 0.1, look: 0.01).yes == false)
+        // Its restart was so quick that no reading saw it closed.
+        let quick = FakeModel()
+        (quick.tunnelStates, quick.restartSays) = ([FakeModel.up, FakeModel.up, FakeModel.again], FakeModel.up)
+        #expect(try await quick.reconnect(tunnel: "tokyo", seconds: 5, look: 0.01).yes)
+    }
+
     @Test func saysHowASlowOrBrokenTunnelEnded() async throws {
-        let slow = FakeModel()
-        slow.tunnelStates = [FakeModel.down("restarting")]
-        #expect(try await slow.reconnect(tunnel: "tokyo", looks: 2, pause: {}).yes == false)
+        for word in ["restarting", "starting"] {
+            let slow = FakeModel()
+            slow.tunnelStates = [FakeModel.down(word)]
+            #expect(try await slow.reconnect(tunnel: "tokyo", seconds: 0.05, look: 0.01).yes == false)
+        }
         let broken = FakeModel()
         broken.tunnelStates = [FakeModel.down("no answer")]
         await #expect(throws: ActionError("“Tokyo” did not connect: no answer")) {
-            try await broken.reconnect(tunnel: "tokyo", looks: 2, pause: {})
+            try await broken.reconnect(tunnel: "tokyo", seconds: 0.05, look: 0.01)
         }
         let off = FakeModel(routing: false)
-        await #expect(throws: ActionError.self) { try await off.reconnect(tunnel: "tokyo", looks: 2, pause: {}) }
+        await #expect(throws: ActionError.self) { try await off.reconnect(tunnel: "tokyo") }
         #expect(off.restarted.isEmpty)
     }
 
     @Test func tellsWhetherATunnelIsConnected() async throws {
         let m = FakeModel()
+        // The helper lists the tunnels no policy uses too.
+        m.tunnelStates = [#"{"id":"tokyo","name":"Tokyo","type":"wireguard","running":false,"rx":0,"tx":0}"#]
         #expect(try await m.tunnelWorks("tokyo").text == "“Tokyo” is not connected: no policy uses it now.")
         m.tunnelStates = [FakeModel.up]
         #expect(try await m.tunnelWorks("tokyo").yes)
         m.tunnelStates = [FakeModel.down("no answer")]
         #expect(try await m.tunnelWorks("tokyo").yes == false)
+        // Its server died: an old handshake proves nothing.
+        m.tunnelStates = [FakeModel.up.dropLast() + #","health":{"checked":"2026-12-23T11:00:00Z","ok":false,"down":true,"error":"timeout"}}"#]
+        #expect(try await m.tunnelWorks("tokyo").text == "“Tokyo” is not connected: Nothing answers through it: timeout")
         await #expect(throws: ActionError.self) { try await m.tunnelWorks("gone") }
     }
 }
