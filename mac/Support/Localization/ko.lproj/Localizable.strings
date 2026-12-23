@@ -87,7 +87,8 @@
 "Away from My Routers" = "내 라우터에서 벗어났을 때";
 "Away from This Router" = "이 라우터에서 벗어났을 때";
 "Be the Router for Devices Without an App" = "앱이 없는 기기의 라우터 역할";
-"Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that come with macOS, and does less than a browser: it does not look up whether it was revoked." = "앱과 Snake 사이의 연결은 이 Mac에만 있는 인증서로 보호되고, Snake와 사이트 사이의 연결은 사이트 자체의 인증서로 보호됩니다. Snake는 사이트의 인증서를 macOS에 포함된 인증서로 확인하지만 브라우저만큼 확인하지는 않습니다. 해지되었는지는 조회하지 않습니다.";
+"Before you remove it, stop trusting its certificate on the HTTPS Interception page." = "제거하기 전에 “HTTPS 가로채기” 페이지에서 인증서 신뢰를 중단하십시오.";
+"Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked." = "앱과 Snake 사이의 연결은 이 Mac에만 있는 인증서로 보호되고, Snake와 사이트 사이의 연결은 사이트 자체의 인증서로 보호됩니다. Snake는 사이트의 인증서를 macOS가 신뢰하는 인증서로 확인하지만 브라우저만큼 확인하지는 않습니다. 해지되었는지는 조회하지 않습니다.";
 "Block" = "차단";
 "Block Apps That Refuse the Certificate" = "인증서를 거부하는 앱 차단";
 "Block for All Apps" = "모든 앱에서 차단";

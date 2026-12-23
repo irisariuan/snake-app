@@ -80,6 +80,15 @@ extension ClientConfig {
     }
 }
 
+/// A word of the settings. One that a newer helper added stays as it is
+/// written: an enum would refuse the whole configuration.
+public protocol SettingsWord: RawRepresentable, Codable, Hashable, CaseIterable, Sendable where RawValue == String, AllCases == [Self] {}
+
+extension SettingsWord {
+    /// What a picker offers: the known ones, and this one if it is new.
+    public var choices: [Self] { Self.allCases.contains(self) ? Self.allCases : Self.allCases + [self] }
+}
+
 /// A rule for what is inside intercepted connections (config.ContentRule).
 public struct ContentRule: Codable, Equatable, Sendable {
     public var name: String?
@@ -100,37 +109,57 @@ public struct ContentRule: Codable, Equatable, Sendable {
         case place = "where"
     }
 
-    public enum Direction: String, Codable, CaseIterable, Sendable {
-        case upload, download
+    public struct Direction: SettingsWord {
+        public let rawValue: String
+        public init(rawValue: String) { self.rawValue = rawValue }
+
+        public static let upload = Self(rawValue: "upload")
+        public static let download = Self(rawValue: "download")
+        public static let allCases = [upload, download]
 
         public var title: String {
             switch self {
             case .upload: return tr("What the App Sends")
             case .download: return tr("What the Site Answers")
+            default: return rawValue
             }
         }
     }
 
-    public enum Place: String, Codable, CaseIterable, Sendable {
-        case url, headers, body
+    public struct Place: SettingsWord {
+        public let rawValue: String
+        public init(rawValue: String) { self.rawValue = rawValue }
+
+        public static let url = Self(rawValue: "url")
+        public static let headers = Self(rawValue: "headers")
+        public static let body = Self(rawValue: "body")
+        public static let allCases = [url, headers, body]
 
         public var title: String {
             switch self {
             case .url: return tr("Address")
             case .headers: return tr("Headers")
             case .body: return tr("Body")
+            default: return rawValue
             }
         }
     }
 
-    public enum Action: String, Codable, CaseIterable, Sendable {
-        case record, block, replace
+    public struct Action: SettingsWord {
+        public let rawValue: String
+        public init(rawValue: String) { self.rawValue = rawValue }
+
+        public static let record = Self(rawValue: "record")
+        public static let block = Self(rawValue: "block")
+        public static let replace = Self(rawValue: "replace")
+        public static let allCases = [record, block, replace]
 
         public var title: String {
             switch self {
-            case .record: return tr("Record It")
+            case .record, Self(rawValue: ""): return tr("Record It")
             case .block: return tr("Block It")
             case .replace: return tr("Replace It")
+            default: return rawValue
             }
         }
     }
@@ -149,7 +178,7 @@ public struct ContentRule: Codable, Equatable, Sendable {
 
     /// Where a message of this direction can be looked at: only a request
     /// has an address.
-    public var places: [Place] { direction == .upload ? Place.allCases : [.headers, .body] }
+    public var places: [Place] { place.choices.filter { $0 != .url || direction == .upload } }
 
     public var title: String { name ?? pattern }
 
@@ -287,6 +316,10 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
         if let status { return String(status) }
         return done ? tr("No answer") : tr("Waiting…")
     }
+
+    /// The names come from outside.
+    public var title: String { (method + " " + host + path).escapingControls }
+    public var address: String { ("https://" + host + path).escapingControls }
 
     static func size(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
 

@@ -87,7 +87,8 @@
 "Away from My Routers" = "自分のルーターから離れているとき";
 "Away from This Router" = "このルーターから離れているとき";
 "Be the Router for Devices Without an App" = "アプリのないデバイスのルーターになる";
-"Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that come with macOS, and does less than a browser: it does not look up whether it was revoked." = "アプリと Snake の間の接続は、この Mac だけが持つ証明書で保護され、Snake とサイトの間はサイト自身の証明書で保護されます。Snake はサイトの証明書を macOS に付属の証明書で確認しますが、ブラウザほどは確認しません。失効しているかどうかは調べません。";
+"Before you remove it, stop trusting its certificate on the HTTPS Interception page." = "削除する前に、「HTTPS の傍受」ページで証明書の信頼をやめてください。";
+"Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked." = "アプリと Snake の間の接続は、この Mac だけが持つ証明書で保護され、Snake とサイトの間はサイト自身の証明書で保護されます。Snake はサイトの証明書を macOS が信頼する証明書で確認しますが、ブラウザほどは確認しません。失効しているかどうかは調べません。";
 "Block" = "ブロック";
 "Block Apps That Refuse the Certificate" = "証明書を拒否するアプリをブロック";
 "Block for All Apps" = "すべてのアプリでブロック";
