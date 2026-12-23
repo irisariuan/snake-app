@@ -305,13 +305,14 @@ public static class Editing
     /// and those left without any tunnel that is on, at some place, when it
     /// goes. Their traffic would leave unprotected (or be blocked) without a
     /// word: the helper takes the tunnel out of a router by itself.
-    /// byName: every one of them names it in its own list.
+    /// byName: every one of them names it in its own list, and nothing else
+    /// leads to it.
     public static (List<string> names, bool byName) PoliciesKeeping(this ClientConfig c, string tunnelId)
     {
         var on = c.Tunnels.Where(t => t.Enabled && t.Id != tunnelId).Select(t => t.Id).ToHashSet();
         var kept = c.Policies.Where(p => c.WaysOf(p).Where(w => w.Contains(tunnelId)).ToList() is { Count: > 0 } ways &&
             (p.Tunnels.Contains(tunnelId) || ways.Any(w => !w.Any(on.Contains)))).ToList();
-        return (kept.Select(p => p.Name).ToList(), kept.All(p => p.Tunnels.Contains(tunnelId)));
+        return (kept.Select(p => p.Name).ToList(), kept.All(p => p.Tunnels.Contains(tunnelId)) && !c.Routers.Exists(r => r.Tunnel == tunnelId));
     }
 
     /// The tunnels a policy goes through, for each place where it uses some.

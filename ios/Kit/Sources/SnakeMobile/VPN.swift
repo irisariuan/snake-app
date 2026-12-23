@@ -43,6 +43,9 @@ public final class VPNController {
     /// The text `problem` got from a failed read: a good read later
     /// takes it away again, but not a problem some other step put there.
     @ObservationIgnored private var readProblem: String?
+    /// Why nothing is known about the VPN: its configuration could not
+    /// be read, so `isOn` being false does not mean that it is off.
+    public var unread: String? { manager == nil ? readProblem : nil }
     /// The "connect on demand" this app last wrote; nil until it wrote
     /// one. A read that finds another value means the person changed it
     /// in Settings > VPN, and "Keep Snake On" follows (see `noticeOnDemand`).

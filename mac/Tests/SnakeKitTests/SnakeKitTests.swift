@@ -1192,6 +1192,33 @@ final class OneShotServer: @unchecked Sendable {
         #expect(c.policies(keeping: "home").names.isEmpty && c.policies(using: "home").isEmpty)
     }
 
+    /// With the sync a tunnel can be deleted while policies use it: one that
+    /// reached a router through it is blocked then, until another way is chosen.
+    @Test func aDeletedTunnelToARouterBlocks() {
+        var c = ClientConfig()
+        c.tunnels = ["home", "spare"].map { Tunnel(id: $0, name: $0, type: TunnelType.wireGuard, conf: "x") }
+        c.routers = [RouterLink(key: "k", name: "Flat")]
+        c.routers[0].tunnel = "home"
+        c.policies = (1...2).map { i in
+            var p = Policy(id: i, name: "P\(i)")
+            p.awayAction = .via
+            p.via = "k"
+            return p
+        }
+        c.policies[1].tunnels = ["spare"]
+        let old = c
+        c.removeTunnel(id: "home", leaving: Missing(kind: Missing.tunnel, id: "home", name: "home", type: TunnelType.wireGuard))
+        #expect(c.policies.map(\.missing) == [[Missing(kind: Missing.choice)], nil])
+        #expect(c.effective(c.policies[0]).killSwitch == true)
+        // The save's own tidying leaves it; another way settles it.
+        c.tidyMissing(since: old)
+        #expect(c.policies[0].missing != nil)
+        let blocked = c
+        c.policies[0].tunnels = ["spare"]
+        c.tidyMissing(since: blocked)
+        #expect(c.policies[0].missing == nil)
+    }
+
     /// Return in the rule editor is a new line until a word is started, and
     /// an open list follows what is typed.
     @Test func suggestionsWhileTyping() {

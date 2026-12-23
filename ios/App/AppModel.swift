@@ -2,6 +2,7 @@ import AppIntents
 import Foundation
 import Observation
 import SnakeMobile
+import UIKit
 
 enum AppTab: String, CaseIterable, Hashable {
     case overview, policies, tunnels, activity, settings
@@ -111,6 +112,26 @@ final class AppModel {
     let vpn: VPNController
     let demo: Bool
 
+    /// The policies through iCloud. nil: this build cannot, or this is
+    /// another computer's model.
+    @ObservationIgnored private(set) var sync: PolicySync?
+
+    /// The policies are the same on the person's other devices.
+    var synced: Bool { sync?.isOn == true }
+
+    /// What a save sends, with what an edit settled.
+    private func prepared(_ new: ClientConfig) -> ClientConfig {
+        var c = new
+        c.tidyMissing(since: config)
+        return sync?.prepared(c) ?? c
+    }
+    /// The system's VPN was looked at once: before that nothing says whether
+    /// the core runs in the extension or in the app.
+    @ObservationIgnored private var vpnRead = false
+
+    /// The model of this run of the app, for the system's notices.
+    @ObservationIgnored static weak var current: AppModel?
+
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var haveConfig = false
     /// Which of the core's answers may replace the state on screen:
@@ -122,6 +143,7 @@ final class AppModel {
         show: { [weak self] in
             guard let self, self.status != $0 else { return }
             self.status = $0
+            self.followPause()
         },
         reread: { [weak self] in Task { await self?.refresh() } })
     /// When the save now at the core was sent, and the state its answer
@@ -161,8 +183,47 @@ final class AppModel {
             ? DemoHelper()
             : TransportHelper(transport: PhoneCore(vpn: vpn, local: LocalCore.make(directory: SnakeShared.coreDirectory())))
         let model = AppModel(helper: helper, vpn: vpn, demo: demo)
+        current = model
+        model.prepareSync()
         if let tab = env["SNAKE_TAB"].flatMap(AppTab.init(rawValue:)) { model.tab = tab }
         return model
+    }
+
+    private func prepareSync() {
+        sync = .make(
+            demo: demo, file: URL.applicationSupportDirectory.appending(path: "Snake/icloud-sync.json"),
+            settings: .init(
+                ready: { [weak self] in
+                    guard let self else { return .notYet }
+                    if !demo, !vpnRead {
+                        await vpn.load()
+                        vpnRead = true
+                    }
+                    return .yes
+                },
+                read: { [saves] in try await saves.settled() },
+                change: { [weak self, saves] in
+                    let why = try await saves.change($0)
+                    // The person's own changes went with it.
+                    if let why, saves.undoneWithLast > 0 { self?.alert = tr("The policies from iCloud were refused on this device: \(why)") }
+                    return why
+                }),
+            listen: { UIApplication.shared.registerForRemoteNotifications() })
+        // SNAKE_TEST_SYNC=1 (sample data only) switches it on, for pictures.
+        if demo, ProcessInfo.processInfo.environment["SNAKE_TEST_SYNC"] == "1" { Task { await sync?.turnOn() } }
+    }
+
+    /// The app leaves the foreground: a change of the last seconds still
+    /// goes to iCloud.
+    func finishSync() {
+        guard let sync else { return }
+        sync.stop()
+        guard sync.pending else { return }
+        let time = BackgroundTime(for: "Sync policies")
+        Task {
+            await sync.sync()
+            time.end()
+        }
     }
 
     func start() {
@@ -278,6 +339,76 @@ final class AppModel {
             haveConfig = false
             problem = error.localizedDescription
         }
+        // Also when the state is the same: the VPN can have gone off,
+        // or a countdown was refused while the app was in the background.
+        followPause()
+    }
+
+    /// The countdown shown outside the app while Snake is paused.
+    @ObservationIgnored private lazy var countdown = PauseCountdown()
+
+    private func followPause() {
+        guard computer == nil else { return }
+        if !routing, !demo, vpn.unread != nil {
+            countdown.follow(.unknown)
+        } else if !routing {
+            countdown.follow(.none)
+        } else if let status {
+            countdown.follow(status.paused.map { .running(until: $0.until) } ?? .none)
+        } else {
+            countdown.follow(.unknown)
+        }
+    }
+
+    /// Brings the countdown in line with the state and waits until that
+    /// is through: for everything that ends while the app is in the
+    /// background, where iOS may stop it right after.
+    func settleCountdown() async {
+        followPause()
+        await countdown.settled()
+    }
+
+    /// A pause is about to be asked for.
+    func newPause() {
+        // A pause of another computer has no countdown here.
+        guard computer == nil else { return }
+        countdown.newPause()
+    }
+
+    /// For what happens away from the screen. While the VPN starts or
+    /// stops, calls still reach the core in the app, whose changes (a
+    /// pause too) the one in the extension would miss.
+    func waitWhileSwitching() async throws {
+        var looks = 0
+        while !demo, [.connecting, .disconnecting].contains(vpn.status) {
+            guard looks < 20 else { throw ActionError(tr("Snake is still switching.")) }
+            looks += 1
+            try await Task.sleep(for: .milliseconds(500))
+            _ = vpn.look()
+        }
+    }
+
+    /// Resume, on the countdown: the app may have been started for it
+    /// in the background. Without a running VPN there is no pause left,
+    /// and only the countdown goes away. When it is not known whether
+    /// the VPN runs, the pause may go on: that is a failure, and the
+    /// countdown stays.
+    func resumeFromCountdown() async throws {
+        if !demo {
+            await vpn.load()
+            if let why = vpn.unread { throw SnakeIntentError(reason: why) }
+            try await waitWhileSwitching()
+        }
+        if routing { _ = try await answer { try await helper.resume() } }
+        await settleCountdown()
+    }
+
+    /// iOS started the app in the background after a pause's end: the
+    /// countdown goes away when the core says that the pause is over.
+    func pauseMayHaveEnded() async {
+        if !demo { await vpn.load() }
+        _ = await readStatus()
+        await settleCountdown()
     }
 
     /// A call to the core that shows no expected result first (a
@@ -312,7 +443,7 @@ final class AppModel {
     func save(_ new: ClientConfig) async -> String? {
         let time = computer.map { _ in BackgroundTime(for: "Change Snake on another computer") }
         defer { time?.end() }
-        return await saves.save(new)
+        return await saves.save(prepared(new))
     }
 
     /// A change made away from the screen (a Shortcut), which may run
@@ -337,7 +468,7 @@ final class AppModel {
     /// change, false when it went with a refused one before it.
     func apply(_ new: ClientConfig, what: String? = nil, draft: EditDraft? = nil, base: ClientConfig? = nil, onSaved: (() -> Void)? = nil,
                notSaved: ((_ refused: Bool) -> Void)? = nil) {
-        saves.add(new) { [weak self] outcome in
+        saves.add(prepared(new)) { [weak self] outcome in
             let undone = what.map { tr("\($0) was undone. ") } ?? tr("That change was undone. ")
             switch outcome {
             case .saved:
@@ -379,6 +510,7 @@ final class AppModel {
             // result that is newer than the save (see StatusLine).
             self?.saveAnswer = $0
             if let self, let sent = self.saveSent { self.statusLine.answer($0, sentAt: sent) }
+            self?.sync?.changed()
             // Profile names in spoken Shortcuts phrases.
             if self?.computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
         },
@@ -502,6 +634,7 @@ final class AppModel {
     /// Pauses routing (0 minutes: until resumed): everything goes out
     /// directly, kill switches included; tunnels stay connected.
     func pause(minutes: Int) {
+        newPause()
         let until = minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil
         optimistic({ $0.paused = PauseStatus(until: until) }, title: tr("Could Not Pause")) { [helper] in
             try await helper.pause(minutes: minutes)
@@ -567,7 +700,11 @@ final class AppModel {
     /// way goes on to the last one, so quick flips end where the switch
     /// was left.
     func setRouting(_ on: Bool) {
-        guard !demo, line.flip(on) else { return }
+        guard !demo else { return }
+        let begins = line.flip(on)
+        // Off ends a pause: its countdown goes away with the switch.
+        if !on { followPause() }
+        guard begins else { return }
         Task {
             defer { if !routing { alerts.seen() } }
             if case .refused(let on, let why) = await line.follow() {

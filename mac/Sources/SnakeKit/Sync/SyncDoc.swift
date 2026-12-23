@@ -180,6 +180,8 @@ extension ClientConfig {
     /// Gives every policy and profile that has none its uid. The second of
     /// two with the same one is a copy, so a new one.
     public mutating func fillUIDs(_ new: () -> String = { UUID().uuidString.lowercased() }) {
+        func whole(_ uids: [String?]) -> Bool { !uids.contains { $0?.isEmpty ?? true } && Set(uids).count == uids.count }
+        if whole(policies.map(\.uid)), whole(profiles.map(\.uid)) { return }
         let brought = FromRouters(self)
         var seen = Set<String>()
         for i in policies.indices where !brought.policies.contains(policies[i].id) {
@@ -191,5 +193,54 @@ extension ClientConfig {
             if let u = profiles[i].uid, !u.isEmpty, seen.insert(u).inserted { continue }
             profiles[i].uid = new()
         }
+    }
+}
+
+extension ClientConfig {
+    /// The tunnels of the person's other devices that policies here name and
+    /// this device lacks.
+    public var missingTunnels: [Missing] {
+        var seen = Set<String>()
+        var all: [Missing] = global?.missing ?? []
+        for f in folders { all += f.missing ?? [] }
+        for p in policies { all += p.missing ?? [] }
+        return all.filter { m in m.kind == Missing.tunnel && m.id.map { seen.insert($0).inserted } == true }
+    }
+
+    /// After an edit made here to `old`: what a policy lacked goes when the
+    /// edit settled it. One that is left without any way stays blocked.
+    public mutating func tidyMissing(since old: ClientConfig) {
+        for i in policies.indices {
+            guard let was = old.policies.first(where: { $0.id == policies[i].id }),
+                  !(old.effective(was).missing ?? []).isEmpty else { continue }
+            let p = policies[i], gone = was.routersNamed.subtracting(p.routersNamed)
+            let left = (p.missing ?? []).filter { m in
+                m.kind != Missing.choice && !(m.kind == Missing.router && m.id.map(gone.contains) == true)
+            }
+            policies[i].missing = left.isEmpty ? nil : left
+            let uses = effective(policies[i])
+            if uses.tunnels.isEmpty, (uses.missing ?? []).isEmpty, lacksWay(p) {
+                policies[i].missing = [Missing(kind: Missing.choice)]
+            }
+        }
+    }
+
+    /// Without a tunnel it has nowhere to send its traffic, or would send it
+    /// out directly though nobody chose that.
+    func lacksWay(_ p: Policy) -> Bool {
+        p.awayAction == .tunnel ? mode != Mode.connected || !routerCarries(p) : handsToNoTunnel(p)
+    }
+
+    /// The policies whose traffic can go through a tunnel, their own or an
+    /// inherited one.
+    public func policies(through tunnelID: String) -> [String] {
+        policies.filter { effective($0).tunnels.contains(tunnelID) }.map(\.name)
+    }
+}
+
+extension Policy {
+    fileprivate var routersNamed: Set<String> {
+        let places = [Place(action: awayAction, via: via), otherRouters ?? Place()] + (atRouters ?? [:]).values
+        return Set(places.compactMap(\.via)).union((atRouters ?? [:]).keys)
     }
 }

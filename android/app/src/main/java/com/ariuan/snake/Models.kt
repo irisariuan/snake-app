@@ -1411,7 +1411,7 @@ fun Config.deleteProblem(id: String): Problem? {
     val which = if (users.size == 1) tr("that policy") else tr("those policies")
     return Problem(
         tr("Could not delete \u201c{0}\u201d", tunnelName(id)),
-        if (users.all { id in it.tunnels }) {
+        if (users.all { id in it.tunnels } && routers.none { it.tunnel == id }) {
             tr("This tunnel is still in use by {0}. Take it out of {1} first.", names, which)
         } else {
             tr("This tunnel is still in use by {0}, also through a saved router, a folder or the Default page. Choose another way for {1} first.", names, which)
