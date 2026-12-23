@@ -94,6 +94,39 @@ private final class FakeModel: ActionModel {
         #expect(c.policy(reference: "1") == nil)
     }
 
+    @Test func anIdentityFindsAPolicyAfterARename() {
+        var c = FakeModel().config
+        let older = c.reference(of: c.policies[0])
+        c.policies[0].uid = "u1"
+        // Saved before it had an identity.
+        #expect(c.policy(reference: older)?.id == 1)
+        let work = c.reference(of: c.policies[0])
+        c.policies[0].name = "Office ~/2"
+        #expect(c.policy(reference: work)?.id == 1)
+        #expect(c.policy(reference: c.reference(of: c.policies[0]))?.id == 1)
+        #expect(ClientConfig.name(in: c.reference(of: c.policies[0])) == "Office ~/2")
+        // Deleted, and a new policy took the number.
+        c.policies[0] = Policy(id: 1, name: "Bank")
+        c.policies[0].uid = "u2"
+        #expect(c.policy(reference: work) == nil)
+        // Joining devices gave it another identity.
+        c.policies[0].name = "Work"
+        #expect(c.policy(reference: work)?.id == 1)
+    }
+
+    @Test func anIdentityFindsAProfileAfterARename() {
+        let m = FakeModel()
+        withProfiles(m)
+        m.config.profiles[0].uid = "p1"
+        m.config.profiles[1].uid = "p2"
+        let home = m.config.reference(of: m.config.profiles[0])
+        // The names changed places.
+        m.config.profiles[0].name = "Away"
+        m.config.profiles[1].name = "Home"
+        #expect(m.config.profile(reference: home)?.id == 1)
+        #expect(m.config.profile(reference: "1/Home")?.id == 2)
+    }
+
     @Test func aNameWithASlashIsFound() {
         var c = ClientConfig()
         c.policies = [Policy(id: 3, name: "A/B")]
