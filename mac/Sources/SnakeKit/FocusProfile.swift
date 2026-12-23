@@ -81,8 +81,11 @@ public final class FocusProfiles {
     /// or that it ended (nil).
     public func changed(to wish: String?) async throws {
         try await inTurn { [self] in
-            old = nil
-            if let m = memory, m.set != wish { old = (profile: m.set, once: wish != nil) }
+            if let m = memory, m.set != wish {
+                old = (profile: m.set, once: wish != nil)
+            } else if old?.profile == wish {
+                old = nil
+            }
             if let wish { next = .run(wish, seen: false) } else { next = .end }
             try await step()
         }
@@ -100,12 +103,12 @@ public final class FocusProfiles {
                     next = .run(now, seen: true)
                 } else if memory?.ended == false {
                     memory?.seen = true
-                    if memory?.done == false { next = .run(now, seen: true) }
+                    next = memory?.done == true ? nil : .run(now, seen: true)
                 }
             } else {
                 old = nil
-                if memory?.seen == true { next = .end }
-                if case .run(_, seen: true) = next { next = .end }
+                // A start the system told about is not taken back by that.
+                if case .run(_, seen: false) = next {} else if memory?.seen == true || next != nil { next = .end }
             }
             try await step()
         }
