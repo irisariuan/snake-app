@@ -291,9 +291,19 @@ public sealed partial class DemoHelper : IHelperApi
         return s;
     }
 
+    /// Records keep their times between reads, as the real helper's do.
+    private readonly DateTimeOffset started = DateTimeOffset.Now;
+
+    /// Connections opened since the start: one more at each read, for the
+    /// picture of rows that stay in place (SNAKE_OPEN=row-stays).
+    private readonly List<FlowRecord> opened = [];
+
     public Task<List<FlowRecord>> RecordsAsync(CancellationToken ct = default)
     {
-        var now = DateTimeOffset.Now;
+        var now = started;
+        if (Environment.GetEnvironmentVariable("SNAKE_OPEN") == "row-stays")
+            opened.Add(new() { Time = DateTimeOffset.Now, Network = "tcp", App = new AppInfo { Pid = 9120, Path = @"C:\Program Files\Google\Chrome\Application\chrome.exe" },
+                Dst = $"198.51.100.{opened.Count + 1}:443", Name = $"new-{opened.Count + 1}.example.net", Verdict = new Verdict { Action = "direct" }, Via = "direct" });
         FlowRecord Rec(int secondsAgo, string net, AppInfo app, string dst, string? name, Verdict v, string via, string? error = null, string? way = null, bool? straight = null) =>
             new() { Time = now.AddSeconds(-secondsAgo), Network = net, App = app, Dst = dst, Name = name, Verdict = v, Via = via, Error = error, Way = way, Straight = straight, TookMs = secondsAgo * 137 };
         FlowRecord Ask(int secondsAgo, AppInfo app, string name, Verdict v, string via, params string[] answers) =>
@@ -324,7 +334,7 @@ public sealed partial class DemoHelper : IHelperApi
                 "no tunnel is usable and the kill switch is on (tokyo has no IPv6 address; home has no IPv6 address)"),
         ];
         // The helper sends them oldest first.
-        return Task.FromResult(all.OrderBy(r => r.Time).ToList());
+        return Task.FromResult(all.Concat(opened).OrderBy(r => r.Time).ToList());
     }
 
     public Task<Verdict> TestAsync(string appPath, string name, string address, CancellationToken ct = default)

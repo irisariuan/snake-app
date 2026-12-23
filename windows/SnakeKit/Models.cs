@@ -639,6 +639,23 @@ public sealed class FlowRecord
     /// It went on this device's own session with the router policy's
     /// server, not through the router.
     [JsonPropertyName("straight")] public bool? Straight { get; set; }
+
+    /// A key for each record's row (records in the helper's order, oldest
+    /// first), named by what the record is and never by its place: the
+    /// helper drops the oldest records as new ones come in. Records alike
+    /// in every named part are told apart by a count from the oldest. The
+    /// Mac's rule (ActivityRow).
+    public static List<string> RowKeys(IEnumerable<FlowRecord> oldestFirst)
+    {
+        var seen = new Dictionary<string, int>();
+        return oldestFirst.Select(r =>
+        {
+            var key = string.Join('|', r.Time.UtcTicks, r.Network, r.App.Pid, r.Dst, r.Name, r.IsLookup ? "l" : "c");
+            var n = seen.GetValueOrDefault(key);
+            seen[key] = n + 1;
+            return n == 0 ? key : $"{key}|{n}";
+        }).ToList();
+    }
 }
 
 /// How one policy's connections go right now (snake-core daemon.PolicyWay).
