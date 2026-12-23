@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -608,6 +609,10 @@ public sealed class FlowRecord
     /// has come back for a while: the far side is silent.
     [JsonPropertyName("no_answer")] public bool? NoAnswer { get; set; }
     [JsonIgnore] public bool HasNoAnswer => NoAnswer == true;
+    /// How long the helper took to answer the program, in milliseconds.
+    [JsonPropertyName("took_ms")] public long? TookMs { get; set; }
+    /// "120 ms" or "2.3 s"; null when not known.
+    [JsonIgnore] public string? Took => TookMs is not { } ms ? null : ms < 1000 ? Tr.F($"{ms} ms") : Tr.F($"{(ms / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)} s");
     /// The way it went, in the phrases of PolicyWay.Text (null: a lookup,
     /// or an older helper).
     [JsonPropertyName("way")] public string? Way { get; set; }

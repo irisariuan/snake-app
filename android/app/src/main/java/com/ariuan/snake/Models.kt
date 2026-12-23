@@ -1081,7 +1081,32 @@ data class Record(
     val program: String = "",
     /** ...and the paths of the apps it works for (Safari, for WebKit's network process). */
     val owners: List<String> = emptyList(),
+    /** How long the core took to answer the app, in milliseconds; null when not known. */
+    val tookMs: Long? = null,
 ) {
+    /** "120 ms" or "2.3 s"; null when not known. */
+    val took: String? get() = tookMs?.let { if (it < 1000) tr("{0} ms", it) else tr("{0} s", String.format(java.util.Locale.ROOT, "%.1f", it / 1000.0)) }
+
+    /**
+     * The rules that take this connection, to copy into a policy: what each
+     * is about, and its text. label: the app's name.
+     */
+    fun rules(label: String): List<Pair<String, String>> = buildList {
+        if (program.isNotEmpty()) {
+            // The app it was made for, not a service of the system working for it.
+            val made = owners.firstOrNull { nameOfProgram(it) == programName } ?: program
+            // A Mac app is its bundle.
+            add(label to "app:" + if (".app/" in made) made.substringBefore(".app/") + ".app" else made)
+        } else if (app.isNotEmpty()) {
+            add(label to "app:id:$app")
+        }
+        // "printer" would be a whole top-level domain: policies refuse that.
+        if ('.' in name.trim('.')) add(name to name)
+        // A lookup's address is the DNS server's.
+        val address = dst.substringBeforeLast(':', "").removeSurrounding("[", "]")
+        if (!lookup && address.isNotEmpty()) add(address to "cidr:$address/" + if (':' in address) 128 else 32)
+    }
+
     /** On a computer: the app's name, "Safari" for /Applications/Safari.app/Contents/MacOS/Safari. */
     val programName: String
         get() {
@@ -1151,6 +1176,7 @@ data class Record(
                     straight = o.optBoolean("straight"),
                     program = app.optString("path"),
                     owners = app.strings("owners"),
+                    tookMs = if (o.has("took_ms")) o.optLong("took_ms") else null,
                 )
             }
             return out
