@@ -37,11 +37,19 @@ struct RootView: View {
             isPresented: Binding(get: { notice != nil }, set: { if !$0 { model.dismissNotice(notice?.id) } }),
             presenting: notice
         ) { notice in
-            // A refused save: open the editor again with what was typed.
-            if model.canEditAgain(notice) {
-                Button("Edit Again") { model.dismissNotice(notice.id, editAgain: true) }
+            if notice.asksOff {
+                Button("Turn Off", role: .destructive) {
+                    model.dismissNotice(notice.id)
+                    model.setRouting(false)
+                }
+                Button("Cancel", role: .cancel) {}
+            } else {
+                // A refused save: open the editor again with what was typed.
+                if model.canEditAgain(notice) {
+                    Button("Edit Again") { model.dismissNotice(notice.id, editAgain: true) }
+                }
+                Button("OK", role: .cancel) {}
             }
-            Button("OK", role: .cancel) {}
         } message: { notice in
             // The core writes its reasons in lower case: start the
             // sentence with a capital.
@@ -78,6 +86,8 @@ struct RootView: View {
             }
         }
         .onChange(of: phase, initial: true) { _, new in
+            // An unanswered question does not wait for the next visit.
+            if new == .background { model.dropAskOff() }
             // Nothing is read while the app is in the background.
             if new == .active {
                 model.start()
