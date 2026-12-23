@@ -563,6 +563,17 @@ session[...]: blockdns= is for drop rules and drop actions
 if: needs at least one condition that is not negated
 expected ;then:ACTION after the if: condition (if:COND;then:route:EXPR)
 unexpected "{0}" at the end
+and:, or: and not: go after drop: or route:, e.g. route:or:(a.com, b.com)
+a : is missing after {0}, as in drop:or:(a.com, b.com)
+several names need or:, as in drop:or:(a.com, b.com)
+"{0}": an expression is about names; write a rule for addresses on a line of its own
+a rule for one app stands on one line: its brackets are not closed
+this line cannot stand inside another rule: write it above or below
+a drop: rule in a list has at most {0} lines and {1} characters: write several rules
+"{0}": only domain rules (and not:, and:, or:) go in an expression; write regexes as /.../
+expected , or ) in {0}:( ... )
+expected a domain rule
+expected a domain rule at "{0}"
 a regular expression stands in a line of its own
 blocking an address is written {0}
 
