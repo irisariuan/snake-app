@@ -196,7 +196,7 @@ class ModelsTest {
         assertEquals(Place(ACTION_DIRECT), a.otherRouters)
         assertEquals(Leak(blockQuic = true, ipv6 = LEAK_IPV6_BLOCK), a.leak)
         assertNull(a.killSwitch)
-        assertEquals(listOf(13335), a.asns)
+        assertEquals(listOf(13335L), a.asns)
         val b = c.policies[1]
         assertEquals(ACTION_VIA, b.action)
         assertEquals(key, b.via)
@@ -248,15 +248,19 @@ class ModelsTest {
     fun whatAPolicyDoesAtARouter() {
         val c = Config.parse(placesJson)
         val (a, b, block, d) = c.policies
-        assertEquals(Place(PLACE_ROUTER_POLICY, routerPolicy = "Tokyo apps"), a.placeAt(key))
+        assertEquals(Place(PLACE_ROUTER_POLICY, routerPolicy = "Tokyo apps"), a.placeAt(key, MODE_CONNECTED))
         // No choice for another router: the one for other routers.
-        assertEquals(Place(ACTION_DIRECT), a.placeAt("other"))
+        assertEquals(Place(ACTION_DIRECT), a.placeAt("other", MODE_CONNECTED))
         // Handing connections to the router whose network this is: it decides.
-        assertEquals(Place(PLACE_ROUTER_DECIDES), b.placeAt(key))
-        assertEquals(Place(ACTION_VIA, via = key), b.placeAt("other"))
+        assertEquals(Place(PLACE_ROUTER_DECIDES), b.placeAt(key, MODE_CONNECTED))
+        assertEquals(Place(ACTION_VIA, via = key), b.placeAt("other", MODE_CONNECTED))
         // Unset: block does as away, a tunnel policy leaves it to the router.
-        assertEquals(Place(ACTION_BLOCK), block.placeAt(key))
-        assertEquals(Place(PLACE_ROUTER_DECIDES), d.placeAt(key))
+        assertEquals(Place(ACTION_BLOCK), block.placeAt(key, MODE_CONNECTED))
+        assertEquals(Place(PLACE_ROUTER_DECIDES), d.placeAt(key, MODE_CONNECTED))
+        // Alone, it keeps the device's own tunnels; a choice still counts.
+        assertEquals(Place(ACTION_TUNNEL), d.placeAt(key, MODE_ISOLATED))
+        assertEquals(Place(PLACE_ROUTER_DECIDES), b.placeAt(key, MODE_ISOLATED))
+        assertEquals(Place(PLACE_ROUTER_POLICY, routerPolicy = "Tokyo apps"), a.placeAt(key, MODE_ISOLATED))
     }
 
     @Test
@@ -276,7 +280,7 @@ class ModelsTest {
         assertNull(typedRule("  "))
         // Adding twice changes nothing; an app is either taken or excluded.
         val q = p.with(Rule(RuleKind.Asn, "13335")).with(Rule(RuleKind.Site, "b.example")).with(Rule(RuleKind.ExcludedApp, "id:x.y"))
-        assertEquals(listOf(13335), q.asns)
+        assertEquals(listOf(13335L), q.asns)
         assertEquals(listOf("example.com", "b.example"), q.domains)
         assertTrue(q.apps.isEmpty())
         assertEquals(listOf("id:a.b", "id:x.y"), q.excludeApps)
@@ -869,7 +873,7 @@ class ModelsTest {
             apps = listOf("id:com.android.chrome", "folder:/system"),
             excludeApps = listOf("id:com.example.bank"),
             domains = listOf("example.com", "**.video.example"),
-            asns = listOf(13335),
+            asns = listOf(13335L),
             cidrs = listOf("203.0.113.0/24"),
             lists = listOf("ads"),
         )
@@ -881,7 +885,7 @@ class ModelsTest {
         // Comments, blank lines, AS prefixes and bare addresses.
         val q = RuleText.apply("# mine\nAPP: id:x\n", "asn:AS64500\n2001:db8::/32\n# c\n198.51.100.7\nip:192.0.2.0/24", Policy(2, "Q"))
         assertEquals(listOf("id:x"), q.apps)
-        assertEquals(listOf(64500), q.asns)
+        assertEquals(listOf(64500L), q.asns)
         assertEquals(listOf("2001:db8::/32", "198.51.100.7", "192.0.2.0/24"), q.cidrs)
         assertTrue(q.domains.isEmpty())
         // An if: rule over several lines may repeat one.
@@ -991,7 +995,10 @@ class ModelsTest {
         val bad = Status(tunnels = listOf(up.copy(running = false, error = "no answer within 10s"))).summary(true)
         assertEquals(SnakeState.TROUBLE, bad.state)
         assertEquals("No answer within 10s", bad.text)
-        assertEquals(SnakeState.AT_HOME, Status(home = HomeStatus(state = "home"), tunnels = listOf(up.copy(error = "x"))).summary(true).state)
+        val home = Status(mode = MODE_CONNECTED, home = HomeStatus(state = "home"), tunnels = listOf(up.copy(error = "x")))
+        assertEquals(SnakeState.AT_HOME, home.summary(true).state)
+        // Alone, the device's own tunnels work at a saved router too.
+        assertEquals(SnakeState.TROUBLE, home.copy(mode = MODE_ISOLATED).summary(true).state)
         assertEquals(SnakeState.PAUSED, Status(paused = Paused(""), tunnels = listOf(up)).summary(true).state)
     }
 
@@ -1137,5 +1144,44 @@ class ModelsTest {
         assertTrue(Config(policies = listOf(Policy(id = 1, name = "Work", action = ACTION_VIA))).watchesRouters)
         assertFalse(Config(profiles = listOf(Profile(id = 1, name = "Home"))).watchesRouters)
         assertTrue(Config(profiles = listOf(Profile(id = 1, name = "Home", routers = listOf("key")))).watchesRouters)
+    }
+
+    @Test
+    fun routersAreFoundByNameGroupAndTag() {
+        val r = RouterLink(key = "k", name = "Caf\u00e9", group = "Paris", tags = listOf("family", "fibre"))
+        listOf("", " cafe ", "PAR", "fib", "caf\u00e9").forEach { assertTrue(it, r.matches(it)) }
+        assertFalse(r.matches("office"))
+    }
+
+    @Test
+    fun rulesOfARecord() {
+        fun record(json: String) = Record.parseList("[$json]").single()
+        val phone = record("""{"app":{"id":"com.android.chrome"},"dst":"[2001:db8::1]:443","name":"github.com","took_ms":2345}""")
+        assertEquals("2.3 s", phone.took)
+        assertEquals(
+            listOf("Chrome" to "app:id:com.android.chrome", "github.com" to "github.com", "2001:db8::1" to "cidr:2001:db8::1/128"),
+            phone.rules("Chrome"),
+        )
+        // A lookup's address is the DNS server's; one word is no site.
+        val lookup = record("""{"dst":"192.0.2.1:53","name":"printer","lookup":true,"took_ms":0}""")
+        assertEquals("0 ms", lookup.took)
+        assertTrue(lookup.rules("Unknown app").isEmpty())
+        // On a Mac: Safari, not WebKit's process that works for it.
+        val mac = record("""{"app":{"path":"/System/WebKit.framework/com.apple.WebKit.Networking","owners":["/Applications/Safari.app/Contents/MacOS/Safari"]},"dst":"203.0.113.9:443"}""")
+        assertNull(mac.took)
+        assertEquals(listOf("Safari" to "app:/Applications/Safari.app", "203.0.113.9" to "cidr:203.0.113.9/32"), mac.rules(mac.programName))
+        val windows = record("""{"app":{"path":"C:\\Tools\\a.exe"},"dst":""}""")
+        assertEquals(listOf("a" to "app:C:\\Tools\\a.exe"), windows.rules(windows.programName))
+    }
+
+    /** Network numbers have 32 bits: a larger one than an Int holds stays as it is. */
+    @Test
+    fun largeNetworkNumbers() {
+        val p = Config.parse("""{"policies":[{"id":1,"name":"x","asns":[4200000000]}]}""").policies[0]
+        assertEquals(listOf(4200000000L), p.asns)
+        assertEquals(4200000000L, p.toJson().getJSONArray("asns").getLong(0))
+        assertEquals(listOf(4294967295L), RuleText.apply("", "asn:4294967295\nasn:4294967296\nasn:0", p).asns)
+        assertEquals(1, RuleText.problems(RuleText.parse("asn:4294967296", RULES_SITES)).size)
+        assertEquals(listOf(4200000000L, 4200000001L), p.with(Rule(RuleKind.Asn, "4200000001")).asns)
     }
 }

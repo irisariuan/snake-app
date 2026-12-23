@@ -119,7 +119,7 @@ public sealed class SettingsPage : LivePage
         page.Children.Add(Ui.Card(Ui.Stack(14, Ui.Heading(Tr.T("Encrypted DNS")), Ui.Note(Tr.F($"On {Model.Here}, for every app, or left to each policy's leak protection. A choice made in a policy or folder wins over these.")), dot, doh, canary, names,
             knowsNames ? Ui.Note(Tr.T("For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443). Sites that hide their name (ECH) are not recognised.")) : Editors.Older(false))));
         var lookups = Ui.Stack(14, Ui.Heading(Tr.T("DNS lookups")), otherDns,
-            Ui.Note(Tr.T("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, away from saved routers; if that tunnel can't answer, they go out directly.")));
+            Ui.Note(Tr.T("A lookup goes the way of the program that asked for it (its policy's tunnel). This choice covers lookups no policy takes, except where a saved router carries the traffic; if that tunnel can't answer, they go out directly.")));
         if (Model.Computer is null)
             lookups.Children.Add(Ui.Note(Tr.T("On Windows most programs don't ask themselves: they hand names to the system's DNS Client service, which runs as svchost.exe, so their lookups count as the system's and follow this choice. Programs that ask a DNS server directly, such as a browser with its own DNS, follow their policy.")));
         page.Children.Add(Ui.Card(lookups));

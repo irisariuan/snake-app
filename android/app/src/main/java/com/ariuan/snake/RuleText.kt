@@ -82,8 +82,7 @@ object RuleText {
             lower.startsWith(APP) -> after(APP).let { Line(i + 1, raw, Kind.App, it, if (it.isEmpty()) tr("an app rule after app:") else null) }
             lower.startsWith("asn:") -> {
                 val n = after("asn:").uppercase().removePrefix("AS")
-                val ok = (n.toIntOrNull() ?: 0) > 0
-                Line(i + 1, raw, Kind.Asn, n, if (ok) null else tr("a network number, such as asn:13335"))
+                Line(i + 1, raw, Kind.Asn, n, if (networkNumber(n) != null) null else tr("a network number, such as asn:13335"))
             }
             lower.startsWith("cidr:") || lower.startsWith("ip:") -> {
                 val v = t.substringAfter(':').trim()
@@ -109,7 +108,7 @@ object RuleText {
             excludeApps = of(Kind.LeftOut).distinct(),
             // Repeats stay: an if: rule may span lines and name a site twice.
             domains = of(Kind.Site),
-            asns = of(Kind.Asn).mapNotNull { it.toIntOrNull() }.distinct(),
+            asns = of(Kind.Asn).mapNotNull { networkNumber(it) }.distinct(),
             cidrs = of(Kind.Address).distinct(),
         )
     }
