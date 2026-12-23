@@ -657,14 +657,23 @@ extension ClientConfig {
         // Outermost folder first, so inner folders win.
         for f in folderChain(p.folder).reversed() {
             if f.off == true { q.enabled = false }
-            base.tunnels = (f.tunnels ?? []).isEmpty ? base.tunnels : f.tunnels
+            if !(f.tunnels ?? []).isEmpty || lacksTunnel(f.missing) { (base.tunnels, base.missing) = (f.tunnels, f.missing) }
             base.killSwitch = f.killSwitch ?? base.killSwitch
             base.leak = chosen(f.leak ?? Leak()).over(base.leak ?? Leak())
         }
-        if q.tunnels.isEmpty { q.tunnels = base.tunnels ?? [] }
-        q.killSwitch = p.killSwitch ?? base.killSwitch ?? false
+        if q.tunnels.isEmpty, !lacksTunnel(p.missing) {
+            q.tunnels = base.tunnels ?? []
+            q.missing = (p.missing ?? []) + (base.missing ?? [])
+        }
+        // What is missing here never lets the traffic out directly.
+        q.killSwitch = (p.killSwitch ?? base.killSwitch ?? false) || !(q.missing ?? []).isEmpty
         q.leak = chosen(p.leak ?? Leak()).over(base.leak ?? Leak())
         return q
+    }
+
+    /// A level that names a tunnel, here or not, takes none from the one above.
+    private func lacksTunnel(_ missing: [Missing]?) -> Bool {
+        (missing ?? []).contains { $0.kind == Missing.tunnel }
     }
 
     /// The folder names in list order: those that have policies, in the
