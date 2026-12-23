@@ -86,6 +86,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             page.Children.Add(Ui.Note(Tr.T("Drag a policy or a folder to move it, or use its arrows. A drop line's indent shows how deep it lands.")));
     }
 
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern void keybd_event(byte key, byte scan, uint flags, nuint extra);
+
     private static string Order(ClientConfig c) => Json.Write(new { p = c.Policies.Select(p => new { p.Id, p.Folder }), f = c.Folders.Select(f => new { f.Name, f.Parent, f.At }) });
 
     private Grid PolicyRow(ClientConfig c, Policy p, double numberWidth, int? shown)
@@ -495,6 +497,14 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 second.Focus(FocusState.Keyboard); await Task.Delay(300);
                 name.Focus(FocusState.Keyboard); await Task.Delay(300);
                 App.Note("trace", $"PROBE only focused and left: text='{second.Text}' index={second.SelectedIndex}");
+                var third = new ComboBox { Header = "old, Escape", IsEditable = true, PlaceholderText = "None" };
+                foreach (var f in c.FolderNames()) third.Items.Add(f);
+                third.Text = "Work";
+                rulesTab.Children.Insert(0, third);
+                await Task.Delay(300);
+                third.IsDropDownOpen = true; await Task.Delay(500);
+                keybd_event(0x1B, 0, 0, 0); keybd_event(0x1B, 0, 2, 0); await Task.Delay(500);
+                App.Note("trace", $"PROBE list closed with Escape: open={third.IsDropDownOpen} text='{third.Text}' index={third.SelectedIndex}");
             };
         Editors.OnSave(dialog, problem, async () =>
         {
