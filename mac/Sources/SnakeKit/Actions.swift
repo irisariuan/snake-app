@@ -106,9 +106,10 @@ public struct ActionState: Sendable {
     /// profile that runs depends on it (in isolated mode too).
     func knowsPlace(for c: ClientConfig) -> Bool {
         guard c.profilePick == nil, c.profiles.contains(where: { !$0.routers.isEmpty }) else { return true }
-        // Off: Snake does not route. Away before the first look: a guess.
         guard let home = status.home else { return true }
-        return home.state != HomeStatus.off && home.checked?.ever != false
+        // Before the first look "away" is a guess. An older helper does not
+        // say whether it looked; "off" is then all there is to go by.
+        return home.checked?.ever ?? (home.state != HomeStatus.off)
     }
 }
 
@@ -281,7 +282,8 @@ extension ActionModel {
 
     /// The state once the helper knows whether this is a saved router's
     /// network: right after Snake was turned on it does not yet, and the
-    /// wrong profile would be switched. It looks for up to 8 seconds.
+    /// wrong profile would be switched. Most looks take less than the 9
+    /// seconds this waits; a longer one ends in an error that says so.
     private func stateHere(_ first: ActionState? = nil) async throws -> ActionState {
         let c = try await actionSettings()
         var now: ActionState
