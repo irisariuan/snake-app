@@ -6,6 +6,9 @@ import WidgetKit
 struct SnakeWidgets: WidgetBundle {
     var body: some Widget {
         StateWidget()
+        LockScreenIcon()
         PauseCountdownActivity()
+        SwitchControl()
+        ProfileControl()
     }
 }

@@ -71,6 +71,7 @@
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %@ tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "單獨：%1$lld在任何地方都使用自己的通道。與我的路由器協作：在已儲存路由器的網路中，由該路由器承載流量，%2$@告訴它每個連線遵循哪個策略；在其他地方，%3$lld使用自己的通道。";
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %@ uses its own tunnels." = "單獨：%1$lld在任何地方都使用自己的通道。與我的路由器協作：在已儲存路由器的網路中，由該路由器承載流量，%2$lld告訴它每個連線遵循哪個策略；在其他地方，%3$@使用自己的通道。";
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "單獨：%1$lld在任何地方都使用自己的通道。與我的路由器協作：在已儲存路由器的網路中，由該路由器承載流量，%2$lld告訴它每個連線遵循哪個策略；在其他地方，%3$lld使用自己的通道。";
+"Also Sync Tunnels and Their Keys" = "同時同步通道及其金鑰";
 "Another %@ tunnel is already called “%@”. Choose another name." = "已有另一個名為「%2$@」的 %1$@ 通道。請換一個名稱。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "已有另一個名為「%2$lld」的 %1$@ 通道。請換一個名稱。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "已有另一個名為「%2$@」的 %1$lld 通道。請換一個名稱。";
@@ -207,6 +208,7 @@
 "Every app there goes out directly, as if Snake were off; kill switches too." = "那裡的所有 App 都會直接連線，如同 Snake 已關閉；斷網保護也不起作用。";
 "Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that %@ is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "策略中 App（未列出則為所有 App）的所有目標，包括通道另一端的私人網路。只有%1$@目前所在的網路保持直接連線。通道無法通往的私人位址將無法連上。排在第一時，效果如同普通 VPN；排在最後時，處理其他策略未接管的流量。";
 "Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that %lld is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "策略中 App（未列出則為所有 App）的所有目標，包括通道另一端的私人網路。只有%1$lld目前所在的網路保持直接連線。通道無法通往的私人位址將無法連上。排在第一時，效果如同普通 VPN；排在最後時，處理其他策略未接管的流量。";
+"Every device keeps the tunnels it has. Removing them from iCloud ends this on your other devices as well." = "每部裝置都會保留已有的通道。從 iCloud 移除後，你的其他裝置也會停止同步通道。";
 "Every match is replaced. With a regular expression, $1 stands for its first group. An answer that arrives bit by bit reaches the app with a small delay." = "每處相符的內容都會被取代。使用正規表示式時，$1 代表其第一個群組。逐步到達的回應會稍有延遲才到達 App。";
 "Every saved router not set up on its own above. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "上面沒有單獨設定的所有已儲存路由器。由路由器決定：流量原樣發出，由該路由器自己的規則進行路由。路由器的某個策略：無論在哪台路由器上，都使用該名稱的策略。";
 "Everything" = "全部";
@@ -286,7 +288,8 @@
 "Keep %lld Awake" = "保持%1$lld喚醒";
 "Keep Headers and Bodies" = "保留標頭和本文";
 "Keep Its Policies as My Own" = "保留其策略作為我自己的";
-"Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Tunnels with their keys, saved routers and passwords stay on this device. Rules for apps work on the Mac only." = "讓策略、資料夾、規則清單和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。執行哪個方案由每部裝置自行決定。通道及其金鑰、已儲存的路由器和密碼只留在此裝置上。針對 App 的規則僅在 Mac 上有效。";
+"Keep in iCloud" = "保留在 iCloud";
+"Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "讓策略、資料夾、規則清單和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。使用哪個方案由每部裝置自行決定。已儲存的路由器留在此裝置上。針對 App 的規則只在 Mac 上有效。";
 "Key Fingerprint" = "金鑰指紋";
 "Kill Switch" = "斷網保護";
 "Kind" = "類型";
@@ -451,6 +454,7 @@
 "Program" = "程式";
 "Protocol" = "通訊協定";
 "Puts a link to the app's snake command in /usr/local/bin, so Terminal can control the helper: snake status, snake activity -f, snake help for the rest. Move the app first if you keep it somewhere else: the link points inside it." = "在 /usr/local/bin 中放置指向 App 內 snake 命令的連結，這樣就可以在「終端機」中控制輔助程式：snake status、snake activity -f，其餘請看 snake help。如果你把 App 放在別處，請先移動它：連結指向 App 內部。";
+"Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "將通道連同其金鑰、使用者名稱和密碼存放到 iCloud，並用只有你的裝置才擁有的金鑰（儲存在 iCloud 鑰匙圈中）鎖定。大多數伺服器只允許一個金鑰同時由一部裝置使用：兩部裝置同時使用同一通道時，可能會互相斷線。如果某部裝置已有自己的同名通道，則會保留自己的通道。";
 "Quit Snake" = "結束 Snake";
 "Reading %@…" = "正在讀取 %1$@…";
 "Reading %lld…" = "正在讀取 %1$lld…";
@@ -468,6 +472,8 @@
 "Remove Helper…" = "移除輔助程式…";
 "Remove Its Policies" = "移除其策略";
 "Remove Name" = "移除名稱";
+"Remove from iCloud" = "從 iCloud 移除";
+"Remove the tunnels from iCloud too?" = "要同時從 iCloud 移除通道嗎？";
 "Remove “%@”?" = "要移除「%1$@」嗎？";
 "Remove “%lld”?" = "要移除「%1$lld」嗎？";
 "Remove…" = "移除…";

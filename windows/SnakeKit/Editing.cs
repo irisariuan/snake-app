@@ -232,6 +232,8 @@ public static class Editing
         if (c.Router?.Key == key) c.Router = null;
         c.LinkRouter(key, null);
         foreach (var p in c.Policies) c.TakeRouterOut(p, key);
+        // Its policies stay, as the person's own.
+        c.StopFollowing(key, remove: false);
     }
 
     private static void TakeRouterOut(this ClientConfig c, Policy p, string key)

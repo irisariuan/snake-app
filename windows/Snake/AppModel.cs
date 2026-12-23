@@ -246,8 +246,10 @@ public sealed partial class AppModel
     private string? Based(ClientConfig c) =>
         Computer is null && Status is { ConfigRevision: null } ? null : revisions.Newest(c.Revision);
 
-    /// The helper has other settings than the screen.
-    private bool Outdated(HelperStatus now) => now.ConfigRevision is { } r && r != revisions.Newest(Config.Revision);
+    /// The helper has other settings than the screen. While it routes nothing
+    /// it names no revision, and neither do the settings read from it: it may
+    /// have changed a followed router's policies just before it stopped.
+    private bool Outdated(HelperStatus now) => now.ConfigRevision != revisions.Newest(Config.Revision);
 
     /// After a refusal the helper could not say what it has: the next
     /// refresh reads its configuration again.

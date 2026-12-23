@@ -280,6 +280,42 @@ public static class Editors
         return (box, () => places[Math.Max(0, box.SelectedIndex)]);
     }
 
+    /// Rules that can only be looked at here.
+    public static TextBox RulesToRead(string rules) => new()
+    {
+        Text = rules, IsReadOnly = true, AcceptsReturn = true, IsSpellCheckEnabled = false, MaxHeight = 260, HorizontalAlignment = HorizontalAlignment.Stretch,
+        FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas"), FontSize = 13,
+    };
+
+    /// Controls that show what is set and cannot change it: a control in a
+    /// disabled one is disabled too.
+    public static ContentControl Off(UIElement content) => new()
+    {
+        Content = content, IsEnabled = false, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+    };
+
+    /// Leak protection of a router's policy: the router sets every option,
+    /// so nothing is above it, and "the tunnel's own" server has a word.
+    public static (StackPanel view, Func<(Leak leak, string? problem)> read) FollowedLeak(ClientConfig config, HelperStatus? status, Leak? own)
+    {
+        var set = new Leak().Over(own);
+        set.Extra = own?.Extra;
+        if (set.DnsServer == Words.DnsAnnounced) set.DnsServer = null;
+        var (view, read) = LeakEditor(config, status, set, null, top: true);
+        return (view, () =>
+        {
+            var (l, problem) = read();
+            // Left at its default, an option stays set as the router has it.
+            if (string.IsNullOrEmpty(l.DnsServer)) l.DnsServer = own?.DnsServer is null ? null : Words.DnsAnnounced;
+            l.BlockDot ??= own?.BlockDot is null ? null : false;
+            l.BlockDoh ??= own?.BlockDoh is null ? null : false;
+            l.BlockQuic ??= own?.BlockQuic is null ? null : false;
+            l.WebRtc ??= own?.WebRtc is null ? null : false;
+            l.Ipv6 ??= own?.Ipv6 is null ? null : Words.Ipv6Tunnel;
+            return (l, problem);
+        });
+    }
+
     /// A dialog wide enough for the editors.
     public static ContentDialog Dialog(XamlRoot root, string title, UIElement content, double width = 560)
     {

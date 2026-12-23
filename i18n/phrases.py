@@ -29,11 +29,11 @@ LANGUAGES = ["zh-Hans", "zh-Hant", "ja", "ko"]
 # bracket follows).
 SWIFT_VIEWS = (
     "Text|Button|Label|Toggle|Section|Picker|TextField|SecureField|LabeledContent|Menu|ProgressView|Window"
-    "|DisclosureGroup|Link|Stepper|NavigationLink|Tab|ContentUnavailableView"
+    "|ControlWidgetToggle|DisclosureGroup|Link|Stepper|NavigationLink|Tab|ContentUnavailableView"
 )
 SWIFT_MODIFIERS = (
     "help|navigationTitle|navigationSubtitle|accessibilityLabel|accessibilityHint|accessibilityValue"
-    "|alert|confirmationDialog|badge|configurationDisplayName|description"
+    "|alert|confirmationDialog|badge|configurationDisplayName|displayName|description"
 )
 SWIFT_DIRECT = re.compile(
     rf"(?<![\w.])(?:{SWIFT_VIEWS})\(\s*$|\.(?:{SWIFT_MODIFIERS})\(\s*$"
@@ -70,7 +70,7 @@ NOT_TEXTS = {
     "\n**.video.example # streaming\n=example.org\nexa mple.com", "Cascadia Mono, Consolas", "ddd HH:mm",
     "%.1f s", "%.1f GB", "%.1f MB", "%.0f KB", "folder arrow", "Library/Application Support/Snake",
     'do shell script "{0}" with administrator privileges', "Snake on this Mac", "Change Snake on another computer",
-    "Add a client", "Pair with a computer", "Save Default settings", "Sync policies", "Office Files", "Hand the certificate to Safari", ", such as ", "routing is stopped",
+    "Add a client", "Pair with a computer", "Save Default settings", "Sync policies", "Office Files", "Hand the certificate to Safari", "Snake tunnels in iCloud", ", such as ", "routing is stopped",
     "Could Not Save", "Saving “{0}” was undone. Unknown tunnel “old”.", "Home Server", "Living Room PC",
     "settings changed meanwhile",  # looked for in an answer
     "start: {0} (not told: another switch followed)", "DNS over TLS", "DNS over HTTPS",
@@ -143,12 +143,13 @@ def apps():
     yield App("ios", ["ios/App", "ios/Shared", "ios/Kit/Sources/SnakeMobile", "mac/Sources/SnakeKit"],
               skip=demo | {"SelfTest.swift", "FileCore.swift"}, plist="ios/Snake.xcodeproj/project.pbxproj")
     # The iPhone app's widget extension reads its own bundle's files.
-    yield App("ios-widgets", ["ios/Widgets", "ios/Shared"])
-    # So does the Focus filter's.
+    yield App("ios-widgets", ["ios/Widgets", "ios/WidgetViews", "ios/Shared"])
+    yield App("mac-widgets", ["mac/Widgets", "ios/WidgetViews"])
+    # The Focus filter's too.
     yield App("ios-focus", ["ios/Focus", "ios/Kit/Sources/SnakeFocus"])
     yield App("android", ["android/app/src/main/java"], skip={"PairingIconData.kt"})
     yield App("windows", ["windows/Snake", "windows/SnakeKit"],
-              skip={"Demo.cs", "DemoServer.cs", "DemoInterception.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
+              skip={"Demo.cs", "DemoServer.cs", "DemoFollow.cs", "DemoInterception.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
 
 
 def core_keys():
@@ -193,6 +194,7 @@ def phrases_json(app, core):
 
 APPLE_FOLDERS = {
     "mac": "mac/Support/Localization", "ios": "ios/App/Localization", "ios-widgets": "ios/Widgets/Localization",
+    "mac-widgets": "mac/Widgets/Localization",
     "ios-focus": "ios/Focus/Localization",
 }
 
@@ -207,7 +209,7 @@ def outputs(app, language, words, core):
             if key in words:
                 system.update(apple_strings(key, args, words[key]))
         yield f"{folder}/Localizable.strings", strings_file(system)
-        if app.name == "ios-widgets":  # no tr() and no texts of the core there
+        if app.name in ("ios-widgets", "mac-widgets"):  # no tr() and no texts of the core there
             return
         yield f"{folder}/phrases.json", phrases_json(called, {} if app.name == "ios-focus" else core)
         if app.name == "ios-focus":  # nothing to say to Siri

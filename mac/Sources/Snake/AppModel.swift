@@ -160,6 +160,10 @@ final class AppModel {
     /// Routing was started for this run of the app (Quit stops it).
     @ObservationIgnored private var routingStarted = false
 
+    /// The widgets (WidgetLink.swift; nil: this build has none).
+    @ObservationIgnored private(set) var widgets: WidgetLink?
+    @ObservationIgnored var askingOff = false
+
     /// The model of this run of the app, for the quit question.
     @ObservationIgnored static weak var current: AppModel?
 
@@ -182,6 +186,7 @@ final class AppModel {
         }
         // The menu bar item shows the state without the window, so the
         // reading starts with the app, not with the window.
+        model.widgets = WidgetLink(model)
         model.start()
         model.startSync()
         if !demo { model.systemProxy?.appOpened() }
@@ -243,6 +248,7 @@ final class AppModel {
             statusLine.take(s, askedAt: mark)
             // Not over the failure of a newer round.
             if statusLine.isNewestReading(mark) { problem = nil }
+            leaveGlance()
         } catch {
             if !demo, case HelperError.notRunning = error { ProblemNotifier.shared?.look(at: nil) }
             // A reading that failed is as old as one that came back: it
@@ -253,6 +259,8 @@ final class AppModel {
             status = nil
             haveConfig = false
             problem = error.localizedDescription
+            // The helper ended, and its interface with it.
+            if !demo, TunnelInterface.isUp() == false { widgets?.off() }
         }
     }
 
@@ -624,7 +632,7 @@ final class AppModel {
     /// none while an action (pause, resume, turn on, a tunnel's restart,
     /// a profile switch) waits for its answer, and none that was asked
     /// for before the newest action was shown (see StatusLine).
-    @ObservationIgnored private lazy var statusLine = StatusLine<HelperStatus>(
+    @ObservationIgnored private(set) lazy var statusLine = StatusLine<HelperStatus>(
         shown: { [weak self] in self?.status },
         show: { [weak self] in
             guard let self, self.status != $0 else { return }

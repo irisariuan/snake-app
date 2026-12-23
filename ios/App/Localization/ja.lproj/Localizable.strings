@@ -64,6 +64,7 @@
 "Alone: this %@ uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %lld tells it which policy each connection follows; away from home it uses its own tunnels." = "単独：この%1$@はどこでも自分のトンネルを使います。自分のルーターと連携：自宅ではルーターが通信を運び、この%2$lldは各接続がどのポリシーに従うかを伝えます。外出先では自分のトンネルを使います。";
 "Alone: this %lld uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %@ tells it which policy each connection follows; away from home it uses its own tunnels." = "単独：この%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：自宅ではルーターが通信を運び、この%2$@は各接続がどのポリシーに従うかを伝えます。外出先では自分のトンネルを使います。";
 "Alone: this %lld uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %lld tells it which policy each connection follows; away from home it uses its own tunnels." = "単独：この%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：自宅ではルーターが通信を運び、この%2$lldは各接続がどのポリシーに従うかを伝えます。外出先では自分のトンネルを使います。";
+"Also Sync Tunnels and Their Keys" = "トンネルとその鍵も同期";
 "Another %@ tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "「%2$lld」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$lld トンネルがすでにあります。別の名前を選んでください。";
@@ -193,6 +194,7 @@
 "Every app there goes out directly, as if Snake were off; kill switches too." = "Snake がオフのときと同じように、相手のすべてのアプリが直接通信します。キルスイッチも働きません。";
 "Every destination, private networks behind the tunnel included. Only the network that %@ is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "トンネルの先にあるプライベートネットワークも含む、すべての宛先。%1$@が今つながっているネットワークだけは直接接続のままです。トンネルが通じていないプライベートアドレスには接続できません。一覧の先頭に置くと通常の VPN のように動作し、最後に置くとほかのポリシーに該当しなかった通信を受け持ちます。";
 "Every destination, private networks behind the tunnel included. Only the network that %lld is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "トンネルの先にあるプライベートネットワークも含む、すべての宛先。%1$lldが今つながっているネットワークだけは直接接続のままです。トンネルが通じていないプライベートアドレスには接続できません。一覧の先頭に置くと通常の VPN のように動作し、最後に置くとほかのポリシーに該当しなかった通信を受け持ちます。";
+"Every device keeps the tunnels it has. Removing them from iCloud ends this on your other devices as well." = "どのデバイスでも、今あるトンネルは残ります。iCloud から削除すると、ほかのデバイスでもトンネルの同期が終わります。";
 "Every match is replaced. With a regular expression, $1 stands for its first group. An answer that arrives bit by bit reaches the app with a small delay." = "一致した箇所はすべて置き換えられます。正規表現では、$1 が最初のグループを表します。少しずつ届く応答は、少し遅れてアプリに届きます。";
 "Everything Goes Out Directly, Kill Switches Too" = "すべて直接通信（キルスイッチも無効）";
 "Everything There Goes Out Directly, Kill Switches Too" = "相手側はすべて直接通信（キルスイッチも無効）";
@@ -262,7 +264,8 @@
 "Keep Headers and Bodies" = "ヘッダと本文を残す";
 "Keep Its Policies as My Own" = "ポリシーを自分のものとして残す";
 "Keep Snake On" = "Snake をオンのままにする";
-"Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Tunnels with their keys, saved routers and passwords stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、プロファイルを、どのポリシーがオンかも含めて、Mac、iPhone、iPad で同じに保ちます。どのプロファイルを使うかはデバイスごとに決まります。トンネルとその鍵、保存したルーター、パスワードはこのデバイスに残ります。App ごとのルールは Mac でのみ機能します。";
+"Keep in iCloud" = "iCloud に残す";
+"Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
 "Key Fingerprint" = "鍵のフィンガープリント";
 "Kill Switch" = "キルスイッチ";
 "Kind" = "種類";
@@ -412,6 +415,7 @@
 "Profiles" = "プロファイル";
 "Program" = "プログラム";
 "Protocol" = "プロトコル";
+"Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "トンネルを鍵、ユーザ名、パスワードと一緒に iCloud に保存します。内容は、あなたのデバイスだけが iCloud キーチェーンに持つ鍵でロックされます。多くのサーバーでは、1 つの鍵を同時に使えるデバイスは 1 台だけです。2 台が同じトンネルを同時に使うと、互いに接続が切れることがあります。同じ名前のトンネルをすでに持っているデバイスでは、そのトンネルが残ります。";
 "Reading %@…" = "%1$@を読み込み中…";
 "Reading %lld…" = "%1$lldを読み込み中…";
 "Received" = "受信";
@@ -427,8 +431,10 @@
 "Remove" = "削除";
 "Remove Its Policies" = "ポリシーを削除";
 "Remove Name" = "名前を削除";
+"Remove from iCloud" = "iCloud から削除";
 "Remove the VPN Configuration" = "VPN 構成を削除";
 "Remove the VPN configuration?" = "VPN 構成を削除しますか？";
+"Remove the tunnels from iCloud too?" = "トンネルを iCloud からも削除しますか？";
 "Remove “%@”?" = "「%1$@」を削除しますか？";
 "Remove “%lld”?" = "「%1$lld」を削除しますか？";
 "Replace With" = "置き換え後";
@@ -629,6 +635,7 @@
 "Turn On" = "オンにする";
 "Turn On Snake" = "Snake をオンにする";
 "Turn Policy On or Off" = "ポリシーをオン／オフ";
+"Turn Snake On or Off" = "Snake をオンまたはオフにする";
 "Turn Snake Policy On or Off" = "Snake のポリシーをオン／オフ";
 "Type" = "種類";
 "Undo" = "取り消す";

@@ -208,6 +208,11 @@ public sealed class Policy
     [JsonPropertyName("leak")] public Leak? Leak { get; set; }
     /// Takes every destination of its programs (of every program when it names none) but the networks the computer is on. The policy's own rules are not used meanwhile.
     [JsonPropertyName("all_traffic")] public bool? AllTraffic { get; set; }
+    /// With AllTraffic, its rules are used all the same, but only to block
+    /// sites or leave them out (a router's).
+    [JsonPropertyName("all_traffic_rules")] public bool? AllTrafficRules { get; set; }
+    /// The router it follows (null: this computer's own policy).
+    [JsonPropertyName("from")] public Origin? From { get; set; }
     [JsonPropertyName("folder")] public string? Folder { get; set; }
     [JsonPropertyName("apps")] public List<string> Apps { get; set => field = value ?? []; } = [];
     [JsonPropertyName("exclude_apps")] public List<string> ExcludeApps { get; set => field = value ?? []; } = [];
@@ -276,6 +281,8 @@ public sealed class RuleList
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("description")] public string? Description { get; set; }
     [JsonPropertyName("source")] public string? Source { get; set; }
+    /// The router whose list it is (null: this computer's own).
+    [JsonPropertyName("from")] public Origin? From { get; set; }
     [JsonPropertyName("domains")] public List<string> Domains { get; set => field = value ?? []; } = [];
     /// Up to 32 bits without a sign (RFC 6793), so more than an int holds.
     [JsonPropertyName("asns")] public List<long> Asns { get; set => field = value ?? []; } = [];
@@ -376,6 +383,8 @@ public sealed class Profile
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("routers")] public List<string>? Routers { get; set; }
     [JsonPropertyName("policies")] public List<int> Policies { get; set => field = value ?? []; } = [];
+    /// The router whose policies it has (null: the person's own profile).
+    [JsonPropertyName("from")] public Origin? From { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
 
@@ -518,6 +527,8 @@ public sealed class HelperStatus
     [JsonPropertyName("revision")] public string? Revision { get; set; }
     /// The settings it knows that older ones drop without a word.
     [JsonPropertyName("features")] public List<string> Features { get; set => field = value ?? []; } = [];
+    /// The routers it follows, or asked to (Follow.cs).
+    [JsonPropertyName("follows")] public List<FollowStatus> Follows { get; set => field = value ?? []; } = [];
 
     /// The names of the policies a saved router offers: live on its
     /// network, else as last seen. null: never seen, so not known.

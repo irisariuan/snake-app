@@ -57,14 +57,14 @@ public sealed class RuleListsPage : LivePage
     protected override string Key() => Json.Write(new
     {
         Model.Problem, Work.Reading, Work.Refreshing, Work.Said,
-        l = Model.Config.RuleLists.Select(l => new { l.Name, l.Source, n = l.Count() }).ToList(),
+        l = Model.Config.RuleLists.Select(l => new { l.Name, l.Source, n = l.Count(), from = l.From?.Router }).ToList(), r = Model.Config.Routers.Select(r => r.Shown).ToList(),
         p = Model.Config.Policies.Where(p => p.Lists.Count > 0).Select(p => new { p.Name, p.Lists }).ToList(),
     });
 
     /// For screenshots (SNAKE_OPEN): list:<name>, web.
     protected override void Open(string[] what)
     {
-        if (what[0] == "list" && what.Length > 1 && Model.Config.FindList(what[1]) is { } l) _ = Edit(l, l.Name);
+        if (what[0] == "list" && what.Length > 1 && Model.Config.FindList(what[1]) is { } l) _ = l.From is null ? Edit(l, l.Name) : Show(l);
         if (what[0] == "web") _ = FromWeb();
     }
 
@@ -82,7 +82,7 @@ public sealed class RuleListsPage : LivePage
         foreach (var l in lists)
         {
             var users = Model.Config.PoliciesWithList(l.Name);
-            var buttons = Ui.Across(8, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => With(l.Name, now => Edit(now, now.Name))));
+            var buttons = Ui.Across(8, l.From is not null ? Ui.Button(Tr.T("Show"), null, () => With(l.Name, Show)) : Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => With(l.Name, now => Edit(now, now.Name))));
             void Add(string glyph, string tip, bool enabled, Action click)
             {
                 var b = Editors.Small(glyph, tip, click);
@@ -90,9 +90,9 @@ public sealed class RuleListsPage : LivePage
                 b.IsEnabled = enabled;
                 buttons.Children.Add(b);
             }
-            if (l.Site() is not null) Add(Ui.Glyph.Refresh, Tr.T("Refresh"), !Work.Refreshing.Contains(l.Name), () => With(l.Name, Refresh));
+            if (l.Site() is not null && l.From is null) Add(Ui.Glyph.Refresh, Tr.T("Refresh"), !Work.Refreshing.Contains(l.Name), () => With(l.Name, Refresh));
             Add(Ui.Glyph.Save, Tr.T("Export"), true, () => With(l.Name, Export));
-            Add(Ui.Glyph.Delete, Tr.T("Delete"), users.Count == 0, () => _ = Delete(l.Name));
+            Add(Ui.Glyph.Delete, Tr.T("Delete"), users.Count == 0 && l.From is null, () => _ = Delete(l.Name));
             page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.List, 20), Ui.Label(l.Name, Details(l, users),
                 more: Work.Refreshing.Contains(l.Name) ? Tr.T("Refreshing…") : Work.Said.GetValueOrDefault(l.Name))), buttons)));
         }
@@ -100,7 +100,7 @@ public sealed class RuleListsPage : LivePage
             page.Children.Add(Ui.Card(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(Tr.F($"Reading {what}…")))));
     }
 
-    private static string Details(RuleList l, List<Policy> users)
+    private string Details(RuleList l, List<Policy> users)
     {
         var n = l.Count();
         var parts = new List<string>
@@ -113,7 +113,8 @@ public sealed class RuleListsPage : LivePage
                 _ => Tr.F($"used by {users.Count} policies"),
             },
         };
-        if (l.Site() is { } site) parts.Add(Tr.F($"from {site}"));
+        if (l.From is { } from) parts.Add(Tr.F($"from the router \u201c{Model.Config.RouterName(from.Router)}\u201d"));
+        else if (l.Site() is { } site) parts.Add(Tr.F($"from {site}"));
         return string.Join(" · ", parts);
     }
 
@@ -217,6 +218,17 @@ public sealed class RuleListsPage : LivePage
         }
         Work.Said.Remove(name);
         await Report(await Model.Save(c => c.RemoveList(name)));
+    }
+
+    /// A router's list: only to look at.
+    private async Task Show(RuleList list)
+    {
+        var form = Ui.Stack(12, Ui.Note(Tr.F($"From the router \u201c{Model.Config.RouterName(list.From?.Router)}\u201d: it can be changed on the router only.")),
+            list.TooLongToEdit() ? Ui.Note(Tr.F($"This list has {list.Count()} rules, too many to edit here.")) : Editors.RulesToRead(list.Text()));
+        var dialog = Editors.Dialog(Root, list.Name, form);
+        dialog.PrimaryButtonText = "";
+        dialog.CloseButtonText = Tr.T("Close");
+        await Ui.InTurn(dialog);
     }
 
     /// A list's name, address and rules; old null: a new one. note: what

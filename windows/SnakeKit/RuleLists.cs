@@ -160,7 +160,8 @@ public static class RuleLists
     public static RuleListRefresh RefreshList(this ClientConfig c, RuleList was, RuleListImport got, out string? problem)
     {
         problem = null;
-        if (c.FindList(was.Name) is not { } now || Json.Write(now) != Json.Write(was)) return RuleListRefresh.OtherList;
+        // A router's list is changed there.
+        if (c.FindList(was.Name) is not { From: null } now || Json.Write(now) != Json.Write(was)) return RuleListRefresh.OtherList;
         var list = new RuleList
         {
             Name = was.Name, Source = was.Source, Description = string.IsNullOrEmpty(got.List.Description) ? was.Description : got.List.Description,

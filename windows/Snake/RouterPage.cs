@@ -11,8 +11,8 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
 {
     protected override string Key() => Json.Write(new
     {
-        Model.Problem, Model.Config.Mode, Model.Config.Routers, Model.Config.WatchesRouters, Model.Status?.Home, Model.Status?.Stopped,
-        p = Model.Config.Policies.Select(p => new { p.Id, p.Name, p.AtRouters, p.Via }).ToList(),
+        Model.Problem, Model.Config.Mode, Model.Config.Routers, Model.Config.WatchesRouters, Model.Status?.Home, Model.Status?.Stopped, f = Model.Status?.Follows.Select(f => new { f.Router, f.Text }).ToList(), knows = Model.Status?.Knows("follow_router"),
+        p = Model.Config.Policies.Select(p => new { p.Id, p.Name, p.AtRouters, p.Via, followed = p.From is not null }).ToList(),
     });
 
     // Kept across builds, each of which makes new controls.
@@ -35,10 +35,11 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         noResults.Visibility = shown == 0 && saved.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// router (the first saved router's sheet), copy.
+    /// router (the first saved router's sheet), follow (follow-on, follow-waiting: DemoFollow.cs), copy.
     protected override void Open(string[] what)
     {
         if (what[0] == "router" && Model.Config.Routers.Count > 0) _ = EditRouter(Model.Config.Routers[0].Key, isNew: false);
+        if (what[0].StartsWith("follow") && Model.Config.Routers.Count > 0) _ = FollowDialog.Show(Model, Root, Model.Config.Routers[0].Key);
         if (what[0] == "copy") _ = Copy();
     }
 
@@ -121,7 +122,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         {
             var key = r.Key;
             var here = home.State == HomeStatus.Home && home.Key == key;
-            var own = c.Policies.Count(p => p.AtRouters?.GetValueOrDefault(key) is { IsEmpty: false });
+            var own = c.Policies.Count(p => p.From is null && p.AtRouters?.GetValueOrDefault(key) is { IsEmpty: false });
             var via = c.Policies.Count(p => p.Kind == PolicyKind.Via && p.Via == key);
             var says = new List<string>();
             if (!string.IsNullOrEmpty(r.Group)) says.Add(Tr.F($"Group {r.Group}"));
@@ -130,13 +131,18 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
             var tunnel = c.Tunnels.FirstOrDefault(t => t.Id == r.Tunnel)?.Label;
             says.Add(tunnel is null ? Tr.T("no tunnel to it") : Tr.F($"reached through the tunnel {tunnel}"));
             if (r.Tags.Count > 0) says.Add(Tr.F($"tags {string.Join(", ", r.Tags)}"));
+            var followed = Model.Status?.FollowOf(key);
+            var follow = Ui.Button(followed is null ? Tr.T("Follow this router") : Tr.T("Its policies"), null, () => _ = FollowDialog.Show(Model, Root, key));
             var card = Ui.Card(Ui.Row(
-                Ui.Lead(Ui.Icon(here ? Ui.Glyph.Completed : Ui.Glyph.Network, 20), Ui.Label(r.Shown + (here ? Tr.T("  (here now)") : ""), string.Join(", ", says) + ".")),
-                Ui.Across(8, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = EditRouter(key, isNew: false)), Editors.Remove(() => _ = Forget(key)))));
+                Ui.Lead(Ui.Icon(here ? Ui.Glyph.Completed : Ui.Glyph.Network, 20), Ui.Label(r.Shown + (here ? Tr.T("  (here now)") : ""), string.Join(", ", says) + ".", more: followed?.Text)),
+                Ui.Across(8, follow, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = EditRouter(key, isNew: false)), Editors.Remove(() => _ = Forget(key)))));
             saved.Add((card, r));
             page.Children.Add(card);
         }
         page.Children.Add(noResults);
+        if (c.Routers.Count > 0)
+            page.Children.Add(Ui.Note(Model.Status?.Knows("follow_router") == false ? FollowDialog.Older
+                : Tr.F($"{Model.HereFirst} can use the policies of a router as a profile of its own, also away from the router. When they change on the router, they change here too.")));
         Filter();
 
         if (home.State == HomeStatus.Home && home.Policies.Count > 0)
@@ -173,10 +179,11 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         var problem = Editors.Problem();
         form.Children.Insert(0, problem);
         var readPlaces = new List<(int id, Func<Place?> read)>();
-        if (c.Policies.Count > 0)
+        if (c.Policies.Any(p => p.From is null))
         {
             form.Children.Add(Ui.Heading(Tr.T("What each policy does on this router's network")));
-            foreach (var p in c.Policies)
+            // What a followed policy does there is the router's to say.
+            foreach (var p in c.Policies.Where(p => p.From is null))
             {
                 // A router being saved is not in the list yet: offer what it offers now.
                 var cfg = isNew ? WithRouter(c, r, home) : c;
@@ -293,7 +300,8 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         var c = Model.Config;
         var via = c.Policies.Where(p => p.Kind == PolicyKind.Via && p.Via == key).Select(p => p.Name).ToList();
         var message = Tr.F($"{Model.HereFirst} then treats its network like any other network.") +
-            (via.Count > 0 ? Tr.F($" These policies go via it: {string.Join(", ", via)}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.") : "");
+            (via.Count > 0 ? Tr.F($" These policies go via it: {string.Join(", ", via)}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.") : "") +
+            (Model.Status?.FollowOf(key) is not null ? Tr.T(" The policies followed from it stay, as your own.") : "");
         if (!await Ui.Confirm(Root, Tr.F($"Forget {c.RouterName(key)}?"), message, Tr.T("Forget"))) return;
         await Report(await Model.Save(cfg => cfg.ForgetRouter(key)));
     }
