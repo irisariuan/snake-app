@@ -602,6 +602,9 @@ fun Config.listEntries(): List<ListEntry> {
     return out
 }
 
+/** Accents and the like, once a letter is taken apart. */
+private val marks = Regex("\\p{Mn}+")
+
 /** A saved router. Nothing secret: only its public key. */
 data class RouterLink(
     val key: String,
@@ -617,6 +620,19 @@ data class RouterLink(
     val rest: Map<String, String> = emptyMap(),
 ) {
     val label: String get() = name.ifEmpty { tr("Router {0}", key.take(6)) }
+
+    /**
+     * Whether the search field's text finds it: in its name, its group or a
+     * tag, in small or large letters, with or without accents. Nothing typed
+     * finds all.
+     */
+    fun matches(search: String): Boolean {
+        val q = plain(search.trim())
+        return q.isEmpty() || (listOf(label, group) + tags).any { q in plain(it) }
+    }
+
+    private fun plain(text: String) =
+        java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replace(marks, "").lowercase()
 
     fun toJson(): JSONObject = JSONObject().apply {
         putRest(rest)

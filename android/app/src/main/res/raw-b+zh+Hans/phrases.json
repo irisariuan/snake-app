@@ -374,6 +374,7 @@
 "No router is saved yet. Save one on the {0} while {1} is on its network.": "还没有保存路由器。当{1}在路由器的网络中时，在{0}中保存它。",
 "No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web.": "还没有规则列表。规则列表是一组网站和地址，可供多个策略共用，例如网上的拦截列表。",
 "No rules": "没有规则",
+"No saved router matches “{0}”.": "没有与“{0}”匹配的已保存路由器。",
 "No saved routers yet. Save a router on the {0} to switch to this profile on its network.": "还没有已保存的路由器。在{0}中保存路由器，即可在其网络中切换到此方案。",
 "No snake router on this network.": "此网络中没有 snake 路由器。",
 "No such name": "没有这个名称",

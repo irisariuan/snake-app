@@ -374,6 +374,7 @@
 "No router is saved yet. Save one on the {0} while {1} is on its network.": "保存したルーターはまだありません。{1}がルーターのネットワークにあるときに、{0}で保存してください。",
 "No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web.": "ルールリストはまだありません。ルールリストは、複数のポリシーで使えるサイトとアドレスの集まりです。たとえば、ウェブで公開されているブロックリストなどです。",
 "No rules": "ルールなし",
+"No saved router matches “{0}”.": "「{0}」に一致する保存済みルーターはありません。",
 "No saved routers yet. Save a router on the {0} to switch to this profile on its network.": "保存したルーターはまだありません。{0}でルーターを保存すると、そのネットワークでこのプロファイルに切り替わります。",
 "No snake router on this network.": "このネットワークに snake ルーターはありません。",
 "No such name": "その名前は存在しません",

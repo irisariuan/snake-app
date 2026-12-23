@@ -374,6 +374,7 @@
 "No router is saved yet. Save one on the {0} while {1} is on its network.": "아직 저장된 라우터가 없습니다. {1}이(가) 라우터의 네트워크에 있을 때 {0}에서 저장하십시오.",
 "No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web.": "아직 규칙 목록이 없습니다. 규칙 목록은 여러 정책이 함께 쓸 수 있는 사이트와 주소의 모음입니다. 웹에 공개된 차단 목록이 그 예입니다.",
 "No rules": "규칙 없음",
+"No saved router matches “{0}”.": "“{0}”과(와) 일치하는 저장된 라우터가 없습니다.",
 "No saved routers yet. Save a router on the {0} to switch to this profile on its network.": "아직 저장된 라우터가 없습니다. {0}에서 라우터를 저장하면 해당 네트워크에서 이 프로필로 전환됩니다.",
 "No snake router on this network.": "이 네트워크에 snake 라우터가 없습니다.",
 "No such name": "해당 이름 없음",

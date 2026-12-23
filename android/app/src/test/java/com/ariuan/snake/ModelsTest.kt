@@ -1147,6 +1147,13 @@ class ModelsTest {
     }
 
     @Test
+    fun routersAreFoundByNameGroupAndTag() {
+        val r = RouterLink(key = "k", name = "Caf\u00e9", group = "Paris", tags = listOf("family", "fibre"))
+        listOf("", " cafe ", "PAR", "fib", "caf\u00e9").forEach { assertTrue(it, r.matches(it)) }
+        assertFalse(r.matches("office"))
+    }
+
+    @Test
     fun rulesOfARecord() {
         fun record(json: String) = Record.parseList("[$json]").single()
         val phone = record("""{"app":{"id":"com.android.chrome"},"dst":"[2001:db8::1]:443","name":"github.com","took_ms":2345}""")

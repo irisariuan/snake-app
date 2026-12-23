@@ -33,7 +33,7 @@ public sealed partial class DemoHelper : IHelperApi
             Mode = Mode.Connected,
             Routers =
             [
-                new RouterLink { Key = RouterKey, Name = "Home", Group = "Home", Tunnel = "home", Offered = ["Tokyo Apps", "Work"] },
+                new RouterLink { Key = RouterKey, Name = "Home", Group = "Home", Tags = ["family", "fibre"], Tunnel = "home", Offered = ["Tokyo Apps", "Work"] },
                 new RouterLink { Key = OfficeKey, Name = "Office", Group = "Office", Offered = ["Guests"] },
             ],
             Global = new Settings { KillSwitch = true, Leak = new Leak { BlockQuic = true } },
