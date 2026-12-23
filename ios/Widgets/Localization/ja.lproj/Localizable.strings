@@ -1,0 +1,10 @@
+// Written by i18n/phrases.py.
+"Open Snake to do this." = "Snake を開いて操作してください。";
+"Open Snake to see its state." = "Snake を開いて現在の状態を確認してください。";
+"Resume" = "再開";
+"Resume Snake" = "Snake を再開";
+"Snake Is Paused" = "Snake は一時停止中";
+"Snake Was Paused" = "Snake は一時停止されていました";
+"The Pause Is Over" = "一時停止の時間が終わりました";
+"Traffic goes out directly until you resume." = "再開するまで、通信は直接送信されます。";
+"Traffic goes out directly." = "通信は直接送信されます。";
