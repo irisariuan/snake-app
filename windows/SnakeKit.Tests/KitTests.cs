@@ -141,6 +141,13 @@ public class KitTests
         Assert.Equal(["children:name:code", @"children:C:\Tools"], AppRules.SetChildren(["name:code", @"children: C:\Tools"], true));
         Assert.Equal(["name:code"], AppRules.SetChildren(["children:name:code"], false));
         Assert.False(AppRules.AllHaveChildren([]));
+        // A depth that was written stays.
+        Assert.Equal(["children[depth=2]:name:code"], AppRules.SetChildren(["children[depth=2]: name:code"], true));
+        Assert.Equal(["name:code"], AppRules.SetChildren(["Children[depth=2]:name:code"], false));
+        Assert.False(AppRules.HasChildren("children[ab]"));
+        var line = RulesText.Local("app: children[depth=2]:name:code", RulesText.ModeApps, null).Lines[0];
+        Assert.Null(line.Error);
+        Assert.Equal([(0, 4), (5, 18), (23, 5), (28, 4)], line.Parts.Select(p => (p.Start, p.Len)));
     }
 
     [Fact]

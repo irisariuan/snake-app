@@ -475,8 +475,21 @@ extension UInt64 {
 
 /// The `children:` option of app rules: a rule with it also covers the
 /// programs that app starts (a terminal's commands, an editor's tools).
+/// children[depth=2]: goes only that many steps down.
 public enum AppRules {
     static let prefix = "children:"
+
+    /// Where the children: or children[...]: a rule starts with ends, or nil
+    /// when it has none (as config.ChildrenEnd in the core).
+    static func childrenEnd(_ rule: String) -> String.Index? {
+        guard let word = rule.range(of: "children", options: [.caseInsensitive, .anchored]) else { return nil }
+        let rest = rule[word.upperBound...]
+        if rest.hasPrefix(":") { return rule.index(after: word.upperBound) }
+        guard rest.hasPrefix("["), let close = rest.firstIndex(of: "]") else { return nil }
+        let after = rule.index(after: close)
+        guard after < rule.endIndex, rule[after] == ":" else { return nil }
+        return rule.index(after: after)
+    }
 
     /// The options a rule starts with ([tag=safari]:), and the rest.
     private static func split(_ rule: String) -> (options: String, rest: String) {
@@ -486,7 +499,7 @@ public enum AppRules {
     }
 
     public static func hasChildren(_ rule: String) -> Bool {
-        split(rule).rest.lowercased().hasPrefix(prefix)
+        childrenEnd(split(rule).rest) != nil
     }
 
     /// True when there are rules and every one has the option.
@@ -494,7 +507,8 @@ public enum AppRules {
         !rules.isEmpty && rules.allSatisfy(hasChildren)
     }
 
-    /// Puts the option on every rule, or takes it off.
+    /// Puts the option on every rule, or takes it off. A rule that has it
+    /// already keeps its depth.
     public static func setChildren(_ rules: [String], _ on: Bool) -> [String] {
         rules.map { rule in
             let parts = split(rule)
@@ -502,11 +516,10 @@ public enum AppRules {
             if parts.options.isEmpty, parts.rest.hasPrefix("["), parts.rest.contains("=") { return rule }
             // So is a site line for one app, (APP):SITE.
             if parts.options.isEmpty, PolicyRules.isAppSite(PolicyRules.appPrefix + parts.rest, mode: .any) { return rule }
-            var bare = parts.rest
-            if hasChildren(bare) {
-                bare = String(bare.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
-            }
-            return parts.options + (on ? prefix + bare : bare)
+            guard let end = childrenEnd(parts.rest) else { return parts.options + (on ? prefix : "") + parts.rest }
+            let bare = parts.rest[end...].trimmingCharacters(in: .whitespaces)
+            let word = parts.rest[..<end].contains("[") ? String(parts.rest[..<end]) : prefix
+            return parts.options + (on ? word : "") + bare
         }
     }
 }

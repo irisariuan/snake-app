@@ -24,9 +24,6 @@
 "30 Minutes" = "30 分鐘";
 "5 Minutes" = "5 分鐘";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "被阻擋網站的網域仍會被查詢。要同時拒絕查詢，請寫 drop[blockDNS=true]:ads.example.com。";
-"A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台裝置從 %1$@ 連線，但無法輸入這些圖示，很可能是舊版本。你可以改為比對它自己的圖示。";
-"A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台裝置從 %1$lld 連線，但無法輸入這些圖示，很可能是舊版本。你可以改為比對它自己的圖示。";
-"A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "一台使用舊版本的裝置已連線，它要求輸入 7 個圖示。請更新該裝置，或在裝置上停止並重新連線：之後就可以與它比對圖示。";
 "A device with an older version tried to connect. To compare icons with it, start again." = "一台使用舊版本的裝置曾嘗試連線。要與它比對圖示，請重新開始。";
 "A helper update is ready" = "輔助程式有可用更新";
 "A lookup follows the policy of the app that asked and the name it asked for%@. Lookups no policy takes, and those the system makes for itself, go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly." = "DNS 查詢遵循發起查詢的 App 和所查名稱對應的策略%1$@。除由已儲存的路由器承載流量的情況外，沒有策略接管的查詢以及系統自身的查詢會走你在這裡選擇的路徑。如果該通道無法回應，查詢會直接發出。";
@@ -234,7 +231,7 @@
 "For 5 Minutes" = "5 分鐘";
 "For Devices Away from Home" = "供不在家的裝置使用";
 "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "適用於 drop: 規則和執行阻擋的策略。選擇不予回應時，連線會開啟但一直沒有回應，App 不會得知自己被阻擋，只會等待。規則也可以單獨指定：drop[type=pretend]:ads.example.com 或 drop[type=reject]:ads.example.com。";
-"For example the commands run in a terminal, or the tools an editor runs." = "例如在終端機中執行的命令，或編輯器執行的工具。";
+"For example the commands run in a terminal, or the tools an editor runs. To cover only some steps down, write the number yourself: app:children[depth=1]: is what the app starts itself, depth=2 also what those programs start." = "例如在終端機中執行的命令，或編輯器執行的工具。如果只想包括往下幾層，請自己寫上層數：app:children[depth=1]: 是 App 自己啟動的程式，depth=2 還包括那些程式啟動的程式。";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "用於沒有自行設定的策略和資料夾。策略自己的設定優先於所在資料夾，資料夾的設定優先於這裡。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "用於沒有自行選擇通道的策略。開啟斷網保護後，這些通道都不可用時，相應流量會被阻擋。";
 "Forget" = "移除";
@@ -720,7 +717,6 @@
 "With My Router (Connected)" = "與我的路由器協作（連線）";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "顯示選單欄圖示時，關閉視窗會讓 Snake 從Dock消失並留在選單欄。不顯示時，關閉視窗會結束 Snake。結束 Snake 會停止路由，直到再次打開 Snake。";
-"With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會被加入；輸錯會結束等待，並需要新的圖示。";
 "Works For" = "代表";
 "Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了其他裝置上的這些通道。請在此處加入同名的通道，或選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
 "connected over %@" = "已連線（%1$@）";

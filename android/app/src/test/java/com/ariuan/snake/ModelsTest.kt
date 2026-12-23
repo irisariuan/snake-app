@@ -1051,7 +1051,7 @@ class ModelsTest {
 
     @Test
     fun coreRuleCheckIsRead() {
-        val c = RuleCheck.parse("""{"lines":[{"line":1,"kind":"app","parts":[{"start":0,"len":4,"kind":"keyword"},{"start":4,"len":2,"kind":"name"}]},{"line":3,"kind":"site","parts":[{"start":0,"len":12,"kind":"domain"}],"error":"invalid domain \"exa mple.com\"","mark":{"start":0,"len":12,"kind":""}}],"errors":1,"warnings":0,"completion":{"start":4,"end":6,"items":[{"text":"folder:","detail":"every program inside a folder","kind":"keyword"},{"text":"pid:","detail":"one running process","kind":"keyword"}]}}""")
+        val c = RuleCheck.parse("""{"lines":[{"line":1,"kind":"app","parts":[{"start":0,"len":4,"kind":"keyword"},{"start":4,"len":2,"kind":"name"}]},{"line":3,"kind":"site","parts":[{"start":0,"len":12,"kind":"domain"}],"error":"invalid domain \"exa mple.com\"","mark":{"start":0,"len":12,"kind":""}}],"errors":1,"warnings":0,"completion":{"start":4,"end":6,"items":[{"text":"folder:","detail":"every program inside a folder","kind":"keyword"},{"text":"pid:","detail":"one running process","kind":"keyword"},{"text":"children[depth=","detail":"the programs it starts, down to a number of steps","kind":"keyword"}]}}""")
         assertEquals(1, c.errors)
         assertEquals(RulePart(4, 2, "name"), c.lines[0].parts[1])
         assertEquals("invalid domain \"exa mple.com\"", c.lines[1].error)

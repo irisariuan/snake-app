@@ -24,9 +24,6 @@
 "30 Minutes" = "30 分";
 "5 Minutes" = "5 分";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "ブロックしたサイトの名前も検索は行われます。検索も拒否するには drop[blockDNS=true]:ads.example.com と書きます。";
-"A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$@ から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。";
-"A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$lld から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。";
-"A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "古いバージョンのデバイスが接続し、7 つのアイコンを求めています。デバイスをアップデートするか、デバイス側で中止してもう一度接続してください。そうすればアイコンを照合できます。";
 "A device with an older version tried to connect. To compare icons with it, start again." = "古いバージョンのデバイスが接続しようとしました。アイコンを照合するには、もう一度始めてください。";
 "A helper update is ready" = "ヘルパーのアップデートがあります";
 "A lookup follows the policy of the app that asked and the name it asked for%@. Lookups no policy takes, and those the system makes for itself, go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly." = "DNS 検索は、問い合わせたアプリと名前に対応するポリシーに従います%1$@。保存したルーターが通信を運んでいる場合を除き、どのポリシーにも該当しない検索とシステム自身の検索は、ここで選んだ経路を通ります。そのトンネルが応答できない場合は、直接問い合わせます。";
@@ -234,7 +231,7 @@
 "For 5 Minutes" = "5 分間";
 "For Devices Away from Home" = "外出先のデバイス用";
 "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "drop: ルールと、ブロックするポリシーに適用されます。応答しない場合、接続は開いたまま何も返さないため、アプリはブロックされたことに気づかず待ち続けます。ルールごとに指定することもできます：drop[type=pretend]:ads.example.com または drop[type=reject]:ads.example.com。";
-"For example the commands run in a terminal, or the tools an editor runs." = "たとえば、ターミナルで実行するコマンドや、エディタが実行するツールです。";
+"For example the commands run in a terminal, or the tools an editor runs. To cover only some steps down, write the number yourself: app:children[depth=1]: is what the app starts itself, depth=2 also what those programs start." = "たとえば、ターミナルで実行するコマンドや、エディタが実行するツールです。何段下まで含むかを限るには、段数を自分で書きます。app:children[depth=1]: はアプリ自身が起動するプログラム、depth=2 はそれらが起動するプログラムも含みます。";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "独自に設定していないポリシーとフォルダに使います。ポリシー自身の設定はフォルダの設定より優先され、フォルダの設定はここの設定より優先されます。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "独自のトンネルを選んでいないポリシーに使います。キルスイッチがオンの場合、これらのトンネルがどれも使えない間、該当する通信はブロックされます。";
 "Forget" = "登録を解除";
@@ -720,7 +717,6 @@
 "With My Router (Connected)" = "自分のルーターと連携（接続）";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "ウェブアドレスがあると、「更新」でリストをもう一度ダウンロードし、下のルールを置き換えます。";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "メニューバー項目を表示している場合、ウインドウを閉じると Snake は Dock から消え、メニューバーに残ります。表示していない場合、ウインドウを閉じると Snake は終了します。Snake を終了すると、再び開くまでルーティングが停止します。";
-"With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが追加されます。間違えると待機が終わり、新しいアイコンが必要になります。";
 "Works For" = "代理元";
 "Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスにあるこれらのトンネルを使っています。同じ名前のトンネルをここに追加するか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "connected over %@" = "接続済み（%1$@）";

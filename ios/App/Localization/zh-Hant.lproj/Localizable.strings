@@ -20,9 +20,6 @@
 "30 Minutes" = "30 分鐘";
 "5 Minutes" = "5 分鐘";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "被阻擋網站的網域仍會被查詢。要同時拒絕查詢，請寫 drop[blockDNS=true]:ads.example.com。";
-"A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台裝置從 %1$@ 連線，但無法輸入這些圖示，很可能是舊版本。你可以改為比對它自己的圖示。";
-"A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台裝置從 %1$lld 連線，但無法輸入這些圖示，很可能是舊版本。你可以改為比對它自己的圖示。";
-"A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "一台使用舊版本的裝置已連線，它要求輸入 7 個圖示。請更新該裝置，或在裝置上停止並重新連線：之後就可以與它比對圖示。";
 "A device with an older version tried to connect. To compare icons with it, start again." = "一台使用舊版本的裝置曾嘗試連線。要與它比對圖示，請重新開始。";
 "A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from %@Default. Tap a folder's name to change it." = "資料夾會為其中的策略提供它們未自行設定的通道、斷網保護和防洩漏。資料夾未設定的內容來自%1$@「預設」。點一下資料夾的名稱即可更改。";
 "A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from %lldDefault. Tap a folder's name to change it." = "資料夾會為其中的策略提供它們未自行設定的通道、斷網保護和防洩漏。資料夾未設定的內容來自%1$lld「預設」。點一下資料夾的名稱即可更改。";
@@ -674,7 +671,6 @@
 "WireGuard Server" = "WireGuard 伺服器";
 "With My Router (Connected)" = "與我的路由器協作（連線）";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";
-"With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會被加入；輸錯會結束等待，並需要新的圖示。";
 "Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了其他裝置上的這些通道。請在此處加入同名的通道，或選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS 不允許 App 自行關閉並重新打開。此操作會停止 Snake 的路由並重新啟動，然後重新讀取所有內容。在此期間，App 會直接連線。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS 不會告知連線來自哪個 App，因此這裡不顯示。";
