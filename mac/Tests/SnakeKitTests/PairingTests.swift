@@ -88,4 +88,10 @@ struct PairingTests {
         e.undo()
         #expect(e.numbers == [5, 5, 0, 63, 1, 2] && !e.isFull)
     }
+
+    @Test func entryHoldsAsManyIconsAsAsked() {
+        var e = PairEntry(count: 4)
+        for n in [42, 62, 10, 52, 1] { e.add(n) }
+        #expect(e.isFull && e.numbers == [42, 62, 10, 52])
+    }
 }

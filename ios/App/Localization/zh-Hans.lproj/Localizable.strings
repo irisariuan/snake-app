@@ -383,10 +383,8 @@
 "Overview" = "概览";
 "Pace Uploads with BBR" = "上传使用 BBR 控速";
 "Pace Viper with BBR" = "Viper 使用 BBR 控速";
-"Pair" = "配对";
 "Pair a Device" = "配对设备";
 "Pair with a Snakey Server" = "与 Snakey 服务器配对";
-"Pairing…" = "正在配对…";
 "Part" = "部分";
 "Passthrough" = "直通";
 "Password" = "密码";
@@ -545,8 +543,6 @@
 "Tags" = "标签";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "将 Snake 从“设置”>“VPN”中移除。策略和隧道保留在 App 中。";
 "Tap a profile to choose its policies and routers. A policy can be in several profiles." = "轻点方案即可选择其策略和路由器。一个策略可以属于多个方案。";
-"Tap the seven icons the %@ shows, in the same order. The same icon can come more than once." = "请按相同顺序点按%1$@显示的七个图标。同一图标可能出现多次。";
-"Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "请按相同顺序点按%1$lld显示的七个图标。同一图标可能出现多次。";
 "Test" = "测试";
 "Test a Connection" = "测试连接";
 "Text to Look For" = "要查找的文本";

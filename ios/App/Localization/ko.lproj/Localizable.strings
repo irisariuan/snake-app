@@ -383,10 +383,8 @@
 "Overview" = "개요";
 "Pace Uploads with BBR" = "BBR로 업로드 속도 조절";
 "Pace Viper with BBR" = "BBR로 Viper 속도 조절";
-"Pair" = "페어링";
 "Pair a Device" = "기기 페어링";
 "Pair with a Snakey Server" = "Snakey 서버와 페어링";
-"Pairing…" = "페어링 중…";
 "Part" = "항목";
 "Passthrough" = "패스스루";
 "Password" = "암호";
@@ -545,8 +543,6 @@
 "Tags" = "태그";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "설정 > VPN에서 Snake를 제거합니다. 정책과 터널은 앱에 남습니다.";
 "Tap a profile to choose its policies and routers. A policy can be in several profiles." = "프로필을 탭하여 정책과 라우터를 선택하십시오. 하나의 정책이 여러 프로필에 속할 수 있습니다.";
-"Tap the seven icons the %@ shows, in the same order. The same icon can come more than once." = "%1$@에 표시된 아이콘 일곱 개를 같은 순서로 탭하십시오. 같은 아이콘이 여러 번 나올 수 있습니다.";
-"Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "%1$lld에 표시된 아이콘 일곱 개를 같은 순서로 탭하십시오. 같은 아이콘이 여러 번 나올 수 있습니다.";
 "Test" = "테스트";
 "Test a Connection" = "연결 테스트";
 "Text to Look For" = "찾을 텍스트";

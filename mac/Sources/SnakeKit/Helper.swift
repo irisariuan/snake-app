@@ -34,10 +34,14 @@ public protocol HelperAPI: ComputersAPI {
     func pause(minutes: Int) async throws -> HelperStatus
     /// Ends a pause.
     func resume() async throws -> HelperStatus
-    /// The policies the saved router of this network lets the device copy.
+    /// The policies the saved router of this network lets the device
+    /// copy, or how many icons it asks for first (RouterCopies.enter).
     func copies() async throws -> RouterCopies
-    /// Those of them by name (none: all) as policies of this device, not saved.
-    func copyPolicies(names: [String]) async throws -> [Policy]
+    /// The same with the icons the router's page shows.
+    func copies(icons: [Int]) async throws -> RouterCopies
+    /// Those of them by name (none: all) as policies of this device, not
+    /// saved. id is RouterCopies.id.
+    func copyPolicies(names: [String], id: String?) async throws -> [Policy]
     /// Checks rule text for the rule editor: colours, problems and, with
     /// a cursor (UTF-16 offset), suggestions there. apps is the Apps
     /// box's text when text is the Sites box's: its lines use the tags.
@@ -95,13 +99,14 @@ extension HelperAPI {
     public func copies() async throws -> RouterCopies {
         throw HelperError.refused(tr("copying a router's policies is not available here yet"))
     }
+    public func copies(icons: [Int]) async throws -> RouterCopies { try await copies() }
     public func pause(minutes: Int) async throws -> HelperStatus {
         throw HelperError.refused(tr("pausing is not available here yet"))
     }
     public func resume() async throws -> HelperStatus {
         throw HelperError.refused(tr("pausing is not available here yet"))
     }
-    public func copyPolicies(names: [String]) async throws -> [Policy] {
+    public func copyPolicies(names: [String], id: String?) async throws -> [Policy] {
         throw HelperError.refused(tr("copying a router's policies is not available here yet"))
     }
     public func checkRules(_ text: String, mode: RuleCheck.Mode, apps: String?, cursor: Int?) async throws -> RuleCheck {
@@ -191,6 +196,23 @@ public struct RouterCopies: Codable, Equatable, Sendable {
     public var router: String?
     public var key: String
     @NullAsEmpty public var policies: [CopyPolicy] = []
+    /// The router asks for this many icons before it gives its policies.
+    public var enter: Int?
+    /// What was wrong with the icons just entered.
+    public var problem: String?
+    /// Names policies got with icons: the router gives them once.
+    public var id: String?
+}
+
+/// Which of the router's policies to copy.
+public struct CopyRequest: Codable, Sendable {
+    public var names: [String]
+    public var id: String?
+
+    public init(names: [String], id: String?) {
+        self.names = names
+        self.id = id
+    }
 }
 
 /// The helper's local API on its unix socket.
@@ -323,12 +345,16 @@ public struct HelperClient: HelperAPI {
     }
 
     public func copies() async throws -> RouterCopies {
-        try await call("GET", "/v1/home/copies")
+        try await call("GET", "/v1/home/copies?icons=1")
     }
 
-    public func copyPolicies(names: [String]) async throws -> [Policy] {
+    public func copies(icons: [Int]) async throws -> RouterCopies {
+        try await call("POST", "/v1/home/copies/icons", body: JSONEncoder().encode(["icons": icons]))
+    }
+
+    public func copyPolicies(names: [String], id: String?) async throws -> [Policy] {
         struct Answer: Decodable, Sendable { var policies: [Policy] }
-        let a: Answer = try await call("POST", "/v1/home/copies", body: JSONEncoder().encode(["names": names]))
+        let a: Answer = try await call("POST", "/v1/home/copies", body: JSONEncoder().encode(CopyRequest(names: names, id: id)))
         return a.policies
     }
 

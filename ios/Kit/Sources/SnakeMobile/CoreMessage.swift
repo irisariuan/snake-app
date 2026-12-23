@@ -141,11 +141,15 @@ public struct TransportHelper: HelperAPI {
         }
     }
 
-    public func copies() async throws -> RouterCopies { try await call("GET", "/v1/home/copies") }
+    public func copies() async throws -> RouterCopies { try await call("GET", "/v1/home/copies?icons=1") }
 
-    public func copyPolicies(names: [String]) async throws -> [Policy] {
+    public func copies(icons: [Int]) async throws -> RouterCopies {
+        try await call("POST", "/v1/home/copies/icons", body: JSONEncoder().encode(["icons": icons]))
+    }
+
+    public func copyPolicies(names: [String], id: String?) async throws -> [Policy] {
         struct Answer: Decodable, Sendable { var policies: [Policy] }
-        let a: Answer = try await call("POST", "/v1/home/copies", body: JSONEncoder().encode(["names": names]))
+        let a: Answer = try await call("POST", "/v1/home/copies", body: JSONEncoder().encode(CopyRequest(names: names, id: id)))
         return a.policies
     }
 

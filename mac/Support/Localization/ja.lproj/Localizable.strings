@@ -413,11 +413,9 @@
 "Pace Uploads with BBR" = "アップロードの速度を BBR で調整";
 "Pace Viper with BBR" = "Viper の速度を BBR で調整";
 "Packet Size (MTU)" = "パケットサイズ（MTU）";
-"Pair" = "ペアリング";
 "Pair a Device" = "デバイスをペアリング";
 "Pair a Device…" = "デバイスをペアリング…";
 "Pair with Snakey Server…" = "Snakey サーバーとペアリング…";
-"Pairing…" = "ペアリング中…";
 "Part" = "項目";
 "Passthrough" = "パススルー";
 "Password" = "パスワード";
@@ -574,8 +572,6 @@
 "Sync Policies with iCloud" = "iCloud でポリシーを同期";
 "Tablet" = "タブレット";
 "Tags" = "タグ";
-"Tap the seven icons the %@ shows, in the same order. The same icon can come more than once." = "%1$@に表示された 7 つのアイコンを、同じ順番でタップしてください。同じアイコンが 2 回以上出ることもあります。";
-"Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "%1$lldに表示された 7 つのアイコンを、同じ順番でタップしてください。同じアイコンが 2 回以上出ることもあります。";
 "Test" = "テスト";
 "Test a Connection" = "接続をテスト";
 "Text to Look For" = "探すテキスト";
