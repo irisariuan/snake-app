@@ -122,7 +122,7 @@ public struct PairWaitRequest: Encodable, Sendable {
     public init(name: String = "") { self.name = name }
 }
 
-/// The icons the person has tapped so far.
+/// The icons the person has tapped so far, of those another screen shows.
 public struct PairEntry: Equatable, Sendable {
     /// How many icons a server shows (snakey-protocol pair.IconCount).
     public static let count = 7
@@ -130,9 +130,12 @@ public struct PairEntry: Equatable, Sendable {
     /// In the order tapped; the same icon may come more than once.
     public private(set) var numbers: [Int] = []
 
-    public init() {}
+    /// How many there are to enter.
+    public let count: Int
 
-    public var isFull: Bool { numbers.count == Self.count }
+    public init(count: Int = PairEntry.count) { self.count = count }
+
+    public var isFull: Bool { numbers.count == count }
 
     public mutating func add(_ n: Int) {
         guard !isFull, PairingIcon.number(n) != nil else { return }

@@ -413,11 +413,9 @@
 "Pace Uploads with BBR" = "BBR로 업로드 속도 조절";
 "Pace Viper with BBR" = "BBR로 Viper 속도 조절";
 "Packet Size (MTU)" = "패킷 크기(MTU)";
-"Pair" = "페어링";
 "Pair a Device" = "기기 페어링";
 "Pair a Device…" = "기기 페어링…";
 "Pair with Snakey Server…" = "Snakey 서버와 페어링…";
-"Pairing…" = "페어링 중…";
 "Part" = "항목";
 "Passthrough" = "패스스루";
 "Password" = "암호";
@@ -574,8 +572,6 @@
 "Sync Policies with iCloud" = "iCloud로 정책 동기화";
 "Tablet" = "태블릿";
 "Tags" = "태그";
-"Tap the seven icons the %@ shows, in the same order. The same icon can come more than once." = "%1$@에 표시된 아이콘 일곱 개를 같은 순서로 탭하십시오. 같은 아이콘이 여러 번 나올 수 있습니다.";
-"Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "%1$lld에 표시된 아이콘 일곱 개를 같은 순서로 탭하십시오. 같은 아이콘이 여러 번 나올 수 있습니다.";
 "Test" = "테스트";
 "Test a Connection" = "연결 테스트";
 "Text to Look For" = "찾을 텍스트";

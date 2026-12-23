@@ -775,3 +775,11 @@ there is no room for another pass at the servers further on
 
 # snake-core mobile/mobile.go
 something went wrong in Snake: see its log
+
+# snake-core daemon/copy.go, and the router's own words (snake
+# internal/api/copywindow.go)
+the router's policies were read too long ago: copy them again
+copying is closed on the router: on the router's snake page, open Policies, press "Let a device copy" and try again within 10 minutes
+the router shows four icons: enter them in the snake app. If the app does not ask for them, update it
+those are not the icons the router shows: check them and their order, and enter them again
+those are not the icons the router shows, and copying is now closed: press "Let a device copy" on the router's snake page again for new icons

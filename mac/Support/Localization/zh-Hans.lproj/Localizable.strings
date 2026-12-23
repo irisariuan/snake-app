@@ -413,11 +413,9 @@
 "Pace Uploads with BBR" = "上传使用 BBR 控速";
 "Pace Viper with BBR" = "Viper 使用 BBR 控速";
 "Packet Size (MTU)" = "数据包大小（MTU）";
-"Pair" = "配对";
 "Pair a Device" = "配对设备";
 "Pair a Device…" = "配对设备…";
 "Pair with Snakey Server…" = "与 Snakey 服务器配对…";
-"Pairing…" = "正在配对…";
 "Part" = "部分";
 "Passthrough" = "直通";
 "Password" = "密码";
@@ -574,8 +572,6 @@
 "Sync Policies with iCloud" = "通过 iCloud 同步策略";
 "Tablet" = "平板电脑";
 "Tags" = "标签";
-"Tap the seven icons the %@ shows, in the same order. The same icon can come more than once." = "请按相同顺序点按%1$@显示的七个图标。同一图标可能出现多次。";
-"Tap the seven icons the %lld shows, in the same order. The same icon can come more than once." = "请按相同顺序点按%1$lld显示的七个图标。同一图标可能出现多次。";
 "Test" = "测试";
 "Test a Connection" = "测试连接";
 "Text to Look For" = "要查找的文本";

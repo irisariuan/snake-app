@@ -745,57 +745,93 @@ struct CopySheet: View {
     @State private var picked = Set<String>()
     @State private var problem: String?
     @State private var working = false
+    /// The icons the router's page shows, when it asks for them.
+    @State private var entry: PairEntry?
     /// Off once the sheet is closed: a refusal then becomes an alert.
     @State private var shown = SheetShown()
 
     var body: some View {
         NavigationStack {
-            Form {
-                if let copies {
-                    Section {
-                        if copies.policies.isEmpty {
-                            Text("This router has no policies to copy.").foregroundStyle(.secondary)
-                        }
-                        ForEach(copies.policies) { p in
-                            Toggle(isOn: Binding(get: { picked.contains(p.name) },
-                                                 set: { if $0 { picked.insert(p.name) } else { picked.remove(p.name) } })) {
-                                Text(p.name)
-                                Text(summary(p))
-                            }
-                        }
-                    } header: {
-                        Text("Policies of \(copies.router ?? tr("the Router"))")
-                    } footer: {
-                        Text("Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of \(model.here) with the same names; a copy without one goes via the router when the router has a tunnel of \(model.here), else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied.")
+            Group {
+                if copies == nil, let entry {
+                    IconEntryView(prompt: tr("Tap the \(entry.count) icons the router shows, in the same order. The same icon can come more than once. To see them, open Policies on the router's Snake page and press “Let a device copy”."),
+                                  entry: Binding(get: { self.entry ?? entry }, set: { self.entry = $0 }),
+                                  action: tr("Continue"), sent: working ? tr("Asking the router…") : nil, problem: problem) {
+                        Task { await ask(icons: self.entry?.numbers) }
                     }
-                } else if problem == nil {
-                    ProgressView("Asking the router…")
-                }
-                if let problem {
-                    Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                } else {
+                    form
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
             .navigationTitle("Copy from a Router")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { shown.isShown = false; dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Copy") { copy() }
-                        .disabled(picked.isEmpty || working)
+                if copies != nil {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Copy") { copy() }
+                            .disabled(picked.isEmpty || working)
+                    }
                 }
             }
         }
-        .task {
-            do {
-                let c = try await model.helper.copies()
-                copies = c
-                picked = Set(c.policies.map(\.name))
-            } catch {
-                problem = model.reason(error)
-            }
-        }
+        .task { await ask() }
         .holdsNotices()
         .onDisappear { shown.isShown = false }
+    }
+
+    private var form: some View {
+        Form {
+            if let copies {
+                Section {
+                    if copies.policies.isEmpty {
+                        Text("This router has no policies to copy.").foregroundStyle(.secondary)
+                    }
+                    ForEach(copies.policies) { p in
+                        Toggle(isOn: Binding(get: { picked.contains(p.name) },
+                                             set: { if $0 { picked.insert(p.name) } else { picked.remove(p.name) } })) {
+                            Text(p.name)
+                            Text(summary(p))
+                        }
+                    }
+                } header: {
+                    Text("Policies of \(copies.router ?? tr("the Router"))")
+                } footer: {
+                    Text("Copies go into a folder named after the router, after your other policies. Their tunnels are the tunnels of \(model.here) with the same names; a copy without one goes via the router when the router has a tunnel of \(model.here), else it is saved off for you to finish. On the router's own network a copy leaves the traffic to the router. Tunnel keys and the router's device lists are never copied.")
+                }
+            } else if problem == nil {
+                ProgressView("Asking the router…")
+            }
+            if let problem {
+                Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                if copies == nil {
+                    Button("Try Again") { Task { await ask() } }
+                        .disabled(working)
+                }
+            }
+        }
+    }
+
+    /// Asks the router for its policies, or with the icons entered.
+    private func ask(icons: [Int]? = nil) async {
+        guard !working else { return }
+        working = true
+        defer { working = false }
+        do {
+            let c = if let icons { try await model.helper.copies(icons: icons) } else { try await model.helper.copies() }
+            problem = c.problem.map(said)
+            if let count = c.enter, count > 0 {
+                entry = PairEntry(count: count)
+            } else {
+                entry = nil
+                copies = c
+                picked = Set(c.policies.map(\.name))
+            }
+        } catch {
+            // Entered icons stay: they may be sent again when the answer
+            // got lost.
+            problem = model.reason(error)
+        }
     }
 
     private func summary(_ p: CopyPolicy) -> String {
@@ -811,7 +847,7 @@ struct CopySheet: View {
         working = true
         Task {
             do {
-                let pols = try await model.helper.copyPolicies(names: Array(picked))
+                let pols = try await model.helper.copyPolicies(names: Array(picked), id: copies?.id)
                 // Canceled before anything was changed.
                 guard shown.isShown else { return }
                 var c = model.config
