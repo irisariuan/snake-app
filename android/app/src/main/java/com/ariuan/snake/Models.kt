@@ -28,6 +28,8 @@ data class Tunnel(
     val conf: String = "",
     val username: String = "",
     val password: String = "",
+    /** Connects straight to the furthest snakey server behind this one that allows it. */
+    val fastHop: Boolean = false,
     val rest: Map<String, String> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
@@ -39,10 +41,11 @@ data class Tunnel(
         put("conf", conf)
         if (username.isNotEmpty()) put("username", username)
         if (password.isNotEmpty()) put("password", password)
+        if (fastHop) put("fast_hop", true)
     }
 
     companion object {
-        private val known = setOf("id", "name", "type", "enabled", "conf", "username", "password")
+        private val known = setOf("id", "name", "type", "enabled", "conf", "username", "password", "fast_hop")
 
         fun from(o: JSONObject) = Tunnel(
             id = o.optString("id"),
@@ -52,6 +55,7 @@ data class Tunnel(
             conf = o.optString("conf"),
             username = o.optString("username"),
             password = o.optString("password"),
+            fastHop = o.optBoolean("fast_hop"),
             rest = o.rest(known),
         )
     }

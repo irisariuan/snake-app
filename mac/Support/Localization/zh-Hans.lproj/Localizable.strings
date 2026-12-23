@@ -197,7 +197,9 @@
 "Existing Groups" = "现有分组";
 "Export…" = "导出…";
 "Failed" = "失败";
+"Fast Hop" = "快速直达";
 "Fill in what you know. One field is enough." = "填写你知道的内容。填一项就够了。";
+"Finding the path…" = "正在查找路径…";
 "Fingerprint" = "指纹";
 "First Choice" = "首选";
 "Flat, Office, Parents" = "公寓、办公室、父母家";
@@ -488,6 +490,7 @@
 "Show" = "显示";
 "Show DNS Lookups" = "显示 DNS 查询";
 "Show Details" = "显示详细信息";
+"Show Path…" = "显示路径…";
 "Show QR Code" = "显示二维码";
 "Show Snake in the Menu Bar" = "在菜单栏中显示 Snake";
 "Sign-In" = "登录";
@@ -568,6 +571,7 @@
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the snake app on devices\"." = "路由器尚未提供策略。在路由器的 Snake 页面编辑策略，并开启“Offer to the snake app on devices”。";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的规则就像写在此策略里一样生效。要更改列表本身，请前往“规则列表”。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "服务器只接受其所有者允许的设备，所以请把此设备代码交给所有者。如果服务器使用 snakey 程序，所有者运行“snakey device add”，并在提示时粘贴代码。如果是 snake 路由器或装有 Snake 的电脑，所有者用代码添加此设备。在此之前，隧道会自动不断重试。";
+"The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "您的连接依次经过的服务器。启用快速直达后，Snake 会直接连接到能连上的最后一台，并跳过它前面的服务器。";
 "The start of each body, in memory only. They can hold passwords." = "每个正文的开头部分，仅保留在内存中。其中可能包含密码。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$@上。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。其中包含此隧道的密钥，密钥保留在%1$lld上。";

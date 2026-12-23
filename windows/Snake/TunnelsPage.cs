@@ -66,6 +66,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                     Ui.Label(t.Label, $"{pinned}{state}. " + (used.Count == 0 ? Tr.T("No policy uses it.") : Tr.T("Used by ") + string.Join(", ", used) + "."), shownProtocol,
                         t.Enabled && live is not null ? Model.HealthText(live) : null, live?.Health?.Down == true)),
                 Ui.Across(8, on, Check(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !Model.Checking.Contains(id)),
+                    PathDialog.Button(t.Label, () => _ = ShowPath(id), t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true }),
                     RestartButton(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !restarting),
                     Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id)), Ui.Button(Tr.T("Remove"), Ui.Glyph.Delete, () => _ = Remove(id))))));
         }
@@ -81,6 +82,8 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, Tr.T("Check this tunnel now"));
         return b;
     }
+
+    private Task ShowPath(string id) => PathDialog.Show(Model, Root, NetworkPath.OfTunnel(id), Model.Config.TunnelLabel(id));
 
     private async Task DoCheck(string id)
     {
@@ -182,6 +185,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         ComboBox? protocol = null;
         ToggleSwitch? bbr = null;
         ToggleSwitch? passthrough = null;
+        ToggleSwitch? fastHop = null;
         var offered = t.SnakeyProtocols();
         if (t.Type == TunnelType.Snakey)
         {
@@ -229,6 +233,10 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                     form.Children.Add(ptNote);
                 }
             }
+            var knowsFastHop = Model.Status?.Knows("path") ?? true;
+            fastHop = new ToggleSwitch { Header = Tr.T("Fast Hop"), IsOn = t.FastHop == true, IsEnabled = knowsFastHop, OnContent = Tr.T("On"), OffContent = Tr.T("Off") };
+            form.Children.Add(fastHop);
+            form.Children.Add(Ui.Note(knowsFastHop ? Snakey.FastHopNote : Tr.T("Fast Hop: the Snake that runs this tunnel is older and would not keep this. Update it first.")));
             if (t.SnakeyDevice() is { } dev)
             {
                 form.Children.Add(Ui.Heading(Model.HereFirst));
@@ -270,6 +278,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             }
             if (bbr is not null && x.SnakeyUsesBbr() is { } was && was != bbr.IsOn) x.SetSnakeyBbr(bbr.IsOn);
             if (passthrough is not null && x.SnakeyPassthrough() is { } ptWas && ptWas != passthrough.IsOn) x.SetSnakeyPassthrough(passthrough.IsOn);
+            if (fastHop is not null && (x.FastHop == true) != fastHop.IsOn) x.FastHop = fastHop.IsOn ? true : null;
             if (!x.IsOpenVPN) return;
             x.Username = user.Text.Length > 0 ? user.Text : null;
             x.Password = pass.Password.Length > 0 ? pass.Password : null;
