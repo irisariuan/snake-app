@@ -242,9 +242,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
 
         // Rules
         var name = new TextBox { Header = Tr.T("Name"), Text = p.Name, PlaceholderText = Tr.T("Work, Streaming, Games…") };
-        var folder = new ComboBox { Header = Tr.T("Folder"), IsEditable = true, HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = Tr.T("None") };
-        foreach (var f in c.FolderNames()) folder.Items.Add(f);
-        folder.Text = p.Folder ?? "";
+        var (folder, readFolder) = Editors.Named(Tr.T("Folder"), c.FolderNames(), p.Folder, Tr.T("New folder…"));
         var all = new CheckBox { Content = Tr.T("Route all traffic"), IsChecked = p.AllTraffic == true };
         var apps = new RuleEditor(Model.Helper, RulesText.ModeApps, Tr.T("Apps"), RulesText.Apps(p), @"app:C:\Program Files\App\app.exe", filesHere: Model.Computer is null);
         var sites = new RuleEditor(Model.Helper, RulesText.ModeSites, Tr.T("Sites"), RulesText.Sites(p), "example.com", filesHere: Model.Computer is null) { Apps = apps };
@@ -481,6 +479,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         Editors.OnSave(dialog, problem, async () =>
         {
             if (name.Text.Trim().Length == 0) return Tr.T("Give the policy a name (Rules).");
+            if (readFolder() is not { } inFolder) return Tr.T("Give the folder a name.");
             if (await apps.Problem() is { } appsBad) return appsBad;
             if (await sites.Problem() is { } sitesBad)
             {
@@ -493,7 +492,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             var (l, leakProblem) = readLeak();
             if (leakProblem is not null) return leakProblem + Tr.T(" (Leak protection)");
             p.Name = name.Text.Trim();
-            p.Folder = folder.Text.Trim();
+            p.Folder = inFolder;
             p.AllTraffic = all.IsChecked == true;
             p.Kind = (PolicyKind)Math.Max(0, kind.SelectedIndex);
             if (p.Kind == PolicyKind.Via)
