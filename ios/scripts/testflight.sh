@@ -43,7 +43,8 @@ logged() {
 	if ! "$@" > "$log" 2>&1; then
 		if [ -n "${ASC_KEY_PATH:-}" ]; then
 			echo "failed; Xcode's messages, without names:" >&2
-			grep -oE "$phrases" "$log" | sort -u >&2 || echo "none of the known ones" >&2
+			known=$(grep -oE "$phrases" "$log" | sort -u)
+			echo "${known:-none of the known ones}" >&2
 			exit 1
 		fi
 		grep -E "error|ERROR|FAILED" "$log" | sort -u | head -60 >&2 || true
