@@ -269,13 +269,61 @@ public class ModelTests
         Assert.Empty(c.Policies[0].Tunnels);
         Assert.Null(c.Folders[0].Tunnels);
         Assert.Null(c.Routers[0].Tunnel);
+        c.Profiles = [new Profile { Id = 1, Name = "Home", Routers = [Key], Policies = [.. c.Policies.Select(p => p.Id)] }];
         c.ForgetRouter(Key);
+        Assert.Null(c.Profiles[0].Routers);
+        Assert.Equal(c.Policies.Select(p => p.Id), c.Profiles[0].Policies);
         Assert.Empty(c.Routers);
         Assert.Null(c.Policies[0].AtRouters);
-        // No tunnels left for it: kept, turned off.
-        Assert.Equal(PolicyKind.Direct, c.Policies[1].Kind);
-        Assert.False(c.Policies[1].Enabled);
+        Assert.NotEqual(PolicyKind.Via, c.Policies[1].Kind);
         Assert.Null(c.Policies[1].Via);
+    }
+
+    [Fact]
+    public void WhatWentThroughAForgottenRouterLeavesNoOtherWay()
+    {
+        static Policy Via(int id, string key, bool block, params string[] tunnels) =>
+            new() { Id = id, Action = Words.Via, Via = key, ViaFallback = block ? Words.FallbackBlock : null, Tunnels = [.. tunnels] };
+        static Place At(string action, string? via = null) => new() { Action = action, Via = via };
+        var c = new ClientConfig { Mode = "connected", Routers = [new RouterLink { Key = "k1" }, new RouterLink { Key = "k2" }] };
+        var third = Via(4, "k1", true);
+        third.AtRouters = new() { ["k2"] = At(Words.RouterPolicy) };
+        var second = Via(2, "k1", true, "t");
+        second.KillSwitch = false;
+        c.Policies =
+        [
+            new() { Id = 1, Tunnels = ["t"], AtRouters = new() { ["k1"] = At(Words.Direct), ["k2"] = At(Words.Via, "k1") }, OtherRouters = At(Words.Direct) },
+            second,
+            Via(3, "k1", false, "t"),
+            third,
+            Via(5, "k1", false),
+            new() { Id = 6, KillSwitch = true, AtRouters = new() { ["k1"] = At(Words.RouterPolicy) } },
+            Via(7, "k2", true),
+        ];
+        c.ForgetRouter("k1");
+        var p = c.Policies;
+        // Its tunnels, not what "other routers" says, which is out directly.
+        Assert.Equal(Words.Tunnel, Assert.Single(p[0].AtRouters!).Value.Action);
+        Assert.Equal(Words.Direct, p[0].OtherRouters!.Action);
+        // Blocked without the router before: the kill switch now.
+        Assert.Equal((PolicyKind.Tunnel, true, null, Words.Tunnel), (p[1].Kind, p[1].KillSwitch, p[1].ViaFallback, p[1].OtherRouters!.Action));
+        Assert.Equal((PolicyKind.Tunnel, (bool?)null), (p[2].Kind, p[2].KillSwitch));
+        // No tunnels: never out directly where it was not allowed to.
+        Assert.Equal((PolicyKind.Block, Words.RouterPolicy), (p[3].Kind, p[3].AtRouters!["k2"].Action));
+        Assert.Equal((PolicyKind.Direct, null), (p[4].Kind, p[4].Via));
+        Assert.Equal((PolicyKind.Block, null, Words.RouterDecides), (p[5].Kind, p[5].AtRouters, p[5].OtherRouters!.Action));
+        Assert.Equal((PolicyKind.Via, "k2", Words.FallbackBlock), (p[6].Kind, p[6].Via, p[6].ViaFallback));
+    }
+
+    [Fact]
+    public void TheFallbackStaysWhileAPlaceGoesViaARouter()
+    {
+        var p = new Policy { Id = 1, Tunnels = ["t"], ViaFallback = Words.FallbackBlock, AtRouters = new() { ["k2"] = new() { Action = Words.Via, Via = "k1" } } };
+        p.Tidy();
+        Assert.Equal(Words.FallbackBlock, p.ViaFallback);
+        p.AtRouters = null;
+        p.Tidy();
+        Assert.Null(p.ViaFallback);
     }
 
     [Fact]

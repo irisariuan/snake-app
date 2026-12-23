@@ -32,7 +32,7 @@
   " The change was undone.": "更改已撤销。",
   " The edit made on this page since was undone too.": "之后在此页面所做的编辑也已撤销。",
   " The {0} changes made after it were undone too.": "之后所做的 {0} 项更改也已撤销。",
-  " These policies go via it: {0}. Each changes to its own tunnels, or is turned off when it has none.": "以下策略经由它：{0}。每个策略会改用自己的隧道；没有隧道的会被关闭。",
+  " These policies go via it: {0}. Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.": "以下策略经由它：{0}。每个策略会改用自己的隧道。没有隧道的策略之后会直连；如果不允许它在没有隧道时外出，则会被拦截。",
   " This app carries a newer helper: choose Update Helper on the Helper page.": "此 App 附带更新的辅助程序：请在“辅助程序”页面选择“更新辅助程序”。",
   " Update Snake there to change its policies and tunnels and see its activity from this {0}.": "请更新那里的 Snake，以便从这台{0}更改其策略和隧道并查看其活动。",
   " When no tunnel works, it goes out directly.": "没有可用隧道时会直连发出。",
