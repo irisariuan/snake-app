@@ -99,6 +99,12 @@ the program's file name, in any folder
 the app's bundle or package id
 one running process, by its id
 also the programs it starts
+the programs it starts, down to a number of steps
+how many steps down
+only the programs the app starts itself
+also the programs that those start
+one step further
+programs up to this many steps down
 a program seen lately
 an app seen lately
 the folder of a program seen lately
@@ -194,6 +200,13 @@ app rule "{0}": {1}
 empty app rule
 app rule "{0}": a process id is a number above 0
 app rule "{0}": a device starts no programs; leave out children:
+write the depth as in children[depth=3]:
+write children once, as in children[depth=3]:
+the options of app come before children, as in app[tag=dev]:children[depth=3]:
+children: has no option "{0}"; there is depth=
+depth= is written twice
+depth is a whole number from 1; for no limit write children: alone
+write depth= and a number between [ and ], such as children[depth=3]:
 app rule "{0}": write the device's name after device:
 app rule "{0}": write a full path, such as {1}/Users/me/Tools
 app rule "{0}" matches nothing useful

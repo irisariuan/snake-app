@@ -233,7 +233,7 @@
 "For 5 Minutes" = "5 分間";
 "For Devices Away from Home" = "外出先のデバイス用";
 "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com." = "drop: ルールと、ブロックするポリシーに適用されます。応答しない場合、接続は開いたまま何も返さないため、アプリはブロックされたことに気づかず待ち続けます。ルールごとに指定することもできます：drop[type=pretend]:ads.example.com または drop[type=reject]:ads.example.com。";
-"For example the commands run in a terminal, or the tools an editor runs." = "たとえば、ターミナルで実行するコマンドや、エディタが実行するツールです。";
+"For example the commands run in a terminal, or the tools an editor runs. To cover only some steps down, write the number yourself: app:children[depth=1]: is what the app starts itself, depth=2 also what those programs start." = "たとえば、ターミナルで実行するコマンドや、エディタが実行するツールです。何段下まで含むかを限るには、段数を自分で書きます。app:children[depth=1]: はアプリ自身が起動するプログラム、depth=2 はそれらが起動するプログラムも含みます。";
 "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these." = "独自に設定していないポリシーとフォルダに使います。ポリシー自身の設定はフォルダの設定より優先され、フォルダの設定はここの設定より優先されます。";
 "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works." = "独自のトンネルを選んでいないポリシーに使います。キルスイッチがオンの場合、これらのトンネルがどれも使えない間、該当する通信はブロックされます。";
 "Forget" = "登録を解除";

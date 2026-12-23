@@ -261,7 +261,7 @@ data class RuleCheck(
  * app only which app (uid, package) owns a connection, not its process
  * id, program name or parent program.
  */
-val notOnAndroid = setOf("pid:", "children:", "name:")
+val notOnAndroid = setOf("pid:", "children:", "children[depth=", "name:")
 
 /** The core's suggestions without the words Android cannot use. */
 fun RuleCompletion.forAndroid(): RuleCompletion? {

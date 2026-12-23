@@ -297,6 +297,11 @@ routing core is the same Go code as on the Mac, built as a library
   may also name its app itself: `app:(id:org.mozilla.firefox):example.com`.
   The same on the Mac and on Windows; the iPhone keeps such lines but
   they never match there. Needs snake-core PR 109.
+- On a computer `app:children:` also covers the programs an app starts, and
+  what those start, with no limit. `app:children[depth=2]:name:code` goes
+  only that many steps down: 1 is what the app starts itself, 2 also what
+  those start. Every program in between is a step, a shell too. Phones
+  cannot see which program started another. Needs snake-core PR 214.
 - "Copy this router's policies" (Router page, on a saved router's
   network) needs a router whose snake version offers its policies to
   the app.

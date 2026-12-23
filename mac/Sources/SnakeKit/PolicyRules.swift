@@ -77,7 +77,7 @@ public enum PolicyRules {
         return rule.index(after: after)
     }
 
-    private static let appWords = ["children:", "folder:", "exact:", "where:", "name:", "id:", "pid:", "path:", "device:"]
+    private static let appWords = ["folder:", "exact:", "where:", "name:", "id:", "pid:", "path:", "device:"]
 
     private static func isPath(_ s: some StringProtocol) -> Bool {
         if s.hasPrefix("/") || s.hasPrefix("\\\\") { return true }
@@ -88,7 +88,7 @@ public enum PolicyRules {
     /// Whether a rule after options says by itself that it is an app's.
     private static func saysApp(_ rule: String) -> Bool {
         let r = rule.trimmingCharacters(in: .whitespaces).lowercased()
-        return isPath(r) || appWords.contains { r.hasPrefix($0) }
+        return isPath(r) || AppRules.childrenEnd(r) != nil || appWords.contains { r.hasPrefix($0) }
     }
 
     /// In one text for apps and sites, app[tag=x]:NAME reads as a site:

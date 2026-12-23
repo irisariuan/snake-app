@@ -745,7 +745,7 @@
   "For devices that have an OpenVPN app but not Snake.": "OpenVPN アプリはあるが Snake がないデバイス用です。",
   "For devices that have {0} app but not Snake.": "{0} アプリはあるが Snake がないデバイス向け。",
   "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.": "drop: ルールと、ブロックするポリシーに適用されます。応答しない場合、接続は開いたまま何も返さないため、アプリはブロックされたことに気づかず待ち続けます。ルールごとに指定することもできます：drop[type=pretend]:ads.example.com または drop[type=reject]:ads.example.com。",
-  "For example the commands run in a terminal, or the tools an editor runs.": "たとえば、ターミナルで実行するコマンドや、エディタが実行するツールです。",
+  "For example the commands run in a terminal, or the tools an editor runs. To cover only some steps down, write the number yourself: app:children[depth=1]: is what the app starts itself, depth=2 also what those programs start.": "たとえば、ターミナルで実行するコマンドや、エディタが実行するツールです。何段下まで含むかを限るには、段数を自分で書きます。app:children[depth=1]: はアプリ自身が起動するプログラム、depth=2 はそれらが起動するプログラムも含みます。",
   "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these.": "独自に設定していないポリシーとフォルダに使います。ポリシー自身の設定はフォルダの設定より優先され、フォルダの設定はここの設定より優先されます。",
   "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works.": "独自のトンネルを選んでいないポリシーに使います。キルスイッチがオンの場合、これらのトンネルがどれも使えない間、該当する通信はブロックされます。",
   "For policies that choose none.": "トンネルを選んでいないポリシーに使います。",
@@ -2382,7 +2382,7 @@
   "app lines go in the Apps box": "アプリの行は「アプリ」欄に書きます",
   "app: and the path of a program on {0} an app, !app: an app left out. app[tag=web;route=false]: and a path only gives that app a name: then just the lines app[tag=web]:example.com are routed for it.": "app: と{0}上のプログラムのパスはアプリ、!app: は除外するアプリです。app[tag=web;route=false]: とパスは、そのアプリに名前を付けるだけで、app[tag=web]:example.com の行だけがルーティングされます。",
   "app: and the path of a program on {0} is an app whose traffic is routed, !app: an app left out. No apps: the traffic of every app is routed.": "app: と{0}上のプログラムのパスは通信をルーティングするアプリ、!app: は除外するアプリです。アプリの指定がなければ、すべてのアプリの通信をルーティングします。",
-  "app:C:\\Program Files\\App\\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts.": "app:C:\\Program Files\\App\\app.exe は完全パスで 1 つのプログラム、app:name:curl は場所を問わないファイル名（ワイルドカードと name:/正規表現/ も使用可）、app:pid:1234 は実行中の 1 つのプロセスです。!app: はプログラムを除外し、app:children: はそれが起動するプログラムも含みます。",
+  "app:C:\\Program Files\\App\\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts. app:children[depth=1]: covers only those it starts itself, depth=2 also what those start, and so on.": "app:C:\\Program Files\\App\\app.exe は完全パスで 1 つのプログラム、app:name:curl は場所を問わないファイル名（ワイルドカードと name:/正規表現/ も使用可）、app:pid:1234 は実行中の 1 つのプロセスです。!app: はプログラムを除外し、app:children: はそれが起動するプログラムも含みます。app:children[depth=1]: はそれ自身が起動するプログラムだけを含み、depth=2 はそれらが起動するプログラムも含みます。以降も同様です。",
   "as at the router {0}": "ルーター {0} のネットワークにある扱い",
   "as away from saved routers": "保存したルーターから離れている扱い",
   "asked of ": "問い合わせ先：",
@@ -2748,7 +2748,8 @@
   "This {0}": "この{0}",
   "This phone": "このスマートフォン",
   "Actions for {0}": "{0} の操作",
-  "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name.": "サイト本来のサーバーの代わりに別のサーバーに接続するには、redirect:old.example.com;to:new.example.com と書きます。どちらの側にもアドレスを書けます。アプリは元の名前を使い続けるため、安全なサイトにはその名前の証明書が必要です。"
+  "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name.": "サイト本来のサーバーの代わりに別のサーバーに接続するには、redirect:old.example.com;to:new.example.com と書きます。どちらの側にもアドレスを書けます。アプリは元の名前を使い続けるため、安全なサイトにはその名前の証明書が必要です。",
+  "the programs it starts, down to a number of steps": "それが起動するプログラムを、指定した段数まで"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
@@ -3464,6 +3465,19 @@
   "the resolver could not answer": "リゾルバが応答できませんでした",
   "{0} could not be looked up: {1}": "{0} を検索できませんでした：{1}",
   "{0} is refused ({1})": "{0} は拒否されました（{1}）",
-  "{0} has no address": "{0} にはアドレスがありません"
+  "{0} has no address": "{0} にはアドレスがありません",
+  "the programs it starts, down to a number of steps": "それが起動するプログラムを、指定した段数まで",
+  "how many steps down": "何段下まで含むか",
+  "only the programs the app starts itself": "アプリ自身が起動するプログラムだけ",
+  "also the programs that those start": "それらが起動するプログラムも含む",
+  "one step further": "さらに 1 段下まで",
+  "programs up to this many steps down": "この段数までのプログラム",
+  "write the depth as in children[depth=3]:": "段数は children[depth=3]: のように書いてください",
+  "write children once, as in children[depth=3]:": "children は 1 回だけ書いてください（例：children[depth=3]:）",
+  "the options of app come before children, as in app[tag=dev]:children[depth=3]:": "app のオプションは children の前に書きます（例：app[tag=dev]:children[depth=3]:）",
+  "children: has no option \"{0}\"; there is depth=": "children: に「{0}」というオプションはありません。使えるのは depth= です",
+  "depth= is written twice": "depth= が 2 回書かれています",
+  "depth is a whole number from 1; for no limit write children: alone": "depth は 1 以上の整数です。制限しない場合は children: とだけ書いてください",
+  "write depth= and a number between [ and ], such as children[depth=3]:": "[ と ] の間に depth= と数字を書いてください（例：children[depth=3]:）"
  }
 }

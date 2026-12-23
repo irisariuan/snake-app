@@ -745,7 +745,7 @@
   "For devices that have an OpenVPN app but not Snake.": "OpenVPN 앱은 있지만 Snake가 없는 기기용입니다.",
   "For devices that have {0} app but not Snake.": "Snake 없이 {0} 앱만 있는 기기용.",
   "For drop: rules and for a policy that blocks. Left unanswered, a connection opens and stays silent, so the app does not learn that it is blocked and waits. A rule can say it for itself: drop[type=pretend]:ads.example.com or drop[type=reject]:ads.example.com.": "drop: 규칙과 차단하는 정책에 적용됩니다. 응답하지 않음을 선택하면 연결은 열리지만 아무 응답이 없어 앱은 차단된 사실을 모른 채 기다립니다. 규칙마다 따로 지정할 수도 있습니다: drop[type=pretend]:ads.example.com 또는 drop[type=reject]:ads.example.com.",
-  "For example the commands run in a terminal, or the tools an editor runs.": "예: 터미널에서 실행하는 명령어나 편집기가 실행하는 도구.",
+  "For example the commands run in a terminal, or the tools an editor runs. To cover only some steps down, write the number yourself: app:children[depth=1]: is what the app starts itself, depth=2 also what those programs start.": "예: 터미널에서 실행하는 명령어나 편집기가 실행하는 도구. 몇 단계 아래까지만 포함하려면 숫자를 직접 쓰십시오. app:children[depth=1]:은 앱이 직접 시작하는 프로그램이고, depth=2는 그 프로그램들이 시작하는 프로그램도 포함합니다.",
   "For policies and folders that set none of their own. A policy's own setting wins over its folder's, and a folder's over these.": "자체 설정이 없는 정책과 폴더에 사용됩니다. 정책 자체 설정이 폴더 설정보다 우선하고, 폴더 설정이 여기 설정보다 우선합니다.",
   "For policies that choose no tunnels of their own. With the kill switch on, their traffic is blocked while none of these tunnels works.": "자체 터널을 선택하지 않은 정책에 사용됩니다. 킬 스위치를 켜면 이 터널이 모두 작동하지 않는 동안 해당 트래픽이 차단됩니다.",
   "For policies that choose none.": "아무것도 선택하지 않은 정책에 사용됩니다.",
@@ -2382,7 +2382,7 @@
   "app lines go in the Apps box": "앱 줄은 앱 상자에 입력합니다",
   "app: and the path of a program on {0} an app, !app: an app left out. app[tag=web;route=false]: and a path only gives that app a name: then just the lines app[tag=web]:example.com are routed for it.": "app:과 {0}에 있는 프로그램 경로는 앱, !app:은 제외하는 앱입니다. app[tag=web;route=false]:과 경로는 해당 앱에 이름만 지정합니다. 그러면 app[tag=web]:example.com 줄만 해당 앱에 적용됩니다.",
   "app: and the path of a program on {0} is an app whose traffic is routed, !app: an app left out. No apps: the traffic of every app is routed.": "app:과 {0}에 있는 프로그램 경로는 트래픽을 라우팅할 앱, !app:은 제외하는 앱입니다. 앱이 없으면 모든 앱의 트래픽을 라우팅합니다.",
-  "app:C:\\Program Files\\App\\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts.": "app:C:\\Program Files\\App\\app.exe는 전체 경로로 지정한 프로그램 하나, app:name:curl은 위치에 관계없는 파일 이름(와일드카드와 name:/정규식/ 사용 가능), app:pid:1234는 실행 중인 프로세스 하나입니다. !app:은 프로그램을 제외하고, app:children:은 그 프로그램이 시작하는 프로그램도 포함합니다.",
+  "app:C:\\Program Files\\App\\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts. app:children[depth=1]: covers only those it starts itself, depth=2 also what those start, and so on.": "app:C:\\Program Files\\App\\app.exe는 전체 경로로 지정한 프로그램 하나, app:name:curl은 위치에 관계없는 파일 이름(와일드카드와 name:/정규식/ 사용 가능), app:pid:1234는 실행 중인 프로세스 하나입니다. !app:은 프로그램을 제외하고, app:children:은 그 프로그램이 시작하는 프로그램도 포함합니다. app:children[depth=1]:은 그 프로그램이 직접 시작하는 프로그램만 포함하고, depth=2는 그 프로그램들이 시작하는 프로그램도 포함하며, 이후도 마찬가지입니다.",
   "as at the router {0}": "라우터 {0}에 있는 것으로 처리",
   "as away from saved routers": "저장된 라우터에서 벗어난 것으로 처리",
   "asked of ": "조회한 곳: ",
@@ -2748,7 +2748,8 @@
   "This {0}": "이 {0}",
   "This phone": "이 휴대전화",
   "Actions for {0}": "{0} 동작",
-  "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name.": "사이트 자체의 서버 대신 다른 서버에 연결하려면 redirect:old.example.com;to:new.example.com이라고 쓰십시오. 어느 쪽에나 주소를 쓸 수 있습니다. 앱은 이전 이름을 계속 사용하므로 보안 사이트에는 그 이름의 인증서가 필요합니다."
+  "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name.": "사이트 자체의 서버 대신 다른 서버에 연결하려면 redirect:old.example.com;to:new.example.com이라고 쓰십시오. 어느 쪽에나 주소를 쓸 수 있습니다. 앱은 이전 이름을 계속 사용하므로 보안 사이트에는 그 이름의 인증서가 필요합니다.",
+  "the programs it starts, down to a number of steps": "그 프로그램이 시작하는 프로그램을 지정한 단계까지 포함"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
@@ -3464,6 +3465,19 @@
   "the resolver could not answer": "리졸버가 응답하지 못했습니다",
   "{0} could not be looked up: {1}": "{0}을(를) 조회할 수 없음: {1}",
   "{0} is refused ({1})": "{0}이(가) 거부됨({1})",
-  "{0} has no address": "{0}에 주소가 없음"
+  "{0} has no address": "{0}에 주소가 없음",
+  "the programs it starts, down to a number of steps": "그 프로그램이 시작하는 프로그램을 지정한 단계까지 포함",
+  "how many steps down": "몇 단계 아래까지 포함할지",
+  "only the programs the app starts itself": "앱이 직접 시작하는 프로그램만",
+  "also the programs that those start": "그 프로그램들이 시작하는 프로그램도 포함",
+  "one step further": "한 단계 더 아래까지",
+  "programs up to this many steps down": "이 단계까지의 프로그램",
+  "write the depth as in children[depth=3]:": "단계는 children[depth=3]:처럼 쓰십시오",
+  "write children once, as in children[depth=3]:": "children은 한 번만 쓰십시오. 예: children[depth=3]:",
+  "the options of app come before children, as in app[tag=dev]:children[depth=3]:": "app의 옵션은 children 앞에 씁니다. 예: app[tag=dev]:children[depth=3]:",
+  "children: has no option \"{0}\"; there is depth=": "children:에는 “{0}” 옵션이 없습니다. depth=를 쓸 수 있습니다",
+  "depth= is written twice": "depth=를 두 번 썼습니다",
+  "depth is a whole number from 1; for no limit write children: alone": "depth는 1 이상의 정수입니다. 제한이 없으면 children:만 쓰십시오",
+  "write depth= and a number between [ and ], such as children[depth=3]:": "[와 ] 사이에 depth=와 숫자를 쓰십시오. 예: children[depth=3]:"
  }
 }

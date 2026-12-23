@@ -333,6 +333,16 @@ func fixture(_ name: String) throws -> Data {
         #expect(on == ["children:/Applications/iTerm.app", "children:name:code", "children:/usr/bin/make"])
         #expect(AppRules.allHaveChildren(on))
         #expect(AppRules.setChildren(on, false) == ["/Applications/iTerm.app", "name:code", "/usr/bin/make"])
+        // The switch keeps a depth that was written.
+        let deep = ["children[depth=2]:name:code", "[tag=a]:Children[depth=1]: name:x"]
+        #expect(AppRules.allHaveChildren(deep))
+        #expect(AppRules.setChildren(deep, true) == ["children[depth=2]:name:code", "[tag=a]:Children[depth=1]:name:x"])
+        #expect(AppRules.setChildren(deep, false) == ["name:code", "[tag=a]:name:x"])
+        #expect(!AppRules.hasChildren("children[ab]") && !AppRules.hasChildren("children"))
+        #expect(!PolicyRules.isAppSite("app[tag=a]:children[depth=2]:code", mode: .any))
+        #expect(PolicyRules.isAppSite("app[tag=a]:children[0-9].example.com", mode: .any))
+        let line = RuleCheck.local("app:children[depth=2]:name:code", mode: .apps, cursor: nil).lines[0]
+        #expect(line.error == nil && line.parts.map(\.len) == [4, 18, 5, 4])
     }
 
     /// Options of app lines, and sites for one app.

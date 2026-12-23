@@ -215,6 +215,7 @@ public class ModelTests
     [InlineData("name:/^python3(\\.\\d+)?$/", RuleKind.Program)]
     [InlineData("pid:4321", RuleKind.Program)]
     [InlineData("children:name:code", RuleKind.Program)]
+    [InlineData("children[depth=2]:name:code", RuleKind.Program)]
     [InlineData("curl.exe", RuleKind.Program)]
     [InlineData("AS13335", RuleKind.Asn)]
     [InlineData("203.0.113.0/24", RuleKind.Range)]

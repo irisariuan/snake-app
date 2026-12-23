@@ -187,6 +187,7 @@ public static class RulesText
         new() { Text = "name:", Detail = Tr.T("a file name anywhere") },
         new() { Text = "pid:", Detail = Tr.T("one running process") },
         new() { Text = "children:", Detail = Tr.T("also the programs it starts") },
+        new() { Text = "children[depth=", Detail = Tr.T("the programs it starts, down to a number of steps") },
     ];
 
     private static readonly RuleItem[] StartSites =
@@ -243,7 +244,8 @@ public static class RulesText
                     Part(at, at + 4, RulePart.Keyword);
                     at += 4;
                 }
-                if (l[at..].TrimStart().StartsWith("children:", StringComparison.OrdinalIgnoreCase)) { at = l.IndexOf(':', at) + 1; Part(at - 9, at, RulePart.Keyword); }
+                var after = l[at..].TrimStart();
+                if (AppRules.ChildrenEnd(after) is var children and > 0) { at = l.Length - after.Length; Part(at, at + children, RulePart.Keyword); at += children; }
                 var val = l[at..].Trim();
                 var colon = val.IndexOf(':');
                 var kindWord = colon > 1 ? val[..(colon + 1)].ToLowerInvariant() : "";
@@ -321,7 +323,7 @@ public static class RulesText
         if (lo.StartsWith("app:") || lo.StartsWith("!app:"))
         {
             var at = lo[0] == '!' ? 5 : 4;
-            if (lo[at..].StartsWith("children:")) at += 9;
+            at += AppRules.ChildrenEnd(typed[at..]);
             if (lo[at..].Contains(':')) return null;
             c.Start = ls + lead + at;
             Add(AppKinds, typed[at..]);
