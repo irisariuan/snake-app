@@ -8,7 +8,7 @@ namespace Snake;
 /// The device's own tunnels: import a profile, name it, sign in, remove.
 public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
 {
-    protected override string Key() => Json.Write(new { Model.Problem, Model.Config.Tunnels, s = Model.Status?.Tunnels, o = Model.Status?.OpenVPN, k = Model.Status?.Snakey, Model.Status?.Stopped, r = Model.Restarting.ToList(), c = Model.Checking.ToList() });
+    protected override string Key() => Json.Write(new { Model.Problem, Model.Config.Tunnels, s = Model.Status?.Tunnels, o = Model.Status?.OpenVPN, k = Model.Status?.Snakey, Model.Status?.Stopped, r = Model.Restarting.ToList(), c = Model.Checking.ToList(), u = Model.Config.Tunnels.Select(t => Model.Config.PoliciesUsing(t.Id)).ToList() });
 
     /// tunnel:<id>, invite, pair, pair-icons, added.
     protected override void Open(string[] what)
