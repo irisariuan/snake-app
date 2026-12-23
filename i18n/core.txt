@@ -706,5 +706,53 @@ this device may not change the router's policies
 the policy has too many rules to be changed from this device
 this device's snake is too old for the router's answer
 
+# snake-core daemon/path.go, fasthop.go
+Connecting straight to it now.
+Not connected straight to it yet: {0}
+Fast hop can skip it. It is off for this tunnel.
+From here, traffic goes different ways by its own rules.
+From here, traffic goes on through a tunnel of another kind, which cannot be skipped to.
+It cannot be reached straight from here, so the servers before it pass traffic on.
+It cannot be skipped: its own network has the same address as the next server.
+It cannot be skipped: its policy is limited to some devices.
+It cannot be skipped: its tunnel is not connected.
+It cannot be skipped: what comes next is no snakey server.
+It cannot be skipped: passes are off here for “{0}”.
+This device cannot connect straight to it: passes are off here for “{0}”.
+It did not say what comes after it: {0}
+It does not answer, so the way after it is not known.
+It does not offer the policy “{0}”.
+It passes traffic on, but it has no connection to the next server.
+It passes traffic on, but the next server does not say who it is. It may be an older version.
+More servers follow than can be shown.
+New connections take the faster way: past it, or through it.
+No tunnel of its policy works right now.
+The next server has no room for another pass.
+This device tries to connect straight to it when it next asks for a pass.
+This kind of tunnel does not say what comes after its server.
+This router does not say what comes after it. It may be an older version.
+This router's own rules decide the way from here.
+This server does not say what comes after it. It may be an older version.
+This tunnel is not connected.
+Routing is stopped.
+asking the tunnel's server for a pass: {0}
+passes are off for the tunnel's server at the next one
+passes are off for this device at the tunnel's server
+the far server did not answer
+the pass could not be renewed for {0}: {1}
+the answer is not from the expected router
+the answer is not signed with the router's key
+the server after the tunnel's server does not answer
+the tunnel is not connected
+the tunnel's server ended the pass
+the tunnel's server gives no pass for a server further on
+the tunnel's server has no connection to the next server
+the tunnel's server is an older version, which knows no fast hop
+the tunnel's server passes nothing on to another server
+the tunnel's server passes traffic on through a tunnel of another kind
+the tunnel's server sends traffic different ways by its own rules
+there is no room for another pass at the servers further on
+{0} cannot be a server's address
+
 # snake-core mobile/mobile.go
 something went wrong in Snake: see its log

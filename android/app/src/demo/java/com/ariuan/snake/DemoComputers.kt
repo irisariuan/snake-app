@@ -90,6 +90,7 @@ internal class DemoComputers {
                 ok(fullStatus().put("revision", "$revision"))
             }
         parts[0] == "records" -> ok(records)
+        parts[0].startsWith("path?") -> DemoPath.answer(parts[0].removePrefix("path?"), Config.parse(config), fullStatus().getJSONArray("policies"))
         parts[0].startsWith("logs") -> DemoDiagnostics.logs(parts[0])
         parts[0] == "lookup" -> DemoDiagnostics.lookup(body.toString())
         parts[0] == "lists" -> DemoLists.answer(parts.last(), body.toString())
@@ -146,7 +147,7 @@ internal class DemoComputers {
     }
 
     private fun status() = JSONObject().put("version", "demo").put("running", true)
-        .put("features", JSONArray(listOf("country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "all_private")))
+        .put("features", JSONArray(listOf("country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "all_private", "path")))
         .also { if (paused) it.put("paused", JSONObject()) }
         .put(
             "tunnels",

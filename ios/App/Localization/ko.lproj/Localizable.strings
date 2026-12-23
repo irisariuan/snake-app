@@ -48,6 +48,7 @@
 "Add from the Web" = "웹에서 추가";
 "Address" = "주소";
 "Address for Devices" = "기기용 주소";
+"Allow Notifications in Settings" = "설정에서 알림 허용";
 "Allow for All Apps" = "모든 앱에서 허용";
 "Allow the camera for Snake in Settings > Apps > Snake, or enter the address." = "설정 > 앱 > Snake에서 Snake의 카메라 사용을 허용하거나 주소를 입력하십시오.";
 "Alone (Isolated)" = "단독(독립)";
@@ -193,7 +194,9 @@
 "Everything goes out directly, kill switches too." = "모든 트래픽이 직접 나가며 킬 스위치도 작동하지 않습니다.";
 "Export" = "내보내기";
 "Failed" = "실패";
+"Fast Hop" = "빠른 홉";
 "Fill in what you know. One field is enough." = "아는 내용을 입력하십시오. 하나만 입력해도 됩니다.";
+"Finding the path…" = "경로를 찾는 중…";
 "First Choice" = "첫 번째 선택";
 "Folder" = "폴더";
 "Follow This Router" = "이 라우터 따르기";
@@ -327,6 +330,8 @@
 "Not Intercepted" = "가로채지 않음";
 "Not on the List Any More" = "더 이상 목록에 없음";
 "Nothing yet." = "아직 없습니다.";
+"Notifications" = "알림";
+"Notify About Problems" = "문제가 생기면 알림";
 "Now linked to %@" = "현재 %1$@에 연결됨";
 "Now linked to %lld" = "현재 %1$lld에 연결됨";
 "Off" = "끔";
@@ -470,6 +475,7 @@
 "Share Log" = "로그 공유";
 "Share the Profile" = "프로파일 공유";
 "Show DNS Lookups" = "DNS 조회 보기";
+"Show Path" = "경로 보기";
 "Show QR Code" = "QR 코드 보기";
 "Sign-In" = "로그인";
 "Since Snake Was Switched On" = "Snake를 켠 이후";
@@ -564,6 +570,7 @@
 "The router's tunnel keys are not copied. A tunnel of the same name here is used instead; without one, the traffic goes through the router or is blocked, never out directly." = "라우터의 터널 키는 복사되지 않습니다. 대신 여기에 있는 같은 이름의 터널을 사용하며, 없으면 트래픽은 라우터를 거치거나 차단되고 직접 나가지 않습니다.";
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "목록의 규칙은 이 정책에 직접 적은 것과 똑같이 적용됩니다. 목록 자체는 ‘규칙 목록’에서 바꾸십시오.";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "서버는 소유자가 허용한 기기만 받아들이므로 이 기기 코드를 소유자에게 전달하십시오. snakey 프로그램을 쓰는 서버에서는 소유자가 “snakey device add”를 실행하고, 요청하면 코드를 붙여넣습니다. snake 라우터나 Snake가 있는 컴퓨터에서는 소유자가 코드로 이 기기를 추가합니다. 그때까지 이 터널은 자동으로 계속 시도합니다.";
+"The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "연결이 차례로 거치는 서버입니다. 빠른 홉을 사용하면 Snake가 연결할 수 있는 마지막 서버에 직접 연결하고 그 앞의 서버는 건너뜁니다.";
 "The start of each body, in memory only. They can hold passwords." = "각 본문의 앞부분을 메모리에만 보관합니다. 비밀번호가 들어 있을 수 있습니다.";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트.";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "가져온 그대로의 터널 구성입니다. 이 터널의 키가 들어 있습니다. 저장할 때 코어가 확인합니다.";
@@ -641,6 +648,7 @@
 "When It Is Found" = "찾았을 때";
 "When No Profile Runs" = "실행 중인 프로필이 없을 때";
 "When That Router Cannot Be Reached" = "해당 라우터에 연결할 수 없을 때";
+"When a tunnel stays down, when traffic goes out directly or is blocked because of that, and when Snake stops by itself. Notifications name no tunnels, sites or addresses." = "터널이 계속 끊겨 있을 때, 그 때문에 트래픽이 직접 나가거나 차단될 때, Snake가 스스로 멈췄을 때 알립니다. 알림에는 터널, 사이트, 주소가 표시되지 않습니다.";
 "When they change on the router, they change here too." = "라우터에서 변경되면 여기에서도 변경됩니다.";
 "Where Your Policies Say" = "정책에 따라";
 "Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device." = "사용할 터널은 라우터에서 선택합니다. 그중 하나라도 이 기기에 없으면 여기에서는 킬 스위치가 항상 켜져 있습니다.";
