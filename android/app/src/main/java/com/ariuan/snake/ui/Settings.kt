@@ -175,7 +175,7 @@ fun SettingsEditor(model: AppModel, config: Config, snackbar: SnackbarHostState,
             c.otherDns,
         ) { c = c.copy(otherDns = it) }
         val system = if (model.there == null) tr("Android") else tr("the system there")
-        Note(tr("A lookup goes the way of the app that asked for it, when {0} tells which app that is: it follows that app's policy. Lookups no policy takes, and those {1} cannot credit to an app (such as the system's own), go the way you choose here, away from the saved routers. When that tunnel cannot answer, they go directly.", system, system))
+        Note(tr("A lookup goes the way of the app that asked for it, when {0} tells which app that is: it follows that app's policy. Lookups no policy takes, and those {1} cannot credit to an app (such as the system's own), go the way you choose here, except where a saved router carries the traffic. When that tunnel cannot answer, they go directly.", system, system))
 
         SectionTitle(tr("Encrypted DNS"))
         val modes = listOf(BLOCK_POLICY to tr("Set by each policy"), BLOCK_ALWAYS to tr("Block for all"), BLOCK_NEVER to tr("Allow for all"))

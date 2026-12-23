@@ -16,6 +16,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         // tunnel:<id>:protocols opens the protocol list instead of the profile.
         if (what[0] == "tunnel") _ = Edit(what[1], showProfile: what.Length < 3, openProtocols: what.Length > 2 && what[2] == "protocols");
         if (what[0] == "invite") _ = Invite();
+        if (what[0] == "paste") _ = Paste();
         if (what[0] == "pair") _ = Pair();
         if (what[0] == "pair-icons") _ = Pair("192.168.50.1:7445");
         if (what[0] == "remove") _ = Remove(what[1]);
@@ -26,6 +27,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     {
         page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Tunnels"))), Ui.Across(8,
             Editing(Ui.Button(Tr.T("Pair with a snakey server…"), Ui.Glyph.Link, () => _ = Pair())),
+            Editing(Ui.Button(Tr.T("Paste a configuration…"), null, () => _ = Paste())),
             Editing(Ui.Button(Tr.T("Import profile…"), Ui.Glyph.OpenFile, () => _ = Import(), accent: true)))));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note(Tr.F($"A tunnel is a VPN connection {Model.Here} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a snakey server by entering the icons it shows (its invite works too, under Other ways), then choose the tunnel in a policy.")));
@@ -113,6 +115,38 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             await Ui.Tell(Root, Tr.T("The profile was not accepted"), problem);
             return;
         }
+        Rebuild();
+        if (id is not null && Model.Config.Tunnels.FirstOrDefault(t => t.Id == id) is { MissesSignIn: true }) await Edit(id);
+    }
+
+    /// Adds a tunnel from the text of its file.
+    private async Task Paste()
+    {
+        var name = new TextBox { Header = Tr.T("Name"), PlaceholderText = Tr.T("Tokyo") };
+        var text = new TextBox
+        {
+            Header = Tr.T("Configuration"), AcceptsReturn = true, IsSpellCheckEnabled = false, TextWrapping = TextWrapping.NoWrap,
+            FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas"), MinHeight = 200, MaxHeight = 320,
+        };
+        ScrollViewer.SetVerticalScrollBarVisibility(text, ScrollBarVisibility.Auto);
+        ScrollViewer.SetHorizontalScrollBarVisibility(text, ScrollBarVisibility.Auto);
+        var problem = Editors.Problem();
+        var form = Ui.Stack(12, problem, name, text,
+            Ui.Note(Tr.F($"The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel\u2019s keys, which stay on {Model.Here}.")));
+        var dialog = Editors.Dialog(Root, Tr.T("Paste a configuration"), form);
+        dialog.PrimaryButtonText = Tr.T("Add");
+        string? id = null;
+        Editors.OnSave(dialog, problem, async () =>
+        {
+            if (name.Text.Trim().Length == 0) return Tr.T("Give the tunnel a name.");
+            if (text.Text.Contains("snakey-invite:")) return Tr.T("This is a snakey invite. Use \u201cPair with a snakey server\u201d, Other ways.");
+            if (!TunnelProfile.LooksRight(text.Text)) return Tr.T("This is not the text of a WireGuard or OpenVPN file: it has neither an [Interface] section nor a remote line.");
+            string? added = null;
+            var said = await Model.Save(c => added = c.AddPasted(name.Text, text.Text).Id);
+            if (said is null) id = added;
+            return said;
+        });
+        await Ui.InTurn(dialog);
         Rebuild();
         if (id is not null && Model.Config.Tunnels.FirstOrDefault(t => t.Id == id) is { MissesSignIn: true }) await Edit(id);
     }

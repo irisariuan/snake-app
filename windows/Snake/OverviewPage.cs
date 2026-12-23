@@ -82,7 +82,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
                 Ui.Button(Tr.T("Resume"), Ui.Glyph.Play, () => _ = SetPause(null), accent: true))));
             return;
         }
-        var state = s.Trouble ? Tr.T("A tunnel is not working") : s.Home?.State == HomeStatus.Home ? Tr.T("Your router is routing") : Tr.T("Routing");
+        var state = s.Trouble ? Tr.T("A tunnel is not working") : s.RouterCarries ? Tr.T("Your router is routing") : Tr.T("Routing");
         page.Children.Add(Ui.Card(
             Ui.Row(Ui.Lead(Ui.Icon(s.Trouble ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(state), Ui.Note(s.ModeText))), new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { PauseMenu(m => _ = SetPause(m)), Switch(false) } }),
             Ui.Note(Tr.F($"{Model.Config.Policies.Count(p => Model.Config.IsOn(p, Model.Config.ShownProfile(s)))} policies on. Network adapter: {s.Interface}. Helper {s.Version}. Closing this window keeps routing."))));

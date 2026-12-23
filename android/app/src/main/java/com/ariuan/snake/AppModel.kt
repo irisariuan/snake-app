@@ -79,6 +79,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         synchronized(waitingProblems) { problem.value = waitingProblems.poll() }
     }
 
+    /** Files and downloads that are being read into rule lists. */
+    val lists = RuleListWork(this)
+
     val demo: Boolean get() = there == null && calls.core().demo
 
     /** Other computers with Snake that this phone manages. */
@@ -726,6 +729,39 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             null
         }
     }
+
+    /** What the core reads from a rule list's file, in one of the common formats. */
+    suspend fun readList(text: String): RuleListImport {
+        val got = listCall("/lists/read", JSONObject().put("text", text))
+        // A list can have megabytes: not on the main thread.
+        return withContext(Dispatchers.Default) { RuleListImport.parse(got) }
+    }
+
+    /** A list as the text of a .rules file. */
+    suspend fun listText(list: RuleList): String {
+        val got = listCall("/lists/text", list.toJson())
+        return withContext(Dispatchers.Default) { JSONObject(got).getString("text") }
+    }
+
+    private suspend fun listCall(path: String, body: JSONObject): String =
+        asked("POST", path, body, tr("the running helper is older and cannot read rule lists; update Snake there"))
+
+    /** The core's answer; throws its refusal, or older when it does not know the call yet. */
+    private suspend fun asked(method: String, path: String, body: JSONObject?, older: String): String = withContext(Dispatchers.IO) {
+        val r = calls.raw(method, path, body?.toString())
+        // A plain "404 page not found": the route does not exist there.
+        if (r.status == 404 && !r.body.trimStart().startsWith("{")) throw Exception(older)
+        if (!r.ok) throw Exception(apiError(r.body))
+        r.body
+    }
+
+    /** What the core reported after a line of its log (0: all it has). */
+    suspend fun logs(after: Long): List<LogLine> =
+        LogLine.list(asked("GET", "/logs?after=$after", null, tr("the running helper is older and does not show its log; update Snake there")))
+
+    /** Asks DNS one question. */
+    suspend fun lookup(q: LookupQuestion): LookupAnswer =
+        LookupAnswer.parse(asked("POST", "/lookup", q.toJson(), tr("the running helper is older and cannot look up a name; update Snake there")))
 
     /**
      * The core's check of rule text: colours, problems and suggestions
