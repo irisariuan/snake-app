@@ -85,6 +85,7 @@ struct SyncMerge {
             : theirs.defaultProfile == base.defaultProfile ? mine.defaultProfile : theirs.defaultProfile ?? mine.defaultProfile
         if !d.profiles.contains(where: { $0.text("uid") == d.defaultProfile }) { d.defaultProfile = nil }
         revive(&d)
+        arrange(&d)
         d.tunnels = d.tunnels.filter { d.usedTunnels.contains($0.key) }
         d.routers = d.routers.filter { d.usedRouters.contains($0.key) }
         return d
@@ -138,8 +139,7 @@ struct SyncMerge {
     private func items(_ list: KeyPath<SyncDoc, [SyncFields]>, _ key: String,
                        clash: (_ used: SyncFields, _ mine: SyncFields) -> Void) -> [SyncFields] {
         let b = base[keyPath: list].byKey(key), m = mine[keyPath: list].byKey(key), t = theirs[keyPath: list].byKey(key)
-        let all = list == \.policies ? Set((mine.policies + theirs.policies).filter(\.takesAll).keys(key)) : []
-        let order = SyncOrder.merged(base: base[keyPath: list].keys(key), mine: mine[keyPath: list].keys(key), theirs: theirs[keyPath: list].keys(key), all: all).order
+        let order = SyncOrder.merged(base: base[keyPath: list].keys(key), mine: mine[keyPath: list].keys(key), theirs: theirs[keyPath: list].keys(key)).order
         return order.compactMap { k in
             switch (m[k], t[k]) {
             case (let m?, let t?):
@@ -220,7 +220,7 @@ struct SyncMerge {
                     // A profile and a policy that never met: the policy goes
                     // on doing what it did where it was made.
                     let (has, other) = m[u] != nil ? (mineHas, theirs) : (theirsHas, mine)
-                    let new = Set(other.policies.filter { $0["enabled"] == .bool(true) }.keys("uid")).subtracting(has).subtracting(baseHas)
+                    let new = other.running.subtracting(has).subtracting(baseHas)
                     let on = Set(one.texts("policies")).union(new)
                     one.set("policies", all.filter(on.contains))
                 }
@@ -278,6 +278,61 @@ struct SyncMerge {
         }
     }
 
+    /// Puts no policy below one that takes everything, unless a device had it
+    /// there: it would do nothing any more. Folders keep their policies
+    /// together, so it goes above the whole folder of that one.
+    private func arrange(_ d: inout SyncDoc) {
+        let folders = d.folders.byKey("name"), uids = d.policies.keys("uid")
+        /// The folders it is in, outermost first, then itself.
+        func path(_ p: SyncFields) -> [String] {
+            var out: [String] = [], next = p.text("folder")
+            while let n = next, let f = folders[n], !out.contains("f" + n) {
+                out.insert("f" + n, at: 0)
+                next = f.text("parent")
+            }
+            return out + ["p" + (p.text("uid") ?? "")]
+        }
+        let paths = Dictionary(d.policies.map { ($0.text("uid") ?? "", path($0)) }, uniquingKeysWith: { a, _ in a })
+        let places = [mine, theirs].map { d in Dictionary(d.policies.keys("uid").enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a }) }
+        func grouped(_ order: [String]) -> [String] {
+            var c = ClientConfig()
+            c.folders = d.folders.map { f in
+                var g = Folder(name: f.text("name") ?? "")
+                g.parent = f.text("parent")
+                return g
+            }
+            let policies = d.policies.byKey("uid"), number = Dictionary(uniqueKeysWithValues: uids.enumerated().map { ($1, $0) })
+            c.policies = order.map { u in
+                var p = Policy(id: number[u] ?? 0, name: "")
+                p.folder = policies[u]?.text("folder")
+                return p
+            }
+            c.groupFolders()
+            return c.policies.map { uids[$0.id] }
+        }
+        let all = Set(d.policies.filter(\.takesAll).keys("uid"))
+        let known = Set(mine.policies.keys("uid") + theirs.policies.keys("uid"))
+        var order = grouped(uids)
+        for a in all.sorted(by: { order.firstIndex(of: $0) ?? 0 < order.firstIndex(of: $1) ?? 0 }) {
+            guard let i = order.firstIndex(of: a), let high = paths[a] else { continue }
+            let sunk = order[(i + 1)...].filter { e in
+                known.contains(e) && !all.contains(e) && !places.contains { p in
+                    if let x = p[a], let y = p[e] { y > x } else { false }
+                }
+            }
+            for e in sunk {
+                let low = paths[e] ?? []
+                let shared = zip(high, low).prefix { $0 == $1 }.count
+                order.removeAll { $0 == e }
+                let top = Array(high.prefix(shared + 1))
+                order.insert(e, at: order.firstIndex { paths[$0]?.starts(with: top) ?? false } ?? 0)
+            }
+            if !sunk.isEmpty { order = grouped(order) }
+        }
+        let rank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        d.policies.sort { rank[$0.text("uid") ?? ""] ?? 0 < rank[$1.text("uid") ?? ""] ?? 0 }
+    }
+
     /// The name, or it with the first free number.
     private static func free(_ name: String, in taken: inout Set<String>, folding: Bool = false) -> String {
         func key(_ s: String) -> String { folding ? s.trimmingCharacters(in: .whitespaces).lowercased() : s }
@@ -291,6 +346,12 @@ struct SyncMerge {
 }
 
 extension SyncDoc {
+    /// The policies that are on where no router has its own profile.
+    var running: Set<String> {
+        if let p = profiles.first(where: { $0.text("uid") == defaultProfile && defaultProfile != nil }) { return Set(p.texts("policies")) }
+        return Set(policies.filter { $0["enabled"] == .bool(true) }.keys("uid"))
+    }
+
     /// The names in `list` (folders or rule lists) that policies use.
     private func uses(_ list: WritableKeyPath<SyncDoc, [SyncFields]>) -> [String: [String]] {
         Dictionary(policies.compactMap { p in

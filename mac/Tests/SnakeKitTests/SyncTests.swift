@@ -13,6 +13,7 @@ import Testing
             for t in tunnels { config.tunnels.append(Tunnel(id: "\(t)-here", name: t, type: TunnelType.wireGuard, conf: "secret")) }
             for r in routers { config.routers.append(RouterLink(key: r, name: "R\(r)")) }
             config.mode = mode
+            config.profileSwitches = true
         }
 
         /// Reads and writes `cloud` as the app does.
@@ -263,6 +264,54 @@ import Testing
         }
     }
 
+    @Test func whatRanGoesOnInTheOtherProfile() throws {
+        var cloud: SyncDoc?
+        var a = Device(tunnels: ["Home"]), b = Device(tunnels: ["Home"])
+        a.add("Video", tunnels: ["Home-here"])
+        a.config.addProfile(name: "Away")
+        a.config.setOn(true, policy: 1, in: 1)
+        a.config.defaultProfile = 1
+        b.add("Straight") { $0.kind = .direct }
+        b.add("Bank", tunnels: ["Home-here"]) { $0.enabled = false }
+        b.config.addProfile(name: "Travel")
+        b.config.setOn(true, policy: 2, in: 1)
+        b.config.defaultProfile = 1
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        try a.sync(&cloud)
+        for d in [a, b] {
+            #expect(d.config.profiles.count == 2)
+            #expect(d.config.isOn(d["Bank"].id, in: d.config.defaultProfile))
+            #expect(!d.config.isOn(d["Straight"].id, in: d.config.defaultProfile))
+        }
+    }
+
+    @Test func aFolderDoesNotPullAPolicyForAllUp() throws {
+        for later in [false, true] {
+            var cloud: SyncDoc?
+            var a = Device(tunnels: ["Home"]), b = Device(tunnels: ["Home"])
+            a.config.folders = [Folder(name: "General")]
+            func rest(_ d: inout Device) { d.add("Rest") { $0.kind = .direct; $0.allTraffic = true; $0.folder = "General" } }
+            a.add("Video", tunnels: ["Home-here"]) { $0.folder = "General"; $0.domains = ["v.example"] }
+            if later {
+                try a.sync(&cloud)
+                try b.sync(&cloud)
+            }
+            rest(&a)
+            b.add("Bank", tunnels: ["Home-here"]) { $0.domains = ["bank.example"] }
+            b.add("Ads") { $0.kind = .block; $0.domains = ["ads.example"] }
+            try a.sync(&cloud)
+            try b.sync(&cloud)
+            try a.sync(&cloud)
+            #expect(a.names == ["Bank", "Ads", "Video", "Rest"] && b.names == a.names)
+            // Put below it by hand: that is what the person wants.
+            a.config.policies = [a["Video"], a["Rest"], a["Bank"], a["Ads"]]
+            try a.sync(&cloud)
+            try b.sync(&cloud)
+            #expect(b.names == ["Video", "Rest", "Bank", "Ads"])
+        }
+    }
+
     @Test func aDirectPolicyTakesNoMoreThanItDid() throws {
         var (a, b, cloud) = try pair()
         a["One"].kind = .direct
@@ -427,7 +476,7 @@ import Testing
         try a.sync(&cloud)
         #expect(try b.sync(&cloud).isEmpty)
         try a.sync(&cloud)
-        #expect(a.names == ["Same", "Own 0", "Own 1"] && b.names == a.names)
+        #expect(a.names == ["Same", "Own 1", "Own 0"] && b.names == a.names)
         #expect(b["Same"].id == id)
         #expect(b.config.profiles.count == 1 && b.config.profiles[0].policies.count == 2)
     }

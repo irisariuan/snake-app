@@ -81,7 +81,7 @@ struct SyncExport {
 
     /// The document's order, unless it was changed here.
     private func ordered(_ list: [SyncFields], now: [SyncFields], before: [SyncFields], base: [SyncFields], key: String) -> [SyncFields] {
-        let order = SyncOrder.merged(base: before.keys(key), mine: now.keys(key), theirs: base.keys(key), all: Set(list.filter(\.takesAll).keys(key))).order
+        let order = SyncOrder.merged(base: before.keys(key), mine: now.keys(key), theirs: base.keys(key)).order
         let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         return list.sorted { rank[$0.text(key) ?? ""] ?? .max < rank[$1.text(key) ?? ""] ?? .max }
     }
@@ -167,29 +167,19 @@ enum SyncOrder {
 
     /// One order out of two that came from `base`. Whoever moved something
     /// wins; when both did, theirs does (`clash`). What only one has stays
-    /// behind what it follows there, but no policy ends up below one that
-    /// takes everything (`all`) unless it was below it before.
-    static func merged(base: [String], mine: [String], theirs: [String], all: Set<String> = []) -> (order: [String], clash: Bool) {
+    /// behind what it follows there.
+    static func merged(base: [String], mine: [String], theirs: [String]) -> (order: [String], clash: Bool) {
         let both = Set(mine).intersection(theirs).intersection(base)
         let was = base.filter(both.contains), here = mine.filter(both.contains), there = theirs.filter(both.contains)
         let movedHere = here != was, movedThere = there != was
         let mineLeads = movedHere && !movedThere
         var out = mineLeads ? mine : theirs
         let other = mineLeads ? theirs : mine
-        let place = Dictionary(other.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         var has = Set(out)
         for (i, k) in other.enumerated() where has.insert(k).inserted {
-            func isAhead(_ e: String) -> Bool { place[e].map { $0 < i } ?? false }
-            let at: Int
-            if all.contains(k) {
-                at = out.firstIndex { e in place[e].map { $0 > i } ?? false } ?? out.count
-            } else {
-                // Two lists that never met: theirs, then mine.
-                let behind = i > 0 ? out.firstIndex(of: other[i - 1]).map { $0 + 1 } : nil
-                let wanted = behind ?? (base.isEmpty ? out.count : 0)
-                at = out[..<wanted].firstIndex { all.contains($0) && !isAhead($0) } ?? wanted
-            }
-            out.insert(k, at: at)
+            // Two lists that never met: theirs, then mine.
+            let at = i > 0 ? out.firstIndex(of: other[i - 1]).map { $0 + 1 } : nil
+            out.insert(k, at: at ?? (base.isEmpty ? out.count : 0))
         }
         return (out, movedHere && movedThere && here != there)
     }
