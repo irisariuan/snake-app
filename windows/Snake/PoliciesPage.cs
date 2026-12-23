@@ -479,7 +479,11 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         Editors.OnSave(dialog, problem, async () =>
         {
             if (name.Text.Trim().Length == 0) return Tr.T("Give the policy a name (Rules).");
-            if (readFolder() is not { } inFolder) return Tr.T("Give the folder a name.");
+            if (readFolder() is not { } inFolder)
+            {
+                tabs.SelectedItem = tabs.Items[0];
+                return Tr.T("Give the folder a name.");
+            }
             if (await apps.Problem() is { } appsBad) return appsBad;
             if (await sites.Problem() is { } sitesBad)
             {

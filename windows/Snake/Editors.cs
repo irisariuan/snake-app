@@ -41,7 +41,7 @@ public static class Editors
     /// read gives "" for none and null for a new one without a name.
     public static (StackPanel view, Func<string?> read) Named(string header, List<string> names, string? value, string another)
     {
-        var now = value?.Trim() ?? "";
+        var now = value ?? "";
         var all = now.Length == 0 || names.Contains(now) ? names : [.. names, now];
         var box = new ComboBox { Header = header, HorizontalAlignment = HorizontalAlignment.Stretch };
         box.Items.Add(Tr.T("None"));
@@ -52,6 +52,7 @@ public static class Editors
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(typed, another);
         bool New() => box.SelectedIndex > all.Count;
         box.SelectionChanged += (_, _) => typed.Visibility = New() ? Visibility.Visible : Visibility.Collapsed;
+        box.DropDownClosed += (_, _) => { if (New()) typed.Focus(FocusState.Programmatic); };
         return (Ui.Stack(6, box, typed), () =>
             !New() ? box.SelectedIndex > 0 ? all[box.SelectedIndex - 1] : ""
             : typed.Text.Trim() is { Length: > 0 } name ? name : null);
