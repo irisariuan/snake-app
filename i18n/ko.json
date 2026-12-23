@@ -658,8 +658,6 @@
   "Every app there goes out directly, as if Snake were off; kill switches too.": "Snake가 꺼진 것처럼 그곳의 모든 앱이 직접 나갑니다. 킬 스위치도 작동하지 않습니다.",
   "Every app there goes out directly, kill switches too": "그곳의 모든 앱이 직접 나감(킬 스위치도 작동하지 않음)",
   "Every connection a program opens shows here with the policy that decided it.": "프로그램이 여는 모든 연결이 이를 결정한 정책과 함께 여기에 표시됩니다.",
-  "Every destination except the local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.": "로컬 네트워크를 제외한 모든 목적지. 목록의 맨 위에 두면 일반 VPN처럼 작동하고, 맨 아래에 두면 다른 정책이 맡지 않은 트래픽을 처리합니다.",
-  "Every destination of the policy's apps (of every app when none are listed), except the local network of {0}. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.": "정책에 있는 앱(목록이 없으면 모든 앱)의 모든 목적지. 단, {0}의 로컬 네트워크는 제외합니다. 목록의 맨 위에 두면 일반 VPN처럼 작동하고, 맨 아래에 두면 다른 정책이 맡지 않은 트래픽을 처리합니다.",
   "Every match is replaced. With a regular expression, $1 stands for its first group. An answer that arrives bit by bit reaches the app with a small delay.": "일치하는 모든 부분이 바뀝니다. 정규식에서 $1은 첫 번째 그룹을 뜻합니다. 조금씩 도착하는 응답은 약간 늦게 앱에 전달됩니다.",
   "Every policy": "모든 정책",
   "Every policy (no profile chosen, linked or default)": "모든 정책(선택, 연결 또는 기본 프로필 없음)",
@@ -1708,9 +1706,6 @@
   "Tags": "태그",
   "Tags do not arrive, so the router is told about each connection.": "태그가 도착하지 않아 각 연결을 라우터에 알려 줍니다.",
   "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app.": "설정 > VPN에서 Snake를 제거합니다. 정책과 터널은 앱에 남습니다.",
-  "Takes every connection of every app, except to the local network. Policies above it in the list still go first.": "로컬 네트워크를 제외한 모든 앱의 모든 연결을 처리합니다. 목록에서 위에 있는 정책이 여전히 먼저 적용됩니다.",
-  "Takes every connection of the apps below, except to the local network.": "로컬 네트워크를 제외하고 아래 앱의 모든 연결을 처리합니다.",
-  "Takes every destination of its programs, or of every program when it names none, except the local network. First in the list it works like an ordinary VPN; last it catches what no other policy took.": "로컬 네트워크를 제외하고 정책의 프로그램(지정하지 않으면 모든 프로그램)의 모든 목적지를 처리합니다. 목록의 맨 위에서는 일반 VPN처럼 작동하고, 맨 아래에서는 다른 정책이 맡지 않은 트래픽을 처리합니다.",
   "Tap a profile to choose its policies and routers. A policy can be in several profiles.": "프로필을 탭하여 정책과 라우터를 선택하십시오. 하나의 정책이 여러 프로필에 속할 수 있습니다.",
   "Tap a router for its name, its group, the tunnel that reaches it, and what each policy does on its network.": "라우터를 탭하여 이름, 그룹, 라우터에 도달하는 터널, 해당 네트워크에서 각 정책이 하는 일을 설정하십시오.",
   "Tap the seven icons the {0} shows, in the same order. The same icon can come more than once.": "{0}에 표시된 아이콘 일곱 개를 같은 순서로 탭하십시오. 같은 아이콘이 여러 번 나올 수 있습니다.",
@@ -2182,7 +2177,6 @@
   "Your change to the Default page may not have been saved. ": "“기본값” 페이지의 변경이 저장되지 않았을 수 있습니다. ",
   "Your change to the Default page was undone. ": "“기본값” 페이지의 변경이 취소되었습니다. ",
   "Your router is routing": "라우터가 라우팅 중",
-  "Your rules are hidden, not deleted: {0}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.": "규칙은 삭제되지 않고 숨겨져 있습니다: {0}. drop: 또는 !로 시작하는 줄과 로컬 주소처럼 여전히 의미가 있는 규칙은 계속 작동합니다. 보거나 변경하려면 이 항목을 끄십시오.",
   "a WireGuard": "WireGuard",
   "a direct path to a server with no open port, as WebRTC finds it": "WebRTC와 같은 방식으로 열린 포트가 없는 서버까지 직접 경로를 찾음",
   "a file name anywhere": "위치에 관계없는 파일 이름",
@@ -2510,7 +2504,14 @@
   "“{0}” was not added.": "“{0}”을(를) 추가하지 않았습니다.",
   "“{0}” was not added. {1}": "“{0}”을(를) 추가하지 않았습니다. {1}",
   "…or paste the file's text here": "…또는 여기에 파일의 텍스트 붙여넣기",
-  "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "차단된 사이트의 이름도 조회는 됩니다. 조회까지 거부하려면 drop[blockDNS=true]:ads.example.com이라고 쓰십시오."
+  "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "차단된 사이트의 이름도 조회는 됩니다. 조회까지 거부하려면 drop[blockDNS=true]:ads.example.com이라고 쓰십시오.",
+  "Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that {0} is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.": "정책에 있는 앱(목록이 없으면 모든 앱)의 모든 목적지. 터널 반대편의 사설 네트워크도 포함합니다. {0}이(가) 지금 연결된 네트워크만 직접 연결됩니다. 터널이 닿지 않는 사설 주소에는 연결할 수 없습니다. 목록의 맨 위에 두면 일반 VPN처럼 작동하고, 맨 아래에 두면 다른 정책이 맡지 않은 트래픽을 처리합니다.",
+  "Every destination, private networks behind the tunnel included. Only the network that {0} is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.": "터널 반대편의 사설 네트워크를 포함한 모든 목적지. {0}이(가) 지금 연결된 네트워크만 직접 연결됩니다. 터널이 닿지 않는 사설 주소에는 연결할 수 없습니다. 목록의 맨 위에 두면 일반 VPN처럼 작동하고, 맨 아래에 두면 다른 정책이 맡지 않은 트래픽을 처리합니다.",
+  "Takes every connection of every app, also to private networks behind the tunnel. Only the network the device is on now stays direct. A private address the tunnel does not lead to cannot be reached. Policies above it in the list still go first.": "터널 반대편의 사설 네트워크로 가는 연결을 포함해 모든 앱의 모든 연결을 처리합니다. 기기가 지금 연결된 네트워크만 직접 연결됩니다. 터널이 닿지 않는 사설 주소에는 연결할 수 없습니다. 목록에서 위에 있는 정책이 여전히 먼저 적용됩니다.",
+  "Takes every connection of the apps below, also to private networks behind the tunnel. Only the network the device is on now stays direct. A private address the tunnel does not lead to cannot be reached.": "터널 반대편의 사설 네트워크로 가는 연결을 포함해 아래 앱의 모든 연결을 처리합니다. 기기가 지금 연결된 네트워크만 직접 연결됩니다. 터널이 닿지 않는 사설 주소에는 연결할 수 없습니다.",
+  "Takes every destination of its programs, or of every program when it names none, private networks behind the tunnel included. Only the network the computer is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list it works like an ordinary VPN; last it catches what no other policy took.": "정책의 프로그램(지정하지 않으면 모든 프로그램)의 모든 목적지를 처리하며, 터널 반대편의 사설 네트워크도 포함합니다. 컴퓨터가 지금 연결된 네트워크만 직접 연결됩니다. 터널이 닿지 않는 사설 주소에는 연결할 수 없습니다. 목록의 맨 위에서는 일반 VPN처럼 작동하고, 맨 아래에서는 다른 정책이 맡지 않은 트래픽을 처리합니다.",
+  "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.": "정책을 실행하는 Snake가 오래되었습니다. 이 항목을 켜도 사설 네트워크는 터널 밖에 있고 저장된 규칙도 계속 적용됩니다. 바꾸려면 업데이트하십시오.",
+  "Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.": "이 항목이 켜져 있는 동안 규칙은 저장되어 있지만 사용되지 않습니다: {0}. drop: 줄도 마찬가지이므로 차단하던 사이트가 다시 열립니다. 규칙을 보고 사용하려면 이 항목을 끄십시오."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
@@ -3092,6 +3093,9 @@
   "{0}: {1}": "{0}: {1}",
   "{0}: {1}: not applied until the address list is downloaded": "{0}: {1}: 주소 목록을 다운로드할 때까지 적용되지 않음",
   "{0}: {1}[...]: blockdns= is for drop actions": "{0}: {1}[...]: blockdns=는 drop 동작용입니다",
-  "{0}; the straight way to its server is ready": "{0}, 서버로 직접 가는 경로도 준비됨"
+  "{0}; the straight way to its server is ready": "{0}, 서버로 직접 가는 경로도 준비됨",
+  "{0} does not lead to {1} (its AllowedIPs leave it out)": "{0}은(는) {1}에 닿지 않음(AllowedIPs에 포함되지 않음)",
+  "this private address is not on the network the device is on, and no tunnel of the policy leads to it ({0})": "이 사설 주소는 기기가 지금 연결된 네트워크에 없고, 정책의 어떤 터널도 이 주소에 닿지 않음 ({0})",
+  "no tunnel is usable and the kill switch is on ({0})": "사용할 수 있는 터널이 없고 킬 스위치가 켜져 있음 ({0})"
  }
 }

@@ -658,8 +658,6 @@
   "Every app there goes out directly, as if Snake were off; kill switches too.": "Snake がオフのときと同じように、相手のすべてのアプリが直接通信します。キルスイッチも働きません。",
   "Every app there goes out directly, kill switches too": "相手側のすべてのアプリが直接通信（キルスイッチも無効）",
   "Every connection a program opens shows here with the policy that decided it.": "プログラムが開いた接続が、適用されたポリシーとともにここに表示されます。",
-  "Every destination except the local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.": "ローカルネットワークを除くすべての宛先。一覧の先頭に置くと通常の VPN のように動作し、最後に置くとほかのポリシーに該当しなかった通信を受け持ちます。",
-  "Every destination of the policy's apps (of every app when none are listed), except the local network of {0}. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.": "ポリシーのアプリ（指定がなければすべてのアプリ）のすべての宛先。{0}のローカルネットワークは除きます。一覧の先頭に置くと通常の VPN のように動作し、最後に置くとほかのポリシーに該当しなかった通信を受け持ちます。",
   "Every match is replaced. With a regular expression, $1 stands for its first group. An answer that arrives bit by bit reaches the app with a small delay.": "一致した箇所はすべて置き換えられます。正規表現では、$1 が最初のグループを表します。少しずつ届く応答は、少し遅れてアプリに届きます。",
   "Every policy": "すべてのポリシー",
   "Every policy (no profile chosen, linked or default)": "すべてのポリシー（選択、関連付け、デフォルトのプロファイルなし）",
@@ -1708,9 +1706,6 @@
   "Tags": "タグ",
   "Tags do not arrive, so the router is told about each connection.": "タグが届かないため、接続ごとにルーターへ知らせます。",
   "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app.": "「設定」>「VPN」から Snake を取り除きます。ポリシーとトンネルはアプリに残ります。",
-  "Takes every connection of every app, except to the local network. Policies above it in the list still go first.": "ローカルネットワークを除き、すべてのアプリのすべての接続を対象にします。リストで上にあるポリシーが引き続き優先されます。",
-  "Takes every connection of the apps below, except to the local network.": "ローカルネットワークを除き、下のアプリのすべての接続を対象にします。",
-  "Takes every destination of its programs, or of every program when it names none, except the local network. First in the list it works like an ordinary VPN; last it catches what no other policy took.": "ローカルネットワークを除き、このポリシーのプログラム（指定がなければすべてのプログラム）のすべての宛先が対象です。リストの先頭では通常の VPN のように動作し、最後ではほかのポリシーに該当しなかった通信を受け持ちます。",
   "Tap a profile to choose its policies and routers. A policy can be in several profiles.": "プロファイルをタップすると、ポリシーとルーターを選べます。1 つのポリシーを複数のプロファイルに入れられます。",
   "Tap a router for its name, its group, the tunnel that reaches it, and what each policy does on its network.": "ルーターをタップすると、名前、グループ、そこへのトンネル、そのネットワークでの各ポリシーの動作を設定できます。",
   "Tap the seven icons the {0} shows, in the same order. The same icon can come more than once.": "{0}に表示された 7 つのアイコンを、同じ順番でタップしてください。同じアイコンが 2 回以上出ることもあります。",
@@ -2182,7 +2177,6 @@
   "Your change to the Default page may not have been saved. ": "「デフォルト」ページへの変更は保存されていない可能性があります。",
   "Your change to the Default page was undone. ": "「デフォルト」ページへの変更は取り消されました。",
   "Your router is routing": "ルーターがルーティング中",
-  "Your rules are hidden, not deleted: {0}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.": "ルールは削除されず、非表示になっています：{0}。drop: や ! で始まる行、ローカルアドレスなど、意味のあるルールは引き続き働きます。表示または変更するには、これをオフにしてください。",
   "a WireGuard": "WireGuard",
   "a direct path to a server with no open port, as WebRTC finds it": "WebRTC と同じ方法で、開いているポートのないサーバーへの直接の経路を見つけます",
   "a file name anywhere": "場所を問わないファイル名",
@@ -2510,7 +2504,14 @@
   "“{0}” was not added.": "「{0}」は追加されませんでした。",
   "“{0}” was not added. {1}": "「{0}」は追加されませんでした。{1}",
   "…or paste the file's text here": "…またはファイルのテキストをここに貼り付け",
-  "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "ブロックしたサイトの名前も検索は行われます。検索も拒否するには drop[blockDNS=true]:ads.example.com と書きます。"
+  "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "ブロックしたサイトの名前も検索は行われます。検索も拒否するには drop[blockDNS=true]:ads.example.com と書きます。",
+  "Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that {0} is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.": "ポリシーのアプリ（指定がなければすべてのアプリ）のすべての宛先。トンネルの先にあるプライベートネットワークも含みます。{0}が今つながっているネットワークだけは直接接続のままです。トンネルが通じていないプライベートアドレスには接続できません。一覧の先頭に置くと通常の VPN のように動作し、最後に置くとほかのポリシーに該当しなかった通信を受け持ちます。",
+  "Every destination, private networks behind the tunnel included. Only the network that {0} is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.": "トンネルの先にあるプライベートネットワークも含む、すべての宛先。{0}が今つながっているネットワークだけは直接接続のままです。トンネルが通じていないプライベートアドレスには接続できません。一覧の先頭に置くと通常の VPN のように動作し、最後に置くとほかのポリシーに該当しなかった通信を受け持ちます。",
+  "Takes every connection of every app, also to private networks behind the tunnel. Only the network the device is on now stays direct. A private address the tunnel does not lead to cannot be reached. Policies above it in the list still go first.": "トンネルの先にあるプライベートネットワークへの接続も含め、すべてのアプリのすべての接続を対象にします。デバイスが今つながっているネットワークだけは直接接続のままです。トンネルが通じていないプライベートアドレスには接続できません。リストで上にあるポリシーが引き続き優先されます。",
+  "Takes every connection of the apps below, also to private networks behind the tunnel. Only the network the device is on now stays direct. A private address the tunnel does not lead to cannot be reached.": "トンネルの先にあるプライベートネットワークへの接続も含め、下のアプリのすべての接続を対象にします。デバイスが今つながっているネットワークだけは直接接続のままです。トンネルが通じていないプライベートアドレスには接続できません。",
+  "Takes every destination of its programs, or of every program when it names none, private networks behind the tunnel included. Only the network the computer is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list it works like an ordinary VPN; last it catches what no other policy took.": "このポリシーのプログラム（指定がなければすべてのプログラム）のすべての宛先が対象です。トンネルの先にあるプライベートネットワークも含みます。コンピューターが今つながっているネットワークだけは直接接続のままです。トンネルが通じていないプライベートアドレスには接続できません。リストの先頭では通常の VPN のように動作し、最後ではほかのポリシーに該当しなかった通信を受け持ちます。",
+  "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.": "ポリシーを実行している Snake が古いため、これをオンにしてもプライベートネットワークはトンネルを通らず、保存されたルールも引き続き働きます。変えるにはアップデートしてください。",
+  "Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.": "これがオンの間、ルールは保存されたままで使われません：{0}。drop: で始まる行も使われないため、ブロックしていたサイトは再び開けるようになります。表示して使うには、これをオフにしてください。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
@@ -3092,6 +3093,9 @@
   "{0}: {1}": "{0}：{1}",
   "{0}: {1}: not applied until the address list is downloaded": "{0}：{1}：アドレスリストをダウンロードするまで適用されません",
   "{0}: {1}[...]: blockdns= is for drop actions": "{0}：{1}[...]：blockdns= は drop の動作用です",
-  "{0}; the straight way to its server is ready": "{0}。サーバーへの直接経路も準備完了"
+  "{0}; the straight way to its server is ready": "{0}。サーバーへの直接経路も準備完了",
+  "{0} does not lead to {1} (its AllowedIPs leave it out)": "{0} は {1} に通じていません（AllowedIPs に含まれていません）",
+  "this private address is not on the network the device is on, and no tunnel of the policy leads to it ({0})": "このプライベートアドレスはデバイスが今つながっているネットワークになく、ポリシーのどのトンネルも通じていません（{0}）",
+  "no tunnel is usable and the kill switch is on ({0})": "使えるトンネルがなく、キルスイッチがオンです（{0}）"
  }
 }

@@ -203,7 +203,7 @@ public sealed class Policy
     /// The older single choice; the helper moves it into AtRouters.
     [JsonPropertyName("router_policy")] public string? RouterPolicy { get; set; }
     [JsonPropertyName("leak")] public Leak? Leak { get; set; }
-    /// Takes every destination of its programs (of every program when it names none), except the local network.
+    /// Takes every destination of its programs (of every program when it names none) but the networks the computer is on. The policy's own rules are not used meanwhile.
     [JsonPropertyName("all_traffic")] public bool? AllTraffic { get; set; }
     [JsonPropertyName("folder")] public string? Folder { get; set; }
     [JsonPropertyName("apps")] public List<string> Apps { get; set => field = value ?? []; } = [];

@@ -658,8 +658,6 @@
   "Every app there goes out directly, as if Snake were off; kill switches too.": "那里的所有 App 都会直连，如同 Snake 已关闭；断网保护也不起作用。",
   "Every app there goes out directly, kill switches too": "那里的所有应用都会直连，断网保护也不起作用",
   "Every connection a program opens shows here with the policy that decided it.": "程序打开的每个连接都会显示在这里，包括决定它的策略。",
-  "Every destination except the local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.": "除本地网络以外的所有目标。排在第一时，效果如同普通 VPN；排在最后时，处理其他策略未接管的流量。",
-  "Every destination of the policy's apps (of every app when none are listed), except the local network of {0}. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.": "策略中 App（未列出则为所有 App）的所有目标，{0}的本地网络除外。排在第一时，效果如同普通 VPN；排在最后时，处理其他策略未接管的流量。",
   "Every match is replaced. With a regular expression, $1 stands for its first group. An answer that arrives bit by bit reaches the app with a small delay.": "每处匹配都会被替换。使用正则表达式时，$1 代表其第一个分组。逐步到达的应答会稍有延迟才到达 App。",
   "Every policy": "所有策略",
   "Every policy (no profile chosen, linked or default)": "所有策略（没有选择、关联或默认的方案）",
@@ -1708,9 +1706,6 @@
   "Tags": "标签",
   "Tags do not arrive, so the router is told about each connection.": "标记无法送达，因此会逐个告知路由器每个连接。",
   "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app.": "将 Snake 从“设置”>“VPN”中移除。策略和隧道保留在 App 中。",
-  "Takes every connection of every app, except to the local network. Policies above it in the list still go first.": "接管所有应用的所有连接，本地网络除外。列表中排在它上面的策略仍然优先。",
-  "Takes every connection of the apps below, except to the local network.": "接管下列应用的所有连接，本地网络除外。",
-  "Takes every destination of its programs, or of every program when it names none, except the local network. First in the list it works like an ordinary VPN; last it catches what no other policy took.": "接管其程序（未指定则为所有程序）的所有目标，本地网络除外。排在第一时，效果如同普通 VPN；排在最后时，处理其他策略未接管的流量。",
   "Tap a profile to choose its policies and routers. A policy can be in several profiles.": "轻点方案即可选择其策略和路由器。一个策略可以属于多个方案。",
   "Tap a router for its name, its group, the tunnel that reaches it, and what each policy does on its network.": "点按路由器可设置其名称、分组、到达它的隧道，以及各策略在其网络中的行为。",
   "Tap the seven icons the {0} shows, in the same order. The same icon can come more than once.": "请按相同顺序点按{0}显示的七个图标。同一图标可能出现多次。",
@@ -2182,7 +2177,6 @@
   "Your change to the Default page may not have been saved. ": "对“默认”页面的更改可能未保存。",
   "Your change to the Default page was undone. ": "对“默认”页面的更改已撤销。",
   "Your router is routing": "由你的路由器进行路由",
-  "Your rules are hidden, not deleted: {0}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.": "你的规则已隐藏，并未删除：{0}。仍有意义的规则（例如 drop: 或 ! 开头的行，以及本地地址）继续生效。要查看或更改，请关闭此项。",
   "a WireGuard": "WireGuard",
   "a direct path to a server with no open port, as WebRTC finds it": "以 WebRTC 的方式找到直接路径，连接没有开放端口的服务器",
   "a file name anywhere": "任意位置的文件名",
@@ -2510,7 +2504,14 @@
   "“{0}” was not added.": "未添加“{0}”。",
   "“{0}” was not added. {1}": "未添加“{0}”。{1}",
   "…or paste the file's text here": "…或在此粘贴文件的文本",
-  "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "被拦截网站的域名仍会被查询。要同时拒绝查询，请写 drop[blockDNS=true]:ads.example.com。"
+  "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "被拦截网站的域名仍会被查询。要同时拒绝查询，请写 drop[blockDNS=true]:ads.example.com。",
+  "Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that {0} is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.": "策略中 App（未列出则为所有 App）的所有目标，包括隧道另一端的专用网络。只有{0}当前所在的网络保持直连。隧道无法通往的专用地址将无法访问。排在第一时，效果如同普通 VPN；排在最后时，处理其他策略未接管的流量。",
+  "Every destination, private networks behind the tunnel included. Only the network that {0} is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.": "所有目标，包括隧道另一端的专用网络。只有{0}当前所在的网络保持直连。隧道无法通往的专用地址将无法访问。排在第一时，效果如同普通 VPN；排在最后时，处理其他策略未接管的流量。",
+  "Takes every connection of every app, also to private networks behind the tunnel. Only the network the device is on now stays direct. A private address the tunnel does not lead to cannot be reached. Policies above it in the list still go first.": "接管所有应用的所有连接，包括通往隧道另一端专用网络的连接。只有设备当前所在的网络保持直连。隧道无法通往的专用地址将无法访问。列表中排在它上面的策略仍然优先。",
+  "Takes every connection of the apps below, also to private networks behind the tunnel. Only the network the device is on now stays direct. A private address the tunnel does not lead to cannot be reached.": "接管下列应用的所有连接，包括通往隧道另一端专用网络的连接。只有设备当前所在的网络保持直连。隧道无法通往的专用地址将无法访问。",
+  "Takes every destination of its programs, or of every program when it names none, private networks behind the tunnel included. Only the network the computer is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list it works like an ordinary VPN; last it catches what no other policy took.": "接管其程序（未指定则为所有程序）的所有目标，包括隧道另一端的专用网络。只有电脑当前所在的网络保持直连。隧道无法通往的专用地址将无法访问。排在第一时，效果如同普通 VPN；排在最后时，处理其他策略未接管的流量。",
+  "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.": "运行策略的 Snake 版本较旧：开启此项后，专用网络仍在隧道之外，已保存的规则也仍然生效。更新它即可改变这一点。",
+  "Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.": "此项开启时，你的规则会保留但不使用：{0}。这也包括 drop: 开头的行，因此它们拦截的网站会恢复访问。关闭此项即可查看并使用这些规则。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",
@@ -3092,6 +3093,9 @@
   "{0}: {1}": "{0}：{1}",
   "{0}: {1}: not applied until the address list is downloaded": "{0}：{1}：下载地址列表后才会应用",
   "{0}: {1}[...]: blockdns= is for drop actions": "{0}：{1}[...]：blockdns= 仅用于 drop 动作",
-  "{0}; the straight way to its server is ready": "{0}；直达其服务器的线路已就绪"
+  "{0}; the straight way to its server is ready": "{0}；直达其服务器的线路已就绪",
+  "{0} does not lead to {1} (its AllowedIPs leave it out)": "{0} 无法通往 {1}（其 AllowedIPs 不包含该地址）",
+  "this private address is not on the network the device is on, and no tunnel of the policy leads to it ({0})": "该专用地址不在设备当前所在的网络上，且策略的隧道都无法通往该地址（{0}）",
+  "no tunnel is usable and the kill switch is on ({0})": "没有可用的隧道，且断网保护已开启（{0}）"
  }
 }

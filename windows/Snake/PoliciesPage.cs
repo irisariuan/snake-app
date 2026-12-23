@@ -273,8 +273,10 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         // With profiles, the policy's own switch counts only while none runs.
         var ownSwitch = new CheckBox { Content = Tr.T("When no profile runs"), IsChecked = p.Enabled };
         // "Route all traffic" takes every site, so the Sites box and the rule
-        // lists are hidden. They stay in the policy, and those that say more
-        // than "take it" still act.
+        // lists are hidden. They stay in the policy and are not used
+        // meanwhile. An older helper leaves private networks out, and goes
+        // by the saved rules all the same.
+        var knowsPrivate = Model.Status?.Knows("all_private") ?? true;
         var both = Ui.Note(Tr.T("With apps and sites both listed, a connection must match one of each."));
         var hiddenNote = Ui.Note("");
         var sitesPart = Ui.Stack(12, Ui.Heading(Tr.T("Sites")),
@@ -294,7 +296,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             sitesSeen |= show;
             both.Visibility = sitesPart.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-            var note = show ? null : RulesText.HiddenNote(SitesText(), listBoxes.Count(x => x.box.IsChecked == true));
+            var note = show ? null : !knowsPrivate ? Tr.T("The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.") : RulesText.HiddenNote(SitesText(), listBoxes.Count(x => x.box.IsChecked == true));
             hiddenNote.Text = note ?? "";
             hiddenNote.Visibility = note is null ? Visibility.Collapsed : Visibility.Visible;
         }
@@ -302,7 +304,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         all.Unchecked += (_, _) => ShowSites(true);
         ShowSites(all.IsChecked != true);
         var rulesTab = Ui.Stack(12, name, folder,
-            Ui.Stack(2, all, Ui.Note(Tr.T("Takes every destination of its programs, or of every program when it names none, except the local network. First in the list it works like an ordinary VPN; last it catches what no other policy took.")), hiddenNote),
+            Ui.Stack(2, all, Ui.Note(Tr.T("Takes every destination of its programs, or of every program when it names none, private networks behind the tunnel included. Only the network the computer is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list it works like an ordinary VPN; last it catches what no other policy took.")), hiddenNote),
             both,
             Ui.Heading(Tr.T("Apps")),
             Ui.Note(Tr.T("One rule per line, coloured as it is read; a wavy line marks a problem. Suggestions come as you type (Ctrl+Space). Lines starting with # are notes and are not kept.")),

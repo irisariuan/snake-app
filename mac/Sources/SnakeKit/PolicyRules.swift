@@ -234,7 +234,7 @@ public enum PolicyRules {
         var parts = sites.isEmpty ? [] : [summary(sites)]
         if lists > 0 { parts.append(lists == 1 ? tr("1 rule list") : tr("\(lists) rule lists")) }
         guard !parts.isEmpty else { return nil }
-        return tr("Your rules are hidden, not deleted: \(parts.joined(separator: " · ")). Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.")
+        return tr("Your rules are saved but not used while this is on: \(parts.joined(separator: " · ")). This includes drop: lines, so the sites they block open again. Turn this off to see and use them.")
     }
 
     /// Adds app rules (from the app or process pickers) as app: lines.

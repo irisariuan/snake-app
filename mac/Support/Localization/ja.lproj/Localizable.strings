@@ -186,8 +186,8 @@
 "Entered %lld of %lld" = "%2$lld 個中 %1$lld 個を入力済み";
 "Every app goes out directly, as if Snake were off; kill switches too. Tunnels stay connected." = "Snake がオフのときと同じように、すべてのアプリが直接通信します。キルスイッチも働きません。トンネルは接続されたままです。";
 "Every app there goes out directly, as if Snake were off; kill switches too." = "Snake がオフのときと同じように、相手のすべてのアプリが直接通信します。キルスイッチも働きません。";
-"Every destination of the policy's apps (of every app when none are listed), except the local network of %@. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "ポリシーのアプリ（指定がなければすべてのアプリ）のすべての宛先。%1$@のローカルネットワークは除きます。一覧の先頭に置くと通常の VPN のように動作し、最後に置くとほかのポリシーに該当しなかった通信を受け持ちます。";
-"Every destination of the policy's apps (of every app when none are listed), except the local network of %lld. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "ポリシーのアプリ（指定がなければすべてのアプリ）のすべての宛先。%1$lldのローカルネットワークは除きます。一覧の先頭に置くと通常の VPN のように動作し、最後に置くとほかのポリシーに該当しなかった通信を受け持ちます。";
+"Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that %@ is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "ポリシーのアプリ（指定がなければすべてのアプリ）のすべての宛先。トンネルの先にあるプライベートネットワークも含みます。%1$@が今つながっているネットワークだけは直接接続のままです。トンネルが通じていないプライベートアドレスには接続できません。一覧の先頭に置くと通常の VPN のように動作し、最後に置くとほかのポリシーに該当しなかった通信を受け持ちます。";
+"Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that %lld is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "ポリシーのアプリ（指定がなければすべてのアプリ）のすべての宛先。トンネルの先にあるプライベートネットワークも含みます。%1$lldが今つながっているネットワークだけは直接接続のままです。トンネルが通じていないプライベートアドレスには接続できません。一覧の先頭に置くと通常の VPN のように動作し、最後に置くとほかのポリシーに該当しなかった通信を受け持ちます。";
 "Every match is replaced. With a regular expression, $1 stands for its first group. An answer that arrives bit by bit reaches the app with a small delay." = "一致した箇所はすべて置き換えられます。正規表現では、$1 が最初のグループを表します。少しずつ届く応答は、少し遅れてアプリに届きます。";
 "Every saved router not set up on its own above. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "上で個別に設定していない、保存済みのすべてのルーター。ルーターが決める：通信はそのまま送られ、ルーター自身のルールが経路を決めます。ルーターのポリシーの 1 つ：どのルーターでも、その名前のポリシーを使います。";
 "Everything" = "すべて";
@@ -518,6 +518,7 @@
 "Text to Look For" = "探すテキスト";
 "The Fastest" = "最も速いもの";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "ポリシーを実行している Snake が古いため、この設定は保存されません。先にアップデートしてください。";
+"The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "ポリシーを実行している Snake が古いため、これをオンにしてもプライベートネットワークはトンネルを通らず、保存されたルールも引き続き働きます。変えるにはアップデートしてください。";
 "The Top One" = "一番上のもの";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "このネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";

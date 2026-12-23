@@ -171,7 +171,8 @@
 "Entered %lld of %lld" = "已輸入 %1$lld/%2$lld";
 "Every Policy" = "所有策略";
 "Every app there goes out directly, as if Snake were off; kill switches too." = "那裡的所有 App 都會直接連線，如同 Snake 已關閉；斷網保護也不起作用。";
-"Every destination except the local network. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "除區域網路以外的所有目標。排在第一時，效果如同普通 VPN；排在最後時，處理其他策略未接管的流量。";
+"Every destination, private networks behind the tunnel included. Only the network that %@ is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "所有目標，包括通道另一端的私人網路。只有%1$@目前所在的網路保持直接連線。通道無法通往的私人位址將無法連上。排在第一時，效果如同普通 VPN；排在最後時，處理其他策略未接管的流量。";
+"Every destination, private networks behind the tunnel included. Only the network that %lld is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "所有目標，包括通道另一端的私人網路。只有%1$lld目前所在的網路保持直接連線。通道無法通往的私人位址將無法連上。排在第一時，效果如同普通 VPN；排在最後時，處理其他策略未接管的流量。";
 "Every match is replaced. With a regular expression, $1 stands for its first group. An answer that arrives bit by bit reaches the app with a small delay." = "每處相符的內容都會被取代。使用正規表示式時，$1 代表其第一個群組。逐步到達的回應會稍有延遲才到達 App。";
 "Everything Goes Out Directly, Kill Switches Too" = "所有流量直接連線，斷網保護也不起作用";
 "Everything There Goes Out Directly, Kill Switches Too" = "那裡的所有流量直接連線，斷網保護也不起作用";
@@ -482,6 +483,7 @@
 "Text to Look For" = "要尋找的文字";
 "The Fastest" = "最快的通道";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "執行策略的 Snake 版本較舊，不會保留此設定。請先更新它。";
+"The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "執行策略的 Snake 版本較舊：開啟此項後，私人網路仍在通道之外，已儲存的規則也仍然生效。更新它即可改變這一點。";
 "The Top One" = "最上面的通道";
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 檔案的網址，或者 AdBlock、hosts、dnsmasq 格式的阻擋列表的網址。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "裝置在那個網路中的位址，可在裝置的網路設定中檢視。之後規則和「活動」頁面會使用該名稱。";

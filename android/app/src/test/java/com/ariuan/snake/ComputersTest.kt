@@ -26,6 +26,7 @@ private class FakeCore(val answer: (String, String, JSONObject) -> ApiResult) : 
     override fun start(tunFd: Int) {}
     override fun stop() {}
     override fun networkChanged() {}
+    override fun setNetworks(networks: String) {}
     override fun setOnline(online: Boolean) {}
 
     override fun call(method: String, path: String, body: String?): ApiResult {

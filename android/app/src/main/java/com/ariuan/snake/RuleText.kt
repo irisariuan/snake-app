@@ -137,7 +137,7 @@ object RuleText {
             if (lists == 0) null else if (lists == 1) tr("1 rule list") else tr("{0} rule lists", lists),
         )
         if (parts.isEmpty()) return null
-        return tr("Your rules are hidden, not deleted: {0}. Those that still matter, such as drop: or ! lines and local addresses, keep working. To see or change them, turn this off.", parts.joinToString(" · "))
+        return tr("Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.", parts.joinToString(" · "))
     }
 
     /** The text with app rules added as lines (after the last line), skipping rules already there. */

@@ -397,8 +397,11 @@ struct PolicyEditor: View {
     private var knowsDropMode: Bool { model.status?.knows("drop_mode") ?? true }
 
     private var lines: [PolicyRules.Line] { PolicyRules.parse(rules, mode: .sites) }
+    /// An older helper leaves private networks out of Route All Traffic, and
+    /// goes by the saved rules all the same.
+    private var knowsPrivate: Bool { model.status?.knows("all_private") ?? true }
     /// Route All Traffic takes every site, so the site rules are hidden. They
-    /// stay in the policy, and those that say more than "take it" still act.
+    /// stay in the policy and are not used meanwhile.
     private var hidesRules: Bool { policy.allTraffic == true && !showsRules }
     private var appLines: [PolicyRules.Line] { PolicyRules.parse(apps, mode: .apps) }
 
@@ -516,10 +519,12 @@ struct PolicyEditor: View {
                 showsRules = false
             })) {
                 Text("Route All Traffic")
-                Text("Every destination of the policy's apps (of every app when none are listed), except the local network of \(model.here). First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
+                Text("Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that \(model.here) is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took.")
             }
         } footer: {
-            if hidesRules, let note = PolicyRules.hiddenNote(lines, lists: policy.lists.count) { Text(note) }
+            if !knowsPrivate, policy.allTraffic == true {
+                Text("The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.")
+            } else if hidesRules, let note = PolicyRules.hiddenNote(lines, lists: policy.lists.count) { Text(note) }
         }
         appSections
         if !hidesRules { siteSections }
