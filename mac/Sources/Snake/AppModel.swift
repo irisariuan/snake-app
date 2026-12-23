@@ -53,6 +53,9 @@ final class AppModel {
     var status: HelperStatus?
     var config = ClientConfig()
     var records: [FlowRecord] = []
+    /// The records were read since the Activity page opened (an empty
+    /// list then means that there are none).
+    private(set) var recordsRead = false
     /// Why the helper cannot be reached.
     var problem: String?
     /// This Mac as a server for other devices, read while the Server
@@ -195,7 +198,6 @@ final class AppModel {
             // in line, or one made while the helper was asked): then
             // the next round reads again.
             try await readConfig(s)
-            try await readRecords()
             // Not over an action's result that is newer than the
             // reading, or still on its way (see StatusLine).
             statusLine.take(s, askedAt: mark)
@@ -224,6 +226,13 @@ final class AppModel {
         if computer == nil { SnakeShortcuts.updateAppShortcutParameters() }
     }
 
+    /// Reads the activity: up to 500 connections, so only while the
+    /// Activity page shows. One that cannot be read (Snake is stopped)
+    /// says nothing here: the state on screen says why.
+    func readActivity() async {
+        if (try? await readRecords()) == nil, status?.stopped == true { records = [] }
+    }
+
     private func readRecords() async throws {
         // Numbered as asked: the records of a slower, older round do not
         // replace those of a newer one.
@@ -233,6 +242,7 @@ final class AppModel {
         // Not once the page was left: its loop is cancelled then.
         guard round > recordsShown, computer == nil || shownPage == .activity && !Task.isCancelled else { return }
         recordsShown = round
+        if !recordsRead { recordsRead = true }
         if records != r { records = r }
     }
 

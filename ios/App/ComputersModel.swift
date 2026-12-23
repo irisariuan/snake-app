@@ -346,10 +346,17 @@ private struct HoldsNotices: ViewModifier {
 
 extension View {
     /// On a page both this device and the computers have: keeps what it
-    /// shows of another computer read while it is open.
+    /// shows read while it is open. This device's state and settings are
+    /// read all the time (AppModel.start), its activity only here.
     func reads(_ need: AppModel.Need, of model: AppModel) -> some View {
-        polling { if model.computer != nil { await model.refresh(there: need) } }
-            .onDisappear { model.forgetRecords() }
+        polling {
+            if model.computer != nil {
+                await model.refresh(there: need)
+            } else if need == .activity {
+                await model.readActivity()
+            }
+        }
+        .onDisappear { model.forgetRecords() }
     }
 }
 

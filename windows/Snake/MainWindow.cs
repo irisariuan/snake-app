@@ -236,6 +236,8 @@ public sealed class MainWindow : Window
     {
         AppWindow.Show();
         Activate();
+        // The activity is not read while the window is hidden.
+        _ = model.Refresh();
     }
 
     /// The icon's menu, as Snake is now.

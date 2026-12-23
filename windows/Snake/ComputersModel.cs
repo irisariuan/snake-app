@@ -28,15 +28,16 @@ public sealed partial class AppModel
     public bool ConfigRead => Computer is null ? Loaded : remoteRead;
     private bool remoteRead;
 
-    /// The page of another computer that is open; its tunnels' keys and its
-    /// activity are read only for a page that shows them.
+    /// The page about the model's computer that is open. The activity, and
+    /// another computer's tunnels' keys, are read only for a page that
+    /// shows them.
     public LivePage? Shown
     {
         get;
         set
         {
             field = value;
-            if (value is not { NeedsActivity: true }) Records = [];
+            if (value is not { NeedsActivity: true }) (Records, RecordsRead) = ([], false);
         }
     }
 
@@ -140,7 +141,7 @@ public sealed partial class AppModel
                 if (Shown is { NeedsActivity: true })
                 {
                     var records = await Helper.RecordsAsync();
-                    if (Shown is { NeedsActivity: true }) Records = records;
+                    if (Shown is { NeedsActivity: true }) (Records, RecordsRead) = (records, true);
                 }
             }
             misses = 0;

@@ -79,7 +79,7 @@ struct ActivityView: View {
                 .overlay {
                     if rows.isEmpty && !search.isEmpty {
                         ContentUnavailableView.search(text: search)
-                    } else if rows.isEmpty {
+                    } else if rows.isEmpty && model.recordsRead {
                         ContentUnavailableView(
                             "No Connections Yet",
                             systemImage: "list.bullet.rectangle",

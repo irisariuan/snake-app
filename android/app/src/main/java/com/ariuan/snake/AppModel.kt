@@ -46,6 +46,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     val config = MutableStateFlow(Config())
     val records = MutableStateFlow<List<Record>>(emptyList())
 
+    /** The records were read once: an empty list then means that there are none. */
+    val recordsRead = MutableStateFlow(false)
+
     /** The configuration was read at least once. */
     val loaded = MutableStateFlow(false)
 
@@ -119,7 +122,6 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         val why = try {
             val s = calls.raw("GET", "/status")
             if (s.ok) statusLine.take(asked, Status.parse(s.body))
-            readRecords()
             readSettings()
         } catch (e: Throwable) {
             e.message ?: e.toString()
@@ -159,6 +161,15 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** The number of a round that is to read the activity; forgetRecords makes it void. */
     fun recordsRound(): Long = synchronized(recordsLock) { ++recordsAsked }
 
+    /** Reads this phone's activity: up to 500 connections, so only while the Activity tab shows. */
+    suspend fun readActivity(): Unit = withContext(Dispatchers.IO) {
+        try {
+            readRecords()
+        } catch (e: Exception) {
+            // The regular reading of the state says what is wrong.
+        }
+    }
+
     /** Reads the activity. Waits for the core. */
     fun readRecords(round: Long = recordsRound()) {
         // Numbered as asked: the records of a slower, older round do
@@ -170,6 +181,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             if (round > recordsShown) {
                 recordsShown = round
                 records.value = list
+                recordsRead.value = true
             }
         }
     }

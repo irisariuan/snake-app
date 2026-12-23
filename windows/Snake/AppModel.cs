@@ -13,6 +13,9 @@ public sealed partial class AppModel
     public HelperStatus? Status { get; private set; }
     public ClientConfig Config { get; private set; } = new();
     public List<FlowRecord> Records { get; private set; } = [];
+    /// They were read since the page that shows them opened: an empty list
+    /// then means that there are none.
+    public bool RecordsRead { get; private set; }
     /// Why the helper cannot be asked; null when it answers.
     public string? Problem { get; private set; }
     /// True when nothing answers at all (not installed, or stopped).
@@ -102,8 +105,13 @@ public sealed partial class AppModel
                     throw;
                 }
             }
-            // A stopped helper keeps its settings readable but has no connections to show.
-            Records = status.Stopped == true ? [] : await Helper.RecordsAsync();
+            // Up to 500 connections: only while somebody looks at them.
+            if (Shown is { NeedsActivity: true } && MainWindow.Main.AppWindow.IsVisible)
+            {
+                // A stopped helper keeps its settings readable but has no connections to show.
+                var records = status.Stopped == true ? [] : await Helper.RecordsAsync();
+                if (Shown is { NeedsActivity: true }) (Records, RecordsRead) = (records, true);
+            }
             Problem = null;
             HelperMissing = false;
             Loaded = true;

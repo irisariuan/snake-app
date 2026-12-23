@@ -53,6 +53,7 @@ struct ActivityPage: View {
     }
 
     var body: some View {
+        let rows = rows
         Group {
             if model.status == nil {
                 HelperMissing()
@@ -73,7 +74,7 @@ struct ActivityPage: View {
                 .overlay {
                     if rows.isEmpty && !search.isEmpty {
                         ContentUnavailableView.search(text: search)
-                    } else if rows.isEmpty {
+                    } else if rows.isEmpty && (model.recordsRead || model.status?.stopped == true) {
                         ContentUnavailableView(
                             "No Connections Yet", systemImage: "list.bullet.rectangle",
                             description: Text("New connections from \(model.here) appear here."))
@@ -113,6 +114,13 @@ struct ActivityPage: View {
             }
         }
         .navigationTitle(model.title(.activity))
+        .task {
+            // Another computer's page reads all it shows itself.
+            while model.computer == nil, !Task.isCancelled {
+                await model.readActivity()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
         .searchable(text: $search, prompt: "App, PID, site, policy or DNS")
         .toolbar {
             ToolbarItem {
