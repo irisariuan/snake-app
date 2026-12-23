@@ -19,6 +19,7 @@ struct SnakeApp: App {
         WidgetActions.policy = { try await m.switchPolicyFromWidget($0, on: $1) }
         WidgetActions.profile = { try await m.runProfileFromControl($0) }
         WidgetActions.askOff = { m.askOff = true }
+        m.alerts.start(m)
     }
 
     var body: some Scene {
