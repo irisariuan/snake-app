@@ -190,8 +190,10 @@ fun RuleEditor(
                 onDismissRequest = { dismissedAt = value },
                 // The keyboard stays: typing goes on while the menu shows.
                 properties = PopupProperties(focusable = false),
+                // About five rows; the rest scrolls.
+                modifier = Modifier.heightIn(max = 280.dp),
             ) {
-                completion?.items?.take(8)?.forEach { item ->
+                completion?.items?.forEach { item ->
                     DropdownMenuItem(
                         text = {
                             Column {
