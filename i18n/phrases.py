@@ -33,7 +33,7 @@ SWIFT_VIEWS = (
 )
 SWIFT_MODIFIERS = (
     "help|navigationTitle|navigationSubtitle|accessibilityLabel|accessibilityHint|accessibilityValue"
-    "|alert|confirmationDialog|badge"
+    "|alert|confirmationDialog|badge|configurationDisplayName|description"
 )
 SWIFT_DIRECT = re.compile(
     rf"(?<![\w.])(?:{SWIFT_VIEWS})\(\s*$|\.(?:{SWIFT_MODIFIERS})\(\s*$"

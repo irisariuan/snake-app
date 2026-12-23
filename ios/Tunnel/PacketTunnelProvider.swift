@@ -12,6 +12,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private let log = Logger(subsystem: "com.ariuan.snake.tunnel", category: "tunnel")
     private let queue = DispatchQueue(label: "com.ariuan.snake.tunnel")
     private var core: TunnelCore?
+    /// Keeps the widgets' copy of the state. Used on `queue`, and read by
+    /// the app's messages once `core` runs.
+    private var glance: TunnelGlance?
     /// Runs the profile of a Focus filter once the core routes.
     @MainActor private var focus: FocusFollower?
     /// Notifies about problems.
@@ -41,10 +44,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         fallback = proto?.providerConfiguration?[SnakeShared.fallbackResolversKey] as? [String]
             ?? FallbackResolvers.standard
         let log = log
+        TunnelGlance.nothingRuns()
         do {
-            core = try TunnelCore.open(directory: SnakeShared.coreDirectory()) { line in
+            let core = try TunnelCore.open(directory: SnakeShared.coreDirectory()) { line in
                 log.notice("\(line, privacy: .public)")
             }
+            self.core = core
+            glance = TunnelGlance(core: core)
         } catch {
             log.error("core: \(error.localizedDescription, privacy: .public)")
             problems.failed { completionHandler(error) }
@@ -165,6 +171,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                 if self.online == false { core.setOnline(false) }
                 self.problems.start(core)
                 done(nil)
+                self.glance?.start()
             }
         }
     }
@@ -188,7 +195,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                 log.error("the Focus filter: \(line, privacy: .private)")
             }
             self.focus = focus
-            FocusWish.watch { [weak focus] in focus?.check() }
+            FocusWish.watch { [weak self, weak focus] in
+                focus?.check()
+                Task { @MainActor in
+                    await focus?.settled()
+                    // The widgets show the profile.
+                    self?.glance?.changed()
+                }
+            }
             focus.check()
             await within(seconds: 3, late: ()) { await focus.settled() }
             queue.async(execute: go)
@@ -215,6 +229,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         halted.withLock { $0 = true }
         monitor?.cancel()
         monitor = nil
+        glance?.stop()
         core?.stop()
         problems.failed { done(error) }
     }
@@ -256,6 +271,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             // stays referenced: the app's messages may still look at it
             // from other threads, and a stopped core ignores them.
             halted.withLock { $0 = true }
+            // The widgets first: the system may end the extension once
+            // the core is stopped.
+            glance?.stop()
             core?.stop()
             problems.stopped(reason) { completionHandler() }
         }
@@ -263,6 +281,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
 
     /// The app's calls of the core's API (status, configuration, activity).
     override func handleAppMessage(_ messageData: Data, completionHandler: ((Data?) -> Void)? = nil) {
+        let glance = glance
         guard let core, let request = CoreRequest.decode(messageData) else {
             completionHandler?(CoreReply.failure(503, "The tunnel is not running.").encoded())
             return
@@ -272,6 +291,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         DispatchQueue.global(qos: .userInitiated).async {
             let reply = core.call(request)
             completionHandler?(reply.encoded())
+            if request.method != "GET" { glance?.changed() }
         }
     }
 

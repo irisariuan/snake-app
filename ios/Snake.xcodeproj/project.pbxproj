@@ -11,6 +11,7 @@
 		5A0000000000000000000102 /* SnakeMobile in Frameworks */ = {isa = PBXBuildFile; productRef = 5A0000000000000000000112 /* SnakeMobile */; };
 		5A0000000000000000000103 /* SnakeTunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A0000000000000000000022 /* SnakeTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5A0000000000000000000104 /* Snake.icon in Resources */ = {isa = PBXBuildFile; fileRef = 5A0000000000000000000024 /* Snake.icon */; };
+		5AE000000000000000000101 /* SnakeGlance in Frameworks */ = {isa = PBXBuildFile; productRef = 5AE000000000000000000111 /* SnakeGlance */; };
 		5AE000000000000000000103 /* SnakeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5AE000000000000000000022 /* SnakeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5AF000000000000000000101 /* SnakeFocus in Frameworks */ = {isa = PBXBuildFile; productRef = 5AF000000000000000000111 /* SnakeFocus */; };
 		5AF000000000000000000103 /* SnakeFocusFilter.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 5AF000000000000000000022 /* SnakeFocusFilter.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -124,6 +125,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5AE000000000000000000101 /* SnakeGlance in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -235,6 +237,9 @@
 				5AE000000000000000000012 /* Shared */,
 			);
 			name = SnakeWidgets;
+			packageProductDependencies = (
+				5AE000000000000000000111 /* SnakeGlance */,
+			);
 			productName = SnakeWidgets;
 			productReference = 5AE000000000000000000022 /* SnakeWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
@@ -301,6 +306,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				5A0000000000000000000110 /* XCLocalSwiftPackageReference "Kit" */,
+				5AE000000000000000000110 /* XCLocalSwiftPackageReference "../mac" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5A0000000000000000000003 /* Products */;
@@ -550,6 +556,7 @@
 		5AE000000000000000000085 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Support/Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Support/Widgets-Info.plist";
@@ -569,6 +576,7 @@
 		5AE000000000000000000086 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Support/Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Support/Widgets-Info.plist";
@@ -680,6 +688,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Kit;
 		};
+		5AE000000000000000000110 /* XCLocalSwiftPackageReference "../mac" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../mac;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -690,6 +702,10 @@
 		5A0000000000000000000112 /* SnakeMobile */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SnakeMobile;
+		};
+		5AE000000000000000000111 /* SnakeGlance */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SnakeGlance;
 		};
 		5AF000000000000000000111 /* SnakeFocus */ = {
 			isa = XCSwiftPackageProductDependency;
