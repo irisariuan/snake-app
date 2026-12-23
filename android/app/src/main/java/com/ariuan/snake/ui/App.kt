@@ -137,6 +137,9 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.screen == "pair" -> Editing.OfTunnel(null, from = "pair")
             open.screen == "pair-icons" -> Editing.OfTunnel(null, from = "pair", pairAtOnce = "192.168.50.1:7445")
             open.screen == "profiles" -> Editing.OfProfiles
+            open.screen == "diagnostics" -> Editing.OfDiagnostics
+            open.screen == "lists" -> Editing.OfLists
+            open.screen == "list" -> config.ruleLists.firstOrNull()?.let { Editing.OfList(it.name) }
             open.screen == "profile" -> config.profiles.firstOrNull()?.let { Editing.OfProfile(it.id) }
             open.tunnel.isNotEmpty() -> Editing.OfTunnel(open.tunnel)
             else -> null
@@ -212,6 +215,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 edit(
                     when {
                         e is Editing.OfProfile -> Editing.OfProfiles
+                        e is Editing.OfList -> Editing.OfLists
                         e is Editing.OfFolder && e.fromSettings -> Editing.OfSettings
                         else -> null
                     },
@@ -295,6 +299,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     onRestart = { id, name -> model.restartTunnel(id, name) },
                     checking = checking,
                     onCheck = { id, name -> model.checkTunnel(id, name) },
+                    onDiagnostics = { edit(Editing.OfDiagnostics) },
                     onVpnSettings = {
                         // The system's VPN page, where always-on and
                         // "Block connections without VPN" are.
@@ -307,6 +312,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     status = status,
                     model = model,
                     onProfiles = { edit(Editing.OfProfiles) },
+                    onLists = { edit(Editing.OfLists) },
                     onEdit = { edit(Editing.OfPolicy(it)) },
                     onFolder = { edit(Editing.OfFolder(it, false)) },
                     startOrdering = open?.screen == "reorder",
@@ -380,6 +386,9 @@ private val EditingSaver = listSaver<Editing?, String>(
             is Editing.OfFolder -> listOfNotNull("folder", e.fromSettings.toString(), e.name)
             is Editing.OfRouter -> listOf("router", e.key)
             Editing.OfProfiles -> listOf("profiles")
+            Editing.OfLists -> listOf("lists")
+            Editing.OfDiagnostics -> listOf("diagnostics")
+            is Editing.OfList -> listOfNotNull("list", e.name)
             Editing.OfComputers -> listOf("computers")
             is Editing.OfProfile -> listOfNotNull("profile", e.id?.toString())
         }
@@ -392,6 +401,9 @@ private val EditingSaver = listSaver<Editing?, String>(
             "folder" -> Editing.OfFolder(l.getOrNull(2), fromSettings = l.getOrNull(1) == "true")
             "router" -> l.getOrNull(1)?.let { Editing.OfRouter(it) }
             "profiles" -> Editing.OfProfiles
+            "lists" -> Editing.OfLists
+            "diagnostics" -> Editing.OfDiagnostics
+            "list" -> Editing.OfList(l.getOrNull(1))
             "computers" -> Editing.OfComputers
             "profile" -> Editing.OfProfile(l.getOrNull(1)?.toIntOrNull())
             else -> null

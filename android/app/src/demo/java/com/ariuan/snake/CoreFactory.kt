@@ -43,9 +43,9 @@ private class DemoCore : CoreApi {
            "at_routers":{"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=":{"action":"router_policy","router_policy":"Tokyo apps"}},"leak":{"block_quic":true,"ipv6":"block"}},
           {"id":2,"name":"Work","enabled":true,"folder":"Office","domains":["corp.example.com","*.internal.example.com"],"cidrs":["10.20.0.0/16"]},
           {"id":3,"name":"Work chat","enabled":true,"folder":"Chat","apps":["id:com.example.chat"],"action":"via","via":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","via_fallback":"block"},
-          {"id":4,"name":"Trackers","enabled":true,"action":"block","domains":["ads.example.org","telemetry.example.org"]},
+          {"id":4,"name":"Trackers","enabled":true,"action":"block","domains":["ads.example.org","telemetry.example.org"],"lists":["Trackers"]},
           {"id":5,"name":"Everything else","enabled":false,"all_traffic":true,"tunnels":["tokyo"]}],
-         "rule_lists":[],
+         "rule_lists":${DemoLists.SAMPLES},
          "global":{"kill_switch":true,"leak":{"block_dot":true}},"other_dns":"tokyo",
          "folders":[{"name":"Office","tunnels":["office"],"leak":{"dns_server":"10.20.0.53"}},{"name":"Chat","parent":"Office"}],
          "profiles":[{"id":1,"name":"Home","routers":["O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik="],"policies":[1,4,5]},{"id":2,"name":"Work","policies":[1,2,3,4]}],"default_profile":2,"profile_switches":true,
@@ -95,6 +95,9 @@ private class DemoCore : CoreApi {
             ApiResult(200, sampleHealth.toString())
         }
         method == "POST" && path == "/v1/test" -> ApiResult(200, """{"action":"tunnel","policy":2,"policy_name":"Work","tunnels":["office"],"kill_switch":true,"rule":"corp.example.com","matched":true,"place":"away"}""")
+        method == "GET" && path.startsWith("/v1/logs") -> DemoDiagnostics.logs(path)
+        method == "POST" && path == "/v1/lookup" -> DemoDiagnostics.lookup(body ?: "{}")
+        method == "POST" && path.startsWith("/v1/lists/") -> DemoLists.answer(path.removePrefix("/v1/lists/"), body ?: "{}")
         method == "POST" && path == "/v1/rules/check" -> ApiResult(200, DemoRules.check(body ?: "{}"))
         method == "POST" && path == "/v1/snakey/import" -> {
             val q = JSONObject(body ?: "{}")

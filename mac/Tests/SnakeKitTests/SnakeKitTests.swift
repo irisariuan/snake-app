@@ -68,6 +68,10 @@ func fixture(_ name: String) throws -> Data {
         // The state the menu bar icon shows.
         #expect(none.state == .noHelper && m.state == .trouble && MenuSummary(status: ok).state == .routing)
         #expect(MenuSummary(status: stopped).state == .off && MenuSummary(status: home).state == .atHome)
+        // Alone, the Mac's own tunnels work at a saved router too.
+        var alone = home
+        alone.mode = Mode.isolated
+        #expect(MenuSummary(status: alone).state != .atHome)
         var waiting = ok
         waiting.tunnels[0].lastHandshake = nil
         #expect(MenuSummary(status: waiting).state == .connecting)
@@ -853,6 +857,8 @@ final class OneShotServer: @unchecked Sendable {
         #expect(c.place(of: via, at: "H").kind == .routerDecides)
         #expect(c.place(of: via, at: "O") == Place(action: .via, via: "H"))
         #expect(c.place(of: plain, at: nil).kind == .tunnel)
+        #expect(c.place(of: plain, at: "O").kind == .tunnel)
+        c.mode = Mode.connected
         #expect(c.place(of: plain, at: "O").kind == .routerDecides)
         #expect(c.place(of: placed, at: "H").routerPolicy == "Tokyo")
         #expect(c.place(of: placed, at: "O").kind == .block)

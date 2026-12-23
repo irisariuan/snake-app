@@ -72,10 +72,10 @@ const val BLOCK_NEVER = "never"
 // What the core writes and this app does not know yet is kept as it
 // came (key -> JSON text) and written back, so a newer core's settings
 // survive being saved by this app.
-private fun JSONObject.rest(known: Set<String>): Map<String, String> =
+internal fun JSONObject.rest(known: Set<String>): Map<String, String> =
     keys().asSequence().filter { it !in known }.associateWith { k -> JSONObject().put("v", get(k)).toString() }
 
-private fun JSONObject.putRest(rest: Map<String, String>) {
+internal fun JSONObject.putRest(rest: Map<String, String>) {
     rest.forEach { (k, v) -> put(k, JSONObject(v).get("v")) }
 }
 
@@ -286,7 +286,8 @@ data class Policy(
     val apps: List<String> = emptyList(),
     val excludeApps: List<String> = emptyList(),
     val domains: List<String> = emptyList(),
-    val asns: List<Int> = emptyList(),
+    /** Up to 32 bits without a sign (RFC 6793), so more than an Int holds. */
+    val asns: List<Long> = emptyList(),
     val cidrs: List<String> = emptyList(),
     val lists: List<String> = emptyList(),
     val leak: Leak = Leak(),
@@ -335,13 +336,15 @@ data class Policy(
      * What the policy does on the network of the saved router with this
      * key (the core's Config.PlaceOf): its choice for that router, else
      * the one for other routers; unset, direct, block and via policies
-     * do as away and tunnel policies leave it to the router. Handing
+     * do as away. Tunnel policies leave it to the router in connected mode
+     * and keep the device's own tunnels alone (mode: Config.mode). Handing
      * connections to the router whose network it is: the router decides.
      */
-    fun placeAt(key: String): Place {
+    fun placeAt(key: String, mode: String): Place {
         var pl = atRouters[key] ?: Place()
         if (!pl.isSet) pl = otherRouters
         if (!pl.isSet && action.isNotEmpty() && action != ACTION_TUNNEL) pl = Place(action, via)
+        if (!pl.isSet && mode != MODE_CONNECTED) return Place(ACTION_TUNNEL)
         if (!pl.isSet || (pl.action == ACTION_VIA && pl.via == key)) return Place(PLACE_ROUTER_DECIDES)
         return pl
     }
@@ -400,7 +403,7 @@ data class Policy(
             apps = o.strings("apps"),
             excludeApps = o.strings("exclude_apps"),
             domains = o.strings("domains"),
-            asns = o.ints("asns"),
+            asns = o.longs("asns"),
             cidrs = o.strings("cidrs"),
             lists = o.strings("lists"),
             leak = Leak.from(o.optJSONObject("leak")),
@@ -443,7 +446,7 @@ fun Policy.with(r: Rule): Policy = when (r.kind) {
     RuleKind.App -> copy(apps = (apps + r.value).distinct(), excludeApps = excludeApps - r.value)
     RuleKind.ExcludedApp -> copy(excludeApps = (excludeApps + r.value).distinct(), apps = apps - r.value)
     RuleKind.Site -> if (r.value in domains) this else copy(domains = domains + r.value)
-    RuleKind.Asn -> r.value.toIntOrNull()?.let { copy(asns = (asns + it).distinct()) } ?: this
+    RuleKind.Asn -> networkNumber(r.value)?.let { copy(asns = (asns + it).distinct()) } ?: this
     RuleKind.Range -> copy(cidrs = (cidrs + r.value).distinct())
     RuleKind.RuleList -> copy(lists = (lists + r.value).distinct())
 }
@@ -456,6 +459,9 @@ fun Policy.without(r: Rule): Policy = when (r.kind) {
     RuleKind.Range -> copy(cidrs = cidrs - r.value)
     RuleKind.RuleList -> copy(lists = lists - r.value)
 }
+
+/** The number of a network; null when it cannot be one. */
+internal fun networkNumber(digits: String): Long? = digits.toLongOrNull()?.takeIf { it in 1..0xFFFFFFFFL }
 
 private val asnForm = Regex("^(?:[Aa][Ss])?\\s*(\\d{1,10})$")
 private val v4Form = Regex("^\\d{1,3}(\\.\\d{1,3}){3}(/\\d{1,2})?$")
@@ -479,7 +485,7 @@ fun typedRule(text: String): Rule? {
     if (named || locationOf(rule) != null) {
         return if (rule.isEmpty()) null else Rule(if (not) RuleKind.ExcludedApp else RuleKind.App, rule)
     }
-    asnForm.matchEntire(t)?.let { m -> return m.groupValues[1].toIntOrNull()?.let { Rule(RuleKind.Asn, it.toString()) } }
+    asnForm.matchEntire(t)?.let { m -> return networkNumber(m.groupValues[1])?.let { Rule(RuleKind.Asn, it.toString()) } }
     if (v4Form.matches(t) || v6Form.matches(t)) return Rule(RuleKind.Range, t)
     return Rule(RuleKind.Site, t)
 }
@@ -641,8 +647,8 @@ data class Config(
     val mode: String = MODE_ISOLATED,
     val tunnels: List<Tunnel> = emptyList(),
     val policies: List<Policy> = emptyList(),
-    /** Rule lists are kept as they came: this app does not edit them yet. */
-    val ruleLists: String = "[]",
+    /** Named sets of site rules that several policies can use. */
+    val ruleLists: List<RuleList> = emptyList(),
     /** The saved routers. */
     val routers: List<RouterLink> = emptyList(),
     /** Where a router that is not saved yet is looked for (0: the default port). */
@@ -679,7 +685,7 @@ data class Config(
         put("mode", mode)
         put("tunnels", JSONArray().also { a -> tunnels.forEach { a.put(it.toJson()) } })
         put("policies", JSONArray().also { a -> policies.forEach { a.put(it.toJson()) } })
-        put("rule_lists", JSONArray(ruleLists))
+        put("rule_lists", JSONArray().also { a -> ruleLists.forEach { a.put(it.toJson()) } })
         if (routers.isNotEmpty()) put("routers", JSONArray().also { a -> routers.forEach { a.put(it.toJson()) } })
         if (routerPort != 0) put("router_port", routerPort)
         if (blockDot.isNotEmpty()) put("block_dot", blockDot)
@@ -836,7 +842,7 @@ data class Config(
                 mode = o.optString("mode", MODE_ISOLATED),
                 tunnels = o.objects("tunnels").map(Tunnel::from),
                 policies = o.objects("policies").map(Policy::from),
-                ruleLists = (o.optJSONArray("rule_lists") ?: JSONArray()).toString(),
+                ruleLists = o.objects("rule_lists").map(RuleList::from),
                 routers = routers,
                 routerPort = o.optInt("router_port").takeIf { it != 0 } ?: (old?.port ?: 0),
                 blockDot = o.optString("block_dot"),
@@ -1314,6 +1320,11 @@ internal fun JSONObject.ints(key: String): List<Int> {
     return List(a.length()) { a.optInt(it) }
 }
 
+internal fun JSONObject.longs(key: String): List<Long> {
+    val a = optJSONArray(key) ?: return emptyList()
+    return List(a.length()) { a.optLong(it) }
+}
+
 internal fun JSONObject.objects(key: String): List<JSONObject> {
     val a = optJSONArray(key) ?: return emptyList()
     return (0 until a.length()).mapNotNull { a.optJSONObject(it) }
@@ -1787,10 +1798,10 @@ data class StateSummary(val state: SnakeState, val title: String, val text: Stri
 fun Status.summary(routing: Boolean): StateSummary {
     if (!routing) return StateSummary(SnakeState.OFF, tr("Snake is off"), "")
     paused?.let { return StateSummary(SnakeState.PAUSED, it.text(), tr("{0}. Tunnels stay connected.", PAUSE_MEANS)) }
-    // At home the router carries the traffic, so a resting tunnel of this
-    // device is no trouble there. Tunnels no policy uses are not running:
+    // In connected mode the router carries the traffic at home, so a resting
+    // tunnel of this device is no trouble there. Tunnels no policy uses are not running:
     // no trouble either (on the Mac every listed tunnel is in use).
-    val atHome = home.state == "home"
+    val atHome = mode == MODE_CONNECTED && home.state == "home"
     val broken = if (atHome) emptyList() else tunnels.filter { !it.isRestarting && it.error.isNotEmpty() }
     val waiting = if (atHome) emptyList() else tunnels.filter { it.isRestarting || (it.running && it.lastHandshake.isEmpty()) }
     return when {

@@ -8,7 +8,7 @@ namespace Snake;
 /// Each builder returns what to show and a way to read the choice back.
 public static class Editors
 {
-    private static Button Small(string glyph, string tip, Action click)
+    public static Button Small(string glyph, string tip, Action click)
     {
         var b = Ui.Button("", null, click);
         b.Content = Ui.Icon(glyph, 12);
@@ -205,7 +205,7 @@ public static class Editors
             box.Items.Add(text);
             places.Add(place);
         }
-        Add(key is null ? Tr.T("The usual: tunnel policies leave it to the router, others do the same as away") : Tr.T("As \"Other routers\" says"), null);
+        Add(key is not null ? Tr.T("As \"Other routers\" says") : config.Mode != Mode.Connected ? Tr.T("The usual: the same as away") : Tr.T("The usual: tunnel policies leave it to the router, others do the same as away"), null);
         Add(Tr.T("The router decides by its own rules"), new Place { Action = Words.RouterDecides });
         if (key is not null)
         {

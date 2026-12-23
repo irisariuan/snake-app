@@ -79,8 +79,10 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
                     string.Join(", ", home.Missing) + Tr.T(". Connections of your policies that use them follow the kill switch.")));
         }
 
-        if (looks && !connected && home.State != HomeStatus.Home)
-            page.Children.Add(Ui.Note(Tr.F($"{Model.HereFirst} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.")));
+        if (looks && !connected)
+            page.Children.Add(Ui.Note(home.State == HomeStatus.Home
+                ? Tr.F($"This router is saved, but {Model.Here} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.")
+                : Tr.F($"{Model.HereFirst} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.")));
 
         page.Children.Add(Ui.Heading(Tr.T("Saved routers")));
         if (c.Routers.Count == 0)

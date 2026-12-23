@@ -209,7 +209,8 @@ public sealed class Policy
     [JsonPropertyName("apps")] public List<string> Apps { get; set => field = value ?? []; } = [];
     [JsonPropertyName("exclude_apps")] public List<string> ExcludeApps { get; set => field = value ?? []; } = [];
     [JsonPropertyName("domains")] public List<string> Domains { get; set => field = value ?? []; } = [];
-    [JsonPropertyName("asns")] public List<int> Asns { get; set => field = value ?? []; } = [];
+    /// Up to 32 bits without a sign (RFC 6793), so more than an int holds.
+    [JsonPropertyName("asns")] public List<long> Asns { get; set => field = value ?? []; } = [];
     [JsonPropertyName("cidrs")] public List<string> Cidrs { get; set => field = value ?? []; } = [];
     [JsonPropertyName("lists")] public List<string> Lists { get; set => field = value ?? []; } = [];
     /// What blocked connections see: null or "reject" (refused at once) or
@@ -268,7 +269,8 @@ public sealed class RuleList
     [JsonPropertyName("description")] public string? Description { get; set; }
     [JsonPropertyName("source")] public string? Source { get; set; }
     [JsonPropertyName("domains")] public List<string> Domains { get; set => field = value ?? []; } = [];
-    [JsonPropertyName("asns")] public List<int> Asns { get; set => field = value ?? []; } = [];
+    /// Up to 32 bits without a sign (RFC 6793), so more than an int holds.
+    [JsonPropertyName("asns")] public List<long> Asns { get; set => field = value ?? []; } = [];
     [JsonPropertyName("cidrs")] public List<string> Cidrs { get; set => field = value ?? []; } = [];
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
@@ -498,10 +500,15 @@ public sealed class HelperStatus
         _ => Tr.T("Not looking for routers"),
     };
 
-    /// True when a tunnel the policies use is not working (and the
-    /// device is not at home, where the router carries the traffic).
+    /// True where a saved router carries the traffic: on its network, in
+    /// connected mode. Alone, the device's own tunnels work there too.
     [JsonIgnore]
-    public bool Trouble => Home?.State != HomeStatus.Home && Tunnels.Any(t => !t.Healthy);
+    public bool RouterCarries => Mode == SnakeKit.Mode.Connected && Home?.State == HomeStatus.Home;
+
+    /// True when a tunnel the policies use is not working (and no
+    /// router carries the traffic in its place).
+    [JsonIgnore]
+    public bool Trouble => !RouterCarries && Tunnels.Any(t => !t.Healthy);
 }
 
 /// The program behind a connection.

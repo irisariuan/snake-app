@@ -240,7 +240,7 @@ public static class RulesText
                 Part(lead + 4, l.Length, RulePart.Number);
                 var n = t[4..].Trim().ToUpperInvariant();
                 if (n.StartsWith("AS")) n = n[2..];
-                if (!int.TryParse(n, NumberStyles.None, CultureInfo.InvariantCulture, out var v) || v <= 0) ln.Error = Tr.T("a network number, such as asn:13335");
+                if (!uint.TryParse(n, NumberStyles.None, CultureInfo.InvariantCulture, out var v) || v == 0) ln.Error = Tr.T("a network number, such as asn:13335");
             }
             else if (lo.StartsWith("cidr:") || lo.StartsWith("ip:"))
             {

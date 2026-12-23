@@ -1,0 +1,264 @@
+using System.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.Windows.Storage.Pickers;
+using SnakeKit;
+
+namespace Snake;
+
+/// The rule lists: sets of site rules that several policies can use, typed
+/// here, read from a file or downloaded from the web.
+public sealed class RuleListsPage : LivePage
+{
+    private readonly MainWindow window;
+    private RuleListWork Work => Model.Lists;
+    private bool onScreen, showing;
+
+    public RuleListsPage(AppModel model, MainWindow window) : base(model)
+    {
+        this.window = window;
+        Loaded += (_, _) =>
+        {
+            if (!onScreen) Work.Finished += ShowRead;
+            onScreen = true;
+            ShowRead();
+        };
+        Unloaded += (_, _) =>
+        {
+            Work.Finished -= ShowRead;
+            onScreen = false;
+        };
+    }
+
+    /// Opens the lists that were read, one after another.
+    private async void ShowRead()
+    {
+        if (showing) return;
+        showing = true;
+        try
+        {
+            while (onScreen && Work.Done.TryDequeue(out var read))
+            {
+                if (read.Problem is { } p) await Ui.Tell(Root, p.Title, p.Text);
+                else await Edit(read.List, null, read.Note);
+            }
+        }
+        finally { showing = false; }
+    }
+
+    /// The list of that name as it is now, not as it was when the page was
+    /// built: a change elsewhere does not always build it again.
+    private void With(string name, Func<RuleList, Task> what)
+    {
+        if (Model.Config.FindList(name) is { } l) _ = what(l);
+    }
+
+    protected override string Key() => Json.Write(new
+    {
+        Model.Problem, Work.Reading, Work.Refreshing, Work.Said,
+        l = Model.Config.RuleLists.Select(l => new { l.Name, l.Source, n = l.Count() }).ToList(),
+        p = Model.Config.Policies.Where(p => p.Lists.Count > 0).Select(p => new { p.Name, p.Lists }).ToList(),
+    });
+
+    /// For screenshots (SNAKE_OPEN): list:<name>, web.
+    protected override void Open(string[] what)
+    {
+        if (what[0] == "list" && what.Length > 1 && Model.Config.FindList(what[1]) is { } l) _ = Edit(l, l.Name);
+        if (what[0] == "web") _ = FromWeb();
+    }
+
+    protected override void Build(StackPanel page)
+    {
+        page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Rule lists"))), Ui.Across(8,
+            Editing(Ui.Button(Tr.T("Add from the web…"), Ui.Glyph.Globe, () => _ = FromWeb())),
+            Editing(Ui.Button(Tr.T("Import a file…"), Ui.Glyph.OpenFile, () => _ = FromFile())),
+            Editing(Ui.Button(Tr.T("New list"), Ui.Glyph.Add, () => _ = Edit(new RuleList(), null), accent: true)))));
+        if (HelperProblem(page)) return;
+        var lists = Model.Config.RuleLists;
+        page.Children.Add(Ui.Note(lists.Count == 0
+            ? Tr.T("No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web.")
+            : Tr.T("Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies.")));
+        foreach (var l in lists)
+        {
+            var users = Model.Config.PoliciesWithList(l.Name);
+            var buttons = Ui.Across(8, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => With(l.Name, now => Edit(now, now.Name))));
+            void Add(string glyph, string tip, bool enabled, Action click)
+            {
+                var b = Editors.Small(glyph, tip, click);
+                AutomationProperties.SetName(b, tip);
+                b.IsEnabled = enabled;
+                buttons.Children.Add(b);
+            }
+            if (l.Site() is not null) Add(Ui.Glyph.Refresh, Tr.T("Refresh"), !Work.Refreshing.Contains(l.Name), () => With(l.Name, Refresh));
+            Add(Ui.Glyph.Save, Tr.T("Export"), true, () => With(l.Name, Export));
+            Add(Ui.Glyph.Delete, Tr.T("Delete"), users.Count == 0, () => _ = Delete(l.Name));
+            page.Children.Add(Ui.Card(Ui.Row(Ui.Lead(Ui.Icon(Ui.Glyph.List, 20), Ui.Label(l.Name, Details(l, users),
+                more: Work.Refreshing.Contains(l.Name) ? Tr.T("Refreshing…") : Work.Said.GetValueOrDefault(l.Name))), buttons)));
+        }
+        foreach (var what in Work.Reading)
+            page.Children.Add(Ui.Card(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(Tr.F($"Reading {what}…")))));
+    }
+
+    private static string Details(RuleList l, List<Policy> users)
+    {
+        var n = l.Count();
+        var parts = new List<string>
+        {
+            n == 1 ? Tr.T("1 rule") : Tr.F($"{n} rules"),
+            users.Count switch
+            {
+                0 => Tr.T("no policy uses it"),
+                1 => Tr.F($"used by \u201c{users[0].Name}\u201d"),
+                _ => Tr.F($"used by {users.Count} policies"),
+            },
+        };
+        if (l.Site() is { } site) parts.Add(Tr.F($"from {site}"));
+        return string.Join(" · ", parts);
+    }
+
+    private async Task FromFile()
+    {
+        var picker = new FileOpenPicker(window.AppWindow.Id);
+        // Lists have many endings, so any file can be picked.
+        picker.FileTypeFilter.Add("*");
+        if (await picker.PickSingleFileAsync() is { } picked)
+            await Read(Path.GetFileName(picked.Path), Path.GetFileNameWithoutExtension(picked.Path), null, () => RuleListDownload.FromFile(picked.Path));
+    }
+
+    private async Task FromWeb()
+    {
+        var address = new TextBox { Header = Tr.T("Web address"), PlaceholderText = "https://example.com/list.txt", IsSpellCheckEnabled = false };
+        var problem = Editors.Problem();
+        problem.Title = "";
+        var dialog = Editors.Dialog(Root, Tr.T("Add a list from the web"), Ui.Stack(12, problem, address,
+            Ui.Note(Tr.T("The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format."))), 460);
+        dialog.PrimaryButtonText = Tr.T("Download");
+        Editors.OnSave(dialog, problem, () => Task.FromResult(RuleListDownload.Address(address.Text) is null ? Tr.T("The web address must start with https://.") : null));
+        if (await Ui.InTurn(dialog) != ContentDialogResult.Primary || RuleListDownload.Address(address.Text) is not { } url) return;
+        await Read(url.Host, RuleListDownload.NameOf(url), url.ToString(), () => RuleListDownload.From(url));
+    }
+
+    /// Reads a new list, for the editor.
+    private async Task Read(string what, string name, string? source, Func<Task<string>> text)
+    {
+        RuleListWork.Read done;
+        Work.Reading.Add(what);
+        Model.Redraw();
+        try
+        {
+            var got = await Model.Helper.ReadListAsync(await text());
+            done = new(got.ToList(name, source), got.Note);
+        }
+        catch (Exception e)
+        {
+            done = new(new RuleList(), null, (Tr.F($"Could not read \u201c{what}\u201d"), Model.Said(e)));
+        }
+        finally
+        {
+            Work.Reading.Remove(what);
+            Model.Redraw();
+        }
+        Work.Finish(done);
+    }
+
+    private async Task Refresh(RuleList was)
+    {
+        if (RuleListDownload.Address(was.Source) is not { } url || !Work.Refreshing.Add(was.Name)) return;
+        Work.Said.Remove(was.Name);
+        Model.Redraw();
+        string? said;
+        try
+        {
+            var got = await Model.Helper.ReadListAsync(await RuleListDownload.From(url));
+            // The settings as they are now, not as they were when it began.
+            var how = Model.Config.Copy().RefreshList(was, got, out var problem);
+            said = problem is not null ? Tr.F($"Not refreshed: {problem}") : how switch
+            {
+                RuleListRefresh.Changed => Tr.T("Refreshed"),
+                RuleListRefresh.Same => Tr.T("Nothing new"),
+                _ => Tr.T("Not refreshed: the list was changed meanwhile"),
+            };
+            // Shown at once; a refusal undoes it.
+            if (problem is null && how == RuleListRefresh.Changed && await Model.Save(c => c.RefreshList(was, got, out _)) is { } refused)
+            {
+                said = null;
+                await Report(refused);
+            }
+        }
+        catch (Exception e) { said = Tr.F($"Not refreshed: {Model.Said(e)}"); }
+        finally { Work.Refreshing.Remove(was.Name); }
+        if (said is not null) Work.Said[was.Name] = said;
+        Model.Redraw();
+    }
+
+    private async Task Export(RuleList l)
+    {
+        try
+        {
+            var text = await Model.Helper.ListTextAsync(l);
+            var picker = new FileSavePicker(window.AppWindow.Id) { SuggestedFileName = l.FileName(), DefaultFileExtension = ".rules" };
+            picker.FileTypeChoices.Add(Tr.T("Rule list"), new List<string> { ".rules" });
+            if (await picker.PickSaveFileAsync() is { } picked) await File.WriteAllTextAsync(picked.Path, text, new UTF8Encoding(false));
+        }
+        catch (Exception e)
+        {
+            await Ui.Tell(Root, Tr.T("Could not save"), Tr.F($"The list was not saved: {Model.Said(e)}"));
+        }
+    }
+
+    private async Task Delete(string name)
+    {
+        if (!await Ui.Confirm(Root, Tr.F($"Delete the rule list \u201c{name}\u201d?"), "", Tr.T("Delete"))) return;
+        if (Model.Config.PoliciesWithList(name).Count > 0)
+        {
+            await Ui.Tell(Root, Tr.T("Could not save"), Tr.F($"A policy uses the rule list \u201c{name}\u201d now, so it stays."));
+            return;
+        }
+        Work.Said.Remove(name);
+        await Report(await Model.Save(c => c.RemoveList(name)));
+    }
+
+    /// A list's name, address and rules; old null: a new one. note: what
+    /// was left out when its file was read.
+    private async Task Edit(RuleList list, string? old, string? note = null)
+    {
+        var changed = old is null ? null : Model.Watch(c => c.FindList(old));
+        var name = new TextBox { Header = Tr.T("Name"), Text = list.Name };
+        var address = new TextBox { Header = Tr.T("Web address (optional)"), Text = list.Source ?? "", IsSpellCheckEnabled = false };
+        var problem = Editors.Problem();
+        var form = Ui.Stack(12, problem, name, address,
+            Ui.Note(Tr.T("With a web address, Refresh downloads the list again and replaces the rules below.")),
+            Ui.Heading(Tr.T("Rules")));
+        // Too many rules to edit here stay as they are.
+        var rules = list.TooLongToEdit() ? null : new RuleEditor(Model.Helper, RulesText.ModeSites, Tr.T("Rules"), list.Text(), "example.com", filesHere: Model.Computer is null);
+        form.Children.Add(rules is null ? Ui.Note(Tr.F($"This list has {list.Count()} rules, too many to edit here.")) : rules.View);
+        if (note is not null) form.Children.Add(Ui.Note(note));
+        form.Children.Add(Ui.Note(Tr.T("One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment.")));
+
+        var dialog = Editors.Dialog(Root, old is null ? Tr.T("New rule list") : Tr.T("Edit rule list"), form);
+        Editors.OnSave(dialog, problem, async () =>
+        {
+            var typed = Json.Read<RuleList>(Json.Write(list));
+            (typed.Name, typed.Source) = (name.Text, address.Text);
+            if (rules is not null)
+            {
+                if (await rules.Problem() is { } bad) return bad;
+                if (typed.SetText(rules.Text()) is { } wrong) return Format.Sentence(wrong);
+            }
+            if (changed?.Invoke() is { } elsewhere) return elsewhere;
+            // Deleted elsewhere: the next save adds it again.
+            if (Model.Config.Copy().SaveList(typed, old) is { } no) return no;
+            return await Model.Save(c => c.SaveList(typed, old));
+        });
+        await Ui.InTurn(dialog);
+        Rebuild();
+    }
+
+    private async Task Report(string? problem)
+    {
+        // Undone with a refused change before it: that one's message already said so.
+        if (problem is not null && problem != AppModel.UndoneWithEarlier) await Ui.Tell(Root, Model.NotSaved, problem);
+        Rebuild();
+    }
+}
