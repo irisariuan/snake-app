@@ -775,6 +775,40 @@ final class OneShotServer: @unchecked Sendable {
 }
 
 @Suite struct SavedRouters {
+    @Test func aForgottenRouterLeavesPoliciesAndProfiles() {
+        var c = ClientConfig()
+        c.saveRouter(RouterLink(key: "k1"))
+        c.saveRouter(RouterLink(key: "k2"))
+        var chosen = Policy(id: 1, name: "a")
+        chosen.tunnels = ["t"]
+        chosen.atRouters = ["k1": Place(action: .direct), "k2": Place(action: .via, via: "k1")]
+        chosen.otherRouters = Place(action: .via, via: "k1")
+        var through = Policy(id: 2, name: "b")
+        through.tunnels = ["t"]
+        through.awayAction = .via
+        through.via = "k1"
+        through.viaFallback = "block"
+        var bare = through
+        bare.id = 3
+        bare.tunnels = []
+        var other = through
+        other.id = 4
+        other.via = "k2"
+        c.policies = [chosen, through, bare, other]
+        var home = Profile(id: 1, name: "Home")
+        home.policies = [1, 2, 3, 4]
+        home.routers = ["k1", "k2"]
+        c.profiles = [home]
+        c.forgetRouter(key: "k1")
+        #expect(c.routers.map(\.key) == ["k2"])
+        #expect(c.policies[0].atRouters == nil && c.policies[0].otherRouters == nil)
+        #expect(c.policies[1].awayAction == .tunnel && c.policies[1].via == nil && c.policies[1].viaFallback == nil && c.policies[1].enabled)
+        // Nothing to route with: off, also in the profiles.
+        #expect(c.policies[2].awayAction == .direct && !c.policies[2].enabled)
+        #expect(c.profiles[0].policies == [1, 2, 4] && c.profiles[0].routers == ["k2"])
+        #expect(c.policies[3] == other)
+    }
+
     @Test func groupsTagsAndChoices() throws {
         var c = ClientConfig()
         c.saveRouter(RouterLink(key: "k1", name: " Flat ", group: " Home ", tags: ["a"]))

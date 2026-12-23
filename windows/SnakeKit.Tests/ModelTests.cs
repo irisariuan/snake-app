@@ -269,7 +269,12 @@ public class ModelTests
         Assert.Empty(c.Policies[0].Tunnels);
         Assert.Null(c.Folders[0].Tunnels);
         Assert.Null(c.Routers[0].Tunnel);
+        c.Profiles = [new Profile { Id = 1, Name = "Home", Routers = [Key], Policies = [.. c.Policies.Select(p => p.Id)] }];
         c.ForgetRouter(Key);
+        Assert.Null(c.Profiles[0].Routers);
+        // Off in the profiles too: it would go out directly there.
+        Assert.DoesNotContain(c.Policies[1].Id, c.Profiles[0].Policies);
+        Assert.Contains(c.Policies[0].Id, c.Profiles[0].Policies);
         Assert.Empty(c.Routers);
         Assert.Null(c.Policies[0].AtRouters);
         // No tunnels left for it: kept, turned off.

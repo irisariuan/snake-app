@@ -520,9 +520,31 @@ extension ClientConfig {
         }
     }
 
-    /// Forgets a saved router.
+    /// Forgets a saved router, and what policies and profiles say about
+    /// it: the helper refuses settings that name a router not saved.
     public mutating func forgetRouter(key: String) {
         routers.removeAll { $0.key == key }
+        link(router: key, to: nil)
+        for i in policies.indices {
+            var p = policies[i]
+            if p.action == "via", p.via == key {
+                p.viaFallback = nil
+                // It uses tunnels of its own, or its folder's. Without any
+                // it cannot route: kept turned off for the person to finish.
+                if effective(p).tunnels.isEmpty {
+                    p.awayAction = .direct
+                    p.enabled = false
+                    setProfiles([], for: p.id)
+                } else {
+                    p.awayAction = .tunnel
+                }
+            }
+            p.atRouters?.removeValue(forKey: key)
+            p.atRouters = p.atRouters?.filter { !($0.value.kind == .via && $0.value.via == key) }
+            if p.atRouters?.isEmpty == true { p.atRouters = nil }
+            if p.otherRouters?.kind == .via, p.otherRouters?.via == key { p.otherRouters = nil }
+            policies[i] = p
+        }
     }
 
     /// Whether the device looks for its saved routers on each network, as

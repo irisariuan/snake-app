@@ -383,6 +383,18 @@ class ModelsTest {
     }
 
     @Test
+    fun aPolicyThroughAForgottenRouterWithoutTunnelsIsOff() {
+        val c = Config.parse(placesJson).copy(
+            global = Settings(),
+            profiles = listOf(Profile(1, "Home", routers = listOf(key), policies = listOf(1, 2))),
+        ).forgetRouter(key)
+        assertEquals(ACTION_DIRECT, c.policies[1].action)
+        assertFalse(c.policies[1].enabled)
+        assertEquals(listOf(1), c.profiles[0].policies)
+        assertTrue(c.profiles[0].routers.isEmpty())
+    }
+
+    @Test
     fun routerEditorSavesOnlyItsRouterOntoTheLatestConfig() {
         val opened = Config.parse(placesJson)
         // In the editor: renamed, labels and tunnel changed, policy 1 now direct here, policy 3 given a choice.

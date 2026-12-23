@@ -220,6 +220,7 @@ public static class Editing
     {
         c.Routers.RemoveAll(r => r.Key == key);
         if (c.Router?.Key == key) c.Router = null;
+        c.LinkRouter(key, null);
         foreach (var p in c.Policies)
         {
             p.AtRouters?.Remove(key);
@@ -228,7 +229,12 @@ public static class Editing
                 // With tunnels of its own it uses those; without any it
                 // cannot route, so it is kept turned off for the person to finish.
                 if (c.TunnelsOf(p).Count > 0) p.Kind = PolicyKind.Tunnel;
-                else { p.Kind = PolicyKind.Direct; p.Enabled = false; }
+                else
+                {
+                    p.Kind = PolicyKind.Direct;
+                    p.Enabled = false;
+                    c.SetProfilesOf(p.Id, []);
+                }
             }
             if (p.OtherRouters?.Via == key) p.OtherRouters = null;
             foreach (var pl in p.AtRouters?.Values.Where(v => v.Via == key).ToList() ?? []) { pl.Action = null; pl.Via = null; }

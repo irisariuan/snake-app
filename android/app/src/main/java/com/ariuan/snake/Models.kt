@@ -508,17 +508,27 @@ fun locationOf(appRule: String): String? {
 fun appAnswer(packageName: String, apkPath: String?): String =
     if (apkPath.isNullOrEmpty() || !apkPath.startsWith("/")) packageName else "$packageName\t$apkPath"
 
-/** Config without a saved router: the router and every policy's choice for it go. */
-fun Config.forgetRouter(key: String): Config = copy(
-    routers = routers.filter { it.key != key },
-    policies = policies.map { p ->
-        val away = if (p.action == ACTION_VIA && p.via == key) p.copy(action = "", via = "", viaFallback = "") else p
-        away.copy(
-            atRouters = away.atRouters.filterKeys { it != key }.mapValues { (_, pl) -> if (pl.action == ACTION_VIA && pl.via == key) Place() else pl },
-            otherRouters = if (away.otherRouters.action == ACTION_VIA && away.otherRouters.via == key) Place() else away.otherRouters,
-        )
-    },
-)
+/** Config without a saved router: the router, every policy's choice for it and the profiles' links to it go. */
+fun Config.forgetRouter(key: String): Config {
+    // Through the router, with no tunnels to use instead: the policy cannot
+    // route, so it is kept turned off for the person to finish.
+    val stuck = policies.filter { it.action == ACTION_VIA && it.via == key && tunnelsOf(it).isEmpty() }.map { it.id }.toSet()
+    return copy(
+        routers = routers.filter { it.key != key },
+        policies = policies.map { p ->
+            val away = when {
+                p.action != ACTION_VIA || p.via != key -> p
+                p.id in stuck -> p.copy(action = ACTION_DIRECT, via = "", viaFallback = "", enabled = false)
+                else -> p.copy(action = "", via = "", viaFallback = "")
+            }
+            away.copy(
+                atRouters = away.atRouters.filterKeys { it != key }.mapValues { (_, pl) -> if (pl.action == ACTION_VIA && pl.via == key) Place() else pl },
+                otherRouters = if (away.otherRouters.action == ACTION_VIA && away.otherRouters.via == key) Place() else away.otherRouters,
+            )
+        },
+        profiles = profiles.map { it.copy(routers = it.routers - key, policies = it.policies - stuck) },
+    )
+}
 
 /**
  * This config with what the router editor changes taken from draft: the
