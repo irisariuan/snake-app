@@ -960,6 +960,7 @@
 "snakey server: {0}": "snakey 서버: {0}",
 "socket owner \"{0}\" is not a security identifier: {1}": "소켓 소유자 “{0}”은(는) 보안 식별자가 아님: {1}",
 "socket owner \"{0}\" is not a user id": "소켓 소유자 “{0}”은(는) 사용자 ID가 아님",
+"something went wrong in Snake: see its log": "Snake에 문제가 발생했습니다. Snake의 로그를 확인하십시오",
 "start an app line with app: (or !app: to leave the app out); sites go in the Sites box": "앱 줄은 app:으로(앱을 제외하려면 !app:으로) 시작하십시오. 사이트는 사이트 상자에 입력합니다",
 "start openvpn: {0}": "openvpn 시작: {0}",
 "start: {0}": "시작: {0}",
