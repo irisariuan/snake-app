@@ -711,6 +711,20 @@ jobs:
             Stop-Process -Id $p.Id -Force
             $p.WaitForExit()
           }
+          # row-stays: a new connection at each read, with a row open and the
+          # page scrolled down. The row must stay open and where it was, and
+          # the keyboard in the search box.
+          $stays = Join-Path $env:TEMP 'snake-rows.txt'
+          if ($shots -contains 'activity=row-stays=activity-row-stays') {
+            $seen = @(if (Test-Path $stays) { Get-Content $stays | Where-Object { $_ } })
+            $seen
+            $at = @($seen | ForEach-Object { if ($_ -match '^scrolled=True offset=(\d+) top=(-?\d+) open=True typing=True ') { [pscustomobject]@{ Offset = [int]$Matches[1]; Top = [int]$Matches[2] } } })
+            if ($seen.Count -lt 2 -or $at.Count -ne $seen.Count) { throw 'activity-row-stays: at every read the row must be open, the page scrolled and the search box have the keyboard' }
+            for ($i = 1; $i -lt $at.Count; $i++) {
+              if ([Math]::Abs($at[$i].Top - $at[0].Top) -gt 2) { throw 'activity-row-stays: the open row moved' }
+              if ($at[$i].Offset -le $at[$i - 1].Offset) { throw 'activity-row-stays: no row came in above, so nothing was tested' }
+            }
+          }
           if (Test-Path $trace) { 'errors raised while the pages were shown:'; Get-Content $trace -TotalCount 120 }
           if (Test-Path $crash) { Get-Content $crash; throw 'the app wrote a crash report' }
       - name: pictures as text (small copies, readable from the job log)

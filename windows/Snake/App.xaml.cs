@@ -23,7 +23,7 @@ public partial class App : Application
         }
     }
 
-    private static void Note(string kind, object what)
+    internal static void Note(string kind, object what)
     {
         try { File.AppendAllText(Path.Combine(Path.GetTempPath(), $"snake-{kind}.txt"), what + "\n\n"); }
         catch (IOException) { }
