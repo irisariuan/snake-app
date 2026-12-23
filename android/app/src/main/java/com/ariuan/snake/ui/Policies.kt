@@ -24,6 +24,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.core.content.edit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -87,6 +91,7 @@ import com.ariuan.snake.depthOf
 import com.ariuan.snake.parentOf
 import com.ariuan.snake.folderIsIn
 import com.ariuan.snake.Policy
+import com.ariuan.snake.ShownPath
 import com.ariuan.snake.PolicyRow
 import com.ariuan.snake.policyRows
 import com.ariuan.snake.routerName
@@ -103,6 +108,8 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
     ) {
         var ordering by rememberSaveable { mutableStateOf(startOrdering) }
         var testing by rememberSaveable { mutableStateOf(startTesting) }
+        var path by rememberSaveable(stateSaver = ShownPathSaver) { mutableStateOf<ShownPath?>(null) }
+        path?.let { PathDialog(model, it) { path = null } }
         if (testing) TestConnection(model, config, sample = startTesting && model.demo) { testing = false }
         ProfileRow(config, status, onProfiles, onLists, onDefault)
         Spacer(Modifier.height(12.dp))
@@ -141,11 +148,14 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
                             model.save(config.stepRow(rows, at, up))
                         }
                     } else {
-                        // The running profile's switch (no profile: the policy's own).
-                        Switch(
-                            checked = config.switchOn(p.id, shown),
-                            onCheckedChange = { on -> model.save(config.withSwitch(p.id, on, shown)) },
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            PolicyMenu(p.name.ifEmpty { tr("Policy {0}", p.id) }) { path = ShownPath.of(p) }
+                            // The running profile's switch (no profile: the policy's own).
+                            Switch(
+                                checked = config.switchOn(p.id, shown),
+                                onCheckedChange = { on -> model.save(config.withSwitch(p.id, on, shown)) },
+                            )
+                        }
                     }
                 },
                 onClick = { onEdit(p.id) },
@@ -290,6 +300,21 @@ internal fun summary(p: Policy, config: Config, status: Status, shown: Int?): St
     }.joinToString(", ").ifEmpty { tr("Nothing chosen yet") }.replaceFirstChar { it.uppercase() }
     val from = p.from?.let { tr("From \u201c{0}\u201d", config.routerName(it)) }
     return listOfNotNull(from, what, policyWayLine(p, config, status, shown)).joinToString(" · ")
+}
+
+/** What else can be done with a policy than open it and switch it. */
+@Composable
+private fun PolicyMenu(label: String, onPath: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Actions for {0}", label)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(tr("Show path")) }, onClick = {
+                open = false
+                onPath()
+            })
+        }
+    }
 }
 
 /** Up and down arrows of Reorder mode, named for TalkBack ("Move Work up"). */

@@ -133,6 +133,14 @@ public struct TransportHelper: HelperAPI {
         }
     }
 
+    public func path(of what: PathOf) async throws -> NetworkPath {
+        do {
+            return try await call("GET", what.target, timeout: 30)
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(NetworkPath.olderHelper)
+        }
+    }
+
     public func copies() async throws -> RouterCopies { try await call("GET", "/v1/home/copies") }
 
     public func copyPolicies(names: [String]) async throws -> [Policy] {

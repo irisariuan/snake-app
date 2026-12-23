@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.ariuan.snake.AppModel
+import com.ariuan.snake.ShownPath
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
 import com.ariuan.snake.existsIn
@@ -105,6 +106,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
     // process; what was typed in it is kept in model.drafts.
     var editing by rememberSaveable(stateSaver = EditingSaver) { mutableStateOf<Editing?>(null) }
 
+    var path by rememberSaveable(stateSaver = ShownPathSaver) { mutableStateOf<ShownPath?>(null) }
+
     /** Opens another editor (null: none), with nothing typed in it yet. */
     fun edit(e: Editing?) {
         if (e != editing) {
@@ -131,6 +134,10 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
             open.folder.isNotEmpty() -> Editing.OfFolder(open.folder, false)
             open.screen.startsWith("computers") -> Editing.OfComputers
             open.screen == "settings" -> Editing.OfSettings
+            open.screen == "path" -> {
+                path = config.policies.firstOrNull()?.let { ShownPath.of(it) }
+                null
+            }
             open.screen == "router" -> config.routers.firstOrNull()?.let { Editing.OfRouter(it.key) }
             open.screen == "follow" -> config.routers.firstOrNull()?.let { Editing.OfFollow(it.key) }
             open.screen == "invite" -> Editing.OfTunnel(null, from = "invite")
@@ -150,6 +157,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
     }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+    path?.let { PathDialog(model, it) { path = null } }
 
     // The state is read again every two seconds while the app is on
     // screen, and not at all while it is not.
@@ -303,6 +311,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     onRestart = { id, name -> model.restartTunnel(id, name) },
                     checking = checking,
                     onCheck = { id, name -> model.checkTunnel(id, name) },
+                    onPath = { id, name -> path = ShownPath.ofTunnel(id, name) },
                     onDiagnostics = { edit(Editing.OfDiagnostics) },
                     onInterception = { edit(Editing.OfInterception) },
                     onVpnSettings = {

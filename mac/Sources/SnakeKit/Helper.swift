@@ -60,6 +60,8 @@ public protocol HelperAPI: ComputersAPI {
     /// Checks a running tunnel now: whether anything answers through it,
     /// how fast, and where its connections come out.
     func checkTunnel(id: String) async throws -> TunnelHealth
+    /// The servers a policy's or a tunnel's connections pass.
+    func path(of what: PathOf) async throws -> NetworkPath
     /// Ends the helper so the system starts it again (the app's Restart).
     /// Answers before it ends; routing and tunnels are down until it is back.
     func restartHelper() async throws
@@ -122,6 +124,9 @@ extension HelperAPI {
     }
     public func checkTunnel(id: String) async throws -> TunnelHealth {
         throw HelperError.refused(TunnelHealth.olderHelper)
+    }
+    public func path(of what: PathOf) async throws -> NetworkPath {
+        throw HelperError.refused(NetworkPath.olderHelper)
     }
     public func restartHelper() async throws {
         throw HelperError.refused(tr("restarting the helper is not available here"))
@@ -306,6 +311,14 @@ public struct HelperClient: HelperAPI {
             return try await call("POST", "/v1/tunnels/\(path)/check", timeout: 60)
         } catch HelperError.refused(let why) where HelperError.isOlder(why) {
             throw HelperError.refused(TunnelHealth.olderHelper)
+        }
+    }
+
+    public func path(of what: PathOf) async throws -> NetworkPath {
+        do {
+            return try await call("GET", what.target, timeout: 30)
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(NetworkPath.olderHelper)
         }
     }
 

@@ -12,6 +12,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private let log = Logger(subsystem: "com.ariuan.snake.tunnel", category: "tunnel")
     private let queue = DispatchQueue(label: "com.ariuan.snake.tunnel")
     private var core: TunnelCore?
+    /// Notifies about problems.
+    private let problems = ProblemReporter()
     private var monitor: NWPathMonitor?
     private var fallback: [String] = []
     /// The real interface the core's sockets use ("en0", index).
@@ -43,7 +45,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             }
         } catch {
             log.error("core: \(error.localizedDescription, privacy: .public)")
-            completionHandler(error)
+            problems.failed { completionHandler(error) }
             return
         }
         // The core needs the real network (which interface, which
@@ -151,6 +153,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                 self.readPackets()
                 // A new core takes it that there is a network.
                 if self.online == false { core.setOnline(false) }
+                self.problems.start(core)
                 done(nil)
             }
         }
@@ -163,13 +166,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     /// no later report or the five-second step starts the core, and the
     /// core is told to stop in case any of it runs. On `queue`.
     /// https://developer.apple.com/documentation/networkextension/nepackettunnelprovider/starttunnel(options:completionhandler:)
-    private func failed(_ error: Error, _ done: (Error?) -> Void) {
+    private func failed(_ error: Error, _ done: @escaping (Error?) -> Void) {
         stopped = true
         halted.withLock { $0 = true }
         monitor?.cancel()
         monitor = nil
         core?.stop()
-        done(error)
+        problems.failed { done(error) }
     }
 
     /// Hands the system's packets to the core. Apple: each call reads
@@ -209,7 +212,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             // from other threads, and a stopped core ignores them.
             halted.withLock { $0 = true }
             core?.stop()
-            completionHandler()
+            problems.stopped(reason) { completionHandler() }
         }
     }
 

@@ -133,6 +133,8 @@ struct HelperPage: View {
         Task {
             complaint = await Self.osascript(script)
             working = false
+            // Not told as a helper that stopped by itself.
+            if complaint == nil, arguments == ["uninstall"] { ProblemNotifier.shared?.stop() }
             await model.refresh()
         }
     }
