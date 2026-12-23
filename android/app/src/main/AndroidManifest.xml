@@ -36,6 +36,14 @@
             </intent-filter>
         </activity>
 
+        <!-- What the shortcuts on the app's icon start (Shortcuts.kt). -->
+        <activity
+            android:name=".ShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Only the system may bind it. Always-on VPN (a system
              setting) starts it by the android.net.VpnService action. -->
         <service

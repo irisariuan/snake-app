@@ -16,6 +16,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         // tunnel:<id>:protocols opens the protocol list instead of the profile.
         if (what[0] == "tunnel") _ = Edit(what[1], showProfile: what.Length < 3, openProtocols: what.Length > 2 && what[2] == "protocols");
         if (what[0] == "invite") _ = Invite();
+        if (what[0] == "paste") _ = Paste();
         if (what[0] == "pair") _ = Pair();
         if (what[0] == "pair-icons") _ = Pair("192.168.50.1:7445");
         if (what[0] == "remove") _ = Remove(what[1]);
@@ -26,6 +27,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     {
         page.Children.Add(Ui.Row(Ui.Title(Titled(Tr.T("Tunnels"))), Ui.Across(8,
             Editing(Ui.Button(Tr.T("Pair with a snakey server…"), Ui.Glyph.Link, () => _ = Pair())),
+            Editing(Ui.Button(Tr.T("Paste a configuration…"), null, () => _ = Paste())),
             Editing(Ui.Button(Tr.T("Import profile…"), Ui.Glyph.OpenFile, () => _ = Import(), accent: true)))));
         if (HelperProblem(page)) return;
         page.Children.Add(Ui.Note(Tr.F($"A tunnel is a VPN connection {Model.Here} makes itself. Import a WireGuard (.conf) or OpenVPN (.ovpn) profile, or pair with a snakey server by entering the icons it shows (its invite works too, under Other ways), then choose the tunnel in a policy.")));
@@ -64,21 +66,9 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                     Ui.Label(t.Label, $"{pinned}{state}. " + (used.Count == 0 ? Tr.T("No policy uses it.") : Tr.T("Used by ") + string.Join(", ", used) + "."), shownProtocol,
                         t.Enabled && live is not null ? Model.HealthText(live) : null, live?.Health?.Down == true)),
                 Ui.Across(8, on, Check(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !Model.Checking.Contains(id)),
-                    Restart(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !restarting),
+                    RestartButton(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !restarting),
                     Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id)), Ui.Button(Tr.T("Remove"), Ui.Glyph.Delete, () => _ = Remove(id))))));
         }
-    }
-
-    /// Restarts a tunnel: closes its connection and opens it again (after
-    /// a network change, or when the server stopped answering).
-    private Button Restart(string id, bool can)
-    {
-        var b = Ui.Button("", null, () => _ = DoRestart(id));
-        b.Content = Ui.Icon(Ui.Glyph.Refresh, 14);
-        b.IsEnabled = can;
-        ToolTipService.SetToolTip(b, can ? Tr.T("Restart this tunnel") : Tr.T("Only a running tunnel can be restarted (one a policy uses)"));
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, Tr.T("Restart tunnel"));
-        return b;
     }
 
     /// Asks through a tunnel whether it answers and where it comes out.
@@ -96,13 +86,6 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
     {
         var label = Model.Config.TunnelLabel(id);
         if (await Model.CheckTunnel(id) is { } problem) await Ui.Tell(Root, Tr.F($"Could not check \u201c{label}\u201d"), problem);
-    }
-
-    private async Task DoRestart(string id)
-    {
-        var label = Model.Config.TunnelLabel(id);
-        if (await Model.RestartTunnel(id) is { } problem) await Ui.Tell(Root, Tr.F($"Could not restart \u201c{label}\u201d"), problem);
-        Rebuild();
     }
 
     private async Task Import()
@@ -132,6 +115,38 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
             await Ui.Tell(Root, Tr.T("The profile was not accepted"), problem);
             return;
         }
+        Rebuild();
+        if (id is not null && Model.Config.Tunnels.FirstOrDefault(t => t.Id == id) is { MissesSignIn: true }) await Edit(id);
+    }
+
+    /// Adds a tunnel from the text of its file.
+    private async Task Paste()
+    {
+        var name = new TextBox { Header = Tr.T("Name"), PlaceholderText = Tr.T("Tokyo") };
+        var text = new TextBox
+        {
+            Header = Tr.T("Configuration"), AcceptsReturn = true, IsSpellCheckEnabled = false, TextWrapping = TextWrapping.NoWrap,
+            FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas"), MinHeight = 200, MaxHeight = 320,
+        };
+        ScrollViewer.SetVerticalScrollBarVisibility(text, ScrollBarVisibility.Auto);
+        ScrollViewer.SetHorizontalScrollBarVisibility(text, ScrollBarVisibility.Auto);
+        var problem = Editors.Problem();
+        var form = Ui.Stack(12, problem, name, text,
+            Ui.Note(Tr.F($"The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel\u2019s keys, which stay on {Model.Here}.")));
+        var dialog = Editors.Dialog(Root, Tr.T("Paste a configuration"), form);
+        dialog.PrimaryButtonText = Tr.T("Add");
+        string? id = null;
+        Editors.OnSave(dialog, problem, async () =>
+        {
+            if (name.Text.Trim().Length == 0) return Tr.T("Give the tunnel a name.");
+            if (text.Text.Contains("snakey-invite:")) return Tr.T("This is a snakey invite. Use \u201cPair with a snakey server\u201d, Other ways.");
+            if (!TunnelProfile.LooksRight(text.Text)) return Tr.T("This is not the text of a WireGuard or OpenVPN file: it has neither an [Interface] section nor a remote line.");
+            string? added = null;
+            var said = await Model.Save(c => added = c.AddPasted(name.Text, text.Text).Id);
+            if (said is null) id = added;
+            return said;
+        });
+        await Ui.InTurn(dialog);
         Rebuild();
         if (id is not null && Model.Config.Tunnels.FirstOrDefault(t => t.Id == id) is { MissesSignIn: true }) await Edit(id);
     }

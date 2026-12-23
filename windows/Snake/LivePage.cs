@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using SnakeKit;
 using Tr = SnakeKit.Tr;
 
 namespace Snake;
@@ -127,5 +128,24 @@ public abstract class LivePage : UserControl
         var message = Model.HelperMissing ? Tr.T("Snake routes through a small background service. Install or start it on the Helper page.") : Model.Problem;
         page.Children.Add(Ui.Info(InfoBarSeverity.Warning, title, message, show is null ? null : Ui.Button(Tr.T("Open Helper"), null, () => show("helper"))));
         return true;
+    }
+
+    /// Restarts a tunnel: closes its connection and opens it again (after
+    /// a network change, or when the server stopped answering).
+    protected Button RestartButton(string id, bool can)
+    {
+        var b = Ui.Button("", null, () => _ = DoRestart(id));
+        b.Content = Ui.Icon(Ui.Glyph.Refresh, 14);
+        b.IsEnabled = can;
+        ToolTipService.SetToolTip(b, can ? Tr.T("Restart this tunnel") : Tr.T("Only a running tunnel can be restarted (one a policy uses)"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, Tr.T("Restart tunnel"));
+        return b;
+    }
+
+    private async Task DoRestart(string id)
+    {
+        var label = Model.Config.TunnelLabel(id);
+        if (await Model.RestartTunnel(id) is { } problem) await Ui.Tell(Root, Tr.F($"Could not restart \u201c{label}\u201d"), problem);
+        Rebuild();
     }
 }

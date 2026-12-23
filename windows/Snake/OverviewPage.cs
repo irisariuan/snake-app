@@ -6,7 +6,7 @@ namespace Snake;
 
 public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage(model)
 {
-    protected override string Key() => Json.Write(new { Model.Problem, Model.Status, Model.UpdateNeeded, c = Model.Checking.ToList(), n = Model.Config.Policies.Count });
+    protected override string Key() => Json.Write(new { Model.Problem, Model.Status, Model.UpdateNeeded, c = Model.Checking.ToList(), r = Model.Restarting.ToList(), n = Model.Config.Policies.Count });
 
 
     /// The button that starts or stops routing. No administrator is
@@ -82,7 +82,7 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
                 Ui.Button(Tr.T("Resume"), Ui.Glyph.Play, () => _ = SetPause(null), accent: true))));
             return;
         }
-        var state = s.Trouble ? Tr.T("A tunnel is not working") : s.Home?.State == HomeStatus.Home ? Tr.T("Your router is routing") : Tr.T("Routing");
+        var state = s.Trouble ? Tr.T("A tunnel is not working") : s.RouterCarries ? Tr.T("Your router is routing") : Tr.T("Routing");
         page.Children.Add(Ui.Card(
             Ui.Row(Ui.Lead(Ui.Icon(s.Trouble ? Ui.Glyph.Warning : Ui.Glyph.Completed, 28), Ui.Stack(2, Ui.Big(state), Ui.Note(s.ModeText))), new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { PauseMenu(m => _ = SetPause(m)), Switch(false) } }),
             Ui.Note(Tr.F($"{Model.Config.Policies.Count(p => Model.Config.IsOn(p, Model.Config.ShownProfile(s)))} policies on. Network adapter: {s.Interface}. Helper {s.Version}. Closing this window keeps routing."))));
@@ -109,7 +109,8 @@ public sealed class OverviewPage(AppModel model, Action<string> show) : LivePage
             var detail = t.LastHandshake is { } seen ? Tr.F($"{t.ShortState}, heard from the server {Format.Ago(seen, DateTimeOffset.Now)}") : t.ShortState;
             page.Children.Add(Ui.Card(Ui.Row(
                 Ui.Lead(Ui.Icon(ok ? Ui.Glyph.Completed : t.Running ? Ui.Glyph.Warning : Ui.Glyph.Blocked, 20), Ui.Label(t.Label, detail, t.SaysProtocol && t.Protocol is { } over ? Snakey.Parse(over) : null, Model.HealthText(t), t.Health?.Down == true)),
-                Ui.Note(Tr.F($"{Format.Bytes(t.Rx)} in, {Format.Bytes(t.Tx)} out")))));
+                Ui.Across(12, Ui.Note(Tr.F($"{Format.Bytes(t.Rx)} in, {Format.Bytes(t.Tx)} out")),
+                    RestartButton(t.Id, t.Running && !t.IsRestarting && !Model.Restarting.Contains(t.Id))))));
         }
         if (s.Unsupported.Count > 0)
             page.Children.Add(Ui.Info(InfoBarSeverity.Warning, Tr.T("Rules not applied"), string.Join(", ", s.Unsupported.Select(Tr.Said))));

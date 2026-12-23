@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
@@ -96,7 +97,9 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             return@Column
         }
 
-        if (!connected && home.state != "home") Note(tr("{0} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.", model.here.replaceFirstChar { it.uppercase() }))
+        if (!connected && home.state == "home") {
+            Note(tr("This router is saved, but {0} works alone: a policy uses the router only where its Routers tab says so, or when it goes through a router.", model.here))
+        } else if (!connected) Note(tr("{0} works alone. It looks for saved routers because a policy goes through one, or a profile is linked to one.", model.here.replaceFirstChar { it.uppercase() }))
         SectionTitle(tr("This network"))
         Group {
             val rows = buildList {
@@ -145,7 +148,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             Group {
                 home.policies.forEachIndexed { i, p ->
                     val used = config.policies.filter { own ->
-                        val pl = own.placeAt(home.key)
+                        val pl = own.placeAt(home.key, config.mode)
                         pl.action == PLACE_ROUTER_POLICY && pl.routerPolicy == p.name
                     }.map { it.name }
                     GroupItem(
@@ -185,12 +188,17 @@ private fun homeTitle(home: HomeStatus): String {
 @Composable
 private fun SavedRouters(config: Config, home: HomeStatus, onRouter: (String) -> Unit) {
     if (config.routers.isEmpty()) return
+    var query by rememberSaveable { mutableStateOf("") }
+    // With one router there is nothing to search.
+    val shown = if (config.routers.size < 2) config.routers else config.routers.filter { it.matches(query) }
     SectionTitle(tr("Saved routers"))
+    if (config.routers.size > 1) SearchField(query, Modifier.fillMaxWidth().padding(bottom = 8.dp)) { query = it }
+    if (shown.isEmpty()) Note(tr("No saved router matches \u201c{0}\u201d.", query.trim()))
     Group {
-        config.routers.forEachIndexed { i, r ->
+        shown.forEachIndexed { i, r ->
             GroupItem(
                 index = i,
-                count = config.routers.size,
+                count = shown.size,
                 title = r.label,
                 supporting = (listOf(r.group.ifEmpty { tr("No group") }) + r.tags).joinToString(" · ") +
                     (if (r.tunnel.isNotEmpty()) tr(" · reached through {0}", config.tunnelName(r.tunnel)) else "") +
@@ -354,7 +362,7 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
                     },
                 )
             }
-            if (!place.isSet) Note(tr("Now: {0}.", placeText(p.placeAt(key), c, model.here)))
+            if (!place.isSet) Note(tr("Now: {0}.", placeText(p.placeAt(key, c.mode), c, model.here)))
         }
         if (names.isEmpty() && c.policies.isNotEmpty()) {
             Note(tr("This router's own policies show as choices once {0} has been on its network with Snake on.", model.here))
