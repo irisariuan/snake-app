@@ -70,7 +70,7 @@ NOT_TEXTS = {
     "\n**.video.example # streaming\n=example.org\nexa mple.com", "Cascadia Mono, Consolas", "ddd HH:mm",
     "%.1f s", "%.1f GB", "%.1f MB", "%.0f KB", "folder arrow", "Library/Application Support/Snake",
     'do shell script "{0}" with administrator privileges', "Snake on this Mac", "Change Snake on another computer",
-    "Add a client", "Pair with a computer", "Save Default settings", ", such as ", "routing is stopped",
+    "Add a client", "Pair with a computer", "Save Default settings", "Hand the certificate to Safari", ", such as ", "routing is stopped",
     "Could Not Save", "Saving “{0}” was undone. Unknown tunnel “old”.", "Home Server", "Living Room PC",
     "start: {0} (not told: another switch followed)", "DNS over TLS", "DNS over HTTPS",
     "the tunnel does not lead to the internet", "this can only be done on the computer itself",  # compared with an answer
@@ -137,7 +137,7 @@ class App:
 
 
 def apps():
-    demo = {"Demo.swift", "DemoServer.swift", "DemoComputers.swift", "PairingIconData.swift", "UnixHTTP.swift"}
+    demo = {"Demo.swift", "DemoServer.swift", "DemoInterception.swift", "DemoComputers.swift", "PairingIconData.swift", "UnixHTTP.swift"}
     yield App("mac", ["mac/Sources/Snake", "mac/Sources/SnakeKit"], skip=demo)
     yield App("ios", ["ios/App", "ios/Kit/Sources/SnakeMobile", "mac/Sources/SnakeKit"],
               skip=demo | {"SelfTest.swift", "FileCore.swift"}, plist="ios/Snake.xcodeproj/project.pbxproj")

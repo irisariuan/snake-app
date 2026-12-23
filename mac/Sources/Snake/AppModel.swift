@@ -3,7 +3,7 @@ import Observation
 import SnakeKit
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview, policies, lists, profiles, allApps, tunnels, router, server, computers, activity, diagnostics, helper
+    case overview, policies, lists, profiles, allApps, tunnels, router, server, computers, interception, activity, diagnostics, helper
 
     var id: Self { self }
 
@@ -18,6 +18,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .router: return tr("Routers")
         case .server: return tr("Server")
         case .computers: return tr("Computers")
+        case .interception: return tr("HTTPS Interception")
         case .activity: return tr("Activity")
         case .diagnostics: return tr("Diagnostics")
         case .helper: return tr("Helper")
@@ -35,6 +36,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .router: return "wifi.router"
         case .server: return "server.rack"
         case .computers: return "desktopcomputer"
+        case .interception: return "lock.open"
         case .activity: return "list.bullet.rectangle"
         case .diagnostics: return "stethoscope"
         case .helper: return "gearshape.2"
@@ -960,10 +962,14 @@ enum EditDraft {
     case profile(Profile, isNew: Bool)
     case server(ServerSettings)
     case list(RuleListDraft)
+    case contentRule(ContentRuleDraft)
+    /// The text of the sites that are intercepted.
+    case interceptedSites(String)
 
     var page: Page {
         switch self {
         case .list: return .lists
+        case .contentRule, .interceptedSites: return .interception
         case .policy, .settings: return .policies
         case .tunnel: return .tunnels
         case .router: return .router

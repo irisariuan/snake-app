@@ -23,6 +23,11 @@ public actor DemoHelper: HelperAPI {
         Computer(id: "nas", name: "Home Server", addr: "homeserver.local:7446"),
     ]
     var controlView = DemoHelper.sampleControl()
+    /// HTTPS interception (DemoInterception.swift).
+    var sampleAuthority = 0
+    var samplePassed = true
+    var sampleContent = false
+    var sampleCleared = false
 
     public init() {
         var c = ClientConfig()
@@ -108,6 +113,7 @@ public actor DemoHelper: HelperAPI {
             l.blockQUIC = true
             return l
         }()
+        c.mitm = DemoHelper.sampleInterception()
         cfg = c
     }
 
@@ -302,7 +308,7 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","mitm"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))

@@ -268,6 +268,10 @@ public struct TransportHelper: HelperAPI {
         return made
     }
 
+    public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
+        try await answer(method, path, body: body)
+    }
+
     private func call<T: Decodable & Sendable>(_ method: String, _ path: String, body: Data? = nil,
                                                timeout: Int = 15) async throws -> T {
         let said = try await answer(method, path, body: body, timeout: timeout)

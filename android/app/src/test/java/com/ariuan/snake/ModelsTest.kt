@@ -96,6 +96,21 @@ class ModelsTest {
     }
 
     @Test
+    fun activityRowsKeepTheirKeys() {
+        fun rec(time: String, dst: String) = Record(time = time, network = "tcp", app = "a", dst = dst, name = "", action = "direct", policyName = "", via = "direct", error = "")
+        // Newest first, two alike in the same instant.
+        val before = listOf(rec("09:00:02", "b"), rec("09:00:01", "a"), rec("09:00:01", "a"), rec("09:00:00", "old"))
+        val keys = Record.rowKeys(before)
+        assertEquals(4, keys.toSet().size)
+        // A new record, one more alike, and the oldest dropped.
+        val after = Record.rowKeys(listOf(rec("09:00:03", "c"), rec("09:00:02", "b"), rec("09:00:01", "a"), rec("09:00:01", "a"), rec("09:00:01", "a")))
+        assertEquals(keys.take(3), after.subList(1, 4))
+        assertEquals(5, after.toSet().size)
+        // A row that changes (an answer came, or none did) is still the same row.
+        assertEquals(keys, Record.rowKeys(before.map { it.copy(noAnswer = true, tookMs = 5) }))
+    }
+
+    @Test
     fun readsAnAndroidAppFromARecord() {
         val r = Record.parseList("""[{"time":"2026-12-12T09:40:01Z","network":"tcp","app":{"id":"com.android.chrome"},"dst":"1.2.3.4:443","verdict":{"action":"direct","matched":false},"via":"direct"}]""")
         assertEquals("com.android.chrome", r[0].app)

@@ -10,6 +10,7 @@ struct SettingsView: View {
     @State private var showGlobal = false
     @State private var showComputers = false
     @State private var showDiagnostics = false
+    @State private var showInterception = false
     @State private var shownForTest = false
 
     var body: some View {
@@ -40,6 +41,13 @@ struct SettingsView: View {
                 NavigationLink("Computers") { ComputersView() }
             } footer: {
                 Text("Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router.")
+            }
+
+            Section {
+                NavigationLink("HTTPS Interception") { InterceptionView() }
+                    .disabled(model.status == nil)
+            } footer: {
+                Text("Open the secure connections to sites you list, to look into them and change them.")
             }
 
             Section {
@@ -106,16 +114,18 @@ struct SettingsView: View {
         .navigationDestination(isPresented: $showGlobal) { GlobalSettingsView() }
         .navigationDestination(isPresented: $showComputers) { ComputersView() }
         .navigationDestination(isPresented: $showDiagnostics) { DiagnosticsView() }
+        .navigationDestination(isPresented: $showInterception) { InterceptionView() }
         .task {
             // SNAKE_OPEN=global opens the global settings, diagnostics and
-            // computers… those pages (for pictures).
+            // interception… and computers… those pages (for pictures).
             guard !shownForTest, let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"],
-                  open == "global" || open == "diagnostics" || open.hasPrefix("computers") else { return }
+                  open == "global" || open == "diagnostics" || open.hasPrefix("interception") || open.hasPrefix("computers") else { return }
             shownForTest = true
             try? await Task.sleep(for: .seconds(1.5))
             switch open {
             case "global": showGlobal = true
             case "diagnostics": showDiagnostics = true
+            case _ where open.hasPrefix("interception"): showInterception = true
             default: showComputers = true
             }
         }

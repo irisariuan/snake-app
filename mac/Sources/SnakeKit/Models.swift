@@ -441,6 +441,8 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     /// Connections whose address was not looked up here go by the server
     /// name they begin with (nil: off).
     public var sniffSNI: Bool?
+    /// HTTPS interception (nil: never set; see `intercepts`).
+    public var mitm: Interception?
     /// The tunnel (id) that asks lookups no policy takes; nil: directly.
     public var otherDNS: String?
     /// Settings the folders and policies inherit.
@@ -473,6 +475,7 @@ public struct ClientConfig: Codable, Equatable, Sendable {
         case blockDoH = "block_doh"
         case dohCanary = "doh_canary"
         case sniffSNI = "sniff_sni"
+        case mitm
         case otherDNS = "other_dns"
         case global, folders, profiles
         case defaultProfile = "default_profile"
@@ -822,9 +825,11 @@ public struct FlowRecord: Codable, Equatable, Sendable {
     /// It went on this device's own session with the server of the
     /// router policy's tunnel, not through the router.
     public var straight: Bool?
+    /// Snake opened the connection up on the way (HTTPS interception).
+    public var intercepted: Bool?
 
     enum CodingKeys: String, CodingKey {
-        case time, network, app, dst, name, verdict, via, error, lookup, answers, abandoned, way, straight
+        case time, network, app, dst, name, verdict, via, error, lookup, answers, abandoned, way, straight, intercepted
         case tookMs = "took_ms"
         case noAnswer = "no_answer"
     }

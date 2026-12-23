@@ -17,6 +17,22 @@ public class ModelTests
     [InlineData("{}", null)]
     public void HowLongTheAnswerTook(string json, string? text) => Assert.Equal(text, Json.Read<FlowRecord>(json).Took);
 
+    [Fact]
+    public void ActivityRowsKeepTheirKeys()
+    {
+        var t = DateTimeOffset.Parse("2026-12-12T09:40:01Z");
+        FlowRecord Rec(int s, string dst) => new() { Time = t.AddSeconds(s), Network = "tcp", Dst = dst, App = new AppInfo { Pid = 7 } };
+        // Oldest first, two alike in the same instant.
+        List<FlowRecord> before = [Rec(0, "old"), Rec(1, "a"), Rec(1, "a"), Rec(2, "b")];
+        var keys = FlowRecord.RowKeys(before);
+        Assert.Equal(4, keys.Distinct().Count());
+        // The oldest dropped, a new one added, and one that got no answer.
+        before[3].NoAnswer = true;
+        var after = FlowRecord.RowKeys([.. before.Skip(1), Rec(3, "c")]);
+        Assert.Equal(keys.Skip(1), after.Take(3));
+        Assert.Equal(4, after.Distinct().Count());
+    }
+
     /// Network numbers have 32 bits: the settings still load with one
     /// that is larger than an int holds.
     [Fact]

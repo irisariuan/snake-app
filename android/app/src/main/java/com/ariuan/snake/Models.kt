@@ -1169,6 +1169,24 @@ data class Record(
     }
 
     companion object {
+        /**
+         * A key for each record's row, named by what the record is and never
+         * by its place: the core drops the oldest records as new ones come
+         * in. Records alike in every named part are told apart by a count;
+         * their times are the same, so they keep the core's order (oldest
+         * first) in a list sorted by time, and a new one takes the next
+         * number. The Mac's rule (ActivityRow).
+         */
+        fun rowKeys(records: List<Record>): List<String> {
+            val seen = HashMap<String, Int>()
+            return records.map { r ->
+                val key = listOf(r.time, r.network, r.app, r.program, r.dst, r.name, if (r.lookup) "l" else "c").joinToString("|")
+                val n = seen[key] ?: 0
+                seen[key] = n + 1
+                if (n == 0) key else "$key|$n"
+            }
+        }
+
         /** The newest first. The body is `null` when there are none. */
         fun parseList(text: String): List<Record> {
             val t = text.trim()
