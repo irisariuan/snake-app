@@ -1141,6 +1141,7 @@
 "this invite (version {0}) is not one this app reads": "이 앱은 이 초대(버전 {0})를 읽을 수 없음",
 "this invite is version {0}; this app understands version 1": "이 초대는 버전 {0}입니다. 이 앱은 버전 1을 지원합니다",
 "this is no longer kept": "더 이상 보관되어 있지 않습니다",
+"this is no rule: only wildcards are left of it (write ** for every name)": "규칙이 아닙니다. 와일드카드만 남아 있습니다(모든 이름을 뜻하려면 **를 쓰십시오)",
 "this is not a name DNS can look up": "DNS로 조회할 수 있는 이름이 아닙니다",
 "this line cannot stand inside another rule: write it above or below": "이 줄은 다른 규칙 안에 쓸 수 없습니다. 그 위나 아래에 쓰십시오",
 "this network has no DNS server that Snake can ask": "이 네트워크에는 Snake가 조회할 수 있는 DNS 서버가 없음",

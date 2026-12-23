@@ -1621,6 +1621,7 @@
 "this invite (version {0}) is not one this app reads": "此 App 無法讀取此邀請（版本 {0}）",
 "this invite is version {0}; this app understands version 1": "此邀請為版本 {0}；此 App 只識別版本 1",
 "this is no longer kept": "此內容已不再保留",
+"this is no rule: only wildcards are left of it (write ** for every name)": "這不是規則：其中只剩下萬用字元（要符合所有網域名稱，請寫 **）",
 "this is not a name DNS can look up": "DNS 無法查詢這樣的名稱",
 "this line cannot stand inside another rule: write it above or below": "這一行不能寫在另一條規則裡面：請寫在它的上面或下面",
 "this network has no DNS server that Snake can ask": "此網路沒有 Snake 可以詢問的 DNS 伺服器",
