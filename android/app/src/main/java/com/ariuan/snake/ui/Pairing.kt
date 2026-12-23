@@ -161,10 +161,11 @@ fun PairingIconGrid(icons: List<PairJoin.Icon>, size: Dp = 44.dp) {
  * so that the others stay in sight. action: the text of the button that
  * sends them. sent: what to say while the other side answers, or null.
  * onChange gets the change and not its result, so that of two quick taps
- * none is lost.
+ * none is lost. around: the height, in dp, of what is on the screen
+ * beside the 64 icons.
  */
 @Composable
-internal fun IconEntry(prompt: String, entry: PairEntry, action: String, sent: String?, onChange: ((PairEntry) -> PairEntry) -> Unit, onSend: () -> Unit) {
+internal fun IconEntry(prompt: String, entry: PairEntry, action: String, sent: String?, onChange: ((PairEntry) -> PairEntry) -> Unit, around: Int = 360, onSend: () -> Unit) {
     Note(prompt)
     Row(
         Modifier
@@ -213,7 +214,7 @@ internal fun IconEntry(prompt: String, entry: PairEntry, action: String, sent: S
         // What the rest of the page leaves; on a low screen the page scrolls too.
         modifier = Modifier
             .fillMaxWidth()
-            .height((LocalConfiguration.current.screenHeightDp - 360).coerceAtLeast(200).dp)
+            .height((LocalConfiguration.current.screenHeightDp - around).coerceAtLeast(200).dp)
             .alpha(if (open) 1f else 0.5f),
     ) {
         items(PAIRING_ICONS.size) { n ->

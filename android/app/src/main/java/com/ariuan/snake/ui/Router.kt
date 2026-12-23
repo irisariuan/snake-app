@@ -48,6 +48,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.Editing
@@ -240,7 +241,9 @@ private fun CopyPolicies(model: AppModel, askAtOnce: Boolean) {
     // Which question to the router is the current one: the answer to a
     // closed dialog's is dropped.
     var turn by remember { mutableIntStateOf(0) }
-    val ask: (List<Int>?) -> Unit = { icons ->
+    val ask: (List<Int>?) -> Unit = ask@{ icons ->
+        // A second quick tap would use up another try.
+        if (busy) return@ask
         busy = true
         val mine = ++turn
         scope.launch {
@@ -272,9 +275,12 @@ private fun CopyPolicies(model: AppModel, askAtOnce: Boolean) {
     ) { Text(tr("Copy this router's policies")) }
     Note(tr("Makes policies of {0} with the same sites, networks and address ranges, in a folder named after the router. Tunnels with the same name on {1} are chosen; the router's keys never leave it.", model.here, model.here))
     val shown = copies ?: return
+    // A tap beside the dialog must not lose what the router gives once.
+    val keepOpen = DialogProperties(dismissOnClickOutside = false)
     if (shown.enter > 0) {
         AlertDialog(
             onDismissRequest = close,
+            properties = keepOpen,
             title = { Text(tr("Copy policies")) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -284,6 +290,8 @@ private fun CopyPolicies(model: AppModel, askAtOnce: Boolean) {
                         entry = entry,
                         action = tr("Continue"),
                         sent = if (busy) tr("Asking the router…") else null,
+                        // The dialog has its own title, button and margins.
+                        around = 560,
                         onChange = { change -> entry = change(entry) },
                     ) { ask(entry.numbers) }
                 }
@@ -295,6 +303,7 @@ private fun CopyPolicies(model: AppModel, askAtOnce: Boolean) {
     val all = shown.names
     AlertDialog(
         onDismissRequest = close,
+        properties = keepOpen,
         title = { Text(tr("Copy policies")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
