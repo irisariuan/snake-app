@@ -2,8 +2,9 @@
 import Accessibility
 import SwiftUI
 
-// The pairing icons on the Mac's and the iPhone's screens: always as
-// pictures. Their names, and those of the colours, are for screen readers.
+// The pairing icons on the Mac's and the iPhone's screens, as pictures.
+// Their names, and those of the colours, are for screen readers; only icons
+// to compare with an older version show theirs.
 
 extension PairingIcon {
     /// The icon at a size in points, as a template image: SwiftUI paints it
