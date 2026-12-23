@@ -162,8 +162,10 @@ jobs:
           script: sh scripts/pictures.sh app/build/outputs/apk/demo/debug/app-demo-debug.apk shots ${{ matrix.part }}/3
       - name: pictures as text (small copies, readable from the job log)
         continue-on-error: true
+        # A help for reading only: a slow download never costs the job.
+        timeout-minutes: 1
         run: |
-          command -v convert >/dev/null || { sudo apt-get update -q; sudo apt-get install -y -q imagemagick; }
+          command -v convert >/dev/null || { sudo apt-get update -q; sudo apt-get install -y -q --no-install-recommends imagemagick; }
           for f in shots/*.png; do
             convert "$f" -resize 540x -quality 60 "${f%.png}.jpg"
             echo "BEGIN-PICTURE $(basename "${f%.png}.jpg")"
