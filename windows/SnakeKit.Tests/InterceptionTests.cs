@@ -1,0 +1,107 @@
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text.Json.Nodes;
+using Xunit;
+
+namespace SnakeKit.Tests;
+
+public class InterceptionTests
+{
+    [Fact]
+    public void SettingsKeepWhatTheyDoNotKnow()
+    {
+        const string text = """{"on":true,"domains":["example.com"],"rules":[{"sites":[],"apps":[],"direction":"upload","where":"url","pattern":"/track","action":"block","new":[2]}],"later":{"a":1}}""";
+        var c = Json.Read<ClientConfig>("{\"mitm\":" + text + "}");
+        Assert.Null(c.Extra);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(text), JsonNode.Parse(Json.Write(c))!["mitm"]));
+        // Not kept once the person emptied them.
+        var empty = new ClientConfig();
+        empty.Intercept(m => m.On = true);
+        Assert.NotNull(empty.Mitm);
+        empty.Intercept(m => m.On = null);
+        Assert.Null(empty.Mitm);
+    }
+
+    [Fact]
+    public void SitesOfAText()
+    {
+        Assert.Equal(["example.com", "*", "!bank.example.com", "a.example"],
+            Interception.Sites("  https://Example.com/shop\r\r*.example.com\r\n*\n! *.bank.example.com.\rhttp://a.example/\r"));
+        Assert.Equal("1 site", new Interception { Domains = ["a.example", "!b.a.example"] }.SitesText);
+        Assert.Equal("Every site", new Interception { Domains = ["*"] }.SitesText);
+    }
+
+    [Fact]
+    public void RuleTakesItsPlace()
+    {
+        ContentRule R(string pattern, bool? off = null) => new() { Pattern = pattern, Disabled = off };
+        var m = new Interception { Rules = [R("a"), R("b")] };
+        m.Save(R("a", true), R("a"));
+        Assert.Equal([true, null], m.Rules.Select(r => r.Disabled));
+        // Deleted meanwhile: it is added again.
+        m.Save(R("c"), R("gone"));
+        Assert.Equal("a b c", string.Join(" ", m.Rules.Select(r => r.Pattern)));
+        m.Remove(R("b"));
+        m.Remove(R("b"));
+        Assert.Equal(2, m.Rules.Count);
+    }
+
+    [Fact]
+    public void RuleTakesWhatWasTyped()
+    {
+        var r = new ContentRule { Where = ContentRule.Url, Replacement = "left", Regex = false };
+        Assert.NotNull(r.Take("", "", ""));
+        r.Pattern = " p ";
+        Assert.NotNull(r.Take("", "", "app:name:a\r\n!app:name:b".Replace("\r\n", "\n")));
+        Assert.Null(r.Take(" x ", " a.example/shop \r\r", "app:name:a\n# why\napp[tag=x]:name:b\napp:name:a"));
+        Assert.Equal(("x", ContentRule.Body, " p ", null, null), (r.Name, r.Where, r.Pattern, r.Replacement, r.Regex));
+        Assert.Equal(["a.example/shop"], r.Sites);
+        Assert.Equal("app:name:a\napp[tag=x]:name:b", r.AppsText);
+    }
+
+    [Fact]
+    public void LiveTrafficAdds()
+    {
+        static Exchange E(long id, int? status = null) => new() { Id = id, Status = status };
+        var l = new LiveTraffic();
+        Assert.True(l.Add(new() { Events = [E(1), E(2)], Seq = 2 }, 0));
+        // The first one got its answer.
+        Assert.True(l.Add(new() { Events = [E(1, 200), E(3)], Seq = 4, Content = true }, 2));
+        Assert.Equal([1, 2, 3], l.Events.Select(e => e.Id));
+        Assert.Equal("200", l.Events[0].Outcome);
+        Assert.True(l.Content);
+        // An answer to an older question, and nothing new.
+        Assert.False(l.Add(new() { Events = [E(9)], Seq = 9 }, 2));
+        Assert.False(l.Add(new() { Seq = 4, Content = true }, 4));
+        // The helper started again.
+        Assert.True(l.Add(new() { Events = [E(1)], Seq = 1 }, 4));
+        Assert.Single(l.Events);
+        l.Add(new() { Events = [.. Enumerable.Range(1, 300).Select(n => E(n))], Seq = 300 }, 1);
+        Assert.Equal((LiveTraffic.Most, 101), (l.Events.Count, l.Events[0].Id));
+    }
+
+    [Fact]
+    public void ReadsTheHelper()
+    {
+        var s = Json.Read<InterceptionStatus>("""{"on":true,"ca":{"subject":"Snake CA","fingerprint":"AB","not_after":"2036-11-28T10:00:00Z"},"list":[{"app":{"path":"C:\\a\\b.exe"},"name":"a.example","until":"2026-12-24T10:00:00Z","reason":"why"}]}""");
+        Assert.Equal("b.exe", s.List[0].App.DisplayName);
+        Assert.Empty(Json.Read<InterceptionStatus>("""{"on":false,"list":null}""").List);
+        var e = Json.Read<Exchange>("""{"id":3,"time":"2026-12-24T10:00:00.5+01:00","app":{"path":"C:\\a\\b.exe"},"host":"a.example","method":"GET","path":"/","status":200,"received":2048,"done":true,"edited":true,"matches":[{"rule":"r","action":"replace","count":2}]}""");
+        Assert.Equal("200 \u00b7 b.exe \u00b7 2 KB \u00b7 changed by a rule", e.Detail);
+        e.Blocked = "upload";
+        Assert.Equal("Blocked", e.Outcome);
+    }
+
+    [Fact]
+    public void AuthorityNobodyTrusts()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var ask = new CertificateRequest("CN=Snake CA test", key, HashAlgorithmName.SHA256);
+        ask.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+        using var root = ask.CreateSelfSigned(DateTimeOffset.Now.AddDays(-1), DateTimeOffset.Now.AddDays(1));
+        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var leaf = new CertificateRequest("CN=snake-check.invalid", leafKey, HashAlgorithmName.SHA256).Create(root, DateTimeOffset.Now.AddHours(-1), DateTimeOffset.Now.AddHours(1), [1, 2, 3]);
+        var a = Json.Read<Authority>(Json.Write(new { info = new { subject = "s" }, der = root.Export(X509ContentType.Cert), probe = leaf.Export(X509ContentType.Cert) }));
+        Assert.False(a.IsTrusted());
+    }
+}

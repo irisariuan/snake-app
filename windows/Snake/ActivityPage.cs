@@ -9,7 +9,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
 {
     public override bool NeedsActivity => true;
 
-    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.Abandoned, r.NoAnswer, r.App.Pid, r.Way, r.TookMs }).ToList() });
+    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.Abandoned, r.NoAnswer, r.App.Pid, r.Way, r.TookMs, r.Intercepted }).ToList() });
 
     // Controls are made anew on each build (WinUI refuses an element that
     // still sits in the old page); the search text carries over.
@@ -264,6 +264,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         var v = r.Verdict;
         Line(Tr.T("Time"), r.Time.ToLocalTime().ToString("F"));
         Line(Tr.T("Answered in"), r.Took);
+        Line(Tr.T("Opened by Snake"), r.Intercepted == true ? Tr.T("Yes, for HTTPS interception") : null);
         Line(Tr.T("Program"), r.App.Path ?? r.App.Id);
         Line(Tr.T("Process id"), r.App.Pid is > 0 ? r.App.Pid.ToString() : null);
         for (var i = 0; i < r.App.Parents.Count; i++)

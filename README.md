@@ -61,9 +61,9 @@ read that computer's tunnel keys and activity.
 
 ### HTTPS interception
 
-On the Mac, the iPhone and Android, Snake can open the HTTPS connections to sites you
-list, show them live, and record, block or change what is in them with content
-rules. It is off by default. The device answers for those sites with a
+Snake can open the HTTPS connections to sites you list, show them live, and
+record, block or change what is in them with content rules, in all four apps.
+It is off by default. The device answers for those sites with a
 certificate authority of its own, which you have to trust first (the page says
 how); its key never leaves the device. It is set on the device itself only,
 not from a device that manages it.

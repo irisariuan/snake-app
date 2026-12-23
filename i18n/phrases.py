@@ -143,7 +143,7 @@ def apps():
               skip=demo | {"SelfTest.swift", "FileCore.swift"}, plist="ios/Snake.xcodeproj/project.pbxproj")
     yield App("android", ["android/app/src/main/java"], skip={"PairingIconData.kt"})
     yield App("windows", ["windows/Snake", "windows/SnakeKit"],
-              skip={"Demo.cs", "DemoServer.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
+              skip={"Demo.cs", "DemoServer.cs", "DemoInterception.cs", "PairingIconData.cs", "ProtocolIconData.cs"})
 
 
 def core_keys():
