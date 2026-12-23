@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
@@ -136,8 +137,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         val asked = statusLine.mark()
         val why = try {
             val s = calls.raw("GET", "/status")
-            if (s.ok) statusLine.take(asked, Status.parse(s.body))
-            readSettings()
+            val now = if (s.ok) Status.parse(s.body) else null
+            if (now != null) statusLine.take(asked, now)
+            readSettings(if (now != null) now.configRevision else revisions.newest(config.value.revision))
         } catch (e: Throwable) {
             e.message ?: e.toString()
         }
@@ -152,12 +154,14 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     }
 
     /**
-     * Reads the settings when they are not known yet or (a computer's)
-     * were changed there: revision is the state's. Answers why it failed.
-     * Waits for the core.
+     * Reads the settings when they are not known yet or were changed
+     * there: revision is the state's. This phone's core has none while it is
+     * stopped, and the settings read then have none either: it may have
+     * changed a followed router's policies just before it stopped.
+     * Answers why it failed. Waits for the core.
      */
-    fun readSettings(revision: String? = null): String? {
-        if (loaded.value && !reread && (there == null || revisions.newest(config.value.revision) == revision)) return null
+    fun readSettings(revision: String?): String? {
+        if (loaded.value && !reread && revisions.newest(config.value.revision) == revision) return null
         // Not over a change that is newer than the reading (a save in
         // line, or one made while the core was asked): then the next
         // round reads again.
@@ -330,10 +334,11 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         send = { new ->
             try {
                 val sent = statusLine.mark()
-                // Null for this phone's own core, which has no revisions.
                 val on = revisions.newest(new.revision)
                 lastSent = new
-                val r = calls.raw("PUT", "/config" + (on?.let { "?revision=" + pathPart(it) } ?: ""), new.toJson().toString())
+                // This phone's own core is told none (see Revisions).
+                val named = on?.takeIf { there != null }?.let { "?revision=" + pathPart(it) } ?: ""
+                val r = calls.raw("PUT", "/config$named", new.toJson().toString())
                 if (r.ok) {
                     // Taken, whatever the answer reads like: the next refresh shows the state.
                     // Its state is not shown over an action's result that is newer than the save.
@@ -433,6 +438,97 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                 }
             }
             ended(outcome, answer)
+        }
+    }
+
+    /**
+     * A call about a followed router (POST /v1/follow…, Follow.kt). It can
+     * change the settings at the core, so it takes its turn between the
+     * saves. expected and change are what is shown of it at once; ended
+     * hears why it was refused (null: it was made); the screen is then back
+     * as it was.
+     */
+    fun follow(path: String, body: JSONObject, expected: (Status) -> Status, change: ((Config) -> Config)?, ended: (String?) -> Unit) =
+        followThen(path, body, expected, change) { end ->
+            ended(
+                when (end) {
+                    is SaveQueue.CallEnd.Made -> null
+                    is SaveQueue.CallEnd.Refused -> sentence(end.why) + SaveQueue.alsoUndone(end.later)
+                    is SaveQueue.CallEnd.Unknown -> tr("This may not have been saved. ") + sentence(end.why) + SaveQueue.alsoUndone(end.later)
+                    SaveQueue.CallEnd.Undone -> SaveQueue.UNDONE_WITH_EARLIER
+                },
+            )
+        }
+
+    /** How many calls about followed routers have ended: what was read of them before is old. */
+    val followCalls = MutableStateFlow(0)
+
+    private fun followThen(path: String, body: JSONObject, expected: (Status) -> Status, change: ((Config) -> Config)?, ended: (SaveQueue.CallEnd) -> Unit) {
+        val mark = statusLine.begin(expected)
+        val call = saves.addCall(change)
+        (there?.scope ?: Snake.scope).launch {
+            var answer: Status? = null
+            val end = saving.withLock {
+                withContext(Dispatchers.IO) {
+                    saves.runCall(call) { built ->
+                        // As with a save: what the core has after it is compared with this.
+                        lastSent = built
+                        try {
+                            val r = calls.raw("POST", "/follow$path", body.toString())
+                            when {
+                                r.ok -> {
+                                    answer = runCatching { Status.parse(r.body) }.getOrNull()
+                                    null
+                                }
+                                // A plain "404 page not found": the route does not exist there.
+                                r.status == 404 && !r.body.trimStart().startsWith("{") -> NO_FOLLOWING
+                                else -> apiError(r.body)
+                            }
+                        } catch (e: Throwable) {
+                            e.message ?: e.toString()
+                        }
+                    }
+                }
+            }
+            val said = answer
+            when {
+                said != null -> statusLine.took(mark, said)
+                end is SaveQueue.CallEnd.Made -> statusLine.dropped(mark)
+                else -> statusLine.refused(mark)
+            }
+            // Made, but the core has a word about it.
+            if (end is SaveQueue.CallEnd.Made && end.note != null) tellLater(Problem(tr("Saved, with a problem"), sentence(end.note)))
+            ended(end)
+            followCalls.update { it + 1 }
+            there?.refresh(settings = true) ?: refresh()
+        }
+    }
+
+    /** What is followed; null: it cannot be asked. */
+    suspend fun following(): FollowInfo? = outcomeOf { FollowInfo.parse(asked("GET", "/follow", null, NO_FOLLOWING)) }.getOrNull()
+
+    /** A refusal that no page can show any more. */
+    fun followRefused(why: String) = tellLater(Problem(tr("Could not change what is followed"), why))
+
+    /** Deletes a followed profile: its policies go too, and the router is not followed any more. */
+    fun deleteFollowed(router: String) =
+        follow("/stop", JSONObject().put("router", router).put("remove", true), { it.notFollowing(router) }, { it.stopFollowing(router, remove = true) }) { why ->
+            if (why != null) followRefused(why)
+        }
+
+    /** Changes a followed policy, which its router does. was: as the editor read it. */
+    fun editFollowed(was: Policy, new: Policy, edit: Editing) {
+        val typed = drafts.copy()
+        val change = { c: Config -> c.copy(policies = c.policies.map { if (it.id == new.id) new.keepingOwn(it) else it }) }
+        followThen("/edit", JSONObject().put("base", was.toJson()).put("policy", new.toJson()), { it }, change) { end ->
+            when (end) {
+                is SaveQueue.CallEnd.Made -> {}
+                is SaveQueue.CallEnd.Refused ->
+                    tellLater(Problem(tr("Could not save"), sentence(end.why) + tr(" The change was undone.") + SaveQueue.alsoUndone(end.later), edit, typed))
+                is SaveQueue.CallEnd.Unknown ->
+                    tellLater(Problem(tr("This may not have been saved"), sentence(end.why) + SaveQueue.alsoUndone(end.later), edit, typed))
+                SaveQueue.CallEnd.Undone -> tellLater(Problem(tr("Could not save"), SaveQueue.UNDONE_WITH_EARLIER, edit, typed))
+            }
         }
     }
 
@@ -713,7 +809,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                 try {
                     val r = calls.raw("POST", "/home/copies", JSONObject().put("names", JSONArray(names)).toString())
                     if (r.ok) {
-                        JSONObject(r.body).objects("policies").map(Policy::from)
+                        JSONObject(r.body).objects("policies").map { Policy.from(it) }
                     } else {
                         message.value = said(apiError(r.body))
                         null
@@ -856,3 +952,5 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         }.sortedWith(compareBy<InstalledApp> { it.system }.thenBy { it.label.lowercase() })
     }
 }
+
+private val NO_FOLLOWING get() = tr("The Snake that runs the policies is older and cannot follow a router. Update it first.")

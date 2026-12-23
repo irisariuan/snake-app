@@ -139,6 +139,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                 null
             }
             open.screen == "router" -> config.routers.firstOrNull()?.let { Editing.OfRouter(it.key) }
+            open.screen == "follow" -> config.routers.firstOrNull()?.let { Editing.OfFollow(it.key) }
             open.screen == "invite" -> Editing.OfTunnel(null, from = "invite")
             open.screen == "pair" -> Editing.OfTunnel(null, from = "pair")
             open.screen == "pair-icons" -> Editing.OfTunnel(null, from = "pair", pairAtOnce = "192.168.50.1:7445")
@@ -351,7 +352,7 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
                     val records by model.records.collectAsStateWithLifecycle()
                     ActivityScreen(records = records, routing = routing, model = model)
                 }
-                Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model, onRouter = { edit(Editing.OfRouter(it)) }, onComputers = { edit(Editing.OfComputers) })
+                Tab.Router -> RouterScreen(config = config, status = status, routing = routing, model = model, onRouter = { edit(Editing.OfRouter(it)) }, onFollow = { edit(Editing.OfFollow(it)) }, onComputers = { edit(Editing.OfComputers) })
             }
         }
     }
@@ -409,6 +410,7 @@ private val EditingSaver = listSaver<Editing?, String>(
             Editing.OfSettings -> listOf("settings")
             is Editing.OfFolder -> listOfNotNull("folder", e.fromSettings.toString(), e.name)
             is Editing.OfRouter -> listOf("router", e.key)
+            is Editing.OfFollow -> listOf("follow", e.key)
             Editing.OfProfiles -> listOf("profiles")
             Editing.OfLists -> listOf("lists")
             Editing.OfDiagnostics -> listOf("diagnostics")
@@ -428,6 +430,7 @@ private val EditingSaver = listSaver<Editing?, String>(
             "settings" -> Editing.OfSettings
             "folder" -> Editing.OfFolder(l.getOrNull(2), fromSettings = l.getOrNull(1) == "true")
             "router" -> l.getOrNull(1)?.let { Editing.OfRouter(it) }
+            "follow" -> l.getOrNull(1)?.let { Editing.OfFollow(it) }
             "profiles" -> Editing.OfProfiles
             "lists" -> Editing.OfLists
             "diagnostics" -> Editing.OfDiagnostics
