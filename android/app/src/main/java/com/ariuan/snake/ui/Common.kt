@@ -57,6 +57,7 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -168,6 +169,9 @@ fun Note(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** What is shown can only be looked at: a followed policy that is changed on its router alone. */
+internal val LocalLocked = staticCompositionLocalOf { false }
+
 /** Chips of which one is chosen. */
 @Composable
 fun <T> Choice(
@@ -180,7 +184,7 @@ fun <T> Choice(
 ) {
     FlowRow(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (value, label) ->
-            FilterChip(selected = value == chosen, onClick = { onChoose(value) }, label = { Text(label) }, enabled = enabled, leadingIcon = icon?.invoke(value))
+            FilterChip(selected = value == chosen, onClick = { onChoose(value) }, label = { Text(label) }, enabled = enabled && !LocalLocked.current, leadingIcon = icon?.invoke(value))
         }
     }
 }
@@ -287,6 +291,7 @@ private fun Encryption(dns: DnsChoice, known: Boolean, type: (DnsChoice) -> Unit
     if (dns.over.isEmpty()) return
     OutlinedTextField(
         value = dns.name,
+        enabled = !LocalLocked.current,
         onValueChange = { type(dns.copy(name = it.trim())) },
         label = { Text(tr("Certificate name")) },
         placeholder = { Text(dns.usualName ?: "dns.example.org") },
@@ -298,6 +303,7 @@ private fun Encryption(dns: DnsChoice, known: Boolean, type: (DnsChoice) -> Unit
     if (dns.over == DnsChoice.HTTPS) {
         OutlinedTextField(
             value = dns.path,
+            enabled = !LocalLocked.current,
             onValueChange = { type(dns.copy(path = it.trim())) },
             label = { Text(tr("Path")) },
             placeholder = { Text("/dns-query") },
@@ -349,6 +355,7 @@ fun LeakFields(model: AppModel, config: Config, leak: Leak, inherited: Leak?, ab
         if (dns.own) {
             OutlinedTextField(
                 value = dns.server,
+                enabled = !LocalLocked.current,
                 onValueChange = { type(dns.copy(server = it.trim())) },
                 label = { Text(tr("Address")) },
                 placeholder = { Text("9.9.9.9") },

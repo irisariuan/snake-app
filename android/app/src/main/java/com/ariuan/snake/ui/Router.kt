@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import kotlinx.coroutines.launch
 import com.ariuan.snake.PLACE_ROUTER_POLICY
 import com.ariuan.snake.Place
+import com.ariuan.snake.following
 import com.ariuan.snake.forgetRouter
 import com.ariuan.snake.withRouterFrom
 import androidx.compose.material3.ButtonGroupDefaults
@@ -58,7 +59,7 @@ import com.ariuan.snake.tr
 import com.ariuan.snake.capital
 
 @Composable
-fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppModel, onRouter: (String) -> Unit, onComputers: () -> Unit) {
+fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppModel, onRouter: (String) -> Unit, onFollow: (String) -> Unit, onComputers: () -> Unit) {
     val connected = config.mode == MODE_CONNECTED
     val home = status.home
     Column(
@@ -93,6 +94,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
         )
         if (!config.watchesRouters) {
             SavedRouters(config, home, onRouter)
+            FollowRows(model, config, status, onFollow)
             if (model.there == null) ComputersRow(onComputers)
             return@Column
         }
@@ -163,6 +165,7 @@ fun RouterScreen(config: Config, status: Status, routing: Boolean, model: AppMod
             Note(tr("Choose one in a policy of {0} (its Routers tab), or for every policy at once in the router's settings below.", model.here))
         }
         SavedRouters(config, home, onRouter)
+        FollowRows(model, config, status, onFollow)
         if (home.missing.isNotEmpty()) {
             Note(tr("Not offered by the router any more: ") + home.missing.joinToString(", ") + tr(". Those policies follow their kill switch at home."))
         }
@@ -347,8 +350,10 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
         Note(tr("A tunnel of {0} that ends at this router. Policies that go \"through a router\" use it away from the router's network, and the router then routes them by its own policies.", model.here))
 
         SectionTitle(tr("What each policy does on this router's network"))
-        if (c.policies.isEmpty()) Note(tr("There is no policy yet."))
+        if (c.policies.none { it.from == null }) Note(tr("There is no policy yet."))
         c.policies.forEachIndexed { i, p ->
+            // What a followed policy does is chosen on its router.
+            if (p.from != null) return@forEachIndexed
             val place = p.atRouters[key] ?: Place()
             Text(
                 "${i + 1}. ${p.name.ifEmpty { tr("Policy {0}", p.id) }}",
@@ -364,7 +369,7 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
             }
             if (!place.isSet) Note(tr("Now: {0}.", placeText(p.placeAt(key, c.mode), c, model.here)))
         }
-        if (names.isEmpty() && c.policies.isNotEmpty()) {
+        if (names.isEmpty() && c.policies.any { it.from == null }) {
             Note(nothingOffered(model, status, r))
         }
 
@@ -372,6 +377,6 @@ fun RouterEditor(model: AppModel, config: Config, status: Status, key: String, s
         OutlinedButton(onClick = { finish(model.config.value.forgetRouter(key)) }, enabled = !saving) {
             Text(tr("Forget this router"), color = MaterialTheme.colorScheme.error)
         }
-        Note(tr("Every policy's choice for this router goes with it."))
+        Note(tr("Every policy's choice for this router goes with it.") + if (status.following(key) != null) tr(" The policies followed from it stay, as your own.") else "")
     }
 }

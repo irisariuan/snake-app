@@ -6,8 +6,9 @@ import org.json.JSONObject
 // A computer's settings can be changed by several apps: its own and those
 // that manage it. A save names the revision of the settings it was made
 // from, and the computer refuses it when they changed meanwhile (the same
-// as mac/Sources/SnakeKit/Revisions.swift). This phone's own core has no
-// revisions: only this app changes it.
+// as mac/Sources/SnakeKit/Revisions.swift). This phone's own saves name none:
+// besides this app only its core changes the settings, for a followed router
+// (Follow.kt), and it keeps that part by itself.
 
 /** This app's own saves: the revision each was made from, and made. */
 class Revisions {
