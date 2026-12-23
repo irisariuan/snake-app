@@ -35,7 +35,7 @@ public sealed class InterceptionPage : LivePage
     private bool Known => Model.Status?.Knows("mitm") ?? true;
     private Interception Settings => Model.Config.Mitm ?? new();
 
-    protected override string Key() => Json.Write(new { Model.Problem, Known, Model.Config.Mitm, status, f = authority?.Info.Fingerprint, trusted, problem, busy });
+    protected override string Key() => Json.Write(new { Model.Problem, Known, Model.Config.Mitm, status, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
 
     /// For screenshots (SNAKE_OPEN): rule, sites, live.
     protected override void Open(string[] what)
