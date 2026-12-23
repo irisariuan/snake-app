@@ -105,6 +105,7 @@
 "Clear" = "清除";
 "Close" = "關閉";
 "Close without saving the profile?" = "不儲存設定檔就關閉嗎？";
+"Closes a tunnel and connects it again. Returns whether it is connected; a slow one may need longer than the action waits." = "中斷一個通道並重新連接。傳回它是否已連線；較慢的通道所需時間可能超過此動作的等待時間。";
 "Compare Icons Instead" = "改為比對圖示";
 "Compare all seven, in this order, with the device’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared." = "請按此順序將全部七個圖示與裝置螢幕上的比較。如有任何不同，可能有人在中間：點一下「不一致」，就不會共享任何內容。";
 "Computers" = "電腦";
@@ -213,6 +214,12 @@
 "Inside" = "位於";
 "Intercept HTTPS" = "攔截 HTTPS";
 "Invite" = "邀請";
+"Is ${policy} on" = "${policy}開著嗎";
+"Is ${tunnel} connected" = "${tunnel}已連線嗎";
+"Is Policy On" = "策略是否開啟";
+"Is Snake Policy On" = "Snake 策略是否開啟";
+"Is Snake Tunnel Connected" = "Snake 通道是否已連線";
+"Is Tunnel Connected" = "通道是否已連線";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$@。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$lld。";
 "Its keys are removed from %@." = "它的金鑰會從%1$@上移除。";
@@ -307,6 +314,7 @@
 "On In" = "在以下方案中開啟";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %@ to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "在不屬於任何已儲存路由器的網路中。經由路由器：流量透過%1$@到該路由器的通道，由路由器自己當前的策略決定去向；這些策略不會拷貝到這裡。";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "在不屬於任何已儲存路由器的網路中。經由路由器：流量透過%1$lld到該路由器的通道，由路由器自己當前的策略決定去向；這些策略不會拷貝到這裡。";
+"On or Off" = "開或關";
 "On the network of a saved router that has no answer of its own here. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "用於在此沒有單獨設定的已儲存路由器的網路。由路由器決定：流量原樣發出，由該路由器自己的規則進行路由。路由器的某個策略：無論在哪台路由器上，都使用該名稱的策略。";
 "One of the Router's Policies" = "路由器的某個策略";
 "One of the tunnels of %@ that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "%1$@上終點為此路由器（其 VPN 伺服器）的一個通道。設為經由此路由器的策略會在%2$@外出時透過它傳送流量，再由路由器自己的策略進行路由。";
@@ -369,6 +377,9 @@
 "Reading %lld…" = "正在讀取 %1$lld…";
 "Received" = "已接收";
 "Recognise Sites by Server Name" = "依伺服器名稱識別網站";
+"Reconnect ${tunnel}" = "重新連接${tunnel}";
+"Reconnect Snake Tunnel" = "重新連接 Snake 通道";
+"Reconnect Tunnel" = "重新連接通道";
 "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking." = "使用已儲存的設定重新連線。經過它的連線會短暫停頓；開啟斷網保護時，它們會等待而不會洩漏。";
 "Records about the servers that know the names there. They do not answer the question." = "這些記錄說明哪些伺服器知道那裡的名稱，並不是對問題的回答。";
 "Refresh" = "重新整理";
@@ -389,6 +400,8 @@
 "Result" = "結果";
 "Resume" = "恢復";
 "Resume Snake" = "恢復 Snake";
+"Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "傳回策略在執行的方案中是否已開啟，且 Snake 已開啟並未暫停。開啟不代表已連線：它的通道可能已中斷。";
+"Returns whether a tunnel is connected now." = "傳回通道目前是否已連線。";
 "Reverse DNS Name" = "反向 DNS 名稱";
 "Room at the Meeting Point" = "會合點中的房間";
 "Route All Traffic" = "路由所有流量";
@@ -425,6 +438,7 @@
 "Server on %@" = "%1$@上的伺服器";
 "Server on %lld" = "%1$lld上的伺服器";
 "Set" = "設定";
+"Set ${policy} to ${state}" = "將${policy}設為${state}";
 "Set by Each Policy" = "由各策略決定";
 "Settings" = "設定";
 "Share Log" = "分享日誌";
@@ -476,6 +490,7 @@
 "Switch Snake to ${profile}" = "將 Snake 切換到${profile}";
 "Switches Snake's VPN off. Nothing is routed or blocked until it is on again." = "關閉 Snake 的 VPN。再次開啟之前，不會路由或阻擋任何流量。";
 "Switches Snake's VPN on, so this device's traffic follows your policies." = "開啟 Snake 的 VPN，讓此裝置的流量遵循你的策略。";
+"Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "在目前執行的方案中開關一個策略。策略關閉期間，它的流量可能不經通道直接連線。傳回該策略是否開啟。";
 "Tags" = "標籤";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "將 Snake 從「設定」>「VPN」中移除。策略和通道保留在 App 中。";
 "Tap a profile to choose its policies and routers. A policy can be in several profiles." = "點一下方案即可選擇其策略和路由器。一個策略可以屬於多個方案。";
@@ -554,10 +569,13 @@
 "Tunnel Name" = "通道名稱";
 "Tunnel to This Router" = "到此路由器的通道";
 "Tunnels" = "通道";
+"Turn" = "切換為";
 "Turn Off" = "關閉";
 "Turn Off Snake" = "關閉 Snake";
 "Turn On" = "開啟";
 "Turn On Snake" = "開啟 Snake";
+"Turn Policy On or Off" = "開關策略";
+"Turn Snake Policy On or Off" = "開啟或關閉 Snake 策略";
 "Type" = "類型";
 "Undo" = "還原";
 "Unencrypted" = "不加密";
@@ -596,6 +614,7 @@
 "iOS does not trust the certificate yet" = "iOS 尚未信任此憑證";
 "iOS trusts the certificate" = "iOS 信任此憑證";
 "living room, Wi-Fi 7" = "客廳，Wi-Fi 7";
+"the Opposite" = "相反狀態";
 "“%@” can now connect to %@." = "「%1$@」現在可以連線到%2$@。";
 "“%@” can now connect to %lld." = "「%1$@」現在可以連線到%2$lld。";
 "“%@” was added." = "已新增「%1$@」。";

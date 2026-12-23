@@ -1,8 +1,14 @@
 // Written by i18n/phrases.py.
 "${applicationName} status" = "${applicationName}狀態";
 "Is ${applicationName} on" = "${applicationName}開著嗎";
+"Is ${policy} on in ${applicationName}" = "${applicationName}中的${policy}開著嗎";
+"Is ${tunnel} connected in ${applicationName}" = "${applicationName}中的${tunnel}已連線嗎";
+"Is a ${applicationName} policy on" = "${applicationName}策略開著嗎";
+"Is a ${applicationName} tunnel connected" = "${applicationName}通道已連線嗎";
 "Pause ${applicationName}" = "暫停${applicationName}";
 "Pause ${applicationName} for ${length}" = "暫停${applicationName}${length}";
+"Reconnect ${tunnel} in ${applicationName}" = "在${applicationName}中重新連接${tunnel}";
+"Reconnect a ${applicationName} tunnel" = "重新連接${applicationName}通道";
 "Resume ${applicationName}" = "恢復${applicationName}";
 "Start ${applicationName}" = "啟動${applicationName}";
 "Stop ${applicationName}" = "停止${applicationName}";
@@ -10,3 +16,5 @@
 "Switch ${applicationName} to ${profile}" = "將${applicationName}切換到${profile}";
 "Turn off ${applicationName}" = "關閉${applicationName}";
 "Turn on ${applicationName}" = "開啟${applicationName}";
+"Turn on ${policy} in ${applicationName}" = "在${applicationName}中開啟${policy}";
+"Turn on a ${applicationName} policy" = "開啟${applicationName}策略";

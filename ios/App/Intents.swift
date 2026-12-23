@@ -16,8 +16,9 @@ import SnakeMobile
 // https://developer.apple.com/documentation/appintents/appintent/supportedmodes
 
 /// A reason an action could not be done, shown by Shortcuts and Siri.
-struct SnakeIntentError: Error, CustomLocalizedStringResourceConvertible {
+struct SnakeIntentError: LocalizedError, CustomLocalizedStringResourceConvertible {
     let reason: String
+    var errorDescription: String? { reason }
     var localizedStringResource: LocalizedStringResource { "\(reason)" }
 }
 
@@ -40,6 +41,39 @@ private extension AppModel {
     func requireOn() throws {
         try requireKnown()
         guard routing else { throw SnakeIntentError(reason: tr("Snake is off. Turn it on first.")) }
+    }
+}
+
+extension AppModel: ActionModel {
+    func actionState() async throws -> ActionState {
+        await prepare()
+        // While the VPN starts or stops, calls still reach the core in
+        // the app, whose changes the one in the extension would miss.
+        var looks = 0
+        while !demo, [.connecting, .disconnecting].contains(vpn.status) {
+            guard looks < 20 else { throw ActionError(tr("Snake is still switching.")) }
+            looks += 1
+            try await Task.sleep(for: .milliseconds(500))
+            _ = vpn.look()
+        }
+        do {
+            return ActionState(routing: routing, status: try await statusNow())
+        } catch {
+            throw ActionError(reason(error))
+        }
+    }
+
+    func actionSettings() async throws -> ClientConfig {
+        await prepare()
+        var c = try await helper.config()
+        c.moveOldRouter()
+        c.movePoliciesToRouters()
+        c.adoptProfileSwitches()
+        return c
+    }
+
+    func actionRestart(tunnel id: String) async throws -> HelperStatus {
+        try await answer { try await helper.restartTunnel(id: id) }
     }
 }
 
@@ -165,14 +199,15 @@ struct ResumeSnake: LiveActivityIntent {
     }
 }
 
-/// A profile, or "Automatically" (id 0): the router's linked profile at
-/// home, else the default one.
+/// A profile, or "Automatically" (id "0"): the router's linked profile
+/// at home, else the default one. Other ids are references
+/// (ClientConfig.reference(of:)); an older shortcut's is the number.
 struct ProfileEntity: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Profile"
     static let defaultQuery = ProfileQuery()
-    static let automatic = ProfileEntity(id: 0, name: tr("Automatically"))
+    static let automatic = ProfileEntity(id: "0", name: tr("Automatically"))
 
-    let id: Int
+    let id: String
     let name: String
 
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
@@ -181,19 +216,17 @@ struct ProfileEntity: AppEntity {
 struct ProfileQuery: EntityQuery {
     @Dependency private var model: AppModel
 
-    @MainActor
-    private func all() async throws -> [ProfileEntity] {
-        await model.prepare()
-        let config = try await model.helper.config()
-        return [ProfileEntity.automatic] + config.profiles.map { ProfileEntity(id: $0.id, name: $0.name) }
-    }
-
-    func entities(for identifiers: [Int]) async throws -> [ProfileEntity] {
-        try await all().filter { identifiers.contains($0.id) }
+    func entities(for identifiers: [String]) async throws -> [ProfileEntity] {
+        let config = try await model.actionSettings()
+        return identifiers.compactMap { id in
+            if id == ProfileEntity.automatic.id { return .automatic }
+            return config.profile(reference: id).map { ProfileEntity(id: id, name: $0.name) }
+        }
     }
 
     func suggestedEntities() async throws -> [ProfileEntity] {
-        try await all()
+        let config = try await model.actionSettings()
+        return [.automatic] + config.profiles.map { ProfileEntity(id: config.reference(of: $0), name: $0.name) }
     }
 }
 
@@ -214,25 +247,9 @@ struct SwitchProfile: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        await model.prepare()
-        do {
-            // On top of the changes the app is still saving, not over them.
-            let complaint = try await model.change { c in
-                c.adoptProfileSwitches()
-                if profile.id != 0, !c.profiles.contains(where: { $0.id == profile.id }) {
-                    throw SnakeIntentError(reason: tr("The profile “\(profile.name)” no longer exists."))
-                }
-                c.profilePick = profile.id == 0 ? nil : profile.id
-            }
-            if let complaint { throw SnakeIntentError(reason: complaint.sentence) }
-        } catch let e as SnakeIntentError {
-            throw e
-        } catch {
-            throw SnakeIntentError(reason: error.localizedDescription.sentence)
-        }
-        let text = profile.id == 0
-            ? tr("Snake picks the profile automatically.")
-            : tr("Snake runs the profile “\(profile.name)”.")
+        let reference = profile.id == ProfileEntity.automatic.id ? nil : profile.id
+        let name = try await explained { try await model.runProfile(reference) }
+        let text = name.map { tr("Snake runs the profile “\($0)”.") } ?? tr("Snake picks the profile automatically.")
         return .result(dialog: "\(text)")
     }
 }
@@ -263,6 +280,176 @@ struct GetSnakeStatus: AppIntent {
     }
 }
 
+// MARK: - Policies and tunnels
+
+/// Runs an action of the model; its reason is what Shortcuts shows.
+@MainActor
+private func explained<T>(_ action: () async throws -> T) async throws -> T {
+    do {
+        return try await action()
+    } catch {
+        throw SnakeIntentError(reason: error.localizedDescription.sentence)
+    }
+}
+
+/// A policy. The id is its reference (ClientConfig.reference(of:)), not
+/// its number, which a new policy takes over after a delete.
+struct PolicyEntity: AppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Policy"
+    static let defaultQuery = PolicyQuery()
+
+    let id: String
+    let name: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+}
+
+struct PolicyQuery: EntityQuery {
+    @Dependency private var model: AppModel
+
+    func entities(for identifiers: [String]) async throws -> [PolicyEntity] {
+        let config = try await model.actionSettings()
+        return identifiers.compactMap { id in config.policy(reference: id).map { PolicyEntity(id: id, name: $0.name) } }
+    }
+
+    func suggestedEntities() async throws -> [PolicyEntity] {
+        let config = try await model.actionSettings()
+        return config.policies.map { PolicyEntity(id: config.reference(of: $0), name: $0.name) }
+    }
+}
+
+struct TunnelEntity: AppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Tunnel"
+    static let defaultQuery = TunnelQuery()
+
+    let id: String
+    /// "Name (Type)": two tunnels of different types may share a name.
+    let label: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(label)") }
+}
+
+struct TunnelQuery: EntityQuery {
+    @Dependency private var model: AppModel
+
+    func entities(for identifiers: [String]) async throws -> [TunnelEntity] {
+        try await suggestedEntities().filter { identifiers.contains($0.id) }
+    }
+
+    func suggestedEntities() async throws -> [TunnelEntity] {
+        try await model.actionSettings().tunnels.map { TunnelEntity(id: $0.id, label: $0.label) }
+    }
+}
+
+enum PolicySwitchState: String, AppEnum {
+    case on, off, opposite
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "On or Off"
+    static let caseDisplayRepresentations: [PolicySwitchState: DisplayRepresentation] = [
+        .on: "On",
+        .off: "Off",
+        .opposite: "the Opposite",
+    ]
+
+    var change: PolicyChange {
+        switch self {
+        case .on: .on
+        case .off: .off
+        case .opposite: .opposite
+        }
+    }
+}
+
+struct SwitchPolicy: AppIntent {
+    static let title: LocalizedStringResource = "Turn Snake Policy On or Off"
+    static let description = IntentDescription(
+        "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on.")
+    static let supportedModes: IntentModes = .background
+
+    @Parameter(title: "Policy")
+    var policy: PolicyEntity
+
+    @Parameter(title: "Turn", default: .on)
+    var state: PolicySwitchState
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Set \(\.$policy) to \(\.$state)")
+    }
+
+    @Dependency private var model: AppModel
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<Bool> & ProvidesDialog {
+        let done = try await explained { try await model.switchPolicy(policy.id, to: state.change) }
+        return .result(value: done.on, dialog: "\(done.text)")
+    }
+}
+
+struct ReconnectTunnel: AppIntent {
+    static let title: LocalizedStringResource = "Reconnect Snake Tunnel"
+    static let description = IntentDescription(
+        "Closes a tunnel and connects it again. Returns whether it is connected; a slow one may need longer than the action waits.")
+    static let supportedModes: IntentModes = .background
+
+    @Parameter(title: "Tunnel")
+    var tunnel: TunnelEntity
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Reconnect \(\.$tunnel)")
+    }
+
+    @Dependency private var model: AppModel
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<Bool> & ProvidesDialog {
+        let end = try await explained { try await model.reconnect(tunnel: tunnel.id) }
+        return .result(value: end.yes, dialog: "\(end.text)")
+    }
+}
+
+struct CheckPolicy: AppIntent {
+    static let title: LocalizedStringResource = "Is Snake Policy On"
+    static let description = IntentDescription(
+        "Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down.")
+    static let supportedModes: IntentModes = .background
+
+    @Parameter(title: "Policy")
+    var policy: PolicyEntity
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Is \(\.$policy) on")
+    }
+
+    @Dependency private var model: AppModel
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<Bool> & ProvidesDialog {
+        let answer = try await explained { try await model.policyWorks(policy.id) }
+        return .result(value: answer.yes, dialog: "\(answer.text)")
+    }
+}
+
+struct CheckTunnel: AppIntent {
+    static let title: LocalizedStringResource = "Is Snake Tunnel Connected"
+    static let description = IntentDescription("Returns whether a tunnel is connected now.")
+    static let supportedModes: IntentModes = .background
+
+    @Parameter(title: "Tunnel")
+    var tunnel: TunnelEntity
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Is \(\.$tunnel) connected")
+    }
+
+    @Dependency private var model: AppModel
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<Bool> & ProvidesDialog {
+        let answer = try await explained { try await model.tunnelWorks(tunnel.id) }
+        return .result(value: answer.yes, dialog: "\(answer.text)")
+    }
+}
+
 /// The actions people get without making a shortcut themselves: in the
 /// Shortcuts app, Spotlight and Siri.
 struct SnakeShortcuts: AppShortcutsProvider {
@@ -279,5 +466,14 @@ struct SnakeShortcuts: AppShortcutsProvider {
                     shortTitle: "Switch Profile", systemImageName: "person.crop.rectangle.stack")
         AppShortcut(intent: GetSnakeStatus(), phrases: ["\(.applicationName) status", "Is \(.applicationName) on"],
                     shortTitle: "Status", systemImageName: "info.circle")
+        // Ten is the most an app may list.
+        AppShortcut(intent: SwitchPolicy(), phrases: ["Turn on a \(.applicationName) policy", "Turn on \(\.$policy) in \(.applicationName)"],
+                    shortTitle: "Turn Policy On or Off", systemImageName: "switch.2")
+        AppShortcut(intent: ReconnectTunnel(), phrases: ["Reconnect a \(.applicationName) tunnel", "Reconnect \(\.$tunnel) in \(.applicationName)"],
+                    shortTitle: "Reconnect Tunnel", systemImageName: "arrow.clockwise")
+        AppShortcut(intent: CheckPolicy(), phrases: ["Is a \(.applicationName) policy on", "Is \(\.$policy) on in \(.applicationName)"],
+                    shortTitle: "Is Policy On", systemImageName: "questionmark.circle")
+        AppShortcut(intent: CheckTunnel(), phrases: ["Is a \(.applicationName) tunnel connected", "Is \(\.$tunnel) connected in \(.applicationName)"],
+                    shortTitle: "Is Tunnel Connected", systemImageName: "network")
     }
 }
