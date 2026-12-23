@@ -354,6 +354,47 @@ public class ModelTests
         Assert.Equal(TunnelType.Snakey, t.Type);
     }
 
+    /// A policy must not go out directly because the only tunnel it had,
+    /// though not by name, was removed.
+    [Fact]
+    public void ATunnelThatIsTheOnlyWayIsInUse()
+    {
+        var c = new ClientConfig
+        {
+            Tunnels = [new Tunnel { Id = "home", Name = "Home" }, new Tunnel { Id = "spare", Name = "Spare" }],
+            Routers = [new RouterLink { Key = "k", Name = "Flat", Tunnel = "home" }],
+        };
+        List<string> Users(string id, Policy p)
+        {
+            c.Policies = [p];
+            return c.PoliciesKeeping(id).names;
+        }
+        Policy Via(string? fallback, params string[] own) => new() { Id = 1, Name = "Via", Action = Words.Via, Via = "k", ViaFallback = fallback, Tunnels = [.. own] };
+        Assert.Equal(["Via"], Users("home", Via(null)));
+        Assert.False(c.PoliciesKeeping("home").byName);
+        Assert.Empty(Users("spare", Via(null)));
+        // Its traffic would be blocked for good; or its own tunnels carry it on.
+        Assert.Equal(["Via"], Users("home", Via(Words.FallbackBlock, "spare")));
+        Assert.Empty(Users("home", Via(null, "spare")));
+        Assert.Equal(["Via"], Users("spare", Via(null, "spare")));
+        Assert.True(c.PoliciesKeeping("spare").byName);
+        // The other tunnel is off: it carries nothing.
+        c.Tunnels[1].Enabled = false;
+        Assert.Equal(["Via"], Users("home", Via(null, "spare")));
+        c.Tunnels[1].Enabled = true;
+        // Only at another router's network.
+        Assert.Equal(["There"], Users("home", new Policy { Id = 1, Name = "There", Action = Words.Direct, OtherRouters = new Place { Action = Words.Via, Via = "k" } }));
+        // From the Default page: as long as it is the last one there.
+        c.Global = new Settings { Tunnels = ["home", "spare"] };
+        Assert.Empty(Users("home", new Policy { Id = 1, Name = "Default" }));
+        Assert.Equal(["Default"], c.PoliciesUsing("home"));
+        c.Global = new Settings { Tunnels = ["home"] };
+        Assert.Equal(["Default"], Users("home", new Policy { Id = 1, Name = "Default" }));
+        Assert.Empty(Users("home", new Policy { Id = 1, Name = "Default", Action = Words.Direct }));
+        // A list that no place uses keeps nothing.
+        Assert.Empty(Users("home", new Policy { Id = 1, Name = "Default", Action = Words.Direct, Tunnels = ["home"] }));
+    }
+
     [Fact]
     public void RemovingATunnelClearsOtherDns()
     {

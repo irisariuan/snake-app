@@ -477,6 +477,8 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake;
+				SNAKE_ICLOUD = "";
+				"SNAKE_ICLOUD[sdk=iphoneos*]" = iCloud.com.ariuan.snake;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 			};
@@ -504,6 +506,8 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.ariuan.snake;
+				SNAKE_ICLOUD = "";
+				"SNAKE_ICLOUD[sdk=iphoneos*]" = iCloud.com.ariuan.snake;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 			};

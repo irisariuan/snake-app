@@ -219,7 +219,7 @@ extension ClientConfig {
             }
             policies[i].missing = left.isEmpty ? nil : left
             let uses = effective(policies[i])
-            if uses.tunnels.isEmpty, (uses.missing ?? []).isEmpty, lacksWay(p) {
+            if (uses.missing ?? []).isEmpty, uses.tunnels.isEmpty && lacksWay(p) || staysBlocked(p, after: was) {
                 policies[i].missing = [Missing(kind: Missing.choice)]
             }
         }
