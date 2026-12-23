@@ -1804,6 +1804,7 @@
   "The name is only for this {0}. Change the address when the computer got another one on the network. Its name there, such as studio.local, keeps working.": "该名称仅在这台{0}上使用。如果电脑在网络中换了地址，请更改这里的地址。它在网络中的名称（例如 studio.local）会一直有效。",
   "The name or address the device reaches {0} at. It is written into the profile.": "设备用来连接{0}的名称或地址。它会写入配置文件。",
   "The name or public address devices reach {0} at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of {1} there.": "设备用来连接{0}的名称或公网地址，不含端口。如果设备只在你自己的网络中连接，或在外面只通过 Krait 连接，请留空：你配对的设备会使用{1}在该网络中的地址。",
+  "The old certificate is still trusted": "旧证书仍受信任",
   "The old certificate is still trusted: {0}": "旧证书仍受信任：{0}",
   "The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again.": "旧版本的设备已离开，或表示图标不一致。没有与它共享任何内容。要再次与它比对，请重新开始。",
   "The one there is stops working at once. Windows has to trust the new one then.": "现有证书会立即失效。之后 Windows 需要信任新证书。",

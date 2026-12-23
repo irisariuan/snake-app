@@ -757,6 +757,7 @@
 "The name is only for this computer. Change the address when the other one got another address on the network. Its name there, such as studio.local, keeps working.": "該名稱僅在此電腦上使用。如果另一台電腦在網路中換了位址，請更改這裡的位址。它在網路中的名稱（例如 studio.local）會一直有效。",
 "The name or address the device reaches {0} at. It is written into the profile.": "裝置用來連線{0}的名稱或位址。它會寫入設定檔。",
 "The name or public address devices reach {0} at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of {1} there.": "裝置用來連線{0}的名稱或公用位址，不含連接埠。如果裝置只在你自己的網路中連線，或在外面只透過 Krait 連線，請留空：你配對的裝置會使用{1}在該網路中的位址。",
+"The old certificate is still trusted": "舊憑證仍受信任",
 "The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again.": "舊版本的裝置已離開，或表示圖示不一致。沒有與它共享任何內容。要再次與它比對，請重新開始。",
 "The one there is stops working at once. Windows has to trust the new one then.": "現有憑證會立即失效。之後 Windows 需要信任新憑證。",
 "The other computer shows it under its QR code. Both must be on the same network.": "另一台電腦會在 QR Code 下方顯示它。兩者必須在同一網路中。",

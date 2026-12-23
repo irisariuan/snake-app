@@ -51,7 +51,7 @@ public sealed class InterceptionPage : LivePage
         if (HelperProblem(page)) return;
         var m = Settings;
         page.Children.Add(Ui.Card(
-            Switch(Tr.T("Intercept HTTPS"), Tr.T("Snake opens the secure connections to the sites you list, so that you can look into them and change them."), m.On == true, on => Change(x => x.On = on ? true : null)),
+            Switch(Tr.T("Intercept HTTPS"), Tr.T("Snake opens the secure connections to the sites you list, so that you can look into them and change them."), m.On == true, on => Change(x => x.On = on ? true : null), Known),
             Ui.Note(Tr.T("Between the app and Snake the connection is secured with a certificate that only this computer has, and between Snake and the site with the site\u2019s own. Snake checks that one against the certificates Windows trusts, and does less than a browser: it does not look up whether it was revoked."))));
         if (!Known)
         {
@@ -112,9 +112,9 @@ public sealed class InterceptionPage : LivePage
             Ui.Note(Tr.T("Apps refuse intercepted sites until Windows trusts the certificate. Windows may ask you to confirm. It is trusted for your user account only, and its key never leaves this computer. Stop trusting it when you no longer use interception. Firefox may keep its own list of certificates."))));
     }
 
-    private static Grid Switch(string title, string note, bool on, Action<bool> change)
+    private static Grid Switch(string title, string note, bool on, Action<bool> change, bool enabled = true)
     {
-        var toggle = new ToggleSwitch { IsOn = on, OnContent = Tr.T("On"), OffContent = Tr.T("Off"), MinWidth = 0 };
+        var toggle = new ToggleSwitch { IsOn = on, OnContent = Tr.T("On"), OffContent = Tr.T("Off"), MinWidth = 0, IsEnabled = enabled };
         AutomationProperties.SetName(toggle, title);
         toggle.Toggled += (_, _) => change(toggle.IsOn);
         return Ui.Row(Ui.Label(title, note), toggle);
@@ -194,20 +194,26 @@ public sealed class InterceptionPage : LivePage
         busy = true;
         turn++;
         Redraw();
-        string? why = null;
+        string? why = null, kept = null;
+        var old = trusted == true && !Model.Demo ? authority : null;
         try
         {
-            // The old one is of no use any more.
-            if (authority is { } old && trusted == true && !Model.Demo) await Task.Run(() => old.Trust(false));
             var a = await Model.Helper.NewAuthorityAsync();
             (authority, trusted) = (a, null);
             if (status is not null) (status.Ca, status.List) = (a.Info, []);
         }
         catch (Exception e) { why = Model.Said(e); }
+        // The old one is of no use any more, now that there is a new one.
+        if (why is null && old is not null)
+        {
+            try { if (!await Task.Run(() => old.Trust(false))) kept = ""; }
+            catch (Exception e) { kept = Format.Sentence(e.Message); }
+        }
         turn++;
         busy = false;
         Redraw();
         if (why is not null) await Ui.Tell(Root, Tr.T("There is no new certificate"), why);
+        if (kept is not null) await Ui.Tell(Root, Tr.T("The old certificate is still trusted"), kept);
     }
 
     /// Shows an empty list at once; it comes back when the helper refuses.

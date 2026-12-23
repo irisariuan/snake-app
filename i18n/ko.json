@@ -1804,6 +1804,7 @@
   "The name is only for this {0}. Change the address when the computer got another one on the network. Its name there, such as studio.local, keeps working.": "이 이름은 이 {0}에서만 사용됩니다. 네트워크에서 컴퓨터의 주소가 바뀌면 주소를 변경하십시오. studio.local과 같은 네트워크 이름은 계속 작동합니다.",
   "The name or address the device reaches {0} at. It is written into the profile.": "기기가 {0}에 연결할 때 사용하는 이름 또는 주소. 프로필에 기록됩니다.",
   "The name or public address devices reach {0} at, without a port. Leave it empty when they only connect on your own network, or from outside only over Krait: a device you pair then uses the address of {1} there.": "기기가 {0}에 연결할 때 사용하는 이름 또는 공인 주소(포트 제외). 기기가 내 네트워크에서만 연결하거나 밖에서는 Krait로만 연결한다면 비워 두십시오. 페어링한 기기는 그곳에서 {1}의 주소를 사용합니다.",
+  "The old certificate is still trusted": "이전 인증서는 아직 신뢰됩니다",
   "The old certificate is still trusted: {0}": "이전 인증서가 아직 신뢰되고 있습니다: {0}",
   "The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again.": "이전 버전의 기기가 떠났거나 아이콘이 다르다고 답했습니다. 그 기기와 아무것도 공유되지 않았습니다. 다시 비교하려면 처음부터 다시 시작하십시오.",
   "The one there is stops working at once. Windows has to trust the new one then.": "현재 인증서는 즉시 작동을 멈춥니다. 그런 다음 Windows가 새 인증서를 신뢰해야 합니다.",
