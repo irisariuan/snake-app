@@ -1,0 +1,334 @@
+package com.ariuan.snake
+
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
+import java.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+
+// HTTPS interception (config.MITM in snake-core): Snake answers the
+// connections to listed sites itself, with certificates of an authority
+// that only this device has, and opens its own connections to the sites.
+
+/** Its settings. */
+data class Interception(
+    val on: Boolean = false,
+    /** Names; each covers its subdomains, "*" is every site, "!name" is left alone whatever else is listed. */
+    val domains: List<String> = emptyList(),
+    /** Only sites whose name can be hidden (ECH). */
+    val echOnly: Boolean = false,
+    /** Refuse the connections of apps that do not accept the certificate, instead of leaving them alone. */
+    val blockRefused: Boolean = false,
+    val rules: List<ContentRule> = emptyList(),
+    val rest: Map<String, String> = emptyMap(),
+) {
+    /** "3 sites", "Every site". */
+    val sitesText: String
+        get() {
+            if ("*" in domains) return tr("Every site")
+            val n = domains.count { !it.startsWith("!") }
+            return if (n == 1) tr("1 site") else tr("{0} sites", n)
+        }
+
+    /** With a rule in the place of old, wherever that is now; at the end when there is no old one or it is gone. */
+    fun withRule(rule: ContentRule, old: ContentRule?): Interception {
+        val i = if (old == null) -1 else rules.indexOf(old)
+        return copy(rules = if (i < 0) rules + rule else rules.toMutableList().also { it[i] = rule })
+    }
+
+    fun toJson(): JSONObject = JSONObject().apply {
+        putRest(rest)
+        if (on) put("on", true)
+        if (domains.isNotEmpty()) put("domains", JSONArray(domains))
+        if (echOnly) put("ech_only", true)
+        if (blockRefused) put("block_refused", true)
+        if (rules.isNotEmpty()) put("rules", JSONArray().also { a -> rules.forEach { a.put(it.toJson()) } })
+    }
+
+    companion object {
+        private val known = setOf("on", "domains", "ech_only", "block_refused", "rules")
+
+        fun from(o: JSONObject) = Interception(
+            on = o.optBoolean("on"),
+            domains = o.strings("domains"),
+            echOnly = o.optBoolean("ech_only"),
+            blockRefused = o.optBoolean("block_refused"),
+            rules = o.objects("rules").map(ContentRule::from),
+            rest = o.rest(known),
+        )
+
+        /** The sites in a text, one per line, as the core keeps them. */
+        fun sites(text: String): List<String> = text.lines().mapNotNull { line ->
+            var name = line.trim().lowercase()
+            val not = name.startsWith("!")
+            name = name.removePrefix("!").trim().removePrefix("https://").removePrefix("http://")
+                .substringBefore('/').removePrefix("*.").removeSuffix(".")
+            if (name.isEmpty()) null else if (not) "!$name" else name
+        }.distinct()
+    }
+}
+
+/** The interception settings, empty ones when there are none. */
+val Config.intercepts: Interception get() = mitm ?: Interception()
+
+/** With these; none are kept while they are empty. */
+fun Config.intercepting(m: Interception): Config = copy(mitm = m.takeUnless { it == Interception() })
+
+const val CONTENT_UPLOAD = "upload"
+const val CONTENT_DOWNLOAD = "download"
+const val CONTENT_URL = "url"
+const val CONTENT_HEADERS = "headers"
+const val CONTENT_BODY = "body"
+const val CONTENT_RECORD = "record"
+const val CONTENT_BLOCK = "block"
+const val CONTENT_REPLACE = "replace"
+
+/** A rule for what is inside intercepted connections (config.ContentRule). */
+data class ContentRule(
+    val name: String = "",
+    val disabled: Boolean = false,
+    /** As in Interception.domains, each optionally with a path. */
+    val sites: List<String> = emptyList(),
+    /** App rules, as in a policy (empty: every app). */
+    val apps: List<String> = emptyList(),
+    val direction: String = CONTENT_DOWNLOAD,
+    val where: String = CONTENT_BODY,
+    val pattern: String = "",
+    val regex: Boolean = false,
+    val action: String = CONTENT_RECORD,
+    val replace: String = "",
+    val rest: Map<String, String> = emptyMap(),
+) {
+    val title: String get() = name.ifEmpty { pattern }
+
+    /** "Block it · What the site answers · Body". */
+    val detail: String get() = listOf(actionText(action), directionText(direction), whereText(where)).joinToString(" \u00b7 ")
+
+    /** The apps as the editor shows them, one app: line each. */
+    val appsText: String get() = RuleText.addingApps("", apps)
+
+    /** The other direction; only what an app sends has an address. */
+    fun towards(direction: String): ContentRule = copy(direction = direction, where = if (where in places(direction)) where else CONTENT_BODY)
+
+    /** With the editor's texts, and without what its other choices make meaningless. */
+    fun tidied(sites: String, apps: String): ContentRule = towards(direction).copy(
+        name = name.trim(),
+        sites = sites.lines().map { it.trim() }.filter { it.isNotEmpty() },
+        apps = RuleText.parse(apps, RULES_APPS).filter { it.kind == RuleText.Kind.App }.map { it.value }.distinct(),
+        replace = if (action == CONTENT_REPLACE) replace else "",
+    )
+
+    fun toJson(): JSONObject = JSONObject().apply {
+        putRest(rest)
+        if (name.isNotEmpty()) put("name", name)
+        if (disabled) put("disabled", true)
+        if (sites.isNotEmpty()) put("sites", JSONArray(sites))
+        if (apps.isNotEmpty()) put("apps", JSONArray(apps))
+        put("direction", direction)
+        put("where", where)
+        put("pattern", pattern)
+        if (regex) put("regex", true)
+        put("action", action)
+        if (replace.isNotEmpty()) put("replace", replace)
+    }
+
+    companion object {
+        private val known = setOf("name", "disabled", "sites", "apps", "direction", "where", "pattern", "regex", "action", "replace")
+
+        val directions = listOf(CONTENT_UPLOAD, CONTENT_DOWNLOAD)
+        val actions = listOf(CONTENT_RECORD, CONTENT_BLOCK, CONTENT_REPLACE)
+
+        fun places(direction: String): List<String> =
+            if (direction == CONTENT_UPLOAD) listOf(CONTENT_URL, CONTENT_HEADERS, CONTENT_BODY) else listOf(CONTENT_HEADERS, CONTENT_BODY)
+
+        // What a newer core may add shows as it is written.
+        fun directionText(d: String): String = when (d) {
+            CONTENT_UPLOAD -> tr("What the app sends")
+            CONTENT_DOWNLOAD -> tr("What the site answers")
+            else -> d
+        }
+
+        fun whereText(w: String): String = when (w) {
+            CONTENT_URL -> tr("Address")
+            CONTENT_HEADERS -> tr("Headers")
+            CONTENT_BODY -> tr("Body")
+            else -> w
+        }
+
+        fun actionText(a: String): String = when (a) {
+            CONTENT_RECORD, "" -> tr("Record it")
+            CONTENT_BLOCK -> tr("Block it")
+            CONTENT_REPLACE -> tr("Replace it")
+            else -> a
+        }
+
+        /** What is wrong with the apps box (null: nothing). */
+        fun appsProblem(text: String): String? =
+            if (RuleText.parse(text, RULES_APPS).any { it.kind == RuleText.Kind.LeftOut }) {
+                tr("A content rule cannot leave an app out: list the apps it is for.")
+            } else {
+                null
+            }
+
+        fun from(o: JSONObject) = ContentRule(
+            name = o.optString("name"),
+            disabled = o.optBoolean("disabled"),
+            sites = o.strings("sites"),
+            apps = o.strings("apps"),
+            direction = o.optString("direction"),
+            where = o.optString("where"),
+            pattern = o.optString("pattern"),
+            regex = o.optBoolean("regex"),
+            action = o.optString("action"),
+            replace = o.optString("replace"),
+            rest = o.rest(known),
+        )
+    }
+}
+
+private fun time(s: String): Instant? = try {
+    OffsetDateTime.parse(s).toInstant()
+} catch (e: DateTimeParseException) {
+    null
+}
+
+private fun appOf(o: JSONObject): String = (o.optJSONObject("app") ?: JSONObject()).let { a -> a.optString("id").ifEmpty { a.optString("path") } }
+
+/** The certificate authority in words (mitm.Info). */
+data class AuthorityInfo(val subject: String, val fingerprint: String, val notAfter: Instant?) {
+    companion object {
+        fun from(o: JSONObject) = AuthorityInfo(o.optString("subject"), o.optString("fingerprint"), time(o.optString("not_after")))
+    }
+}
+
+/** The certificate authority, to be installed in Android's settings. */
+class Authority(val info: AuthorityInfo, val der: ByteArray) {
+    companion object {
+        fun parse(text: String): Authority {
+            val o = JSONObject(text)
+            return Authority(AuthorityInfo.from(o.getJSONObject("info")), Base64.getDecoder().decode(o.getString("der")))
+        }
+    }
+}
+
+/** What the core says about interception (GET /v1/mitm). */
+data class InterceptionStatus(
+    val on: Boolean,
+    val ca: AuthorityInfo?,
+    /** Why nothing is intercepted though it is on ("": nothing is wrong). */
+    val problem: String,
+    val list: List<LeftAlone>,
+) {
+    /** An app's connections to a site that are left alone, or blocked. */
+    data class LeftAlone(val app: String, val name: String, val reason: String, val blocked: Boolean)
+
+    companion object {
+        fun parse(text: String): InterceptionStatus {
+            val o = JSONObject(text)
+            return InterceptionStatus(
+                on = o.optBoolean("on"),
+                ca = o.optJSONObject("ca")?.let(AuthorityInfo::from),
+                problem = o.optString("problem"),
+                list = o.objects("list").map { LeftAlone(appOf(it), it.optString("name"), it.optString("reason"), it.optBoolean("blocked")) },
+            )
+        }
+    }
+}
+
+/** One request and its answer (inspect.Event). */
+data class Exchange(
+    val id: Long,
+    val time: Instant? = null,
+    /** The app's package name, "" when not known. */
+    val app: String = "",
+    val host: String = "",
+    val method: String = "",
+    val path: String = "",
+    /** 0: none yet. */
+    val status: Int = 0,
+    val sent: Long = 0,
+    val received: Long = 0,
+    val done: Boolean = false,
+    /** What a content rule blocked: "upload" or "download" ("": nothing). */
+    val blocked: String = "",
+    val edited: Boolean = false,
+    val matches: List<Match> = emptyList(),
+    val error: String = "",
+    val requestHeaders: List<String> = emptyList(),
+    val answerHeaders: List<String> = emptyList(),
+    val requestBody: String = "",
+    val answerBody: String = "",
+) {
+    data class Match(val rule: String, val count: Int)
+
+    val address: String get() = "https://$host$path"
+    val failed: Boolean get() = blocked.isNotEmpty() || error.isNotEmpty()
+
+    /** How it went: "200", "Blocked", "Failed". */
+    val outcome: String
+        get() = when {
+            blocked.isNotEmpty() -> tr("Blocked")
+            error.isNotEmpty() -> tr("Failed")
+            status != 0 -> status.toString()
+            done -> tr("No answer")
+            else -> tr("Waiting\u2026")
+        }
+
+    /** "Chrome · 12 KB · changed by a rule"; app: its name. */
+    fun detail(app: String): String = listOfNotNull(
+        outcome,
+        app.ifEmpty { null },
+        if (done) bytesText(received) else null,
+        if (edited) tr("changed by a rule") else null,
+    ).joinToString(" \u00b7 ")
+
+    companion object {
+        fun parse(text: String): Exchange = from(JSONObject(text))
+
+        fun from(o: JSONObject) = Exchange(
+            id = o.optLong("id"),
+            time = time(o.optString("time")),
+            app = appOf(o),
+            host = o.optString("host"),
+            method = o.optString("method"),
+            path = o.optString("path"),
+            status = o.optInt("status"),
+            sent = o.optLong("sent"),
+            received = o.optLong("received"),
+            done = o.optBoolean("done"),
+            blocked = o.optString("blocked"),
+            edited = o.optBoolean("edited"),
+            matches = o.objects("matches").map { Match(it.optString("rule"), it.optInt("count")) },
+            error = o.optString("error"),
+            requestHeaders = o.strings("req_headers"),
+            answerHeaders = o.strings("resp_headers"),
+            requestBody = o.optString("req_body"),
+            answerBody = o.optString("resp_body"),
+        )
+    }
+}
+
+/** What goes through intercepted connections (GET /v1/mitm/live), the oldest first. */
+data class LiveTraffic(val events: List<Exchange> = emptyList(), val seq: Long = 0, val content: Boolean = false) {
+    /** With the answer to "what is new after this", unless another came meanwhile. */
+    fun adding(new: LiveTraffic, after: Long): LiveTraffic {
+        if (after != seq || new.events.isEmpty() && new.seq == seq && new.content == content) return this
+        // A core that started again counts from the beginning.
+        val byId = LinkedHashMap<Long, Exchange>()
+        if (new.seq >= after) events.forEach { byId[it.id] = it }
+        new.events.forEach { byId[it.id] = it }
+        val all = if (byId.size > MOST) byId.values.sortedBy { it.id }.takeLast(MOST) else byId.values.toList()
+        return LiveTraffic(all, new.seq, new.content)
+    }
+
+    companion object {
+        /** The most the core keeps too. */
+        const val MOST = 200
+
+        fun parse(text: String): LiveTraffic {
+            val o = JSONObject(text)
+            return LiveTraffic(o.objects("events").map(Exchange::from), o.optLong("seq"), o.optBoolean("content"))
+        }
+    }
+}

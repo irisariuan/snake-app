@@ -244,6 +244,7 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: (
                 } + if (r.killSwitch) tr(" · kill switch on") else "",
             )
         }
+        if (r.intercepted) add(tr("Opened by Snake") to tr("Yes, for HTTPS interception"))
         add(tr("Policy") to r.policyName.ifEmpty { tr("None matched") })
         if (r.rule.isNotEmpty()) add(tr("Matched by") to r.rule)
         if (!r.lookup) add(tr("Went") to if (r.abandoned) tr("Not used: the app connected another way") else said(r.went).ifEmpty { config.viaName(r.via).ifEmpty { tr("nowhere") } })
