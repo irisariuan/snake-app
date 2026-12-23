@@ -149,7 +149,7 @@ final class FarEnd {
         far.screen = far.has
         far.holdSaves = true
         far.queue.add(["a", "followed", "b"])
-        async let end = far.queue.run({ $0.removeAll { $0 == "followed" } }) {
+        async let end = far.queue.run({ $0.removeAll { $0 == "followed" } }) { @MainActor in
             #expect(far.sent.count == 1 && far.has.contains("b"))
             far.has.removeAll { $0 == "followed" }
             far.has.append("by helper")
