@@ -28,7 +28,10 @@ public sealed class RuleEditor
     private string checkedText = "";
     private bool applying, typed, wantList;
     private int version;
-    private RuleCompletion? completion;
+
+    /// The text and the word that the open list is for.
+    private string listText = "";
+    private int listStart, listEnd;
 
     /// The box and its problem list, to put in a form.
     public FrameworkElement View { get; }
@@ -67,7 +70,9 @@ public sealed class RuleEditor
         timer.Tick += (_, _) => _ = Check();
         edit.TextChanged += (_, _) =>
         {
-            if (applying || Text() == checkedText) return;
+            if (applying) return;
+            Narrow();
+            if (Text() == checkedText) return;
             typed = true;
             timer.Stop();
             timer.Start();
@@ -146,8 +151,7 @@ public sealed class RuleEditor
         Last = r;
         Paint(r);
         ShowProblems(r);
-        completion = r.Completion;
-        if (typed || wantList) ShowList(text, r.Completion);
+        if (typed || wantList) ShowList(text, r.Completion, asked: wantList);
         typed = wantList = false;
         Checked?.Invoke();
     }
@@ -222,7 +226,7 @@ public sealed class RuleEditor
 
     /// The suggestions: the helper's, with this computer's folders and
     /// programs first after a Windows path.
-    private void ShowList(string text, RuleCompletion? c)
+    private void ShowList(string text, RuleCompletion? c, bool asked)
     {
         list.Items.Clear();
         if (c is null || c.Start < 0 || c.End > text.Length || c.Start > c.End) { popup.Hide(); return; }
@@ -234,7 +238,8 @@ public sealed class RuleEditor
             list.Items.Add(new ListViewItem { Content = row, Tag = it, Padding = new Thickness(10, 4, 10, 4) });
         }
         if (list.Items.Count == 0) { popup.Hide(); return; }
-        list.SelectedIndex = 0;
+        (listText, listStart, listEnd) = (text, c.Start, c.End);
+        list.SelectedIndex = asked || c.End > c.Start || !RuleCompletion.NewLineFits(text, c.End) ? 0 : -1;
         edit.Document.Selection.GetRect(PointOptions.ClientCoordinates, out var rect, out _);
         popup.ShowAt(edit, new FlyoutShowOptions
         {
@@ -265,15 +270,39 @@ public sealed class RuleEditor
         }
     }
 
+    /// While the rules are checked again, the open list keeps only what goes
+    /// on from the word as it is now: Enter must not pick a suggestion made
+    /// for an older text.
+    private void Narrow()
+    {
+        if (!popup.IsOpen) return;
+        var text = Text();
+        if (text == listText) return;
+        var selection = edit.Document.Selection;
+        var at = selection.StartPosition;
+        // Typed at the word: what is in front of it and behind it is as before.
+        if (selection.EndPosition != at || at < listStart || at > text.Length
+            || !text.AsSpan(0, listStart).SequenceEqual(listText.AsSpan(0, listStart)) || !text.AsSpan(at).SequenceEqual(listText.AsSpan(listEnd)))
+        {
+            popup.Hide();
+            return;
+        }
+        var word = text[listStart..at];
+        for (var i = list.Items.Count - 1; i >= 0; i--)
+            if (list.Items[i] is ListViewItem { Tag: RuleItem it } && !RuleCompletion.GoesOn(it, word)) list.Items.RemoveAt(i);
+        if (list.Items.Count == 0) { popup.Hide(); return; }
+        (listText, listEnd) = (text, at);
+        list.SelectedIndex = word.Length > 0 ? Math.Max(list.SelectedIndex, 0) : -1;
+    }
+
     private void Accept(ListViewItem? item)
     {
-        if (item?.Tag is not RuleItem it || completion is null) return;
+        if (item?.Tag is not RuleItem it) return;
         popup.Hide();
-        // The suggestions were made for the text as it was checked: typed on since, they may not fit.
-        if (Text() != checkedText || completion.End > checkedText.Length) return;
-        var range = edit.Document.GetRange(completion.Start, completion.End);
+        if (Text() != listText) return;
+        var range = edit.Document.GetRange(listStart, listEnd);
         range.Text = it.Text;
-        edit.Document.Selection.SetRange(completion.Start + it.Text.Length, completion.Start + it.Text.Length);
+        edit.Document.Selection.SetRange(listStart + it.Text.Length, listStart + it.Text.Length);
         edit.Focus(FocusState.Programmatic);
         // A rule word, an option or a folder usually goes on: offer what comes next.
         if (it.Text.EndsWith(':') || it.Text.EndsWith('=') || it.Text.EndsWith('(') || it.Text.EndsWith('[') || it.Text.EndsWith(';') || it.Kind == RuleItem.Value || it.Text.EndsWith('\\') || it.Text.EndsWith('.')) wantList = true;
@@ -299,12 +328,18 @@ public sealed class RuleEditor
                 e.Handled = true;
                 break;
             case VirtualKey.Up:
-                list.SelectedIndex = (list.SelectedIndex - 1 + list.Items.Count) % list.Items.Count;
+                list.SelectedIndex = list.SelectedIndex > 0 ? list.SelectedIndex - 1 : list.Items.Count - 1;
                 list.ScrollIntoView(list.SelectedItem);
                 e.Handled = true;
                 break;
             case VirtualKey.Enter or VirtualKey.Tab:
-                Accept(list.SelectedItem as ListViewItem);
+                Narrow(); // the text may be newer than its event
+                if (!popup.IsOpen || edit.Document.Selection.Length != 0 || (e.Key == VirtualKey.Enter && list.SelectedIndex < 0))
+                {
+                    popup.Hide();
+                    break;
+                }
+                Accept((list.SelectedItem ?? list.Items[0]) as ListViewItem);
                 e.Handled = true;
                 break;
             case VirtualKey.Escape:

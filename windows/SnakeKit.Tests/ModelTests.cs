@@ -36,6 +36,16 @@ public class ModelTests
     /// Network numbers have 32 bits: the settings still load with one
     /// that is larger than an int holds.
     [Fact]
+    public void EnterIsANewLineUntilAWordIsStarted()
+    {
+        foreach (var (text, fits) in new[] { ("", true), ("drop:or:(", true), ("a.com\nor:(b.com, ", true), ("if:a.com;", true), ("drop[type=reject;", false), ("drop:", false), ("drop[ttl=1h]:or:(", true) })
+            Assert.Equal(fits, RuleCompletion.NewLineFits(text, text.Length));
+        Assert.True(RuleCompletion.GoesOn(new RuleItem { Text = "drop:" }, "DR"));
+        Assert.False(RuleCompletion.GoesOn(new RuleItem { Text = "drop:" }, "di"));
+        Assert.False(RuleCompletion.GoesOn(new RuleItem { Text = "or:(" }, "or:("));
+    }
+
+    [Fact]
     public void LargeNetworkNumbers()
     {
         var c = Json.Read<ClientConfig>("""{"policies":[{"id":1,"name":"x","asns":[4200000000]}],"rule_lists":[{"name":"l","asns":[4200000000]}]}""");
