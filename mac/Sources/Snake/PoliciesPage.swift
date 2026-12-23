@@ -202,6 +202,7 @@ enum PolicySummary {
         if what.isEmpty { what.append(tr("nothing chosen yet")) }
         var line = what.joined(separator: tr(" and "))
         line = line.prefix(1).uppercased() + line.dropFirst()
+        if let from = policy.from { line = tr("From “\(model.config.routerName(from))”") + " · " + line }
         guard let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return line }
         return line + " · " + way
     }

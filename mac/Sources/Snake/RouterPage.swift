@@ -35,6 +35,7 @@ struct RouterPage: View {
                         // router and a profile may be linked to one.
                         if model.config.watchesRouters, let home = s.home { router(home) }
                         if model.config.watchesRouters || !model.config.routers.isEmpty { saved }
+                        if !model.config.routers.isEmpty { FollowSection(host: model) }
                     }
                 }
                 .formStyle(.grouped)
@@ -67,7 +68,8 @@ struct RouterPage: View {
         } message: { r in
             let via = model.config.policies.filter { $0.awayAction == .via && $0.via == r.key }.map(\.name).joined(separator: ", ")
             Text(tr("On its network \(model.here) then works alone, with its own tunnels, until you save the router again.")
-                + (via.isEmpty ? "" : tr(" These policies go via it: \(via). Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel.")))
+                + (via.isEmpty ? "" : tr(" These policies go via it: \(via). Each changes to its own tunnels. One without any then goes out directly, or is blocked if it may not leave without a tunnel."))
+                + (model.config.policies(from: r.key).isEmpty ? "" : tr(" The policies followed from it stay, as your own.")))
         }
         .onChange(of: model.config.routers, initial: true) {
             // SNAKE_TEST_EDIT=router opens the first saved router's sheet (for pictures).
@@ -197,10 +199,7 @@ struct RouterPage: View {
         }
     }
 
-    static func title(_ r: RouterLink) -> String {
-        if let name = r.name, !name.isEmpty { return name }
-        return tr("Router ") + (RouterLink.fingerprint(of: r.key) ?? "")
-    }
+    static func title(_ r: RouterLink) -> String { r.title }
 
     private var mode: Binding<String> {
         Binding(

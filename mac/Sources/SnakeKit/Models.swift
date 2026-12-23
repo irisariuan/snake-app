@@ -108,6 +108,11 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     /// Every destination of its apps but the networks the device is on. The
     /// policy's own rules are not used meanwhile.
     public var allTraffic: Bool?
+    /// With allTraffic, its rules are used all the same, but only to block
+    /// and to leave out.
+    public var allTrafficRules: Bool?
+    /// The router it is followed from (Follow.swift); nil: the person's own.
+    public var from: Origin?
     /// Its folder in the list.
     public var folder: String?
     /// The country (two letters) its connections must come out in: a tunnel
@@ -151,7 +156,8 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case atRouters = "at_routers"
         case otherRouters = "other_routers"
         case allTraffic = "all_traffic"
-        case folder
+        case allTrafficRules = "all_traffic_rules"
+        case from, folder
         case country = "expected_country"
         case dropMode = "drop_mode"
         case uid, missing
@@ -362,6 +368,8 @@ public struct RuleList: Codable, Equatable, Sendable {
     @NullAsEmpty public var domains: [String] = []
     @NullAsEmpty public var asns: [Int] = []
     @NullAsEmpty public var cidrs: [String] = []
+    /// The router it is followed from (Follow.swift).
+    public var from: Origin?
 
     public init(name: String) { self.name = name }
 }
@@ -638,9 +646,11 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var revision: String?
     /// The settings it knows that older ones drop without a word.
     public var features: [String]?
+    /// The routers it follows, or asked to (Follow.swift).
+    public var follows: [FollowStatus]?
 
     enum CodingKeys: String, CodingKey {
-        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, offline, paused, profile, policies, stats, unsupported, features
+        case version, build, mode, interface, tunnels, openvpn, snakey, home, stopped, offline, paused, profile, policies, stats, unsupported, features, follows
         case routerPolicies = "router_policies"
         case configRevision = "config_revision"
         case revision
@@ -711,6 +721,8 @@ public struct Profile: Codable, Equatable, Identifiable, Sendable {
     @NullAsEmpty public var routers: [String] = []
     /// Ids of the policies that are on in this profile.
     @NullAsEmpty public var policies: [Int] = []
+    /// The router whose policies it has (Follow.swift).
+    public var from: Origin?
     /// Its identity on all of the person's devices (Policy.uid).
     public var uid: String?
 

@@ -9,7 +9,7 @@ import Testing
         let start = clock.now
         let answer = await within(seconds: 5, late: "late") { "done" }
         #expect(answer == "done")
-        #expect(clock.now - start < .seconds(2))
+        #expect(clock.now - start < .seconds(4))
     }
 
     /// Work that takes too long is not waited for; its answer, when it

@@ -1150,6 +1150,75 @@ final class OneShotServer: @unchecked Sendable {
         #expect(c.tunnels.isEmpty && c.routers[0].tunnel == nil && c.otherDNS == nil)
     }
 
+    /// A tunnel that is the only way of a policy is in use, also when the
+    /// policy does not name it: it must not go out directly for a deleted one.
+    @Test func aTunnelThatIsTheOnlyWayIsInUse() {
+        var c = ClientConfig()
+        c.tunnels = ["home", "spare"].map { Tunnel(id: $0, name: $0, type: TunnelType.wireGuard, conf: "x") }
+        c.routers = [RouterLink(key: "k", name: "Flat")]
+        c.routers[0].tunnel = "home"
+        var p = Policy(id: 1, name: "Via")
+        p.awayAction = .via
+        p.via = "k"
+        c.policies = [p]
+        #expect(c.policies(keeping: "home").names == ["Via"] && !c.policies(keeping: "home").byName)
+        #expect(c.policies(keeping: "spare").names.isEmpty)
+        // Its traffic would be blocked for good.
+        c.policies[0].viaFallback = "block"
+        c.policies[0].tunnels = ["spare"]
+        #expect(c.policies(keeping: "home").names == ["Via"])
+        // Its own tunnels carry it on, unless they are off.
+        c.policies[0].viaFallback = nil
+        #expect(c.policies(keeping: "home").names.isEmpty && c.policies(using: "home") == ["Via"])
+        #expect(c.policies(keeping: "spare").names == ["Via"] && c.policies(keeping: "spare").byName)
+        c.tunnels[1].enabled = false
+        #expect(c.policies(keeping: "home").names == ["Via"])
+        c.tunnels[1].enabled = true
+        // Only at another router's network.
+        c.policies[0] = Policy(id: 1, name: "There")
+        c.policies[0].awayAction = .direct
+        c.policies[0].otherRouters = Place(action: .via, via: "k")
+        #expect(c.policies(keeping: "home").names == ["There"])
+        // From the Default page: as long as it is the last one there.
+        c.policies[0] = Policy(id: 1, name: "Default")
+        c.global = PolicySettings()
+        c.global?.tunnels = ["home", "spare"]
+        #expect(c.policies(keeping: "home").names.isEmpty && c.policies(using: "home") == ["Default"])
+        c.global?.tunnels = ["home"]
+        #expect(c.policies(keeping: "home").names == ["Default"])
+        // A list that no place uses keeps nothing.
+        c.policies[0].awayAction = .direct
+        c.policies[0].tunnels = ["home"]
+        #expect(c.policies(keeping: "home").names.isEmpty && c.policies(using: "home").isEmpty)
+    }
+
+    /// With the sync a tunnel can be deleted while policies use it: one that
+    /// reached a router through it is blocked then, until another way is chosen.
+    @Test func aDeletedTunnelToARouterBlocks() {
+        var c = ClientConfig()
+        c.tunnels = ["home", "spare"].map { Tunnel(id: $0, name: $0, type: TunnelType.wireGuard, conf: "x") }
+        c.routers = [RouterLink(key: "k", name: "Flat")]
+        c.routers[0].tunnel = "home"
+        c.policies = (1...2).map { i in
+            var p = Policy(id: i, name: "P\(i)")
+            p.awayAction = .via
+            p.via = "k"
+            return p
+        }
+        c.policies[1].tunnels = ["spare"]
+        let old = c
+        c.removeTunnel(id: "home", leaving: Missing(kind: Missing.tunnel, id: "home", name: "home", type: TunnelType.wireGuard))
+        #expect(c.policies.map(\.missing) == [[Missing(kind: Missing.choice)], nil])
+        #expect(c.effective(c.policies[0]).killSwitch == true)
+        // The save's own tidying leaves it; another way settles it.
+        c.tidyMissing(since: old)
+        #expect(c.policies[0].missing != nil)
+        let blocked = c
+        c.policies[0].tunnels = ["spare"]
+        c.tidyMissing(since: blocked)
+        #expect(c.policies[0].missing == nil)
+    }
+
     /// Return in the rule editor is a new line until a word is started, and
     /// an open list follows what is typed.
     @Test func suggestionsWhileTyping() {

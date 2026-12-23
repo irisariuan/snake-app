@@ -79,6 +79,8 @@ struct PoliciesView: View {
                                         if let i = model.config.policies.firstIndex(where: { $0.id == id }) {
                                             let policy = model.config.policies[i]
                                             PolicyRow(number: i + 1, policy: policy) { editing = Draft(policy: policy, isNew: false) }
+                                                // The router's: it would come back.
+                                                .deleteDisabled(policy.from != nil)
                                         }
                                     }
                                 }
@@ -351,6 +353,7 @@ struct PolicyRow: View {
                 what += tr(" (\(phone.idle.count) not supported on this \(deviceName))")
             }
         }
+        if let from = policy.from { what = tr("From “\(model.config.routerName(from))”") + " · " + what }
         guard let way = PolicyWayText.line(policy, config: model.config, status: model.status, profile: model.shownProfile) else { return what }
         return what + " · " + way
     }

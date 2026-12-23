@@ -484,6 +484,7 @@ struct RouterView: View {
             }
             if model.ready, !model.config.watchesRouters {
                 myRouters
+                follow
             } else if model.ready, let home = model.status?.home {
                 if !model.routing, !searching {
                     Section {
@@ -494,6 +495,7 @@ struct RouterView: View {
                 if !searching { network(home) }
                 myRouters
                 if !searching { offered(home) }
+                follow
             } else {
                 Section { CoreMissing() }
             }
@@ -588,6 +590,13 @@ struct RouterView: View {
             } footer: {
                 Text("A network with one of these routers is treated as home. Open a router to name it and to choose the tunnel of \(model.here) to it; swipe to forget it.")
             }
+        }
+    }
+
+    /// Following a router (SnakeKit FollowViews.swift).
+    @ViewBuilder private var follow: some View {
+        if !searching, !model.config.routers.isEmpty {
+            FollowSection(host: model) { AnyView($0.holdsNotices()) }
         }
     }
 

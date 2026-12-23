@@ -416,13 +416,14 @@ struct PolicyOutline: NSViewRepresentable {
                     if let p = self?.config.policies.first(where: { $0.id == id }) { self?.parent.showPath(p) }
                 })
                 menu.addItem(moveMenu(allowed: folders))
-                menu.addItem(ActionItem(tr("Delete")) { [weak self] in
+                // A followed one would come back.
+                if config.policies.first(where: { $0.id == id })?.from == nil { menu.addItem(ActionItem(tr("Delete")) { [weak self] in
                     guard let self else { return }
                     var c = self.config
                     c.policies.removeAll { $0.id == id }
                     c.groupFolders()
                     self.parent.apply(c)
-                })
+                }) }
             case .folder(let name):
                 menu.addItem(moveMenu(allowed: folders.filter { $0 != name && !tree.isInside(.folder($0), folder: name) }))
                 menu.addItem(ActionItem(tr("Folder Settings…")) { [weak self] in self?.parent.editFolder(name) })

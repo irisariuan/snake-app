@@ -52,6 +52,8 @@ public protocol HelperAPI: ComputersAPI {
     func logs(after seq: Int64) async throws -> [LogLine]
     /// A call under /v1/mitm (Interception.swift), and its answer.
     func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data
+    /// A call under /v1/follow (Follow.swift), and its answer.
+    func followCall(_ method: String, _ path: String, body: Data?) async throws -> Data
     /// Closes one tunnel and opens it again with a new session. Answers
     /// at once; the tunnel's error is "restarting" until it is back.
     func restartTunnel(id: String) async throws -> HelperStatus
@@ -502,6 +504,11 @@ public struct HelperClient: HelperAPI {
 
     public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
         try await reply(method, path, body: body)
+    }
+
+    public func followCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
+        // It may ask the router, and start with what that answers.
+        try await reply(method, path, body: body, timeout: HelperClient.saveTimeout)
     }
 
     /// Where a call goes, and how long it may take: this helper gives a

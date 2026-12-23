@@ -98,7 +98,6 @@ import com.ariuan.snake.withSnakeyPassthrough
 import com.ariuan.snake.withSnakeyProtocol
 import com.ariuan.snake.tunnelTypeOf
 import com.ariuan.snake.typeLabel
-import com.ariuan.snake.tunnelUsers
 import com.ariuan.snake.deleteProblem
 import com.ariuan.snake.tr
 
@@ -412,7 +411,6 @@ fun TunnelEditor(
             }
 
             if (original != null) {
-                val users = config.tunnelUsers(original.id)
                 val restarting by model.restarting.collectAsState()
                 val st = status.tunnels.firstOrNull { it.id == original.id }
                 if (original.enabled && st != null && status.running && st.canRestart) {
@@ -440,9 +438,7 @@ fun TunnelEditor(
                     },
                     enabled = !saving,
                 ) { Text(tr("Delete tunnel"), color = MaterialTheme.colorScheme.error) }
-                if (users.isNotEmpty()) {
-                    Note(tr("In use by ") + users.joinToString(", ") { it.name.ifEmpty { tr("Policy {0}", it.id) } } + tr(". Take it out of ") + (if (users.size == 1) tr("that policy") else tr("those policies")) + tr(" before deleting it."))
-                }
+                config.deleteProblem(original.id)?.let { Note(it.text) }
             }
         }
     }
