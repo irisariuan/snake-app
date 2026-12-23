@@ -560,6 +560,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var id = p.Id;
         var from = p.From!;
         var may = Model.Status?.MayEdit(p) == true;
+        var opened = p.Copy();
+        var were = c.Profiles.Where(x => x.Policies.Contains(id)).Select(x => x.Id).ToHashSet();
         var changed = Model.Watch(x => x.Policies.Find(y => y.Id == id));
 
         var note = Ui.Note(may ? Tr.T("What you change here is saved on the router, for every device that uses this policy. Its switches and its folder are only yours.")
@@ -611,7 +613,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var rulesTab = Ui.Stack(12, own, rules);
 
         // The options other policies have beside their tunnels.
-        var kill = new CheckBox { Content = Tr.T("Kill switch"), IsChecked = p.KillSwitch == true };
+        // Off until it is known whether it is forced on (ReadNotes).
+        var kill = new CheckBox { Content = Tr.T("Kill switch"), IsChecked = p.KillSwitch == true, IsEnabled = false };
         var first = new RadioButtons { Header = Tr.T("Use first"), MaxColumns = 2, IsEnabled = Model.Status?.Knows("selection") ?? true };
         first.Items.Add(Tr.T("The top one"));
         first.Items.Add(Tr.T("The fastest"));
@@ -642,24 +645,27 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
 
         async Task ReadNotes()
         {
-            if ((await Model.ReadFollowing())?.NotesOf(id) is not { } notes) return;
-            asFollowed.Text = string.Join("\n", notes.Notes.Select(Tr.Said));
-            asFollowed.Visibility = notes.Notes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (await Model.ReadFollowing() is not { } following) return;
+            var notes = following.NotesOf(id);
+            asFollowed.Text = string.Join("\n", (notes?.Notes ?? []).Select(Tr.Said));
+            asFollowed.Visibility = notes?.Notes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             // On whatever the router says: not to be changed from here.
-            if (notes.KillForced == true) kill.IsEnabled = false;
+            if (may) kill.IsEnabled = notes?.KillForced != true;
         }
         _ = ReadNotes();
 
         // The router's part as it is typed; null: problem says what is wrong.
-        async Task<(Policy? policy, string? problem)> Typed(Policy has)
+        // Made from the policy as it was opened, so that a newer one is never
+        // taken for a change of the person.
+        async Task<(Policy? policy, string? problem)> Typed()
         {
-            var q = has.Copy();
+            var q = opened.Copy();
             if (name.Text.Trim().Length == 0) return (null, Tr.T("Give the policy a name (Rules)."));
             if (name.Text != p.Name) q.Name = name.Text.Trim();
             var lists = listBoxes.Where(x => x.box.IsChecked == true).Select(x => x.Name).ToList();
             // Unchanged, the router's rules stay as they are written there.
             var text = sites!.Text();
-            if (text != savedSites.Replace("\r\n", "\n") || !lists.ToHashSet().SetEquals(has.Lists))
+            if (text != savedSites.Replace("\r\n", "\n") || !lists.ToHashSet().SetEquals(opened.Lists))
             {
                 if (await sites.Problem() is { } wrong) return (null, wrong);
                 if (Rule.Apply(q, [.. RulesText.Read("", text), .. lists.Select(l => new Rule(RuleKind.List, l))]) is { } bad) return (null, bad);
@@ -683,25 +689,20 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             Policy? typed = null;
             if (may)
             {
-                (typed, var wrong) = await Typed(has);
+                (typed, var wrong) = await Typed();
                 if (typed is null) return wrong;
-                if (typed.SameOnRouter(has)) typed = null;
+                if (typed.SameOnRouter(opened)) typed = null;
             }
-            if (changed() is { } elsewhere) return elsewhere;
+            // Only a change of the router's part can replace a newer one.
+            if (typed is not null && changed() is { } elsewhere) return elsewhere;
             var to = folder.Text.Trim();
             var inProfiles = profileBoxes.Where(b => b.box.IsChecked == true).Select(b => b.Id).ToHashSet();
-            var on = profileBoxes.Count > 0 ? ownSwitch.IsChecked == true : has.Enabled;
-            var was = Model.Config.Profiles.Where(x => x.Policies.Contains(id)).Select(x => x.Id);
+            var kept = opened.Copy();
+            if (to != (opened.Folder ?? "")) kept.Folder = to.Length > 0 ? to : null;
+            if (profileBoxes.Count > 0) kept.Enabled = ownSwitch.IsChecked == true;
             Task<string?>? mine = null, theirs = null;
-            if (to != (has.Folder ?? "") || on != has.Enabled || !inProfiles.SetEquals(was))
-                mine = Model.Save(cfg =>
-                {
-                    if (cfg.Policies.Find(x => x.Id == id)?.Copy() is not { } q) return;
-                    q.Enabled = on;
-                    q.Folder = to.Length > 0 ? to : null;
-                    cfg.Put(q);
-                    if (cfg.Profiles.Count > 0) cfg.SetProfilesOf(id, inProfiles);
-                });
+            if (kept.Folder != opened.Folder || kept.Enabled != opened.Enabled || !inProfiles.SetEquals(were))
+                mine = Model.Save(cfg => cfg.SaveOwn(kept, opened, inProfiles, were));
             if (typed is not null) theirs = Model.EditFollowed(has, typed);
             if (mine is null && theirs is null) return (string?)null;
             // The second is undone with the first, which then has the reason.

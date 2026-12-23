@@ -101,6 +101,23 @@ public class FollowTests
         Assert.Equal(["b.example"], c.Policies[0].Domains);
     }
 
+    [Fact]
+    public void OnlyWhatWasEditedIsSavedHere()
+    {
+        var c = Config();
+        var opened = c.Policies[0].Copy();
+        // Meanwhile the router changed its rules, and the switch was used.
+        c.Policies[0].Domains.Add("new.example");
+        c.Policies[0].Enabled = !opened.Enabled;
+        var own = opened.Copy();
+        own.Folder = "Mine";
+        c.SaveOwn(own, opened, [], []);
+        var p = c.Policies.Find(x => x.Id == opened.Id)!;
+        Assert.Equal("Mine", p.Folder);
+        Assert.Equal(!opened.Enabled, p.Enabled);
+        Assert.Equal("new.example", p.Domains[^1]);
+    }
+
     /// The sample router allows it after a while; its policy is changed there.
     [Fact]
     public async Task TheSampleRouterIsFollowed()

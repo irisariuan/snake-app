@@ -309,6 +309,7 @@
 "For 30 minutes": "30 分钟",
 "For 5 minutes": "5 分钟",
 "For a TV or a games console: it uses {0} as its router, and its connections go through the policies there.": "适用于电视或游戏机：它将{0}用作路由器，其连接遵循那里的策略。",
+"For a policy that follows a router, choose another tunnel on that router's page.": "对于跟随路由器的策略，请在该路由器的页面上选择其他隧道。",
 "For apps that use their own encrypted DNS: Snake reads the site's name where a secure connection begins (port 443). Sites that hide their name (ECH) are not recognised.": "适用于使用自带加密 DNS 的应用：Snake 会在安全连接（端口 443）开始处读取网站名称。隐藏名称（ECH）的网站无法识别。",
 "For devices that have a WireGuard app but not Snake.": "用于装有 WireGuard App 但没有 Snake 的设备。",
 "For devices that have an OpenVPN app but not Snake.": "用于装有 OpenVPN App 但没有 Snake 的设备。",

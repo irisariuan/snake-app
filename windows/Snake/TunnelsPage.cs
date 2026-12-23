@@ -357,7 +357,8 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
         if (used.Count > 0)
         {
             await Ui.Tell(Root, Tr.F($"Could not remove \u201c{t.Label}\u201d"),
-                Tr.F($"This tunnel is still in use by {Format.Quoted(used)}. Take it out of {(used.Count == 1 ? Tr.T("that policy") : Tr.T("those policies"))} first."));
+                Tr.F($"This tunnel is still in use by {Format.Quoted(used)}. Take it out of {(used.Count == 1 ? Tr.T("that policy") : Tr.T("those policies"))} first.")
+                    + (Model.Config.Policies.Any(p => p.From is not null && p.Tunnels.Contains(id)) ? " " + Tr.T("For a policy that follows a router, choose another tunnel on that router's page.") : ""));
             return;
         }
         if (!await Ui.Confirm(Root, Tr.F($"Remove \u201c{t.Label}\u201d?"), Tr.T("No policy uses it."), Tr.T("Remove"))) return;

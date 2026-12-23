@@ -144,7 +144,9 @@ public sealed class FollowDialog
 
     private void Ask()
     {
-        if (name.Text.Trim() is { Length: > 0 } called) _ = Send(model.Follow(key, called));
+        // Asked again, it keeps the name it asked with before.
+        var called = State is not null && info is { Name.Length: > 0 } ? info.Name : name.Text.Trim();
+        if (called.Length > 0) _ = Send(model.Follow(key, called));
     }
 
     private void Asking()

@@ -151,6 +151,19 @@ public static class Following
         c.Policies[at] = p;
     }
 
+    /// Saves what this computer keeps itself of a followed policy: its switch,
+    /// its folder and its profiles. Only what was changed since the editor
+    /// opened it is taken from there, so nothing older than what is here is
+    /// saved.
+    public static void SaveOwn(this ClientConfig c, Policy own, Policy opened, HashSet<int> profiles, HashSet<int> were)
+    {
+        if (c.Policies.Find(x => x.Id == own.Id)?.Copy() is not { } p) return;
+        if (own.Enabled != opened.Enabled) p.Enabled = own.Enabled;
+        if (own.Folder != opened.Folder) p.Folder = own.Folder;
+        c.Put(p);
+        if (!profiles.SetEquals(were)) c.SetProfilesOf(own.Id, profiles);
+    }
+
     /// All but what is the person's (the switch and the folder) is the same.
     public static bool SameOnRouter(this Policy a, Policy b)
     {
