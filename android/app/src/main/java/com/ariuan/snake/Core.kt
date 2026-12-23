@@ -100,7 +100,9 @@ object Snake : CoreHost {
     private val logLines = ArrayDeque<String>()
 
     /** The networks the device is on changed. Nothing to tell before there is a core: its start is told. */
-    fun networks(list: String) = coreOrNull?.setNetworks(list)
+    fun networks(list: String) {
+        coreOrNull?.setNetworks(list)
+    }
 
     fun core(context: Context): CoreApi {
         coreOrNull?.let { return it }

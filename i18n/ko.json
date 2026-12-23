@@ -3079,6 +3079,8 @@
   "block a site and the lookups of its name": "사이트를 차단하고 그 이름의 조회도 거부",
   "block these sites and the lookups of their names": "이 사이트들을 차단하고 이름의 조회도 거부",
   "unknown option \"{0}\" (ttl, onlookup, share, set, type, blockdns)": "알 수 없는 옵션 “{0}”(ttl, onlookup, share, set, type, blockdns)",
-  "blockdns=1 for one app: a lookup is refused only when this device can tell that the app asked, which many systems do not say": "한 앱에 대한 blockdns=1: 그 앱이 조회했다는 것을 이 기기에서 알 수 있을 때만 거부됩니다. 많은 시스템은 어떤 앱이 조회했는지 알려 주지 않습니다"
+  "blockdns=1 for one app: a lookup is refused only when this device can tell that the app asked, which many systems do not say": "한 앱에 대한 blockdns=1: 그 앱이 조회했다는 것을 이 기기에서 알 수 있을 때만 거부됩니다. 많은 시스템은 어떤 앱이 조회했는지 알려 주지 않습니다",
+  "this private address is not on the network the device is on, and no tunnel of the policy leads to it": "이 사설 주소는 기기가 지금 연결된 네트워크에 없고, 정책의 어떤 터널도 이 주소에 닿지 않음",
+  "{0} does not lead to {1} (its AllowedIPs leave it out)": "{0}은(는) {1}에 닿지 않음(AllowedIPs에 포함되지 않음)"
  }
 }

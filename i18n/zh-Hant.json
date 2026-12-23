@@ -3079,6 +3079,8 @@
   "block a site and the lookups of its name": "阻擋網站，並拒絕查詢其網域",
   "block these sites and the lookups of their names": "阻擋這些網站，並拒絕查詢其網域",
   "unknown option \"{0}\" (ttl, onlookup, share, set, type, blockdns)": "未知的選項「{0}」（ttl、onlookup、share、set、type、blockdns）",
-  "blockdns=1 for one app: a lookup is refused only when this device can tell that the app asked, which many systems do not say": "blockdns=1 用於單一 App 時：只有本裝置能判斷是該 App 發起的查詢才會被拒絕，而許多系統不提供這項資訊"
+  "blockdns=1 for one app: a lookup is refused only when this device can tell that the app asked, which many systems do not say": "blockdns=1 用於單一 App 時：只有本裝置能判斷是該 App 發起的查詢才會被拒絕，而許多系統不提供這項資訊",
+  "this private address is not on the network the device is on, and no tunnel of the policy leads to it": "該私人位址不在裝置目前所在的網路上，且策略的通道都無法通往該位址",
+  "{0} does not lead to {1} (its AllowedIPs leave it out)": "{0} 無法通往 {1}（其 AllowedIPs 不包含該位址）"
  }
 }

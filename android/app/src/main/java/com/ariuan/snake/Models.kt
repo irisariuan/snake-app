@@ -291,7 +291,7 @@ data class Policy(
     val cidrs: List<String> = emptyList(),
     val lists: List<String> = emptyList(),
     val leak: Leak = Leak(),
-    /** Every destination of its apps (of every app when it names none), except the local network. */
+    /** Every destination of its apps (of every app when it names none) but the networks the device is on. The policy's own rules are not used meanwhile. */
     val allTraffic: Boolean = false,
     val folder: String = "",
     /** What blocked connections see: "" or "reject" (refused at once) or "pretend" (opened, never answered). See pretends. */
