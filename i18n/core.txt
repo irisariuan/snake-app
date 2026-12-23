@@ -70,7 +70,7 @@ switches it on (the default)
 switches it off
 switches it on and off in turn
 what the time is counted from
-the last lookup: without one the rule does nothing
+the last lookup; without one, no effect
 the last connection (the default)
 who else the rule holds for
 every device of the policy

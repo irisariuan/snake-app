@@ -1512,7 +1512,7 @@
 "the invite is damaged": "招待が壊れています",
 "the invite is damaged; copy the whole line": "招待が壊れています。行全体をコピーしてください",
 "the last connection (the default)": "最後の接続（デフォルト）",
-"the last lookup: without one the rule does nothing": "最後の検索：検索がなければルールは機能しない",
+"the last lookup; without one, no effect": "最後の検索（なければ無効）",
 "the line is too long": "行が長すぎます",
 "the list has more than {0} networks (asn:)": "リストのネットワーク（asn:）が {0} 件を超えています",
 "the list has more than {0} rules, too many for a phone": "リストのルールが {0} 件を超えており、スマートフォンには多すぎます",

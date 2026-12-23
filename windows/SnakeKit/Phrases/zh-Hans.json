@@ -1512,7 +1512,7 @@
 "the invite is damaged": "邀请已损坏",
 "the invite is damaged; copy the whole line": "邀请已损坏；请拷贝整行内容",
 "the last connection (the default)": "最后一次连接（默认）",
-"the last lookup: without one the rule does nothing": "最后一次查询：没有查询时，规则不起作用",
+"the last lookup; without one, no effect": "最后一次查询（没有则无效）",
 "the line is too long": "该行太长",
 "the list has more than {0} networks (asn:)": "列表超过 {0} 个网络（asn:）",
 "the list has more than {0} rules, too many for a phone": "列表超过 {0} 条规则，对手机来说太多",

@@ -2653,7 +2653,7 @@
   "switches it off": "将其关闭",
   "switches it on and off in turn": "在开启和关闭之间切换",
   "what the time is counted from": "从何时开始计时",
-  "the last lookup: without one the rule does nothing": "最后一次查询：没有查询时，规则不起作用",
+  "the last lookup; without one, no effect": "最后一次查询（没有则无效）",
   "block with options": "按选项拦截",
   "route with options": "按选项路由",
   "a session with options": "带选项的会话",

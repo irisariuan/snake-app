@@ -414,7 +414,7 @@ struct SuggestionStrip: View {
                     Button { choose(item) } label: { label(item) }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Suggestion \(item.text)")
-                        .accessibilityValue(item.detail ?? "")
+                        .accessibilityValue(said(item.detail ?? ""))
                 }
             }
             .padding(.horizontal, 6)

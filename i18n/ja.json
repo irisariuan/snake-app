@@ -2653,7 +2653,7 @@
   "switches it off": "オフにする",
   "switches it on and off in turn": "オンとオフを交互に切り替える",
   "what the time is counted from": "時間を数え始める時点",
-  "the last lookup: without one the rule does nothing": "最後の検索：検索がなければルールは機能しない",
+  "the last lookup; without one, no effect": "最後の検索（なければ無効）",
   "block with options": "オプション付きでブロック",
   "route with options": "オプション付きでルーティング",
   "a session with options": "オプション付きのセッション",

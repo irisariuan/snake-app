@@ -1026,7 +1026,7 @@
 "the invite is damaged": "초대가 손상됨",
 "the invite is damaged; copy the whole line": "초대가 손상되었습니다. 줄 전체를 복사하십시오",
 "the last connection (the default)": "마지막 연결(기본값)",
-"the last lookup: without one the rule does nothing": "마지막 조회: 조회가 없으면 규칙이 작동하지 않음",
+"the last lookup; without one, no effect": "마지막 조회(없으면 효과 없음)",
 "the line is too long": "줄이 너무 깁니다",
 "the list has more than {0} networks (asn:)": "목록의 네트워크(asn:)가 {0}개를 넘습니다",
 "the list has more than {0} rules, too many for a phone": "목록의 규칙이 {0}개를 넘어 휴대전화에는 너무 많습니다",
