@@ -47,6 +47,18 @@ public class PairingTests
     }
 
     [Fact]
+    public void EntryHoldsAsManyIconsAsTheOtherSideShows()
+    {
+        var e = new PairEntry(4);
+        foreach (var n in new[] { 5, 5, 0 }) e.Add(n);
+        Assert.False(e.IsFull);
+        e.Add(63);
+        e.Add(1);
+        Assert.True(e.IsFull);
+        Assert.Equal([5, 5, 0, 63], e.Numbers);
+    }
+
+    [Fact]
     public void EntryHoldsSevenIcons()
     {
         var e = new PairEntry();
