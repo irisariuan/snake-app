@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -30,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,7 +65,9 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
     shown?.let { r -> RecordDetails(r, model, config) { shown = null } }
 
     val q = query.trim().lowercase()
-    val rows = records.filter { r ->
+    // Keys from the whole list: a search or the DNS switch does not change them.
+    val keyed = remember(records) { Record.rowKeys(records).zip(records) }
+    val rows = keyed.filter { (_, r) ->
         (lookups || !r.lookup) && (q.isEmpty() || matches(r, q, model, config))
     }
     Column(Modifier.fillMaxSize()) {
@@ -96,11 +100,25 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
 
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp),
-            ) {
-                items(rows) { r -> RecordRow(r, model, config) { shown = r } }
+            else -> {
+                // The keys hold the rows in place while the person reads
+                // further down. At the top the list stays at the top, so
+                // the newest rows show (without this, the keys would hold
+                // the row that was first).
+                val list = rememberLazyListState()
+                DisposableEffect(rows.first().first) {
+                    if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0 && !list.isScrollInProgress) {
+                        list.requestScrollToItem(0)
+                    }
+                    onDispose { }
+                }
+                LazyColumn(
+                    state = list,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                ) {
+                    items(rows, key = { it.first }) { (_, r) -> RecordRow(r, model, config) { shown = r } }
+                }
             }
         }
     }
