@@ -59,16 +59,22 @@ struct KeychainSafe: SyncSafe {
     }
 
     private func keys(named id: String?) throws -> [(id: String, key: SymmetricKey)] {
-        var more: [CFString: Any] = [kSecReturnAttributes: true, kSecReturnData: true, kSecMatchLimit: kSecMatchLimitAll]
-        if let id { more[kSecAttrAccount] = id }
-        var out: CFTypeRef?
-        let status = SecItemCopyMatching(query(more), &out)
-        if status == errSecItemNotFound { return [] }
-        guard status == errSecSuccess else { throw SafeError.keychain(Int(status)) }
-        return (out as? [[CFString: Any]] ?? []).compactMap { item in
-            guard let id = item[kSecAttrAccount] as? String, let data = item[kSecValueData] as? Data, data.count == 32 else { return nil }
+        // One by one: the contents of several passwords cannot be asked for at
+        // once (SecItemCopyMatching).
+        let ids = try id.map { [$0] } ?? (find([kSecReturnAttributes: true, kSecMatchLimit: kSecMatchLimitAll]) as? [[CFString: Any]] ?? [])
+            .compactMap { $0[kSecAttrAccount] as? String }
+        return try ids.compactMap { id in
+            guard let data = try find([kSecAttrAccount: id, kSecReturnData: true, kSecMatchLimit: kSecMatchLimitOne]) as? Data, data.count == 32 else { return nil }
             return (id, SymmetricKey(data: data))
         }
+    }
+
+    private func find(_ more: [CFString: Any]) throws -> CFTypeRef? {
+        var out: CFTypeRef?
+        let status = SecItemCopyMatching(query(more), &out)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess else { throw SafeError.keychain(Int(status)) }
+        return out
     }
 
     private func make() throws -> (id: String, key: SymmetricKey) {

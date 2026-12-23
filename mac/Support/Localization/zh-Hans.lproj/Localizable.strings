@@ -439,7 +439,7 @@
 "Program" = "程序";
 "Protocol" = "协议";
 "Puts a link to the app's snake command in /usr/local/bin, so Terminal can control the helper: snake status, snake activity -f, snake help for the rest. Move the app first if you keep it somewhere else: the link points inside it." = "在 /usr/local/bin 中放置指向 App 内 snake 命令的链接，这样就可以在“终端”中控制辅助程序：snake status、snake activity -f，其余请看 snake help。如果你把 App 放在别处，请先移动它：链接指向 App 内部。";
-"Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "将隧道连同其密钥、用户名和密码存放到 iCloud，并用只有你的设备才拥有的密钥（保存在 iCloud 钥匙串中）锁定。大多数服务器只允许一个密钥同时由一台设备使用：两台设备同时使用同一隧道时，可能会互相断开。如果某台设备已有自己的同名隧道，则会保留它。";
+"Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "将隧道连同其密钥、用户名和密码存放到 iCloud，并用只有你的设备才拥有的密钥（保存在 iCloud 钥匙串中）锁定。大多数服务器只允许一个密钥同时由一台设备使用：两台设备同时使用同一隧道时，可能会互相断开。如果某台设备已有自己的同名隧道，则会保留自己的隧道。";
 "Quit Snake" = "退出 Snake";
 "Reading %@…" = "正在读取 %1$@…";
 "Reading %lld…" = "正在读取 %1$lld…";

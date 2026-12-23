@@ -397,7 +397,7 @@
 "Profiles" = "方案";
 "Program" = "程序";
 "Protocol" = "协议";
-"Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "将隧道连同其密钥、用户名和密码存放到 iCloud，并用只有你的设备才拥有的密钥（保存在 iCloud 钥匙串中）锁定。大多数服务器只允许一个密钥同时由一台设备使用：两台设备同时使用同一隧道时，可能会互相断开。如果某台设备已有自己的同名隧道，则会保留它。";
+"Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "将隧道连同其密钥、用户名和密码存放到 iCloud，并用只有你的设备才拥有的密钥（保存在 iCloud 钥匙串中）锁定。大多数服务器只允许一个密钥同时由一台设备使用：两台设备同时使用同一隧道时，可能会互相断开。如果某台设备已有自己的同名隧道，则会保留自己的隧道。";
 "Reading %@…" = "正在读取 %1$@…";
 "Reading %lld…" = "正在读取 %1$lld…";
 "Received" = "已接收";

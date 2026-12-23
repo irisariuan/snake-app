@@ -134,7 +134,7 @@ struct SyncExport {
     /// The document's id of a tunnel of this device, made when it has none.
     private mutating func ref(_ id: String) -> String {
         let mine = links.filter { $0.value == id }.keys.sorted()
-        let r = mine.first { known[$0] != nil } ?? mine.first ?? newID()
+        let r = mine.first { state.vault?.shared[$0] == id } ?? mine.first { known[$0] != nil } ?? mine.first ?? newID()
         links[r] = id
         if tunnels[r] == nil, let t = config.tunnels.first(where: { $0.id == id }) {
             tunnels[r] = .init(name: t.name, type: t.type)

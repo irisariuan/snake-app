@@ -10,7 +10,7 @@ import Testing
     private func tunnel(_ d: Device, _ name: String) -> Tunnel? { d.saved.tunnels.first { $0.name == name } }
 
     private func vault(_ cloud: MemoryCloud) async throws -> SyncVault? {
-        try await cloud.read().flatMap { try SyncDoc.read($0.data).vault }.map { try SyncVault.read($0.data) }
+        try await cloud.read().flatMap { try SyncDoc.read($0.data).vault }.flatMap { $0 == .removed ? nil : $0 }.map { try SyncVault.read($0.data) }
     }
 
     /// A Mac with two tunnels, and a phone without any.
@@ -147,7 +147,7 @@ import Testing
         await phone.sync.leaveTunnels(removing: true)
         #expect(try await vault(cloud) == nil)
         await mac.sync.sync()
-        #expect(!mac.sync.withTunnels && mac.sync.isOn && mac.sync.tunnelProblem != nil)
+        #expect(!mac.sync.withTunnels && mac.sync.isOn && mac.sync.notes.map(\.what) == [.tunnelsRemoved])
         #expect(mac.saved.tunnels.count == 2 && phone.saved.tunnels.count == 2)
         #expect(try await vault(cloud) == nil)
         // Again, from the start.
@@ -207,7 +207,150 @@ import Testing
         there.tunnels["r"] = SyncFields(of: t).without(["id"]).merging(["new": .string("x")]) { a, _ in a }
         var mine = t
         mine.name = "Other"
-        let r = try VaultRound([mine], links: ["r": "a"], state: VaultState(shared: ["r"]), last: there, theirs: there, newID: { "n" })
+        let r = try VaultRound([mine], links: ["r": "a"], state: VaultState(shared: ["r": "a"]), last: there, theirs: there, newID: { "n" })
         #expect(r.vault.tunnels["r"]?["new"] == .string("x") && r.vault.tunnels["r"]?.text("name") == "Other")
+    }
+
+    private func both(_ cloud: MemoryCloud, _ a: MemorySafe, _ b: MemorySafe, _ names: [String] = ["Home"]) async -> (Device, Device) {
+        let mac = Device(cloud, tunnels: names, safe: a), phone = Device(cloud, tunnels: [], safe: b)
+        mac.add("One", tunnels: ["Home-here"])
+        _ = await mac.sync.turnOn(); await mac.sync.addTunnels()
+        b.keys = a.keys
+        _ = await phone.sync.turnOn(); await phone.sync.addTunnels()
+        return (mac, phone)
+    }
+
+    @Test func aRoundWithoutTheKeyChangesNothing() async throws {
+        let cloud = MemoryCloud(), a = MemorySafe(), b = MemorySafe()
+        let (mac, phone) = await both(cloud, a, b)
+        #expect(phone.saved.tunnels.map(\.conf) == ["secret"])
+        mac.saved.tunnels[0].conf = "NEW"
+        await mac.sync.sync()
+        b.keys = []
+        await phone.sync.sync()
+        #expect(phone.sync.tunnelProblem != nil)
+        b.keys = a.keys
+        await phone.sync.sync()
+        await mac.sync.sync()
+        #expect(phone.saved.tunnels.map(\.conf) == ["NEW"])
+        #expect(mac.saved.tunnels.map(\.conf) == ["NEW"])
+        #expect(mac.sync.notes.isEmpty && phone.sync.notes.isEmpty)
+    }
+
+    @Test func anotherTunnelChosenForADeletedOne() async throws {
+        let cloud = MemoryCloud(), a = MemorySafe(), b = MemorySafe()
+        let (mac, phone) = await both(cloud, a, b, ["Home", "Work"])
+        phone.saved.tunnels[phone.saved.tunnels.firstIndex { $0.name == "Work" }!].conf = "workkey"
+        await phone.sync.sync(); await mac.sync.sync()
+        #expect(Set(mac.saved.tunnels.map(\.conf)) == ["secret", "workkey"])
+        // Offline, or within three seconds: delete Home, take Work for it.
+        phone.sync.delete(phone.saved.tunnels.first { $0.name == "Home" }!, from: &phone.saved)
+        let work = phone.saved.tunnels[0].id
+        phone.saved = phone.sync.use(work, for: phone.saved.missingTunnels[0], in: phone.saved)
+        await phone.sync.sync()
+        await mac.sync.sync()
+        #expect(mac.saved.tunnels.map(\.name) == ["Home", "Work"] && mac.saved.tunnels.map(\.conf) == ["secret", "workkey"])
+        #expect(phone.saved.tunnels.map(\.name) == ["Work"])
+    }
+
+    @Test func removingDuringAnUpload() async throws {
+        let cloud = HookCloud(), safe = MemorySafe()
+        let mac = HookDevice(cloud, safe)
+        _ = await mac.sync.turnOn(); await mac.sync.addTunnels()
+        mac.saved.tunnels[0].conf = "x"
+        let s = mac.sync!
+        await cloud.set { Task { @MainActor in await s.leaveTunnels(removing: true) }; try? await Task.sleep(for: .milliseconds(100)) }
+        await s.sync()
+        try await Task.sleep(for: .milliseconds(200))
+        await s.sync()
+        #expect(!s.withTunnels)
+        #expect(try await vault(cloud.inner) == nil)
+    }
+
+    @Test func addingDuringAnUpload() async throws {
+        let cloud = HookCloud(), safe = MemorySafe()
+        let mac = HookDevice(cloud, safe)
+        _ = await mac.sync.turnOn()
+        mac.saved.tunnels[0].name = "Home 1"
+        mac.saved.policies[0].name = "Changed"
+        let s = mac.sync!
+        await cloud.set { Task { @MainActor in await s.addTunnels() }; try? await Task.sleep(for: .milliseconds(100)) }
+        await s.sync()
+        try await Task.sleep(for: .milliseconds(200))
+        await s.sync()
+        #expect(s.withTunnels)
+        #expect(try await vault(cloud.inner)?.tunnels.count == 1)
+    }
+
+    @Test func offWhileErased() async throws {
+        let cloud = MemoryCloud(), a = MemorySafe()
+        let (mac, _) = await both(cloud, a, MemorySafe())
+        mac.sync.turnOff()
+        await cloud.erase()
+        _ = await mac.sync.turnOn()
+        #expect(try await vault(cloud) == nil)
+    }
+
+    @Test func emptiedThenADeviceWithoutTheSwitch() async throws {
+        let cloud = MemoryCloud(), a = MemorySafe()
+        let mac = Device(cloud, tunnels: ["Home"], safe: a), phone = Device(cloud, tunnels: [], safe: a)
+        mac.add("One"); _ = await mac.sync.turnOn(); await mac.sync.addTunnels()
+        _ = await phone.sync.turnOn()
+        await cloud.empty()
+        await phone.sync.sync()
+        await mac.sync.sync()
+        #expect(mac.sync.withTunnels)
+        #expect(try await vault(cloud)?.tunnels.count == 1)
+    }
+
+    @Test func linkedByChoiceBeforeTheSwitch() async throws {
+        let cloud = MemoryCloud(), a = MemorySafe()
+        let mac = Device(cloud, tunnels: ["Home"], safe: a), phone = Device(cloud, tunnels: ["Work"], safe: a)
+        phone.saved.tunnels[0].conf = "workkey"
+        mac.add("One"); _ = await mac.sync.turnOn(); await mac.sync.addTunnels()
+        _ = await phone.sync.turnOn()
+        phone.saved = phone.sync.use("Work-here", for: phone.saved.missingTunnels[0], in: phone.saved)
+        await phone.sync.addTunnels()
+        await mac.sync.sync()
+        // The choice stands, and each is a tunnel of its own.
+        #expect(phone.saved.tunnels.map(\.name) == ["Work"] && phone.saved.policies[0].tunnels == ["Work-here"])
+        #expect(mac.saved.tunnels.map(\.name) == ["Home", "Work"] && mac.saved.policies[0].tunnels == ["Home-here"])
+    }
+
+    @Test func offAndOnWithANewKey() async throws {
+        let cloud = MemoryCloud(), a = MemorySafe()
+        let mac = Device(cloud, tunnels: ["Home"], safe: a)
+        mac.add("One"); _ = await mac.sync.turnOn(); await mac.sync.addTunnels()
+        await mac.sync.leaveTunnels(removing: false)
+        mac.saved.tunnels[0].conf = "NEW"
+        await mac.sync.addTunnels()
+        #expect(try await vault(cloud)?.tunnels.values.first?.text("conf") == "NEW")
+    }
+}
+
+/// Runs a hook once, right after the upload went through.
+actor HookCloud: SyncCloud {
+    let inner = MemoryCloud()
+    var hook: (@Sendable () async -> Void)?
+    func set(_ h: @escaping @Sendable () async -> Void) { hook = h }
+    func account() async throws -> String { try await inner.account() }
+    func read() async throws -> CloudCopy? { try await inner.read() }
+    func write(_ d: Data, over t: CloudTag?) async throws -> CloudTag {
+        let r = try await inner.write(d, over: t)
+        if let h = hook { hook = nil; await h() }
+        return r
+    }
+    func watch() async throws {}
+}
+
+@MainActor final class HookDevice {
+    var saved = ClientConfig()
+    var sync: PolicySync!
+    init(_ cloud: HookCloud, _ safe: MemorySafe) {
+        saved.profileSwitches = true
+        saved.tunnels = [Tunnel(id: "h", name: "Home", type: TunnelType.wireGuard, conf: "secret")]
+        var p = Policy(id: 1, name: "One"); p.tunnels = ["h"]; p.domains = ["a.com"]; saved.policies = [p]
+        sync = PolicySync(cloud: cloud, safe: safe, settings: .init(ready: { .yes }, read: { [unowned self] in saved },
+            change: { [unowned self] edit in var c = saved; try edit(&c); saved = c; return nil }), file: nil)
     }
 }

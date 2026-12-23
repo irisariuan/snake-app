@@ -13,7 +13,7 @@ public struct SyncRound: Sendable {
     public let pulled: SyncState
     public let done: SyncState
     /// Why the tunnels were left out.
-    public let vaultProblem: SafeError?
+    public let vaultProblem: String?
 
     /// - Parameters:
     ///   - config: this device's settings now.
@@ -24,17 +24,20 @@ public struct SyncRound: Sendable {
     /// Throws when `cloud` cannot be used here (SyncError).
     public init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
-        var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: SafeError?
+        var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: String?
         if let safe, let kept = state.vault {
             do {
-                let there = try cloud?.vault.map { try SyncVault.read(safe.open($0)) }
+                let old = cloud?.vault.flatMap { $0 == .removed ? nil : $0 }
+                let there = try old.map { try SyncVault.read(safe.open($0)) }
                 // One that cannot be opened any more says nothing.
-                let last = state.base?.vault.flatMap { try? SyncVault.read(safe.open($0)) }
-                let v = try VaultRound(c.tunnels, links: state.links, state: kept, last: last, theirs: there, newID: newID)
-                if v.vault != there, there != nil || !v.vault.tunnels.isEmpty { sealed = try safe.seal(v.vault.data(), with: cloud?.vault?.key) }
-                (c.tunnels, state.links, vault) = (v.tunnels, v.links, v)
-            } catch let e as SafeError {
-                problem = e
+                let last = kept.last.flatMap { try? SyncVault.read(safe.open($0)) }
+                var v = try VaultRound(c.tunnels, links: state.links, state: kept, last: last, theirs: there, newID: newID)
+                if v.vault != there, there != nil || !v.vault.tunnels.isEmpty { sealed = try safe.seal(v.vault.data(), with: old?.key) }
+                (v.pulled.last, v.done.last) = (old, sealed == .removed ? nil : sealed)
+                (c.tunnels, state.links, state.vault, vault) = (v.tunnels, v.links, v.done, v)
+            } catch {
+                // The policies do not wait for it, and nothing is noted.
+                problem = error.localizedDescription
             }
         }
         vaultProblem = problem

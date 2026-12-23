@@ -22,15 +22,23 @@ public struct SealedVault: Codable, Equatable, Sendable {
     /// The id of the key that opens it.
     public var key: String
     public var data: Data
+
+    /// In the place of one that the person took out of iCloud: that ends it
+    /// on every device, while none at all is no word about it.
+    static let removed = SealedVault(key: "", data: Data())
 }
 
 /// What a device remembers of the vault.
 struct VaultState: Codable, Equatable, Sendable {
-    /// The document's tunnels that are the same here.
-    var shared: Set<String> = []
+    /// The document's tunnels that are the same here, and which one it is.
+    var shared: [String: String] = [:]
     /// Those that this device has its own for, or deleted one: it takes
     /// nothing from iCloud for them and puts nothing there.
     var own: Set<String> = []
+    /// The vault after the last round that could open it.
+    var last: SealedVault?
+    /// The person switched it on since the last round.
+    var fresh = false
 }
 
 /// This device's tunnels and those in the vault become the same.
@@ -39,8 +47,8 @@ struct VaultRound {
     private(set) var links: [String: String]
     private(set) var vault: SyncVault
     /// To keep once the tunnels are saved, and once the vault is in iCloud.
-    private(set) var pulled = VaultState()
-    private(set) var done: VaultState
+    var pulled = VaultState()
+    var done = VaultState()
     private(set) var notices: [SyncNotice] = []
 
     /// - Parameters:
@@ -51,21 +59,22 @@ struct VaultRound {
         self.tunnels = tunnels
         self.links = links
         vault = theirs ?? SyncVault()
-        done = VaultState(own: state.own)
+        done.own = state.own
         // Without one in iCloud everything here goes there again.
-        let shared = theirs == nil ? [] : state.shared
+        let shared = theirs == nil ? [:] : state.shared
         var deleted = Set<String>(), taken = Set<String>()
 
         func at(_ id: String?) -> Int? { id.flatMap { id in self.tunnels.firstIndex { $0.id == id } } }
 
-        for ref in shared.subtracting(vault.tunnels.keys) { done.own.insert(ref) }
+        for ref in shared.keys where vault.tunnels[ref] == nil { done.own.insert(ref) }
         // Those with a link first: the others may look the same.
         let refs = vault.tunnels.keys.sorted { (at(links[$0]) == nil ? 1 : 0, $0) < (at(links[$1]) == nil ? 1 : 0, $1) }
         for ref in refs {
             guard let fields = vault.tunnels[ref] else { continue }
             guard let there = Tunnel(shared: fields) else { throw SyncError.unreadable }
-            if shared.contains(ref) {
-                guard let i = at(links[ref]) else {
+            if let id = shared[ref] {
+                // Another one may stand for it now: that is no edit of it.
+                guard let i = at(id), links[ref] == id else {
                     vault.tunnels[ref] = nil
                     vault.gone.insert(ref)
                     deleted.insert(ref)
@@ -74,19 +83,22 @@ struct VaultRound {
                 taken.insert(self.tunnels[i].id)
                 let was = last?.tunnels[ref].flatMap(Tunnel.init(shared:))
                 merge(ref, i, was: was, there: there)
-                done.shared.insert(ref)
+                done.shared[ref] = id
             } else if !done.own.contains(ref) {
                 let i = at(links[ref]) ?? self.tunnels.firstIndex { !taken.contains($0.id) && $0.opensTheSame(there) }
-                    ?? self.tunnels.firstIndex { !taken.contains($0.id) && $0.type == there.type && Tunnel.nameKey($0.name) == Tunnel.nameKey(there.name) }
+                    ?? self.tunnels.firstIndex { !taken.contains($0.id) && $0.isNamed(as: there) }
                 if let i {
-                    self.links[ref] = self.tunnels[i].id
-                    if self.tunnels[i].opensTheSame(there), !taken.contains(self.tunnels[i].id) {
+                    let id = self.tunnels[i].id
+                    // Chosen by the person in its place: a tunnel of its own.
+                    if links[ref] == id, !self.tunnels[i].opensTheSame(there), !self.tunnels[i].isNamed(as: there) { continue }
+                    self.links[ref] = id
+                    if self.tunnels[i].opensTheSame(there), !taken.contains(id) {
                         merge(ref, i, was: nil, there: there)
-                        done.shared.insert(ref)
+                        done.shared[ref] = id
                     } else {
                         done.own.insert(ref)
                     }
-                    taken.insert(self.tunnels[i].id)
+                    taken.insert(id)
                 } else {
                     var new = there
                     new.id = newID()
@@ -95,7 +107,7 @@ struct VaultRound {
                     self.links[ref] = new.id
                     taken.insert(new.id)
                     if new.name != there.name { put(new, since: there, at: ref) }
-                    done.shared.insert(ref)
+                    done.shared[ref] = new.id
                 }
             }
         }
@@ -105,10 +117,11 @@ struct VaultRound {
             let ref = known.first { vault.tunnels[$0] == nil && !vault.gone.contains($0) } ?? newID()
             self.links[ref] = t.id
             vault.tunnels[ref] = t.shared
-            done.shared.insert(ref)
+            done.shared[ref] = t.id
         }
         pulled = done
-        pulled.shared = done.shared.union(deleted).intersection(theirs.map { Set($0.tunnels.keys) } ?? [])
+        for ref in deleted { pulled.shared[ref] = shared[ref] }
+        pulled.shared = pulled.shared.filter { theirs?.tunnels[$0.key] != nil }
     }
 
     /// One that this device and iCloud have. Whether it is switched on is up
@@ -154,6 +167,10 @@ extension Tunnel {
     fileprivate init?(shared: SyncFields) {
         guard let t = try? shared.merging(["id": .string("")], uniquingKeysWith: { _, new in new }).decoded(Tunnel.self) else { return nil }
         self = t
+    }
+
+    fileprivate func isNamed(as t: Tunnel) -> Bool {
+        type == t.type && Tunnel.nameKey(name) == Tunnel.nameKey(t.name)
     }
 
     fileprivate func opensTheSame(_ t: Tunnel) -> Bool {
