@@ -11,6 +11,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
     case defaults
     /// The other device's order is used.
     case order
+    /// The other device's way to connect is used.
+    case tunnel(name: String)
 
     public var text: String {
         switch self {
@@ -24,6 +26,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
             tr("The settings that all policies share were changed on two devices at the same time. The ones from iCloud are used.")
         case .order:
             tr("The order of the policies was changed on two devices at the same time. The one from iCloud is used.")
+        case .tunnel(let name):
+            tr("The tunnel “\(name)” was changed on two devices at the same time. The version from iCloud is used.")
         }
     }
 }

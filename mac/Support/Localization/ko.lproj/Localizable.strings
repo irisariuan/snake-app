@@ -66,6 +66,7 @@
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %@ tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "단독: %1$lld이(가) 어디서나 자체 터널을 사용합니다. 내 라우터와 함께: 저장된 라우터의 네트워크에서는 라우터가 트래픽을 처리하고 %2$@이(가) 각 연결이 따를 정책을 알려 줍니다. 그 외에는 %3$lld이(가) 자체 터널을 사용합니다.";
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %@ uses its own tunnels." = "단독: %1$lld이(가) 어디서나 자체 터널을 사용합니다. 내 라우터와 함께: 저장된 라우터의 네트워크에서는 라우터가 트래픽을 처리하고 %2$lld이(가) 각 연결이 따를 정책을 알려 줍니다. 그 외에는 %3$@이(가) 자체 터널을 사용합니다.";
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "단독: %1$lld이(가) 어디서나 자체 터널을 사용합니다. 내 라우터와 함께: 저장된 라우터의 네트워크에서는 라우터가 트래픽을 처리하고 %2$lld이(가) 각 연결이 따를 정책을 알려 줍니다. 그 외에는 %3$lld이(가) 자체 터널을 사용합니다.";
+"Also Sync Tunnels and Their Keys" = "터널과 키도 동기화";
 "Another %@ tunnel is already called “%@”. Choose another name." = "“%2$@”(이)라는 다른 %1$@ 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "“%2$lld”(이)라는 다른 %1$@ 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %lld tunnel is already called “%@”. Choose another name." = "“%2$@”(이)라는 다른 %1$lld 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
@@ -195,6 +196,7 @@
 "Every app there goes out directly, as if Snake were off; kill switches too." = "Snake가 꺼진 것처럼 그곳의 모든 앱이 직접 나갑니다. 킬 스위치도 작동하지 않습니다.";
 "Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that %@ is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "정책에 있는 앱(목록이 없으면 모든 앱)의 모든 목적지. 터널 반대편의 사설 네트워크도 포함합니다. %1$@이(가) 지금 연결된 네트워크만 직접 연결됩니다. 터널이 닿지 않는 사설 주소에는 연결할 수 없습니다. 목록의 맨 위에 두면 일반 VPN처럼 작동하고, 맨 아래에 두면 다른 정책이 맡지 않은 트래픽을 처리합니다.";
 "Every destination of the policy's apps (of every app when none are listed), private networks behind the tunnel included. Only the network that %lld is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list, this works like an ordinary VPN; last, it catches what no other policy took." = "정책에 있는 앱(목록이 없으면 모든 앱)의 모든 목적지. 터널 반대편의 사설 네트워크도 포함합니다. %1$lld이(가) 지금 연결된 네트워크만 직접 연결됩니다. 터널이 닿지 않는 사설 주소에는 연결할 수 없습니다. 목록의 맨 위에 두면 일반 VPN처럼 작동하고, 맨 아래에 두면 다른 정책이 맡지 않은 트래픽을 처리합니다.";
+"Every device keeps the tunnels it has. Removing them from iCloud ends this on your other devices as well." = "각 기기에 있는 터널은 그대로 남습니다. iCloud에서 제거하면 다른 기기에서도 터널 동기화가 끝납니다.";
 "Every match is replaced. With a regular expression, $1 stands for its first group. An answer that arrives bit by bit reaches the app with a small delay." = "일치하는 모든 부분이 바뀝니다. 정규식에서 $1은 첫 번째 그룹을 뜻합니다. 조금씩 도착하는 응답은 약간 늦게 앱에 전달됩니다.";
 "Every saved router not set up on its own above. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "위에서 따로 설정하지 않은 모든 저장된 라우터. 라우터가 결정: 트래픽이 그대로 나가고 해당 라우터의 규칙이 라우팅합니다. 라우터의 정책 중 하나: 어떤 라우터든 해당 이름의 정책을 사용합니다.";
 "Everything" = "모두";
@@ -273,7 +275,8 @@
 "Keep %@ Awake" = "%1$@ 잠자기 방지";
 "Keep %lld Awake" = "%1$lld 잠자기 방지";
 "Keep Headers and Bodies" = "헤더와 본문 보관";
-"Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Tunnels with their keys, saved routers and passwords stay on this device. Rules for apps work on the Mac only." = "정책, 폴더, 규칙 목록, 프로필을 Mac, iPhone, iPad에서 똑같이 유지합니다. 어떤 정책이 켜져 있는지도 포함됩니다. 어떤 프로필을 실행할지는 기기마다 정합니다. 터널과 그 키, 저장된 라우터, 암호는 이 기기에만 남습니다. 앱에 대한 규칙은 Mac에서만 작동합니다.";
+"Keep in iCloud" = "iCloud에 유지";
+"Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "정책, 폴더, 규칙 목록, 프로필을 Mac, iPhone, iPad에서 똑같이 유지하며 어떤 정책이 켜져 있는지도 포함됩니다. 어떤 프로필을 쓸지는 기기마다 정합니다. 저장한 라우터는 이 기기에 남습니다. 앱에 대한 규칙은 Mac에서만 작동합니다.";
 "Key Fingerprint" = "키 지문";
 "Kill Switch" = "킬 스위치";
 "Kind" = "종류";
@@ -436,6 +439,7 @@
 "Program" = "프로그램";
 "Protocol" = "프로토콜";
 "Puts a link to the app's snake command in /usr/local/bin, so Terminal can control the helper: snake status, snake activity -f, snake help for the rest. Move the app first if you keep it somewhere else: the link points inside it." = "앱의 snake 명령어에 대한 링크를 /usr/local/bin에 넣어 터미널에서 도우미를 제어할 수 있게 합니다. snake status, snake activity -f, 나머지는 snake help를 참조하십시오. 앱을 다른 곳에 둘 경우 먼저 이동하십시오. 링크가 앱 내부를 가리킵니다.";
+"Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "터널을 키, 사용자 이름, 암호와 함께 iCloud에 저장합니다. 내용은 iCloud 키체인에 있는, 내 기기에만 있는 키로 잠깁니다. 대부분의 서버는 키 하나를 한 번에 한 기기에서만 쓰게 하므로, 두 기기가 같은 터널을 동시에 쓰면 서로 연결이 끊길 수 있습니다. 같은 이름의 터널이 이미 있는 기기는 자기 터널을 유지합니다.";
 "Quit Snake" = "Snake 종료";
 "Reading %@…" = "%1$@ 읽는 중…";
 "Reading %lld…" = "%1$lld 읽는 중…";
@@ -452,6 +456,8 @@
 "Remove Command Line Tool…" = "명령어 라인 도구 제거…";
 "Remove Helper…" = "도우미 제거…";
 "Remove Name" = "이름 제거";
+"Remove from iCloud" = "iCloud에서 제거";
+"Remove the tunnels from iCloud too?" = "터널을 iCloud에서도 제거할까요?";
 "Remove “%@”?" = "“%1$@”을(를) 제거하시겠습니까?";
 "Remove “%lld”?" = "“%1$lld”을(를) 제거하시겠습니까?";
 "Remove…" = "제거…";

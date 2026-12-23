@@ -12,14 +12,32 @@ public struct SyncRound: Sendable {
     /// What to keep once `config` is saved, and once `doc` is in iCloud.
     public let pulled: SyncState
     public let done: SyncState
+    /// Why the tunnels were left out.
+    public let vaultProblem: SafeError?
 
     /// - Parameters:
     ///   - config: this device's settings now.
     ///   - state: what the last round kept.
     ///   - cloud: what iCloud holds; nil: nothing.
+    ///   - safe: opens the tunnels in iCloud; nil: this device does not share
+    ///     them (as without `state.vault`), and leaves what is there.
     /// Throws when `cloud` cannot be used here (SyncError).
-    public init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
-        var c = config
+    public init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, safe: (any SyncSafe)? = nil,
+                newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
+        var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: SafeError?
+        if let safe, let kept = state.vault {
+            do {
+                let there = try cloud?.vault.map { try SyncVault.read(safe.open($0)) }
+                // One that cannot be opened any more says nothing.
+                let last = state.base?.vault.flatMap { try? SyncVault.read(safe.open($0)) }
+                let v = try VaultRound(c.tunnels, links: state.links, state: kept, last: last, theirs: there, newID: newID)
+                if v.vault != there, there != nil || !v.vault.tunnels.isEmpty { sealed = try safe.seal(v.vault.data(), with: cloud?.vault?.key) }
+                (c.tunnels, state.links, vault) = (v.tunnels, v.links, v)
+            } catch let e as SafeError {
+                problem = e
+            }
+        }
+        vaultProblem = problem
         c.adoptProfileSwitches()
         c.fillUIDs(newID)
         // Nothing there though something was: iCloud was emptied, which is
@@ -42,22 +60,27 @@ public struct SyncRound: Sendable {
                 (mine, all) = try export()
             }
             var m = SyncMerge(base: state.base, mine: mine, theirs: theirs, newID: newID)
-            doc = m.doc()
-            notices = m.notices
+            var d = m.doc()
+            d.vault = sealed
+            doc = d
+            notices = m.notices + (vault?.notices ?? [])
         } else {
+            mine.vault = sealed
             doc = mine
-            notices = []
+            notices = vault?.notices ?? []
         }
         uploads = cloud != doc
         self.config = try Self.applied(doc, to: c, links: all)
 
         var s = SyncState()
         s.links = all
+        s.vault = vault?.pulled ?? state.vault
         s.base = theirs
         s.local = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: all)) } ?? SyncLocal()
         pulled = s
         s.base = doc
         s.local = SyncLocal(self.config)
+        s.vault = vault?.done ?? state.vault
         done = s
     }
 

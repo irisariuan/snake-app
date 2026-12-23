@@ -8,6 +8,7 @@ public struct PolicySyncSections: View {
     private let sync: PolicySync
     private let config: ClientConfig
     private let apply: (ClientConfig) -> Void
+    @State private var leaving = false
 
     /// - Parameter apply: shows new settings at once and saves them.
     public init(sync: PolicySync, config: ClientConfig, apply: @escaping (ClientConfig) -> Void) {
@@ -41,7 +42,31 @@ public struct PolicySyncSections: View {
                     .foregroundStyle(.red)
             }
         } footer: {
-            Text("Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Tunnels with their keys, saved routers and passwords stay on this device. Rules for apps work on the Mac only.")
+            Text("Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.")
+        }
+        if sync.isOn || sync.tunnelProblem != nil {
+            Section {
+                if sync.isOn {
+                    Toggle("Also Sync Tunnels and Their Keys", isOn: Binding(
+                        get: { sync.withTunnels },
+                        set: { on in
+                            if on { Task { await sync.addTunnels() } } else { leaving = true }
+                        }))
+                        .confirmationDialog("Remove the tunnels from iCloud too?", isPresented: $leaving, titleVisibility: .visible) {
+                            Button("Remove from iCloud", role: .destructive) { Task { await sync.leaveTunnels(removing: true) } }
+                            Button("Keep in iCloud") { Task { await sync.leaveTunnels(removing: false) } }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("Every device keeps the tunnels it has. Removing them from iCloud ends this on your other devices as well.")
+                        }
+                }
+                if let problem = sync.tunnelProblem {
+                    Label(problem, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                }
+            } footer: {
+                Text("Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it.")
+            }
         }
         let missing = config.missingTunnels
         if sync.isOn, !missing.isEmpty {

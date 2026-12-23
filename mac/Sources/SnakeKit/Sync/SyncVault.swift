@@ -1,0 +1,162 @@
+import Foundation
+
+/// The tunnels with their keys and sign-ins, for the devices on which the
+/// person switched that on. It lies in the document sealed (SyncSafe), also
+/// in what a device keeps on disk; a device without the switch hands it on
+/// as it is.
+struct SyncVault: Codable, Equatable, Sendable {
+    /// By the document's id of the tunnel.
+    var tunnels: [String: SyncFields] = [:]
+    /// Tunnels deleted on a device: the others keep theirs, each for itself.
+    var gone: Set<String> = []
+
+    static func read(_ data: Data) throws -> SyncVault {
+        do { return try JSONDecoder().decode(SyncVault.self, from: data) } catch { throw SyncError.unreadable }
+    }
+
+    func data() throws -> Data { try JSONEncoder().encode(self) }
+}
+
+/// The vault as it lies in the document.
+public struct SealedVault: Codable, Equatable, Sendable {
+    /// The id of the key that opens it.
+    public var key: String
+    public var data: Data
+}
+
+/// What a device remembers of the vault.
+struct VaultState: Codable, Equatable, Sendable {
+    /// The document's tunnels that are the same here.
+    var shared: Set<String> = []
+    /// Those that this device has its own for, or deleted one: it takes
+    /// nothing from iCloud for them and puts nothing there.
+    var own: Set<String> = []
+}
+
+/// This device's tunnels and those in the vault become the same.
+struct VaultRound {
+    private(set) var tunnels: [Tunnel]
+    private(set) var links: [String: String]
+    private(set) var vault: SyncVault
+    /// To keep once the tunnels are saved, and once the vault is in iCloud.
+    private(set) var pulled = VaultState()
+    private(set) var done: VaultState
+    private(set) var notices: [SyncNotice] = []
+
+    /// - Parameters:
+    ///   - last: the vault after the last round.
+    ///   - theirs: the one in iCloud; nil: none.
+    init(_ tunnels: [Tunnel], links: [String: String], state: VaultState, last: SyncVault?, theirs: SyncVault?,
+         newID: () -> String) throws {
+        self.tunnels = tunnels
+        self.links = links
+        vault = theirs ?? SyncVault()
+        done = VaultState(own: state.own)
+        // Without one in iCloud everything here goes there again.
+        let shared = theirs == nil ? [] : state.shared
+        var deleted = Set<String>(), taken = Set<String>()
+
+        func at(_ id: String?) -> Int? { id.flatMap { id in self.tunnels.firstIndex { $0.id == id } } }
+
+        for ref in shared.subtracting(vault.tunnels.keys) { done.own.insert(ref) }
+        // Those with a link first: the others may look the same.
+        let refs = vault.tunnels.keys.sorted { (at(links[$0]) == nil ? 1 : 0, $0) < (at(links[$1]) == nil ? 1 : 0, $1) }
+        for ref in refs {
+            guard let fields = vault.tunnels[ref] else { continue }
+            guard let there = Tunnel(shared: fields) else { throw SyncError.unreadable }
+            if shared.contains(ref) {
+                guard let i = at(links[ref]) else {
+                    vault.tunnels[ref] = nil
+                    vault.gone.insert(ref)
+                    deleted.insert(ref)
+                    continue
+                }
+                taken.insert(self.tunnels[i].id)
+                let was = last?.tunnels[ref].flatMap(Tunnel.init(shared:))
+                merge(ref, i, was: was, there: there)
+                done.shared.insert(ref)
+            } else if !done.own.contains(ref) {
+                let i = at(links[ref]) ?? self.tunnels.firstIndex { !taken.contains($0.id) && $0.opensTheSame(there) }
+                    ?? self.tunnels.firstIndex { !taken.contains($0.id) && $0.type == there.type && Tunnel.nameKey($0.name) == Tunnel.nameKey(there.name) }
+                if let i {
+                    self.links[ref] = self.tunnels[i].id
+                    if self.tunnels[i].opensTheSame(there), !taken.contains(self.tunnels[i].id) {
+                        merge(ref, i, was: nil, there: there)
+                        done.shared.insert(ref)
+                    } else {
+                        done.own.insert(ref)
+                    }
+                    taken.insert(self.tunnels[i].id)
+                } else {
+                    var new = there
+                    new.id = newID()
+                    new.name = free(there.name, type: there.type, but: new.id)
+                    self.tunnels.append(new)
+                    self.links[ref] = new.id
+                    taken.insert(new.id)
+                    if new.name != there.name { put(new, since: there, at: ref) }
+                    done.shared.insert(ref)
+                }
+            }
+        }
+        for t in self.tunnels where !taken.contains(t.id) {
+            let known = self.links.filter { $0.value == t.id }.keys.sorted()
+            if known.contains(where: done.own.contains) { continue }
+            let ref = known.first { vault.tunnels[$0] == nil && !vault.gone.contains($0) } ?? newID()
+            self.links[ref] = t.id
+            vault.tunnels[ref] = t.shared
+            done.shared.insert(ref)
+        }
+        pulled = done
+        pulled.shared = done.shared.union(deleted).intersection(theirs.map { Set($0.tunnels.keys) } ?? [])
+    }
+
+    /// One that this device and iCloud have. Whether it is switched on is up
+    /// to each device.
+    private mutating func merge(_ ref: String, _ i: Int, was: Tunnel?, there: Tunnel) {
+        let mine = tunnels[i], base = was ?? there
+        func changed(_ a: Tunnel, _ b: Tunnel) -> Bool { !a.opensTheSame(b) || a.fastHop != b.fastHop }
+        // How it connects is one part: a key belongs to its address.
+        if changed(there, mine) {
+            if changed(there, base) || was == nil {
+                if changed(mine, base) { notices.append(.tunnel(name: mine.name)) }
+                (tunnels[i].type, tunnels[i].conf, tunnels[i].fastHop) = (there.type, there.conf, there.fastHop)
+                (tunnels[i].username, tunnels[i].password) = (there.username, there.password)
+            }
+        }
+        if there.name != mine.name, there.name != base.name || was == nil {
+            tunnels[i].name = free(there.name, type: tunnels[i].type, but: mine.id)
+        }
+        put(tunnels[i], since: there, at: ref)
+    }
+
+    /// What `t` has other than `there`; the rest stays as iCloud has it, also
+    /// what this app does not know.
+    private mutating func put(_ t: Tunnel, since there: Tunnel, at ref: String) {
+        let new = t.shared, old = there.shared
+        for k in Set(new.keys).union(old.keys) where k != "enabled" && new[k] != old[k] { vault.tunnels[ref]?[k] = new[k] }
+    }
+
+    /// Two tunnels of a kind never have the same name.
+    private func free(_ name: String, type: String, but id: String) -> String {
+        var out = name, n = 2
+        while tunnels.contains(where: { $0.id != id && $0.type == type && Tunnel.nameKey($0.name) == Tunnel.nameKey(out) }) {
+            out = "\(name) \(n)"
+            n += 1
+        }
+        return out
+    }
+}
+
+extension Tunnel {
+    fileprivate var shared: SyncFields { SyncFields(of: self).without(["id"]) }
+
+    fileprivate init?(shared: SyncFields) {
+        guard let t = try? shared.merging(["id": .string("")], uniquingKeysWith: { _, new in new }).decoded(Tunnel.self) else { return nil }
+        self = t
+    }
+
+    fileprivate func opensTheSame(_ t: Tunnel) -> Bool {
+        type == t.type && conf == t.conf && (username ?? "") == (t.username ?? "") && (password ?? "") == (t.password ?? "")
+    }
+}
