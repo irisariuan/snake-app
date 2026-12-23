@@ -620,6 +620,7 @@
 "To choose what one device does, add its name to a policy’s apps, such as “device:%@”. Swipe a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$@」。滑動裝置即可移除。";
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "要指定某台裝置的行為，請將其名稱新增到策略的 App 中，例如「device:%1$lld」。滑動裝置即可移除。";
 "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name." = "要連接到另一台伺服器而不是網站自己的伺服器，請寫 redirect:old.example.com;to:new.example.com。兩邊都可以寫位址。App 仍使用舊名稱，因此安全網站需要有該名稱的憑證。";
+"To show another site in the browser instead, write redirect[mode=browser]:old.example.com;to:new.example.com. Secure pages (https) need HTTPS interception to be on for the old site." = "要讓瀏覽器改為顯示另一個網站，請寫 redirect[mode=browser]:old.example.com;to:new.example.com。安全網頁（https）需要為舊網站開啟 HTTPS 攔截。";
 "Try Again" = "重試";
 "Tunnel" = "通道";
 "Tunnel Name" = "通道名稱";
