@@ -18,25 +18,46 @@ extension ClientConfig {
     /// A text that finds this policy again later, for a shortcut or a
     /// widget that keeps it. Its number alone would not do: a new policy
     /// takes the number of a deleted one, and a saved "turn off" would
-    /// then switch off the wrong policy.
-    public func reference(of p: Policy) -> String { Self.reference(p.id, p.name) }
-    public func reference(of p: Profile) -> String { Self.reference(p.id, p.name) }
+    /// then switch off the wrong policy. Once it has its identity
+    /// (Policy.uid) that is in it too, and finds it after a rename.
+    public func reference(of p: Policy) -> String { Self.reference(p.id, p.uid, p.name) }
+    public func reference(of p: Profile) -> String { Self.reference(p.id, p.uid, p.name) }
 
     /// The policy a reference was made for; nil when it was deleted, or
-    /// renamed (which looks the same as deleted and made again). Another
-    /// one of the same name does not count: two may share a name.
+    /// renamed without an identity (which looks the same as deleted and
+    /// made again). Another one of the same name does not count: two may
+    /// share a name.
     public func policy(reference: String) -> Policy? {
-        policies.first { self.reference(of: $0) == reference }
+        // Joining two devices can change an identity, and older references
+        // have none, so number and name together count as well.
+        if let uid = Self.uid(in: reference), let p = policies.first(where: { $0.uid == uid }) { return p }
+        return policies.first { String($0.id) == Self.number(in: reference) && $0.name == Self.name(in: reference) }
     }
 
     public func profile(reference: String) -> Profile? {
         // Shortcuts made before references existed hold the number.
         if let id = Int(reference) { return profiles.first { $0.id == id } }
+        if let uid = Self.uid(in: reference), let p = profiles.first(where: { $0.uid == uid }) { return p }
         // The helper keeps their names apart, so the name is enough.
         return profiles.first { $0.name == Self.name(in: reference) }
     }
 
-    private static func reference(_ id: Int, _ name: String) -> String { "\(id)/\(name)" }
+    /// "number/name", or "number~uid/name".
+    private static func reference(_ id: Int, _ uid: String?, _ name: String) -> String {
+        guard let uid, !uid.isEmpty, !uid.contains("/") else { return "\(id)/\(name)" }
+        return "\(id)~\(uid)/\(name)"
+    }
+
+    static func number(in reference: String) -> String {
+        String(reference.prefix { $0 != "/" && $0 != "~" })
+    }
+
+    static func uid(in reference: String) -> String? {
+        // Only before the slash: a name may have a "~" too.
+        guard let slash = reference.firstIndex(of: "/") else { return nil }
+        let head = reference[..<slash]
+        return head.firstIndex(of: "~").map { String(head[head.index(after: $0)...]) }
+    }
 
     /// The name in a reference, for a message about one that is gone.
     public static func name(in reference: String) -> String {
