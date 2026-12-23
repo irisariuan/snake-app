@@ -1,8 +1,14 @@
 // Written by i18n/phrases.py.
 "${applicationName} status" = "${applicationName} 상태";
 "Is ${applicationName} on" = "${applicationName} 켜져 있어";
+"Is ${policy} on in ${applicationName}" = "${applicationName}에서 ${policy} 켜져 있어";
+"Is ${tunnel} connected in ${applicationName}" = "${applicationName}에서 ${tunnel} 연결되어 있어";
+"Is a ${applicationName} policy on" = "${applicationName} 정책 켜져 있어";
+"Is a ${applicationName} tunnel connected" = "${applicationName} 터널 연결되어 있어";
 "Pause ${applicationName}" = "${applicationName} 일시 정지";
 "Pause ${applicationName} for ${length}" = "${applicationName} ${length} 동안 일시 정지";
+"Reconnect ${tunnel} in ${applicationName}" = "${applicationName}에서 ${tunnel} 다시 연결";
+"Reconnect a ${applicationName} tunnel" = "${applicationName} 터널 다시 연결";
 "Resume ${applicationName}" = "${applicationName} 재개";
 "Start ${applicationName}" = "${applicationName} 시작";
 "Stop ${applicationName}" = "${applicationName} 중지";
@@ -10,3 +16,5 @@
 "Switch ${applicationName} to ${profile}" = "${applicationName} ${profile}(으)로 전환";
 "Turn off ${applicationName}" = "${applicationName} 끄기";
 "Turn on ${applicationName}" = "${applicationName} 켜기";
+"Turn on ${policy} in ${applicationName}" = "${applicationName}에서 ${policy} 켜기";
+"Turn on a ${applicationName} policy" = "${applicationName} 정책 켜기";

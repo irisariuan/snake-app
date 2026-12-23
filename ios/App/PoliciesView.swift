@@ -166,9 +166,9 @@ struct PoliciesView: View {
                 showLists = true
                 return
             }
-            if open == "path" { // the last policy's
+            if open == "path" { // the first policy's
                 try? await Task.sleep(for: .seconds(1.5))
-                path = model.config.policies.last.map { ShownPath($0) }
+                path = model.config.policies.first.map { ShownPath($0) }
                 return
             }
             if open == "nested" {

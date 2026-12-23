@@ -58,7 +58,8 @@ public struct PathSheet: View {
             }
         }
         .task(id: phase == .background) {
-            guard phase != .background else { return }
+            // The first look is never skipped: a window can be shown before its phase is known.
+            guard phase != .background || path == nil else { return }
             while !Task.isCancelled {
                 do {
                     let now = try await load(shown.of)
@@ -69,6 +70,7 @@ public struct PathSheet: View {
                     guard !Task.isCancelled else { return }
                     complaint = error.localizedDescription
                 }
+                guard phase != .background else { return }
                 try? await Task.sleep(for: .seconds(5))
             }
         }

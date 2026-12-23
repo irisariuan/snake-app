@@ -112,11 +112,11 @@ struct PoliciesPage: View {
                let f = model.config.folderOrder.first, !isClosed(f) {
                 setClosed(f, true)
             }
-            // SNAKE_TEST_EDIT=policies-path shows the last policy's path.
+            // SNAKE_TEST_EDIT=policies-path shows the first policy's path.
             if ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] == "policies-path", path == nil, !shownForTest,
-               let last = model.config.policies.last {
+               let first = model.config.policies.first {
                 shownForTest = true
-                path = ShownPath(last)
+                path = ShownPath(first)
             }
             // SNAKE_TEST_EDIT=policy opens the first policy's editor, on the
             // tab SNAKE_TEST_TAB names (away, routers, leak), for

@@ -121,7 +121,7 @@ public actor DemoHelper: HelperAPI {
 
     /// The sample network has one snake router; it is home when its key is the saved one.
     private var home: String {
-        guard cfg.mode == Mode.connected else { return #"{"state":"off","policies":[]}"# }
+        guard cfg.mode == Mode.connected else { return #"{"state":"away","policies":[]}"# }
         let router = """
             "router":"192.168.50.1","key":"\(DemoHelper.routerKey)","fingerprint":"3b6a 27bc ceb6 a42d","version":"v1.4.0",\
             "policies":[{"id":4,"name":"Tokyo Apps","tag":27,"tunnels":["wgc1","wgc3"],"restricted":false,\
@@ -259,7 +259,7 @@ public actor DemoHelper: HelperAPI {
             first.notes = ["Fast hop can skip it. It is off for this tunnel."]
         }
         last.notes = ["This device cannot connect straight to it: passes are off here for “Tokyo”."]
-        return NetworkPath(text: tunnel.map { "Connected to tunnel “\($0.name)”" } ?? "Connected through router “Home” to “Tokyo Apps”", hops: [first, second, last])
+        return NetworkPath(text: tunnel.map { "Connected to tunnel “\($0.name)”" } ?? "Connected straight to the server of “Tokyo Apps”", hops: [first, second, last])
     }
 
     public func restartTunnel(id: String) async throws -> HelperStatus {
