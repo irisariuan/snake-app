@@ -317,6 +317,7 @@
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
 "One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too." = "每行一個網站。網域名稱也包含其子網域，* 表示所有網站，!網域名稱 表示無論列出什麼都不處理該網站。請只列出你想查看的網站：Snake 能讀取傳送給它們的所有內容，包括密碼。";
 "Only Sites Whose Name Can Be Hidden" = "僅限可隱藏網域名稱的網站";
+"Open Snake to do this." = "請打開 Snake 進行此操作。";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "請在裝置的 %1$@ App 中打開該檔案。它包含裝置的金鑰，請私下傳送，用完後刪除。Snake 不保留副本，請立即儲存。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "請在裝置的 %1$lld App 中打開該檔案。它包含裝置的金鑰，請私下傳送，用完後刪除。Snake 不保留副本，請立即儲存。";
 "Open the secure connections to sites you list, to look into them and change them." = "開啟與你列出的網站之間的安全連線，查看並更改其內容。";

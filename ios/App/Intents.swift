@@ -98,7 +98,10 @@ enum PauseLength: Int, AppEnum {
     ]
 }
 
-struct PauseSnake: AppIntent {
+/// A LiveActivityIntent, so that the pause countdown (PauseCountdown.swift)
+/// may start while the app is in the background.
+/// https://developer.apple.com/documentation/appintents/liveactivityintent
+struct PauseSnake: LiveActivityIntent {
     static let title: LocalizedStringResource = "Pause Snake"
     static let description = IntentDescription(
         "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant.")
@@ -128,7 +131,7 @@ struct PauseSnake: AppIntent {
     }
 }
 
-struct ResumeSnake: AppIntent {
+struct ResumeSnake: LiveActivityIntent {
     static let title: LocalizedStringResource = "Resume Snake"
     static let description = IntentDescription("Ends a pause: your policies apply again.")
     static let supportedModes: IntentModes = .background

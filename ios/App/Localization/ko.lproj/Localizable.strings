@@ -317,6 +317,7 @@
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "정책과 마찬가지로 한 줄에 규칙 하나입니다. example.com은 사이트와 그 하위 도메인, asn:13335는 네트워크, cidr:203.0.113.0/24 또는 주소만 쓰면 주소 범위, #은 주석입니다.";
 "One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too." = "한 줄에 사이트 하나씩 적습니다. 이름은 하위 도메인도 포함하고, *는 모든 사이트이며, !이름은 다른 항목과 관계없이 그 사이트를 건드리지 않습니다. 들여다보려는 사이트만 적으십시오. Snake는 비밀번호를 포함해 그 사이트로 보내는 모든 내용을 읽을 수 있습니다.";
 "Only Sites Whose Name Can Be Hidden" = "이름을 숨길 수 있는 사이트만";
+"Open Snake to do this." = "Snake를 열어 이 작업을 하세요.";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "기기의 %1$@ 앱에서 파일을 여십시오. 기기의 키가 들어 있으니 비공개로 옮기고 이후 삭제하십시오. Snake는 사본을 보관하지 않으니 지금 저장하십시오.";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "기기의 %1$lld 앱에서 파일을 여십시오. 기기의 키가 들어 있으니 비공개로 옮기고 이후 삭제하십시오. Snake는 사본을 보관하지 않으니 지금 저장하십시오.";
 "Open the secure connections to sites you list, to look into them and change them." = "목록에 있는 사이트와의 보안 연결을 열어 그 내용을 살펴보고 변경합니다.";

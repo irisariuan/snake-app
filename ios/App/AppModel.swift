@@ -119,6 +119,7 @@ final class AppModel {
         show: { [weak self] in
             guard let self, self.status != $0 else { return }
             self.status = $0
+            self.followPause()
         },
         reread: { [weak self] in Task { await self?.refresh() } })
     /// When the save now at the core was sent, and the state its answer
@@ -274,6 +275,42 @@ final class AppModel {
             haveConfig = false
             problem = error.localizedDescription
         }
+        // Also when the state is the same: the VPN can have gone off,
+        // or a countdown was refused while the app was in the background.
+        followPause()
+    }
+
+    /// The countdown shown outside the app while Snake is paused.
+    @ObservationIgnored private lazy var countdown = PauseCountdown()
+
+    private func followPause() {
+        guard computer == nil else { return }
+        if !routing {
+            countdown.follow(.none)
+        } else if let status {
+            countdown.follow(status.paused.map { .running(until: $0.until) } ?? .none)
+        } else {
+            countdown.follow(.unknown)
+        }
+    }
+
+    /// Resume, on the countdown: the app may have been started for it
+    /// in the background. Without a running VPN there is no pause left,
+    /// and only the countdown goes away.
+    func resumeFromCountdown() async throws {
+        if !demo { await vpn.load() }
+        if routing { _ = try await answer { try await helper.resume() } }
+        followPause()
+        await countdown.settled()
+    }
+
+    /// iOS started the app in the background after a pause's end: the
+    /// countdown goes away when the core says that the pause is over.
+    func pauseMayHaveEnded() async {
+        if !demo { await vpn.load() }
+        _ = await readStatus()
+        followPause()
+        await countdown.settled()
     }
 
     /// A call to the core that shows no expected result first (a

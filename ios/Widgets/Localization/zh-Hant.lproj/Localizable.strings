@@ -1,0 +1,10 @@
+// Written by i18n/phrases.py.
+"Open Snake to do this." = "請打開 Snake 進行此操作。";
+"Open Snake to see its state." = "打開 Snake 查看目前狀態。";
+"Resume" = "恢復";
+"Resume Snake" = "恢復 Snake";
+"Snake Is Paused" = "Snake 已暫停";
+"Snake Was Paused" = "Snake 曾被暫停";
+"The Pause Is Over" = "暫停時間已到";
+"Traffic goes out directly until you resume." = "在您恢復之前，流量直接連線。";
+"Traffic goes out directly." = "流量直接連線。";

@@ -9,6 +9,8 @@ content).
 | --- | --- |
 | `App/` | The app (SwiftUI): Overview, Policies, Tunnels, Activity, Settings (with Computers: other computers with Snake that this device manages) |
 | `Tunnel/` | The packet tunnel extension the system starts when Snake is on |
+| `Widgets/` | The widget extension: the countdown on the Lock Screen and in the Dynamic Island while Snake is paused |
+| `Shared/` | What the app and the widget extension both compile |
 | `Kit/` | Swift package `SnakeMobile`: what both share (uses `SnakeKit` from `../mac`) |
 | `Support/` | Entitlements and the extension's Info.plist |
 | `scripts/` | Building the core, CI builds, Simulator pictures |

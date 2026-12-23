@@ -63,7 +63,7 @@ entitled() {
 		done
 	done
 }
-phrases='ITMS-[0-9]+|Cloud signing permission error|No Accounts|Failed to Use Accounts|No Team Found in Archive|No profiles for .com\.ariuan\.snake(\.tunnel)?. were found|No signing certificate|maximum number of certificates|requires a provisioning profile|doesn.t (include|support|match) the [A-Za-z ]*(capability|entitlement)|Unable to authenticate|[Aa]uthentication (failed|credentials are missing or invalid)|NOT_AUTHORIZED|FORBIDDEN[A-Z._]*|agreement[a-z ]* (missing|expired|updated)|[Rr]equired agreement|bundle version must be higher|already been used|status code:? [0-9]+|HTTP [0-9]{3}|timed out|network connection was lost|EXPORT FAILED|EXPORT SUCCEEDED'
+phrases='ITMS-[0-9]+|Cloud signing permission error|No Accounts|Failed to Use Accounts|No Team Found in Archive|No profiles for .com\.ariuan\.snake(\.[a-z]+)?. were found|No signing certificate|maximum number of certificates|requires a provisioning profile|doesn.t (include|support|match) the [A-Za-z ]*(capability|entitlement)|Unable to authenticate|[Aa]uthentication (failed|credentials are missing or invalid)|NOT_AUTHORIZED|FORBIDDEN[A-Z._]*|agreement[a-z ]* (missing|expired|updated)|[Rr]equired agreement|bundle version must be higher|already been used|status code:? [0-9]+|HTTP [0-9]{3}|timed out|network connection was lost|EXPORT FAILED|EXPORT SUCCEEDED'
 if [ "$what" != upload ]; then
 	sh scripts/check-intents.sh
 	# Without the core the app builds but routes nothing.
@@ -87,6 +87,7 @@ if [ "$what" != upload ]; then
 			[ ! -e "$f" ] || codesign --force --sign - "$f"
 		done
 		codesign --force --sign - --entitlements Support/Tunnel.entitlements "$app/PlugIns/SnakeTunnel.appex"
+		codesign --force --sign - "$app/PlugIns/SnakeWidgets.appex"
 		codesign --force --sign - --entitlements Support/Snake.entitlements "$app"
 		codesign --verify --deep --strict "$app"
 		# The export takes the entitlements from these signatures.

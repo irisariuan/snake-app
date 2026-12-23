@@ -69,6 +69,18 @@ shot() {
 	xcrun simctl io "$udid" screenshot "shots/$name.png"
 	xcrun simctl terminate "$udid" $id || true
 }
+# The countdown of a pause, as other apps see it: the Dynamic Island.
+countdown() {
+	n=$((n + 1))
+	[ $(((n - 1) % PART_N + 1)) -eq "$PART_I" ] || return 0
+	env SIMCTL_CHILD_SNAKE_DEMO=1 SIMCTL_CHILD_SNAKE_OPEN=paused xcrun simctl launch "$udid" $id
+	sleep 6
+	xcrun simctl launch "$udid" com.apple.Preferences
+	sleep 4
+	xcrun simctl io "$udid" screenshot shots/pause-countdown.png
+	xcrun simctl terminate "$udid" com.apple.Preferences || true
+	xcrun simctl terminate "$udid" $id || true
+}
 for tab in overview policies tunnels activity settings; do
 	shot "$tab" 5 SIMCTL_CHILD_SNAKE_TAB=$tab
 done
@@ -80,6 +92,7 @@ shot policies-nested 4 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=n
 shot refused 4 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=refused
 shot tunnel-restarting 3 SIMCTL_CHILD_SNAKE_TAB=tunnels SIMCTL_CHILD_SNAKE_OPEN=restart
 shot paused 6 SIMCTL_CHILD_SNAKE_TAB=overview SIMCTL_CHILD_SNAKE_OPEN=paused
+countdown
 for open in profiles profile lists list; do
 	shot "$open" 6 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=$open
 done
