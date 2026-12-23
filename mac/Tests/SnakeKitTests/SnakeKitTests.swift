@@ -1150,6 +1150,18 @@ final class OneShotServer: @unchecked Sendable {
         #expect(c.tunnels.isEmpty && c.routers[0].tunnel == nil && c.otherDNS == nil)
     }
 
+    /// Return in the rule editor is a new line until a word is started, and
+    /// an open list follows what is typed.
+    @Test func suggestionsWhileTyping() {
+        for (text, fits) in [("", true), ("drop:or:(", true), ("a.com\nor:(b.com, ", true), ("if:a.com;", true),
+                             ("drop[type=reject;", false), ("drop:", false), ("drop[ttl=1h]:or:(", true)] {
+            #expect(RuleCompletion.newLineFits(text, at: text.utf16.count) == fits, "\(text)")
+        }
+        let items = ["drop:", "drop[", "or:("].map { RuleItem(text: $0, kind: "keyword") }
+        #expect(RuleCompletion.goingOn(items, from: "DR").map(\.text) == ["drop:", "drop["])
+        #expect(RuleCompletion.goingOn(items, from: "or:(").isEmpty)
+    }
+
     /// The core's rule check (POST /v1/rules/check) reads as RuleCheck;
     /// the local check marks the same kind of mistakes.
     @Test func ruleCheck() throws {

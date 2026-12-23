@@ -48,6 +48,16 @@ public class ModelTests
     }
 
     [Fact]
+    public void EnterIsANewLineUntilAWordIsStarted()
+    {
+        foreach (var (text, fits) in new[] { ("", true), ("drop:or:(", true), ("a.com\nor:(b.com, ", true), ("if:a.com;", true), ("drop[type=reject;", false), ("drop:", false), ("drop[ttl=1h]:or:(", true) })
+            Assert.Equal(fits, RuleCompletion.NewLineFits(text, text.Length));
+        Assert.True(RuleCompletion.GoesOn(new RuleItem { Text = "drop:" }, "DR"));
+        Assert.False(RuleCompletion.GoesOn(new RuleItem { Text = "drop:" }, "di"));
+        Assert.False(RuleCompletion.GoesOn(new RuleItem { Text = "or:(" }, "or:("));
+    }
+
+    [Fact]
     public void RoutersAreFoundByNameGroupAndTag()
     {
         var r = Json.Read<RouterLink>("""{"key":"k","name":"Café","group":"Paris","tags":["family","fibre"],"other":1}""");

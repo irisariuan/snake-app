@@ -18,6 +18,7 @@ import SwiftUI
 @MainActor @Observable
 final class SuggestionList {
     var items: [RuleItem] = []
+    /// -1: none yet, so that Return stays a new line.
     var selected = 0
 }
 
@@ -33,14 +34,17 @@ final class RuleSuggestions {
     var choose: ((RuleItem) -> Void)?
 
     var isShown: Bool { panel?.isVisible == true }
+    var items: [RuleItem] { list.items }
     var selected: RuleItem? { list.items.indices.contains(list.selected) ? list.items[list.selected] : nil }
 
     /// Shows the list with its top left corner under `word` (screen
-    /// coordinates), inside `window`.
-    func show(_ items: [RuleItem], under word: NSRect, in window: NSWindow) {
+    /// coordinates), inside `window`. Without `pick` no row is selected yet.
+    func show(_ items: [RuleItem], under word: NSRect, in window: NSWindow, pick: Bool = true) {
         guard !items.isEmpty else { hide(); return }
-        if list.items != items {
+        if list.items != items || !isShown {
             list.items = items
+            list.selected = pick ? 0 : -1
+        } else if pick, list.selected < 0 {
             list.selected = 0
         }
         let panel = self.panel ?? makePanel()
@@ -69,7 +73,8 @@ final class RuleSuggestions {
 
     func move(_ by: Int) {
         guard !list.items.isEmpty else { return }
-        list.selected = (list.selected + by + list.items.count) % list.items.count
+        let from = list.selected < 0 && by < 0 ? 0 : list.selected
+        list.selected = (from + by + list.items.count) % list.items.count
     }
 
     private func makePanel() -> SuggestionPanel {
@@ -123,7 +128,7 @@ struct SuggestionView: View {
                 .padding(6)
             }
             .scrollIndicators(.never)
-            .onChange(of: list.selected) { _, i in proxy.scrollTo(i) }
+            .onChange(of: list.selected) { _, i in proxy.scrollTo(max(i, 0)) }
         }
     }
 }
