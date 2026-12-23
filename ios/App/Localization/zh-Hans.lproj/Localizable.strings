@@ -20,8 +20,9 @@
 "30 Minutes" = "30 分钟";
 "5 Minutes" = "5 分钟";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "被拦截网站的域名仍会被查询。要同时拒绝查询，请写 drop[blockDNS=true]:ads.example.com。";
-"A device with an older version connected from %@. It cannot take these icons, but you can compare its own." = "一台使用旧版本的设备已从 %1$@ 连接。它无法输入这些图标，但你可以比对它自己的图标。";
-"A device with an older version connected from %lld. It cannot take these icons, but you can compare its own." = "一台使用旧版本的设备已从 %1$lld 连接。它无法输入这些图标，但你可以比对它自己的图标。";
+"A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台设备从 %1$@ 连接，但无法输入这些图标，很可能是旧版本。您可以改为比对它自己的图标。";
+"A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台设备从 %1$lld 连接，但无法输入这些图标，很可能是旧版本。您可以改为比对它自己的图标。";
+"A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "一台使用旧版本的设备已连接，它要求输入 7 个图标。请更新该设备，或在设备上停止并重新连接：之后就可以与它比对图标。";
 "A device with an older version tried to connect. To compare icons with it, start again." = "一台使用旧版本的设备曾尝试连接。要与它比对图标，请重新开始。";
 "A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from %@Default. Tap a folder's name to change it." = "文件夹会为其中的策略提供它们未自行设置的隧道、断网保护和防泄漏。文件夹未设置的内容来自%1$@“默认”。轻点文件夹的名称即可更改。";
 "A folder gives its policies tunnels, a kill switch and leak protection they do not set themselves. What no folder sets comes from %lldDefault. Tap a folder's name to change it." = "文件夹会为其中的策略提供它们未自行设置的隧道、断网保护和防泄漏。文件夹未设置的内容来自%1$lld“默认”。轻点文件夹的名称即可更改。";
@@ -236,7 +237,6 @@
 "Import a WireGuard (.conf) or OpenVPN (.ovpn) file, or pair with a snakey server by entering the icons it shows. Its keys stay on %lld." = "导入 WireGuard（.conf）或 OpenVPN（.ovpn）文件，或通过输入 snakey 服务器显示的图标与它配对。它的密钥保留在%1$lld上。";
 "Import a tunnel on the %@ first." = "请先在%1$@中导入隧道。";
 "Import a tunnel on the %lld first." = "请先在%1$lld中导入隧道。";
-"In this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此顺序。只有输入正确图标的设备才会被添加；输错会结束等待，并需要新的图标。";
 "Inherit (%@)" = "继承（%1$@）";
 "Inherit (%lld)" = "继承（%1$lld）";
 "Inherited" = "继承";
@@ -673,6 +673,7 @@
 "WireGuard Server" = "WireGuard 服务器";
 "With My Router (Connected)" = "与我的路由器协作（连接）";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填写网址后，“刷新”会重新下载列表并替换下面的规则。";
+"With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此顺序，颜色也要相同。只有输入正确图标的设备才会被添加；输错会结束等待，并需要新的图标。";
 "Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了其他设备上的这些隧道。请在此处添加同名的隧道，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS 不允许 App 自行关闭并重新打开。此操作会停止 Snake 的路由并重新启动，然后重新读取所有内容。在此期间，App 会直接连接。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS 不会告知连接来自哪个 App，因此这里不显示。";

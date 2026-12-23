@@ -24,8 +24,9 @@
 "30 Minutes" = "30 分钟";
 "5 Minutes" = "5 分钟";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "被拦截网站的域名仍会被查询。要同时拒绝查询，请写 drop[blockDNS=true]:ads.example.com。";
-"A device with an older version connected from %@. It cannot take these icons, but you can compare its own." = "一台使用旧版本的设备已从 %1$@ 连接。它无法输入这些图标，但你可以比对它自己的图标。";
-"A device with an older version connected from %lld. It cannot take these icons, but you can compare its own." = "一台使用旧版本的设备已从 %1$lld 连接。它无法输入这些图标，但你可以比对它自己的图标。";
+"A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台设备从 %1$@ 连接，但无法输入这些图标，很可能是旧版本。您可以改为比对它自己的图标。";
+"A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台设备从 %1$lld 连接，但无法输入这些图标，很可能是旧版本。您可以改为比对它自己的图标。";
+"A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "一台使用旧版本的设备已连接，它要求输入 7 个图标。请更新该设备，或在设备上停止并重新连接：之后就可以与它比对图标。";
 "A device with an older version tried to connect. To compare icons with it, start again." = "一台使用旧版本的设备曾尝试连接。要与它比对图标，请重新开始。";
 "A helper update is ready" = "辅助程序有可用更新";
 "A lookup follows the policy of the app that asked and the name it asked for%@. Lookups no policy takes, and those the system makes for itself, go where you choose here, except where a saved router carries the traffic. If that tunnel cannot answer, they go directly." = "DNS 查询遵循发起查询的 App 和所查名称对应的策略%1$@。除由已保存的路由器承载流量的情况外，没有策略接管的查询以及系统自身的查询会走你在这里选择的路径。如果该隧道无法应答，查询会直连发出。";
@@ -260,7 +261,6 @@
 "Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a snakey server by entering the icons it shows. The keys stay on %@." = "导入 VPN 提供商或你自己服务器的 WireGuard .conf 文件或 OpenVPN .ovpn 文件，或通过输入 snakey 服务器显示的图标与它配对。密钥保留在%1$@上。";
 "Import a WireGuard .conf file or an OpenVPN .ovpn file from your VPN provider or your own server, or pair with a snakey server by entering the icons it shows. The keys stay on %lld." = "导入 VPN 提供商或你自己服务器的 WireGuard .conf 文件或 OpenVPN .ovpn 文件，或通过输入 snakey 服务器显示的图标与它配对。密钥保留在%1$lld上。";
 "Import a tunnel on the Tunnels page first." = "请先在“隧道”页面导入隧道。";
-"In this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此顺序。只有输入正确图标的设备才会被添加；输错会结束等待，并需要新的图标。";
 "Include Programs These Apps Start" = "包含这些 App 启动的程序";
 "Inherit (%@)" = "继承（%1$@）";
 "Inherit (%lld)" = "继承（%1$lld）";
@@ -719,6 +719,7 @@
 "With My Router (Connected)" = "与我的路由器协作（连接）";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填写网址后，“刷新”会重新下载列表并替换下面的规则。";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "显示菜单栏图标时，关闭窗口会让 Snake 从程序坞消失并留在菜单栏。不显示时，关闭窗口会退出 Snake。退出 Snake 会停止路由，直到再次打开 Snake。";
+"With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此顺序，颜色也要相同。只有输入正确图标的设备才会被添加；输错会结束等待，并需要新的图标。";
 "Works For" = "代表";
 "Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了其他设备上的这些隧道。请在此处添加同名的隧道，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
 "connected over %@" = "已连接（%1$@）";

@@ -164,7 +164,7 @@ private class DemoCore : CoreApi {
             Thread.sleep(800)
             // Any seven icons are right.
             val answer = JSONObject(body ?: "{}")
-            if (!answer.optBoolean("match") && !answer.has("icons")) {
+            if (!answer.optBoolean("match") && !answer.has("entered")) {
                 ApiResult(200, """{"error":"the icons differ, so someone may be in between: stopped"}""")
             } else {
                 val conf = sampleSnakey("Pixel")

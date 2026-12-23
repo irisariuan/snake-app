@@ -62,7 +62,7 @@ public sealed partial class DemoHelper
         return Now(new ServerPairing
         {
             // Always the same icons, so pictures match from run to run.
-            Id = "demo-" + Guid.NewGuid(), State = ServerPairing.Waiting, Enter = PairIcons(3, 14, 28, 37, 40, 55, 62), Addresses = ["192.168.50.12:7445"], Qr = Snakey.PairPrefix + "192.168.50.12:7445", Nearby = true,
+            Id = "demo-" + Guid.NewGuid(), State = ServerPairing.Waiting, Enter = [.. new PairPick[] { new(28, 3), new(3, 2), new(14, 1), new(40, 0), new(55, 4) }.Select(p => new PairJoin.Icon { N = p.N, Color = p.Color, Name = p.Name })], Addresses = ["192.168.50.12:7445"], Qr = Snakey.PairPrefix + "192.168.50.12:7445", Nearby = true,
         });
     }
 

@@ -1,16 +1,16 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-
 package com.ariuan.snake.ui
 
 import android.app.Activity
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,7 +34,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,8 +45,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
@@ -64,18 +69,19 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Config
 import com.ariuan.snake.PairAnswer
 import com.ariuan.snake.PairEntry
 import com.ariuan.snake.PairJoin
+import com.ariuan.snake.PairPick
 import com.ariuan.snake.PairServer
 import com.ariuan.snake.SNAKEY_PAIR_PREFIX
 import com.ariuan.snake.SNAKE_CONTROL_PREFIX
 import com.ariuan.snake.Snake
 import com.ariuan.snake.TYPE_SNAKEY
+import com.ariuan.snake.mark
 import com.ariuan.snake.reason
 import com.ariuan.snake.snakeControlTarget
 import com.ariuan.snake.snakeyPairTarget
@@ -88,7 +94,7 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.launch
 
 // Pairing with a snakey server by icons, as on the Mac: find the server that
-// waits for a device and tap the 7 of the person's 64 icons on its screen.
+// waits for a device and enter the 5 icons on its screen, each in its colour.
 // Wrong icons end the server's wait. With an older server or helper both
 // show 7 icons, and the person says on both whether they match. The core
 // does the handshake (POST /v1/snakey/pair/join, .../answer); the app takes
@@ -131,25 +137,95 @@ data class PairingIcon(val name: String, val shapes: List<PairShape>) {
     }
 }
 
-/** The 7 icons of a pairing in reading order, each with its number and name under it. */
+/**
+ * Icons that belong together, as every screen that offers them shows them
+ * (snakey-protocol pair.IconGroups; nothing on the wire depends on it).
+ */
+class PairingGroup(val name: String, val icons: List<Int>) {
+    companion object {
+        val all = listOf(
+            PairingGroup(mark("Snakes and Faces"), listOf(0, 1, 2, 3, 4, 7, 60, 63)),
+            PairingGroup(mark("Tunnels"), listOf(10, 11, 12, 13, 5, 14, 15, 39)),
+            PairingGroup(mark("Network"), listOf(16, 17, 9, 20, 22, 23, 21, 24)),
+            PairingGroup(mark("Security"), listOf(6, 27, 28, 25, 26, 8, 29, 61)),
+            PairingGroup(mark("Devices"), listOf(30, 31, 34, 33, 35, 36, 32, 37)),
+            PairingGroup(mark("Travel"), listOf(38, 40, 41, 42, 43, 44, 45, 53)),
+            PairingGroup(mark("Status"), listOf(46, 50, 52, 47, 19, 48, 49, 51)),
+            PairingGroup(mark("Things"), listOf(56, 57, 55, 58, 59, 18, 54, 62)),
+        )
+
+        fun of(icon: Int): PairingGroup? = all.firstOrNull { icon in it.icons }
+    }
+}
+
+/**
+ * A colour of the icons to enter: of the tile, and of what is drawn on it.
+ * mark: a shape of its own, for people who cannot tell the colours apart;
+ * its name is the colour's, for screen readers, and like the icons' names
+ * always in English, as two devices may show different languages.
+ */
+class PairColor(name: String, val tile: Color, val ink: Color, path: String) {
+    val mark = PairingIcon(name, listOf(PairShape(PairPaint.NON_ZERO, 0f, path)))
+}
+
+/** By the number the handshake uses (snakey-protocol pair.ColorNames): never change the order. */
+val PAIR_COLORS = listOf(
+    PairColor("Red", Color(0xFFD63A3A), Color.White, "M29.44 16C29.44 23.422 23.422 29.44 16 29.44C8.578 29.44 2.56 23.422 2.56 16C2.56 8.578 8.578 2.56 16 2.56C23.422 2.56 29.44 8.578 29.44 16Z"),
+    PairColor("Yellow", Color(0xFFF2BD1D), Color(0xFF2A2200), "M16 2.56L30.72 28.8L1.28 28.8Z"),
+    PairColor("Green", Color(0xFF1C8A50), Color.White, "M3.2 3.2L28.8 3.2L28.8 28.8L3.2 28.8Z"),
+    PairColor("Blue", Color(0xFF2A74DC), Color.White, "M16 0L32 16L16 32L0 16Z"),
+    PairColor("Purple", Color(0xFF9250CF), Color.White, "M10.88 0L21.12 0L21.12 10.88L32 10.88L32 21.12L21.12 21.12L21.12 32L10.88 32L10.88 21.12L0 21.12L0 10.88L10.88 10.88Z"),
+)
+
+/** "Red Key", for screen readers. */
+internal val PairPick.label: String
+    get() = listOfNotNull(color?.let(PAIR_COLORS::getOrNull)?.mark?.name, PairingIcon.number(n)?.name).joinToString(" ")
+
+/** An icon on its tile, as wide as there is room: in its colour, with that colour's mark in the corner, or without a colour. */
 @Composable
-fun PairingIconGrid(icons: List<PairJoin.Icon>, size: Dp = 44.dp) {
-    FlowRow(
+private fun PairingTile(n: Int, color: Int?, modifier: Modifier = Modifier) {
+    val paint = color?.let(PAIR_COLORS::getOrNull)
+    val ink = paint?.ink ?: MaterialTheme.colorScheme.onSurface
+    Box(modifier.aspectRatio(1f).background(paint?.tile ?: MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(20))) {
+        val place = if (paint == null) Alignment.Center else BiasAlignment(-0.53f, -0.65f)
+        val icon = PairingIcon.number(n)
+        if (icon != null) {
+            Icon(icon.vector, contentDescription = null, tint = ink, modifier = Modifier.fillMaxSize(if (paint == null) 0.72f else 0.66f).align(place))
+        } else {
+            Text("?", color = ink, modifier = Modifier.align(place))
+        }
+        if (paint != null) Icon(paint.mark.vector, contentDescription = null, tint = ink, modifier = Modifier.fillMaxSize(0.24f).align(BiasAlignment(0.82f, 0.82f)))
+    }
+}
+
+/**
+ * Icons to look at, in one row, so that their order is clear: to enter on
+ * another device, or to compare. finding: shows the group that each is
+ * found in there.
+ */
+@Composable
+fun PairingIconRow(icons: List<PairJoin.Icon>, finding: Boolean = false) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .semantics { contentDescription = icons.joinToString(", ") { it.name } },
+            .clearAndSetSemantics { contentDescription = icons.joinToString(", ") { it.name } },
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        icons.forEachIndexed { i, icon ->
-            Column(Modifier.width(size + 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                val drawn = PairingIcon.number(icon.n)
-                if (drawn != null) {
-                    Icon(drawn.vector, contentDescription = null, modifier = Modifier.size(size))
-                } else {
-                    Text("?", style = MaterialTheme.typography.headlineMedium)
+        icons.forEach { icon ->
+            Column(Modifier.weight(1f, fill = false).widthIn(max = 72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                PairingTile(icon.n, icon.color)
+                val group = if (finding) PairingGroup.of(icon.n) else null
+                if (group != null) {
+                    Text(
+                        tr(group.name),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
-                Text("${i + 1}. ${icon.name}", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2)
             }
         }
     }
@@ -157,41 +233,35 @@ fun PairingIconGrid(icons: List<PairJoin.Icon>, size: Dp = 44.dp) {
 
 /**
  * Takes the icons the other side shows (entry.count of them): the ones
- * tapped so far, and below them all 64 to tap, which scroll by themselves
- * so that the others stay in sight. action: the text of the button that
+ * tapped so far, and below them the colours, if they have any, and all 64
+ * icons in their groups to tap, which scroll by themselves so that the
+ * others stay in sight. action: the text of the button that
  * sends them. sent: what to say while the other side answers, or null.
  * onChange gets the change and not its result, so that of two quick taps
  * none is lost. around: the height, in dp, of what is on the screen
  * beside the 64 icons.
  */
 @Composable
-internal fun IconEntry(prompt: String, entry: PairEntry, action: String, sent: String?, onChange: ((PairEntry) -> PairEntry) -> Unit, around: Int = 360, onSend: () -> Unit) {
+internal fun IconEntry(prompt: String, entry: PairEntry, action: String, sent: String?, onChange: ((PairEntry) -> PairEntry) -> Unit, around: Int = 420, onSend: () -> Unit) {
     Note(prompt)
     Row(
         Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
             .clearAndSetSemantics {
-                contentDescription = tr("Entered {0} of {1}", entry.numbers.size, entry.count) + ": " + entry.numbers.joinToString(", ") { PAIRING_ICONS[it].name }
+                contentDescription = tr("Entered {0} of {1}", entry.picks.size, entry.count) + ": " + entry.picks.joinToString(", ") { it.label }
                 liveRegion = LiveRegionMode.Polite
             },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         repeat(entry.count) { i ->
-            val next = i == entry.numbers.size
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(if (next) 2.dp else 1.dp, if (next) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.weight(1f, fill = false).widthIn(max = 48.dp).fillMaxWidth().height(44.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    val icon = entry.numbers.getOrNull(i)?.let(PairingIcon::number)
-                    if (icon != null) {
-                        Icon(icon.vector, contentDescription = null, modifier = Modifier.size(30.dp))
-                    } else {
-                        Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+            val slot = Modifier.weight(1f, fill = false).widthIn(max = 48.dp).fillMaxWidth()
+            val pick = entry.picks.getOrNull(i)
+            if (pick != null) {
+                PairingTile(pick.n, pick.color, slot)
+            } else {
+                val next = i == entry.picks.size
+                Box(slot.aspectRatio(1f).border(if (next) 2.dp else 1.dp, if (next) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20)))
             }
         }
     }
@@ -203,30 +273,56 @@ internal fun IconEntry(prompt: String, entry: PairEntry, action: String, sent: S
         }
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { onChange { it.undo() } }, enabled = entry.numbers.isNotEmpty()) { Text(tr("Undo")) }
+            OutlinedButton(onClick = { onChange { it.undo() } }, enabled = entry.picks.isNotEmpty()) { Text(tr("Undo")) }
             Button(onClick = onSend, enabled = entry.isFull) { Text(action) }
         }
     }
-    Spacer(Modifier.height(8.dp))
     val open = sent == null && !entry.isFull
+    if (entry.color != null) {
+        Row(Modifier.padding(top = 8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PAIR_COLORS.forEachIndexed { c, color ->
+                val chosen = entry.color == c
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .selectable(selected = chosen, enabled = open, role = Role.RadioButton) { onChange { it.copy(color = c) } }
+                        .semantics { contentDescription = color.mark.name }
+                        .border(2.5.dp, if (chosen) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
+                        .padding(5.dp)
+                        .background(color.tile, CircleShape),
+                ) { Icon(color.mark.vector, contentDescription = null, tint = color.ink, modifier = Modifier.size(15.dp)) }
+            }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(56.dp),
+        columns = GridCells.Adaptive(290.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         // What the rest of the page leaves; on a low screen the page scrolls too.
         modifier = Modifier
             .fillMaxWidth()
             .height((LocalConfiguration.current.screenHeightDp - around).coerceAtLeast(200).dp)
             .alpha(if (open) 1f else 0.5f),
     ) {
-        items(PAIRING_ICONS.size) { n ->
-            val icon = PAIRING_ICONS[n]
-            Column(
-                Modifier
-                    .clickable(enabled = open, role = Role.Button) { onChange { it.add(n) } }
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(icon.vector, contentDescription = null, modifier = Modifier.size(32.dp))
-                Text(icon.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        items(PairingGroup.all) { group ->
+            Column {
+                Text(tr(group.name), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.padding(top = 4.dp).widthIn(max = 420.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    group.icons.forEach { n ->
+                        PairingTile(
+                            n,
+                            entry.color,
+                            Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(20))
+                                .clickable(enabled = open, role = Role.Button) { onChange { it.add(n) } }
+                                .semantics { contentDescription = PairPick(n, entry.color).label },
+                        )
+                    }
+                }
             }
         }
     }
@@ -278,7 +374,7 @@ internal fun SnakeyPairForm(
     var address by rememberDraft(model.drafts, "pair.address") { "" }
     var nearby by remember { mutableStateOf<List<PairServer>>(emptyList()) }
     var looking by remember { mutableStateOf(false) }
-    var entry by rememberDraft(model.drafts, "pair.entry") { PairEntry() }
+    var entry by rememberDraft(model.drafts, "pair.entry") { PairEntry.ofServer() }
     var complaint by rememberDraft<String?>(model.drafts, "pair.complaint") { null }
     var done by rememberDraft(model.drafts, "pair.done") { false }
     // Outlives the form: a join that comes back after the person moved on
@@ -330,7 +426,7 @@ internal fun SnakeyPairForm(
             result.fold(
                 onSuccess = { join ->
                     if (current) {
-                        entry = PairEntry()
+                        entry = PairEntry.ofServer()
                         step = PairStep.Icons(join)
                     } else {
                         refuse(join)
@@ -528,17 +624,17 @@ internal fun SnakeyPairForm(
             val join = if (s is PairStep.Icons) s.join else (s as PairStep.Confirming).join
             if (join.enter) {
                 IconEntry(
-                    prompt = tr("Tap the seven icons the {0} shows, in the same order. The same icon can come more than once.", other),
+                    prompt = tr("Enter the five icons the {0} shows, in the same order: first the color, then the icon. The same icon can come more than once.", other),
                     entry = entry,
                     action = tr("Pair"),
                     sent = if (s is PairStep.Confirming) tr("Pairing…") else null,
                     onChange = { change -> entry = change(entry) },
-                ) { answer(join, PairAnswer.Icons(entry.numbers)) }
+                ) { answer(join, PairAnswer.Entered(entry.picks)) }
                 return
             }
             SectionTitle(tr("Do these match the {0}'s icons?", other))
             Spacer(Modifier.height(8.dp))
-            PairingIconGrid(join.icons)
+            PairingIconRow(join.icons)
             Spacer(Modifier.height(16.dp))
             if (s is PairStep.Confirming) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -553,7 +649,7 @@ internal fun SnakeyPairForm(
                 }
             }
             Note(tr("Compare all seven, in this order, with the {0}'s screen. If any differ, someone may be in between: tap \"They differ\" and nothing is shared.", other))
-            Note(tr("One side runs an older version, so the icons are compared and not entered. If the {0} shows icons to enter, first choose there to compare them instead.", other))
+            Note(tr("One side has an older version, or the connection was cut once, so the icons are compared and not entered. If the {0} shows icons to enter, first choose there to compare them instead.", other))
         }
     }
 }

@@ -508,7 +508,7 @@ class PairWait(private val calls: CoreCalls, private val scope: CoroutineScope, 
         fun going() = round == mine && complaint.value == null
         // Also when the page closes meanwhile: a wait that starts then must
         // be stopped again, which needs its id.
-        val first = outcomeOf { ServerPairing.parse(calls.call("POST", "/server/pair", JSONObject().put("name", "").put("enter", true))) }.getOrElse {
+        val first = outcomeOf { ServerPairing.parse(calls.call("POST", "/server/pair", JSONObject().put("name", "").put("colors", true))) }.getOrElse {
             if (going()) stop(it.reason)
             return
         }

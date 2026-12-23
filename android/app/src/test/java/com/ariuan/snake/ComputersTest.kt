@@ -537,25 +537,28 @@ class ComputersTest {
             when {
                 path.endsWith("/answer") -> ApiResult(200, """{"id":"laptop","name":"Laptop"}""")
                 path == "/v1/computers/pair" -> ApiResult(200, """{"id":"j1","enter":true,"icons":[]}""")
-                else -> ApiResult(200, """{"id":"w1","state":"waiting","enter":[{"n":1,"name":"Knife"}]}""")
+                else -> ApiResult(200, """{"id":"w1","state":"waiting","enter":[{"n":1,"color":3,"name":"Blue Gaze"}]}""")
             }
         }
         run(core) { computers, there, _ ->
             val join = runBlocking { computers.join("192.0.2.9", "Phone") }.getOrThrow()
             assertTrue(join.enter)
-            var entry = PairEntry()
-            for (n in listOf(3, 3, 63, 0, 5, 6, 7, 8)) entry = entry.add(n)
+            var entry = PairEntry.ofServer()
+            for ((n, color) in listOf(3 to 0, 3 to 4, 63 to 4, 0 to 1, 5 to 2, 6 to 3)) entry = entry.copy(color = color).add(n)
             assertTrue(entry.isFull)
-            assertEquals(listOf(3, 3, 63, 0, 5, 6), entry.undo().numbers)
-            runBlocking { computers.answer(join.id, PairAnswer.Icons(entry.numbers)) }.getOrThrow()
+            assertEquals(listOf(PairPick(3, 0), PairPick(3, 4), PairPick(63, 4), PairPick(0, 1)), entry.undo().picks)
+            runBlocking { computers.answer(join.id, PairAnswer.Entered(entry.undo().undo().undo().undo().picks)) }.getOrThrow()
             there.pairing.open()
             until { there.pairing.state.value != null }
-            assertEquals(listOf("Knife"), there.pairing.state.value!!.enter.map { it.name })
+            assertEquals(listOf(PairJoin.Icon(1, "Blue Gaze", 3)), there.pairing.state.value!!.enter)
             assertNull(there.pairing.state.value!!.compared(true))
             assertEquals(
-                listOf("/v1/computers/pair enter=true name=Phone where=192.0.2.9", "/v1/computers/pair/j1/answer icons=[3,3,63,0,5,6,7]", "/server/pair enter=true name="),
-                bodies.toList(),
+                listOf("/v1/computers/pair colors=true name=Phone where=192.0.2.9", "/server/pair colors=true name="),
+                listOf(bodies[0], bodies[2]),
             )
+            val sent = JSONArray(bodies[1].substringAfter("/v1/computers/pair/j1/answer entered="))
+            assertEquals(1, sent.length())
+            assertEquals(3 to 0, sent.getJSONObject(0).let { it.getInt("n") to it.getInt("color") })
         }
     }
 
@@ -567,6 +570,7 @@ class ComputersTest {
         assertEquals(listOf("Fork"), p.compared(true)!!.map { it.name })
         assertEquals("192.0.2.5", p.older!!.from)
         assertTrue(ServerPairing.parse("""{"id":"w1","state":"waiting","older_refused":true}""").olderRefused)
+        assertTrue(ServerPairing.parse("""{"id":"w1","state":"waiting","older_again":true}""").olderAgain)
         // An older helper, or the device after the person said they match.
         assertEquals(listOf("Knife"), ServerPairing.parse("""{"id":"w1","state":"icons","icons":$icons}""").compared(false)!!.map { it.name })
     }

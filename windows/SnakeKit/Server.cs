@@ -418,6 +418,9 @@ public sealed class ServerPairing
     [JsonPropertyName("older")] public OlderDevice? Older { get; set; }
     /// An older device came that this wait cannot take any more.
     [JsonPropertyName("older_refused")] public bool OlderRefused { get; set; }
+    /// An older device came that asks for 7 icons. When it connects again,
+    /// its icons can be compared.
+    [JsonPropertyName("older_again")] public bool OlderAgain { get; set; }
     /// The icons to compare.
     [JsonPropertyName("icons")] public List<PairJoin.Icon> Icons { get; set => field = value ?? []; } = [];
     /// The name the device was added under.

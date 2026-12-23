@@ -323,7 +323,7 @@ public actor DemoHelper: HelperAPI {
         numbers.map { .init(n: $0, name: PairingIcon.all[$0].name) }
     }
 
-    /// Any seven icons are right.
+    /// Any icons are right.
     public func pairAnswer(id: String, _ answer: PairAnswer) async throws -> PairResult {
         try await Task.sleep(for: .milliseconds(800))
         guard answer != .stop else { return PairResult(error: "the icons differed, so nothing was paired") }

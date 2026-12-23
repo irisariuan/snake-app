@@ -73,8 +73,8 @@ import Testing
         #expect(p.state == .icons && p.icons.count == 1 && p.nearby)
         #expect(try d.decode(ServerPairing.self, from: Data(#"{"id":"a","state":"new","nearby":false}"#.utf8)).state == .failed)
         #expect(p.enter.isEmpty && p.older == nil && !p.olderRefused)
-        let new = try d.decode(ServerPairing.self, from: Data(#"{"id":"a","state":"waiting","enter":[{"n":3,"name":"Sidewinder"}],"older":{"from":"10.0.0.9","icons":[{"n":0,"name":"Fork"}]},"older_refused":true,"nearby":true}"#.utf8))
-        #expect(new.enter == [.init(n: 3, name: "Sidewinder")] && new.olderRefused)
+        let new = try d.decode(ServerPairing.self, from: Data(#"{"id":"a","state":"waiting","enter":[{"n":3,"color":2,"name":"Green Sidewinder"}],"older":{"from":"10.0.0.9","icons":[{"n":0,"name":"Fork"}]},"older_refused":true,"older_again":true,"nearby":true}"#.utf8))
+        #expect(new.enter == [.init(n: 3, color: 2, name: "Green Sidewinder")] && new.olderRefused && new.olderAgain)
         #expect(new.older == .init(from: "10.0.0.9", icons: [.init(n: 0, name: "Fork")]))
     }
 

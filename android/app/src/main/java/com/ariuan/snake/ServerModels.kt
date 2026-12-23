@@ -289,6 +289,8 @@ data class ServerPairing(
     val older: Older? = null,
     /** Such a device came, but this wait can no longer compare. */
     val olderRefused: Boolean = false,
+    /** Such a device came, which asks for 7 icons: when it connects again, its icons can be compared. */
+    val olderAgain: Boolean = false,
 ) {
     data class Older(val from: String, val icons: List<PairJoin.Icon>)
 
@@ -314,11 +316,11 @@ data class ServerPairing(
                 o.optString("id"), o.optString("state"),
                 icons(o, "icons"),
                 o.optString("device"), o.optString("error"), o.strings("addresses"), o.optString("qr"), o.optBoolean("nearby"),
-                icons(o, "enter"), o.optJSONObject("older")?.let { Older(it.optString("from"), icons(it, "icons")) }, o.optBoolean("older_refused"),
+                icons(o, "enter"), o.optJSONObject("older")?.let { Older(it.optString("from"), icons(it, "icons")) }, o.optBoolean("older_refused"), o.optBoolean("older_again"),
             )
         }
 
-        private fun icons(o: JSONObject, key: String) = o.objects(key).map { PairJoin.Icon(it.optInt("n"), it.optString("name")) }
+        private fun icons(o: JSONObject, key: String) = o.objects(key).map { PairJoin.Icon.from(it) }
     }
 }
 

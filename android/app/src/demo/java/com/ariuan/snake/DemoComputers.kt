@@ -44,6 +44,12 @@ internal class DemoComputers {
             .forEach { (n, name) -> a.put(JSONObject().put("n", n).put("name", name)) }
     }
 
+    // The same as on the Mac.
+    private val toEnter = JSONArray().also { a ->
+        listOf(Triple(28, 3, "Blue Vault"), Triple(3, 2, "Green Sidewinder"), Triple(14, 1, "Yellow Through"), Triple(40, 0, "Red Compass"), Triple(55, 4, "Purple Database"))
+            .forEach { (n, color, name) -> a.put(JSONObject().put("n", n).put("color", color).put("name", name)) }
+    }
+
     @Synchronized
     fun call(method: String, path: String, body: JSONObject): ApiResult {
         Thread.sleep(150)
@@ -53,7 +59,7 @@ internal class DemoComputers {
             parts[0] == "remote" -> remote(method, parts.drop(2), body)
             parts.getOrNull(1) == "nearby" -> ok("""[{"name":"Studio","addr":"192.168.50.12:7447"}]""")
             parts.getOrNull(1) == "pair" && parts.size == 2 -> ok(if (body.optString("where").contains("older")) JSONObject().put("id", "demo").put("icons", icons) else JSONObject().put("id", "demo").put("enter", true))
-            parts.getOrNull(1) == "pair" -> if (body.optBoolean("match") || body.has("icons")) {
+            parts.getOrNull(1) == "pair" -> if (body.optBoolean("match") || body.has("entered")) {
                 val c = Computer("laptop", "Laptop", "192.168.50.23:7446")
                 if (list.none { it.id == c.id }) list += c
                 ok(json(c))
@@ -214,7 +220,7 @@ internal class DemoComputers {
         return ok(
             JSONObject().put("id", next.id).put("state", next.state).put("device", next.device).put("nearby", true)
                 .put("addresses", JSONArray().put("192.168.50.12:7445")).put("qr", "snakey-pair:192.168.50.12:7445")
-                .also { if (next.state == ServerPairing.WAITING) it.put("enter", icons) },
+                .also { if (next.state == ServerPairing.WAITING) it.put("enter", toEnter) },
         )
     }
 }

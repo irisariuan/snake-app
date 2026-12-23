@@ -360,7 +360,7 @@ internal fun ServerSettingsPage(model: AppModel, there: ComputerModel, place: Co
 @Composable
 private fun PortField(label: String, value: String, placeholder: String = "", onChange: (String) -> Unit) = Field(label, value, placeholder, KeyboardType.Number, onChange = onChange)
 
-/** Shows seven icons and waits for the device they are entered on. */
+/** Shows five icons in colours and waits for the device they are entered on. */
 @Composable
 internal fun ServerPairPage(computers: ComputersModel, there: ComputerModel, snackbar: SnackbarHostState, onBack: () -> Unit) {
     val wait = there.pairing
@@ -393,16 +393,18 @@ internal fun ServerPairPage(computers: ComputersModel, there: ComputerModel, sna
                 if (p.enter.isNotEmpty()) {
                     SectionTitle(tr("Enter these icons on the device"))
                     Spacer(Modifier.height(8.dp))
-                    PairingIconGrid(p.enter)
-                    Note(tr("In this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed."))
+                    PairingIconRow(p.enter, finding = true)
+                    Note(tr("With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed."))
                 }
                 val older = p.older
                 if (older != null) {
-                    WarningLine(tr("A device with an older version connected from {0}. It cannot take these icons, but you can compare its own.", older.from))
+                    WarningLine(tr("A device connected from {0} that cannot take these icons, most likely an older version. You can compare its own icons instead.", older.from))
                     FilledTonalButton(onClick = { wait.comparing.value = true }) { Text(tr("Compare icons instead")) }
                 } else if (comparing) {
                     WarningLine(tr("The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again."))
                     FilledTonalButton(onClick = { wait.again() }) { Text(tr("Start again")) }
+                } else if (p.olderAgain) {
+                    WarningLine(tr("A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it."))
                 } else if (p.olderRefused) {
                     WarningLine(tr("A device with an older version tried to connect. To compare icons with it, start again."))
                     FilledTonalButton(onClick = { wait.again() }) { Text(tr("Start again")) }
@@ -425,7 +427,7 @@ internal fun ServerPairPage(computers: ComputersModel, there: ComputerModel, sna
             else -> {
                 SectionTitle(tr("Do these match the device's icons?"))
                 Spacer(Modifier.height(8.dp))
-                PairingIconGrid(compared)
+                PairingIconRow(compared)
                 Spacer(Modifier.height(16.dp))
                 if (matched || p.state == ServerPairing.OTHER) {
                     Waiting(tr("They match here. Waiting for the device's side\u2026"))

@@ -6,7 +6,7 @@ namespace Snake;
 
 /// Makes a snakey tunnel by pairing with a server that waits for a device,
 /// as on the Mac: find it (servers waiting on this network, or its
-/// address), enter the 7 icons on the server's screen.
+/// address), enter the 5 icons on the server's screen.
 /// Every press moves the dialog on at once; it comes back with a message
 /// when something fails.
 public static class PairingDialog
@@ -23,7 +23,7 @@ public static class PairingDialog
         var other = toManage ? Tr.T("computer") : Tr.T("server");
         var step = Step.Choose;
         PairJoin? join = null;
-        var entry = new PairEntry();
+        var entry = PairEntry.OfServer();
         IconPad? pad = null;
         var done = false;
         var wantsInvite = false;
@@ -102,11 +102,19 @@ public static class PairingDialog
                     {
                         entry.Add(n);
                         Entered();
+                    }, c =>
+                    {
+                        entry.Color = c;
+                        Entered();
                     });
-                    body.Children.Add(Ui.Note(Tr.F($"Press the seven icons the {other} shows, in the same order. The same icon can come more than once.")));
+                    body.Children.Add(Ui.Note(Tr.F($"Enter the five icons the {other} shows, in the same order: first the color, then the icon. The same icon can come more than once.")));
                     body.Children.Add(pad.Slots);
                     if (sent) body.Children.Add(Ui.Across(8, new ProgressRing { IsActive = true, Width = 16, Height = 16 }, Ui.Text(Tr.T("Pairing…"))));
-                    else body.Children.Add(pad.Keys);
+                    else
+                    {
+                        body.Children.Add(pad.Colors);
+                        body.Children.Add(pad.Keys);
+                    }
                     Entered();
                     break;
                 case Step.Icons:
@@ -126,7 +134,7 @@ public static class PairingDialog
                         dialog.DefaultButton = ContentDialogButton.Primary;
                     }
                     body.Children.Add(Ui.Note(Tr.F($"Compare all seven, in this order, with the {other}'s screen. If any differ, someone may be in between: press They differ and nothing is shared.")));
-                    body.Children.Add(Ui.Note(Tr.F($"One side runs an older version, so the icons are compared and not entered. If the {other} shows icons to enter, first choose there to compare them instead.")));
+                    body.Children.Add(Ui.Note(Tr.F($"One side has an older version, or the connection was cut once, so the icons are compared and not entered. If the {other} shows icons to enter, first choose there to compare them instead.")));
                     break;
             }
         }
@@ -137,7 +145,7 @@ public static class PairingDialog
             pad!.Show(entry);
             if (step != Step.Icons) return;
             dialog.IsPrimaryButtonEnabled = entry.IsFull;
-            dialog.IsSecondaryButtonEnabled = entry.Numbers.Count > 0;
+            dialog.IsSecondaryButtonEnabled = entry.Picks.Count > 0;
         }
 
         async Task Look()
@@ -179,7 +187,7 @@ public static class PairingDialog
                     return;
                 }
                 join = j;
-                entry = new PairEntry();
+                entry = PairEntry.OfServer();
                 step = Step.Icons;
             }
             catch (Exception e)
@@ -248,7 +256,7 @@ public static class PairingDialog
             if (step != Step.Icons || join is null || (join.Enter && !entry.IsFull)) return;
             step = Step.Confirming;
             Show();
-            _ = Confirm(join, join.Enter ? PairAnswer.Icons(entry.Numbers) : PairAnswer.Match);
+            _ = Confirm(join, join.Enter ? PairAnswer.Entered(entry.Picks) : PairAnswer.Match);
         };
         dialog.SecondaryButtonClick += (sender, args) =>
         {
@@ -293,19 +301,22 @@ public static class PairingDialog
         if (wantsInvite && otherWay is not null) await otherWay();
     }
 
-    /// The 7 icons in order, each with its number and name under it.
-    public static UIElement IconRow(List<PairJoin.Icon> icons)
+    /// Icons to look at, in one row, so that their order is clear: to enter
+    /// on another device, or to compare. finding: shows the group that each
+    /// is found in there.
+    public static UIElement IconRow(List<PairJoin.Icon> icons, bool finding = false)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center };
-        for (var i = 0; i < icons.Count; i++)
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center };
+        foreach (var icon in icons)
         {
-            var icon = icons[i];
-            var cell = new StackPanel { Spacing = 4, Width = 66 };
-            var drawn = Ui.PairingIcon(icon.N, 40);
-            drawn.HorizontalAlignment = HorizontalAlignment.Center;
-            cell.Children.Add(drawn);
-            cell.Children.Add(new TextBlock { Text = $"{i + 1}. {icon.Name}", TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Style = Ui.Style("CaptionTextBlockStyle") });
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(cell, icon.Name);
+            var cell = new StackPanel { Spacing = 4, Width = finding ? 80 : 56 };
+            var tile = Ui.PairingTile(icon.N, PairColor.Number(icon.Color), finding ? 64 : 52);
+            tile.HorizontalAlignment = HorizontalAlignment.Center;
+            // For a screen reader only: a panel has no automation peer to name.
+            tile.Children.Add(new TextBlock { Text = icon.Name, FontSize = 6, Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent), IsHitTestVisible = false });
+            cell.Children.Add(tile);
+            if (finding && PairingGroup.Of(icon.N) is { } group)
+                cell.Children.Add(new TextBlock { Text = group.Name, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Style = Ui.Style("CaptionTextBlockStyle"), Foreground = Ui.Brush("TextFillColorSecondaryBrush") });
             row.Children.Add(cell);
         }
         return row;

@@ -147,7 +147,7 @@ private struct ProtocolSwitch: View {
     }
 }
 
-/// Waits for one device and compares the seven icons with it.
+/// Shows five icons in colours and waits for the device they are entered on.
 struct ServerPairSheet: View {
     @Environment(ComputerModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -224,23 +224,28 @@ struct ServerPairSheet: View {
     @ViewBuilder private func waiting(_ p: ServerPairing) -> some View {
         if !p.enter.isEmpty {
             Section {
-                PairingIconGrid(icons: p.enter)
+                PairingIconRow(icons: p.enter, finding: true)
+                    .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
             } header: {
                 Text("Enter These Icons on the Device")
             } footer: {
-                Text("In this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed.")
+                Text("With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed.")
             }
         }
         if let older = p.older {
             Section {
-                Text("A device with an older version connected from \(older.from). It cannot take these icons, but you can compare its own.")
+                Text("A device connected from \(older.from) that cannot take these icons, most likely an older version. You can compare its own icons instead.")
                 Button("Compare Icons Instead") { comparing = true }
             }
         } else if comparing {
             Section {
                 ServerWarning(text: tr("The older device left or said the icons differ. Nothing was shared with it. To compare with it again, start again."))
                 Button("Start Again") { again() }
+            }
+        } else if p.olderAgain {
+            Section {
+                Text("A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it.")
             }
         } else if p.olderRefused {
             Section {
@@ -271,7 +276,8 @@ struct ServerPairSheet: View {
 
     @ViewBuilder private func icons(_ p: ServerPairing, _ shown: [PairJoin.Icon], answered: Bool) -> some View {
         Section {
-            PairingIconGrid(icons: shown)
+            PairingIconRow(icons: shown)
+                .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
             if answered {
                 HStack(spacing: 10) {

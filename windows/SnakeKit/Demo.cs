@@ -259,7 +259,7 @@ public sealed partial class DemoHelper : IHelperApi
     private static List<PairJoin.Icon> PairIcons(params int[] numbers) =>
         numbers.Select(n => new PairJoin.Icon { N = n, Name = PairingIcons.All[n].Name }).ToList();
 
-    /// Any seven icons are right.
+    /// Any icons are right.
     public async Task<PairResult> PairAnswerAsync(string id, PairAnswer answer, CancellationToken ct = default)
     {
         await Task.Delay(800, ct);
