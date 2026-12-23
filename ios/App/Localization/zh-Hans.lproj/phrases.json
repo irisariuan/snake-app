@@ -1095,6 +1095,7 @@
 "this invite (version {0}) is not one this app reads": "此 App 无法读取此邀请（版本 {0}）",
 "this invite is version {0}; this app understands version 1": "此邀请为版本 {0}；此 App 只识别版本 1",
 "this is no longer kept": "此内容已不再保留",
+"this is no rule: only wildcards are left of it (write ** for every name)": "这不是规则：其中只剩下通配符（要匹配所有域名，请写 **）",
 "this is not a name DNS can look up": "DNS 无法查询这样的名称",
 "this line cannot stand inside another rule: write it above or below": "这一行不能写在另一条规则里面：请写在它的上面或下面",
 "this network has no DNS server that Snake can ask": "此网络没有 Snake 可以询问的 DNS 服务器",

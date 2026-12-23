@@ -3043,6 +3043,7 @@
   "this invite (version {0}) is not one this app reads": "この招待（バージョン {0}）は、このアプリでは読み取れません",
   "this invite is version {0}; this app understands version 1": "この招待はバージョン {0} です。このアプリが対応しているのはバージョン 1 です",
   "this is no longer kept": "これはもう残っていません",
+  "this is no rule: only wildcards are left of it (write ** for every name)": "これはルールではありません。ワイルドカードしか残っていません（すべての名前を対象にするには ** と書きます）",
   "this is not a name DNS can look up": "DNS で検索できる名前ではありません",
   "this line cannot stand inside another rule: write it above or below": "この行は別のルールの中には書けません。その上か下に書いてください",
   "this network has no DNS server that Snake can ask": "このネットワークには、Snake が問い合わせできる DNS サーバーがありません",
