@@ -8,7 +8,7 @@ namespace Snake;
 /// Each builder returns what to show and a way to read the choice back.
 public static class Editors
 {
-    private static Button Small(string glyph, string tip, Action click)
+    public static Button Small(string glyph, string tip, Action click)
     {
         var b = Ui.Button("", null, click);
         b.Content = Ui.Icon(glyph, 12);

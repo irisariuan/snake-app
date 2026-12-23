@@ -23,6 +23,12 @@ sealed interface Editing {
     /** id null: a new profile. */
     data class OfProfile(val id: Int?) : Editing
 
+    /** The rule lists. */
+    data object OfLists : Editing
+
+    /** name null: a new list (RuleListWork.opening, when it was read from somewhere). */
+    data class OfList(val name: String?) : Editing
+
     /** Other computers with Snake (which page: ComputersModel.pages). */
     data object OfComputers : Editing
 }
@@ -31,8 +37,9 @@ sealed interface Editing {
 fun Editing.existsIn(config: Config): Boolean = when (this) {
     is Editing.OfPolicy -> id == null || config.policies.any { it.id == id }
     is Editing.OfTunnel -> id == null || config.tunnel(id) != null
-    Editing.OfSettings, Editing.OfProfiles, Editing.OfComputers -> true
+    Editing.OfSettings, Editing.OfProfiles, Editing.OfLists, Editing.OfComputers -> true
     is Editing.OfFolder -> name == null || config.folder(name) != null
     is Editing.OfRouter -> config.savedRouter(key) != null
+    is Editing.OfList -> name == null || config.ruleList(name) != null
     is Editing.OfProfile -> id == null || config.profile(id) != null
 }

@@ -45,6 +45,7 @@ public sealed class MainWindow : Window
             ["router"] = () => new RouterPage(model),
             ["server"] = () => new ServerPage(model, this),
             ["computers"] = () => new ComputersPage(model, ShowComputer),
+            ["lists"] = () => new RuleListsPage(model, this),
             ["profiles"] = () => new ProfilesPage(model),
             ["activity"] = () => new ActivityPage(model),
             ["settings"] = () => new SettingsPage(model),
@@ -60,6 +61,7 @@ public sealed class MainWindow : Window
         };
         nav.MenuItems.Add(Item(Tr.T("Overview"), "overview", Ui.Glyph.Home));
         nav.MenuItems.Add(Item(Tr.T("Policies"), "policies", Ui.Glyph.Shield));
+        nav.MenuItems.Add(Item(Tr.T("Rule lists"), "lists", Ui.Glyph.List));
         nav.MenuItems.Add(Item(Tr.T("Tunnels"), "tunnels", Ui.Glyph.Vpn));
         nav.MenuItems.Add(Item(Tr.T("Profiles"), "profiles", "\uE77B"));
         nav.MenuItems.Add(Item(Tr.T("Routers"), "router", Ui.Glyph.Network));
@@ -429,6 +431,7 @@ public sealed class MainWindow : Window
         nav.Content = page switch
         {
             "policies" => new PoliciesPage(there, this) { Back = Back },
+            "lists" => new RuleListsPage(there, this) { Back = Back },
             "tunnels" => new TunnelsPage(there, this) { Back = Back },
             "profiles" => new ProfilesPage(there) { Back = Back },
             "router" => new RouterPage(there) { Back = Back },

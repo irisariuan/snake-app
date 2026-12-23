@@ -159,6 +159,7 @@ public sealed class ComputerPage : LivePage
     private static readonly (string Page, string Title, string Glyph, string About)[] pages =
     [
         ("policies", Tr.T("Policies"), Ui.Glyph.Shield, Tr.T("Which programs and sites go through which tunnel")),
+        ("lists", Tr.T("Rule lists"), Ui.Glyph.List, Tr.T("Lists of sites that policies share")),
         ("tunnels", Tr.T("Tunnels"), Ui.Glyph.Vpn, Tr.T("Add, change and remove its tunnels")),
         ("profiles", Tr.T("Profiles"), "\uE77B", Tr.T("Sets of policies, by network")),
         ("router", Tr.T("Routers"), Ui.Glyph.Network, Tr.T("Working with a snake router")),

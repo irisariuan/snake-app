@@ -55,6 +55,10 @@ internal fun EditorOf(
 
             is Editing.OfProfile -> key(e) { ProfileEditor(model, config, e.id, snackbar, onDone = back) }
 
+            Editing.OfLists -> RuleListsPage(model, config, snackbar, onList = { open(Editing.OfList(it)) }, onDone = back)
+
+            is Editing.OfList -> key(e) { RuleListEditor(model, config, e.name, snackbar, onDone = back) }
+
             Editing.OfSettings -> SettingsEditor(model, config, snackbar, onFolder = { open(Editing.OfFolder(it, true)) }, onDone = back)
 
             is Editing.OfFolder -> key(e) { FolderEditor(model, config, e, snackbar, onDone = back) }

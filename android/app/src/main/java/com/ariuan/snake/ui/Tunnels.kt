@@ -446,7 +446,7 @@ private fun readText(context: Context, uri: Uri): String? = try {
     null
 }
 
-private fun fileName(context: Context, uri: Uri): String {
+internal fun fileName(context: Context, uri: Uri): String {
     try {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) return c.getString(0) ?: ""

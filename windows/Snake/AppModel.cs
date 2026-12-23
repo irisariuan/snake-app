@@ -428,6 +428,12 @@ public sealed partial class AppModel
             });
     }
 
+    /// What the rule list page is reading, and how its refreshes went.
+    public RuleListWork Lists { get; } = new();
+
+    /// Has the pages look whether what they show has changed.
+    public void Redraw() => Changed?.Invoke();
+
     /// Tunnels being checked now: their rows say "Checking…".
     public HashSet<string> Checking { get; } = [];
 

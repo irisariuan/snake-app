@@ -294,6 +294,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             rulesTab.Children.Add(Ui.Heading(Tr.T("Rule lists")));
             foreach (var (_, box) in listBoxes) rulesTab.Children.Add(box);
+            rulesTab.Children.Add(Ui.Note(Tr.T("The rules of a list count as if they stood in this policy. Change the lists themselves under Rule lists.")));
         }
         var knowsDrop = Model.Status?.Knows("drop_mode") ?? true;
         var blocked = new RadioButtons { Header = Tr.T("Blocked connections are"), MaxColumns = 2, IsEnabled = knowsDrop };

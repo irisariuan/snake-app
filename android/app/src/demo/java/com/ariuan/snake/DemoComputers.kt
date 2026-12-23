@@ -24,7 +24,7 @@ internal class DemoComputers {
           {"id":2,"name":"Work","enabled":true,"folder":"Office","tunnels":["vps"],"domains":["corp.example.com"]},
           {"id":3,"name":"Trackers","enabled":true,"action":"block","domains":["ads.example.org"]},
           {"id":4,"name":"Everything else","enabled":false,"all_traffic":true,"tunnels":["tokyo"]}],
-         "rule_lists":[],"folders":[{"name":"Office"}],
+         "rule_lists":${DemoLists.SAMPLES},"folders":[{"name":"Office"}],
          "profiles":[{"id":1,"name":"Home","policies":[1,2,3]},{"id":2,"name":"Travel","policies":[1,2,3,4]}],"default_profile":1,"profile_switches":true,
          "routers":[{"key":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","name":"Flat","group":"Home","tunnel":"vps","offered":["Tokyo apps","Work"]}]}
     """.trimIndent()
@@ -90,6 +90,7 @@ internal class DemoComputers {
                 ok(fullStatus().put("revision", "$revision"))
             }
         parts[0] == "records" -> ok(records)
+        parts[0] == "lists" -> DemoLists.answer(parts.last(), body.toString())
         parts[0] == "rules" -> ok(DemoRules.check(body.toString()))
         parts[0] == "snakey" && parts.last() == "nearby" -> ok("""[{"name":"home-router","addr":"192.168.50.1:7445"}]""")
         parts[0] == "pause" || parts[0] == "resume" -> {
