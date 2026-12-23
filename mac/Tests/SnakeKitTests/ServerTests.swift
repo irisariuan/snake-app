@@ -379,6 +379,15 @@ private final class Far {
         #expect(has.on && has.devices.map(\.name) == ["Phone"])
     }
 
+    /// The helper refuses, and cannot be asked what it has: not saved.
+    @Test func aQuitTellsARefusalWithoutAReading() async throws {
+        let helper = StrictHelper()
+        await helper.leaveAfterRead()
+        let edits = helper.edits()
+        edits.add { $0.host = "bad" }
+        #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .refused("bad host"))
+    }
+
     /// The helper fills in what a new server lacks, saves it, and only
     /// then cannot start: that is saved.
     @Test func aQuitKnowsSavedFromRefused() async throws {
@@ -423,6 +432,9 @@ private actor StrictHelper: HelperAPI {
     func takePort() { portTaken = true }
     func goSlow() { slow = true }
     func pairAfterRead() { pairs = true }
+    func leaveAfterRead() { readings = 1 }
+    /// Readings answered before it goes away (nil: it stays).
+    private var readings: Int?
     private var pairs = false
     private var revision = 1
 
@@ -433,6 +445,10 @@ private actor StrictHelper: HelperAPI {
 
     func server() async throws -> ServerView {
         if slow { try await Task.sleep(for: .seconds(1)) }
+        if let left = readings {
+            guard left > 0 else { throw HelperError.notRunning("gone") }
+            readings = left - 1
+        }
         let v = view()
         if pairs {
             pairs = false

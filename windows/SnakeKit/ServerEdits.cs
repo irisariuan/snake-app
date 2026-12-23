@@ -148,7 +148,7 @@ public sealed class ServerEdits(
         show(new ServerView
         {
             Config = c, Status = has.Status, Gateway = has.Gateway, OpenVpn = has.OpenVpn, WireGuard = has.WireGuard,
-            Serving = has.Serving, FileError = has.FileError,
+            Serving = has.Serving, FileError = has.FileError, Revision = has.Revision,
         });
     }
 

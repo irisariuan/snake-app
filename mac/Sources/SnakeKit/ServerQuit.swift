@@ -29,22 +29,22 @@ extension ServerEdits {
         while true {
             left -= 1
             let new = shown(on: from.config)
-            let answer = Self.held(until: end) { [from] () -> (error: HelperError, has: ServerView)? in
+            let answer = Self.held(until: end) { [from] () -> (error: HelperError, has: ServerView?)? in
                 do {
                     _ = try await helper.setServer(new, revision: from.revision)
                     return nil
                 } catch let error as HelperError {
                     guard case .refused = error else { throw error }
-                    return (error, try await helper.server())
+                    return (error, try? await helper.server())
                 }
             }
             switch answer {
             case nil: return .unanswered
             case .success(let refusal?):
                 // Saved, though it could not start, is saved.
-                if let has = refusal.has.config, shown(on: has) == has { return .done }
-                if left > 0, HelperError.changedMeanwhile(refusal.error) {
-                    from = refusal.has
+                if let has = refusal.has?.config, shown(on: has) == has { return .done }
+                if left > 0, let has = refusal.has, HelperError.changedMeanwhile(refusal.error) {
+                    from = has
                     continue
                 }
                 guard case .refused(let why) = refusal.error else { return .done }
