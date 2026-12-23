@@ -2,11 +2,13 @@ package com.ariuan.snake
 
 import android.app.Application
 import android.content.Context
+import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.json.JSONObject
 import java.io.File
 
 /** One answer of the core's local API. */
@@ -43,6 +45,21 @@ interface CoreApi {
     fun setOnline(online: Boolean)
 }
 
+/** Stands in for a core that did not open: every call says why, so the app opens and can show it. */
+class UnopenedCore(val why: String) : CoreApi {
+    override val demo: Boolean get() = false
+    override val version: String get() = ""
+    override val running: Boolean get() = false
+
+    override fun call(method: String, path: String, body: String?) = ApiResult(500, JSONObject().put("error", why).toString())
+    override fun tunSetup(): String = throw IllegalStateException(why)
+    override fun start(tunFd: Int): Unit = throw IllegalStateException(why)
+    override fun stop() = Unit
+    override fun networkChanged() = Unit
+    override fun setNetworks(networks: String) = Unit
+    override fun setOnline(online: Boolean) = Unit
+}
+
 /** What the core asks the app (snake-core mobile.Host). */
 interface CoreHost {
     fun protect(fd: Int): Boolean
@@ -56,6 +73,10 @@ interface CoreHost {
 object Snake : CoreHost {
     @Volatile
     private var coreOrNull: CoreApi? = null
+
+    /** What stands in for the core that did not open, and when that was. */
+    @Volatile
+    private var unopened: Pair<UnopenedCore, Long>? = null
 
     /** The core's starts and stops take turns here, away from the main thread. */
     val turns = CoreTurns(running = { coreOrNull?.running == true }, stopCore = { coreOrNull?.stop() }, log = { log(it) })
@@ -106,13 +127,30 @@ object Snake : CoreHost {
 
     fun core(context: Context): CoreApi {
         coreOrNull?.let { return it }
+        lately()?.let { return it }
         synchronized(this) {
             coreOrNull?.let { return it }
-            val c = CoreFactory.create(File(context.applicationContext.filesDir, "core"), this)
+            lately()?.let { return it }
+            val c = try {
+                CoreFactory.create(File(context.applicationContext.filesDir, "core"), this)
+            } catch (e: Exception) {
+                // Its file cannot be read. Said on the Overview page as
+                // long as it is so; tried again in a moment.
+                val failed = UnopenedCore(e.message ?: e.toString())
+                if (failed.why != unopened?.first?.why) log("core: ${failed.why}")
+                unopened = failed to SystemClock.elapsedRealtime()
+                startError.value = failed.why
+                return failed
+            }
+            unopened?.let { startError.compareAndSet(it.first.why, null) }
+            unopened = null
             coreOrNull = c
             return c
         }
     }
+
+    /** The stand-in of a try less than two seconds ago: each reads the whole file, for some callers on the main thread. */
+    private fun lately(): CoreApi? = unopened?.takeIf { SystemClock.elapsedRealtime() - it.second < 2_000 }?.first
 
     fun logText(): String = synchronized(logLines) { logLines.joinToString("\n") }
 
