@@ -145,8 +145,11 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         // Apps editor and asks for suggestions, for a picture. Other text
         // is typed into the Sites editor.
         if let typed = ProcessInfo.processInfo.environment["SNAKE_TEST_COMPLETE"], mode == (typed == "1" ? .apps : .sites) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak tv] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak tv, weak scroll] in
                 guard let tv else { return }
+                // The form is longer than the window: bring the editor into view,
+                // with room for the Dock, which covers the end of a tall sheet.
+                if let scroll { scroll.scrollToVisible(scroll.bounds.insetBy(dx: 0, dy: -80)) }
                 tv.window?.makeFirstResponder(tv)
                 let end = (tv.string as NSString).length
                 tv.setSelectedRange(NSRange(location: end, length: 0))

@@ -1,9 +1,11 @@
 import AppIntents
 import SnakeMobile
 import SwiftUI
+import UIKit
 
 @main
 struct SnakeApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model: AppModel
 
     init() {
@@ -18,7 +20,7 @@ struct SnakeApp: App {
         WidgetActions.turnOn = { try await m.turnOnFromWidget() }
         WidgetActions.policy = { try await m.switchPolicyFromWidget($0, on: $1) }
         WidgetActions.profile = { try await m.runProfileFromControl($0) }
-        WidgetActions.askOff = { m.askOff = true }
+        WidgetActions.askOff = { m.askOff() }
         m.alerts.start(m)
     }
 
@@ -34,5 +36,14 @@ struct SnakeApp: App {
         .backgroundTask(.appRefresh(PauseCountdown.refreshTask)) { [model] in
             await model.pauseMayHaveEnded()
         }
+    }
+}
+
+/// Takes the system's silent notices that the policies in iCloud changed.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+        guard let sync = AppModel.current?.sync, sync.isOn else { return .noData }
+        await sync.sync()
+        return sync.problem == nil ? .newData : .failed
     }
 }

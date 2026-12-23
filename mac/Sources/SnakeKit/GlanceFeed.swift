@@ -45,6 +45,11 @@ public final class GlanceFeed: @unchecked Sendable {
         guard atOnce || Date().timeIntervalSince(drawn) > Self.tunnelGap else { return }
         owed = false
         drawn = .now
+        redraw()
+    }
+
+    /// Also without a new copy: when the app no longer answers buttons.
+    public func redraw() {
         WidgetCenter.shared.reloadAllTimelines()
         ControlCenter.shared.reloadAllControls()
     }

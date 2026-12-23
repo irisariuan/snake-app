@@ -38,13 +38,16 @@ final class WidgetLink {
     func end() {
         listener?.stop()
         feed.off()
+        // Off already, the widgets still show "Turn On".
+        feed.redraw()
     }
 }
 
 extension AppModel {
     /// Leaves the widgets' copy of the state, after each reading.
     func leaveGlance() {
-        guard computer == nil, configRead, let widgets, let status else { return }
+        // While an action waits for its answer, the state is a guess.
+        guard computer == nil, configRead, statusLine.waiting == 0, let widgets, let status else { return }
         var g = Glance(status: status, config: config, on: true)
         g.sample = demo
         widgets.show(g)
