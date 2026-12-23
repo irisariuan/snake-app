@@ -237,8 +237,8 @@ public struct TransportHelper: HelperAPI {
 
     public func server() async throws -> ServerView { try await call("GET", "/v1/server") }
 
-    public func setServer(_ config: ServerConfig) async throws -> ServerView {
-        try await call("PUT", "/v1/server", body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
+    public func setServer(_ config: ServerConfig, revision: String?) async throws -> ServerView {
+        try await call("PUT", HelperClient.serverTarget(revision), body: JSONEncoder().encode(config), timeout: HelperClient.saveTimeout)
     }
 
     public func serverPairStart(name: String) async throws -> ServerPairing {

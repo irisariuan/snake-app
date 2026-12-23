@@ -5,7 +5,9 @@
 /// comes, the helper's setup is read and the edit made on top of that.
 /// The helper changes the setup by itself too (a device that pairs is
 /// added to it, and gets an address), and a whole setup from the app's
-/// older reading would take the device out again.
+/// older reading would take the device out again. The setup goes back with
+/// the revision it was read at, and where the helper changed it in
+/// between, the edit is made again on the newer one.
 ///
 /// So an edit must say what it wants, not how to get there from the
 /// screen ("the switch is on", "no device with this pin"): it is made
@@ -29,7 +31,7 @@ public final class ServerEdits {
 
     private let show: (ServerView?) -> Void
     private let read: () async throws -> ServerView
-    private let write: (ServerConfig) async throws -> ServerView
+    private let write: (ServerConfig, String?) async throws -> ServerView
     private let remove: (ServerVPN, String) async throws -> ServerView
     private let explain: (Error) -> String
 
@@ -55,14 +57,15 @@ public final class ServerEdits {
     ///   - show: puts the helper's word, with the edits still waiting
     ///     made on it, on screen (nil: nothing is known).
     ///   - read: asks the helper (GET /v1/server).
-    ///   - write: saves a setup and answers the new state (PUT).
+    ///   - write: saves a setup made from this revision and answers the
+    ///     new state (PUT).
     ///   - remove: removes a VPN app's client by name, which a saved
     ///     setup cannot do (DELETE).
     ///   - explain: the words for a refusal.
     ///   - patience: readings in a row that may fail before the setup
     ///     goes off the screen.
     public init(show: @escaping (ServerView?) -> Void, read: @escaping () async throws -> ServerView,
-                write: @escaping (ServerConfig) async throws -> ServerView,
+                write: @escaping (ServerConfig, String?) async throws -> ServerView,
                 remove: @escaping (ServerVPN, String) async throws -> ServerView, explain: @escaping (Error) -> String, patience: Int = 0) {
         self.patience = patience
         self.show = show
@@ -97,9 +100,7 @@ public final class ServerEdits {
                 if let client {
                     answer = try await remove(client.vpn, client.name)
                 } else {
-                    var c = try await read().config ?? ServerConfig()
-                    edit(&c)
-                    answer = try await write(c)
+                    answer = try await send(edit)
                 }
                 finish(id, answer)
                 outcome = .saved
@@ -116,6 +117,24 @@ public final class ServerEdits {
                 }
             }
             done(outcome)
+        }
+    }
+
+    /// How often an edit is made at most while the setup changes under it.
+    static let tries = 4
+
+    private func send(_ edit: Edit) async throws -> ServerView {
+        var left = Self.tries
+        while true {
+            left -= 1
+            let has = try await read()
+            var c = has.config ?? ServerConfig()
+            edit(&c)
+            do {
+                return try await write(c, has.revision)
+            } catch where left > 0 && HelperError.changedMeanwhile(error) {
+                continue
+            }
         }
     }
 

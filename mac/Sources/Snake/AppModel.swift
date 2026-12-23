@@ -508,7 +508,7 @@ final class AppModel {
             self.server = $0
         },
         read: { [helper = self.helper] in try await helper.server() },
-        write: { [helper = self.helper] in try await helper.setServer($0) },
+        write: { [helper = self.helper] in try await helper.setServer($0, revision: $1) },
         remove: { [helper = self.helper] in try await helper.removeVPNClient($0, name: $1) },
         explain: { $0.localizedDescription }, patience: patience)
 

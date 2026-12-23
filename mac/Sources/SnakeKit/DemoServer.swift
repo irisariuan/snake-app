@@ -60,7 +60,7 @@ extension DemoHelper {
         return v
     }
 
-    public func setServer(_ config: ServerConfig) async throws -> ServerView {
+    public func setServer(_ config: ServerConfig, revision: String?) async throws -> ServerView {
         try await Task.sleep(for: .milliseconds(300))
         var c = config
         if c.on, c.cert.isEmpty { c.cert = "(sample)" }

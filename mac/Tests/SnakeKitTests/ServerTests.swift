@@ -212,24 +212,35 @@ private final class Far {
     var down = false
     /// Runs while the helper reads or writes.
     var meanwhile: (() -> Void)?
+    /// Counts the setups, as the helper does. nil: an older one.
+    var revision: Int?
+    private func view() -> ServerView {
+        var v = ServerView(config: config)
+        v.revision = revision.map { "r\($0)" }
+        return v
+    }
 
     lazy var edits = ServerEdits(
         show: { [unowned self] in self.screen = $0 },
         read: { [unowned self] in
-            let v = ServerView(config: self.config)
+            let v = self.view()
             self.meanwhile?()
             await Task.yield()
             if self.down { throw Refusal(why: "down") }
             return v
         },
-        write: { [unowned self] c in
+        write: { [unowned self] c, from in
             self.writes += 1
             await Task.yield()
             if self.down { throw Refusal(why: "down") }
+            if let from, from != self.view().revision {
+                throw HelperError.refused("the server's settings changed meanwhile: read them again and redo the change")
+            }
             if c.host == "bad" { throw Refusal(why: "bad host") }
             self.config = c
+            self.revision? += 1
             if self.portTaken { throw Refusal(why: "port in use") }
-            return ServerView(config: c)
+            return self.view()
         },
         remove: { [unowned self] vpn, name in
             await Task.yield()
@@ -251,6 +262,44 @@ private final class Far {
         #expect(far.config.on && far.config.devices.count == 1)
         #expect(far.screen?.config == far.config)
         #expect(far.edits.waiting == 0)
+    }
+
+    /// A device pairs just after the app has read the setup it changes.
+    @Test func aDevicePairedMeanwhileStays() async throws {
+        let far = Far()
+        far.revision = 1
+        try await far.edits.refresh()
+        var once = true
+        far.meanwhile = {
+            guard once else { return }
+            once = false
+            far.config.devices.append(ServerDevice(name: "Phone", pin: "p"))
+            far.revision = 2
+        }
+        var end: ServerEdits.Outcome?
+        far.edits.add({ $0.on = true }, done: { end = $0 })
+        await far.edits.last?.value
+        #expect(end == .saved && far.writes == 2)
+        #expect(far.config.on && far.config.devices.map(\.name) == ["Phone"])
+        #expect(far.screen?.config == far.config)
+    }
+
+    /// One that never keeps still is told, not asked for ever.
+    @Test func aSetupThatKeepsChanging() async throws {
+        let far = Far()
+        far.revision = 1
+        try await far.edits.refresh()
+        far.meanwhile = { far.revision? += 1 }
+        var end: ServerEdits.Outcome?
+        far.edits.add({ $0.on = true }, done: { end = $0 })
+        await far.edits.last?.value
+        guard case .refused = end else { Issue.record("\(String(describing: end))"); return }
+        #expect(far.writes == ServerEdits.tries && far.screen?.config?.on == false)
+    }
+
+    @Test func whereASetupGoes() {
+        #expect(HelperClient.serverTarget(nil) == "/v1/server")
+        #expect(HelperClient.serverTarget("a b-1") == "/v1/server?revision=a%20b%2D1")
     }
 
     @Test func aRefusalTakesOnlyItsOwnChangeAway() async throws {
@@ -319,6 +368,26 @@ private final class Far {
         #expect(has.on && has.openVPN.clients.isEmpty && has.gateway.devices.map(\.name) == ["TV"])
     }
 
+    /// A device pairs while a quit reads and saves.
+    @Test func aQuitKeepsADevicePairedMeanwhile() async throws {
+        let helper = StrictHelper()
+        await helper.pairAfterRead()
+        let edits = helper.edits()
+        edits.add { $0.on = true }
+        #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .done)
+        let has = await helper.config
+        #expect(has.on && has.devices.map(\.name) == ["Phone"])
+    }
+
+    /// The helper refuses, and cannot be asked what it has: not saved.
+    @Test func aQuitTellsARefusalWithoutAReading() async throws {
+        let helper = StrictHelper()
+        await helper.leaveAfterRead()
+        let edits = helper.edits()
+        edits.add { $0.host = "bad" }
+        #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .refused("bad host"))
+    }
+
     /// The helper fills in what a new server lacks, saves it, and only
     /// then cannot start: that is saved.
     @Test func aQuitKnowsSavedFromRefused() async throws {
@@ -362,18 +431,43 @@ private actor StrictHelper: HelperAPI {
 
     func takePort() { portTaken = true }
     func goSlow() { slow = true }
+    func pairAfterRead() { pairs = true }
+    func leaveAfterRead() { readings = 1 }
+    /// Readings answered before it goes away (nil: it stays).
+    private var readings: Int?
+    private var pairs = false
+    private var revision = 1
 
     @MainActor func edits() -> ServerEdits {
-        ServerEdits(show: { _ in }, read: { try await self.server() }, write: { try await self.setServer($0) },
+        ServerEdits(show: { _ in }, read: { try await self.server() }, write: { try await self.setServer($0, revision: $1) },
                     remove: { try await self.removeVPNClient($0, name: $1) }, explain: { $0.localizedDescription })
     }
 
     func server() async throws -> ServerView {
         if slow { try await Task.sleep(for: .seconds(1)) }
-        return ServerView(config: config)
+        if let left = readings {
+            guard left > 0 else { throw HelperError.notRunning("gone") }
+            readings = left - 1
+        }
+        let v = view()
+        if pairs {
+            pairs = false
+            config.devices.append(ServerDevice(name: "Phone", pin: "p"))
+            revision += 1
+        }
+        return v
     }
 
-    func setServer(_ new: ServerConfig) async throws -> ServerView {
+    private func view() -> ServerView {
+        var v = ServerView(config: config)
+        v.revision = "r\(revision)"
+        return v
+    }
+
+    func setServer(_ new: ServerConfig, revision from: String?) async throws -> ServerView {
+        guard from == "r\(revision)" else {
+            throw HelperError.refused("the server's settings changed meanwhile: read them again and redo the change")
+        }
         var c = new
         c.openVPN.clients = config.openVPN.clients
         if c.host == "bad" { throw HelperError.refused("bad host") }
@@ -383,8 +477,9 @@ private actor StrictHelper: HelperAPI {
             c.port = 4443
         }
         config = c
+        revision += 1
         if portTaken { throw HelperError.refused("port in use") }
-        return ServerView(config: c)
+        return view()
     }
 
     func removeVPNClient(_ vpn: ServerVPN, name: String) async throws -> ServerView {
@@ -392,7 +487,8 @@ private actor StrictHelper: HelperAPI {
             throw HelperError.refused("no client is called \"\(name)\"")
         }
         config.remove(client)
-        return ServerView(config: config)
+        revision += 1
+        return view()
     }
 
     func status() async throws -> HelperStatus { try await demo.status() }

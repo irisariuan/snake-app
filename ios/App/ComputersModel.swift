@@ -104,7 +104,7 @@ final class ComputerModel {
     @ObservationIgnored private lazy var serverEdits = ServerEdits(
         show: { [weak self] in if self?.server != $0 { self?.server = $0 } },
         read: { [helper] in try await helper.server() },
-        write: { [helper] in try await helper.setServer($0) },
+        write: { [helper] in try await helper.setServer($0, revision: $1) },
         remove: { [helper] in try await helper.removeVPNClient($0, name: $1) },
         explain: { ComputerModel.reason($0) }, patience: ComputerModel.patience)
 

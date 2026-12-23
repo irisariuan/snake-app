@@ -262,6 +262,8 @@ public class ServerEditsTests
         public bool Down;
         /// Runs once while the helper reads.
         public Action? Meanwhile;
+        /// Counts the setups, as the helper does. Null: an older one.
+        public int? Revision;
         public readonly ServerEdits Edits;
 
         public Far() => Edits = new ServerEdits(v => Screen = v, Read, Write, Remove, e => e.Message);
@@ -275,13 +277,15 @@ public class ServerEditsTests
             return Down ? throw new HelperException("down") : v;
         }
 
-        private async Task<ServerView> Write(ServerConfig c)
+        private async Task<ServerView> Write(ServerConfig c, string? from)
         {
             Writes++;
             await Task.Yield();
             if (Down) throw new HelperException("down");
+            if (from is not null && from != View().Revision) throw new HelperException("the server's settings changed meanwhile: read them again and redo the change");
             if (c.Host == "bad") throw new HelperException("bad host");
             Config = c.Copy();
+            Revision++;
             return PortTaken ? throw new HelperException("port in use") : View();
         }
 
@@ -292,7 +296,7 @@ public class ServerEditsTests
             return View();
         }
 
-        private ServerView View() => new() { Config = Config.Copy() };
+        private ServerView View() => new() { Config = Config.Copy(), Revision = Revision is { } r ? $"r{r}" : null };
     }
 
     [Fact]
@@ -308,6 +312,41 @@ public class ServerEditsTests
         Assert.True(far.Config is { On: true, Devices.Count: 1 });
         Assert.Equal(Json.Write(far.Config), Json.Write(far.Screen!.Config!));
         Assert.Equal(0, far.Edits.Waiting);
+    });
+
+    /// A device pairs just after the app has read the setup it changes.
+    [Fact]
+    public void ADevicePairedMeanwhileStays() => OnOneThread(async () =>
+    {
+        var far = new Far { Revision = 1 };
+        await far.Edits.Refresh();
+        far.Meanwhile = () =>
+        {
+            far.Config.Devices.Add(new() { Name = "Phone", Pin = "p" });
+            far.Revision = 2;
+        };
+        Assert.Equal(new(true, null), await far.Edits.Add(c => c.On = true));
+        Assert.Equal(2, far.Writes);
+        Assert.True(far.Config is { On: true, Devices.Count: 1 });
+        Assert.Equal(Json.Write(far.Config), Json.Write(far.Screen!.Config!));
+    });
+
+    /// One that never keeps still is told, not asked for ever.
+    [Fact]
+    public void ASetupThatKeepsChanging() => OnOneThread(async () =>
+    {
+        var far = new Far { Revision = 1 };
+        await far.Edits.Refresh();
+        void Change()
+        {
+            far.Revision++;
+            far.Meanwhile = Change;
+        }
+        far.Meanwhile = Change;
+        var end = await far.Edits.Add(c => c.On = true);
+        Assert.False(end.Saved);
+        Assert.Equal(ServerEdits.Tries, far.Writes);
+        Assert.False(far.Screen!.Config!.On);
     });
 
     [Fact]

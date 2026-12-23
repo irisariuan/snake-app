@@ -41,7 +41,7 @@ public sealed partial class DemoHelper
         return Task.FromResult(v);
     }
 
-    public async Task<ServerView> SetServerAsync(ServerConfig config, CancellationToken ct = default)
+    public async Task<ServerView> SetServerAsync(ServerConfig config, string? revision, CancellationToken ct = default)
     {
         await Task.Delay(300, ct);
         var c = config.Copy();

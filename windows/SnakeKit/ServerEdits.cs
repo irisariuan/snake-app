@@ -7,7 +7,9 @@ namespace SnakeKit;
 /// comes, the helper's setup is read and the edit made on top of that.
 /// The helper changes the setup by itself too (a device that pairs is
 /// added to it, and gets an address), and a whole setup from the app's
-/// older reading would take the device out again.
+/// older reading would take the device out again. The setup goes back with
+/// the revision it was read at, and where the helper changed it in
+/// between, the edit is made again on the newer one.
 ///
 /// So an edit must say what it wants, not how to get there from the
 /// screen ("the switch is on", "no device with this pin"): it is made
@@ -22,7 +24,7 @@ namespace SnakeKit;
 public sealed class ServerEdits(
     Action<ServerView?> show,
     Func<Task<ServerView>> read,
-    Func<ServerConfig, Task<ServerView>> write,
+    Func<ServerConfig, string?, Task<ServerView>> write,
     Func<ServerVpn, string, Task<ServerView>> remove,
     Func<Exception, string> explain,
     int patience = 0)
@@ -49,10 +51,18 @@ public sealed class ServerEdits(
     /// Makes a change. The task ends when the helper has answered it.
     public Task<Outcome> Add(Action<ServerConfig> edit) => Add(edit, async () =>
     {
-        var c = (await read()).Config ?? new ServerConfig();
-        edit(c);
-        return await write(c);
+        for (var left = Tries - 1; ; left--)
+        {
+            var from = await read();
+            var c = from.Config ?? new ServerConfig();
+            edit(c);
+            try { return await write(c, from.Revision); }
+            catch (HelperException e) when (left > 0 && e.ChangedMeanwhile) { }
+        }
     });
+
+    /// How often an edit is made at most while the setup changes under it.
+    public const int Tries = 4;
 
     /// Removes a client of the OpenVPN or the WireGuard server.
     public Task<Outcome> RemoveClient(VpnClient client) => Add(c => c.Remove(client), () => remove(client.Vpn, client.Name));
@@ -138,7 +148,7 @@ public sealed class ServerEdits(
         show(new ServerView
         {
             Config = c, Status = has.Status, Gateway = has.Gateway, OpenVpn = has.OpenVpn, WireGuard = has.WireGuard,
-            Serving = has.Serving, FileError = has.FileError,
+            Serving = has.Serving, FileError = has.FileError, Revision = has.Revision,
         });
     }
 
