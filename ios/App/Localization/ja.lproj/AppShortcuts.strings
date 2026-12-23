@@ -1,8 +1,14 @@
 // Written by i18n/phrases.py.
 "${applicationName} status" = "${applicationName}の状態";
 "Is ${applicationName} on" = "${applicationName}はオン";
+"Is ${policy} on in ${applicationName}" = "${applicationName}で${policy}はオン";
+"Is ${tunnel} connected in ${applicationName}" = "${applicationName}で${tunnel}は接続中";
+"Is a ${applicationName} policy on" = "${applicationName}のポリシーはオン";
+"Is a ${applicationName} tunnel connected" = "${applicationName}のトンネルは接続中";
 "Pause ${applicationName}" = "${applicationName}を一時停止";
 "Pause ${applicationName} for ${length}" = "${applicationName}を${length}一時停止";
+"Reconnect ${tunnel} in ${applicationName}" = "${applicationName}で${tunnel}を再接続";
+"Reconnect a ${applicationName} tunnel" = "${applicationName}のトンネルを再接続";
 "Resume ${applicationName}" = "${applicationName}を再開";
 "Start ${applicationName}" = "${applicationName}を開始";
 "Stop ${applicationName}" = "${applicationName}を停止";
@@ -10,3 +16,5 @@
 "Switch ${applicationName} to ${profile}" = "${applicationName}を${profile}に切り替え";
 "Turn off ${applicationName}" = "${applicationName}をオフにする";
 "Turn on ${applicationName}" = "${applicationName}をオンにする";
+"Turn on ${policy} in ${applicationName}" = "${applicationName}で${policy}をオンにする";
+"Turn on a ${applicationName} policy" = "${applicationName}のポリシーをオンにする";

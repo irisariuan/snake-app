@@ -117,6 +117,7 @@
 "Clients’ Network" = "客户端网络";
 "Close" = "关闭";
 "Close without saving the profile?" = "不保存配置文件就关闭吗？";
+"Closes a tunnel and connects it again. Returns whether it is connected; a slow one may need longer than the action waits." = "断开一个隧道并重新连接。返回它是否已连接；较慢的隧道所需时间可能超过此操作的等待时间。";
 "Cobra Port (TCP)" = "Cobra 端口（TCP）";
 "Command Line" = "命令行";
 "Compare Icons Instead" = "改为比对图标";
@@ -240,6 +241,12 @@
 "Intercept HTTPS" = "拦截 HTTPS";
 "Interface" = "接口";
 "Invite" = "邀请";
+"Is ${policy} on" = "${policy}开着吗";
+"Is ${tunnel} connected" = "${tunnel}已连接吗";
+"Is Policy On" = "策略是否开启";
+"Is Snake Policy On" = "Snake 策略是否开启";
+"Is Snake Tunnel Connected" = "Snake 隧道是否已连接";
+"Is Tunnel Connected" = "隧道是否已连接";
 "It can no longer manage this Mac, until you pair it again." = "重新配对之前，它无法再管理这台 Mac。";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "它会断开连接，重新配对之前无法再连接到%1$@。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它会断开连接，重新配对之前无法再连接到%1$lld。";
@@ -340,6 +347,7 @@
 "On This Router's Network" = "在此路由器的网络中";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %@ to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "在不属于任何已保存路由器的网络中。经由路由器：流量通过%1$@到该路由器的隧道，由路由器自己当前的策略决定去向；这些策略不会拷贝到这里。";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "在不属于任何已保存路由器的网络中。经由路由器：流量通过%1$lld到该路由器的隧道，由路由器自己当前的策略决定去向；这些策略不会拷贝到这里。";
+"On or Off" = "开或关";
 "On this network it finds %@ by itself. A phone can scan the code too." = "在此网络中，设备会自动找到%1$@。手机也可以扫描二维码。";
 "On this network it finds %lld by itself. A phone can scan the code too." = "在此网络中，设备会自动找到%1$lld。手机也可以扫描二维码。";
 "One app per line, as in a policy. Empty: every app." = "每行一个 App，写法与策略中相同。留空：所有 App。";
@@ -414,6 +422,9 @@
 "Reading %lld…" = "正在读取 %1$lld…";
 "Received" = "已接收";
 "Recognise Sites by Server Name" = "按服务器名称识别网站";
+"Reconnect ${tunnel}" = "重新连接${tunnel}";
+"Reconnect Snake Tunnel" = "重新连接 Snake 隧道";
+"Reconnect Tunnel" = "重新连接隧道";
 "Records about the servers that know the names there. They do not answer the question." = "这些记录说明哪些服务器知道那里的名称，并不是对问题的回答。";
 "Refresh" = "刷新";
 "Refused at Once" = "立即拒绝";
@@ -436,6 +447,8 @@
 "Resume Routing" = "恢复路由";
 "Resume Routing There" = "恢复那里的路由";
 "Resume Snake" = "恢复 Snake";
+"Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "返回策略在运行的方案中是否已开启，且 Snake 已开启并未暂停。开启不代表已连接：它的隧道可能已断开。";
+"Returns whether a tunnel is connected now." = "返回隧道当前是否已连接。";
 "Reverse DNS Name" = "反向 DNS 名称";
 "Room at the Meeting Point" = "会合点中的房间";
 "Route All Traffic" = "路由所有流量";
@@ -467,6 +480,7 @@
 "Sent" = "已发送";
 "Server Not Available" = "服务器不可用";
 "Server Settings" = "服务器设置";
+"Set ${policy} to ${state}" = "将${policy}设为${state}";
 "Set Up Helper" = "设置辅助程序";
 "Set Up for This Router" = "为此路由器单独设置";
 "Set by Each Policy" = "由各策略决定";
@@ -510,6 +524,7 @@
 "Switch Profile" = "切换方案";
 "Switch Snake Profile" = "切换 Snake 方案";
 "Switch Snake to ${profile}" = "将 Snake 切换到${profile}";
+"Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "在当前运行的方案中开关一个策略。策略关闭期间，它的流量可能不经隧道直连。返回该策略是否开启。";
 "Tablet" = "平板电脑";
 "Tags" = "标签";
 "Tap the seven icons the %@ shows, in the same order. The same icon can come more than once." = "请按相同顺序点按%1$@显示的七个图标。同一图标可能出现多次。";
@@ -601,10 +616,13 @@
 "Tunnel to This Router" = "到此路由器的隧道";
 "Tunnels" = "隧道";
 "Tunnels, in Order" = "隧道（按顺序）";
+"Turn" = "切换为";
 "Turn Off" = "关闭";
 "Turn Off Snake" = "关闭 Snake";
 "Turn On" = "开启";
 "Turn On Snake" = "开启 Snake";
+"Turn Policy On or Off" = "开关策略";
+"Turn Snake Policy On or Off" = "开启或关闭 Snake 策略";
 "Type" = "类型";
 "Undo" = "撤销";
 "Unencrypted" = "不加密";
@@ -654,6 +672,7 @@
 "macOS then tells Snake which app opened a connection and for which site, so per-app and site policies match more exactly. It works beside the helper: whatever it does not take goes through the helper as before, under the same policies. macOS asks for your permission the first time." = "macOS 会告诉 Snake 是哪个 App 为哪个网站打开了连接，因此按 App 和网站设置的策略匹配得更准确。它与辅助程序一起工作：它没有接管的流量照常经过辅助程序，遵循同样的策略。首次使用时 macOS 会请求你的许可。";
 "macOS trusts the certificate" = "macOS 信任此证书";
 "snake Command" = "snake 命令";
+"the Opposite" = "相反状态";
 "“%@” can now %@ %@." = "“%1$@”现在可以%2$@%3$@。";
 "“%@” can now %@ %lld." = "“%1$@”现在可以%2$@%3$lld。";
 "“%@” can now %lld %@." = "“%1$@”现在可以%2$lld%3$@。";

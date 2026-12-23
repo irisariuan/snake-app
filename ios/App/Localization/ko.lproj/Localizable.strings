@@ -106,6 +106,7 @@
 "Clear" = "지우기";
 "Close" = "닫기";
 "Close without saving the profile?" = "프로필을 저장하지 않고 닫으시겠습니까?";
+"Closes a tunnel and connects it again. Returns whether it is connected; a slow one may need longer than the action waits." = "터널을 닫고 다시 연결합니다. 연결되었는지를 반환합니다. 느린 터널은 이 동작이 기다리는 시간보다 오래 걸릴 수 있습니다.";
 "Compare Icons Instead" = "대신 아이콘 비교";
 "Compare all seven, in this order, with the device’s screen. If any differ, someone may be in between: tap They Differ and nothing is shared." = "일곱 개 모두를 이 순서대로 기기 화면과 비교하십시오. 하나라도 다르면 누군가 중간에 있을 수 있습니다. “다름”을 탭하면 아무것도 공유되지 않습니다.";
 "Computers" = "컴퓨터";
@@ -214,6 +215,12 @@
 "Inside" = "상위 폴더";
 "Intercept HTTPS" = "HTTPS 가로채기";
 "Invite" = "초대";
+"Is ${policy} on" = "${policy} 켜져 있어";
+"Is ${tunnel} connected" = "${tunnel} 연결되어 있어";
+"Is Policy On" = "정책이 켜져 있는지";
+"Is Snake Policy On" = "Snake 정책이 켜져 있는지";
+"Is Snake Tunnel Connected" = "Snake 터널이 연결되어 있는지";
+"Is Tunnel Connected" = "터널이 연결되어 있는지";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$@에 연결할 수 없습니다.";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$lld에 연결할 수 없습니다.";
 "Its keys are removed from %@." = "해당 키가 %1$@에서 제거됩니다.";
@@ -310,6 +317,7 @@
 "On In" = "켜지는 프로필";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %@ to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "저장된 라우터의 네트워크가 아닌 모든 네트워크에 적용됩니다. 라우터 경유: 트래픽이 %1$@의 터널을 통해 해당 라우터로 가고, 라우터의 현재 정책이 목적지를 결정합니다. 여기에는 아무것도 복사되지 않습니다.";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "저장된 라우터의 네트워크가 아닌 모든 네트워크에 적용됩니다. 라우터 경유: 트래픽이 %1$lld의 터널을 통해 해당 라우터로 가고, 라우터의 현재 정책이 목적지를 결정합니다. 여기에는 아무것도 복사되지 않습니다.";
+"On or Off" = "켬 또는 끔";
 "On the network of a saved router that has no answer of its own here. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "여기에서 따로 설정하지 않은 저장된 라우터의 네트워크에서 적용됩니다. 라우터가 결정: 트래픽이 그대로 나가고 해당 라우터의 규칙이 라우팅합니다. 라우터의 정책 중 하나: 어떤 라우터든 해당 이름의 정책을 사용합니다.";
 "One of the Router's Policies" = "라우터의 정책 중 하나";
 "One of the tunnels of %@ that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %@ is away, and the router's own policies route it from there." = "이 라우터(라우터의 VPN 서버)에서 끝나는 %1$@의 터널 중 하나. 이 라우터를 경유하도록 설정된 정책은 %2$@이(가) 밖에 있을 때 이 터널로 트래픽을 보내고, 거기서부터 라우터의 정책이 라우팅합니다.";
@@ -371,6 +379,9 @@
 "Reading %lld…" = "%1$lld 읽는 중…";
 "Received" = "받음";
 "Recognise Sites by Server Name" = "서버 이름으로 사이트 식별";
+"Reconnect ${tunnel}" = "${tunnel} 다시 연결";
+"Reconnect Snake Tunnel" = "Snake 터널 다시 연결";
+"Reconnect Tunnel" = "터널 다시 연결";
 "Reconnects with the saved settings. Connections through it pause for a moment; with the kill switch on, they wait instead of leaking." = "저장된 설정으로 다시 연결합니다. 이를 통한 연결이 잠시 멈춥니다. 킬 스위치가 켜져 있으면 유출되지 않고 기다립니다.";
 "Records about the servers that know the names there. They do not answer the question." = "그곳의 이름을 아는 서버에 대한 레코드입니다. 질문에 대한 답은 아닙니다.";
 "Refresh" = "새로 고침";
@@ -391,6 +402,8 @@
 "Result" = "결과";
 "Resume" = "재개";
 "Resume Snake" = "Snake 재개";
+"Returns whether a policy is on in the profile that runs, and Snake is on and not paused. On does not mean connected: its tunnel may be down." = "정책이 실행 중인 프로필에서 켜져 있고, Snake가 켜져 있으며 일시 정지되지 않았는지를 반환합니다. 켜져 있다고 연결된 것은 아닙니다. 터널이 끊겨 있을 수 있습니다.";
+"Returns whether a tunnel is connected now." = "터널이 지금 연결되어 있는지를 반환합니다.";
 "Reverse DNS Name" = "역방향 DNS 이름";
 "Room at the Meeting Point" = "만남 지점의 방";
 "Route All Traffic" = "모든 트래픽 라우팅";
@@ -427,6 +440,7 @@
 "Server on %@" = "%1$@의 서버";
 "Server on %lld" = "%1$lld의 서버";
 "Set" = "설정";
+"Set ${policy} to ${state}" = "${policy}을(를) ${state}(으)로 설정";
 "Set by Each Policy" = "정책별 설정";
 "Settings" = "설정";
 "Share Log" = "로그 공유";
@@ -478,6 +492,7 @@
 "Switch Snake to ${profile}" = "Snake를 ${profile}(으)로 전환";
 "Switches Snake's VPN off. Nothing is routed or blocked until it is on again." = "Snake의 VPN을 끕니다. 다시 켤 때까지 아무것도 라우팅되거나 차단되지 않습니다.";
 "Switches Snake's VPN on, so this device's traffic follows your policies." = "Snake의 VPN을 켜서 이 기기의 트래픽이 정책을 따르게 합니다.";
+"Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "지금 실행 중인 프로필에서 정책을 켜거나 끕니다. 정책이 꺼져 있는 동안 해당 트래픽은 터널 없이 직접 나갈 수 있습니다. 켜져 있는지를 반환합니다.";
 "Tags" = "태그";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "설정 > VPN에서 Snake를 제거합니다. 정책과 터널은 앱에 남습니다.";
 "Tap a profile to choose its policies and routers. A policy can be in several profiles." = "프로필을 탭하여 정책과 라우터를 선택하십시오. 하나의 정책이 여러 프로필에 속할 수 있습니다.";
@@ -556,10 +571,13 @@
 "Tunnel Name" = "터널 이름";
 "Tunnel to This Router" = "이 라우터로 가는 터널";
 "Tunnels" = "터널";
+"Turn" = "전환";
 "Turn Off" = "끄기";
 "Turn Off Snake" = "Snake 끄기";
 "Turn On" = "켜기";
 "Turn On Snake" = "Snake 켜기";
+"Turn Policy On or Off" = "정책 켜기 또는 끄기";
+"Turn Snake Policy On or Off" = "Snake 정책 켜기 또는 끄기";
 "Type" = "유형";
 "Undo" = "실행 취소";
 "Unencrypted" = "암호화 안 함";
@@ -599,6 +617,7 @@
 "iOS does not trust the certificate yet" = "iOS가 아직 이 인증서를 신뢰하지 않습니다";
 "iOS trusts the certificate" = "iOS가 이 인증서를 신뢰합니다";
 "living room, Wi-Fi 7" = "거실, Wi-Fi 7";
+"the Opposite" = "반대 상태";
 "“%@” can now connect to %@." = "이제 “%1$@”에서 %2$@에 연결할 수 있습니다.";
 "“%@” can now connect to %lld." = "이제 “%1$@”에서 %2$lld에 연결할 수 있습니다.";
 "“%@” was added." = "“%1$@”을(를) 추가했습니다.";
