@@ -312,6 +312,40 @@ import Testing
         }
     }
 
+    @Test func whatWasBelowAPolicyForAllStaysThere() throws {
+        // Both changed the one for all, which is in a folder.
+        var (a, b, cloud) = try pair { d in
+            d.config.folders = [Folder(name: "F")]
+            d.config.policies = []
+            d.add("All", tunnels: ["Home-here"]) { $0.allTraffic = true; $0.folder = "F" }
+            d.add("Dir") { $0.kind = .direct; $0.domains = ["dir.example"] }
+        }
+        a["All"].selection = "latency"
+        b["All"].selection = "other"
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.names == ["All", "All (other version)", "Dir"])
+        // One came to take all on one device, while the other moved it up.
+        (a, b, cloud) = try pair { $0.add("Dir") { $0.kind = .direct; $0.domains = ["dir.example"] } }
+        a.config.policies = [a["Dir"], a["One"], a["Two"]]
+        b["Dir"].allTraffic = true
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.names == ["One", "Dir", "Two"])
+        // A new one in a folder that one device put below.
+        (a, b, cloud) = try pair { d in
+            d.config.folders = [Folder(name: "G")]
+            d.config.policies = []
+            d.add("Dir") { $0.kind = .direct; $0.domains = ["dir.example"]; $0.folder = "G" }
+        }
+        a.add("All", tunnels: ["Home-here"]) { $0.allTraffic = true }
+        a.config.policies.reverse()
+        b.add("New", tunnels: ["Home-here"]) { $0.domains = ["new.example"]; $0.folder = "G" }
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b.names.first == "All")
+    }
+
     @Test func aDirectPolicyTakesNoMoreThanItDid() throws {
         var (a, b, cloud) = try pair()
         a["One"].kind = .direct

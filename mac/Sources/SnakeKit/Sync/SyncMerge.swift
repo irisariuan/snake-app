@@ -281,7 +281,7 @@ struct SyncMerge {
     /// Puts no policy below one that takes everything, unless a device had it
     /// there: it would do nothing any more. Folders keep their policies
     /// together, so it goes above the whole folder of that one.
-    private func arrange(_ d: inout SyncDoc) {
+    private mutating func arrange(_ d: inout SyncDoc) {
         let folders = d.folders.byKey("name"), uids = d.policies.keys("uid")
         /// The folders it is in, outermost first, then itself.
         func path(_ p: SyncFields) -> [String] {
@@ -310,24 +310,36 @@ struct SyncMerge {
             c.groupFolders()
             return c.policies.map { uids[$0.id] }
         }
-        let all = Set(d.policies.filter(\.takesAll).keys("uid"))
         let known = Set(mine.policies.keys("uid") + theirs.policies.keys("uid"))
+        // Not a copy that is made now: it is off.
+        let all = Set(d.policies.filter(\.takesAll).keys("uid")).intersection(known)
+        let took = [mine, theirs].map { Set($0.policies.filter(\.takesAll).keys("uid")) }
+        let fields = d.policies.byKey("uid")
         var order = grouped(uids)
         for a in all.sorted(by: { order.firstIndex(of: $0) ?? 0 < order.firstIndex(of: $1) ?? 0 }) {
             guard let i = order.firstIndex(of: a), let high = paths[a] else { continue }
+            let below = Set(order[(i + 1)...])
             let sunk = order[(i + 1)...].filter { e in
-                known.contains(e) && !all.contains(e) && !places.contains { p in
-                    if let x = p[a], let y = p[e] { y > x } else { false }
+                known.contains(e) && !all.contains(e) && !zip(places, took).contains { p, t in
+                    if t.contains(a), let x = p[a], let y = p[e] { y > x } else { false }
                 }
             }
             for e in sunk {
                 let low = paths[e] ?? []
                 let shared = zip(high, low).prefix { $0 == $1 }.count
-                order.removeAll { $0 == e }
                 let top = Array(high.prefix(shared + 1))
-                order.insert(e, at: order.firstIndex { paths[$0]?.starts(with: top) ?? false } ?? 0)
+                var lifted = order.filter { $0 != e }
+                lifted.insert(e, at: lifted.firstIndex { paths[$0]?.starts(with: top) ?? false } ?? 0)
+                lifted = grouped(lifted)
+                // Its folder comes along, with policies that a device had
+                // below on purpose. Worth it only when they all went direct.
+                let along = lifted.prefix { $0 != a }.contains { below.contains($0) && !sunk.contains($0) }
+                if along {
+                    guard SyncUnits(fields[a] ?? [:]).goesDirect else { continue }
+                    if !notices.contains(.order) { notices.append(.order) }
+                }
+                order = lifted
             }
-            if !sunk.isEmpty { order = grouped(order) }
         }
         let rank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
         d.policies.sort { rank[$0.text("uid") ?? ""] ?? 0 < rank[$1.text("uid") ?? ""] ?? 0 }
