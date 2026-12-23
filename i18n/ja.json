@@ -2511,7 +2511,10 @@
   "Takes every connection of the apps below, also to private networks behind the tunnel. Only the network the device is on now stays direct. A private address the tunnel does not lead to cannot be reached.": "トンネルの先にあるプライベートネットワークへの接続も含め、下のアプリのすべての接続を対象にします。デバイスが今つながっているネットワークだけは直接接続のままです。トンネルが通じていないプライベートアドレスには接続できません。",
   "Takes every destination of its programs, or of every program when it names none, private networks behind the tunnel included. Only the network the computer is on now stays direct. A private address the tunnel does not lead to cannot be reached. First in the list it works like an ordinary VPN; last it catches what no other policy took.": "このポリシーのプログラム（指定がなければすべてのプログラム）のすべての宛先が対象です。トンネルの先にあるプライベートネットワークも含みます。コンピューターが今つながっているネットワークだけは直接接続のままです。トンネルが通じていないプライベートアドレスには接続できません。リストの先頭では通常の VPN のように動作し、最後ではほかのポリシーに該当しなかった通信を受け持ちます。",
   "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that.": "ポリシーを実行している Snake が古いため、これをオンにしてもプライベートネットワークはトンネルを通らず、保存されたルールも引き続き働きます。変えるにはアップデートしてください。",
-  "Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.": "これがオンの間、ルールは保存されたままで使われません：{0}。drop: で始まる行も使われないため、ブロックしていたサイトは再び開けるようになります。表示して使うには、これをオフにしてください。"
+  "Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.": "これがオンの間、ルールは保存されたままで使われません：{0}。drop: で始まる行も使われないため、ブロックしていたサイトは再び開けるようになります。表示して使うには、これをオフにしてください。",
+  "Reverse DNS Name": "逆引き DNS の名前",
+  "Reverse DNS name": "逆引き DNS の名前",
+  "Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone.": "名前を検索せずにアドレスを使うアプリもあります。route: ルールは、アドレス自体の名前とも照合できます：route[matchReverseDNS=true]:**.example.com。そのような名前がない、または一般的な名前しかないアドレスも多いため、これだけに頼らないでください。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
@@ -3029,7 +3032,7 @@
   "type=pretend works on routers only: this device refuses the connection at once": "type=pretend はルーターでのみ有効です。このデバイスでは接続をすぐに拒否します",
   "unexpected \"{0}\" at the end": "末尾に余分な「{0}」があります",
   "unknown directive @{0} (ignored)": "不明な指定 @{0}（無視しました）",
-  "unknown option \"{0}\" (ttl, onlookup, share, set, type, blockdns)": "不明なオプション「{0}」（ttl、onlookup、share、set、type、blockdns）",
+  "unknown option \"{0}\" (ttl, onlookup, share, set, type, blockdns, matchreversedns)": "不明なオプション「{0}」（ttl、onlookup、share、set、type、blockdns、matchreversedns）",
   "unknown tunnel type \"{0}\"": "不明なトンネルの種類「{0}」",
   "unterminated /regex/": "/正規表現/ の終わりの / がありません",
   "use * (one label) or ** (any labels)": "*（1 階層）か **（任意の階層）を使ってください",
@@ -3096,6 +3099,15 @@
   "{0}; the straight way to its server is ready": "{0}。サーバーへの直接経路も準備完了",
   "{0} does not lead to {1} (its AllowedIPs leave it out)": "{0} は {1} に通じていません（AllowedIPs に含まれていません）",
   "this private address is not on the network the device is on, and no tunnel of the policy leads to it ({0})": "このプライベートアドレスはデバイスが今つながっているネットワークになく、ポリシーのどのトンネルも通じていません（{0}）",
-  "no tunnel is usable and the kill switch is on ({0})": "使えるトンネルがなく、キルスイッチがオンです（{0}）"
+  "no tunnel is usable and the kill switch is on ({0})": "使えるトンネルがなく、キルスイッチがオンです（{0}）",
+  "an address counts by its own name too": "アドレス自体の名前でも照合する",
+  "drop[...]: matchreversedns= is for route: rules and route actions": "drop[...]：matchreversedns= は route: ルールと route の動作用です",
+  "matchreversedns must be 0 or 1, not \"{0}\"": "matchreversedns は「{0}」ではなく 0 か 1 にしてください",
+  "matchreversedns=1 does not go with onlookup=1, set=0 or set=toggle: those act when a device looks a name up": "matchreversedns=1 は onlookup=1、set=0、set=toggle と一緒に使えません。これらはデバイスが名前を検索したときに働くためです",
+  "only names that were looked up (the default)": "検索された名前だけ（デフォルト）",
+  "session[...]: matchreversedns= is for route: rules and route actions": "session[...]：matchreversedns= は route: ルールと route の動作用です",
+  "when an app uses an address it never looked up": "アプリが検索していないアドレスを使うとき",
+  "{0}: matchreversedns= is not applied: the policy has no tunnel of its own to ask for the name through": "{0}：matchreversedns= は適用されません。このポリシーには名前を問い合わせるための自分のトンネルがありません",
+  "{0}: {1}[...]: matchreversedns= is for route actions": "{0}：{1}[...]：matchreversedns= は route の動作用です"
  }
 }

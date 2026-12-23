@@ -346,6 +346,15 @@ class ModelsTest {
     }
 
     @Test
+    fun readsReverseNames() {
+        val r = Record.parseList(
+            """[{"network":"tcp","app":{},"dst":"203.0.113.9:80","reverse_name":"host.example\u202Enet","verdict":{},"via":"tokyo"},{"network":"tcp","app":{},"dst":"203.0.113.8:80","verdict":{},"via":"direct"}]""",
+        )
+        assertEquals("host.example\\u{202e}net", r[0].reverseName)
+        assertEquals("", r[1].reverseName)
+    }
+
+    @Test
     fun foldersInTheList() {
         val c = Config.parse(placesJson)
         // Office stands where its first policy is and holds both of its policies; the empty folder comes last.

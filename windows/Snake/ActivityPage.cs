@@ -9,7 +9,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
 {
     public override bool NeedsActivity => true;
 
-    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.Via, r.Error, r.Abandoned, r.NoAnswer, r.App.Pid, r.Way, r.TookMs, r.Intercepted }).ToList() });
+    protected override string Key() => Json.Write(new { Model.Problem, r = Model.Records.Select(r => new { r.Time, r.Dst, r.Name, r.ReverseName, r.Via, r.Error, r.Abandoned, r.NoAnswer, r.App.Pid, r.Way, r.TookMs, r.Intercepted }).ToList() });
 
     // Controls are made anew on each build (WinUI refuses an element that
     // still sits in the old page); the search text carries over.
@@ -239,7 +239,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         row.Box.Content = open.Contains(row.Key) ? row.Details() : null;
         if (open.Contains(row.Key)) row.Box.IsExpanded = true;
         row.Hay = string.Join("\n", r.IsLookup ? "dns lookup " + Tr.T("DNS lookups") : "", r.App.Pid?.ToString() ?? "", r.App.DisplayName, r.App.Path ?? "", r.App.StartedBy ?? "",
-            r.Name ?? "", r.Dst, r.Verdict.PolicyName ?? "", how, string.Join(" ", r.Answers ?? [])).ToLowerInvariant();
+            r.Name ?? "", r.ReverseName ?? "", r.Dst, r.Verdict.PolicyName ?? "", how, string.Join(" ", r.Answers ?? [])).ToLowerInvariant();
     }
 
     private StackPanel Details(FlowRecord r, string how)
@@ -280,6 +280,7 @@ public sealed class ActivityPage(AppModel model) : LivePage(model)
         {
             Line(Tr.T("Destination"), r.Dst + "  " + r.Network.ToUpperInvariant());
             Line(Tr.T("Name"), r.Name);
+            Line(Tr.T("Reverse DNS name"), r.ReverseName?.ControlsShown()); // whoever owns the address wrote it
         }
         Line(Tr.T("Went"), how);
         Line(Tr.T("Policy"), v.Matched ? Tr.F($"{v.PolicyName} (number {c.Policies.FindIndex(p => p.Id == v.Policy) + 1} in the list)") : r.IsLookup ? Tr.T("None matched") : Tr.T("None matched: direct"));

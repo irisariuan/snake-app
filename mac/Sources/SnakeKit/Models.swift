@@ -803,6 +803,9 @@ public struct FlowRecord: Codable, Equatable, Sendable {
     public var app: AppInfo
     public var dst: String
     public var name: String?
+    /// The reverse DNS name of an address no lookup named, when a rule
+    /// with matchReverseDNS had it looked up.
+    public var reverseName: String?
     public var verdict: Verdict
     /// "direct", "block" or the tunnel's id.
     public var via: String
@@ -833,6 +836,12 @@ public struct FlowRecord: Codable, Equatable, Sendable {
         case time, network, app, dst, name, verdict, via, error, lookup, answers, abandoned, way, straight, intercepted
         case tookMs = "took_ms"
         case noAnswer = "no_answer"
+        case reverseName = "reverse_name"
+    }
+
+    /// The reverse DNS name to show: whoever owns the address wrote it.
+    public var shownReverseName: String? {
+        reverseName.flatMap { $0.isEmpty ? nil : $0.escapingControls }
     }
 
     public var isLookup: Bool { lookup ?? false }

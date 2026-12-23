@@ -128,7 +128,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
 private fun matches(r: Record, q: String, model: AppModel, config: Config): Boolean {
     if (r.lookup && ("dns".startsWith(q) || "lookup".startsWith(q))) return true
     val text = listOf(
-        r.name, r.dst, r.app, r.program, if (r.app.isNotEmpty()) model.label(r) else "", r.policyName, r.via, config.viaName(r.via), r.error,
+        r.name, r.reverseName, r.dst, r.app, r.program, if (r.app.isNotEmpty()) model.label(r) else "", r.policyName, r.via, config.viaName(r.via), r.error,
         r.answers.joinToString(" "), if (r.lookup) r.asked else "",
     )
     return text.any { it.lowercase().contains(q) }
@@ -232,6 +232,7 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: (
         } else {
             if (r.name.isNotEmpty()) add(tr("Name") to r.name)
             add(tr("Address") to "${r.dst} · ${r.network.uppercase()}")
+            if (r.reverseName.isNotEmpty()) add(tr("Reverse DNS name") to r.reverseName)
         }
         add(tr("Time") to (clock(r.time) ?: r.time))
         r.took?.let { add(tr("Answered in") to it) }

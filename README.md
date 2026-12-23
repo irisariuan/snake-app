@@ -129,6 +129,33 @@ It is for names only, not for `asn:` or `cidr:`. With a rule or policy for
 some apps, a lookup is refused only when the device can tell which app
 asked. Many systems have a service that asks for all apps.
 
+### Addresses nobody looked up
+
+Some apps connect to an address without looking up a name, so a site rule
+has nothing to match. With `route[matchReverseDNS=true]:**.example.com` the
+core asks DNS for the address's own (reverse) name and matches that too:
+
+    app ──► 203.0.113.9          no lookup, no server name
+              │  held for 2 seconds at most
+              ▼
+    its name: host.example.com   asked only through the policy's tunnel,
+              │                  and it must lead back to the address
+              ▼
+    the rule matches: into the tunnel
+
+- Many addresses have no such name, or only a general one of the hosting
+  company. Where you know the addresses, `cidr:` and `asn:` are more exact.
+- It is best effort: when the answer takes longer, that connection goes as
+  without the option, and the next one can match. Do not rely on it as the
+  only thing that keeps traffic in a tunnel.
+- The policy needs a tunnel of its own to ask through. While none is up,
+  nobody is asked. For a policy that a router carries, write the rule on the
+  router.
+- Private addresses are never asked about. `drop:` and `session:` rules do
+  not take the option.
+- Activity shows the name in a connection's details, as "Reverse DNS Name".
+- An app or helper older than the option does not load settings that have it.
+
 ## Windows
 
 A WinUI 3 app (Windows App SDK, C#, .NET 10). It is not packaged: the

@@ -437,6 +437,7 @@
 "Resume Routing" = "恢復路由";
 "Resume Routing There" = "恢復那裡的路由";
 "Resume Snake" = "恢復 Snake";
+"Reverse DNS Name" = "反向 DNS 名稱";
 "Room at the Meeting Point" = "會合點中的房間";
 "Route All Traffic" = "路由所有流量";
 "Router" = "路由器";
@@ -499,6 +500,7 @@
 "Snakey Server" = "Snakey 伺服器";
 "Snakey Traffic" = "Snakey 流量";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "有些 App 只接受自己網站的憑證，因此無法開啟它們的連線。Snake 過一段時間會再次嘗試。";
+"Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone." = "有些 App 不查詢網域就直接使用位址。route: 規則也可以比對位址自己的名稱：route[matchReverseDNS=true]:**.example.com。許多位址沒有這樣的名稱，或只有一個通用名稱，因此不要只依賴它。";
 "Start Again" = "重新開始";
 "Start Routing" = "開始路由";
 "Starts routing, so this Mac's traffic follows your policies." = "開始路由，讓這台 Mac 的流量遵循你的策略。";
