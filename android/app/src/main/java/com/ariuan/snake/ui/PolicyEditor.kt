@@ -73,6 +73,7 @@ import com.ariuan.snake.Editing
 import com.ariuan.snake.FALLBACK_BLOCK
 import com.ariuan.snake.FALLBACK_TUNNELS
 import com.ariuan.snake.InstalledApp
+import com.ariuan.snake.MODE_CONNECTED
 import com.ariuan.snake.Policy
 import com.ariuan.snake.Rule
 import com.ariuan.snake.RuleKind
@@ -644,7 +645,7 @@ private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Polic
             tr("Holds at saved routers that have no choice of their own here, and at routers you save later. ") +
                 if (p.otherRouters.isSet) {
                     tr("A router that does not have the named policy handles these connections by itself.")
-                } else if (p.effectiveAction == ACTION_TUNNEL) {
+                } else if (p.effectiveAction == ACTION_TUNNEL && config.mode == MODE_CONNECTED) {
                     tr("Not chosen: the router decides, as a policy with tunnels always did at home.")
                 } else {
                     tr("Not chosen: the same as away ({0}).", placeText(com.ariuan.snake.Place(p.effectiveAction, p.via), config, model.here))
@@ -661,9 +662,9 @@ private fun RoutersTab(model: AppModel, config: Config, status: Status, p: Polic
     val place = p.atRouters[r.key] ?: com.ariuan.snake.Place()
     if (!place.isSet) {
         // Not set up: it does what "Other routers" says.
-        Note(tr("Not set up for this router, so it does as for other routers: {0}.", placeText(p.placeAt(r.key), config, model.here)))
+        Note(tr("Not set up for this router, so it does as for other routers: {0}.", placeText(p.placeAt(r.key, config.mode), config, model.here)))
         FilledTonalButton(
-            onClick = { set(p.copy(atRouters = p.atRouters + (r.key to p.placeAt(r.key)))) },
+            onClick = { set(p.copy(atRouters = p.atRouters + (r.key to p.placeAt(r.key, config.mode)))) },
             modifier = Modifier.padding(top = 4.dp),
         ) { Text(tr("Set up for this router")) }
         return

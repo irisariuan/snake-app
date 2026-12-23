@@ -497,10 +497,15 @@ public sealed class HelperStatus
         _ => Tr.T("Not looking for routers"),
     };
 
-    /// True when a tunnel the policies use is not working (and the
-    /// device is not at home, where the router carries the traffic).
+    /// True where a saved router carries the traffic: on its network, in
+    /// connected mode. Alone, the device's own tunnels work there too.
     [JsonIgnore]
-    public bool Trouble => Home?.State != HomeStatus.Home && Tunnels.Any(t => !t.Healthy);
+    public bool RouterCarries => Mode == SnakeKit.Mode.Connected && Home?.State == HomeStatus.Home;
+
+    /// True when a tunnel the policies use is not working (and no
+    /// router carries the traffic in its place).
+    [JsonIgnore]
+    public bool Trouble => !RouterCarries && Tunnels.Any(t => !t.Healthy);
 }
 
 /// The program behind a connection.

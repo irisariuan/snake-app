@@ -335,13 +335,15 @@ data class Policy(
      * What the policy does on the network of the saved router with this
      * key (the core's Config.PlaceOf): its choice for that router, else
      * the one for other routers; unset, direct, block and via policies
-     * do as away and tunnel policies leave it to the router. Handing
+     * do as away. Tunnel policies leave it to the router in connected mode
+     * and keep the device's own tunnels alone (mode: Config.mode). Handing
      * connections to the router whose network it is: the router decides.
      */
-    fun placeAt(key: String): Place {
+    fun placeAt(key: String, mode: String): Place {
         var pl = atRouters[key] ?: Place()
         if (!pl.isSet) pl = otherRouters
         if (!pl.isSet && action.isNotEmpty() && action != ACTION_TUNNEL) pl = Place(action, via)
+        if (!pl.isSet && mode != MODE_CONNECTED) return Place(ACTION_TUNNEL)
         if (!pl.isSet || (pl.action == ACTION_VIA && pl.via == key)) return Place(PLACE_ROUTER_DECIDES)
         return pl
     }
@@ -1761,10 +1763,10 @@ data class StateSummary(val state: SnakeState, val title: String, val text: Stri
 fun Status.summary(routing: Boolean): StateSummary {
     if (!routing) return StateSummary(SnakeState.OFF, tr("Snake is off"), "")
     paused?.let { return StateSummary(SnakeState.PAUSED, it.text(), tr("{0}. Tunnels stay connected.", PAUSE_MEANS)) }
-    // At home the router carries the traffic, so a resting tunnel of this
-    // device is no trouble there. Tunnels no policy uses are not running:
+    // In connected mode the router carries the traffic at home, so a resting
+    // tunnel of this device is no trouble there. Tunnels no policy uses are not running:
     // no trouble either (on the Mac every listed tunnel is in use).
-    val atHome = home.state == "home"
+    val atHome = mode == MODE_CONNECTED && home.state == "home"
     val broken = if (atHome) emptyList() else tunnels.filter { !it.isRestarting && it.error.isNotEmpty() }
     val waiting = if (atHome) emptyList() else tunnels.filter { it.isRestarting || (it.running && it.lastHandshake.isEmpty()) }
     return when {
