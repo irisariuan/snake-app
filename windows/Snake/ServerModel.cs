@@ -20,7 +20,7 @@ public sealed partial class AppModel
             Changed?.Invoke();
         },
         () => Helper.ServerAsync(),
-        c => Helper.SetServerAsync(c),
+        (c, revision) => Helper.SetServerAsync(c, revision),
         (vpn, name) => Helper.RemoveVpnClientAsync(vpn, name),
         Why, Patience);
     private ServerEdits? edits;

@@ -392,18 +392,28 @@ class ComputerModel(
     /**
      * Shows a change of the server at once and saves it on top of what
      * the computer has then: its helper changes the setup by itself too
-     * (a device that pairs is added). done hears the complaint; null:
+     * (a device that pairs is added). Where it did so in between, the
+     * change is made again on the newer setup. done hears the complaint; null:
      * saved. Saved without starting is no complaint: the part that has
      * the trouble says so on the page for as long as it lasts.
      */
     fun editServer(what: String, change: (ServerConfig) -> ServerConfig, done: (String?) -> Unit) = serverLine.add(
         edit = { v -> v.copy(config = change(v.config ?: ServerConfig())) },
-        send = {
-            val has = ServerView.parse(calls.call("GET", "/server")).config ?: ServerConfig()
-            ServerView.parse(calls.call("PUT", "/server", change(has).toJson()))
-        },
+        send = { saveServer(change) },
         done = { done(complaintOf(it, what)) },
     )
+
+    private suspend fun saveServer(change: (ServerConfig) -> ServerConfig): ServerView {
+        var left = TRIES
+        while (true) {
+            left--
+            val from = ServerView.parse(calls.call("GET", "/server"))
+            val path = "/server" + (from.revision?.let { "?revision=" + pathPart(it) } ?: "")
+            val answer = outcomeOf { calls.call("PUT", path, change(from.config ?: ServerConfig()).toJson()) }
+            if (left > 0 && answer.exceptionOrNull()?.message.orEmpty().contains("settings changed meanwhile")) continue
+            return ServerView.parse(answer.getOrThrow())
+        }
+    }
 
     /** again: opens the editor with what was typed. */
     fun changeServer(what: String, again: (() -> Unit)? = null, change: (ServerConfig) -> ServerConfig) =
@@ -453,6 +463,9 @@ class ComputerModel(
 
     private companion object {
         const val PATIENCE = 2
+
+        /** How often a change of the server is made at most while its setup changes under it. */
+        const val TRIES = 4
     }
 }
 

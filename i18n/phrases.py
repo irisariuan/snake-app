@@ -72,6 +72,7 @@ NOT_TEXTS = {
     'do shell script "{0}" with administrator privileges', "Snake on this Mac", "Change Snake on another computer",
     "Add a client", "Pair with a computer", "Save Default settings", "Hand the certificate to Safari", ", such as ", "routing is stopped",
     "Could Not Save", "Saving “{0}” was undone. Unknown tunnel “old”.", "Home Server", "Living Room PC",
+    "settings changed meanwhile",  # looked for in an answer
     "start: {0} (not told: another switch followed)", "DNS over TLS", "DNS over HTTPS",
     "the tunnel does not lead to the internet", "this can only be done on the computer itself",  # compared with an answer
     "The core did not answer.", "no routing core",  # looked up in core.txt when shown

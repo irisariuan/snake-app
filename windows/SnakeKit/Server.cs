@@ -242,6 +242,9 @@ public sealed class ServerView
     [JsonPropertyName("serving")] public ServingStatus Serving { get; set => field = value ?? new(); } = new();
     /// The setup's file is damaged; the helper refuses changes.
     [JsonPropertyName("file_error")] public string? FileError { get; set; }
+    /// Which setup Config is: a change of it is saved with this. null: an
+    /// older helper, which does not look at it.
+    [JsonPropertyName("revision")] public string? Revision { get; set; }
 
     /// How a part goes, in a few words. on is the switch on screen,
     /// which can be ahead of the helper's word for a moment.

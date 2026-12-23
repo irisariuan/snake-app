@@ -91,6 +91,12 @@ public class KitTests
         var p = c.NewPolicy();
         Assert.Equal(1, p.Id);
         Assert.True(p.KillSwitch);
+        // Encrypted DNS is refused, as a default: the device-wide choice still wins over it.
+        Assert.True(p.Leak!.BlockDot);
+        Assert.True(p.Leak.BlockDoh);
+        Assert.Null(p.Leak.OwnDot);
+        Assert.Null(p.Leak.OwnDoh);
+        Assert.Null(new ClientConfig { BlockDot = Words.Never }.Chosen(p.Leak).BlockDot);
         Assert.Equal(PolicyKind.Tunnel, p.Kind);
         p.Kind = PolicyKind.Block;
         Assert.Equal("block", p.Action);

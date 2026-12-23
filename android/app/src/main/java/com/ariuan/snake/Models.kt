@@ -860,12 +860,15 @@ data class Config(
         return if (prof != null) policyId in prof.policies else policies.firstOrNull { it.id == policyId }?.enabled ?: false
     }
 
-    /** A policy with the kill switch on and calls going its way, as new policies start. */
+    /**
+     * A new, empty policy. Its kill switch is on, DNS over TLS and known DNS over HTTPS are refused so
+     * that apps fall back to plain DNS, and calls go its way. The same in every app and on the router.
+     */
     fun newPolicy(): Policy = Policy(
         id = (policies.maxOfOrNull { it.id } ?: 0) + 1,
         name = "",
         killSwitch = true,
-        leak = Leak(webRtc = true),
+        leak = Leak(blockDot = true, blockDoh = true, webRtc = true),
     )
 
     /** An id for a new tunnel, from its name: lower case letters, digits and dashes. */

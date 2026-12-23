@@ -24,6 +24,13 @@ public enum HelperError: Error, LocalizedError, Equatable {
         return false
     }
 
+    /// The helper refused because its settings are not the ones the
+    /// change was made from any more.
+    public static func changedMeanwhile(_ error: Error) -> Bool {
+        if case HelperError.refused(let why) = error { return why.contains("settings changed meanwhile") }
+        return false
+    }
+
     /// Whether a refusal says that the helper, or the core of a phone that
     /// asks one, does not know the call; one that is managed from here
     /// words it as something not allowed.

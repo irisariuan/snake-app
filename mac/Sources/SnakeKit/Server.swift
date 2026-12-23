@@ -376,9 +376,12 @@ public struct ServerView: Decodable, Equatable, Sendable {
     public var serving: ServingStatus
     /// The setup's file is damaged; the helper refuses changes.
     public var fileError: String?
+    /// Which setup config is: a change of it is saved with this. nil: an
+    /// older helper, which does not look at it.
+    public var revision: String?
 
     enum CodingKeys: String, CodingKey {
-        case config, status, gateway, serving
+        case config, status, gateway, serving, revision
         case openVPN = "openvpn"
         case wireGuard = "wireguard"
         case fileError = "file_error"
@@ -402,6 +405,7 @@ public struct ServerView: Decodable, Equatable, Sendable {
         wireGuard = try c.decodeIfPresent(VPNServerStatus.self, forKey: .wireGuard)
         serving = try c.value(.serving, or: ServingStatus())
         fileError = try c.decodeIfPresent(String.self, forKey: .fileError)
+        revision = try c.decodeIfPresent(String.self, forKey: .revision)
     }
 
     /// How a part goes, in a few words. `on` is the switch on screen,

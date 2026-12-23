@@ -34,7 +34,7 @@ jobs:
     steps:
       # The pull request merged into main, and that commit's two parents:
       # the first is main without the pull request.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       - id: pick
@@ -80,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: protocol icons in every app match assets/protocols
         run: python3 assets/generate-protocol-icons.py --check
 
@@ -91,7 +91,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 i18n/phrases.py --check
 
   android:
@@ -107,8 +107,8 @@ jobs:
       run:
         working-directory: android
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -120,7 +120,7 @@ jobs:
             android/gradle/wrapper/gradle-wrapper.properties
       - run: sh scripts/gradle.sh testDemoDebugUnitTest assembleDemoDebug
       - run: ls -l app/build/outputs/apk/demo/debug/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android-demo-apk
           path: android/app/build/outputs/apk/demo/debug/*.apk
@@ -139,8 +139,8 @@ jobs:
       run:
         working-directory: android
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: android-demo-apk
           path: android/app/build/outputs/apk/demo/debug
@@ -162,15 +162,17 @@ jobs:
           script: sh scripts/pictures.sh app/build/outputs/apk/demo/debug/app-demo-debug.apk shots ${{ matrix.part }}/3
       - name: pictures as text (small copies, readable from the job log)
         continue-on-error: true
+        # A help for reading only: a slow download never costs the job.
+        timeout-minutes: 1
         run: |
-          command -v convert >/dev/null || { sudo apt-get update -q; sudo apt-get install -y -q imagemagick; }
+          command -v convert >/dev/null || { sudo apt-get update -q; sudo apt-get install -y -q --no-install-recommends imagemagick; }
           for f in shots/*.png; do
             convert "$f" -resize 540x -quality 60 "${f%.png}.jpg"
             echo "BEGIN-PICTURE $(basename "${f%.png}.jpg")"
             base64 -w 76 "${f%.png}.jpg"
             echo "END-PICTURE"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: android-demo-pictures-${{ matrix.part }}
@@ -188,7 +190,7 @@ jobs:
       run:
         working-directory: mac
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sw_vers && xcodebuild -version && swift --version
       - run: swift build
       - run: swift test
@@ -229,7 +231,7 @@ jobs:
           EOT
           swift /tmp/icon.swift "$PWD/build/Snake.app" shots/icon.png || echo "the icon picture could not be made"
       - run: ditto -c -k --keepParent build/Snake.app Snake.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Snake-app
           path: mac/Snake.zip
@@ -242,7 +244,7 @@ jobs:
             base64 -i "${f%.png}.jpg" | fold -w 4000
             echo "END-PICTURE"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: screenshots-icon
@@ -258,8 +260,8 @@ jobs:
       run:
         working-directory: mac
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: Snake-app
           path: mac
@@ -379,7 +381,7 @@ jobs:
             base64 -i "${f%.png}.jpg" | fold -w 4000
             echo "END-PICTURE"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: screenshots-checks
@@ -395,8 +397,8 @@ jobs:
       run:
         working-directory: mac
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: Snake-app
           path: mac
@@ -578,7 +580,7 @@ jobs:
             base64 -i "${f%.png}.jpg" | fold -w 4000
             echo "END-PICTURE"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: screenshots
@@ -596,7 +598,7 @@ jobs:
         working-directory: windows
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: dotnet --version; (Get-CimInstance Win32_OperatingSystem).Caption; [Environment]::OSVersion.Version
       - run: dotnet test SnakeKit.Tests
       - run: ./scripts/build.ps1
@@ -634,7 +636,7 @@ jobs:
           if (-not $still) { throw 'the restarted copy stopped' }
           $still | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
       - run: Compress-Archive build/Snake Snake-windows-x64.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Snake-windows-x64
           path: windows/Snake-windows-x64.zip
@@ -655,8 +657,8 @@ jobs:
         working-directory: windows
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: Snake-windows-x64
           path: windows
@@ -745,7 +747,7 @@ jobs:
             for ($i = 0; $i -lt $text.Length; $i += 4000) { Write-Host $text.Substring($i, [Math]::Min(4000, $text.Length - $i)) }
             Write-Host 'END-PICTURE'
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: windows-screenshots-${{ matrix.part }}
@@ -765,13 +767,13 @@ jobs:
       run:
         working-directory: ios
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sw_vers && xcodebuild -version && swift --version
       - name: shared code
         run: cd Kit && swift test
       - name: app and tunnel extension, iPhone (unsigned)
         run: sh scripts/ci-build.sh device
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: ios-device-build-log
@@ -801,14 +803,14 @@ jobs:
       run:
         working-directory: ios
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sw_vers && xcodebuild -version && swift --version
       - name: which Simulator, and its cache key
         id: sim
         run: sh scripts/ci-sim.sh key
       - name: the warm Simulator from an earlier run
         id: warm
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ steps.sim.outputs.devdir }}
           key: ${{ steps.sim.outputs.key }}
@@ -827,7 +829,7 @@ jobs:
         run: sh scripts/ci-sim.sh park
       - name: keep the warm Simulator for later runs
         if: steps.warm.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ steps.sim.outputs.devdir }}
           key: ${{ steps.sim.outputs.key }}
@@ -835,13 +837,13 @@ jobs:
         run: sh scripts/ci-sim.sh wait
       - name: start the app in the Simulator, self test and pictures (part ${{ matrix.part }} of 3)
         run: sh scripts/ci-simulator.sh any ${{ matrix.part }}/3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ios-screenshots-${{ matrix.part }}
           path: ios/shots
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: ios-build-log-${{ matrix.part }}
