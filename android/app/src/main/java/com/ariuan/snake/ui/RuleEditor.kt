@@ -1,5 +1,6 @@
 package com.ariuan.snake.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
@@ -192,6 +193,8 @@ fun RuleEditor(
                 properties = PopupProperties(focusable = false),
                 // About five rows; the rest scrolls.
                 modifier = Modifier.heightIn(max = 280.dp),
+                // Each new list starts at its top.
+                scrollState = remember(completion?.items) { ScrollState(0) },
             ) {
                 completion?.items?.forEach { item ->
                     DropdownMenuItem(
