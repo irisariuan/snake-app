@@ -1,0 +1,4 @@
+// Written by i18n/phrases.py.
+"Profile" = "プロファイル";
+"Runs this profile while the Focus is on. Afterwards Snake goes back to the profile from before, unless you picked another one meanwhile." = "集中モードがオンの間、このプロファイルを実行します。その後 Snake は以前のプロファイルに戻ります。ただし、その間に別のものを選んだ場合は戻りません。";
+"Set Snake Profile" = "Snake のプロファイルを設定";

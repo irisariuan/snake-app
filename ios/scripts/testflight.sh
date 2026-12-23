@@ -88,6 +88,7 @@ if [ "$what" != upload ]; then
 		done
 		codesign --force --sign - --entitlements Support/Tunnel.entitlements "$app/PlugIns/SnakeTunnel.appex"
 		codesign --force --sign - "$app/PlugIns/SnakeWidgets.appex"
+		codesign --force --sign - --entitlements Support/Focus.entitlements "$app/Extensions/SnakeFocusFilter.appex"
 		codesign --force --sign - --entitlements Support/Snake.entitlements "$app"
 		codesign --verify --deep --strict "$app"
 		# The export takes the entitlements from these signatures.

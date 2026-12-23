@@ -12,6 +12,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private let log = Logger(subsystem: "com.ariuan.snake.tunnel", category: "tunnel")
     private let queue = DispatchQueue(label: "com.ariuan.snake.tunnel")
     private var core: TunnelCore?
+    /// Runs the profile of a Focus filter once the core routes.
+    @MainActor private var focus: FocusFollower?
     /// Notifies about problems.
     private let problems = ProblemReporter()
     private var monitor: NWPathMonitor?
@@ -151,11 +153,24 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                     return
                 }
                 self.readPackets()
+                self.followFocus(core)
                 // A new core takes it that there is a network.
                 if self.online == false { core.setOnline(false) }
                 self.problems.start(core)
                 done(nil)
             }
+        }
+    }
+
+    private func followFocus(_ core: TunnelCore) {
+        let log = log
+        Task { @MainActor in
+            let focus = FocusFollower(core: InProcess(core), directory: SnakeShared.coreDirectory()) { line in
+                log.error("the Focus filter: \(line, privacy: .private)")
+            }
+            self.focus = focus
+            FocusWish.watch { [weak focus] in focus?.check() }
+            focus.check()
         }
     }
 
@@ -212,6 +227,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             // from other threads, and a stopped core ignores them.
             halted.withLock { $0 = true }
             core?.stop()
+            Task { @MainActor in self.focus = nil }
             problems.stopped(reason) { completionHandler() }
         }
     }
@@ -237,6 +253,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     /// The device woke up: every tunnel gets a new session at once.
     override func wake() {
         core?.woke()
+        // A wish that was left while the device slept.
+        Task { @MainActor in self.focus?.check() }
         // Waking has the core try the tunnels again; without a network
         // they go back to waiting for one.
         queue.async { [weak self] in

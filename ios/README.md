@@ -10,6 +10,7 @@ content).
 | `App/` | The app (SwiftUI): Overview, Policies, Tunnels, Activity, Settings (with Computers: other computers with Snake that this device manages) |
 | `Tunnel/` | The packet tunnel extension the system starts when Snake is on |
 | `Widgets/` | The widget extension: the countdown on the Lock Screen and in the Dynamic Island while Snake is paused |
+| `Focus/` | The Focus filter's extension: leaves the profile a Focus asks for in the app group, where `Tunnel/` picks it up |
 | `Shared/` | What the app and the widget extension both compile |
 | `Kit/` | Swift package `SnakeMobile`: what both share (uses `SnakeKit` from `../mac`) |
 | `Support/` | Entitlements and the extension's Info.plist |
@@ -54,7 +55,7 @@ part of a free account
 and the Simulator has no VPN support. When the account exists:
 
 1. In Xcode, select the project, and for all three targets
-   (`Snake`, `SnakeTunnel`, `SnakeWidgets`) choose the team under Signing & Capabilities. Signing
+   (`Snake`, `SnakeTunnel`, `SnakeWidgets`, `SnakeFocusFilter`) choose the team under Signing & Capabilities. Signing
    is set to automatic.
 2. Xcode then registers the three app ids (`com.ariuan.snake`,
    `com.ariuan.snake.tunnel`, `com.ariuan.snake.widgets`), the app group `group.com.ariuan.snake`
