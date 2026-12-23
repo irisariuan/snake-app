@@ -435,33 +435,26 @@ final class AppModel {
     }
 
     /// A call about a followed router (SnakeKit Follow.swift). It can change
-    /// the settings at the core, so they are read again.
+    /// the settings at the core, so it takes its turn between the saves.
     func follow(_ expected: @escaping (inout HelperStatus) -> Void, _ change: ((inout ClientConfig) -> Void)?,
                 _ call: @escaping @Sendable () async throws -> HelperStatus) async -> String? {
-        let time = computer.map { _ in BackgroundTime(for: "Change Snake on another computer") }
+        // An edit is made at a router: also on this device it takes a moment.
+        let time = BackgroundTime(for: "Change Snake")
+        defer { time.end() }
         let mark = statusLine.begin(expected)
-        if let change {
-            var c = config
-            change(&c)
-            config = c
-        }
-        acting += 1
-        defer {
-            acting -= 1
-            time?.end()
-            haveConfig = false
-            Task {
-                if computer == nil { await refresh() } else { await refresh(there: .settings) }
-            }
-        }
-        do {
+        var said: HelperStatus?
+        let end = await saves.run(change) { [self] in
+            let old = based(config).revision
             let s = try await call()
-            statusLine.took(mark, s)
-            return nil
-        } catch {
-            statusLine.refused(mark)
-            return reason(error)
+            revisions.saved(from: old, made: s.configRevision)
+            said = s
         }
+        if let said { statusLine.took(mark, said) } else { statusLine.refused(mark) }
+        if case .made(let note?) = end { say(tr("Saved, with a Problem"), note.sentence) }
+        Task {
+            if computer == nil { await refresh() } else { await refresh(there: .settings) }
+        }
+        return end.complaint
     }
 
     /// Changes a followed policy, which its router does. base: the settings
@@ -471,7 +464,6 @@ final class AppModel {
         let helper = helper
         Task {
             guard let why = await follow({ _ in }, { $0.replace(p) }, { try await helper.editFollowed(base: was, policy: p) }) else { return }
-            if config.policies.contains(p) { config.replace(was) }
             say(tr("Could Not Save"), tr("\(tr("Saving “\(p.name)”")) was undone. ") + why.sentence, draft: .policy(p, isNew: false), base: base)
         }
     }

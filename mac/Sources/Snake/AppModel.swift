@@ -489,6 +489,9 @@ final class AppModel {
     @ObservationIgnored private var revisions = Revisions()
     /// A quit took over what the saves in line had to send.
     @ObservationIgnored private var sentByQuit = false
+    /// The calls about followed routers that wait for their turn (without
+    /// an answer) or for the helper.
+    @ObservationIgnored private var followCalls: [(id: UUID, call: @Sendable () async throws -> HelperStatus, answer: Task<HelperStatus, Error>?)] = []
     /// The configuration on its way to the helper now.
     @ObservationIgnored private var saveUnderWay: (config: ClientConfig, answer: Task<HelperStatus, Error>)?
 
@@ -677,27 +680,28 @@ final class AppModel {
     }
 
     /// A call about a followed router (SnakeKit Follow.swift). It can change
-    /// the settings at the helper, so they are read again.
+    /// the settings at the helper, so it takes its turn between the saves.
     func follow(_ expected: @escaping (inout HelperStatus) -> Void, _ change: ((inout ClientConfig) -> Void)?,
                 _ call: @escaping @Sendable () async throws -> HelperStatus) async -> String? {
-        let mark = statusLine.begin(expected)
-        if let change {
-            var c = config
-            change(&c)
-            config = c
+        let mark = statusLine.begin(expected), id = UUID()
+        followCalls.append((id, call, nil))
+        var said: HelperStatus?
+        let end = await saves.run(change) { [self] in
+            // As with a save: a quit sends what waits here.
+            while sentByQuit { try await Task.sleep(for: .seconds(60)) }
+            let old = based(config).revision
+            // Not on the main thread, which a quit holds while it waits.
+            let answer = Task.detached { try await call() }
+            if let i = followCalls.firstIndex(where: { $0.id == id }) { followCalls[i].answer = answer }
+            let s = try await answer.value
+            revisions.saved(from: old, made: s.configRevision)
+            said = s
         }
-        defer {
-            haveConfig = false
-            Task { await refresh() }
-        }
-        do {
-            let s = try await call()
-            statusLine.took(mark, s)
-            return nil
-        } catch {
-            statusLine.refused(mark)
-            return error.localizedDescription
-        }
+        followCalls.removeAll { $0.id == id }
+        if let said { statusLine.took(mark, said) } else { statusLine.refused(mark) }
+        if case .made(let note?) = end { put(Notice(text: note)) }
+        Task { await refresh() }
+        return end.complaint
     }
 
     /// Changes a followed policy, which its router does. base: the settings
@@ -707,7 +711,6 @@ final class AppModel {
         let helper = helper
         Task {
             guard let why = await follow({ _ in }, { $0.replace(p) }, { try await helper.editFollowed(base: was, policy: p) }) else { return }
-            if config.policies.contains(p) { config.replace(was) }
             put(Notice(text: tr("\(tr("Saving “\(p.name)”")) was undone. ") + why, draft: .policy(p, isNew: false), base: base))
         }
     }
@@ -913,6 +916,9 @@ final class AppModel {
         else { return .done }
         sentByQuit = true
         let helper = helper, new = based(shown), before = saveUnderWay
+        // Of these, one can be under way instead of a save.
+        let following = followCalls.first { $0.answer != nil }?.answer
+        let laterCalls = followCalls.filter { $0.answer == nil }.map { $0.call }
         let done = DispatchSemaphore(value: 0)
         let answer = QuitAnswerBox()
         Task.detached {
@@ -929,7 +935,16 @@ final class AppModel {
                         // Its answer was lost: this one is sent all the same.
                     }
                 }
+                if let following {
+                    do {
+                        let made = try await following.value.configRevision
+                        if new.revision != nil { new.revision = made }
+                    } catch {
+                        if case HelperError.refused = error { throw error }
+                    }
+                }
                 if !saved { _ = try await helper.setConfig(new) }
+                for call in laterCalls { _ = try await call() }
             } catch HelperError.refused(let why) {
                 answer.refusal = why
             } catch {

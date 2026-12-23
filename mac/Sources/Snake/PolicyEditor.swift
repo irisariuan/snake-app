@@ -772,7 +772,7 @@ struct PolicyEditor: View {
     // MARK: Leak protection, as on the router
 
     @ViewBuilder private var leakTab: some View {
-        if policy.from != nil { FollowedOptions(policy: $policy).disabled(locked) }
+        if policy.from != nil { FollowedOptions(host: model, policy: $policy).disabled(locked) }
         Section {
             LeakEditor(leak: $leak, inherited: policy.from == nil ? above.leak ?? Leak() : nil, draft: $dnsDraft)
                 .disabled(locked)

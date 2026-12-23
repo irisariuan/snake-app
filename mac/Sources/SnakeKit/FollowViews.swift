@@ -362,13 +362,19 @@ public struct FollowedNote: View {
 /// The options of a followed policy that other policies have beside their
 /// tunnels.
 public struct FollowedOptions: View {
+    private let host: any FollowHost
     @Binding private var policy: Policy
+    @State private var killForced = false
 
-    public init(policy: Binding<Policy>) { _policy = policy }
+    public init(host: any FollowHost, policy: Binding<Policy>) {
+        self.host = host
+        _policy = policy
+    }
 
     public var body: some View {
         Section {
             Toggle("Kill Switch", isOn: Binding(get: { policy.killSwitch == true }, set: { policy.killSwitch = $0 }))
+                .disabled(killForced)
             Picker("Use First", selection: $policy.fastest) {
                 Text("The Top One").tag(false)
                 Text("The Fastest").tag(true)
@@ -381,6 +387,10 @@ public struct FollowedOptions: View {
             Text("Tunnels")
         } footer: {
             Text("Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device.")
+        }
+        .task {
+            killForced = (try? await host.helper.following())?.follows.flatMap(\.policies)
+                .first { $0.id == policy.id }?.killForced == true
         }
     }
 }

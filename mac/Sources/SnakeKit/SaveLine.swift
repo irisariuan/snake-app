@@ -197,6 +197,64 @@ public final class SaveQueue<Config, Answer> {
         }
     }
 
+    /// How a change ended that the helper makes itself (see `run`).
+    public enum RunEnd: Equatable, Sendable {
+        /// note: made, but the helper has a word about it.
+        case made(note: String?)
+        /// The reason, and how many later changes were undone with it.
+        case refused(String, later: Int)
+        /// Not sent: a change before it was refused, and this one was made on top of it.
+        case undone
+    }
+
+    /// A change that the helper makes by itself (following a router), not
+    /// by a save. It takes its turn between the saves: they are made on
+    /// top of each other. `change` is what the screen shows of it at once
+    /// (nil: nothing); `call` has the helper make it.
+    public func run(_ change: ((inout Config) -> Void)?, _ call: @escaping () async throws -> Void) async -> RunEnd {
+        guard read else {
+            await last?.value
+            return .refused(Self.notReadYet, later: 0)
+        }
+        let before = shown()
+        var new = before
+        change?(&new)
+        if change != nil { show(new) }
+        let ticket = line.show()
+        waiting += 1
+        let previous = last
+        let task = Task { () -> RunEnd in
+            await previous?.value
+            defer { waiting -= 1 }
+            if change != nil, line.isUndone(ticket) { return .undone }
+            do {
+                try await call()
+                // The helper changed the configuration in its own way.
+                let has = try? await saved()
+                if let has, line.isNewest(ticket) { show(has) }
+                if has == nil { unsure() }
+                return .made(note: nil)
+            } catch {
+                let why = explain(error)
+                let has = try? await saved()
+                if change == nil {
+                    if let has, line.isNewest(ticket) { show(has) }
+                    return .refused(why, later: 0)
+                }
+                if let has, holds(has, new) {
+                    if line.isNewest(ticket) { show(has) }
+                    return .made(note: why)
+                }
+                let later = line.refuse(ticket)
+                show(has ?? before)
+                if has == nil { unsure() }
+                return .refused(why, later: later)
+            }
+        }
+        last = Task { _ = await task.value }
+        return await task.value
+    }
+
     /// The app's regular reading of the helper's configuration onto
     /// the screen. Not while a save waits, and not when a change was
     /// shown while the helper was asked: the reading is then older than

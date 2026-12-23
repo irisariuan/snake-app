@@ -8,6 +8,8 @@ struct ProfilesView: View {
     @Environment(AppModel.self) private var model
     @State private var editing: Profile?
     @State private var adding = false
+    /// A followed profile that was swiped away: its policies go too, so it is asked.
+    @State private var unfollowing: Profile?
     @State private var shownForTest = false
 
     var body: some View {
@@ -54,7 +56,7 @@ struct ProfilesView: View {
                     let gone = offsets.map { c.profiles[$0] }
                     for p in gone where p.from == nil { c.removeProfile(id: p.id) }
                     if c != model.config { model.apply(c) }
-                    for case let from? in gone.map(\.from) { model.deleteFollowed(from.router) }
+                    unfollowing = gone.first { $0.from != nil }
                 }
             } header: {
                 Text("Profiles")
@@ -63,6 +65,12 @@ struct ProfilesView: View {
                     Text("Tap a profile to choose its policies and routers. A policy can be in several profiles.")
                 }
             }
+        }
+        .confirmationDialog("Delete the profile “\(unfollowing?.name ?? "")”?", isPresented: Binding(get: { unfollowing != nil }, set: { if !$0 { unfollowing = nil } }),
+                            titleVisibility: .visible, presenting: unfollowing?.from) { from in
+            Button("Delete", role: .destructive) { model.deleteFollowed(from.router) }
+        } message: { from in
+            Text("The router “\(model.config.routerName(from))” is then not followed any more, and its policies go with the profile.")
         }
         .disabled(!model.ready)
         .overlay { if model.computer != nil, !model.ready { CoreMissing().frame(maxWidth: .infinity, maxHeight: .infinity).background(.background) } }

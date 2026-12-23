@@ -526,7 +526,10 @@ extension ClientConfig {
     /// What went through the router uses the policy's tunnels now. Without
     /// any it is blocked if it was not to leave without a tunnel, else it
     /// goes out directly: as it did while the router could not be reached.
+    ///
+    /// Policies followed from it stay, as the person's own.
     public mutating func forgetRouter(key: String) {
+        stopFollowing(key, remove: false)
         routers.removeAll { $0.key == key }
         link(router: key, to: nil)
         for i in policies.indices { policies[i] = without(router: key, policies[i]) }

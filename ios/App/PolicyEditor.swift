@@ -206,7 +206,7 @@ struct PolicyEditor: View {
         }
         .disabled(policy.from != nil)
         if hidesRules {
-            if model.computer != nil || hadApps { appsSection }
+            if policy.from == nil, model.computer != nil || hadApps { appsSection }
         } else {
             ruleSections.disabled(locked)
         }
@@ -434,7 +434,7 @@ struct PolicyEditor: View {
     // MARK: Leak protection, as on the router
 
     @ViewBuilder private var leakTab: some View {
-        if policy.from != nil { FollowedOptions(policy: $policy).disabled(locked) }
+        if policy.from != nil { FollowedOptions(host: model, policy: $policy).disabled(locked) }
         Section {
             LeakEditor(leak: $leak, inherited: policy.from == nil ? above.leak ?? Leak() : nil, draft: $dnsDraft)
                 .disabled(locked)

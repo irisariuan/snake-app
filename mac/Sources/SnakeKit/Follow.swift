@@ -80,6 +80,14 @@ public struct FollowDetail: Codable, Equatable, Sendable {
         /// The policy here.
         public var id: Int
         @NullAsEmpty public var notes: [String] = []
+        /// Its kill switch is on here whatever the router says, as a tunnel
+        /// of it is not on this device: it cannot be changed from here.
+        public var killForced: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case id, notes
+            case killForced = "kill_forced"
+        }
     }
 
     public var router: String
@@ -191,6 +199,17 @@ extension ClientConfig {
         for i in policies.indices where policies[i].from?.router == router { policies[i].from = nil }
         for i in profiles.indices where profiles[i].from?.router == router { profiles[i].from = nil }
         for i in ruleLists.indices where ruleLists[i].from?.router == router { ruleLists[i].from = nil }
+    }
+}
+
+extension SaveQueue.RunEnd {
+    /// Why it was not made; nil: it was.
+    @MainActor public var complaint: String? {
+        switch self {
+        case .made: nil
+        case .refused(let why, let later): why + SaveLine.alsoUndone(later)
+        case .undone: SaveQueue<Config, Answer>.undoneWithEarlier
+        }
     }
 }
 

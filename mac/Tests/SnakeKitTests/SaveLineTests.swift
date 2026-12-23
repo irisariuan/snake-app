@@ -140,6 +140,50 @@ final class FarEnd {
         #expect(far.screen == ["b", "c"])
     }
 
+    /// What the helper changes by itself waits for the saves before it,
+    /// and the saves after it wait for it: a save sent late would bring
+    /// back what it took away.
+    @Test func aChangeOfTheHelpersTakesItsTurn() async {
+        let far = FarEnd()
+        far.has = ["a", "followed"]
+        far.screen = far.has
+        far.holdSaves = true
+        far.queue.add(["a", "followed", "b"])
+        async let end = far.queue.run({ $0.removeAll { $0 == "followed" } }) {
+            #expect(far.sent.count == 1 && far.has.contains("b"))
+            far.has.removeAll { $0 == "followed" }
+            far.has.append("by helper")
+        }
+        await far.until { far.waitingCalls == 1 && !far.screen.contains("followed") }
+        #expect(far.screen == ["a", "b"] && far.queue.waiting == 2)
+        far.queue.add(["a", "b", "c"])
+        far.go()
+        await far.until { far.sent.count == 2 }
+        #expect(await end == .made(note: nil))
+        // The newer change stays on screen.
+        #expect(far.screen == ["a", "b", "c"])
+        far.go()
+        await far.queue.last?.value
+        #expect(far.has == ["a", "b", "c"] && far.queue.waiting == 0)
+    }
+
+    /// Refused: the screen goes back, with what was changed since. One that
+    /// showed nothing takes nothing with it. A word about a change that was
+    /// made all the same is no refusal.
+    @Test func aRefusedChangeOfTheHelpersIsUndone() async {
+        let far = FarEnd()
+        far.has = ["a"]
+        far.screen = ["a"]
+        #expect(await far.queue.run({ $0.append("x") }) { throw FarEnd.Refusal(word: "x") } == .refused("no x", later: 0))
+        #expect(far.screen == ["a"])
+        #expect(await far.queue.run(nil) { throw FarEnd.Refusal(word: "y") } == .refused("no y", later: 0))
+        let end = await far.queue.run({ $0.append("z") }) {
+            far.has.append("z")
+            throw FarEnd.Refusal(word: "but")
+        }
+        #expect(end == .made(note: "no but") && far.screen == ["a", "z"])
+    }
+
     /// The bug this guards: the answer to an older save put its
     /// configuration back on screen, so a change made meanwhile vanished
     /// until its own save was through.
