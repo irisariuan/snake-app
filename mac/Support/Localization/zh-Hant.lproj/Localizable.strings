@@ -34,8 +34,12 @@
 "A policy's own setting wins over its folder's, and a folder's over the Default page." = "策略自己的設定優先於所在資料夾，資料夾的設定優先於「預設」頁面。";
 "A router is in one group, for sorting the list. Groups do not change where traffic goes." = "一台路由器屬於一個群組，用於整理列表。群組不會改變流量的去向。";
 "A router is linked to one profile. Linking it here unlinks it from another profile." = "一台路由器只能關聯一個方案。在這裡關聯會解除它與其他方案的關聯。";
+"A router not saved on %@" = "未在%1$@上儲存的路由器";
+"A router not saved on %lld" = "未在%1$lld上儲存的路由器";
 "A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "規則列表是一組網站和位址，可供多個策略共用，例如網路上的阻擋列表。";
 "A tunnel connects when a policy that is on uses it. Double-click a tunnel to rename it, to edit its profile, to set its user name and password, or to see the pin of a snakey device." = "有已開啟的策略使用通道時，通道就會連線。按兩下通道可以重新命名、編輯設定檔、設定使用者名稱和密碼，或檢視 snakey 裝置的指紋。";
+"A tunnel not on %@" = "%1$@上沒有的通道";
+"A tunnel not on %lld" = "%1$lld上沒有的通道";
 "A tunnel of %@ that ends at this router, such as its snakey server. Policies set to \"Via %@\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$@上終點為此路由器的通道，例如連線其 snakey 伺服器的通道。設為「經由%2$@」的策略在離開此路由器的網路時會透過它傳送流量，由此路由器自己的規則決定去向。";
 "A tunnel of %@ that ends at this router, such as its snakey server. Policies set to \"Via %lld\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$@上終點為此路由器的通道，例如連線其 snakey 伺服器的通道。設為「經由%2$lld」的策略在離開此路由器的網路時會透過它傳送流量，由此路由器自己的規則決定去向。";
 "A tunnel of %lld that ends at this router, such as its snakey server. Policies set to \"Via %@\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$lld上終點為此路由器的通道，例如連線其 snakey 伺服器的通道。設為「經由%2$@」的策略在離開此路由器的網路時會透過它傳送流量，由此路由器自己的規則決定去向。";
@@ -113,11 +117,13 @@
 "Cannot Reach %lld" = "無法連線到%1$lld";
 "Certificate" = "憑證";
 "Certificate Name" = "憑證名稱";
+"Changed on Two Devices" = "在兩部裝置上都有更改";
 "Changes from Here" = "從這裡更改";
 "Changes on the router no longer arrive here." = "路由器上的更改將不再同步到這裡。";
 "Check Now" = "立即檢查";
 "Check for Updates…" = "檢查更新…";
 "Choose Profile" = "選取方案";
+"Choose a Tunnel" = "選擇通道";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "在「策略」頁面的策略中選擇其中一個。這樣，該策略的流量在此路由器的網路中就會遵循它。";
 "Choose the lists of a policy in its editor. Refreshing downloads a list again from its web address. The download is a connection of this app, so it follows your policies." = "在策略的編輯器中選擇它使用的列表。重新整理會從網址再次下載列表。下載是此 App 自己的連線，因此會遵循你的策略。";
 "Choose what %@ uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "選擇%1$@用什麼來代替路由器的每條通道。自動：使用同名通道；沒有時，如果有通往路由器的通道就經由路由器；否則阻擋流量。在路由器自己的網路中，由路由器承載流量。";
@@ -272,7 +278,15 @@
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$lld。";
 "Its Policies" = "它的策略";
 "Its keys are removed from %@." = "它的金鑰會從%1$@上移除。";
+"Its keys are removed from %@. %@ will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "其金鑰將從%1$@移除。%2$@在你的其他裝置上仍會使用它。在%3$@上，如果它們沒有其他通道，其流量會被封鎖。";
+"Its keys are removed from %@. %@ will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "其金鑰將從%1$@移除。%2$@在你的其他裝置上仍會使用它。在%3$lld上，如果它們沒有其他通道，其流量會被封鎖。";
+"Its keys are removed from %@. %lld will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "其金鑰將從%1$@移除。%2$lld在你的其他裝置上仍會使用它。在%3$@上，如果它們沒有其他通道，其流量會被封鎖。";
+"Its keys are removed from %@. %lld will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "其金鑰將從%1$@移除。%2$lld在你的其他裝置上仍會使用它。在%3$lld上，如果它們沒有其他通道，其流量會被封鎖。";
 "Its keys are removed from %lld." = "它的金鑰會從%1$lld上移除。";
+"Its keys are removed from %lld. %@ will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "其金鑰將從%1$lld移除。%2$@在你的其他裝置上仍會使用它。在%3$@上，如果它們沒有其他通道，其流量會被封鎖。";
+"Its keys are removed from %lld. %@ will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "其金鑰將從%1$lld移除。%2$@在你的其他裝置上仍會使用它。在%3$lld上，如果它們沒有其他通道，其流量會被封鎖。";
+"Its keys are removed from %lld. %lld will still use it on your other devices. On %@, their traffic is blocked when they have no other tunnel." = "其金鑰將從%1$lld移除。%2$lld在你的其他裝置上仍會使用它。在%3$@上，如果它們沒有其他通道，其流量會被封鎖。";
+"Its keys are removed from %lld. %lld will still use it on your other devices. On %lld, their traffic is blocked when they have no other tunnel." = "其金鑰將從%1$lld移除。%2$lld在你的其他裝置上仍會使用它。在%3$lld上，如果它們沒有其他通道，其流量會被封鎖。";
 "Its policies stay on the Policies page." = "其中的策略仍保留在「策略」頁面。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "它的設定檔將永久失效。要讓它重新接入，請再次新增並給它新的設定檔。";
 "Its rules only block sites or leave them out." = "它的規則只用來阻擋網站或將其排除。";
@@ -280,6 +294,7 @@
 "Keep %lld Awake" = "保持%1$lld喚醒";
 "Keep Headers and Bodies" = "保留標頭和本文";
 "Keep Its Policies as My Own" = "保留其策略作為我自己的";
+"Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Tunnels with their keys, saved routers and passwords stay on this device. Rules for apps work on the Mac only." = "讓策略、資料夾、規則清單和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。執行哪個方案由每部裝置自行決定。通道及其金鑰、已儲存的路由器和密碼只留在此裝置上。針對 App 的規則僅在 Mac 上有效。";
 "Key Fingerprint" = "金鑰指紋";
 "Kill Switch" = "斷網保護";
 "Kind" = "類型";
@@ -288,6 +303,7 @@
 "Labels, separated by commas, for finding routers with the search field. They do not change where traffic goes." = "以逗號分隔的標籤，便於用搜索欄尋找路由器。它們不會改變流量的去向。";
 "Last Change" = "上次更改";
 "Last Checked" = "上次檢查";
+"Last Sync" = "上次同步";
 "Last checked %@" = "上次檢查：%1$@";
 "Last checked %lld" = "上次檢查：%1$lld";
 "Leak Protection" = "防洩漏";
@@ -331,6 +347,7 @@
 "Network Extension (Experimental)" = "網路延伸功能（實驗性）";
 "Network Interface" = "網路介面";
 "Networks" = "網路";
+"Never" = "從未";
 "New Certificate…" = "新憑證…";
 "New Folder" = "新建資料夾";
 "New List" = "新建列表";
@@ -559,6 +576,8 @@
 "Switch Snake Profile" = "切換 Snake 方案";
 "Switch Snake to ${profile}" = "將 Snake 切換到${profile}";
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "在目前執行的方案中開關一個策略。策略關閉期間，它的流量可能不經通道直接連線。傳回該策略是否開啟。";
+"Sync Now" = "立即同步";
+"Sync Policies with iCloud" = "透過 iCloud 同步策略";
 "Tablet" = "平板電腦";
 "Tags" = "標籤";
 "Tap the seven icons the %@ shows, in the same order. The same icon can come more than once." = "請按相同順序點一下%1$@顯示的七個圖示。同一圖示可能出現多次。";
@@ -632,6 +651,8 @@
 "This helper is too old for connected mode. %lld" = "此輔助程式版本太舊，不支援連線模式。%1$lld";
 "This list has %@ rules, too many to edit here." = "此列表有 %1$@ 條規則，太多，無法在這裡編輯。";
 "This list has %lld rules, too many to edit here." = "此列表有 %1$lld 條規則，太多，無法在這裡編輯。";
+"This policy names no way that %@ can use, so its traffic is blocked. Choose a tunnel or another way." = "此策略沒有指定%1$@可用的路徑，因此其流量會被封鎖。請選擇一條通道或其他路徑。";
+"This policy names no way that %lld can use, so its traffic is blocked. Choose a tunnel or another way." = "此策略沒有指定%1$lld可用的路徑，因此其流量會被封鎖。請選擇一條通道或其他路徑。";
 "This router follows the Other Routers setting." = "此路由器遵循「其他路由器」設定。";
 "This router has no policies to copy." = "此路由器沒有可拷貝的策略。";
 "This router has no tunnel of %@ yet: set one in its sheet on the Routers page." = "此路由器還沒有%1$@的通道：請在「路由器」頁面的路由器詳情中設定。";
@@ -659,6 +680,7 @@
 "Tunnel Network" = "通道網路";
 "Tunnel to This Router" = "到此路由器的通道";
 "Tunnels" = "通道";
+"Tunnels Not on This Device" = "此裝置上沒有的通道";
 "Tunnels, in Order" = "通道（按順序）";
 "Turn" = "切換為";
 "Turn Off" = "關閉";
@@ -690,6 +712,7 @@
 "Version" = "版本";
 "Via %@" = "經由%1$@";
 "Via %lld" = "經由%1$lld";
+"Via a Router Not Saved Here" = "經由未在此處儲存的路由器";
 "Waiting for a device…" = "正在等待裝置…";
 "Web Address" = "網址";
 "Went" = "去向";
@@ -710,6 +733,7 @@
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "顯示選單欄圖示時，關閉視窗會讓 Snake 從Dock消失並留在選單欄。不顯示時，關閉視窗會結束 Snake。結束 Snake 會停止路由，直到再次打開 Snake。";
 "Works For" = "代表";
+"Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了其他裝置上的這些通道。請在此處加入同名的通道，或選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
 "connected over %@" = "已連線（%1$@）";
 "connected over %lld" = "已連線（%1$lld）";
 "home.example.org or 203.0.113.7" = "home.example.org 或 203.0.113.7";

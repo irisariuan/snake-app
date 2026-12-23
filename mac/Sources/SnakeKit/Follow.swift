@@ -223,3 +223,17 @@ extension Policy {
         return a == other
     }
 }
+
+extension ClientConfig {
+    /// What this device keeps itself of a followed policy: its switch, its
+    /// folder and its profiles. Only what the editor changed since it was
+    /// `opened` is taken from it, so nothing older than what is here is saved.
+    public mutating func saveOwn(_ p: Policy, opened: Policy, profiles new: Set<Int>, were: Set<Int>) {
+        guard var own = policies.first(where: { $0.id == p.id }) else { return }
+        if p.enabled != opened.enabled { own.enabled = p.enabled }
+        if p.folder != opened.folder { own.folder = p.folder }
+        replace(own)
+        if new != were { setProfiles(new, for: p.id) }
+        groupFolders()
+    }
+}

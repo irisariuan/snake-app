@@ -62,8 +62,11 @@ struct TriPicker: View {
 struct TunnelListEditor: View {
     @Environment(AppModel.self) private var model
     @Binding var tunnels: [String]
+    /// What it names and the device lacks.
+    @Binding var missing: [Missing]?
     /// Shown while the list is empty and something above gives tunnels.
     var inherited: [String] = []
+    var inheritedMissing: [Missing]? = nil
     /// False: they are used by speed, so the top one is not the first choice.
     var ordered = true
 
@@ -72,10 +75,11 @@ struct TunnelListEditor: View {
             Text("Import a tunnel on the \(model.page(tr("Tunnels"))) first.")
                 .foregroundStyle(.secondary)
         }
-        if tunnels.isEmpty && !inherited.isEmpty {
-            LabeledContent("Inherited", value: inherited.map(model.tunnelName).joined(separator: tr(", then ")))
+        if tunnels.isEmpty && !names.isEmpty && !(missing ?? []).contains(where: { $0.kind == Missing.tunnel }) {
+            LabeledContent("Inherited", value: names.joined(separator: tr(", then ")))
                 .foregroundStyle(.secondary)
         }
+        MissingRows($missing, here: model.here)
         ForEach(Array(tunnels.enumerated()), id: \.element) { index, id in
             HStack {
                 Text(verbatim: "\(index + 1).")
@@ -109,6 +113,11 @@ struct TunnelListEditor: View {
                 }
             }
         }
+    }
+
+    /// The inherited tunnels.
+    private var names: [String] {
+        inherited.map(model.tunnelName) + (inheritedMissing ?? []).filter { $0.kind == Missing.tunnel }.map { tr("\($0.name ?? "") (not on \(model.here))") }
     }
 
     private func move(_ index: Int, by step: Int) {
@@ -252,6 +261,9 @@ struct PlacePicker: View {
                     Text("Via \(PlaceText.title(r))").tag("via:" + r.key)
                 }
             }
+            if place.kind == .via, model.config.savedRouter(key: place.via ?? "") == nil {
+                Text("Via a Router Not Saved Here").tag(tag(place))
+            }
             Text("Directly").tag("direct")
             Text("Blocked").tag("block")
             if router != nil {
@@ -272,7 +284,7 @@ struct PlacePicker: View {
             }
             tunnelPicker(model.status?.home?.offered(place, at: router.key))
         }
-        if place.kind == .via, let key = place.via, model.config.savedRouter(key: key)?.tunnel == nil {
+        if place.kind == .via, let router = model.config.savedRouter(key: place.via ?? ""), router.tunnel == nil {
             Label("This router has no tunnel of \(model.here) yet: choose one for it under \(model.computer == nil ? tr("Settings, ") : "")Routers.",
                   systemImage: "exclamationmark.triangle")
                 .foregroundStyle(.orange)

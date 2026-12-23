@@ -45,6 +45,8 @@ struct PolicyEditor: View {
     @State private var ruleCounts: [String: Int] = [:]
     /// The configuration the draft was made from.
     @State private var base: ClientConfig?
+    /// The same when the editor opened: `base` moves on with a warning.
+    @State private var opened: ClientConfig?
     private let isNew: Bool
 
     /// The profiles as chosen before a refused save.
@@ -89,6 +91,7 @@ struct PolicyEditor: View {
     private var above: Policy {
         var p = policy
         p.tunnels = []
+        p.missing = nil
         p.killSwitch = nil
         p.leak = nil
         return model.config.effective(p)
@@ -120,6 +123,7 @@ struct PolicyEditor: View {
                 guard !profilesRead else { return }
                 profilesRead = true
                 base = model.editorBase()
+                opened = base
                 let c = model.config
                 if let typedProfiles {
                     inProfiles = typedProfiles
@@ -324,7 +328,8 @@ struct PolicyEditor: View {
             Text("On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of \(model.here) to that router, and the router's own, current policies decide where it goes; nothing of them is copied here.")
         }
         Section {
-            TunnelListEditor(tunnels: $policy.tunnels, inherited: above.tunnels, ordered: !policy.fastest)
+            TunnelListEditor(tunnels: $policy.tunnels, missing: $policy.missing, inherited: above.tunnels,
+                             inheritedMissing: above.missing, ordered: !policy.fastest)
             TriPicker(title: tr("Kill Switch"), value: $policy.killSwitch, inherited: above.killSwitch ?? false)
         } header: {
             Text("My Tunnels")
@@ -462,7 +467,11 @@ struct PolicyEditor: View {
             return
         }
         if policy.from == nil || leak != oldLeak { p.leak = leak.isEmpty ? nil : leak }
-        if !isNew, let changed = model.changedElsewhere(&base, { c in
+        let was = opened?.policies.first { $0.id == p.id }
+        // Of a router's policy, only a change of the router's part can
+        // replace a newer one.
+        let changesRouter = !locked && was.map { !p.sameOnRouter(as: $0) } == true
+        if !isNew, p.from == nil || changesRouter, let changed = model.changedElsewhere(&base, { c in
             var part = ClientConfig()
             part.policies = c.policies.filter { $0.id == p.id }
             part.profiles = c.profiles(using: p.id).sorted().map { Profile(id: $0, name: "") }
@@ -472,7 +481,7 @@ struct PolicyEditor: View {
             return
         }
         if p.from != nil {
-            saveFollowed(p)
+            if let was { saveFollowed(p, was: was, changesRouter: changesRouter) }
             return
         }
         // One of this name came while the editor was open: also when this
@@ -511,16 +520,11 @@ struct PolicyEditor: View {
     }
 
     /// The switches and the folder are saved here, the rest on the router.
-    private func saveFollowed(_ p: Policy) {
-        guard let now = model.config.policies.first(where: { $0.id == p.id }) else { return dismiss() }
+    private func saveFollowed(_ p: Policy, was: Policy, changesRouter: Bool) {
         var c = model.config
-        var own = now
-        (own.enabled, own.folder) = (p.enabled, p.folder)
-        c.replace(own)
-        c.setProfiles(inProfiles, for: p.id)
-        c.groupFolders()
+        c.saveOwn(p, opened: was, profiles: inProfiles, were: opened?.profiles(using: p.id) ?? inProfiles)
         if !c.same(as: model.config) { model.apply(c, what: tr("Saving “\(p.name)”")) }
-        if !p.sameOnRouter(as: now) { model.editFollowed(p, base: base) }
+        if changesRouter { model.editFollowed(p, base: base) }
         dismiss()
     }
 }
@@ -538,6 +542,7 @@ struct SettingsEditor: View {
     /// The folder this one is in ("": the top level).
     @State private var parent = ""
     @State private var tunnels: [String] = []
+    @State private var missing: [Missing]?
     @State private var killSwitch: Bool?
     @State private var leak = Leak()
     @State private var dnsDraft = DNSDraft()
@@ -561,7 +566,8 @@ struct SettingsEditor: View {
                     }
                 }
                 Section {
-                    TunnelListEditor(tunnels: $tunnels, inherited: folder == nil ? [] : fromAbove.tunnels)
+                    TunnelListEditor(tunnels: $tunnels, missing: $missing, inherited: folder == nil ? [] : fromAbove.tunnels,
+                                     inheritedMissing: folder == nil ? nil : fromAbove.missing)
                     TriPicker(title: tr("Kill Switch"), value: $killSwitch,
                               inherited: folder == nil ? nil : (fromAbove.killSwitch ?? false))
                 } header: {
@@ -640,6 +646,7 @@ struct SettingsEditor: View {
             s = model.config.global ?? PolicySettings()
         }
         tunnels = s.tunnels ?? []
+        missing = s.missing
         killSwitch = s.killSwitch
         leak = s.leak ?? Leak()
     }
@@ -651,6 +658,7 @@ struct SettingsEditor: View {
         }
         var s = PolicySettings()
         s.tunnels = tunnels.isEmpty ? nil : tunnels
+        s.missing = missing
         s.killSwitch = killSwitch
         s.leak = leak.isEmpty ? nil : leak
         if let changed = model.changedElsewhere(&base, { c in

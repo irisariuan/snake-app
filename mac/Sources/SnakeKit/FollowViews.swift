@@ -102,6 +102,11 @@ public struct FollowSheet: View {
         self.router = router
     }
 
+    /// The name to ask with: the one it asked with before, if any.
+    private var asked: String {
+        guard now != nil, let last = info?.name, !last.isEmpty else { return host.followName }
+        return last
+    }
     private var now: FollowStatus? { host.status?.following(router.key) }
     private var detail: FollowDetail? { info?.follows.first { $0.router == router.key } }
 
@@ -166,7 +171,7 @@ public struct FollowSheet: View {
     }
 
     private func follow() {
-        let helper = host.helper, key = router.key, name = name ?? host.followName
+        let helper = host.helper, key = router.key, name = name ?? asked
         send({ $0.asks(key) }) { try await helper.follow(router: key, name: name) }
     }
 
@@ -181,7 +186,7 @@ public struct FollowSheet: View {
 
     @ViewBuilder private var ask: some View {
         Section {
-            TextField("Name", text: Binding(get: { name ?? host.followName }, set: { name = $0 }))
+            TextField("Name", text: Binding(get: { name ?? asked }, set: { name = $0 }))
             Button("Follow This Router") { follow() }
         } header: {
             Text("Name of This Device")
@@ -364,7 +369,8 @@ public struct FollowedNote: View {
 public struct FollowedOptions: View {
     private let host: any FollowHost
     @Binding private var policy: Policy
-    @State private var killForced = false
+    /// nil: not read yet.
+    @State private var killForced: Bool?
 
     public init(host: any FollowHost, policy: Binding<Policy>) {
         self.host = host
@@ -374,7 +380,7 @@ public struct FollowedOptions: View {
     public var body: some View {
         Section {
             Toggle("Kill Switch", isOn: Binding(get: { policy.killSwitch == true }, set: { policy.killSwitch = $0 }))
-                .disabled(killForced)
+                .disabled(killForced != false)
             Picker("Use First", selection: $policy.fastest) {
                 Text("The Top One").tag(false)
                 Text("The Fastest").tag(true)
@@ -389,8 +395,8 @@ public struct FollowedOptions: View {
             Text("Which tunnels it uses is chosen on the router. The kill switch is always on here while one of them is not on this device.")
         }
         .task {
-            killForced = (try? await host.helper.following())?.follows.flatMap(\.policies)
-                .first { $0.id == policy.id }?.killForced == true
+            guard let info = try? await host.helper.following() else { return }
+            killForced = info.follows.flatMap(\.policies).first { $0.id == policy.id }?.killForced == true
         }
     }
 }

@@ -109,6 +109,8 @@ public final class SaveQueue<Config, Answer> {
     private var read: Bool
     /// The save made last; it ends when every save before it has ended.
     public private(set) var last: Task<Void, Never>?
+    /// How many later changes the last refusal took with it.
+    public private(set) var undoneWithLast = 0
     /// Saves the helper has not answered yet.
     public private(set) var waiting = 0
     /// How many of them are calls (run), not saves.
@@ -192,6 +194,7 @@ public final class SaveQueue<Config, Answer> {
                 // One step, without a pause: changes shown while the
                 // helper was asked are undone with this one.
                 let later = line.refuse(ticket)
+                undoneWithLast = later
                 show(has ?? before)
                 if has == nil { unsure() }
                 done(has == nil ? .unknown(why, later: later) : .refused(why, later: later))
@@ -315,6 +318,16 @@ public final class SaveQueue<Config, Answer> {
             show(has)
             read = true
             return await save(new)
+        }
+    }
+
+    /// What the helper has, once no change is on its way there.
+    public func settled() async throws -> Config {
+        while true {
+            while waiting > 0, let last { await last.value }
+            let mark = line.count
+            let has = try await saved()
+            if waiting == 0, line.count == mark { return has }
         }
     }
 
