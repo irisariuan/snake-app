@@ -188,9 +188,11 @@ class ModelsTest {
         // Encrypted DNS is refused, as a default: the device-wide choice still wins over it.
         assertEquals(Leak(blockDot = true, blockDoh = true, webRtc = true), p.leak)
         assertEquals(null, c.copy(blockDot = BLOCK_NEVER).chosen(p.leak).blockDot)
-        // The switch in the policy turns it off, and a policy that is already there is not touched.
-        assertEquals(false, p.leak.choosingDot(false).blockDot)
-        assertEquals(null, c.copy(policies = c.policies + p).policies.first().leak.blockDot)
+        assertEquals(null, c.copy(blockDoh = BLOCK_NEVER).chosen(p.leak).blockDoh)
+        // The switches in the policy turn it off, also after a save.
+        val off = c.copy(policies = listOf(p.copy(name = "c", leak = p.leak.choosingDot(false).choosingDoh(false))))
+        val read = Config.parse(off.toJson().toString()).policies.first().leak
+        assertEquals(listOf(false, false), listOf(read.blockDot, read.blockDoh))
     }
 
     private val key = "O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik="
