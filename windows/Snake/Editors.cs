@@ -35,6 +35,29 @@ public static class Editors
         return (box, () => box.SelectedIndex switch { 1 => true, 2 => false, _ => null });
     }
 
+    /// One of the names there are, none, or a new one typed below. Not an
+    /// editable ComboBox: that shows nothing for a text set before it is on
+    /// the screen, and empties the text when its list is closed with Escape.
+    /// read gives "" for none and null for a new one without a name.
+    public static (StackPanel view, Func<string?> read) Named(string header, List<string> names, string? value, string another)
+    {
+        var now = value ?? "";
+        var all = now.Length == 0 || names.Contains(now) ? names : [.. names, now];
+        var box = new ComboBox { Header = header, HorizontalAlignment = HorizontalAlignment.Stretch };
+        box.Items.Add(Tr.T("None"));
+        foreach (var n in all) box.Items.Add(n);
+        box.Items.Add(another);
+        box.SelectedIndex = all.IndexOf(now) + 1;
+        var typed = new TextBox { PlaceholderText = Tr.T("Name"), Visibility = Visibility.Collapsed };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(typed, another);
+        bool New() => box.SelectedIndex > all.Count;
+        box.SelectionChanged += (_, _) => typed.Visibility = New() ? Visibility.Visible : Visibility.Collapsed;
+        box.DropDownClosed += (_, _) => { if (New()) typed.Focus(FocusState.Programmatic); };
+        return (Ui.Stack(6, box, typed), () =>
+            !New() ? box.SelectedIndex > 0 ? all[box.SelectedIndex - 1] : ""
+            : typed.Text.Trim() is { Length: > 0 } name ? name : null);
+    }
+
     /// The tunnels in priority order: ticked ones are used, the first
     /// that works carries the connection.
     public static (StackPanel view, Func<List<string>> read) TunnelOrder(ClientConfig config, IEnumerable<string> chosen, string emptyNote, RadioButtons? first = null)

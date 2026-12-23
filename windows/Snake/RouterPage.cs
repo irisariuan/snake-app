@@ -168,9 +168,7 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         });
         var home = Model.Status?.Home;
         var name = new TextBox { Header = Tr.T("Name"), Text = r.Name ?? "", PlaceholderText = Tr.T("Home, Office, Parents…") };
-        var group = new ComboBox { Header = Tr.T("Group (a label only)"), IsEditable = true, HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = Tr.T("None") };
-        foreach (var g in c.Routers.Select(x => x.Group ?? "").Where(g => g.Length > 0).Distinct()) group.Items.Add(g);
-        group.Text = r.Group ?? "";
+        var (group, readGroup) = Editors.Named(Tr.T("Group (a label only)"), c.Routers.Select(x => x.Group ?? "").Where(g => g.Length > 0).Distinct().ToList(), r.Group, Tr.T("New group…"));
         var tags = new TextBox { Header = Tr.T("Tags"), Text = string.Join(", ", r.Tags) };
         var tunnel = new ComboBox { Header = Tr.F($"The tunnel of {Model.Here} that ends at this router"), HorizontalAlignment = HorizontalAlignment.Stretch };
         tunnel.Items.Add(Tr.T("None"));
@@ -198,8 +196,9 @@ public sealed class RouterPage(AppModel model) : LivePage(model)
         var dialog = Editors.Dialog(Root, isNew ? Tr.T("Save this router") : Tr.T("Edit router"), form);
         Editors.OnSave(dialog, problem, async () =>
         {
+            if (readGroup() is not { } inGroup) return Tr.T("Give the group a name.");
             r.Name = name.Text.Trim().Length > 0 ? name.Text.Trim() : null;
-            r.Group = group.Text.Trim().Length > 0 ? group.Text.Trim() : null;
+            r.Group = inGroup.Length > 0 ? inGroup : null;
             r.Tags = RouterLink.TagsOf(tags.Text);
             r.Tunnel = tunnel.SelectedIndex > 0 ? c.Tunnels[tunnel.SelectedIndex - 1].Id : null;
             if (home?.Key == key && home.Policies.Count > 0) r.Offered = home.Policies.Select(x => x.Name).ToList();
