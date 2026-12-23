@@ -100,6 +100,19 @@ at each new connection, a router at each name lookup. Connections already
 open stay as they are. `type=pretend` refuses at once here, `share=`
 knows only `global`, and such a rule cannot be for one app (`app[tag=…]:`).
 
+The same expressions work after a plain `drop:`, for every device and
+whatever is open:
+
+    drop:or:(tracker.com, ads.com)
+    drop:and:(~ads, not:ok.com)
+
+The second blocks names with "ads" in them, but not `ok.com`, also when
+that is an alias of such a name. The usual options go with it
+(`drop[blockDNS=true]:or:(…)`), and it may span lines while its
+parentheses are open. It is for names: `asn:` and `cidr:` go on lines of
+their own. An app or helper that is older than this rule does not load
+settings that have it, so update Snake before you write one.
+
 ### Lookups of blocked sites
 
 | Rule | Connection | Lookup of the name |
