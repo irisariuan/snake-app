@@ -830,8 +830,9 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
             val r = calls.raw("GET", "/path?$query")
             when {
                 r.ok -> Result.success(NetworkPath.parse(r.body))
-                // A plain "404 page not found": the route does not exist there.
-                r.status == 404 && !r.body.trimStart().startsWith("{") ->
+                // A plain "404 page not found": the route does not exist there. An older
+                // computer that this phone manages words it as something not allowed.
+                r.status == 404 && !r.body.trimStart().startsWith("{") || apiError(r.body) == "this can only be done on the computer itself" ->
                     Result.failure(Exception(sentence(tr("the running helper is older and cannot show the path; update Snake there"))))
                 else -> Result.failure(Exception(sentence(apiError(r.body))))
             }

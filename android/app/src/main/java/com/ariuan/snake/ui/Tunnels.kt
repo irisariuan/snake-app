@@ -106,7 +106,7 @@ import com.ariuan.snake.tr
 fun TunnelsScreen(config: Config, status: Status, model: AppModel, onEdit: (String) -> Unit) {
     val restarting by model.restarting.collectAsState()
     val checking by model.checking.collectAsState()
-    var path by remember { mutableStateOf<ShownPath?>(null) }
+    var path by rememberSaveable(stateSaver = ShownPathSaver) { mutableStateOf<ShownPath?>(null) }
     path?.let { PathDialog(model, it) { path = null } }
     Column(
         modifier = Modifier

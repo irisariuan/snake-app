@@ -266,6 +266,10 @@ struct TunnelEditor: View {
 
     @State private var path: ShownPath?
 
+    private var fastHopText: String {
+        knowsFastHop ? Tunnel.fastHopNote : tr("Fast Hop: the Snake that runs this tunnel is older and would not keep this. Update it first.")
+    }
+
     private var knowsFastHop: Bool { model.status?.knows("path") ?? true }
 
     var body: some View {
@@ -348,7 +352,7 @@ struct TunnelEditor: View {
                         } header: {
                             Text("Connection")
                         } footer: {
-                            Text(tr("Automatic tries \(offered.map(\.name).joined(separator: tr(", then "))), and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Krait reaches a server with no open port, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed.\n\nPace Uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what \(model.here) sends over Viper.") + (tunnel.snakeyPassthrough == nil ? "" : "\n\n" + Tunnel.passthroughNote(model.computer == nil ? tr("Mac") : tr("computer"))) + "\n\n" + (knowsFastHop ? Tunnel.fastHopNote : tr("Fast Hop: the Snake that runs this tunnel is older and would not keep this. Update it first.")))
+                            Text(tr("Automatic tries \(offered.map(\.name).joined(separator: tr(", then "))), and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Krait reaches a server with no open port, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed.\n\nPace Uploads with BBR: off by default, because the connections inside the tunnel already control their own speed. Try it on a slow or lossy upload link. It changes only what \(model.here) sends over Viper.") + (tunnel.snakeyPassthrough == nil ? "" : "\n\n" + Tunnel.passthroughNote(model.computer == nil ? tr("Mac") : tr("computer"))) + "\n\n" + fastHopText)
                         }
                     }
                 }

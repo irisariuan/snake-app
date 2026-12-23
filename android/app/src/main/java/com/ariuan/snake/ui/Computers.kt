@@ -248,7 +248,7 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
     val policies by there.policies.collectAsStateWithLifecycle()
     val restarting by there.pages.restarting.collectAsStateWithLifecycle()
     val checking by there.pages.checking.collectAsStateWithLifecycle()
-    var path by remember { mutableStateOf<ShownPath?>(null) }
+    var path by rememberSaveable(stateSaver = ShownPathSaver) { mutableStateOf<ShownPath?>(null) }
     path?.let { PathDialog(there.pages, it) { path = null } }
     EditorPage(computer.name, snackbar, canSave = false, onSave = null, onBack = onBack) {
         val s = status

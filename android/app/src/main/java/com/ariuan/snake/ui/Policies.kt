@@ -107,7 +107,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
     ) {
         var ordering by rememberSaveable { mutableStateOf(startOrdering) }
         var testing by rememberSaveable { mutableStateOf(startTesting) }
-        var path by remember { mutableStateOf<ShownPath?>(null) }
+        var path by rememberSaveable(stateSaver = ShownPathSaver) { mutableStateOf<ShownPath?>(null) }
         path?.let { PathDialog(model, it) { path = null } }
         if (testing) TestConnection(model, config, sample = startTesting && model.demo) { testing = false }
         ProfileRow(config, status, onProfiles, onLists, onDefault)

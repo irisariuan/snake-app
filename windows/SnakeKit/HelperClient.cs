@@ -211,7 +211,8 @@ public sealed partial class HelperClient : IHelperApi, IDisposable
     public async Task<NetworkPath> PathAsync(string query, CancellationToken ct = default)
     {
         try { return await Call<NetworkPath>(HttpMethod.Get, "/v1/path?" + query, null, 30, ct); }
-        catch (HelperException e) when (e.Older)
+        // An older computer that is managed from here words it as something not allowed.
+        catch (HelperException e) when (e.Older || e.Message == "this can only be done on the computer itself")
         {
             throw new HelperException(Tr.T("the running helper is older and cannot show the path; update Snake there"));
         }

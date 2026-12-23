@@ -1185,7 +1185,7 @@
 "app rule \"{0}\": write the device's name after device:": "アプリルール「{0}」：device: の後にデバイスの名前を書いてください",
 "app rule \"{0}\": {1}": "アプリルール「{0}」：{1}",
 "asking the router for a pass: {0}": "ルーターへのパスの要求：{0}",
-"asking the tunnel's server for a pass: {0}": "トンネルのサーバーにパスを要求中：{0}",
+"asking the tunnel's server for a pass: {0}": "トンネルのサーバーにパスを要求できませんでした：{0}",
 "at its address on this network {0}: {1}": "このネットワークでのアドレス {0}：{1}",
 "bad meeting point URL: {0}": "待ち合わせポイントの URL が無効です：{0}",
 "bad pin": "無効なピン",

@@ -279,6 +279,10 @@ struct TunnelEditor: View {
 
     @State private var path: ShownPath?
 
+    private var fastHopText: String {
+        knowsFastHop ? Tunnel.fastHopNote : tr("Fast Hop: the Snake that runs this tunnel is older and would not keep this. Update it first.")
+    }
+
     private var knowsFastHop: Bool { model.status?.knows("path") ?? true }
 
     var body: some View {
@@ -360,7 +364,7 @@ struct TunnelEditor: View {
                         } header: {
                             Text("Connection")
                         } footer: {
-                            Text(tr("Automatic tries \(offered.map(\.name).joined(separator: tr(", then "))) and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Krait reaches a server with no open port, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed. BBR: off by default; try it on a slow or lossy upload link. It changes only what \(model.here) sends over Viper.") + (tunnel.snakeyPassthrough == nil ? "" : " " + Tunnel.passthroughNote(model.computer == nil ? deviceName : tr("computer"))) + " " + (knowsFastHop ? Tunnel.fastHopNote : tr("Fast Hop: the Snake that runs this tunnel is older and would not keep this. Update it first.")))
+                            Text(tr("Automatic tries \(offered.map(\.name).joined(separator: tr(", then "))) and uses the first that answers. Pick one to use only that one: Mamba is the lightest, Krait reaches a server with no open port, Viper looks like ordinary HTTP/3, Cobra and Boa get through networks that block UDP (Cobra is faster, Boa works through a CDN). Only the protocols this server offers are listed. BBR: off by default; try it on a slow or lossy upload link. It changes only what \(model.here) sends over Viper.") + (tunnel.snakeyPassthrough == nil ? "" : " " + Tunnel.passthroughNote(model.computer == nil ? deviceName : tr("computer"))) + " " + fastHopText)
                         }
                     }
                 }

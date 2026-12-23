@@ -109,13 +109,13 @@ public static class PathDialog
     }
 
     /// The button that opens it, for a row of a list.
-    public static Button Button(Action open, bool can = true)
+    public static Button Button(string name, Action open, bool can = true)
     {
         var b = Ui.Button("", null, open);
         b.Content = Ui.Icon(Ui.Glyph.Network, 14);
         b.IsEnabled = can;
         ToolTipService.SetToolTip(b, Tr.T("Show path"));
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, Tr.T("Show path"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, Tr.F($"Path of \u201c{name}\u201d"));
         return b;
     }
 }

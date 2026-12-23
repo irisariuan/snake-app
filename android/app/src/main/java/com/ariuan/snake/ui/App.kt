@@ -106,6 +106,8 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
     // process; what was typed in it is kept in model.drafts.
     var editing by rememberSaveable(stateSaver = EditingSaver) { mutableStateOf<Editing?>(null) }
 
+    var path by rememberSaveable(stateSaver = ShownPathSaver) { mutableStateOf<ShownPath?>(null) }
+
     /** Opens another editor (null: none), with nothing typed in it yet. */
     fun edit(e: Editing?) {
         if (e != editing) {
@@ -154,7 +156,6 @@ fun SnakeApp(model: AppModel, startTab: Tab = Tab.Overview, open: Open? = null) 
     }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
-    var path by remember { mutableStateOf<ShownPath?>(null) }
     path?.let { PathDialog(model, it) { path = null } }
 
     // The state is read again every two seconds while the app is on

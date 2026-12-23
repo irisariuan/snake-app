@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -39,6 +40,12 @@ import com.ariuan.snake.controlsShown
 import com.ariuan.snake.said
 import com.ariuan.snake.tr
 import kotlinx.coroutines.delay
+
+/** Keeps the open dialog when the activity is made again. */
+internal val ShownPathSaver = listSaver<ShownPath?, String>(
+    save = { if (it == null) emptyList() else listOf(it.query, it.name) },
+    restore = { if (it.size == 2) ShownPath(it[0], it[1]) else null },
+)
 
 /**
  * The way of a policy's or a tunnel's connections, drawn from this device to

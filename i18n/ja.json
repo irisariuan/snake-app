@@ -3184,7 +3184,7 @@
   "This router's own rules decide the way from here.": "ここから先の経路は、このルーター自身のルールが決めます。",
   "This server does not say what comes after it. It may be an older version.": "このサーバーは、この先に何があるかを知らせません。古いバージョンの可能性があります。",
   "This tunnel is not connected.": "このトンネルは接続されていません。",
-  "asking the tunnel's server for a pass: {0}": "トンネルのサーバーにパスを要求中：{0}",
+  "asking the tunnel's server for a pass: {0}": "トンネルのサーバーにパスを要求できませんでした：{0}",
   "passes are off for the tunnel's server at the next one": "次のサーバーで、このトンネルのサーバーのパスがオフになっています",
   "passes are off for this device at the tunnel's server": "トンネルのサーバーで、このデバイスのパスがオフになっています",
   "the answer is not from the expected router": "応答が想定したルーターのものではありません",

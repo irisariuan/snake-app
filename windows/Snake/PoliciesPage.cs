@@ -117,7 +117,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         left.Children.Add(number);
         Grid.SetColumn(lead, 1);
         left.Children.Add(lead);
-        return Ui.Row(left, Ui.Across(8, on, PathDialog.Button(() => _ = ShowPath(id)), up, down, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id)), Editors.Remove(() => _ = Remove(id))));
+        return Ui.Row(left, Ui.Across(8, on, PathDialog.Button(p.Name, () => _ = ShowPath(id)), up, down, Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id)), Editors.Remove(() => _ = Remove(id))));
     }
 
     private async Task ShowPath(int id)

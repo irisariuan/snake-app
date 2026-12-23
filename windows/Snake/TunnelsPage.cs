@@ -66,7 +66,7 @@ public sealed class TunnelsPage(AppModel model, Window window) : LivePage(model)
                     Ui.Label(t.Label, $"{pinned}{state}. " + (used.Count == 0 ? Tr.T("No policy uses it.") : Tr.T("Used by ") + string.Join(", ", used) + "."), shownProtocol,
                         t.Enabled && live is not null ? Model.HealthText(live) : null, live?.Health?.Down == true)),
                 Ui.Across(8, on, Check(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !Model.Checking.Contains(id)),
-                    PathDialog.Button(() => _ = ShowPath(id), t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true }),
+                    PathDialog.Button(t.Label, () => _ = ShowPath(id), t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true }),
                     RestartButton(id, t.Enabled && live is { Running: true } && Model.Status is { Stopped: not true } && !restarting),
                     Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(id)), Ui.Button(Tr.T("Remove"), Ui.Glyph.Delete, () => _ = Remove(id))))));
         }
