@@ -228,6 +228,8 @@ final class AppModel {
 
     func start() {
         guard loop == nil else { return }
+        // They may have changed while the app was in the background.
+        haveConfig = false
         loop = Task { [weak self] in
             if self?.demo == false { await self?.vpn.load() }
             while !Task.isCancelled {
@@ -322,9 +324,22 @@ final class AppModel {
             let s = try await helper.status()
             // Not over a change that is newer than the reading (a save
             // in line, or one made while the helper was asked): then
+<<<<<<< HEAD
             // the next round reads again. The core changes them by itself
             // when a followed router did.
             try await readConfig(s)
+=======
+            // the next round reads again.
+            // The core has others than the screen when the tunnel extension
+            // changed them for a Focus. The one in the app names no
+            // revision: when the VPN goes off this reads once more.
+            let old = s.configRevision != revisions.newest(config.revision)
+            if !haveConfig || old, try await saves.reread() {
+                haveConfig = true
+                // Profile names in spoken Shortcuts phrases.
+                SnakeShortcuts.updateAppShortcutParameters()
+            }
+>>>>>>> origin/main
             // Not over an action's result that is newer than the
             // reading, or still on its way (see StatusLine), and not
             // while a save waits: its answer brings the state.
@@ -537,12 +552,20 @@ final class AppModel {
     /// Which settings this app's saves made (see Revisions).
     @ObservationIgnored private var revisions = Revisions()
 
+<<<<<<< HEAD
     /// A configuration to save, with the revision it is saved on. Nobody
     /// else changes this device's own but its core, for a followed router,
     /// and that keeps the router's part by itself.
+=======
+    /// A configuration to save, with the revision it is saved on: the
+    /// tunnel extension changes this device's own for a Focus, and what it
+    /// changed must not be undone by older settings.
+>>>>>>> origin/main
     private func based(_ c: ClientConfig) -> ClientConfig {
         var c = c
-        c.revision = computer == nil ? nil : revisions.newest(c.revision)
+        // The core in the app, for while the VPN is off, has no revisions.
+        let none = computer == nil && vpn.liveSession == nil
+        c.revision = none ? nil : revisions.newest(c.revision)
         return c
     }
 
@@ -610,7 +633,7 @@ final class AppModel {
             } else if let why = end.complaint {
                 text = tr("\(what) was undone. ") + why.sentence
             } else { return }
-            say(tr("Could Not Save"), text, draft: .policy(p, isNew: false), base: opened)
+            say(tr("Could Not Save"), text, draft: .policy(p, isNew: false), base: opened?.withOwn(of: p.id, from: config))
         }
     }
 

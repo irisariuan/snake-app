@@ -47,7 +47,7 @@ public struct InterceptedSitesEditor: View {
                         .asTyped()
                         .accessibilityLabel("Sites")
                 } footer: {
-                    Text("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.")
+                    Text(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
                 }
                 Complaint(complaint)
             }

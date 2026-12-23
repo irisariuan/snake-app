@@ -190,6 +190,18 @@ extension ClientConfig {
         return part
     }
 
+    /// The same settings with what this device keeps itself of a followed
+    /// policy as in `now`: for an editor that opens again after its router
+    /// refused, when that part is saved already.
+    public func withOwn(of id: Int, from now: ClientConfig) -> ClientConfig {
+        guard var was = policies.first(where: { $0.id == id }), let p = now.policies.first(where: { $0.id == id }) else { return self }
+        var c = self
+        (was.enabled, was.folder) = (p.enabled, p.folder)
+        c.replace(was)
+        c.profiles = now.profiles
+        return c
+    }
+
     /// Shows a followed policy as changed here; its switch and its folder
     /// stay as they are.
     public mutating func putFollowed(_ changed: Policy) {

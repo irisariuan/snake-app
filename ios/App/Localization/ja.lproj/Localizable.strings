@@ -369,7 +369,6 @@
 "One of the tunnels of %lld that ends at this router (its VPN server). Policies that say Via this router send their traffic through it when %lld is away, and the router's own policies route it from there." = "%1$lldのトンネルのうち、このルーター（の VPN サーバー）につながるもの。「経由」でこのルーターを指定したポリシーは、%2$lldが外出先にあるときこのトンネルで通信を送り、そこからはルーター自身のポリシーが経路を決めます。";
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "1 行に 1 つ。example.com/shop のようにパスも付けられます。空の場合：傍受されるすべてのサイト。ルールによって傍受されるサイトが増えることはありません。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "ポリシーと同じく、1 行に 1 ルールです。example.com はサイトとそのサブドメイン、asn:13335 はネットワーク、cidr:203.0.113.0/24 またはアドレスだけならアドレス範囲、# はコメントです。";
-"One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too." = "1 行に 1 つのサイト。名前はサブドメインも含みます。* はすべてのサイト、!名前 はほかに何が書かれていてもそのサイトに触れません。中を見たいサイトだけを書いてください。Snake は、パスワードを含め、そのサイトに送られるすべての内容を読めます。";
 "Only Sites Whose Name Can Be Hidden" = "名前を隠せるサイトのみ";
 "Open Snake to do this." = "Snake を開いて操作してください。";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "デバイスの %1$@ アプリでこのファイルを開いてください。デバイスの鍵が入っているため、非公開で移し、その後は削除してください。Snake は控えを残しません。今すぐ保存してください。";
@@ -526,7 +525,6 @@
 "Snakey Server" = "Snakey サーバー";
 "Snakey Traffic" = "Snakey の通信";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "自分のサイトの証明書しか受け付けないアプリがあり、その接続は開けません。Snake はしばらくしてからもう一度試します。";
-"Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone." = "名前を検索せずにアドレスを使うアプリもあります。route: ルールは、アドレス自体の名前とも照合できます：route[matchReverseDNS=true]:**.example.com。そのような名前がない、または一般的な名前しかないアドレスも多いため、これだけに頼らないでください。";
 "Spare Resolvers" = "予備のリゾルバ";
 "Start Again" = "もう一度始める";
 "State" = "状態";
