@@ -206,6 +206,8 @@ fun PolicyEditor(
             val own = now.savingOwn(p, was.first, inProfiles, was.second)
             val edit = Editing.OfPolicy(has.id)
             if (own != now) model.save(own, edit = edit)
+            // Opened again after a refusal, that part is saved already.
+            opened.value = was.first.copy(enabled = p.enabled, folder = p.folder) to inProfiles
             if (changesRouter) model.editFollowed(has, whole, edit)
             onDone()
             return@save

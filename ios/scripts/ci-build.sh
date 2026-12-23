@@ -41,6 +41,9 @@ uploadable() {
 	test -f "$1/PlugIns/SnakeTunnel.appex/PrivacyInfo.xcprivacy"
 	test "$(plutil -extract CFBundleIdentifier raw "$1/PlugIns/SnakeWidgets.appex/Info.plist")" = com.ariuan.snake.widgets
 	test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$1/PlugIns/SnakeWidgets.appex/Info.plist")" = com.apple.widgetkit-extension
+	test "$(plutil -extract CFBundleIdentifier raw "$1/Extensions/SnakeFocusFilter.appex/Info.plist")" = com.ariuan.snake.focus
+	test "$(plutil -extract EXAppExtensionAttributes.EXExtensionPointIdentifier raw "$1/Extensions/SnakeFocusFilter.appex/Info.plist")" = com.apple.appintents-extension
+	grep -q SnakeFocusFilter "$1/Extensions/SnakeFocusFilter.appex/Metadata.appintents/extract.actionsdata"
 	test "$(plutil -extract NSSupportsLiveActivities raw "$1/Info.plist")" = true
 	test -f "$1/Assets.car"
 	test "$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw "$1/Info.plist")" = Snake

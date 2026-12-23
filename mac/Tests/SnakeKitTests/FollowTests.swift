@@ -98,7 +98,7 @@ struct FollowTests {
     @Test func onlyWhatWasEditedIsSavedHere() async throws {
         var c = try await followed().config()
         let opened = c.policies(from: key)[0], profile = c.profiles.first { $0.from == nil }!.id
-        let were = c.profiles(using: opened.id)
+        let were = c.profiles(using: opened.id), before = c
         // Meanwhile the router changed its rules, and the switch was used.
         var now = opened
         now.enabled.toggle()
@@ -113,6 +113,10 @@ struct FollowTests {
         let saved = c.policies.first { $0.id == opened.id }!
         #expect(saved.domains.last == "new.example" && saved.enabled == now.enabled && saved.folder == "Mine")
         #expect(c.profiles(using: opened.id) == were.subtracting([gone]).union([profile]))
+        // Opened again after a refusal, the folder can go back to what it was.
+        let again = before.withOwn(of: opened.id, from: c)
+        #expect(again.policies.first { $0.id == opened.id }?.folder == "Mine" && again.profiles == c.profiles)
+        #expect(again.policies.first { $0.id == opened.id }?.sameOnRouter(as: opened) == true)
     }
 
     @Test func followingEnds() async throws {
