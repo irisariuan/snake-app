@@ -557,8 +557,12 @@
 "This router has no tunnel of %@ yet: choose one for it under %lldRouters." = "此路由器還沒有%1$@的通道：請在%2$lld「路由器」中為它選擇。";
 "This router has no tunnel of %lld yet: choose one for it under %@Routers." = "此路由器還沒有%1$lld的通道：請在%2$@「路由器」中為它選擇。";
 "This router has no tunnel of %lld yet: choose one for it under %lldRouters." = "此路由器還沒有%1$lld的通道：請在%2$lld「路由器」中為它選擇。";
+"This tunnel is still in use by %@, also through a saved router, a folder or the Default page. Choose another way for %@ first." = "此通道仍被%1$@使用，其中也有透過已儲存的路由器、資料夾或「預設」頁面使用的情況。請先為%2$@選擇其他途徑。";
+"This tunnel is still in use by %@, also through a saved router, a folder or the Default page. Choose another way for %lld first." = "此通道仍被%1$@使用，其中也有透過已儲存的路由器、資料夾或「預設」頁面使用的情況。請先為%2$lld選擇其他途徑。";
 "This tunnel is still in use by %@. Take it out of %@ first." = "此通道仍被%1$@使用。請先從%2$@中移除它。";
 "This tunnel is still in use by %@. Take it out of %lld first." = "此通道仍被%1$@使用。請先從%2$lld中移除它。";
+"This tunnel is still in use by %lld, also through a saved router, a folder or the Default page. Choose another way for %@ first." = "此通道仍被%1$lld使用，其中也有透過已儲存的路由器、資料夾或「預設」頁面使用的情況。請先為%2$@選擇其他途徑。";
+"This tunnel is still in use by %lld, also through a saved router, a folder or the Default page. Choose another way for %lld first." = "此通道仍被%1$lld使用，其中也有透過已儲存的路由器、資料夾或「預設」頁面使用的情況。請先為%2$lld選擇其他途徑。";
 "This tunnel is still in use by %lld. Take it out of %@ first." = "此通道仍被%1$lld使用。請先從%2$@中移除它。";
 "This tunnel is still in use by %lld. Take it out of %lld first." = "此通道仍被%1$lld使用。請先從%2$lld中移除它。";
 "Through %@" = "透過%1$@";

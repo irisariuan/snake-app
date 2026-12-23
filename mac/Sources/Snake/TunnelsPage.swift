@@ -177,7 +177,13 @@ struct TunnelsPage: View {
             if users.isEmpty {
                 Text("Its keys are removed from \(model.here).")
             } else {
-                Text("This tunnel is still in use by \(users.map { "“\($0)”" }.formatted(.list(type: .and))). Take it out of \(users.count == 1 ? tr("that policy") : tr("those policies")) first.")
+                let names = users.map { "“\($0)”" }.formatted(.list(type: .and))
+                let which = users.count == 1 ? tr("that policy") : tr("those policies")
+                if model.config.isUsedByNameOnly(tunnel.id) {
+                    Text("This tunnel is still in use by \(names). Take it out of \(which) first.")
+                } else {
+                    Text("This tunnel is still in use by \(names), also through a saved router, a folder or the Default page. Choose another way for \(which) first.")
+                }
             }
         }
     }

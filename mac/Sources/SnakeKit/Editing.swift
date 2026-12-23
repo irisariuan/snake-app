@@ -74,9 +74,31 @@ extension ClientConfig {
         return "\(base) \(n)"
     }
 
-    /// Names of the policies that use a tunnel.
+    /// Names of the policies that use a tunnel: those that name it, and those
+    /// it is the only way for (leansOn). It is not deleted while there is one.
     public func policies(using tunnelID: String) -> [String] {
-        policies.filter { $0.tunnels.contains(tunnelID) }.map(\.name)
+        policies.filter { $0.tunnels.contains(tunnelID) || leansOn(tunnelID, $0) }.map(\.name)
+    }
+
+    /// Whether each policy that uses the tunnel names it in its own list.
+    public func isUsedByNameOnly(_ tunnelID: String) -> Bool {
+        policies.allSatisfy { $0.tunnels.contains(tunnelID) || !leansOn(tunnelID, $0) }
+    }
+
+    /// Whether the policy is left without any tunnel at some place when this
+    /// one goes: it takes the tunnel from its folder or the Default page, or
+    /// goes via a saved router that the tunnel ends at. Its traffic would then
+    /// leave unprotected (or be blocked) without a word: the helper takes the
+    /// tunnel out of a router by itself.
+    private func leansOn(_ tunnelID: String, _ p: Policy) -> Bool {
+        let own = effective(p).tunnels
+        let places = [Place(action: p.awayAction, via: p.via), p.otherRouters ?? Place()] + (p.atRouters ?? [:]).values
+        return places.contains { pl in
+            var ways: [String] = []
+            if pl.kind == .via, let t = savedRouter(key: pl.via ?? "")?.tunnel { ways.append(t) }
+            if pl.kind == .tunnel || pl.kind == .via && p.viaFallback != "block" { ways += own }
+            return ways.contains(tunnelID) && ways.allSatisfy { $0 == tunnelID }
+        }
     }
 
     /// Adds a tunnel from an imported file (.conf is WireGuard, .ovpn is OpenVPN).

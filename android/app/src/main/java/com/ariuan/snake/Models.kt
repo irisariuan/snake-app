@@ -1371,8 +1371,27 @@ fun sentence(text: String): String {
 /** The core's words with a capital first letter, in the reader's language. */
 fun capital(text: String): String = said(text).replaceFirstChar { it.uppercase() }
 
-/** The policies whose own tunnel list names the tunnel. */
-fun Config.tunnelUsers(id: String): List<Policy> = policies.filter { id in it.tunnels }
+/** The policies that use a tunnel: those that name it, and those it is the only way for. */
+fun Config.tunnelUsers(id: String): List<Policy> = policies.filter { id in it.tunnels || leansOn(id, it) }
+
+/**
+ * Whether the policy is left without any tunnel at some place when this
+ * one goes: it takes the tunnel from its folder or the Default page, or
+ * goes via a saved router that the tunnel ends at. Its traffic would then
+ * leave unprotected (or be blocked) without a word: the core takes the
+ * tunnel out of a router by itself.
+ */
+private fun Config.leansOn(id: String, p: Policy): Boolean {
+    val own = tunnelsOf(p)
+    val places = p.atRouters.values + p.otherRouters + Place(p.effectiveAction, via = p.via)
+    return places.any { pl ->
+        val via = pl.action == ACTION_VIA
+        val end = if (via) savedRouter(pl.via)?.tunnel.orEmpty() else ""
+        val ways = listOf(end).filter { it.isNotEmpty() } +
+            if (pl.action == ACTION_TUNNEL || via && p.viaFallback != FALLBACK_BLOCK) own else emptyList()
+        id in ways && ways.all { it == id }
+    }
+}
 
 /**
  * Why a tunnel cannot be deleted, or null when nothing uses it. Matches
@@ -1385,7 +1404,11 @@ fun Config.deleteProblem(id: String): Problem? {
     val which = if (users.size == 1) tr("that policy") else tr("those policies")
     return Problem(
         tr("Could not delete \u201c{0}\u201d", tunnelName(id)),
-        tr("This tunnel is still in use by {0}. Take it out of {1} first.", names, which),
+        if (users.all { id in it.tunnels }) {
+            tr("This tunnel is still in use by {0}. Take it out of {1} first.", names, which)
+        } else {
+            tr("This tunnel is still in use by {0}, also through a saved router, a folder or the Default page. Choose another way for {1} first.", names, which)
+        },
     )
 }
 

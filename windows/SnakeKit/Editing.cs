@@ -296,9 +296,34 @@ public static class Editing
         return $"{s}-{n}";
     }
 
-    /// Names of the policies that use a tunnel.
+    /// Names of the policies that use a tunnel: those that name it, and those
+    /// it is the only way for. It is not removed while there is one.
     public static List<string> PoliciesUsing(this ClientConfig c, string tunnelId) =>
-        c.Policies.Where(p => p.Kind is PolicyKind.Tunnel or PolicyKind.Via && c.TunnelsOf(p).Contains(tunnelId)).Select(p => p.Name).ToList();
+        c.Policies.Where(p => p.Tunnels.Contains(tunnelId) || c.LeansOn(tunnelId, p)).Select(p => p.Name).ToList();
+
+    /// Whether each policy that uses the tunnel names it in its own list.
+    public static bool UsedByNameOnly(this ClientConfig c, string tunnelId) =>
+        c.Policies.All(p => p.Tunnels.Contains(tunnelId) || !c.LeansOn(tunnelId, p));
+
+    /// Whether the policy is left without any tunnel at some place when this
+    /// one goes: it takes the tunnel from its folder or the Default page, or
+    /// goes via a saved router that the tunnel ends at. Its traffic would then
+    /// leave unprotected (or be blocked) without a word: the helper takes the
+    /// tunnel out of a router by itself.
+    private static bool LeansOn(this ClientConfig c, string tunnelId, Policy p)
+    {
+        var own = c.TunnelsOf(p);
+        var places = new List<Place> { new() { Action = string.IsNullOrEmpty(p.Action) ? Words.Tunnel : p.Action, Via = p.Via } };
+        if (p.OtherRouters is { } others) places.Add(others);
+        if (p.AtRouters is { } at) places.AddRange(at.Values);
+        return places.Any(pl =>
+        {
+            var ways = new List<string>();
+            if (pl.Action == Words.Via && c.Routers.Find(r => r.Key == pl.Via)?.Tunnel is { Length: > 0 } end) ways.Add(end);
+            if (pl.Action == Words.Tunnel || pl.Action == Words.Via && p.ViaFallback != Words.FallbackBlock) ways.AddRange(own);
+            return ways.Contains(tunnelId) && ways.All(t => t == tunnelId);
+        });
+    }
 
     /// Takes a tunnel out of everything that names it.
     public static void RemoveTunnel(this ClientConfig c, string tunnelId)

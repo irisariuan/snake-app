@@ -1150,6 +1150,43 @@ final class OneShotServer: @unchecked Sendable {
         #expect(c.tunnels.isEmpty && c.routers[0].tunnel == nil && c.otherDNS == nil)
     }
 
+    /// A tunnel that is the only way of a policy is in use, also when the
+    /// policy does not name it: it must not go out directly for a deleted one.
+    @Test func aTunnelThatIsTheOnlyWayIsInUse() {
+        var c = ClientConfig()
+        c.tunnels = ["home", "spare"].map { Tunnel(id: $0, name: $0, type: TunnelType.wireGuard, conf: "x") }
+        c.routers = [RouterLink(key: "k", name: "Flat")]
+        c.routers[0].tunnel = "home"
+        var p = Policy(id: 1, name: "Via")
+        p.awayAction = .via
+        p.via = "k"
+        c.policies = [p]
+        #expect(c.policies(using: "home") == ["Via"] && !c.isUsedByNameOnly("home"))
+        #expect(c.policies(using: "spare").isEmpty)
+        // Its traffic would be blocked for good.
+        c.policies[0].viaFallback = "block"
+        c.policies[0].tunnels = ["spare"]
+        #expect(c.policies(using: "home") == ["Via"])
+        // Its own tunnels carry it on.
+        c.policies[0].viaFallback = nil
+        #expect(c.policies(using: "home").isEmpty)
+        #expect(c.policies(using: "spare") == ["Via"] && c.isUsedByNameOnly("spare"))
+        // Only at another router's network.
+        c.policies[0] = Policy(id: 1, name: "There")
+        c.policies[0].awayAction = .direct
+        c.policies[0].otherRouters = Place(action: .via, via: "k")
+        #expect(c.policies(using: "home") == ["There"])
+        // From the Default page: as long as it is the last one there.
+        c.policies[0] = Policy(id: 1, name: "Default")
+        c.global = PolicySettings()
+        c.global?.tunnels = ["home", "spare"]
+        #expect(c.policies(using: "home").isEmpty)
+        c.global?.tunnels = ["home"]
+        #expect(c.policies(using: "home") == ["Default"])
+        c.policies[0].awayAction = .direct
+        #expect(c.policies(using: "home").isEmpty)
+    }
+
     /// Return in the rule editor is a new line until a word is started, and
     /// an open list follows what is typed.
     @Test func suggestionsWhileTyping() {

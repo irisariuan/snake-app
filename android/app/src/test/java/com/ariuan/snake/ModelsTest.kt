@@ -928,6 +928,30 @@ class ModelsTest {
         assertEquals("Fine.", sentence("Fine."))
     }
 
+    /** A policy must not go out directly because the only tunnel it had, though not by name, was deleted. */
+    @Test
+    fun aTunnelThatIsTheOnlyWayIsInUse() {
+        val base = Config(
+            tunnels = listOf(Tunnel(id = "home", name = "Home", type = TYPE_WIREGUARD), Tunnel(id = "spare", name = "Spare", type = TYPE_WIREGUARD)),
+            routers = listOf(RouterLink(key = "k", name = "Flat", tunnel = "home")),
+        )
+        fun users(id: String, p: Policy, c: Config = base) = c.copy(policies = listOf(p)).tunnelUsers(id).map { it.name }
+        val via = Policy(id = 1, name = "Via", action = ACTION_VIA, via = "k")
+        assertEquals(listOf("Via"), users("home", via))
+        assertEquals(emptyList<String>(), users("spare", via))
+        assertTrue(base.copy(policies = listOf(via)).deleteProblem("home")!!.text.endsWith("Choose another way for that policy first."))
+        // Its traffic would be blocked for good; or its own tunnels carry it on.
+        assertEquals(listOf("Via"), users("home", via.copy(tunnels = listOf("spare"), viaFallback = FALLBACK_BLOCK)))
+        assertEquals(emptyList<String>(), users("home", via.copy(tunnels = listOf("spare"))))
+        // Only at another router's network.
+        assertEquals(listOf("There"), users("home", Policy(id = 1, name = "There", action = ACTION_DIRECT, otherRouters = Place(ACTION_VIA, via = "k"))))
+        // From the Default page: as long as it is the last one there.
+        val plain = Policy(id = 1, name = "Default")
+        assertEquals(emptyList<String>(), users("home", plain, base.copy(global = Settings(tunnels = listOf("home", "spare")))))
+        assertEquals(listOf("Default"), users("home", plain, base.copy(global = Settings(tunnels = listOf("home")))))
+        assertEquals(emptyList<String>(), users("home", plain.copy(action = ACTION_DIRECT), base.copy(global = Settings(tunnels = listOf("home")))))
+    }
+
     @Test
     fun lookupsProtectedByTheRouterSaySo() {
         val list = Record.parseList("""[

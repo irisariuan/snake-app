@@ -599,8 +599,12 @@
 "This router has no policies to copy." = "このルーターにはコピーできるポリシーがありません。";
 "This router has no tunnel of %@ yet: set one in its sheet on the Routers page." = "このルーターには%1$@のトンネルがまだありません。「ルーター」ページのシートで設定してください。";
 "This router has no tunnel of %lld yet: set one in its sheet on the Routers page." = "このルーターには%1$lldのトンネルがまだありません。「ルーター」ページのシートで設定してください。";
+"This tunnel is still in use by %@, also through a saved router, a folder or the Default page. Choose another way for %@ first." = "このトンネルはまだ%1$@で使われています。保存済みルーター、フォルダ、または「デフォルト」ページを通じた使用も含みます。先に%2$@に別の経路を選んでください。";
+"This tunnel is still in use by %@, also through a saved router, a folder or the Default page. Choose another way for %lld first." = "このトンネルはまだ%1$@で使われています。保存済みルーター、フォルダ、または「デフォルト」ページを通じた使用も含みます。先に%2$lldに別の経路を選んでください。";
 "This tunnel is still in use by %@. Take it out of %@ first." = "このトンネルはまだ%1$@で使われています。先に%2$@から外してください。";
 "This tunnel is still in use by %@. Take it out of %lld first." = "このトンネルはまだ%1$@で使われています。先に%2$lldから外してください。";
+"This tunnel is still in use by %lld, also through a saved router, a folder or the Default page. Choose another way for %@ first." = "このトンネルはまだ%1$lldで使われています。保存済みルーター、フォルダ、または「デフォルト」ページを通じた使用も含みます。先に%2$@に別の経路を選んでください。";
+"This tunnel is still in use by %lld, also through a saved router, a folder or the Default page. Choose another way for %lld first." = "このトンネルはまだ%1$lldで使われています。保存済みルーター、フォルダ、または「デフォルト」ページを通じた使用も含みます。先に%2$lldに別の経路を選んでください。";
 "This tunnel is still in use by %lld. Take it out of %@ first." = "このトンネルはまだ%1$lldで使われています。先に%2$@から外してください。";
 "This tunnel is still in use by %lld. Take it out of %lld first." = "このトンネルはまだ%1$lldで使われています。先に%2$lldから外してください。";
 "Through %@" = "%1$@ 経由";
