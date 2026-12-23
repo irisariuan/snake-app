@@ -69,6 +69,7 @@ for tab in overview policies tunnels activity settings; do
 done
 shot policy-editor 5 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy
 shot rule-editor 7 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy SIMCTL_CHILD_SNAKE_TEST_COMPLETE=1
+shot rule-options 7 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=policy "SIMCTL_CHILD_SNAKE_TEST_COMPLETE=drop["
 shot policy-routers 5 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=routers
 shot policies-nested 4 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=nested
 shot refused 4 SIMCTL_CHILD_SNAKE_TAB=policies SIMCTL_CHILD_SNAKE_OPEN=refused

@@ -275,8 +275,8 @@ public sealed class RuleEditor
         range.Text = it.Text;
         edit.Document.Selection.SetRange(completion.Start + it.Text.Length, completion.Start + it.Text.Length);
         edit.Focus(FocusState.Programmatic);
-        // A rule word or a folder usually goes on: offer what comes next.
-        if (it.Text.EndsWith(':') || it.Text.EndsWith('=') || it.Text.EndsWith('(') || it.Text.EndsWith('\\') || it.Text.EndsWith('.')) wantList = true;
+        // A rule word, an option or a folder usually goes on: offer what comes next.
+        if (it.Text.EndsWith(':') || it.Text.EndsWith('=') || it.Text.EndsWith('(') || it.Text.EndsWith('[') || it.Text.EndsWith(';') || it.Kind == RuleItem.Value || it.Text.EndsWith('\\') || it.Text.EndsWith('.')) wantList = true;
     }
 
     private void KeyDown(object sender, KeyRoutedEventArgs e)
