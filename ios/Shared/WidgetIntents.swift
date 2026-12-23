@@ -98,8 +98,9 @@ struct SwitchPolicyFromWidget: LiveActivityIntent {
 }
 
 // The buttons in Control Center, on the Lock Screen and on the Action
-// button. Control Center opens on a locked device too, so each asks for
-// the device to be unlocked.
+// button. Control Center opens on a locked device too, so what can lower
+// the protection needs an unlock; changing the profile does not (the
+// same as the actions in App/Intents.swift).
 // https://developer.apple.com/documentation/widgetkit/adding-refinements-and-configuration-to-controls
 
 /// On turns Snake on. Off asks first, in the app: a control cannot ask
@@ -133,7 +134,6 @@ struct RunProfileFromControl: LiveActivityIntent {
     static let title: LocalizedStringResource = "Switch Snake Profile"
     static let isDiscoverable = false
     static let supportedModes: IntentModes = .background
-    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     /// The profile's reference; empty: automatically.
     @Parameter(title: "Profile")
