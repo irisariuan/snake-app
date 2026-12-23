@@ -1,5 +1,6 @@
 import AppIntents
 import ExtensionFoundation
+import Foundation
 import SnakeFocus
 import SnakeKit
 
@@ -54,6 +55,8 @@ struct SnakeFocusFilter: SetFocusFilterIntent {
     }
 
     func perform() async throws -> some IntentResult {
+        // Without it the note would go where nobody reads it.
+        guard SnakeShared.hasGroupContainer else { throw CocoaError(.fileNoSuchFile) }
         try FocusWish(profile: profile?.id).leave(in: SnakeShared.coreDirectory())
         return .result()
     }

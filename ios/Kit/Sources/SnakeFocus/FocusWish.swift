@@ -1,5 +1,6 @@
 import Foundation
 import SnakeKit
+import notify
 
 /// What the Focus asks for now, left by the Focus filter's extension for
 /// the tunnel extension, which has the routing core.
@@ -12,7 +13,7 @@ public struct FocusWish: Codable, Equatable, Sendable {
 
     public init(profile: String?) { self.profile = profile }
 
-    private static let name = "com.ariuan.snake.focus" as CFString
+    private static let name = "com.ariuan.snake.focus"
 
     public static func file(_ directory: URL) -> URL { directory.appendingPathComponent("focus-wish.json") }
 
@@ -24,7 +25,7 @@ public struct FocusWish: Codable, Equatable, Sendable {
     /// running reads it when the VPN starts.
     public func leave(in directory: URL) throws {
         try JSONEncoder().encode(self).write(to: Self.file(directory), options: .atomic)
-        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(Self.name), nil, nil, true)
+        notify_post(Self.name)
     }
 
     /// Calls `changed` on the main queue after each wish that is left, for
@@ -34,9 +35,12 @@ public struct FocusWish: Codable, Equatable, Sendable {
         let first = watcher == nil
         watcher = changed
         guard first else { return }
-        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, _, _, _ in
+        // Not CFNotificationCenter: that needs a run loop, which nobody
+        // promises in the tunnel extension.
+        var token: Int32 = 0
+        notify_register_dispatch(name, &token, .main) { _ in
             Task { @MainActor in FocusWish.watcher?() }
-        }, name, nil, .deliverImmediately)
+        }
     }
 
     @MainActor private static var watcher: (@MainActor () -> Void)?

@@ -137,7 +137,6 @@ public enum LocalCore {
         }
         return FileCore(directory: directory)
     }
-
 }
 
 /// Calls a core in this process.

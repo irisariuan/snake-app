@@ -210,6 +210,8 @@ def outputs(app, language, words, core):
         if app.name == "ios-widgets":  # no tr() and no texts of the core there
             return
         yield f"{folder}/phrases.json", phrases_json(called, {} if app.name == "ios-focus" else core)
+        if app.name == "ios-focus":  # nothing to say to Siri
+            return
         spoken = {spoken_text(k, a): spoken_text(words[k], a) for k, (_, a) in app.spoken.items() if k in words}
         yield f"{folder}/AppShortcuts.strings", strings_file(spoken)
         if app.plist:

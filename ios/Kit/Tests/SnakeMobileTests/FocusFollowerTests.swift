@@ -6,11 +6,16 @@ import Testing
 private final class Core: CoreTransport, @unchecked Sendable {
     let file: FileCore
     var down = false
+    var asked = 0
 
     init(_ directory: URL) { file = FileCore(directory: directory) }
 
     func call(_ request: CoreRequest, timeout: Int) async throws -> CoreReply {
-        down ? .failure(503, "down") : try await file.call(request, timeout: timeout)
+        if down {
+            asked += 1
+            return .failure(503, "down")
+        }
+        return try await file.call(request, timeout: timeout)
     }
 }
 
@@ -86,6 +91,50 @@ private final class Core: CoreTransport, @unchecked Sendable {
         f.check()
         await f.settled()
         #expect(try await pick() == 2)
+    }
+
+    @Test func aNewWishDoesNotWaitForAPause() async throws {
+        let f = follower()
+        f.pauses = [600]
+        core.down = true
+        try leave("1/Everyday")
+        f.check()
+        // Until it waits.
+        while core.asked == 0 { await Task.yield() }
+        try? await Task.sleep(for: .milliseconds(50))
+        core.down = false
+        try leave("2/Work")
+        f.check()
+        await f.settled()
+        #expect(try await pick() == 2)
+    }
+
+    @Test func aProfileThatIsGoneIsGivenUp() async throws {
+        let f = follower()
+        f.pauses = [600]
+        try leave("3/Gone")
+        f.check()
+        await f.settled()
+        #expect(try await pick() == 1)
+        try leave(nil)
+        f.check()
+        await f.settled()
+        #expect(try await pick() == 1)
+    }
+
+    @Test func stopsDuringAPause() async throws {
+        let f = follower()
+        f.pauses = [600]
+        core.down = true
+        try leave("2/Work")
+        f.check()
+        while core.asked == 0 { await Task.yield() }
+        f.stop()
+        core.down = false
+        await f.settled()
+        f.check()
+        await f.settled()
+        #expect(try await pick() == 1)
     }
 
     @Test func offersTheSavedProfiles() throws {

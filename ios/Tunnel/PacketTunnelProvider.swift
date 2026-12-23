@@ -125,6 +125,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     private func begin() {
         guard !stopped, !started, pendingStart != nil, let core else { return }
         started = true
+        followFocus(core) { [weak self] in
+            // A stop meanwhile took the block and told the system.
+            guard let self, !self.stopped else { return }
+            self.route(core)
+        }
+    }
+
+    private func route(_ core: TunnelCore) {
         setTunnelNetworkSettings(TunnelSettings.make()) { [weak self] error in
             // Back on `queue`: a stop may have come while the settings
             // were applied, and it must not find the core starting
@@ -153,7 +161,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
                     return
                 }
                 self.readPackets()
-                self.followFocus(core)
                 // A new core takes it that there is a network.
                 if self.online == false { core.setOnline(false) }
                 self.problems.start(core)
@@ -162,8 +169,20 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         }
     }
 
-    private func followFocus(_ core: TunnelCore) {
-        let log = log
+    /// Runs the profile the Focus asks for before anything is routed: the
+    /// core would first open every tunnel of the old one. Then keeps
+    /// following it. `then` is called on `queue`, after a few seconds even
+    /// when the settings could not be changed by then.
+    private func followFocus(_ core: TunnelCore, then: @escaping () -> Void) {
+        let log = log, queue = queue
+        var called = false // on `queue`
+        let go = {
+            if !called {
+                called = true
+                then()
+            }
+        }
+        queue.asyncAfter(deadline: .now() + 4, execute: go)
         Task { @MainActor in
             let focus = FocusFollower(core: InProcess(core), directory: SnakeShared.coreDirectory()) { line in
                 log.error("the Focus filter: \(line, privacy: .private)")
@@ -171,6 +190,15 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             self.focus = focus
             FocusWish.watch { [weak focus] in focus?.check() }
             focus.check()
+            await within(seconds: 3, late: ()) { await focus.settled() }
+            queue.async(execute: go)
+        }
+    }
+
+    private func leaveFocus() {
+        Task { @MainActor in
+            self.focus?.stop()
+            self.focus = nil
         }
     }
 
@@ -183,6 +211,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
     /// https://developer.apple.com/documentation/networkextension/nepackettunnelprovider/starttunnel(options:completionhandler:)
     private func failed(_ error: Error, _ done: @escaping (Error?) -> Void) {
         stopped = true
+        leaveFocus()
         halted.withLock { $0 = true }
         monitor?.cancel()
         monitor = nil
@@ -210,6 +239,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         // On `queue`, in turn with the start's steps.
         queue.async { [self] in
             stopped = true
+            leaveFocus()
             monitor?.cancel()
             monitor = nil
             // A start that still waits (for the network's first report,
@@ -227,7 +257,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             // from other threads, and a stopped core ignores them.
             halted.withLock { $0 = true }
             core?.stop()
-            Task { @MainActor in self.focus = nil }
             problems.stopped(reason) { completionHandler() }
         }
     }

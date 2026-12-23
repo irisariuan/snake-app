@@ -257,7 +257,11 @@ final class AppModel {
             // Not over a change that is newer than the reading (a save
             // in line, or one made while the helper was asked): then
             // the next round reads again.
-            if !haveConfig, try await saves.reread() {
+            // The core has others than the screen when the tunnel extension
+            // changed them for a Focus. It has no revision while the VPN
+            // is off.
+            let old = s.configRevision != nil && s.configRevision != revisions.newest(config.revision)
+            if !haveConfig || old, try await saves.reread() {
                 haveConfig = true
                 // Profile names in spoken Shortcuts phrases.
                 SnakeShortcuts.updateAppShortcutParameters()
@@ -473,11 +477,14 @@ final class AppModel {
     /// Which settings this app's saves made (see Revisions).
     @ObservationIgnored private var revisions = Revisions()
 
-    /// A configuration to save, with the revision it is saved on. Nobody
-    /// else changes this device's own.
+    /// A configuration to save, with the revision it is saved on: the
+    /// tunnel extension changes this device's own for a Focus, and what it
+    /// changed must not be undone by older settings.
     private func based(_ c: ClientConfig) -> ClientConfig {
         var c = c
-        c.revision = computer == nil ? nil : revisions.newest(c.revision)
+        // The core in the app, for while the VPN is off, has no revisions.
+        let none = computer == nil && vpn.liveSession == nil
+        c.revision = none ? nil : revisions.newest(c.revision)
         return c
     }
 
