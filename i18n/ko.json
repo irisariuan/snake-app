@@ -2743,7 +2743,8 @@
   "Path of “{0}”": "“{0}”의 경로",
   "This {0}": "이 {0}",
   "This phone": "이 휴대전화",
-  "Actions for {0}": "{0} 동작"
+  "Actions for {0}": "{0} 동작",
+  "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name.": "사이트 자체의 서버 대신 다른 서버에 연결하려면 redirect:old.example.com;to:new.example.com이라고 쓰십시오. 어느 쪽에나 주소를 쓸 수 있습니다. 앱은 이전 이름을 계속 사용하므로 보안 사이트에는 그 이름의 인증서가 필요합니다."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
@@ -3442,6 +3443,23 @@
   "the tunnel's server passes traffic on through a tunnel of another kind": "터널의 서버가 다른 종류의 터널로 트래픽을 전달함",
   "the tunnel's server sends traffic different ways by its own rules": "터널의 서버가 자체 규칙에 따라 트래픽을 서로 다른 경로로 보냄",
   "there is no room for another pass at the servers further on": "더 먼 서버에 패스를 더 발급할 여유가 없음",
-  "{0} cannot be a server's address": "{0}은(는) 서버의 주소가 될 수 없음"
+  "{0} cannot be a server's address": "{0}은(는) 서버의 주소가 될 수 없음",
+  "connect to another site or address instead": "대신 다른 사이트나 주소에 연결",
+  "the site or address to connect to instead": "대신 연결할 사이트나 주소",
+  "! and redirect: cannot be combined; write !name to exempt a name": "!와 redirect:는 함께 쓸 수 없습니다. 이름을 제외하려면 !이름으로 쓰십시오",
+  "redirect: takes no options, as in redirect:old.example.com;to:new.example.com": "redirect:에는 옵션을 쓸 수 없습니다. redirect:old.example.com;to:new.example.com처럼 쓰십시오",
+  "say where it leads, as in redirect:old.example.com;to:new.example.com": "어디로 연결할지 쓰십시오. 예: redirect:old.example.com;to:new.example.com",
+  "write a site or an address after redirect:, as in redirect:old.example.com;to:new.example.com": "redirect: 뒤에 사이트나 주소를 쓰십시오. 예: redirect:old.example.com;to:new.example.com",
+  "a redirect cannot lead to {0}": "{0}(으)로는 연결을 돌릴 수 없습니다",
+  "to: takes one name or one address, without a port or path, not \"{0}\"": "to:에는 포트나 경로 없이 이름 하나나 주소 하나를 씁니다. “{0}”은(는) 쓸 수 없습니다",
+  "the redirect leads to where it starts": "연결할 곳이 원래와 같습니다",
+  "redirect: takes one site or address; write a line for each": "redirect:에는 사이트나 주소를 하나만 쓸 수 있습니다. 하나마다 한 줄씩 쓰십시오",
+  "redirect: must be followed by a site or an address": "redirect: 뒤에는 사이트나 주소가 와야 합니다",
+  "a list from elsewhere cannot redirect sites: write the rule in the policy itself": "다른 곳에서 온 목록으로는 사이트의 연결 대상을 바꿀 수 없습니다. 규칙을 정책에 직접 쓰십시오",
+  "the rules changed while the connection was being redirected": "연결 대상을 바꾸는 동안 규칙이 바뀌었습니다",
+  "the resolver could not answer": "리졸버가 응답하지 못했습니다",
+  "{0} could not be looked up: {1}": "{0}을(를) 조회할 수 없음: {1}",
+  "{0} is refused ({1})": "{0}이(가) 거부됨({1})",
+  "{0} has no address": "{0}에 주소가 없음"
  }
 }
