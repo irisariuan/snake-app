@@ -46,6 +46,12 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     val config = MutableStateFlow(Config())
     val records = MutableStateFlow<List<Record>>(emptyList())
 
+    /** The records were read once: an empty list then means that there are none. */
+    val recordsRead = MutableStateFlow(false)
+
+    /** Why the activity could not be read the last time; null: it was. */
+    val activityProblem = MutableStateFlow<String?>(null)
+
     /** The configuration was read at least once. */
     val loaded = MutableStateFlow(false)
 
@@ -119,7 +125,6 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         val why = try {
             val s = calls.raw("GET", "/status")
             if (s.ok) statusLine.take(asked, Status.parse(s.body))
-            readRecords()
             readSettings()
         } catch (e: Throwable) {
             e.message ?: e.toString()
@@ -159,17 +164,33 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** The number of a round that is to read the activity; forgetRecords makes it void. */
     fun recordsRound(): Long = synchronized(recordsLock) { ++recordsAsked }
 
-    /** Reads the activity. Waits for the core. */
+    /** Reads this phone's activity: up to 500 connections, so only while the Activity tab shows. */
+    suspend fun readActivity(): Unit = withContext(Dispatchers.IO) { readRecords() }
+
+    /** Reads the activity, or why it cannot be read. Waits for the core. */
     fun readRecords(round: Long = recordsRound()) {
-        // Numbered as asked: the records of a slower, older round do
-        // not replace those of a newer one.
-        val r = calls.raw("GET", "/records")
-        if (!r.ok) return
-        val list = Record.parseList(r.body).sortedByDescending { it.time }
+        var why: String? = null
+        val list = try {
+            val r = calls.raw("GET", "/records")
+            if (r.ok) {
+                Record.parseList(r.body).sortedByDescending { it.time }
+            } else {
+                why = apiError(r.body)
+                null
+            }
+        } catch (e: Exception) {
+            why = e.message ?: e.toString()
+            null
+        }
+        // Numbered as asked: the answer of a slower, older round does
+        // not replace that of a newer one.
         synchronized(recordsLock) {
-            if (round > recordsShown) {
-                recordsShown = round
+            if (round <= recordsShown) return
+            recordsShown = round
+            activityProblem.value = why?.let(::sentence)
+            if (list != null) {
                 records.value = list
+                recordsRead.value = true
             }
         }
     }
@@ -178,6 +199,8 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     fun forgetRecords() = synchronized(recordsLock) {
         recordsShown = recordsAsked
         records.value = emptyList()
+        recordsRead.value = false
+        activityProblem.value = null
     }
 
     /** Rounds of refresh that asked for the records, and the newest of them whose records are shown (both under recordsLock). */

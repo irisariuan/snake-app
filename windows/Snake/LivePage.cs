@@ -23,6 +23,12 @@ public abstract class LivePage : UserControl
             Model.Changed += Redraw;
             Redraw();
             if (Back is not null) _ = Look();
+            else
+            {
+                Model.Shown = this;
+                // At once, not at the next of the regular readings.
+                if (NeedsActivity) _ = Model.Refresh();
+            }
         };
         Unloaded += (_, _) =>
         {
