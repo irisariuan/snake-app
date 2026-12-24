@@ -2811,7 +2811,7 @@
   "Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords.": "이 페이지가 열려 있는 동안, 지금부터 Snake가 여는 연결의 요청과 각 본문의 앞부분을 표시합니다. 메모리에만 보관되며 비밀번호가 포함될 수 있습니다.",
   "The Snake that runs the policies is older and cannot show requests here. Update it first.": "정책을 실행하는 Snake가 오래되어 여기에 요청을 표시할 수 없습니다. 먼저 업데이트하십시오.",
   "Snake blocked this request, so there is no answer from the site.": "Snake가 이 요청을 차단했으므로 사이트의 응답이 없습니다.",
-  "Its headers and bodies were not kept. Switch live traffic on before the request is made.": "헤더와 본문이 보관되지 않았습니다. 요청이 이루어지기 전에 실시간 트래픽을 켜세요.",
+  "Its headers and bodies were not kept. Switch live traffic on before the request is made.": "헤더와 본문이 보관되지 않았습니다. 요청이 이루어지기 전에 실시간 트래픽을 켜십시오.",
   "Requests can be seen while Snake is on.": "Snake가 켜져 있는 동안 요청을 볼 수 있습니다.",
   "Clear the requests": "요청 지우기"
  },
