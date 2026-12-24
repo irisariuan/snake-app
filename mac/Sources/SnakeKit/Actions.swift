@@ -243,13 +243,15 @@ extension ActionModel {
     }
 
     /// Restarts a tunnel and waits for its server.
-    public func reconnect(tunnel id: String, seconds: Double = 22, look: Double = 1) async throws -> ActionAnswer {
-        let end = ContinuousClock.now + .seconds(seconds)
+    /// - Parameter clock: what the time between the readings goes by.
+    public func reconnect(tunnel id: String, seconds: Double = 22, look: Double = 1,
+                          clock: some Clock<Duration> = ContinuousClock()) async throws -> ActionAnswer {
+        let end = clock.now.advanced(by: .seconds(seconds))
         let now = try await actionState()
         let name = try await tunnelName(id)
         guard now.routing else { throw ActionError(tr("Snake is off. Turn it on first.")) }
         let before = now.status.tunnels.first { $0.id == id }
-        let sent = await within(seconds: left(until: end), late: Result<HelperStatus, Error>.failure(ActionError(tr("Snake did not answer.")))) {
+        let sent = await within(seconds: left(until: end, on: clock), late: Result<HelperStatus, Error>.failure(ActionError(tr("Snake did not answer.")))) {
             do { return .success(try await self.actionRestart(tunnel: id)) } catch { return .failure(error) }
         }
         var t = try sent.get().tunnels.first { $0.id == id }
@@ -261,10 +263,10 @@ extension ActionModel {
                 if !t.answered || t.lastHandshake != before?.lastHandshake { closed = true }
                 if closed, t.answered { return ActionAnswer(yes: true, text: tr("“\(name)” is connected again.")) }
             }
-            if ContinuousClock.now >= end { break }
-            try await Task.sleep(for: .seconds(look))
+            if clock.now >= end { break }
+            try await Task.sleep(for: .seconds(look), clock: clock)
             // One reading that is lost does not end the wait.
-            let read = await within(seconds: min(5, left(until: end)), late: HelperStatus?.none) { try? await self.actionState().status }
+            let read = await within(seconds: min(5, left(until: end, on: clock)), late: HelperStatus?.none) { try? await self.actionState().status }
             if let read { t = read.tunnels.first { $0.id == id } }
         }
         if closed, let t, !t.isUnderWay, let error = t.error, !error.isEmpty {
@@ -333,8 +335,8 @@ extension ActionModel {
         return now
     }
 
-    private func left(until end: ContinuousClock.Instant) -> Double {
-        max(0, (end - ContinuousClock.now) / .seconds(1))
+    private func left<C: Clock<Duration>>(until end: C.Instant, on clock: C = ContinuousClock()) -> Double {
+        max(0, clock.now.duration(to: end) / .seconds(1))
     }
 
     private func tunnelName(_ id: String) async throws -> String {

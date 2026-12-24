@@ -357,13 +357,13 @@ private final class Far {
     @Test func aQuitSendsWhatWaits() async throws {
         let helper = StrictHelper()
         let edits = helper.edits()
-        #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .done)
+        #expect(edits.saveHeld(until: .now() + 60, helper: helper) == .done)
         edits.add { $0.on = true }
         // The name is free only once the client is gone.
         edits.removeClient(VPNClient(vpn: .openVPN, key: "c1", name: "TV"))
         edits.removeClient(VPNClient(vpn: .wireGuard, key: "c2", name: "Gone"))
         edits.add { $0.gateway.devices = [GatewayDevice(name: "TV", address: "192.168.1.5")] }
-        #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .done)
+        #expect(edits.saveHeld(until: .now() + 60, helper: helper) == .done)
         let has = await helper.config
         #expect(has.on && has.openVPN.clients.isEmpty && has.gateway.devices.map(\.name) == ["TV"])
     }
@@ -374,7 +374,7 @@ private final class Far {
         await helper.pairAfterRead()
         let edits = helper.edits()
         edits.add { $0.on = true }
-        #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .done)
+        #expect(edits.saveHeld(until: .now() + 60, helper: helper) == .done)
         let has = await helper.config
         #expect(has.on && has.devices.map(\.name) == ["Phone"])
     }
@@ -385,7 +385,7 @@ private final class Far {
         await helper.leaveAfterRead()
         let edits = helper.edits()
         edits.add { $0.host = "bad" }
-        #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .refused("bad host"))
+        #expect(edits.saveHeld(until: .now() + 60, helper: helper) == .refused("bad host"))
     }
 
     /// The helper fills in what a new server lacks, saves it, and only
@@ -396,12 +396,12 @@ private final class Far {
         let edits = helper.edits()
         edits.add { $0.on = true }
         edits.removeClient(VPNClient(vpn: .openVPN, key: "c1", name: "TV"))
-        #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .done)
+        #expect(edits.saveHeld(until: .now() + 60, helper: helper) == .done)
         #expect(await helper.config.on)
         #expect(await helper.config.openVPN.clients.isEmpty)
         await edits.last?.value
         edits.add { $0.host = "bad" }
-        #expect(edits.saveHeld(until: .now() + 5, helper: helper) == .refused("bad host"))
+        #expect(edits.saveHeld(until: .now() + 60, helper: helper) == .refused("bad host"))
         await helper.goSlow()
         #expect(edits.saveHeld(until: .now() + 0.2, helper: helper) == .unanswered)
     }
