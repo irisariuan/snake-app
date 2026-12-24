@@ -1695,6 +1695,20 @@ val Tunnel.kindName: String
 val Tunnel.label: String
     get() = "${name.ifEmpty { id }} (${typeLabel(type)})"
 
+/**
+ * The same for a tunnel of a router, whose id tells its type: wgc and ovpnc
+ * are the firmware's VPN clients; wgx, ovx and skx are run by Snake.
+ */
+fun routerTunnelLabel(id: String, name: String = ""): String {
+    val type = when (id.takeWhile { it !in '0'..'9' }) {
+        "wgc", "wgx" -> TYPE_WIREGUARD
+        "ovpnc", "ovx" -> TYPE_OPENVPN
+        "skx" -> TYPE_SNAKEY
+        else -> return name.ifEmpty { id }
+    }
+    return "${name.ifEmpty { id }} (${typeLabel(type)})"
+}
+
 val TunnelStatus.label: String
     get() = "${name.ifEmpty { id }} (${typeLabel(type)})"
 

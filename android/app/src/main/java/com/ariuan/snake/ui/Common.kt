@@ -43,6 +43,7 @@ import com.ariuan.snake.RouterPolicy
 import com.ariuan.snake.Status
 import com.ariuan.snake.Place
 import com.ariuan.snake.RouterLink
+import com.ariuan.snake.routerTunnelLabel
 import com.ariuan.snake.tr
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -431,7 +432,7 @@ fun placeText(pl: Place, config: Config, here: String): String = when (pl.action
     PLACE_ROUTER_DECIDES -> tr("the router decides")
     PLACE_ROUTER_POLICY ->
         if (pl.routerTunnel.isEmpty()) tr("the router's policy {0}", pl.routerPolicy)
-        else tr("the router's policy {0}, tunnel {1}", pl.routerPolicy, pl.routerTunnel)
+        else tr("the router's policy {0}, tunnel {1}", pl.routerPolicy, routerTunnelLabel(pl.routerTunnel))
     ACTION_VIA -> tr("through the router {0}", config.savedRouter(pl.via)?.label ?: tr("that is gone"))
     ACTION_DIRECT -> tr("direct")
     ACTION_BLOCK -> tr("blocked")
@@ -453,7 +454,7 @@ fun PlaceChooser(model: AppModel, config: Config, place: Place, at: RouterLink?,
         (names + listOfNotNull(place.routerPolicy.takeIf { place.action == PLACE_ROUTER_POLICY && it !in names })).forEach {
             add(Place(PLACE_ROUTER_POLICY, routerPolicy = it) to tr("Router's policy: {0}", it))
             live.firstOrNull { p -> p.name == it }?.choices.orEmpty().forEach { c ->
-                add(Place(PLACE_ROUTER_POLICY, routerPolicy = it, routerTunnel = c.tunnel) to tr("Router's policy: {0}, tunnel {1}", it, c.name))
+                add(Place(PLACE_ROUTER_POLICY, routerPolicy = it, routerTunnel = c.tunnel) to tr("Router's policy: {0}, tunnel {1}", it, routerTunnelLabel(c.tunnel, c.name)))
             }
         }
         add(Place(ACTION_TUNNEL) to ownTunnels(model))

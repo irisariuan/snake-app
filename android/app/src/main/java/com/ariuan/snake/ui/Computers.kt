@@ -70,6 +70,7 @@ import com.ariuan.snake.ServerVpn
 import com.ariuan.snake.Status
 import com.ariuan.snake.sentence
 import com.ariuan.snake.healthText
+import com.ariuan.snake.label
 import com.ariuan.snake.tr
 import kotlinx.coroutines.delay
 
@@ -301,18 +302,18 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
                     s.tunnels.forEachIndexed { i, t ->
                         val state = t.stateText(t.id in restarting)
                         GroupItem(
-                            index = i, count = s.tunnels.size, title = t.name.ifEmpty { t.id },
+                            index = i, count = s.tunnels.size, title = t.label,
                             supporting = listOfNotNull(state, t.healthText(t.id in checking)).joinToString("\n"),
                             supportingIcon = protocolIconSlot(protocolNamedIn(state), 16.dp),
                             trailing = if (t.canRestart) {
                                 {
                                     TunnelMenu(
-                                        t.name.ifEmpty { t.id },
+                                        t.label,
                                         restart = t.id !in restarting && !t.isRestarting,
                                         check = t.running && t.id !in checking,
-                                        onRestart = { there.pages.restartTunnel(t.id, t.name.ifEmpty { t.id }) },
-                                        onCheck = { there.pages.checkTunnel(t.id, t.name.ifEmpty { t.id }) },
-                                        onPath = { path = ShownPath.ofTunnel(t.id, t.name.ifEmpty { t.id }) },
+                                        onRestart = { there.pages.restartTunnel(t.id, t.label) },
+                                        onCheck = { there.pages.checkTunnel(t.id, t.label) },
+                                        onPath = { path = ShownPath.ofTunnel(t.id, t.label) },
                                     )
                                 }
                             } else {

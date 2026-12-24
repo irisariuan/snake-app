@@ -32,6 +32,20 @@ public static class TunnelType
 
     /// How a tunnel is shown and mentioned everywhere: "Name (Type)".
     public static string Label(string name, string type) => $"{name} ({Label(type)})";
+
+    /// The same for a tunnel of a router, whose id tells its type: wgc and
+    /// ovpnc are the firmware's VPN clients; wgx, ovx and skx are run by Snake.
+    public static string RouterLabel(string id, string? name)
+    {
+        var shown = string.IsNullOrEmpty(name) ? id : name;
+        return id.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9') switch
+        {
+            "wgc" or "wgx" => Label(shown, WireGuard),
+            "ovpnc" or "ovx" => Label(shown, OpenVPN),
+            "skx" => Label(shown, Snakey),
+            _ => shown,
+        };
+    }
 }
 
 /// What a policy does with its connections. Via hands them to a saved
@@ -430,7 +444,7 @@ public sealed class RouterChoice
     /// The tunnel that carries this pick now: another one while the picked one cannot be used.
     [JsonPropertyName("active")] public string? Active { get; set; }
 
-    [JsonIgnore] public string Shown => string.IsNullOrEmpty(Name) ? Tunnel : Name;
+    [JsonIgnore] public string Label => TunnelType.RouterLabel(Tunnel, Name);
     [JsonIgnore] public bool Usable => Active == Tunnel;
 }
 

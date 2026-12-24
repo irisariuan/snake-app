@@ -273,6 +273,20 @@ extension Tunnel {
     /// How a tunnel is shown and mentioned: "Name (Type)".
     public var label: String { "\(name) (\(kindName))" }
 
+    /// The same for a tunnel of a router, whose id tells its type: wgc and
+    /// ovpnc are the firmware's VPN clients; wgx, ovx and skx are run by Snake.
+    public static func routerLabel(id: String, name: String? = nil) -> String {
+        let shown = name.flatMap { $0.isEmpty ? nil : $0 } ?? id
+        let type: String
+        switch id.prefix(while: { !("0"..."9").contains($0) }) {
+        case "wgc", "wgx": type = TunnelType.wireGuard
+        case "ovpnc", "ovx": type = TunnelType.openVPN
+        case "skx": type = TunnelType.snakey
+        default: return shown
+        }
+        return "\(shown) (\(kindName(type)))"
+    }
+
     static func nameKey(_ name: String) -> String {
         name.trimmingCharacters(in: .whitespaces).lowercased()
     }

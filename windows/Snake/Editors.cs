@@ -248,7 +248,7 @@ public static class Editors
                 var picks = status?.Home?.Key == key ? status.Home.Policies.FirstOrDefault(x => x.Name == name)?.Choices.ToList() ?? [] : [];
                 if (now?.Action == Words.RouterPolicy && now.RouterPolicy == name && !string.IsNullOrEmpty(now.RouterTunnel) && picks.All(x => x.Tunnel != now.RouterTunnel))
                     picks.Add(new RouterChoice { Tunnel = now.RouterTunnel });
-                foreach (var t in picks) Add(Tr.F($"The router's policy \"{name}\", tunnel {t.Shown}"), new Place { Action = Words.RouterPolicy, RouterPolicy = name, RouterTunnel = t.Tunnel });
+                foreach (var t in picks) Add(Tr.F($"The router's policy \"{name}\", tunnel {t.Label}"), new Place { Action = Words.RouterPolicy, RouterPolicy = name, RouterTunnel = t.Tunnel });
             }
         }
         Add(Tr.T("My tunnels, as away"), new Place { Action = Words.Tunnel });

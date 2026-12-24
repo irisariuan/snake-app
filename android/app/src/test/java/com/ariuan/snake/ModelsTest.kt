@@ -1239,6 +1239,18 @@ class ModelsTest {
     }
 
     @Test
+    fun routerTunnelsShowTheirType() {
+        for ((id, type) in listOf("wgc1" to "WireGuard", "wgx12" to "WireGuard", "ovpnc5" to "OpenVPN", "ovx1" to "OpenVPN", "skx2" to "Snakey")) {
+            assertEquals("Osaka ($type)", routerTunnelLabel(id, "Osaka"))
+            assertEquals("$id ($type)", routerTunnelLabel(id))
+        }
+        // What this app does not know is not guessed.
+        assertEquals("Osaka", routerTunnelLabel("new1", "Osaka"))
+        // An older router or core sends the id as the name.
+        assertEquals("wgc4 (WireGuard)", routerTunnelLabel("wgc4", "wgc4"))
+    }
+
+    @Test
     fun pickedRouterTunnel() {
         val pl = Place(PLACE_ROUTER_POLICY, routerPolicy = "Tokyo", routerTunnel = "wgc3")
         assertEquals("wgc3", pl.toJson().optString("router_tunnel"))

@@ -289,9 +289,9 @@ struct PlacePicker: View {
             let picked = here?.choice(place.routerTunnel)
             Picker("Tunnel", selection: Binding(get: { place.routerTunnel ?? "" },
                                                 set: { place.routerTunnel = $0.isEmpty ? nil : $0 })) {
-                Text(verbatim: here?.activeName.map { tr("Automatic (now \($0))") } ?? tr("Automatic")).tag("")
-                ForEach(choices) { Text(verbatim: $0.shown).tag($0.tunnel) }
-                if let t = place.routerTunnel, picked == nil { Text(verbatim: t).tag(t) }
+                Text(verbatim: here?.activeLabel.map { tr("Automatic (now \($0))") } ?? tr("Automatic")).tag("")
+                ForEach(choices) { Text(verbatim: $0.label).tag($0.tunnel) }
+                if let t = place.routerTunnel, picked == nil { Text(verbatim: Tunnel.routerLabel(id: t)).tag(t) }
             }
             if place.routerTunnel != nil, here != nil, picked?.usable != true {
                 Label(picked == nil ? tr("The router does not offer this tunnel any more. Its policy chooses the tunnel.")

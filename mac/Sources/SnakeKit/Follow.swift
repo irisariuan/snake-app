@@ -73,6 +73,9 @@ public struct FollowDetail: Codable, Equatable, Sendable {
         public var choice: String
         /// What that comes to.
         public var now: String
+
+        /// As shown: its name on the router and its type.
+        public var label: String { SnakeKit.Tunnel.routerLabel(id: id, name: name) }
     }
 
     /// What of a policy is not here as on the router.
