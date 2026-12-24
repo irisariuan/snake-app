@@ -96,7 +96,7 @@
   "3. In Settings, open General > About > Certificate Trust Settings and switch {0} on.": "3. 「設定」で「一般」>「情報」>「証明書信頼設定」を開き、{0} をオンにします。",
   "30 Minutes": "30 分",
   "5 Minutes": "5 分",
-  "A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another site, each time Snake starts.": "独自の暗号化 DNS を使うブラウザは、Snake が起動するたびに、まず別のサイトで Snake の証明書を受け付けている必要があります。",
+  "A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts.": "独自の暗号化 DNS を使うブラウザは、Snake が起動するたびに、まずこれらのうち別のサイトで Snake の証明書を受け付けている必要があります。",
   "A Change Was Not Saved": "保存されなかった変更があります",
   "A Snake Router Is Here": "Snake ルーターがあります",
   "A Snake Router Is Here, Not Saved": "Snake ルーターがありますが未保存です",

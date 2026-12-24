@@ -49,7 +49,7 @@
 "A Snake router is here, not saved yet": "這裡有一台 Snake 路由器，尚未儲存",
 "A Snake router is on this network": "此網路中有一台 Snake 路由器",
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.": "被阻擋網站的網域仍會被查詢。要同時拒絕查詢，請寫 drop[blockDNS=true]:ads.example.com。",
-"A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another site, each time Snake starts.": "使用自帶加密 DNS 的瀏覽器，每次 Snake 啟動後都要先在另一個網站接受過 Snake 的憑證。",
+"A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts.": "使用自帶加密 DNS 的瀏覽器，每次 Snake 啟動後都要先在另一個這樣的網站接受過 Snake 的憑證。",
 "A change made before it was refused, so this one was not saved.": "之前的一項更改被拒絕，因此這項更改未儲存。",
 "A command in front says what to do with a site’s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, and remove: takes a text out. * behind a command is every site that other lines open.": "在前面加上命令，可以指定如何處理網站的流量：drop:example.com/ads 封鎖某路徑之下的內容，drop:example.com;text:secret 封鎖包含某段文字的內容，record: 在即時流量中標記它，replace:example.com;text:old;to:new 修改網站傳送的內容，remove: 去掉一段文字。命令後面的 * 表示其他行開啟的每個網站。",
 "A connection follows the first policy in this list that matches it; the numbers show the order. A connection no policy matches goes out directly. A setting a policy leaves alone comes from its folder, then the folders that one is in, then from the Default page.": "連線遵循此列表中第一個符合它的策略；編號表示順序。沒有策略符合的連線會直接發出。策略未設定的內容依次來自其資料夾、上層資料夾和「預設」頁面。",

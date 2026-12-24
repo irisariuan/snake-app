@@ -24,7 +24,7 @@
 "30 Minutes" = "30 分钟";
 "5 Minutes" = "5 分钟";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "被拦截网站的域名仍会被查询。要同时拒绝查询，请写 drop[blockDNS=true]:ads.example.com。";
-"A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another site, each time Snake starts." = "使用自带加密 DNS 的浏览器，每次 Snake 启动后都要先在另一个网站接受过 Snake 的证书。";
+"A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts." = "使用自带加密 DNS 的浏览器，每次 Snake 启动后都要先在另一个这样的网站接受过 Snake 的证书。";
 "A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台设备从 %1$@ 连接，但无法输入这些图标，很可能是旧版本。你可以改为比对它自己的图标。";
 "A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台设备从 %1$lld 连接，但无法输入这些图标，很可能是旧版本。你可以改为比对它自己的图标。";
 "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "一台使用旧版本的设备已连接，它要求输入 7 个图标。请更新该设备，或在设备上停止并重新连接：之后就可以与它比对图标。";

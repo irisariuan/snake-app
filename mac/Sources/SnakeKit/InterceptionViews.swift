@@ -308,7 +308,7 @@ public struct InterceptionSettings: View {
                 #if os(iOS)
                 Text("On iPhone and iPad this does not work in a browser that uses its own encrypted DNS.")
                 #else
-                Text("A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another site, each time Snake starts.")
+                Text("A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts.")
                 #endif
                 if !knowsOpenECH { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
             }

@@ -20,7 +20,7 @@
 "30 Minutes" = "30 分";
 "5 Minutes" = "5 分";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "ブロックしたサイトの名前も検索は行われます。検索も拒否するには drop[blockDNS=true]:ads.example.com と書きます。";
-"A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another site, each time Snake starts." = "独自の暗号化 DNS を使うブラウザは、Snake が起動するたびに、まず別のサイトで Snake の証明書を受け付けている必要があります。";
+"A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts." = "独自の暗号化 DNS を使うブラウザは、Snake が起動するたびに、まずこれらのうち別のサイトで Snake の証明書を受け付けている必要があります。";
 "A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$@ から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。";
 "A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$lld から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。";
 "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "古いバージョンのデバイスが接続し、7 つのアイコンを求めています。デバイスをアップデートするか、デバイス側で中止してもう一度接続してください。そうすればアイコンを照合できます。";

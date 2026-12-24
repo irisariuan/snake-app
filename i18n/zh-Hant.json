@@ -96,7 +96,7 @@
   "3. In Settings, open General > About > Certificate Trust Settings and switch {0} on.": "3. 在「設定」中打開「一般」>「關於本機」>「憑證信任設定」，然後開啟 {0}。",
   "30 Minutes": "30 分鐘",
   "5 Minutes": "5 分鐘",
-  "A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another site, each time Snake starts.": "使用自帶加密 DNS 的瀏覽器，每次 Snake 啟動後都要先在另一個網站接受過 Snake 的憑證。",
+  "A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts.": "使用自帶加密 DNS 的瀏覽器，每次 Snake 啟動後都要先在另一個這樣的網站接受過 Snake 的憑證。",
   "A Change Was Not Saved": "有一項更改未儲存",
   "A Snake Router Is Here": "此處有 Snake 路由器",
   "A Snake Router Is Here, Not Saved": "此處有 Snake 路由器，但未儲存",
