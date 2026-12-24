@@ -22,15 +22,12 @@ public struct PhoneRules: Equatable, Sendable {
     public private(set) var lines: [Int: Why] = [:]
     /// The lines that limit the policy to apps (app: without route=false).
     /// With one of them the policy covers nothing at all here, not even
-    /// its sites.
+    /// its sites. Those are supported lines all the same: a note says that
+    /// they are not used, they are not marked as unsupported.
     public private(set) var limiting: [Int] = []
-    /// The lines that do nothing: every rule of a limited policy, else
-    /// the app rules.
-    public private(set) var idle: Set<Int> = []
 
     public init(_ text: String) {
-        let parsed = PolicyRules.parse(text)
-        for l in parsed {
+        for l in PolicyRules.parse(text) {
             let lower = l.text.trimmingCharacters(in: .whitespaces).lowercased()
             let appSite = l.kind == .site && (lower.hasPrefix("app[") || lower.hasPrefix("app:"))
             switch l.kind {
@@ -45,8 +42,6 @@ public struct PhoneRules: Equatable, Sendable {
                 break
             }
         }
-        idle = limiting.isEmpty ? Set(lines.keys)
-            : Set(parsed.filter { $0.kind != .blank && $0.kind != .comment }.map(\.number))
     }
 
     /// The lines of each reason, in order.

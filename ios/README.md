@@ -97,7 +97,7 @@ account's owner has settled it.
   The rule editor does not suggest them and strikes such lines through
   (Kit PhoneRules); the policy keeps them for computers. A policy with
   an `app:` line (without `route=false`) covers only apps, so nothing in
-  it works on an iPhone.
+  it works on an iPhone. A note says so; its sites are not struck through.
 - Apple describes claiming all traffic and sending part of it on
   directly as an unsupported use of packet tunnels
   ([TN3120](https://developer.apple.com/documentation/technotes/tn3120-expected-use-cases-for-network-extension-packet-tunnel-providers));

@@ -370,8 +370,8 @@ struct PolicyRow: View {
             let phone = PhoneRules(PolicyRules.text(of: policy))
             if !phone.limiting.isEmpty {
                 what += tr(" (only for apps: does nothing on this \(deviceName))")
-            } else if !phone.idle.isEmpty {
-                what += tr(" (\(phone.idle.count) not supported on this \(deviceName))")
+            } else if !phone.lines.isEmpty {
+                what += tr(" (\(phone.lines.count) not supported on this \(deviceName))")
             }
         }
         if let from = policy.from { what = tr("From “\(model.config.routerName(from))”") + " · " + what }

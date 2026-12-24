@@ -13,7 +13,7 @@ import UIKit
 /// - Checking: a line the core would refuse on save gets a red dotted
 ///   underline, one that likely does not do what was meant an orange
 ///   one; the reasons are listed under the editor.
-/// - Unsupported: a line that does nothing on an iPhone (PhoneRules) is
+/// - Unsupported: a line an iPhone does not support (PhoneRules) is
 ///   struck through and explained there too. It stays in the policy for
 ///   the computers that share it.
 /// - Suggestions: what can go at the cursor shows in a bar above the
@@ -200,6 +200,14 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
 
         init(_ parent: RuleTextViewRepresentable) { self.parent = parent }
 
+        /// What is typed starts plain: the text view would go on with the
+        /// look of the text before it, so a line begun after a struck one
+        /// would be struck too until the next check.
+        func textView(_ tv: UITextView, shouldChangeTextIn range: NSRange, replacementText: String) -> Bool {
+            tv.typingAttributes = [.font: RuleTextView.font, .foregroundColor: UIColor.label]
+            return true
+        }
+
         func textViewDidChange(_ tv: UITextView) {
             parent.text = tv.text
             (tv as? RuleTextView)?.setNeedsDisplay()
@@ -259,7 +267,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
             }
             let selected = tv.selectedRange
             let all = NSRange(location: 0, length: ns.length)
-            let idle = parent.matchesApps ? [] : PhoneRules(tv.text).idle
+            let unsupported = parent.matchesApps ? [:] : PhoneRules(tv.text).lines
             storage.beginEditing()
             storage.setAttributes([.font: RuleTextView.font, .foregroundColor: UIColor.label], range: all)
             for l in result.lines where l.line - 1 < starts.count && l.line >= 1 {
@@ -269,7 +277,7 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
                     guard r.location >= 0, NSMaxRange(r) <= ns.length else { continue }
                     storage.addAttribute(.foregroundColor, value: RuleColors.color(p.kind), range: r)
                 }
-                if idle.contains(l.line) {
+                if unsupported[l.line] != nil {
                     let end = l.line < starts.count ? starts[l.line] - 1 : ns.length
                     storage.addAttributes([
                         .foregroundColor: UIColor.secondaryLabel,

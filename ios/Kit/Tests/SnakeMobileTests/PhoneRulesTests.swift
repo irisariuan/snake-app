@@ -7,7 +7,6 @@ import Testing
     let r = PhoneRules("example.com\n!ads.example.com\nasn:13335\ncidr:203.0.113.0/24\ndrop:bad.example\nsession:x.example\napp.example.com\n# app:/x\n")
     #expect(r.lines.isEmpty)
     #expect(r.limiting.isEmpty)
-    #expect(r.idle.isEmpty)
 }
 
 @Test func appRulesDoNothingOnThePhone() {
@@ -15,16 +14,15 @@ import Testing
     #expect(r.lines == [1: .app, 2: .leftOut, 3: .appSite, 4: .appSite])
     // Only named: the plain site still works.
     #expect(r.limiting.isEmpty)
-    #expect(r.idle == [1, 2, 3, 4])
     #expect(r.groups.map(\.lines) == [[1], [2], [3, 4]])
 }
 
 @Test func anAppLineStopsTheWholePolicy() {
     for app in ["app:/Applications/Safari.app", "app[tag=web]:name:curl", "app[tag=web, route = true]:/x"] {
         let r = PhoneRules("\(app)\n\nexample.com\n# note\ncidr:203.0.113.0/24")
+        // Only the app line is unsupported, not the sites after it.
         #expect(r.lines == [1: .app])
         #expect(r.limiting == [1])
-        #expect(r.idle == [1, 3, 5])
     }
     #expect(PhoneRules("app[route = 0; tag=web]:/x\nexample.com").limiting.isEmpty)
 }
@@ -33,7 +31,6 @@ import Testing
 @Test func conditionalRulesWorkOnThePhone() {
     let r = PhoneRules("if:or:(a.example,\nb.example);\nthen:route:c.example\nelse:drop:d.example # note\nroute[ttl=5m]:e.example")
     #expect(r.lines.isEmpty)
-    #expect(r.idle.isEmpty)
     #expect(PhoneRules("if:a.example;then:route:b.example;\napp:/x").limiting == [2])
 }
 
