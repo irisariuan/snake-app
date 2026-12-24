@@ -237,18 +237,22 @@ extension ClientConfig {
         let named = p.lists
         p.lists = named.map { ownList($0) }
         // Not between the router's: in front of them, or behind them when it
-        // was the last or takes all traffic.
+        // was the last, or takes all traffic and was not the first.
         let theirs = policies.indices.filter { policies[$0].from?.router == router }
         let first = theirs.first ?? i, last = theirs.last ?? i
-        let to = (i > first && i == last) || p.allTraffic == true ? last + 1 : first
+        let to = i > first && (i == last || p.allTraffic == true) ? last + 1 : first
         policies.insert(p, at: to)
         let at = to <= i ? i + 1 : i
         if keep {
             policies[at].enabled = false
         } else {
             policies.remove(at: at)
-            let unused = Set(named.filter { name in ruleList(name)?.from != nil && policies(usingList: name).isEmpty })
-            ruleLists.removeAll { unused.contains($0.name) }
+            // A list that no policy of the router uses now goes, or is the
+            // person's when a policy of theirs uses it.
+            for k in ruleLists.indices.reversed() where named.contains(ruleLists[k].name) && ruleLists[k].from != nil {
+                let users = policies(usingList: ruleLists[k].name)
+                if users.isEmpty { ruleLists.remove(at: k) } else if users.allSatisfy({ $0.from == nil }) { ruleLists[k].from = nil }
+            }
         }
         groupFolders()
     }

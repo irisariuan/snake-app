@@ -183,7 +183,7 @@ struct FollowTests {
                 c.makeOwn(ids[n], keep: keep)
                 let rest = keep ? ids : ids.filter { $0 != ids[n] }
                 let shown = c.policies.map(\.id).filter { $0 == new || rest.contains($0) }
-                #expect(shown == (n == 1 || all ? rest + [new] : [new] + rest))
+                #expect(shown == (n == 1 ? rest + [new] : [new] + rest))
             }
         }
         // Out of a folder that is off, nothing comes on. The router's list

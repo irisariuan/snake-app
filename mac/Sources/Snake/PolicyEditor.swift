@@ -431,7 +431,8 @@ struct PolicyEditor: View {
     /// Something of a router's policy was changed and not saved.
     private var edited: Bool {
         guard let was = opened?.policies.first(where: { $0.id == policy.id }) else { return false }
-        return policy != was || rules != PolicyRules.sitesText(of: was) || leak != oldLeak || inProfiles != opened?.profiles(using: policy.id)
+        return policy != was || rules != PolicyRules.sitesText(of: was) || leak != oldLeak || dnsDraft.shown(leak).missing != nil
+            || inProfiles != opened?.profiles(using: policy.id)
     }
     private var locked: Bool { policy.from != nil && model.status?.mayEdit(policy) != true }
 

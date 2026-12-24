@@ -193,8 +193,8 @@ public struct FollowSheet: View {
         info = new
     }
 
-    /// Sends a change; the sheet says why it was refused.
-    private func send(_ expected: @escaping (inout HelperStatus) -> Void, _ change: ((inout ClientConfig) -> Void)? = nil,
+    /// Sends a change; the sheet says why it was refused, after undo.
+    private func send(_ expected: @escaping (inout HelperStatus) -> Void, _ change: ((inout ClientConfig) -> Void)? = nil, undo: (() -> Void)? = nil,
                       _ call: @escaping @Sendable () async throws -> HelperStatus) {
         problem = nil
         waiting += 1
@@ -202,8 +202,14 @@ public struct FollowSheet: View {
             let why = await host.follow(expected, change, call)
             waiting -= 1
             guard let why else { return }
+            undo?()
             if life.on { problem = why } else { host.followRefused(why) }
         }
+    }
+
+    /// Shows these as the policies made their own.
+    private func show(_ own: [FollowDetail.Own]) {
+        if let i = info?.follows.firstIndex(where: { $0.router == router.key }) { info?.follows[i].own = own }
     }
 
     private func follow() {
@@ -373,9 +379,8 @@ public struct FollowSheet: View {
                     LabeledContent {
                         Button("Bring Back") {
                             let helper = host.helper, key = router.key
-                            // Read again after the answer, so it is back when refused.
-                            if let i = info?.follows.firstIndex(where: { $0.router == key }) { info?.follows[i].own.removeAll { $0.id == p.id } }
-                            send({ _ in }) { try await helper.bringBack(router: key, p.id) }
+                            show(own.filter { $0.id != p.id })
+                            send({ _ in }, undo: { show(own) }) { try await helper.bringBack(router: key, p.id) }
                         }
                     } label: {
                         Text(verbatim: p.name)
