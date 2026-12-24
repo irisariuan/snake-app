@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
@@ -18,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,6 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** The requests in intercepted connections, for the Activity page. They are read while it is open. Main thread only. */
@@ -89,6 +93,23 @@ internal class LiveState(private val model: AppModel) {
         turn++
     }
 
+    /** The sites whose requests wait. */
+    val holding: List<String> get() = live.hold
+    val waiting: Int get() = live.events.count { it.isWaiting }
+
+    /** Has requests to these sites wait, in place of those before (none: nothing waits). */
+    suspend fun hold(sites: List<String>) {
+        val mine = ++turn
+        val was = live.hold
+        live = live.copy(hold = sites)
+        val got = outcomeOf { LiveTraffic.parse(model.mitm("PUT", "/hold?quiet=1", JSONObject().put("sites", JSONArray(sites)))) }
+        got.onFailure { model.message.value = it.reason }
+        if (mine == turn) {
+            turn++
+            live = live.copy(hold = got.getOrNull()?.hold ?: was)
+        }
+    }
+
     /** Of several quick choices the last counts. */
     suspend fun keepContent(on: Boolean) {
         wanted = on
@@ -114,7 +135,7 @@ internal class LiveState(private val model: AppModel) {
  * recorded is there. scope is the page's: the bar comes and goes with the list.
  */
 @Composable
-internal fun LiveTrafficBar(state: LiveState, routing: Boolean, scope: CoroutineScope) {
+internal fun LiveTrafficBar(state: LiveState, routing: Boolean, scope: CoroutineScope, onSave: () -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp)) {
         SwitchRow(
             tr("Live traffic"),
@@ -124,7 +145,11 @@ internal fun LiveTrafficBar(state: LiveState, routing: Boolean, scope: Coroutine
             enabled = routing || state.on, // what is kept can always be dropped
         ) { on -> scope.launch { state.keepContent(on) } }
         if (routing) state.problem?.let { WarningLine(it) }
-        if (state.live.events.isNotEmpty()) TextButton(onClick = { scope.launch { state.clear() } }) { Text(tr("Clear the requests")) }
+        if (routing && state.on) PauseControl(state, scope)
+        if (state.live.events.isNotEmpty()) FlowRow {
+            TextButton(onClick = { scope.launch { state.clear() } }) { Text(tr("Clear the requests")) }
+            TextButton(onClick = onSave) { Text(tr("Save as HAR\u2026")) }
+        }
     }
 }
 
@@ -141,7 +166,7 @@ internal fun RequestRow(e: Exchange, model: AppModel, onClick: () -> Unit) {
                 listOfNotNull(e.method.controlsShown(), e.detail(""), e.time?.clock()).joinToString(" \u00b7 "),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                color = if (e.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (e.isWaiting) MaterialTheme.colorScheme.tertiary else if (e.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -154,20 +179,23 @@ private const val SHOW_RAW = "raw"
 
 /**
  * One request and its answer. connection is where the connection it came on
- * went, when that is still in the list, and onConnection opens it.
+ * went, when that is still in the list, and onConnection opens it. kept:
+ * contents are kept, so that the request can be used.
  */
 @Composable
-internal fun ExchangeDetails(model: AppModel, from: Exchange, connection: String?, onConnection: () -> Unit, onClose: () -> Unit) {
+internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, connection: String?, onConnection: () -> Unit, onClose: () -> Unit) {
     var e by remember(from.id) { mutableStateOf(from) }
     var problem by remember(from.id) { mutableStateOf<String?>(null) }
     var read by remember(from.id) { mutableStateOf(false) } // e is more than the list's
     // The list has no headers and bodies; and it may not be over.
-    LaunchedEffect(from.id) {
+    var turn by remember(from.id) { mutableIntStateOf(0) } // counts what was done with it: then it is read again
+    LaunchedEffect(from.id, turn) {
         do {
             outcomeOf { withContext(Dispatchers.Default) { Exchange.parse(model.mitm("GET", "/live/${from.id}?parsed=1")) } }
                 .onSuccess {
                     e = it
                     read = true
+                    problem = null
                 }
                 .onFailure {
                     problem = it.reason
@@ -202,6 +230,7 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, connection: String
                 LazyColumn(Modifier.fillMaxWidth()) {
                     problem?.let { item { WarningLine(it) } }
                     items(rows) { (title, value) -> NamedText(title) { Text(value, style = MaterialTheme.typography.bodyMedium) } }
+                    item { DisableSelection { RequestActions(model, e, kept) { turn++ } } }
                     if (read) items(e.missing) { Text(it, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     exchangeContents(e, dark, raw) {
                         raw = it

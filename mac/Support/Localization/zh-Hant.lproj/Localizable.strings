@@ -668,7 +668,6 @@
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says." = "流量透過通道時，這些設定保護此策略的 App（策略未指定則為所有 App），就像路由器的防洩漏保護策略中的裝置一樣。繼承：遵循資料夾設定，否則遵循「預設」頁面。";
 "They Differ" = "不一致";
 "They Match" = "一致";
-"They go on by themselves after 5 minutes, or soon after you leave this page." = "請求會在 5 分鐘後，或在您離開此頁面後不久自動繼續。";
 "They match here. Waiting for the %@’s side…" = "這邊一致。正在等待%1$@那邊…";
 "They match here. Waiting for the %lld’s side…" = "這邊一致。正在等待%1$lld那邊…";
 "They match here. Waiting for the device’s side…" = "這邊一致。正在等待裝置那邊…";

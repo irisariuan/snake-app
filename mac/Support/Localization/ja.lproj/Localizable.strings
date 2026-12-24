@@ -668,7 +668,6 @@
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says." = "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。継承：フォルダの設定、なければ「デフォルト」ページに従います。";
 "They Differ" = "違う";
 "They Match" = "一致する";
-"They go on by themselves after 5 minutes, or soon after you leave this page." = "5 分後、またはこのページを離れてまもなく、自動的に続行します。";
 "They match here. Waiting for the %@’s side…" = "こちらは一致しています。%1$@側を待っています…";
 "They match here. Waiting for the %lld’s side…" = "こちらは一致しています。%1$lld側を待っています…";
 "They match here. Waiting for the device’s side…" = "こちらは一致しています。デバイス側を待っています…";

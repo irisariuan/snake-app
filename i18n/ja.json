@@ -2855,7 +2855,8 @@
   "Change and Send…": "変更して送信…",
   "Stop It": "停止",
   "Send Again…": "再送信…",
-  "Copy as cURL": "cURL としてコピー"
+  "Copy as cURL": "cURL としてコピー",
+  "They go on by themselves after 5 minutes, or 2 minutes after you leave this page. So you can use the app that makes them.": "5 分後、またはこのページを離れて 2 分後に、自動的に続行します。その間に、リクエストを行うアプリを使えます。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

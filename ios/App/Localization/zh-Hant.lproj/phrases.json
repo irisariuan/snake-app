@@ -485,6 +485,8 @@
 "There is no such name.": "沒有這個網域名稱。",
 "They are only on this device. Saved in iCloud, your other devices can get them with their keys, user names and passwords, and this device gets the tunnels that are saved in iCloud. Otherwise your other devices see only their names.": "這些通道僅在此裝置上。儲存到 iCloud 後，你的其他裝置可以取得它們及其金鑰、使用者名稱和密碼，此裝置也會取得儲存在 iCloud 中的通道。否則，你的其他裝置只能看到它們的名稱。",
 "They are only on this device. Saved in iCloud, your other devices can get them with their keys, user names and passwords. Otherwise your other devices see only their names.": "這些通道僅在此裝置上。儲存到 iCloud 後，你的其他裝置可以取得它們及其金鑰、使用者名稱和密碼。否則，你的其他裝置只能看到它們的名稱。",
+"They go on by themselves after 5 minutes, or 2 minutes after you leave this page. So you can use the app that makes them.": "請求會在 5 分鐘後，或在您離開此頁面 2 分鐘後自動繼續。這樣您就可以使用發出請求的 App。",
+"They go on by themselves after 5 minutes, or soon after you leave this page.": "請求會在 5 分鐘後，或在您離開此頁面後不久自動繼續。",
 "Things": "物品",
 "This Device": "此裝置",
 "This Device’s Name": "此裝置的名稱",

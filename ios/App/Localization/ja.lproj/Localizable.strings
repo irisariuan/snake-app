@@ -633,7 +633,6 @@
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "このポリシーの通信がトンネルを通っている間に適用されます。ルーターの漏洩防止と同じです。継承：フォルダの設定、なければ「デフォルト」ページに従います。";
 "They Differ" = "違う";
 "They Match" = "一致する";
-"They go on by themselves after 5 minutes, or soon after you leave this page." = "5 分後、またはこのページを離れてまもなく、自動的に続行します。";
 "They match here. Waiting for the %@’s side…" = "こちらは一致しています。%1$@側を待っています…";
 "They match here. Waiting for the %lld’s side…" = "こちらは一致しています。%1$lld側を待っています…";
 "They match here. Waiting for the device’s side…" = "こちらは一致しています。デバイス側を待っています…";

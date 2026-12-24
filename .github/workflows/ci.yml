@@ -539,7 +539,7 @@ jobs:
             wait $pid 2>/dev/null || true
           done
           # A request of the live traffic with its contents: a text, a picture.
-          for sheet in activity-request activity-picture; do
+          for sheet in activity-request activity-picture activity-paused; do
             SNAKE_DEMO=1 SNAKE_PAGE=activity SNAKE_TEST_EDIT=$sheet build/Snake.app/Contents/MacOS/Snake &
             pid=$!
             sleep 7

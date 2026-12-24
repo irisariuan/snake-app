@@ -511,6 +511,8 @@
 "There is no such name.": "そのような名前はありません。",
 "They are only on this device. Saved in iCloud, your other devices can get them with their keys, user names and passwords, and this device gets the tunnels that are saved in iCloud. Otherwise your other devices see only their names.": "これらはこのデバイスにのみあります。iCloud に保存すると、ほかのデバイスは鍵、ユーザ名、パスワードと一緒に受け取れるようになり、このデバイスは iCloud に保存したトンネルを受け取ります。保存しない場合、ほかのデバイスには名前だけが表示されます。",
 "They are only on this device. Saved in iCloud, your other devices can get them with their keys, user names and passwords. Otherwise your other devices see only their names.": "これらはこのデバイスにのみあります。iCloud に保存すると、ほかのデバイスは鍵、ユーザ名、パスワードと一緒に受け取れるようになります。保存しない場合、ほかのデバイスには名前だけが表示されます。",
+"They go on by themselves after 5 minutes, or 2 minutes after you leave this page. So you can use the app that makes them.": "5 分後、またはこのページを離れて 2 分後に、自動的に続行します。その間に、リクエストを行うアプリを使えます。",
+"They go on by themselves after 5 minutes, or soon after you leave this page.": "5 分後、またはこのページを離れてまもなく、自動的に続行します。",
 "Things": "もの",
 "This Device": "このデバイス",
 "This Device’s Name": "このデバイスの名前",

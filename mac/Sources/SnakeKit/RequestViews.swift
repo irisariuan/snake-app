@@ -48,12 +48,20 @@ struct PauseControl: View {
                     Button("Stop Pausing") { set([]) }
                         .buttonStyle(.borderless)
                 }
-                Text("They go on by themselves after 5 minutes, or soon after you leave this page.")
+                Text(ends)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var ends: String {
+        #if os(iOS)
+        tr("They go on by themselves after 5 minutes, or 2 minutes after you leave this page. So you can use the app that makes them.")
+        #else
+        tr("They go on by themselves after 5 minutes, or soon after you leave this page.")
+        #endif
     }
 
     private var shownSites: String { state.holding == ["*"] ? tr("all sites") : state.holding.joined(separator: ", ") }

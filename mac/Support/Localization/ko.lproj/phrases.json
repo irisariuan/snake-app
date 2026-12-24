@@ -511,6 +511,8 @@
 "There is no such name.": "그런 이름이 없습니다.",
 "They are only on this device. Saved in iCloud, your other devices can get them with their keys, user names and passwords, and this device gets the tunnels that are saved in iCloud. Otherwise your other devices see only their names.": "이 터널들은 이 기기에만 있습니다. iCloud에 저장하면 다른 기기가 키, 사용자 이름, 암호와 함께 받을 수 있고, 이 기기는 iCloud에 저장된 터널을 받습니다. 저장하지 않으면 다른 기기에는 이름만 보입니다.",
 "They are only on this device. Saved in iCloud, your other devices can get them with their keys, user names and passwords. Otherwise your other devices see only their names.": "이 터널들은 이 기기에만 있습니다. iCloud에 저장하면 다른 기기가 키, 사용자 이름, 암호와 함께 받을 수 있습니다. 저장하지 않으면 다른 기기에는 이름만 보입니다.",
+"They go on by themselves after 5 minutes, or 2 minutes after you leave this page. So you can use the app that makes them.": "5분 후 또는 이 페이지를 떠나고 2분 후에 저절로 계속됩니다. 그동안 요청을 보내는 앱을 사용할 수 있습니다.",
+"They go on by themselves after 5 minutes, or soon after you leave this page.": "5분 후 또는 이 페이지를 떠난 직후 저절로 계속됩니다.",
 "Things": "사물",
 "This Device": "이 기기",
 "This Device’s Name": "이 기기의 이름",

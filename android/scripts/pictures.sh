@@ -93,6 +93,7 @@ shot interception-rule --es page overview --ez on true --es screen interception-
 shot activity-live --es page activity --ez on true --es screen activity-live
 shot activity-request --es page activity --ez on true --es screen activity-request
 shot activity-picture --es page activity --ez on true --es screen activity-picture
+shot activity-paused --es page activity --ez on true --es screen activity-paused
 shot rule-lists --es page policies --ez on true --es screen lists
 shot rule-list --es page policies --ez on true --es screen list
 shot profiles --es page policies --ez on true --es screen profiles

@@ -281,6 +281,10 @@ data class Exchange(
     val parsed: ParsedExchange? = null,
     /** The connection it came on (Record.conn). */
     val conn: Long = 0,
+    /** A person sent it, not the app. */
+    val again: Boolean = false,
+    /** It waited for a person: "waiting", "sent", "changed" or "stopped" ("": it did not). */
+    val held: String = "",
 ) {
     data class Match(val rule: String, val count: Int)
 
@@ -289,14 +293,19 @@ data class Exchange(
     /** Why there is less to see than one may expect. Not for one of the list, which has no contents. */
     val missing: List<String>
         get() = listOfNotNull(
-            if (blocked == "upload") tr("Snake blocked this request, so there is no answer from the site.") else null,
+            if (held == "stopped") tr("You stopped this request, so there is no answer from the site.") else if (blocked == "upload") tr("Snake blocked this request, so there is no answer from the site.") else null,
             if (done && requestHeaders.isEmpty() && answerHeaders.isEmpty()) tr("Its headers and bodies were not kept. Switch live traffic on before the request is made.") else null,
         )
     val failed: Boolean get() = blocked.isNotEmpty() || error.isNotEmpty()
 
+    /** It waits for the person. */
+    val isWaiting: Boolean get() = held == "waiting" && !done
+
     /** How it went: "200", "Blocked", "Failed". */
     val outcome: String
         get() = when {
+            isWaiting -> tr("Paused")
+            held == "stopped" -> tr("Stopped")
             blocked.isNotEmpty() -> tr("Blocked")
             error.isNotEmpty() -> tr("Failed")
             status != 0 -> status.toString()
@@ -309,7 +318,8 @@ data class Exchange(
         outcome,
         app.ifEmpty { null },
         if (done) bytesText(received) else null,
-        if (edited) tr("changed by a rule") else null,
+        if (again) tr("sent by you") else null,
+        if (held == "changed") tr("changed by you") else if (edited) tr("changed by a rule") else null,
     ).joinToString(" \u00b7 ")
 
     companion object {
@@ -336,6 +346,8 @@ data class Exchange(
             answerBody = o.optString("resp_body"),
             parsed = o.optJSONObject("parsed")?.let(ParsedExchange::from),
             conn = o.optLong("conn"),
+            again = o.optBoolean("again"),
+            held = o.optString("held"),
         )
     }
 }
@@ -368,20 +380,26 @@ sealed interface ActivityItem {
 }
 
 /** What goes through intercepted connections (GET /v1/mitm/live), the oldest first. */
-data class LiveTraffic(val events: List<Exchange> = emptyList(), val seq: Long = 0, val content: Boolean = false) {
+data class LiveTraffic(
+    val events: List<Exchange> = emptyList(),
+    val seq: Long = 0,
+    val content: Boolean = false,
+    /** The sites whose requests wait for the person. */
+    val hold: List<String> = emptyList(),
+) {
     /** With the answer to "what is new after this", unless another came meanwhile. */
     fun adding(new: LiveTraffic, after: Long): LiveTraffic {
-        if (after != seq || new.events.isEmpty() && new.seq == seq && new.content == content) return this
+        if (after != seq || new.events.isEmpty() && new.seq == seq && new.content == content && new.hold == hold) return this
         // A core that started again counts from the beginning.
         val byId = LinkedHashMap<Long, Exchange>()
         if (new.seq >= after) events.forEach { byId[it.id] = it }
         new.events.forEach { byId[it.id] = it }
         val all = if (byId.size > MOST) byId.values.sortedBy { it.id }.takeLast(MOST) else byId.values.toList()
-        return LiveTraffic(all, new.seq).switched(new.content)
+        return LiveTraffic(all, new.seq, hold = new.hold).switched(new.content)
     }
 
     /** Without the switch only what a content rule was for stays, as in the core. */
-    fun switched(on: Boolean): LiveTraffic = copy(events = if (on) events else events.filter { it.matches.isNotEmpty() }, content = on)
+    fun switched(on: Boolean): LiveTraffic = copy(events = if (on) events else events.filter { it.matches.isNotEmpty() }, content = on, hold = if (on) hold else emptyList())
 
     companion object {
         /** The most the core keeps too. */
@@ -389,7 +407,48 @@ data class LiveTraffic(val events: List<Exchange> = emptyList(), val seq: Long =
 
         fun parse(text: String): LiveTraffic {
             val o = JSONObject(text)
-            return LiveTraffic(o.objects("events").map(Exchange::from), o.optLong("seq"), o.optBoolean("content"))
+            return LiveTraffic(o.objects("events").map(Exchange::from), o.optLong("seq"), o.optBoolean("content"), o.strings("hold"))
+        }
+
+        /** The person's text as sites: "example.com, *.example.org". */
+        fun sites(text: String): List<String> = text.split(',', ';', ' ', '\t', '\n').filter { it.isNotEmpty() }
+    }
+}
+
+/** A request as the person edits it (inspect.Draft). */
+data class RequestDraft(
+    val method: String = "",
+    val url: String = "",
+    val headers: List<String> = emptyList(),
+    val body: String = "",
+    /** What body is, unless it is all of it: "cut", "missing", "other" or "fixed". */
+    val bodyState: String = "",
+    /** The request it was made from. */
+    val from: Long = 0,
+) {
+    /** The body goes as it is. */
+    val isBodyFixed: Boolean get() = bodyState == "fixed"
+
+    val bodyNote: String?
+        get() = when (bodyState) {
+            "" -> null
+            "cut" -> tr("Only the start of the body was kept. What you send is what is written here.")
+            "missing" -> tr("The body was not kept. What you send is what is written here.")
+            "other" -> tr("The body is not plain text, so some of it may not be as it was.")
+            else -> tr("The body goes as it is. It cannot be changed because it is long, compressed or not plain text.")
+        }
+
+    /** The editor's text, a header a line. */
+    val headerText: String get() = headers.joinToString("\n")
+
+    fun withHeaders(text: String): RequestDraft = copy(headers = text.lines().filter { it.isNotEmpty() })
+
+    fun toJson(): JSONObject = JSONObject().put("method", method).put("url", url).put("headers", JSONArray(headers)).put("body", body).put("body_state", bodyState).put("from", from)
+
+    companion object {
+        fun parse(text: String): RequestDraft {
+            val o = JSONObject(text)
+            return RequestDraft(o.optString("method"), o.optString("url"), o.strings("headers"), o.optString("body"), o.optString("body_state"), o.optLong("from"))
         }
     }
 }

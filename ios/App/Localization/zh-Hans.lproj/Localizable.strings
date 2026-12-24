@@ -633,7 +633,6 @@
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "此策略的流量通过隧道时，这些设置会生效，与路由器的防泄漏相同。继承：遵循文件夹设置，否则遵循“默认”页面。";
 "They Differ" = "不一致";
 "They Match" = "一致";
-"They go on by themselves after 5 minutes, or soon after you leave this page." = "请求会在 5 分钟后，或在您离开此页面后不久自动继续。";
 "They match here. Waiting for the %@’s side…" = "这边一致。正在等待%1$@那边…";
 "They match here. Waiting for the %lld’s side…" = "这边一致。正在等待%1$lld那边…";
 "They match here. Waiting for the device’s side…" = "这边一致。正在等待设备那边…";

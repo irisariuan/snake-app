@@ -2855,7 +2855,8 @@
   "Change and Send…": "更改並傳送…",
   "Stop It": "停止它",
   "Send Again…": "再次傳送…",
-  "Copy as cURL": "拷貝為 cURL"
+  "Copy as cURL": "拷貝為 cURL",
+  "They go on by themselves after 5 minutes, or 2 minutes after you leave this page. So you can use the app that makes them.": "請求會在 5 分鐘後，或在您離開此頁面 2 分鐘後自動繼續。這樣您就可以使用發出請求的 App。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",
