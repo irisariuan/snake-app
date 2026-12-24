@@ -27,5 +27,8 @@
 	<!-- The iCloud container. Empty in the Simulator, whose builds are not signed: CloudKit ends an app without the entitlement. -->
 	<key>SnakeICloud</key>
 	<string>$(SNAKE_ICLOUD)</string>
+	<!-- The owner's answer to Apple's encryption question (2026-12-24): Snake brings published standard encryption, for which App Store Connect wants no documents unless the app is on the App Store in France. See ios/README.md. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>
