@@ -22,9 +22,18 @@ public struct ProblemWatch: Codable, Equatable, Sendable {
         case backup
         /// The helper is gone.
         case stopped
+        /// An extension failed several times in a row, and rests.
+        case `extension`
 
         /// How long it has to last before it is told.
-        var wait: TimeInterval { self == .backup ? 600 : 120 }
+        var wait: TimeInterval {
+            switch self {
+            case .backup: 600
+            // It rests for a minute, and then it is asked again.
+            case .extension: 0
+            default: 120
+            }
+        }
     }
 
     public enum Step: Equatable, Sendable {
@@ -75,7 +84,8 @@ public struct ProblemWatch: Codable, Equatable, Sendable {
         let found = ways.compactMap { way in
             way.problem.flatMap(Kind.init(rawValue:)).map { ($0, way.id) }
         }
-        return look(found, holds: connecting.contains, now)
+        let resting = (status.extensions ?? []).contains { $0.paused != nil }
+        return look(found + (resting ? [(.extension, -1)] : []), holds: connecting.contains, now)
     }
 
     /// Nothing is watched any more: takes the notification back.
@@ -105,18 +115,23 @@ public struct ProblemWatch: Codable, Equatable, Sendable {
             if entries[i].over >= Self.settled { entries[i].told = false }
         }
         for (kind, policy) in found {
-            guard let i = entries.firstIndex(where: { $0.kind == kind && $0.policy == policy }) else {
+            let i: Int
+            if let known = entries.firstIndex(where: { $0.kind == kind && $0.policy == policy }) {
+                i = known
+                entries[i].over = 0
+                entries[i].lasted += step
+            } else {
+                i = entries.count
                 entries.append(Entry(kind: kind, policy: policy))
-                continue
             }
-            entries[i].over = 0
-            entries[i].lasted += step
             if !entries[i].told, entries[i].lasted >= kind.wait, !Self.lately(entries[i], now) {
                 // The words are the same for every policy.
                 let recent = entries.first { $0.kind == kind && Self.lately($0, now) }?.toldAt
                 (entries[i].told, entries[i].toldAt) = (true, recent ?? now)
                 // Of several at once, the first one makes the sound for all.
-                if recent == nil { news = true }
+                // An extension is not worth a second sound: the words stay
+                // those of the traffic.
+                if recent == nil, kind != .extension || before.isDisjoint(with: [.direct, .blocked]) { news = true }
             }
         }
         clean(now)

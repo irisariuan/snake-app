@@ -726,6 +726,8 @@ data class Config(
     val policies: List<Policy> = emptyList(),
     /** Named sets of site rules that several policies can use. */
     val ruleLists: List<RuleList> = emptyList(),
+    /** Always sent, also empty: the core keeps them when an app leaves them out. */
+    val extensions: List<ExtensionCode> = emptyList(),
     /** The saved routers. */
     val routers: List<RouterLink> = emptyList(),
     /** Where a router that is not saved yet is looked for (0: the default port). */
@@ -765,6 +767,7 @@ data class Config(
         put("tunnels", JSONArray().also { a -> tunnels.forEach { a.put(it.toJson()) } })
         put("policies", JSONArray().also { a -> policies.forEach { a.put(it.toJson()) } })
         put("rule_lists", JSONArray().also { a -> ruleLists.forEach { a.put(it.toJson()) } })
+        put("extensions", JSONArray().also { a -> extensions.forEach { a.put(it.toJson()) } })
         if (routers.isNotEmpty()) put("routers", JSONArray().also { a -> routers.forEach { a.put(it.toJson()) } })
         if (routerPort != 0) put("router_port", routerPort)
         if (blockDot.isNotEmpty()) put("block_dot", blockDot)
@@ -909,7 +912,7 @@ data class Config(
 
     companion object {
         private val known = setOf(
-            "version", "mode", "tunnels", "policies", "rule_lists", "routers", "router_port", "router", "block_dot", "block_doh",
+            "version", "mode", "tunnels", "policies", "rule_lists", "extensions", "routers", "router_port", "router", "block_dot", "block_doh",
             "doh_canary", "sniff_sni", "mitm", "global", "folders", "other_dns", "profiles", "default_profile", "profile_pick", "profile_switches",
             "revision",
         )
@@ -929,6 +932,7 @@ data class Config(
                 tunnels = o.objects("tunnels").map(Tunnel::from),
                 policies = o.objects("policies").map { Policy.from(it) },
                 ruleLists = o.objects("rule_lists").map { RuleList.from(it) },
+                extensions = o.objects("extensions").map(ExtensionCode::from),
                 routers = routers,
                 routerPort = o.optInt("router_port").takeIf { it != 0 } ?: (old?.port ?: 0),
                 blockDot = o.optString("block_dot"),
@@ -1075,6 +1079,8 @@ data class Status(
     val follows: List<FollowStatus> = emptyList(),
     /** It is a router: others only watch it and switch its policies. */
     val router: Boolean = false,
+    /** An extension failed several times in a row and rests. */
+    val extensionPaused: Boolean = false,
 ) {
     /** Whether it keeps and applies a setting (snake-core daemon.features). Before its first answer nothing is held against it. */
     fun knows(feature: String): Boolean = version.isEmpty() || feature in features
@@ -1139,6 +1145,7 @@ data class Status(
                 routerPolicies = o.optJSONObject("router_policies")?.let { m -> m.keys().asSequence().associateWith { m.strings(it) } }.orEmpty(),
                 openvpn = o.optBoolean("openvpn"),
                 snakey = o.optBoolean("snakey"),
+                extensionPaused = o.objects("extensions").any { it.has("paused") && !it.isNull("paused") },
                 paused = o.optJSONObject("paused")?.let { Paused(it.optString("until")) },
                 profile = o.optJSONObject("profile")?.let { ProfileStatus(it.optInt("id"), it.optString("name"), it.optString("why")) },
                 stats = Stats(s.optLong("Direct"), s.optLong("Tunnel"), s.optLong("Blocked"), s.optLong("Failed"), s.optLong("DNS")),
@@ -2016,12 +2023,12 @@ fun Status.summary(routing: Boolean): StateSummary {
             if (broken.size == 1) tr("{0} has a problem", broken[0].label) else tr("{0} tunnels have a problem", broken.size),
             capital(broken[0].error),
         )
-        atHome -> StateSummary(SnakeState.AT_HOME, tr("Snake is routing, at home"), tr("The router carries the traffic"))
+        atHome -> StateSummary(SnakeState.AT_HOME, tr("Snake is routing, at home"), if (extensionPaused) tr("An extension is paused") else tr("The router carries the traffic"))
         waiting.isNotEmpty() -> StateSummary(
             SnakeState.CONNECTING,
             if (waiting.any { it.isRestarting }) tr("Restarting {0}", waiting.first { it.isRestarting }.label) else tr("Connecting {0}", waiting[0].label),
             tr("Tap to see what goes where"),
         )
-        else -> StateSummary(SnakeState.ROUTING, tr("Snake is routing"), tr("Tap to see what goes where"))
+        else -> StateSummary(SnakeState.ROUTING, tr("Snake is routing"), if (extensionPaused) tr("An extension is paused") else tr("Tap to see what goes where"))
     }
 }

@@ -4,7 +4,7 @@ import Observation
 import SnakeKit
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview, policies, lists, profiles, allApps, tunnels, router, server, computers, interception, activity, diagnostics, helper
+    case overview, policies, lists, profiles, allApps, tunnels, router, server, computers, interception, extensions, activity, diagnostics, helper
 
     var id: Self { self }
 
@@ -20,6 +20,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .server: return tr("Snake Server")
         case .computers: return tr("Computers")
         case .interception: return tr("HTTPS Interception")
+        case .extensions: return tr("Extensions")
         case .activity: return tr("Activity")
         case .diagnostics: return tr("Diagnostics")
         case .helper: return tr("Helper")
@@ -38,6 +39,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .server: return "server.rack"
         case .computers: return "desktopcomputer"
         case .interception: return "lock.open"
+        case .extensions: return "puzzlepiece.extension"
         case .activity: return "list.bullet.rectangle"
         case .diagnostics: return "stethoscope"
         case .helper: return "gearshape.2"
@@ -1131,11 +1133,13 @@ enum EditDraft {
     case server(ServerSettings)
     case list(RuleListDraft)
     case contentRule(ContentRuleDraft)
+    case `extension`(ExtensionDraft)
 
     var page: Page {
         switch self {
         case .list: return .lists
         case .contentRule: return .interception
+        case .extension: return .extensions
         case .policy, .settings: return .policies
         case .tunnel: return .tunnels
         case .router: return .router
@@ -1161,4 +1165,10 @@ extension AppModel: FollowHost {
         apply(c, what: what)
     }
     func followRefused(_ why: String) { tell(why) }
+}
+
+extension AppModel: ExtensionHost {
+    func save(_ new: ClientConfig, extension draft: ExtensionDraft, base: ClientConfig?) {
+        apply(new, what: tr("Saving the extension “\(draft.it.name)”"), draft: .extension(draft), base: base)
+    }
 }

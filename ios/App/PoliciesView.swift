@@ -15,6 +15,7 @@ struct PoliciesView: View {
     @State private var folderName = ""
     @State private var showProfiles = false
     @State private var showLists = false
+    @State private var showExtensions = false
 
     /// A policy open in the editor.
     struct Draft: Identifiable {
@@ -48,6 +49,14 @@ struct PoliciesView: View {
                             RuleListsView().environment(model)
                         } label: {
                             LabeledContent("Rule Lists", value: model.config.ruleLists.isEmpty ? tr("None") : "\(model.config.ruleLists.count)")
+                        }
+                        // They run on this device, and only here one can allow them.
+                        if model.computer == nil {
+                            NavigationLink {
+                                ExtensionsView().environment(model)
+                            } label: {
+                                LabeledContent("Extensions", value: model.config.extensions.isEmpty ? tr("None") : "\(model.config.extensions.count)")
+                            }
                         }
                     } footer: {
                         if !model.config.profiles.isEmpty {
@@ -128,6 +137,7 @@ struct PoliciesView: View {
         .navigationTitle(model.title(tr("Policies")))
         .navigationDestination(isPresented: $showProfiles) { ProfilesView().environment(model) }
         .navigationDestination(isPresented: $showLists) { RuleListsView().environment(model) }
+        .navigationDestination(isPresented: $showExtensions) { ExtensionsView().environment(model) }
         .reads(.settings, of: model)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -173,6 +183,11 @@ struct PoliciesView: View {
             if open == "lists" || open == "list" {
                 try? await Task.sleep(for: .seconds(1.5))
                 showLists = true
+                return
+            }
+            if open?.hasPrefix("extensions") == true {
+                try? await Task.sleep(for: .seconds(1.5))
+                showExtensions = true
                 return
             }
             if open == "path" { // the first policy's

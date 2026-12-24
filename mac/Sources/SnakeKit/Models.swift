@@ -509,6 +509,8 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     @NullAsEmpty public var tunnels: [Tunnel] = []
     @NullAsEmpty public var policies: [Policy] = []
     @NullAsEmpty public var ruleLists: [RuleList] = []
+    /// Always sent, also empty: a helper keeps them when an app leaves them out.
+    @NullAsEmpty public var extensions: [ExtensionCode] = []
     /// The saved routers of connected mode.
     @NullAsEmpty public var routers: [RouterLink] = []
     /// Where to look for a router that is not saved yet (nil: 8444).
@@ -551,7 +553,7 @@ public struct ClientConfig: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case version, mode, tunnels, policies
         case ruleLists = "rule_lists"
-        case routers
+        case extensions, routers
         case routerPort = "router_port"
         case router
         case blockDoT = "block_dot"
@@ -661,9 +663,11 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     /// policies it may switch (nil: a computer).
     public var router: Bool?
     public var isRouter: Bool { router == true }
+    /// How the extensions do (nil: none, an older helper, or another computer's).
+    public var extensions: [ExtensionStatus]?
 
     enum CodingKeys: String, CodingKey {
-        case version, build, router, mode, interface, tunnels, openvpn, snakey, home, stopped, offline, paused, profile, policies, stats, unsupported, features, follows
+        case version, build, router, mode, interface, tunnels, openvpn, snakey, home, stopped, offline, paused, profile, policies, stats, unsupported, features, follows, extensions
         case routerPolicies = "router_policies"
         case configRevision = "config_revision"
         case revision

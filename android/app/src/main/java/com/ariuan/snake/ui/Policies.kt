@@ -101,7 +101,7 @@ import com.ariuan.snake.stepRow
 import com.ariuan.snake.tr
 
 @Composable
-fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onLists: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit, startOrdering: Boolean = false, startTesting: Boolean = false, onDefault: (() -> Unit)? = null) {
+fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: () -> Unit, onLists: () -> Unit, onEdit: (Int) -> Unit, onFolder: (String) -> Unit, startOrdering: Boolean = false, startTesting: Boolean = false, onDefault: (() -> Unit)? = null, onExtensions: (() -> Unit)? = null) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -116,7 +116,7 @@ fun PoliciesScreen(config: Config, status: Status, model: AppModel, onProfiles: 
         config.policies.firstOrNull { it.id == making && it.from != null }?.let { MakeOwnDialog(model, it, { making = null }) }
         val knowsOwn = knows(model, "follow_own")
         if (testing) TestConnection(model, config, sample = startTesting && model.demo) { testing = false }
-        ProfileRow(config, status, onProfiles, onLists, onDefault)
+        ProfileRow(config, status, onProfiles, onLists, onDefault, onExtensions)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Note(

@@ -7,11 +7,37 @@ import SwiftUI
     @Binding var text: String
     /// For VoiceOver.
     let label: String
+    /// The number of a line to mark, the first is 1 (nil: none).
+    var badLine: Int?
 
     func makeCoordinator() -> Coordinator { Coordinator($text) }
 
     @MainActor final class Coordinator: NSObject {
         var text: Binding<String>
+        /// The line that is marked, and in how long a text.
+        private var marked: (line: Int, length: Int)?
+
+        /// Marks a line, and no other. `composing`: letters are being put
+        /// together (an input method), which a change here would break off.
+        func mark(_ line: Int?, in storage: NSTextStorage, composing: Bool) {
+            let now = line.map { ($0, storage.length) }
+            guard !composing, marked?.line != now?.0 || marked?.length != now?.1 else { return }
+            marked = now
+            storage.beginEditing()
+            storage.removeAttribute(.backgroundColor, range: NSRange(location: 0, length: storage.length))
+            if let line, let range = lineRange(line, of: storage.string as NSString) {
+                #if os(iOS)
+                storage.addAttribute(.backgroundColor, value: UIColor.systemRed.withAlphaComponent(0.22), range: range)
+                #else
+                storage.addAttribute(.backgroundColor, value: NSColor.systemRed.withAlphaComponent(0.22), range: range)
+                #endif
+            }
+            storage.endEditing()
+        }
+
+        /// The text was put in anew, without a mark.
+        func unmarked() { marked = nil }
+
         init(_ text: Binding<String>) { self.text = text }
     }
 }
@@ -39,7 +65,11 @@ extension PlainEditor: UIViewRepresentable {
 
     func updateUIView(_ tv: UITextView, context: Context) {
         context.coordinator.text = $text
-        if tv.text != text { tv.text = text }
+        if tv.text != text {
+            tv.text = text
+            context.coordinator.unmarked()
+        }
+        context.coordinator.mark(badLine, in: tv.textStorage, composing: tv.markedTextRange != nil)
     }
 }
 
@@ -88,8 +118,12 @@ extension PlainEditor: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.text = $text
-        guard let tv = scroll.documentView as? NSTextView, tv.string != text else { return }
-        tv.string = text
+        guard let tv = scroll.documentView as? NSTextView else { return }
+        if tv.string != text {
+            tv.string = text
+            context.coordinator.unmarked()
+        }
+        if let storage = tv.textStorage { context.coordinator.mark(badLine, in: storage, composing: tv.hasMarkedText()) }
     }
 }
 

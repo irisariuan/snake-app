@@ -58,6 +58,8 @@ public protocol HelperAPI: ComputersAPI {
     func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data
     /// A call under /v1/follow (Follow.swift), and its answer.
     func followCall(_ method: String, _ path: String, body: Data?) async throws -> Data
+    /// A call under /v1/extensions (Extensions.swift), and its answer.
+    func extensionCall(_ method: String, _ path: String, body: Data?) async throws -> Data
     /// Closes one tunnel and opens it again with a new session. Answers
     /// at once; the tunnel's error is "restarting" until it is back.
     func restartTunnel(id: String) async throws -> HelperStatus
@@ -536,6 +538,10 @@ public struct HelperClient: HelperAPI {
     public func followCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
         // It may ask the router, and start with what that answers.
         try await reply(method, path, body: body, timeout: HelperClient.saveTimeout)
+    }
+
+    public func extensionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
+        try await reply(method, path, body: body)
     }
 
     /// Where a call goes, and how long it may take: this helper gives a

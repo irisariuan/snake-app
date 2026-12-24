@@ -28,6 +28,7 @@ internal fun EditorOf(
     startTab: Int = 0,
     startRouter: String = "",
     sampleRules: Boolean = false,
+    startTrying: Boolean = false,
 ) {
     val config by model.config.collectAsStateWithLifecycle()
     val status by model.status.collectAsStateWithLifecycle()
@@ -60,6 +61,12 @@ internal fun EditorOf(
             Editing.OfLists -> RuleListsPage(model, config, snackbar, onList = { open(Editing.OfList(it)) }, onDone = back)
 
             is Editing.OfList -> key(e) { RuleListEditor(model, config, e.name, snackbar, onDone = back) }
+
+            Editing.OfExtensions -> ExtensionsPage(model, config, snackbar, open = open, onDone = back)
+
+            is Editing.OfExtension -> key(e) { ExtensionEditor(model, config, e.name, snackbar, startTrying = startTrying, onDone = back) }
+
+            is Editing.OfExtensionYes -> key(e) { ExtensionQuestion(model, e.name, snackbar, onDone = back) }
 
             Editing.OfDiagnostics -> DiagnosticsPage(model, config, snackbar, onDone = back)
 

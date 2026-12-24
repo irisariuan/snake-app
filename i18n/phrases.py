@@ -117,7 +117,7 @@ class App:
                     self.direct.setdefault(l.key, (where, l.args))
             elif (
                 not skipped and WORDS.search(l.key) and not NOT_SHOWN.search(line)
-                and l.key not in NOT_TEXTS and not re.search(r"SNAKE_|^/|^Content-|^\^|xmlns=", l.key)
+                and l.key not in NOT_TEXTS and not re.search(r"SNAKE_|^/|^Content-|^\^|xmlns=|^\s*// ", l.key)
             ):
                 self.unmarked.append(f"{where}: {l.key[:80]!r}")
 
@@ -138,7 +138,7 @@ class App:
 
 
 def apps():
-    demo = {"Demo.swift", "DemoServer.swift", "DemoInterception.swift", "DemoComputers.swift", "DemoFollow.swift", "PairingIconData.swift", "UnixHTTP.swift"}
+    demo = {"Demo.swift", "DemoServer.swift", "DemoInterception.swift", "DemoComputers.swift", "DemoFollow.swift", "DemoExtensions.swift", "PairingIconData.swift", "UnixHTTP.swift"}
     yield App("mac", ["mac/Sources/Snake", "mac/Sources/SnakeKit"], skip=demo)
     yield App("ios", ["ios/App", "ios/Shared", "ios/Kit/Sources/SnakeMobile", "mac/Sources/SnakeKit"],
               skip=demo | {"SelfTest.swift", "FileCore.swift"}, plist="ios/Snake.xcodeproj/project.pbxproj")

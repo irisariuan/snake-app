@@ -37,6 +37,9 @@ public actor DemoHelper: HelperAPI {
     var sampleChanges = 0
     /// The followed routers (DemoFollow.swift).
     var sampleFollows = DemoHelper.sampleFollows()
+    /// The extensions (DemoExtensions.swift).
+    var sampleAllowed = DemoHelper.sampleAllowed
+    var sampleLogCleared = false
 
     public init() {
         var c = ClientConfig()
@@ -123,6 +126,7 @@ public actor DemoHelper: HelperAPI {
             return l
         }()
         c.mitm = DemoHelper.sampleInterception()
+        c.extensions = DemoHelper.sampleExtensions
         c.policies[0].mitm = ["example.com", "!bank.example.com", "news.example", "drop:news.example/ads"]
         cfg = c
     }
@@ -362,7 +366,7 @@ public actor DemoHelper: HelperAPI {
         }
         let ways = (try? String(data: JSONEncoder().encode(demoWays(running: running?.id)), encoding: .utf8)) ?? "[]"
         let json = """
-            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","policy_mitm","mitm_move","mitm_ech","open_ech","fake","mitm_edit","mitm_again","keep_bodies","all_private","missing","follow_router","follow_own"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
+            {"version":"demo","features":["country","selection","dns_protocol","own_dns","sniff_sni","drop_mode","webrtc","path","mitm","mitm_rules","mitm_activity","policy_mitm","mitm_move","mitm_ech","open_ech","fake","mitm_edit","mitm_again","keep_bodies","all_private","missing","follow_router","follow_own","extensions"],"config_revision":"demo-\(revision)","mode":"\(cfg.mode)"\(profile)\(paused),"policies":\(ways),"interface":"utun7","openvpn":true,"snakey":true,"stopped":\(stopped),"home":\(home),"tunnels":[\(tunnels)],\
             "stats":{"Direct":1284,"Tunnel":342,"Blocked":17,"Failed":2,"DNS":911}}
             """
         var status = try GoTime.decoder().decode(HelperStatus.self, from: Data(json.utf8))

@@ -32,6 +32,15 @@ sealed interface Editing {
     /** name null: a new list (RuleListWork.opening, when it was read from somewhere). */
     data class OfList(val name: String?) : Editing
 
+    /** The extensions, on this phone only: a computer is asked on itself. */
+    data object OfExtensions : Editing
+
+    /** name null: a new extension. */
+    data class OfExtension(val name: String?) : Editing
+
+    /** The question whether an extension may run here. */
+    data class OfExtensionYes(val name: String) : Editing
+
     /** Name lookups and the log. Nothing is edited there, but it opens like an editor. */
     data object OfDiagnostics : Editing
 
@@ -50,7 +59,9 @@ fun Editing.existsIn(config: Config): Boolean = when (this) {
     is Editing.OfPolicy -> id == null || config.policies.any { it.id == id }
     is Editing.OfTunnel -> id == null || config.tunnel(id) != null
     Editing.OfSettings, Editing.OfProfiles, Editing.OfLists, Editing.OfDiagnostics, Editing.OfComputers,
-    Editing.OfInterception -> true
+    Editing.OfInterception, Editing.OfExtensions -> true
+    is Editing.OfExtension -> name == null || config.extension(name) != null
+    is Editing.OfExtensionYes -> config.extension(name) != null
     is Editing.OfContentRule -> index == null || index in config.intercepts.rules.indices
     is Editing.OfFolder -> name == null || config.folder(name) != null
     is Editing.OfRouter -> config.savedRouter(key) != null

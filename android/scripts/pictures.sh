@@ -98,6 +98,10 @@ shot activity-paused --es page activity --ez on true --es screen activity-paused
 shot activity-messages --es page activity --ez on true --es screen activity-messages
 shot rule-lists --es page policies --ez on true --es screen lists
 shot rule-list --es page policies --ez on true --es screen list
+shot extensions --es page policies --ez on true --es screen extensions
+shot extension-allow --es page policies --ez on true --es screen extension-allow
+shot extension --es page policies --ez on true --es screen extension
+shot extension-try --es page policies --ez on true --es screen extension-try
 shot profiles --es page policies --ez on true --es screen profiles
 shot profile --es page policies --ez on true --es screen profile
 # Restart: a new process opens the app again, with routing back on.

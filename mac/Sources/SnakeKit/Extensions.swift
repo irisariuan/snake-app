@@ -1,0 +1,391 @@
+import Foundation
+import Observation
+
+// Extensions: scripts that a person wrote and that rules ask (snake-core
+// shared/extension, daemon/extensions.go). The code is in the settings;
+// whether it may run is decided on each device, for each version of it.
+
+/// The code of an extension, as saved (snake-core config.Extension).
+public struct ExtensionCode: Codable, Equatable, Sendable {
+    public var name: String
+    public var code: String
+
+    public init(name: String, code: String) {
+        self.name = name
+        self.code = code
+    }
+
+    /// The most that the core takes, in bytes.
+    public static let most = 256 << 10
+}
+
+/// How an extension does, in the helper's status.
+public struct ExtensionStatus: Codable, Equatable, Sendable {
+    public var name: String
+    public var allowed: Bool
+    /// It failed several times in a row and rests until then.
+    public var paused: Date?
+}
+
+/// An extension as the helper of this device has it.
+public struct ExtensionInfo: Codable, Equatable, Identifiable, Sendable {
+    public var name: String
+    public var allowed: Bool
+    public var paused: Date?
+    public var code: String
+    /// The code that was allowed last, when that is another.
+    public var before: String?
+    /// Why its last answer is missing.
+    public var problem: String?
+
+    public var id: String { name.lowercased() }
+}
+
+/// A line of code or of a message, with what changed. The core worded it so
+/// that nothing in it is hidden.
+public struct ShownLine: Codable, Equatable, Sendable {
+    /// "+": new, "-": gone (nil: it stayed).
+    public var kind: String?
+    public var number: Int?
+    public var text: String
+    /// It has characters that cannot be seen: they are shown as \u{…}.
+    public var odd: Bool?
+
+    /// Lines to draw: a very long one is several, as a text that is too high
+    /// may not be drawn at all. Only the first has the number.
+    static func pieces(_ lines: [ShownLine], of length: Int = 1000) -> [ShownLine] {
+        lines.flatMap { line -> [ShownLine] in
+            guard line.text.utf8.count > length else { return [line] }
+            var out: [ShownLine] = [], rest = Substring(line.text)
+            while !rest.isEmpty {
+                var piece = line
+                piece.text = String(rest.prefix(length))
+                if !out.isEmpty { piece.number = nil }
+                out.append(piece)
+                rest = rest.dropFirst(length)
+            }
+            return out
+        }
+    }
+}
+
+/// The code for the person who may allow it.
+public struct ShownCode: Codable, Equatable, Sendable {
+    /// What to allow.
+    public var code: String
+    @NullAsEmpty public var lines: [ShownLine] = []
+
+    public var changed: Bool { lines.contains { $0.kind != nil } }
+    public var odd: Bool { lines.contains { $0.odd == true } }
+}
+
+public struct ExtensionLogLine: Codable, Equatable, Sendable {
+    public var time: Date
+    public var text: String
+    /// It says why an answer is missing; nil: the script wrote it.
+    public var problem: Bool?
+}
+
+/// What came of code that was only looked at.
+public struct ExtensionTrial: Codable, Equatable, Sendable {
+    public struct Info: Codable, Equatable, Sendable {
+        @NullAsEmpty public var functions: [String] = []
+    }
+
+    public struct Verdict: Codable, Equatable, Sendable {
+        public var yes: Bool?
+        public var block: Bool?
+        public var word: String?
+    }
+
+    public struct Change: Codable, Equatable, Sendable {
+        public var block: Bool?
+        public var reply: Bool?
+    }
+
+    public struct Problem: Codable, Equatable, Sendable {
+        public var kind: String
+        public var message: String
+        public var line: Int?
+        public var column: Int?
+
+        /// The message, with the line when it is known.
+        public var text: String {
+            let what = said(message.escapingControls)
+            return line.map { tr("Line \($0): \(what)") } ?? what
+        }
+    }
+
+    public init() {}
+
+    public var info: Info?
+    public var verdict: Verdict?
+    public var change: Change?
+    @NullAsEmpty public var lines: [ShownLine] = []
+    /// Why there is no body, or not all of it: "missing", "cut", "other" or "long".
+    public var bodyState: String?
+    public var edited: Bool?
+    @NullAsEmpty public var log: [String] = []
+    public var error: Problem?
+
+    enum CodingKeys: String, CodingKey {
+        case info, verdict, change, lines, edited, log, error
+        case bodyState = "body_state"
+    }
+
+    /// What it answered, in a sentence (nil: see `error`).
+    public var outcome: String? {
+        if let v = verdict {
+            if v.block == true { return tr("It says “block”: the connection is stopped.") }
+            if v.yes == true { return tr("It says yes: a rule with this extension takes the connection.") }
+            if let w = v.word, !w.isEmpty { return tr("It says “\(w.escapingControls)”: a rule that asks for this word takes the connection.") }
+            return tr("It says no: a rule with this extension does not take the connection.")
+        }
+        guard let c = change else { return nil }
+        if c.block == true { return tr("It stops this message.") }
+        if c.reply == true { return tr("It answers in the site’s place. The site gets nothing.") }
+        return lines.contains { $0.kind != nil } ? tr("It changes this message:") : tr("It changes nothing.")
+    }
+
+    /// What to know about the body that it was tried with.
+    public var bodyNote: String? {
+        switch bodyState {
+        case "cut": tr("Only the start of the body was kept, so it was tried with that.")
+        case "missing": tr("The body was not kept, so it was tried without one.")
+        case "other": tr("The body is not text. An extension does not get it.")
+        case "long": tr("The body is too long. An extension does not get it.")
+        default: nil
+        }
+    }
+}
+
+/// What code is tried with.
+public enum ExtensionSample: Equatable, Sendable {
+    case connection(FlowRecord)
+    /// A request that is kept: what the app sent, or the site's answer.
+    case message(UInt64, answer: Bool)
+}
+
+private struct TrialQuestion: Encodable {
+    struct Record: Encodable {
+        var time: Date
+        var name: String?
+        var reverseName: String?
+        var dst: String
+        var network: String
+        var app: AppInfo
+        var lookup: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case time, name, dst, network, app, lookup
+            case reverseName = "reverse_name"
+        }
+    }
+
+    var code: String
+    var record: Record?
+    var function: String?
+    var live: UInt64?
+}
+
+extension HelperAPI {
+    static var noExtensions: String { tr("The Snake that runs the policies is older and has no extensions. Update it first.") }
+
+    private func ask<T: Decodable>(_ method: String, _ path: String, _ body: Data? = nil) async throws -> T {
+        do {
+            let said = try await extensionCall(method, "/v1/extensions" + path, body: body)
+            do { return try GoTime.decoder().decode(T.self, from: said) } catch { throw HelperError.badReply("\(error)") }
+        } catch HelperError.refused(let why) where HelperError.isOlder(why) {
+            throw HelperError.refused(Self.noExtensions)
+        }
+    }
+
+    private func place(_ name: String) -> String { "/" + pathSegment(name) }
+
+    public func extensions() async throws -> [ExtensionInfo] { try await ask("GET", "") }
+    public func shownCode(_ name: String) async throws -> ShownCode { try await ask("GET", place(name) + "/lines") }
+    /// Lets it run with this code on this device; the helper refuses when the
+    /// code is another by now.
+    public func allowExtension(_ name: String, code: String) async throws -> [ExtensionInfo] {
+        try await ask("POST", place(name) + "/allow", JSONEncoder().encode(["code": code]))
+    }
+    public func stopExtension(_ name: String) async throws -> [ExtensionInfo] { try await ask("DELETE", place(name) + "/allow") }
+    public func extensionLog(_ name: String) async throws -> [ExtensionLogLine] { try await ask("GET", place(name) + "/log") }
+    public func clearExtensionLog(_ name: String) async throws -> [ExtensionInfo] { try await ask("DELETE", place(name) + "/log") }
+    /// Runs the code once, without asking its functions anything.
+    public func checkExtension(_ code: String) async throws -> ExtensionTrial { try await ask("POST", "/check", JSONEncoder().encode(["code": code])) }
+
+    /// Asks code about something that was there. It has no effect.
+    public func tryExtension(_ code: String, with sample: ExtensionSample) async throws -> ExtensionTrial {
+        var q = TrialQuestion(code: code)
+        switch sample {
+        case .connection(let r):
+            q.record = .init(time: r.time, name: r.name, reverseName: r.reverseName, dst: r.dst, network: r.network, app: r.app, lookup: r.lookup)
+        case .message(let id, let answer):
+            (q.live, q.function) = (id, answer ? "answer" : "request")
+        }
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .iso8601
+        return try await ask("POST", "/try", e.encode(q))
+    }
+
+    public func extensionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
+        throw HelperError.refused(Self.noExtensions)
+    }
+}
+
+/// An extension being edited.
+public struct ExtensionDraft: Identifiable, Equatable, Sendable {
+    public let id = UUID()
+    public var it: ExtensionCode
+    /// Its name before the edit (nil: a new one).
+    public var old: String?
+
+    public init(_ it: ExtensionCode, old: String? = nil) {
+        self.it = it
+        self.old = old
+    }
+
+    /// What a new one begins with.
+    public static let start = """
+        // Rule: extension:NAME
+        function connection(c) {
+          // c.names, c.address, c.port, c.app, c.network, c.hour, c.weekday
+          return c.names.some(n => n.endsWith("example.com"));
+        }
+
+        """
+    /// The same for a rule of a MITM tab.
+    public static let startMessages = """
+        // MITM rule: extension:example.com;run:NAME
+        function request(r) {
+          // r.url, r.method, r.headers, r.body
+          delete r.headers["x-tracking"];
+        }
+
+        function answer(a) {
+          // a.url, a.status, a.headers, a.body (null: not text, or too long)
+          if (a.body !== null) a.body = a.body.replace("old", "new");
+        }
+
+        """
+
+    /// A name for the file at a path.
+    public static func name(ofFile name: String) -> String {
+        let stem = name.split(separator: ".").first.map(String.init) ?? ""
+        var name = String(stem.map { ClientConfig.fitsExtensionName($0) ? $0 : "-" }.drop { "._-".contains($0) })
+            .precomposedStringWithCanonicalMapping
+        while name.utf8.count > 64 { name.removeLast() }
+        return name
+    }
+}
+
+/// Where a line of a text is, without its end. Lines end as an editor and
+/// the core count them: at a line feed. nil: there is no such line, or
+/// nothing in it.
+func lineRange(_ line: Int, of text: NSString) -> NSRange? {
+    var start = 0
+    for _ in 1..<max(1, line) {
+        let end = text.range(of: "\n", range: NSRange(location: start, length: text.length - start))
+        guard end.location != NSNotFound else { return nil }
+        start = end.location + 1
+    }
+    let end = text.range(of: "\n", range: NSRange(location: start, length: text.length - start))
+    let length = (end.location == NSNotFound ? text.length : end.location) - start
+    return length > 0 ? NSRange(location: start, length: length) : nil
+}
+
+extension ClientConfig {
+    /// As snake-core shared/match CheckExtensionName.
+    static func fitsExtensionName(_ c: Character) -> Bool { c.isLetter || c.isNumber || "._-".contains(c) }
+
+    /// The policies whose rules name an extension.
+    public func policies(usingExtension name: String) -> [Policy] {
+        let n = NSRegularExpression.escapedPattern(for: name)
+        guard let rule = try? NSRegularExpression(pattern: #"(?<![\w.-])extension(?:\[[^\]]*\])?:"# + n + #"(?![\w.-])"#, options: .caseInsensitive),
+              let run = try? NSRegularExpression(pattern: #";\s*run:\s*["']?"# + n + #"(?![\w.-])"#, options: .caseInsensitive) else { return [] }
+        func has(_ r: NSRegularExpression, _ lines: [String]) -> Bool {
+            lines.contains { r.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }
+        }
+        return policies.filter { has(rule, $0.domains) || has(run, $0.mitm) }
+    }
+
+    /// Saves an extension in place of the one it was. Returns why it cannot be.
+    public mutating func saveExtension(_ draft: ExtensionDraft) -> String? {
+        var it = draft.it
+        // As it is typed in a rule: a file can have its é in two parts.
+        it.name = it.name.trimmingCharacters(in: .whitespaces).precomposedStringWithCanonicalMapping
+        guard !it.name.isEmpty else { return tr("Give the extension a name.") }
+        guard it.name.allSatisfy(Self.fitsExtensionName), let first = it.name.first, !"._-".contains(first) else {
+            return tr("The name can have only letters, digits, dots, - and _, and begins with a letter or digit.")
+        }
+        guard it.name.utf8.count <= 64 else { return tr("The name is too long.") }
+        guard it.code.utf8.count <= ExtensionCode.most else { return tr("The code is too long: 256 KB are the most.") }
+        let i = draft.old.flatMap { old in extensions.firstIndex { $0.name.lowercased() == old.lowercased() } }
+        if let other = extensions.firstIndex(where: { $0.name.lowercased() == it.name.lowercased() }), other != i {
+            return tr("There is another extension with this name.")
+        }
+        if let old = draft.old, i != nil, old.lowercased() != it.name.lowercased(), let p = policies(usingExtension: old).first {
+            return tr("The policy “\(p.name)” uses this extension by its name, so the name has to stay.")
+        }
+        if let i { extensions[i] = it } else { extensions.append(it) }
+        return nil
+    }
+
+    /// Only what is saved of one extension, to see whether that changed.
+    public func only(extension name: String) -> ClientConfig {
+        var part = ClientConfig()
+        part.extensions = extensions.filter { $0.name.lowercased() == name.lowercased() }
+        return part
+    }
+}
+
+/// What the Extensions page shows beside the settings; read while it is open.
+@MainActor @Observable
+public final class ExtensionsState {
+    public private(set) var list: [ExtensionInfo] = []
+    /// Why it cannot be read.
+    public private(set) var problem: String?
+    /// Changes that wait for the helper: its answers from before them are old.
+    @ObservationIgnored private var waiting = 0
+    @ObservationIgnored private var turn = 0
+
+    public init() {}
+
+    public func read(_ helper: any HelperAPI) async {
+        let mine = turn
+        do {
+            let now = try await helper.extensions()
+            guard waiting == 0, mine == turn else { return }
+            if list != now { list = now }
+            problem = nil
+        } catch {
+            guard !Task.isCancelled, waiting == 0, mine == turn else { return }
+            problem = error.localizedDescription
+        }
+    }
+
+    public func info(_ name: String) -> ExtensionInfo? { list.first { $0.id == name.lowercased() } }
+
+    /// Lets it run, or not any more (code nil). Shown at once; returns why it
+    /// was refused, and it is then as before.
+    public func allow(_ name: String, code: String?, _ helper: any HelperAPI) async -> String? {
+        let was = list
+        turn += 1
+        waiting += 1
+        if let i = list.firstIndex(where: { $0.id == name.lowercased() }) {
+            (list[i].allowed, list[i].before) = (code != nil, code == nil ? list[i].before : nil)
+        }
+        defer { waiting -= 1 }
+        do {
+            let now = if let code { try await helper.allowExtension(name, code: code) } else { try await helper.stopExtension(name) }
+            turn += 1
+            if waiting == 1 { list = now }
+            return nil
+        } catch {
+            turn += 1
+            if waiting == 1 { list = was }
+            return error.localizedDescription
+        }
+    }
+}
