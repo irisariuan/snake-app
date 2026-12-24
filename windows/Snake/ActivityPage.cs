@@ -295,6 +295,7 @@ public sealed partial class ActivityPage : LivePage
     /// The requests on a connection, in its details.
     private void ShowRequests(Row row, List<Exchange> requests)
     {
+        if (row.Box.Content is null) return; // never opened: Details() reads them
         var now = string.Concat(requests.Select(e => $"{e.RowKey} {e.Detail}\n"));
         if (row.RequestsShown == now) return;
         row.RequestsShown = now;

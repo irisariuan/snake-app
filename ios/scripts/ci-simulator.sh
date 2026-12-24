@@ -109,7 +109,7 @@ for open in interception interception-rule interception-sites; do
 	shot "$open" 6 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=$open
 done
 for open in activity-live activity-request activity-picture; do
-	shot "$open" 6 SIMCTL_CHILD_SNAKE_TAB=activity SIMCTL_CHILD_SNAKE_OPEN=$open
+	shot "$open" 9 SIMCTL_CHILD_SNAKE_TAB=activity SIMCTL_CHILD_SNAKE_OPEN=$open
 done
 for open in computers computers-computer computers-policies computers-tunnels computers-activity computers-routers computers-server computers-add computers-pair computers-client; do
 	shot "$open" 7 SIMCTL_CHILD_SNAKE_TAB=settings SIMCTL_CHILD_SNAKE_OPEN=$open

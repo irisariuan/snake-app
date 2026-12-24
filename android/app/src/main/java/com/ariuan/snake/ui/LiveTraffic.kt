@@ -121,7 +121,7 @@ internal fun LiveTrafficBar(state: LiveState, routing: Boolean, scope: Coroutine
             if (!routing) tr("Requests can be seen while Snake is on.")
             else tr("Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords."),
             state.on,
-            enabled = routing,
+            enabled = routing || state.on, // what is kept can always be dropped
         ) { on -> scope.launch { state.keepContent(on) } }
         if (routing) state.problem?.let { WarningLine(it) }
         if (state.live.events.isNotEmpty()) TextButton(onClick = { scope.launch { state.clear() } }) { Text(tr("Clear the requests")) }

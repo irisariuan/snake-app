@@ -51,7 +51,7 @@ public sealed partial class ActivityPage
     private void ShowTraffic()
     {
         bar.Visibility = ShowsTraffic ? Visibility.Visible : Visibility.Collapsed;
-        keep.IsEnabled = Unable is null;
+        keep.IsEnabled = Unable is null || (wanted ?? live.Content); // what is kept can always be dropped
         if (keep.IsOn != (wanted ?? live.Content)) keep.IsOn = wanted ?? live.Content;
         clear.Visibility = live.Events.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         barNote.Text = Unable ?? trafficProblem ?? "";

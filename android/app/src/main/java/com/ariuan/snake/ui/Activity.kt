@@ -134,7 +134,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
                 // the newest rows show (without this, the keys would hold
                 // the row that was first).
                 val list = rememberLazyListState()
-                DisposableEffect(rows.first().key) {
+                DisposableEffect(rows.first().key, showsTraffic) {
                     if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0 && !list.isScrollInProgress) {
                         list.requestScrollToItem(0)
                     }

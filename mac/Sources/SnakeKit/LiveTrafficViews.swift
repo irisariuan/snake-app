@@ -41,7 +41,7 @@ public struct LiveTrafficBar: View {
             Toggle("Live Traffic", isOn: Binding(get: { state.isOn }, set: { on in Task { if let why = await state.keepContent(on, helper) { tell(why) } } }))
                 .labelsHidden()
                 .toggleStyle(.switch)
-                .disabled(unable != nil)
+                .disabled(unable != nil && !state.isOn) // what is kept can always be dropped
         }
         .padding(.vertical, 4)
     }
