@@ -9,6 +9,12 @@ extension ClientConfig {
     /// `leaving` takes its place in what uses it: that traffic is blocked and
     /// never goes out directly.
     public mutating func removeTunnel(id: String, leaving missing: Missing? = nil) {
+        removeTunnel(id: id, leaving: missing.map { m in { _ in m } })
+    }
+
+    /// - Parameter missing: what to leave in a policy, folder or the global
+    ///   settings.
+    mutating func removeTunnel(id: String, leaving missing: ((OwnTunnels.Item) -> Missing)?) {
         if let missing {
             // One that reached a router through it has no other way, and does
             // not name it: it would go out directly.
@@ -18,15 +24,16 @@ extension ClientConfig {
                     policies[i].missing = [Missing(kind: Missing.choice)]
                 }
             }
-            func left(_ tunnels: [String]?, _ list: [Missing]?) -> [Missing]? {
-                tunnels?.contains(id) == true && list?.contains(missing) != true ? (list ?? []) + [missing] : list
+            func left(_ tunnels: [String]?, _ list: [Missing]?, _ item: OwnTunnels.Item) -> [Missing]? {
+                let missing = missing(item)
+                return tunnels?.contains(id) == true && list?.contains(missing) != true ? (list ?? []) + [missing] : list
             }
             for i in policies.indices {
-                policies[i].missing = left(policies[i].tunnels, policies[i].missing)
+                policies[i].missing = left(policies[i].tunnels, policies[i].missing, .policy(policies[i].uid ?? ""))
                 policies[i].tunnels.removeAll { $0 == id }
             }
-            for i in folders.indices { folders[i].missing = left(folders[i].tunnels, folders[i].missing) }
-            if let g = global { global?.missing = left(g.tunnels, g.missing) }
+            for i in folders.indices { folders[i].missing = left(folders[i].tunnels, folders[i].missing, .folder(folders[i].name)) }
+            if let g = global { global?.missing = left(g.tunnels, g.missing, .global) }
         }
         tunnels.removeAll { $0.id == id }
         for i in routers.indices where routers[i].tunnel == id {
