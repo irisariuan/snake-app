@@ -207,7 +207,7 @@ extension RuleCheck {
     private static let which = [(name: "method", values: ["GET", "POST"]), (name: "status", values: ["4xx", "5xx", "404"])]
     private static let interceptOptions = [
         "drop": looking + which, "record": looking + which, "replace": looking + which, "remove": looking + which,
-        "append": [looking[0]] + which + [(name: "as", values: ["escaped"])],
+        "append": [looking[0]] + which,
         "header": [looking[0]] + which,
         "slow": [(name: "delay", values: ["2s"]), (name: "speed", values: ["50KB", "1Mbit"])] + which,
     ]

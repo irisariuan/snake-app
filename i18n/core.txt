@@ -899,31 +899,27 @@ what to put there
 what to put in the field instead
 only for answers such as 404 or 4xx
 how much a second: 50KB or 2Mbit
-how the text is written
 what was wrong with the request
 what went wrong at the site
 a slow phone connection
 behind the site goes ;body: with the text to add, or ;field: and then ;value:, as in append:example.com;body:text
-behind the site goes ;set:, ;add: or ;delete: with a header, as in header:example.com;set:User-Agent: Test
+behind the site goes ;set:, ;add: or ;delete: with a header, as in header:example.com;set:"User-Agent: Test"
 nothing goes behind the site: the options say how slow, as in slow[delay=2s;speed=50KB]:example.com
 write the text to add, as in append:example.com;body:text
 write the field, as in replace:example.com;field:user.name;to:Bob
 say what to add, as in append:example.com;field:user.tags;value:new
 say what to put in the field, as in replace:example.com;field:user.name;to:Bob, or use remove:
 part= and regex= do not go with a field
-a field has no ; in it: each change goes on its own line, and a name with ; stands in ""
 $ is the whole document: name a field of it
-write the header with its value, as in header:example.com;set:User-Agent: Test
+write the header with its value, as in header:example.com;set:"User-Agent: Test"
 write only the name of the header, as in header:example.com;delete:Cookie
 status must be like 404, 4xx or 400-499
 a request goes out before the site answers: status= goes with in=download
 speed must be like 50KB or 2Mbit a second, from 100B to 1GB
 say how slow, as in slow[delay=2s]:example.com or slow[speed=50KB]:example.com
-as must be text or escaped, and goes with ;body:
 sites send this header, apps do not: write header[in=download]
-a header has one value here: a second change goes on its own line
 the header Host says which site it is: use redirect: in the policy to lead a site elsewhere
-write a field as in user.name, items[0].price or items.*.price, and "a.b" for a name with a dot
+write a field as in user.name, items[0].price or items.*.price, and '"a.b"' for a name with a dot
 the field is too long
 too many large JSON documents at once
 unknown option "{0}" ({1})

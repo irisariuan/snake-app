@@ -122,18 +122,22 @@ append:example.com;body:<script>alert(1)</script>
 append:example.com/api;field:user.tags;value:new
 replace:example.com/api;field:user.name;to:Bob
 remove:example.com/api;field:items.*.ads
-header:example.com;set:User-Agent: Test
+header:example.com;set:"User-Agent: Test"
 header[in=download]:example.com;delete:Set-Cookie
 slow[delay=2s;speed=50KB]:example.com/video
 drop[method=POST]:example.com/api
 record[status=4xx]:example.com
 ```
 
+- **Quotation marks:** a value with a space, a colon, a semicolon or a
+  quotation mark goes in `""` or `''`, else the line is refused. `\"` and
+  `\\` stand for themselves there, `\n` is a new line. In JSON `5`, `true`
+  and `null` are values, `"5"` is a text, and `'{"a":1}'` an object.
 - **Direction:** `header:` changes what the device sends, `append:` and
   `;field:` what the site sends, and `in=upload` or `in=download` says
   otherwise. `slow:` waits before the request and slows both ways.
 - **Fields:** `;field:` changes one field of JSON and leaves the rest as it
-  is: `items[0].price`, `items.*.price`, `"a.b"` for a name with a dot. A
+  is: `items[0].price`, `items.*.price`, `'"a.b"'` for a name with a dot. A
   JSON document over 1 MB is not changed.
 - **`method=` and `status=`** (`404`, `4xx`, `400-499`) go with each of these
   lines. A line with `status=` is about the answer.
