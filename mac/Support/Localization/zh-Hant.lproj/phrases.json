@@ -340,6 +340,7 @@
 "Replace It": "取代",
 "Request Body": "請求本文",
 "Request Headers": "請求標頭",
+"Requests can be seen while Snake is on.": "Snake 開啟時才能看到請求。",
 "Restart": "重新啟動",
 "Restart Anyway": "仍要重新啟動",
 "Restarting": "正在重新啟動",

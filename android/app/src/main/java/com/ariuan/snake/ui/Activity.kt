@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,9 +74,10 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
     // Requests are only this phone's own.
     val own = model.there == null
     val traffic = remember { LiveState(model) }
+    val scope = rememberCoroutineScope()
     val requests = if (own) traffic.live.events else emptyList()
     val showsTraffic = own && (config.intercepts.on || requests.isNotEmpty())
-    if (showsTraffic) Polling(1000) { traffic.read() }
+    if (showsTraffic && routing) Polling(1000) { traffic.read() }
     if (test in TRAFFIC_TESTS) {
         LaunchedEffect(Unit) {
             traffic.keepContent(true)
@@ -124,7 +126,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
-        if (showsTraffic && rows.isEmpty()) LiveTrafficBar(traffic)
+        if (showsTraffic && rows.isEmpty()) LiveTrafficBar(traffic, routing, scope)
         when {
             rows.isNotEmpty() -> {
                 // The keys hold the rows in place while the person reads
@@ -143,7 +145,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
-                    if (showsTraffic) item(key = "live") { LiveTrafficBar(traffic) }
+                    if (showsTraffic) item(key = "live") { LiveTrafficBar(traffic, routing, scope) }
                     items(rows, key = { it.key }) {
                         when (it) {
                             is ActivityItem.Connection -> RecordRow(it.record, model, config) { shown = it.record }

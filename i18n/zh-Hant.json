@@ -2810,6 +2810,7 @@
   "The requests to these sites are in Activity, with Live traffic switched on there.": "傳送到這些網站的請求顯示在「活動」中，請在那裡開啟「即時流量」。",
   "Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords.": "此頁面開啟期間，顯示 Snake 從現在起開啟的連線中的請求，以及每個本文的開頭。它們只保留在記憶體中，可能包含密碼。",
   "The Snake that runs the policies is older and cannot show requests here. Update it first.": "執行策略的 Snake 版本較舊，無法在此顯示請求。請先更新它。",
+  "Requests can be seen while Snake is on.": "Snake 開啟時才能看到請求。",
   "Clear the requests": "清除請求"
  },
  "core": {

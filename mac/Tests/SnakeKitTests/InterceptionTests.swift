@@ -84,6 +84,7 @@ import Testing
         more.events = [l.events[0]]
         more.events[0].status = 500
         more.seq = 5
+        more.content = true
         l.add(more, after: 4)
         #expect(l.events.count == 3 && l.events[0].status == 500)
         l.add(more, after: 4)
@@ -111,6 +112,10 @@ import Testing
         #expect(SitePicture.open(huge) == nil)
         #endif
         #expect("a\n\n".withoutLastBreak == "a\n" && "a".withoutLastBreak == "a")
+        // Switched off: only what a rule was for stays.
+        l.events = [news, logo]
+        l.switched(to: false)
+        #expect(l.events.map(\.id) == [1])
         #expect(try await demo.clearLive().events.isEmpty)
     }
 

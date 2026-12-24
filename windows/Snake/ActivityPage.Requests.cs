@@ -28,7 +28,9 @@ public sealed partial class ActivityPage
     /// Only this computer's own: another one does not hand them out.
     private List<Exchange> Requests => Model.Computer is null ? live.Events : [];
     private bool ShowsTraffic => Model.Computer is null && (Model.Config.Mitm?.On == true || live.Events.Count > 0);
-    private bool KnowsTraffic => Model.Status?.Knows("mitm_activity") ?? true;
+    /// Why nothing can be seen now (null: it can).
+    private string? Unable => Model.Status?.Knows("mitm_activity") == false ? Tr.T("The Snake that runs the policies is older and cannot show requests here. Update it first.")
+        : Model.Status?.Stopped == true ? Tr.T("Requests can be seen while Snake is on.") : null;
 
     /// The switch above the list.
     private Border TrafficBar()
@@ -49,10 +51,10 @@ public sealed partial class ActivityPage
     private void ShowTraffic()
     {
         bar.Visibility = ShowsTraffic ? Visibility.Visible : Visibility.Collapsed;
-        keep.IsEnabled = KnowsTraffic;
+        keep.IsEnabled = Unable is null;
         if (keep.IsOn != (wanted ?? live.Content)) keep.IsOn = wanted ?? live.Content;
         clear.Visibility = live.Events.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        barNote.Text = KnowsTraffic ? trafficProblem ?? "" : Tr.T("The Snake that runs the policies is older and cannot show requests here. Update it first.");
+        barNote.Text = Unable ?? trafficProblem ?? "";
         barNote.Visibility = barNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -61,7 +63,7 @@ public sealed partial class ActivityPage
         while (turns == mine)
         {
             // Closed to the tray, nobody looks at it.
-            if (Model.Problem is null && Model.Status is not null && ShowsTraffic && KnowsTraffic && MainWindow.Main.AppWindow.IsVisible) await ReadTraffic();
+            if (Model.Problem is null && Model.Status is not null && ShowsTraffic && Unable is null && MainWindow.Main.AppWindow.IsVisible) await ReadTraffic();
             await Task.Delay(1000);
         }
     }
@@ -113,7 +115,7 @@ public sealed partial class ActivityPage
             {
                 var got = await Model.Helper.KeepContentAsync(w);
                 turn++;
-                live.Content = got.Content;
+                live.Switched(got.Content);
                 if (wanted == w) break;
             }
             catch (Exception e)
@@ -133,10 +135,17 @@ public sealed partial class ActivityPage
     private void GoTo(string key)
     {
         if (rows.Find(r => r.Key == key) is not { } row) return;
-        if (row.Box.Visibility != Visibility.Visible) search.Text = "";
+        if (row.Box.Visibility != Visibility.Visible) Unfilter();
         row.Box.IsExpanded = true;
         row.Box.UpdateLayout();
         row.Box.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = false });
+    }
+
+    /// The text box tells of its new text only later.
+    private void Unfilter()
+    {
+        search.Text = "";
+        Filter();
     }
 
     /// For screenshots (SNAKE_OPEN): the switch on, and the first or second
@@ -163,7 +172,7 @@ public sealed partial class ActivityPage
         var place = Ui.Text(e.Place);
         (place.TextWrapping, place.TextTrimming, place.MaxLines) = (TextWrapping.Wrap, TextTrimming.CharacterEllipsis, 2);
         var glyph = !string.IsNullOrEmpty(e.Blocked) ? Ui.Glyph.Blocked : e.IsFailed ? Ui.Glyph.Warning : Ui.Glyph.Globe;
-        row.Box.Header = Ui.Row(Ui.Lead(Ui.Icon(glyph, 18), Ui.Stack(2, Ui.Text(who), Ui.Lead(Tag(e.ShownMethod), place), Ui.Note(e.Detail))), Ui.Note($"{e.Time.ToLocalTime():T}"));
+        row.Box.Header = Ui.Row(Ui.Lead(Ui.Icon(glyph, 18), Ui.Stack(2, Ui.Text(who), Ui.Lead(Chip(e.ShownMethod), place), Ui.Note(e.Detail))), Ui.Note($"{e.Time.ToLocalTime():T}"));
         AutomationProperties.SetName(row.Box, $"{who}, {e.ShownMethod} {e.Place}, {e.Detail}");
         row.Details = () => RequestDetails(e, line);
         var opened = open.Contains(row.Key);

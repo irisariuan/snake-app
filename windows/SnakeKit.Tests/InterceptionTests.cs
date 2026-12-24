@@ -91,7 +91,7 @@ public class InterceptionTests
     {
         static Exchange E(long id, int? status = null) => new() { Id = id, Status = status };
         var l = new LiveTraffic();
-        Assert.True(l.Add(new() { Events = [E(1), E(2)], Seq = 2 }, 0));
+        Assert.True(l.Add(new() { Events = [E(1), E(2)], Seq = 2, Content = true }, 0));
         // The first one got its answer.
         Assert.True(l.Add(new() { Events = [E(1, 200), E(3)], Seq = 4, Content = true }, 2));
         Assert.Equal([1, 2, 3], l.Events.Select(e => e.Id));
@@ -101,10 +101,14 @@ public class InterceptionTests
         Assert.False(l.Add(new() { Events = [E(9)], Seq = 9 }, 2));
         Assert.False(l.Add(new() { Seq = 4, Content = true }, 4));
         // The helper started again.
-        Assert.True(l.Add(new() { Events = [E(1)], Seq = 1 }, 4));
+        Assert.True(l.Add(new() { Events = [E(1)], Seq = 1, Content = true }, 4));
         Assert.Single(l.Events);
-        l.Add(new() { Events = [.. Enumerable.Range(1, 300).Select(n => E(n))], Seq = 300 }, 1);
+        l.Add(new() { Events = [.. Enumerable.Range(1, 300).Select(n => E(n))], Seq = 300, Content = true }, 1);
         Assert.Equal((LiveTraffic.Most, 101), (l.Events.Count, l.Events[0].Id));
+        // Switched off: only what a rule was for stays.
+        l.Events[5].Matches = [new() { Rule = "r", Count = 1 }];
+        l.Switched(false);
+        Assert.Equal(106, Assert.Single(l.Events).Id);
     }
 
     /// Requests are rows of the Activity list, by time; one from before every connection comes last.

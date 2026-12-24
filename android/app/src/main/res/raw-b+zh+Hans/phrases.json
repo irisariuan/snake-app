@@ -625,6 +625,7 @@
 "Request body": "请求正文",
 "Request headers": "请求标头",
 "Requests": "请求",
+"Requests can be seen while Snake is on.": "Snake 开启时才能看到请求。",
 "Restart": "重新启动",
 "Restart Snake": "重新启动 Snake",
 "Restart tunnel": "重新启动隧道",

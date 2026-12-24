@@ -337,11 +337,16 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     }
 
     /// The names come from outside.
+    public var shownHost: String { host.escapingControls }
     public var shownMethod: String { method.escapingControls }
     public var place: String { (host + path).escapingControls }
     public var address: String { ("https://" + host + path).escapingControls }
 
     static func size(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
+
+    mutating func dropContents() {
+        (requestHeaders, answerHeaders, requestBody, answerBody, parsed) = ([], [], nil, nil, nil)
+    }
 
     /// "Safari · 1.2 KB · changed by a rule".
     public var detail: String {
@@ -384,7 +389,13 @@ public struct LiveTraffic: Codable, Equatable, Sendable {
             events.removeFirst(events.count - Self.most)
         }
         seq = new.seq
-        content = new.content
+        switched(to: new.content)
+    }
+
+    /// Without the switch only what a content rule was for stays, as in the helper.
+    mutating func switched(to on: Bool) {
+        content = on
+        if !on { events.removeAll { $0.matches.isEmpty } }
     }
 }
 
@@ -605,6 +616,13 @@ public final class LiveTrafficState {
         return i == 0 ? nil : live.events.first { $0.id == i }
     }
 
+    /// The page is closed: it reads everything again when it comes back.
+    public func forget() {
+        turn += 1
+        live = LiveTraffic()
+        problem = nil
+    }
+
     /// Empties the list at once. Returns why it stays.
     public func clear(_ helper: any HelperAPI) async -> String? {
         turn += 1
@@ -631,7 +649,7 @@ public final class LiveTrafficState {
             do {
                 let new = try await helper.keepContent(w)
                 turn += 1
-                live.content = new.content
+                live.switched(to: new.content)
                 if wanted == w { return nil }
             } catch {
                 return error.localizedDescription

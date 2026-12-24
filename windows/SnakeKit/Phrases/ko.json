@@ -670,6 +670,7 @@
 "Request body": "요청 본문",
 "Request headers": "요청 헤더",
 "Requests": "요청",
+"Requests can be seen while Snake is on.": "Snake가 켜져 있는 동안 요청을 볼 수 있습니다.",
 "Restart": "재시동",
 "Restart Snake": "Snake 재시동",
 "Restart this tunnel": "이 터널 재시동",

@@ -20,7 +20,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,6 +36,7 @@ import com.ariuan.snake.outcomeOf
 import com.ariuan.snake.reason
 import com.ariuan.snake.sentence
 import com.ariuan.snake.tr
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -94,29 +94,36 @@ internal class LiveState(private val model: AppModel) {
         wanted = on
         if (sending) return
         sending = true
-        while (true) {
-            val w = wanted ?: break
-            val got = outcomeOf { LiveTraffic.parse(model.mitm("PUT", "/live?quiet=1", JSONObject().put("content", w))) }
-            turn++
-            got.onSuccess { live = live.copy(content = it.content) }.onFailure { model.message.value = it.reason }
-            if (got.isFailure || wanted == w) break
+        try {
+            while (true) {
+                val w = wanted ?: break
+                val got = outcomeOf { LiveTraffic.parse(model.mitm("PUT", "/live?quiet=1", JSONObject().put("content", w))) }
+                turn++
+                got.onSuccess { live = live.switched(it.content) }.onFailure { model.message.value = it.reason }
+                if (got.isFailure || wanted == w) break
+            }
+        } finally {
+            wanted = null
+            sending = false
         }
-        wanted = null
-        sending = false
     }
 }
 
-/** The switch above the Activity list. Without it only what a content rule recorded is there. */
+/**
+ * The switch above the Activity list. Without it only what a content rule
+ * recorded is there. scope is the page's: the bar comes and goes with the list.
+ */
 @Composable
-internal fun LiveTrafficBar(state: LiveState) {
-    val scope = rememberCoroutineScope()
+internal fun LiveTrafficBar(state: LiveState, routing: Boolean, scope: CoroutineScope) {
     Column(Modifier.padding(horizontal = 16.dp)) {
         SwitchRow(
             tr("Live traffic"),
-            tr("Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords."),
+            if (!routing) tr("Requests can be seen while Snake is on.")
+            else tr("Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords."),
             state.on,
+            enabled = routing,
         ) { on -> scope.launch { state.keepContent(on) } }
-        state.problem?.let { WarningLine(it) }
+        if (routing) state.problem?.let { WarningLine(it) }
         if (state.live.events.isNotEmpty()) TextButton(onClick = { scope.launch { state.clear() } }) { Text(tr("Clear the requests")) }
     }
 }

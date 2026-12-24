@@ -317,6 +317,7 @@
 "Replace It": "置き換える",
 "Request Body": "リクエストの本文",
 "Request Headers": "リクエストのヘッダ",
+"Requests can be seen while Snake is on.": "リクエストは Snake がオンの間に見られます。",
 "Resolvers are addresses such as 1.1.1.1, separated by commas.": "リゾルバは 1.1.1.1 のようなアドレスを、コンマ区切りで入力します。",
 "Restart Snake": "Snake を再起動",
 "Restarting": "再起動中",

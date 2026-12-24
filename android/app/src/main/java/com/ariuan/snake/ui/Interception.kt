@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package com.ariuan.snake.ui
 
 import android.content.ActivityNotFoundException

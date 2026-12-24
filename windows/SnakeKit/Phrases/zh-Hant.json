@@ -670,6 +670,7 @@
 "Request body": "請求本文",
 "Request headers": "請求標頭",
 "Requests": "請求",
+"Requests can be seen while Snake is on.": "Snake 開啟時才能看到請求。",
 "Restart": "重新啟動",
 "Restart Snake": "重新啟動 Snake",
 "Restart this tunnel": "重新啟動此通道",

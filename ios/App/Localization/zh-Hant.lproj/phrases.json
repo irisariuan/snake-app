@@ -317,6 +317,7 @@
 "Replace It": "取代",
 "Request Body": "請求本文",
 "Request Headers": "請求標頭",
+"Requests can be seen while Snake is on.": "Snake 開啟時才能看到請求。",
 "Resolvers are addresses such as 1.1.1.1, separated by commas.": "解析器應填寫位址，例如 1.1.1.1，以逗號分隔。",
 "Restart Snake": "重新啟動 Snake",
 "Restarting": "正在重新啟動",

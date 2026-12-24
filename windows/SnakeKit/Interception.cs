@@ -320,8 +320,16 @@ public sealed class LiveTraffic
             }
         }
         if (Events.Count > Most) Events = Events.OrderBy(e => e.Id).TakeLast(Most).ToList();
-        (Seq, Content) = (more.Seq, more.Content);
+        Seq = more.Seq;
+        Switched(more.Content);
         return true;
+    }
+
+    /// Without the switch only what a content rule was for stays, as in the helper.
+    public void Switched(bool on)
+    {
+        Content = on;
+        if (!on) Events = Events.Where(e => e.Matches.Count > 0).ToList();
     }
 
     /// The Activity list: connections (newest first) and requests (oldest

@@ -317,6 +317,7 @@
 "Replace It": "替换",
 "Request Body": "请求正文",
 "Request Headers": "请求标头",
+"Requests can be seen while Snake is on.": "Snake 开启时才能看到请求。",
 "Resolvers are addresses such as 1.1.1.1, separated by commas.": "解析器应填写地址，例如 1.1.1.1，以逗号分隔。",
 "Restart Snake": "重新启动 Snake",
 "Restarting": "正在重新启动",

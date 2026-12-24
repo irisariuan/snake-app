@@ -78,7 +78,7 @@ class InterceptionTest {
     @Test
     fun liveTrafficAdds() {
         fun e(id: Long, status: Int = 0) = Exchange(id, status = status)
-        var l = LiveTraffic().adding(LiveTraffic(listOf(e(1), e(2)), 2), 0)
+        var l = LiveTraffic().adding(LiveTraffic(listOf(e(1), e(2)), 2, content = true), 0)
         // The first one got its answer.
         l = l.adding(LiveTraffic(listOf(e(1, 200), e(3)), 4, content = true), 2)
         assertEquals(listOf(1L, 2L, 3L), l.events.map { it.id })
@@ -87,8 +87,11 @@ class InterceptionTest {
         // An answer to an older question.
         assertEquals(l, l.adding(LiveTraffic(listOf(e(9)), 9), 2))
         // The core started again.
-        assertEquals(listOf(1L), l.adding(LiveTraffic(listOf(e(1)), 1), 4).events.map { it.id })
-        val many = LiveTraffic().adding(LiveTraffic((1L..300).map { e(it) }, 300), 0)
+        assertEquals(listOf(1L), l.adding(LiveTraffic(listOf(e(1)), 1, content = true), 4).events.map { it.id })
+        // Switched off: only what a rule was for stays.
+        val matched = e(4).copy(matches = listOf(Exchange.Match("r", 1)))
+        assertEquals(listOf(matched), LiveTraffic(listOf(e(3), matched), 4, true).switched(false).events)
+        val many = LiveTraffic().adding(LiveTraffic((1L..300).map { e(it) }, 300, content = true), 0)
         assertEquals(listOf(200L, 101L), listOf(many.events.size.toLong(), many.events[0].id))
     }
 

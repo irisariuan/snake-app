@@ -9,14 +9,14 @@ import SwiftUI
 public struct LiveTrafficBar: View {
     private let state: LiveTrafficState
     private let helper: any HelperAPI
-    /// The helper can tell which connection a request came on.
-    private let known: Bool
+    /// Why it cannot be switched on (nil: it can).
+    private let unable: String?
     private let tell: (String) -> Void
 
-    public init(state: LiveTrafficState, helper: any HelperAPI, known: Bool, tell: @escaping (String) -> Void) {
+    public init(state: LiveTrafficState, helper: any HelperAPI, unable: String?, tell: @escaping (String) -> Void) {
         self.state = state
         self.helper = helper
-        self.known = known
+        self.unable = unable
         self.tell = tell
     }
 
@@ -24,11 +24,10 @@ public struct LiveTrafficBar: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Live Traffic").fontWeight(.medium)
-                Text(known ? tr("Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords.")
-                     : tr("The Snake that runs the policies is older and cannot show requests here. Update it first."))
+                Text(unable ?? tr("Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                if known, let problem = state.problem {
+                if unable == nil, let problem = state.problem {
                     Label(said(problem), systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.red)
                 }
             }
@@ -42,7 +41,7 @@ public struct LiveTrafficBar: View {
             Toggle("Live Traffic", isOn: Binding(get: { state.isOn }, set: { on in Task { if let why = await state.keepContent(on, helper) { tell(why) } } }))
                 .labelsHidden()
                 .toggleStyle(.switch)
-                .disabled(!known)
+                .disabled(unable != nil)
         }
         .padding(.vertical, 4)
     }
@@ -128,12 +127,22 @@ public struct ExchangeForm<Connection: View>: View {
                 do {
                     exchange = try await helper.exchange(exchange.id)
                 } catch {
-                    if !Task.isCancelled { problem = error.localizedDescription }
+                    guard !Task.isCancelled else { return }
+                    problem = error.localizedDescription
+                    if !kept { exchange.dropContents() }
                     return
                 }
                 if !exchange.done { try? await Task.sleep(for: .seconds(1)) }
             } while !exchange.done && !Task.isCancelled
         }
+    }
+}
+
+extension LiveTrafficBar {
+    /// Why nothing can be seen now (nil: it can). `running`: connections are routed.
+    public static func unable(known: Bool, running: Bool) -> String? {
+        if !known { return tr("The Snake that runs the policies is older and cannot show requests here. Update it first.") }
+        return running ? nil : tr("Requests can be seen while Snake is on.")
     }
 }
 

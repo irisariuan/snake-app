@@ -46,7 +46,9 @@ struct ActivityPage: View {
     /// Requests are only this Mac's own.
     private var requests: [Exchange] { model.computer == nil ? traffic.live.events : [] }
     private var showsTraffic: Bool { model.computer == nil && (model.config.intercepts.isOn || !requests.isEmpty) }
-    private var knowsTraffic: Bool { model.status?.knows("mitm_activity") ?? true }
+    private var unable: String? {
+        LiveTrafficBar.unable(known: model.status?.knows("mitm_activity") ?? true, running: model.status?.stopped != true)
+    }
 
     private var items: [ActivityItem] {
         let needle = search.lowercased()
@@ -75,7 +77,7 @@ struct ActivityPage: View {
                 // detail line), while a list row grows to fit.
                 List(selection: $selected) {
                     if showsTraffic {
-                        LiveTrafficBar(state: traffic, helper: model.helper, known: knowsTraffic) { model.tell($0) }
+                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable) { model.tell($0) }
                             .selectionDisabled()
                     }
                     ForEach(items) { item in
@@ -112,10 +114,8 @@ struct ActivityPage: View {
                 .onChange(of: selected) {
                     if let id = selected, let item = items.first(where: { $0.id == id }) { shown = item }
                 }
-                .onChange(of: requests.isEmpty) {
-                    // Cleared: the details of a request go too.
-                    if requests.isEmpty, case .request? = shown { selected = nil }
-                }
+                .onChange(of: traffic.live.content) { closeGone() }
+                .onChange(of: requests.isEmpty) { closeGone() }
                 .onChange(of: detailsOpen, initial: true) {
                     if detailsOpen { detailsAway = false }
                 }
@@ -154,7 +154,7 @@ struct ActivityPage: View {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
-        .followsLiveTraffic(traffic, model.helper, when: showsTraffic && knowsTraffic && model.status != nil)
+        .followsLiveTraffic(traffic, model.helper, when: showsTraffic && unable == nil && model.status != nil)
         .task {
             if model.demo, let e = await traffic.openForTest(model.helper) { open(.request(e)) }
         }
@@ -169,6 +169,14 @@ struct ActivityPage: View {
                     .help(showsDetails ? tr("Hide the details of the selected connection") : tr("Show the details of the selected connection"))
             }
         }
+    }
+
+    /// Cleared, or switched off: the details of a request go too, with
+    /// what they hold.
+    private func closeGone() {
+        guard case .request(let e)? = shown, requests.isEmpty || !traffic.live.content, !requests.contains(where: { $0.id == e.id }) else { return }
+        selected = nil
+        shown = nil
     }
 
     /// Its row may be hidden by the search.

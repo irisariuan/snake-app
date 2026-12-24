@@ -317,6 +317,7 @@
 "Replace It": "바꾸기",
 "Request Body": "요청 본문",
 "Request Headers": "요청 헤더",
+"Requests can be seen while Snake is on.": "Snake가 켜져 있는 동안 요청을 볼 수 있습니다.",
 "Resolvers are addresses such as 1.1.1.1, separated by commas.": "리졸버는 1.1.1.1과 같은 주소이며 쉼표로 구분합니다.",
 "Restart Snake": "Snake 재시동",
 "Restarting": "재시동 중",

@@ -370,8 +370,11 @@ data class LiveTraffic(val events: List<Exchange> = emptyList(), val seq: Long =
         if (new.seq >= after) events.forEach { byId[it.id] = it }
         new.events.forEach { byId[it.id] = it }
         val all = if (byId.size > MOST) byId.values.sortedBy { it.id }.takeLast(MOST) else byId.values.toList()
-        return LiveTraffic(all, new.seq, new.content)
+        return LiveTraffic(all, new.seq).switched(new.content)
     }
+
+    /** Without the switch only what a content rule was for stays, as in the core. */
+    fun switched(on: Boolean): LiveTraffic = copy(events = if (on) events else events.filter { it.matches.isNotEmpty() }, content = on)
 
     companion object {
         /** The most the core keeps too. */

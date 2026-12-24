@@ -24,7 +24,9 @@ struct ActivityView: View {
     /// Requests are only this device's own.
     private var requests: [Exchange] { model.computer == nil ? traffic.live.events : [] }
     private var showsTraffic: Bool { model.computer == nil && (model.config.intercepts.isOn || !requests.isEmpty) }
-    private var knowsTraffic: Bool { model.status?.knows("mitm_activity") ?? true }
+    private var unable: String? {
+        LiveTrafficBar.unable(known: model.status?.knows("mitm_activity") ?? true, running: model.routing)
+    }
 
     private var items: [ActivityItem] {
         let needle = search.lowercased()
@@ -40,7 +42,7 @@ struct ActivityView: View {
                 let items = items
                 List {
                     if showsTraffic {
-                        LiveTrafficBar(state: traffic, helper: model.helper, known: knowsTraffic) { model.alert = $0.sentence }
+                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable) { model.alert = $0.sentence }
                     }
                     ForEach(items) { item in
                         ZStack {
@@ -78,7 +80,8 @@ struct ActivityView: View {
                 DetailSheet { form(e) { connection(of: e) } }
             }
         }
-        .followsLiveTraffic(traffic, model.helper, when: showsTraffic && knowsTraffic && model.status != nil)
+        .followsLiveTraffic(traffic, model.helper, when: showsTraffic && unable == nil && model.status != nil)
+        .onDisappear { traffic.forget() }
         .task {
             // For the automatic pictures.
             if model.demo, let e = await traffic.openForTest(model.helper) { detail = .request(e) }
@@ -95,7 +98,7 @@ struct ActivityView: View {
 
     private func form(_ e: Exchange, @ViewBuilder connection: () -> some View) -> some View {
         ExchangeForm(helper: model.helper, exchange: e, kept: traffic.live.content, connection: connection)
-            .navigationTitle(e.host.escapingControls)
+            .navigationTitle(e.shownHost)
             .navigationBarTitleDisplayMode(.inline)
     }
 

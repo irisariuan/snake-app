@@ -625,6 +625,7 @@
 "Request body": "リクエストの本文",
 "Request headers": "リクエストのヘッダ",
 "Requests": "リクエスト",
+"Requests can be seen while Snake is on.": "リクエストは Snake がオンの間に見られます。",
 "Restart": "再起動",
 "Restart Snake": "Snake を再起動",
 "Restart tunnel": "トンネルを再起動",
