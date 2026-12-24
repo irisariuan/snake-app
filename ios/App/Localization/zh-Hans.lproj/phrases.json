@@ -490,6 +490,7 @@
 "This helper is older and cannot pair by icons; update it on the Helper page.": "此辅助程序版本较旧，不支持通过图标配对；请在“辅助程序”页面更新。",
 "This helper is older and cannot restart itself; update it on the Helper page.": "此辅助程序版本较旧，无法重新启动自身；请在“辅助程序”页面更新。",
 "This may not have been saved. ": "此项可能未保存。",
+"This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.": "此策略还会把网站指向别处。如果这里的规则打开了旧网站，Snake 会以它的名称显示另一个网站，并使用 Snake 自己的证书。",
 "This policy names no traffic, so these rules count for the connections that no other policy takes.": "此策略没有指定任何流量，因此这些规则对其他策略都不接管的连接有效。",
 "This profile asks for a user name and password.": "此配置文件要求用户名和密码。",
 "This router is not one of the saved ones, so {0} works alone here. Compare the fingerprint with the one in the router's policy editor (under \"Offer to the Snake App on devices\") before you save it.": "此路由器不在已保存之列，因此{0}在这里单独工作。保存之前，请将指纹与路由器策略编辑器中“Offer to the Snake App on devices”下方的指纹核对。",
