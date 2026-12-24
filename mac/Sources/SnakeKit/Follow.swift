@@ -287,7 +287,13 @@ extension ClientConfig {
     /// asks about it again.
     private mutating func ownExtension(_ x: ExtensionCode) -> String {
         if let same = extensions.first(where: { $0.from == nil && $0.code.utf8.elementsEqual(x.code.utf8) }) { return same.name }
-        let theirs = x.from?.name ?? x.name
+        let name = freeExtension(x.from?.name ?? x.name)
+        extensions.append(ExtensionCode(name: name, code: x.code))
+        return name
+    }
+
+    /// A name like this one that no extension has and no rule asks.
+    func freeExtension(_ theirs: String) -> String {
         var name = theirs, n = 2
         while extensions.contains(where: { $0.name.extensionKey == name.extensionKey }) || !policies(usingExtension: name).isEmpty {
             let end = "-\(n)"
@@ -295,7 +301,6 @@ extension ClientConfig {
             while (start + end).utf8.count > 64 { start.removeLast() }
             (name, n) = (start + end, n + 1)
         }
-        extensions.append(ExtensionCode(name: name, code: x.code))
         return name
     }
 
@@ -349,6 +354,7 @@ extension ClientConfig {
             ruleLists.removeAll { $0.from?.router == router && unused.contains($0.name) }
             let unasked = extensions.filter { $0.from?.router == router && policies(usingExtension: $0.name).isEmpty }
             extensions.removeAll(where: unasked.contains)
+            for i in extensions.indices where extensions[i].from?.router == router { extensions[i].from = nil }
             return
         }
         for i in policies.indices where policies[i].from?.router == router { policies[i].from = nil }

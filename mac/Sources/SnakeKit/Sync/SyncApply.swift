@@ -76,13 +76,6 @@ extension SyncRound {
             f["from"] = nil
             return try read(f, ExtensionCode.self)
         }
-        // A router's stays. Where the person has another one of its name now,
-        // the core gives it a new name, also in the router's rules.
-        let named = Set(c.extensions.map(\.name.extensionKey))
-        c.extensions += config.extensions.filter { $0.from != nil && !named.contains($0.name.extensionKey) }
-        guard c.extensions.count <= ExtensionCode.mostOfThem, c.extensions.reduce(0, { $0 + $1.code.utf8.count }) <= ExtensionCode.mostTogether else {
-            throw SyncError.extensionsTooLarge
-        }
 
         // Policies keep their number here, and the places among those of a router.
         let before = Dictionary(c.policies.compactMap { p in p.uid.map { ($0, p) } }, uniquingKeysWith: { a, _ in a })
@@ -109,6 +102,25 @@ extension SyncRound {
             if brought.policies.contains(p.id) { policies.append(p) } else if let q = list.popFirst() { policies.append(q) }
         }
         c.policies = policies + list
+
+        // A router's extension stays, under a new name where the person has
+        // one of its name now, also in the router's rules. The core finds it by
+        // its mark.
+        let theirs = config.extensions.filter { $0.from != nil }
+        func isTaken(_ x: ExtensionCode) -> Bool { c.extensions.contains { $0.name.extensionKey == x.name.extensionKey } }
+        let clash = theirs.filter(isTaken)
+        c.extensions += theirs.filter { !isTaken($0) }
+        for var x in clash {
+            let old = x.name
+            x.name = c.freeExtension(x.from?.name ?? old)
+            for i in c.policies.indices where c.policies[i].from?.router == x.from?.router {
+                c.policies[i].domains = ClientConfig.rules(c.policies[i].domains, asking: old, now: x.name)
+            }
+            c.extensions.append(x)
+        }
+        guard c.extensions.count <= ExtensionCode.mostOfThem, c.extensions.reduce(0, { $0 + $1.code.utf8.count }) <= ExtensionCode.mostTogether else {
+            throw SyncError.extensionsTooLarge
+        }
         c.folders = folders
         c.groupFolders()
 

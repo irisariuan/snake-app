@@ -148,7 +148,7 @@ class FollowTest {
         // Following ends.
         assertEquals(listOf(null, null), c.stopFollowing("k", remove = false).extensions.map { it.from })
         assertEquals(listOf("Guard"), c.stopFollowing("k", remove = true).extensions.map { it.name })
-        assertEquals(2, shared.stopFollowing("k", remove = true).extensions.size)
+        assertEquals(listOf(null, null), shared.stopFollowing("k", remove = true).extensions.map { it.from })
     }
 
     @Test

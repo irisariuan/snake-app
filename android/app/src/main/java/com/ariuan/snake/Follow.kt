@@ -288,7 +288,8 @@ fun Config.stopFollowing(router: String, remove: Boolean): Config {
     )
     return left.copy(
         ruleLists = left.ruleLists.filter { !theirs(it.from) || left.policiesUsing(it.name).isNotEmpty() },
-        extensions = left.extensions.filter { !theirs(it.from) || left.policiesAsking(it.name).isNotEmpty() },
+        // One that a rule of the person's asks stays, as theirs.
+        extensions = left.extensions.filter { !theirs(it.from) || left.policiesAsking(it.name).isNotEmpty() }.map { if (theirs(it.from)) it.copy(from = null) else it },
     )
 }
 

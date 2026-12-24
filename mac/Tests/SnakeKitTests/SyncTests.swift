@@ -829,16 +829,24 @@ import Testing
         a.config.extensions = [theirs]
         try a.sync(&cloud)
         #expect(cloud?.extensions.isEmpty == true && a.config.extensions == [theirs])
-        // The person's own of another name comes beside it; of its name
-        // instead of it, and the core gives the router's another name.
+        // The person's own of another name comes beside it; of its name too,
+        // also with its code, and the router's gets another name.
         b.config.extensions = [ExtensionCode(name: "Other", code: "o")]
         try b.sync(&cloud)
         try a.sync(&cloud)
         #expect(a.config.extensions == [ExtensionCode(name: "Other", code: "o"), theirs])
-        b.config.extensions.append(ExtensionCode(name: "work", code: "w"))
+        b.config.extensions.append(ExtensionCode(name: "work", code: "r"))
+        a.config.policies.append(Policy(id: 90, name: "Followed"))
+        a.config.policies[a.config.policies.count - 1].from = Origin(router: "k", id: 1)
+        a.config.policies[a.config.policies.count - 1].domains = ["extension:Work;is:x"]
         try b.sync(&cloud)
         try a.sync(&cloud)
-        #expect(a.config.extensions == b.config.extensions && a.config.extensions.count == 2)
+        let renamed = ExtensionCode(name: "Work-2", code: "r", from: theirs.from)
+        #expect(a.config.extensions == b.config.extensions + [renamed])
+        #expect(a.config.policies.first { $0.id == 90 }?.domains == ["extension:Work-2;is:x"])
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(cloud?.extensions.count == 2 && b.config.extensions.count == 2)
     }
 
     @Test func anExtensionChangedOnTwoDevices() throws {

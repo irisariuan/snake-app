@@ -261,7 +261,7 @@ public class FollowTests
         Assert.Equal(["Guard"], Names(c));
         c = New(Asks);
         c.StopFollowing("k", remove: true);
-        Assert.Equal(2, c.Extensions.Count);
+        Assert.True(c.Extensions.Count == 2 && c.Extensions.All(x => x.From is null));
     }
 
     /// The sample router allows it after a while; its policy is changed there.

@@ -246,6 +246,8 @@ public static class Following
         c.Folders.RemoveAll(f => f.From?.Router == router);
         c.RuleLists.RemoveAll(l => l.From?.Router == router && c.PoliciesWithList(l.Name).Count == 0);
         c.Extensions.RemoveAll(x => x.From?.Router == router && c.PoliciesAsking(x.Name).Count == 0);
+        // One that a rule of the person's asks stays, as theirs.
+        foreach (var x in c.Extensions.Where(x => x.From?.Router == router)) x.From = null;
     }
 
     /// A followed policy as changed here, with what is the person's as it is.
