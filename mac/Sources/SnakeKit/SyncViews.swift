@@ -42,7 +42,7 @@ public struct PolicySyncSections: View {
                     .foregroundStyle(.red)
             }
         } footer: {
-            Text("Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.")
+            Text("Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.")
         }
         if sync.isOn {
             Section {

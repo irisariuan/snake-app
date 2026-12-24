@@ -40,6 +40,21 @@ public enum SyncValue: Codable, Equatable, Sendable {
         }
     }
 
+    /// Text by its bytes: a string is also the same as one that writes its é
+    /// another way, and such a change of an extension would not go along.
+    public static func == (a: SyncValue, b: SyncValue) -> Bool {
+        switch (a, b) {
+        case (.bool(let a), .bool(let b)): a == b
+        case (.int(let a), .int(let b)): a == b
+        case (.double(let a), .double(let b)): a == b
+        case (.string(let a), .string(let b)): a.utf8.elementsEqual(b.utf8)
+        case (.array(let a), .array(let b)): a == b
+        case (.object(let a), .object(let b)): a == b
+        case (.null, .null): true
+        default: false
+        }
+    }
+
     var string: String? { if case .string(let s) = self { s } else { nil } }
     var strings: [String] { if case .array(let a) = self { a.compactMap(\.string) } else { [] } }
     var fields: SyncFields? { if case .object(let o) = self { o } else { nil } }

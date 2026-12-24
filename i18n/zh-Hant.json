@@ -914,7 +914,6 @@
   "Keep what the file says": "保留檔案中的設定",
   "Keep {0} Awake": "保持{0}喚醒",
   "Keep {0} awake": "保持{0}喚醒",
-  "Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.": "讓策略、資料夾、規則清單和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。使用哪個方案由每部裝置自行決定。已儲存的路由器留在此裝置上。針對 App 的規則只在 Mac 上有效。",
   "Kernel UDP offload": "核心 UDP 卸載",
   "Key Fingerprint": "金鑰指紋",
   "Key fingerprint": "金鑰指紋",
@@ -1016,7 +1015,6 @@
   "The key for the tunnels in iCloud has not come to this device yet. Check on both devices that Passwords and Keychain is on in the iCloud settings. If it never comes, switch this off, remove the tunnels from iCloud and switch it on again.": "用於開啟 iCloud 中通道的金鑰尚未送達此裝置。請在兩部裝置的 iCloud 設定中確認「密碼與鑰匙圈」已開啟。如果金鑰一直沒有送達，請關閉此選項，從 iCloud 移除通道，然後重新開啟。",
   "The keychain of this device refused the key for the tunnels (error {0}).": "此裝置的鑰匙圈拒絕了通道的金鑰（錯誤 {0}）。",
   "The order of the policies was changed on two devices at the same time. The one from iCloud is used.": "策略的順序在兩部裝置上同時被更改。現在使用 iCloud 中的順序。",
-  "The policies and rule lists are too large for iCloud. Remove what you do not need, or use an address for a long list.": "策略和規則清單對 iCloud 來說太大。請移除不需要的內容，或為較長的清單改用網址。",
   "The policies can be changed on the router only. To change them from here too, allow it for this device on the router's Snake page, under Policies.": "這些策略只能在路由器上更改。若也要從這裡更改，請在路由器 Snake 頁面的「策略」中為此裝置允許此操作。",
   "The policies from iCloud were refused on this device: {0}": "此裝置拒絕了來自 iCloud 的策略：{0}",
   "The policies stay as they were last, and get no more changes from the router.": "策略保持最後的狀態，不再接收路由器的更改。",
@@ -3066,7 +3064,11 @@
   "Could not allow the extension “{0}”": "無法允許擴充功能「{0}」",
   "This is too long to edit here. Open it as a file.": "內容過長，無法在此編輯。請將它作為檔案打開。",
   "Not now": "暫時不要",
-  "Open a file…": "打開檔案…"
+  "Open a file…": "打開檔案…",
+  "Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.": "讓策略、資料夾、規則清單、擴充功能和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。每部裝置在執行擴充功能之前都會先詢問。使用哪個方案由每部裝置自行決定。已儲存的路由器留在此裝置上。針對 App 的規則只在 Mac 上有效。",
+  "The policies, rule lists and extensions are too large for iCloud. Remove what you do not need, or use an address for a long list.": "策略、規則清單和擴充功能對 iCloud 來說太大。請移除不需要的內容，或為較長的清單改用網址。",
+  "The extension “{0}” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “{1}”.": "擴充功能「{0}」在兩部裝置上同時被更改。現在使用 iCloud 中的版本，此裝置的版本已保留為「{1}」。",
+  "The extensions of your devices together are too many or too large (64 extensions and 1 MB are the most). Remove some to sync again.": "你的各部裝置上的擴充功能加起來太多或太大（最多 64 個擴充功能，共 1 MB）。請移除一些，才能再次同步。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

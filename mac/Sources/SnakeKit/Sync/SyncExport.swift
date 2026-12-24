@@ -64,6 +64,7 @@ struct SyncExport {
         d.profiles = ordered(d.profiles, now: now.profiles, before: before.profiles, base: base.profiles, key: "uid")
         d.folders = items(now.folders, before.folders, base.folders, theirs.folders, there.folders, key: "name", hidden: brought.folders)
         d.lists = items(now.lists, before.lists, base.lists, theirs.lists, there.lists, key: "name", hidden: brought.lists)
+        d.extensions = items(now.extensions, before.extensions, base.extensions, theirs.extensions, there.extensions, key: "name")
         d.global = marked(now.global == there.global ? theirs.global : item(now.global, before.global, base.global, .global), now.global, .global)
         d.defaultProfile = now.defaultProfile == before.defaultProfile || isRoutersDefault ? base.defaultProfile : now.defaultProfile
         var names = base.routers

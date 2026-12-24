@@ -914,7 +914,6 @@
   "Keep what the file says": "ファイルの内容に従う",
   "Keep {0} Awake": "{0}をスリープさせない",
   "Keep {0} awake": "{0}をスリープさせない",
-  "Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.": "ポリシー、フォルダ、ルールリスト、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。",
   "Kernel UDP offload": "カーネル UDP オフロード",
   "Key Fingerprint": "鍵のフィンガープリント",
   "Key fingerprint": "鍵のフィンガープリント",
@@ -1016,7 +1015,6 @@
   "The key for the tunnels in iCloud has not come to this device yet. Check on both devices that Passwords and Keychain is on in the iCloud settings. If it never comes, switch this off, remove the tunnels from iCloud and switch it on again.": "iCloud にあるトンネルを開く鍵が、このデバイスにまだ届いていません。両方のデバイスの iCloud 設定で「パスワードとキーチェーン」がオンになっているか確認してください。いつまでも届かない場合は、これをオフにしてトンネルを iCloud から削除し、もう一度オンにしてください。",
   "The keychain of this device refused the key for the tunnels (error {0}).": "このデバイスのキーチェーンがトンネルの鍵を拒否しました（エラー {0}）。",
   "The order of the policies was changed on two devices at the same time. The one from iCloud is used.": "ポリシーの順序が 2 台のデバイスで同時に変更されました。iCloud の順序を使用します。",
-  "The policies and rule lists are too large for iCloud. Remove what you do not need, or use an address for a long list.": "ポリシーとルールリストが iCloud には大きすぎます。不要なものを削除するか、長いリストにはアドレスを使ってください。",
   "The policies can be changed on the router only. To change them from here too, allow it for this device on the router's Snake page, under Policies.": "ポリシーを変更できるのはルーターだけです。ここからも変更するには、ルーターの Snake ページの「ポリシー」で、このデバイスに許可してください。",
   "The policies from iCloud were refused on this device: {0}": "iCloud からのポリシーはこのデバイスで拒否されました：{0}",
   "The policies stay as they were last, and get no more changes from the router.": "ポリシーは最後の状態のまま残り、ルーターからの変更は届きません。",
@@ -3066,7 +3064,11 @@
   "Could not allow the extension “{0}”": "拡張機能「{0}」を許可できませんでした",
   "This is too long to edit here. Open it as a file.": "長すぎるため、ここでは編集できません。ファイルとして開いてください。",
   "Not now": "今はしない",
-  "Open a file…": "ファイルを開く…"
+  "Open a file…": "ファイルを開く…",
+  "Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.": "ポリシー、フォルダ、ルールリスト、拡張機能、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。拡張機能を実行する前に、デバイスごとに確認があります。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。",
+  "The policies, rule lists and extensions are too large for iCloud. Remove what you do not need, or use an address for a long list.": "ポリシー、ルールリスト、拡張機能が iCloud には大きすぎます。不要なものを削除するか、長いリストにはアドレスを使ってください。",
+  "The extension “{0}” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “{1}”.": "拡張機能「{0}」が 2 台のデバイスで同時に変更されました。iCloud の内容を使用し、このデバイスの内容は「{1}」として残しています。",
+  "The extensions of your devices together are too many or too large (64 extensions and 1 MB are the most). Remove some to sync again.": "お使いのデバイスの拡張機能を合わせると、多すぎるか大きすぎます（最大 64 個、合計 1 MB）。いくつか削除すると、また同期できます。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

@@ -6,6 +6,7 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
     /// Both versions are there: this device's, switched off, under `copy`.
     case policyTwice(name: String, copy: String)
     case listTwice(name: String, copy: String)
+    case extensionTwice(name: String, copy: String)
     /// The other device's settings are used.
     case folder(name: String)
     case defaults
@@ -24,6 +25,8 @@ public enum SyncNotice: Codable, Equatable, Hashable, Sendable {
             tr("“\(name)” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “\(copy)”, switched off.")
         case .listTwice(let name, let copy):
             tr("The rule list “\(name)” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “\(copy)”.")
+        case .extensionTwice(let name, let copy):
+            tr("The extension “\(name)” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “\(copy)”.")
         case .folder(let name):
             tr("The settings of the folder “\(name)” were changed on two devices at the same time. The ones from iCloud are used.")
         case .defaults:
@@ -60,6 +63,25 @@ struct SyncMerge {
             for (old, new) in here where there[old] == nil && self.theirs.rename(list, old, new) { _ = self.base.rename(list, old, new) }
             for (old, new) in there where here[old] == nil && self.mine.rename(list, old, new) { _ = self.base.rename(list, old, new) }
         }
+        spellAlike()
+    }
+
+    /// The core takes "Work" and "work" for one extension, so all three write
+    /// a name the same way: the way that is new, or else iCloud's.
+    private mutating func spellAlike() {
+        func names(_ d: SyncDoc) -> [String: String] {
+            Dictionary(d.extensions.keys("name").map { ($0.extensionKey, $0) }, uniquingKeysWith: { a, _ in a })
+        }
+        let was = names(base), now = names(mine)
+        let use = now.merging(names(theirs)) { m, t in was[t.extensionKey].map { $0.utf8.elementsEqual(t.utf8) } == true ? m : t }
+        func spell(_ d: inout SyncDoc) {
+            for i in d.extensions.indices {
+                if let n = d.extensions[i].text("name"), let new = use[n.extensionKey] { d.extensions[i]["name"] = .string(new) }
+            }
+        }
+        spell(&base)
+        spell(&mine)
+        spell(&theirs)
     }
 
     /// Policies and profiles of this device that are the same as ones in
@@ -98,6 +120,7 @@ struct SyncMerge {
         d.routers = mine.routers.merging(theirs.routers) { _, t in t }
         d.policies = policies()
         d.lists = lists()
+        d.extensions = extensions()
         d.folders = folders()
         let g = item(base.global, mine.global, theirs.global)
         d.global = g.fields
@@ -228,6 +251,28 @@ struct SyncMerge {
         return out + copies
     }
 
+    private mutating func extensions() -> [SyncFields] {
+        var copies: [SyncFields] = [], found: [SyncNotice] = []
+        var names = Set((mine.extensions + theirs.extensions).keys("name").map(\.extensionKey))
+        let out = items(\.extensions, "name") { used, mine in
+            var copy = mine
+            // A name in rules has no spaces, and at most 64 bytes.
+            let name = used.text("name") ?? ""
+            var other = "", n = 1
+            repeat {
+                n += 1
+                var stem = name
+                while (stem + "-\(n)").utf8.count > 64 { stem.removeLast() }
+                other = stem + "-\(n)"
+            } while !names.insert(other.extensionKey).inserted
+            copy["name"] = .string(other)
+            copies.append(copy)
+            found.append(.extensionTwice(name: name, copy: other))
+        }
+        notices += found
+        return out + copies
+    }
+
     private mutating func folders() -> [SyncFields] {
         var found: [SyncNotice] = []
         let out = items(\.folders, "name") { used, _ in found.append(.folder(name: used.text("name") ?? "")) }
@@ -301,6 +346,15 @@ struct SyncMerge {
         for p in d.policies {
             add(p.text("folder"), \.folders)
             for l in p.texts("lists") { add(l, \.lists) }
+        }
+        // An extension can be deleted while rules name it, so it comes back
+        // only when no rule did where it was deleted.
+        for old in base.extensions {
+            guard let name = old.text("name"), !d.extensions.keys("name").contains(name) else { continue }
+            let rules = ClientConfig.asks(extension: name)
+            func asks(_ d: SyncDoc) -> Bool { d.policies.contains { rules($0.texts("domains"), $0.texts("mitm")) } }
+            let without = [mine, theirs].filter { !$0.extensions.keys("name").contains(name) }
+            if asks(d), !without.contains(where: asks) { d.extensions.append(old) }
         }
         // Two folders that each device put into the other one.
         for i in d.folders.indices {

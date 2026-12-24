@@ -1,12 +1,13 @@
 import Foundation
 
 /// What the person's devices share through iCloud: policies, folders, rule
-/// lists, profiles and the settings policies inherit. A tunnel's keys and
+/// lists, extensions, profiles and the settings policies inherit. Whether an
+/// extension may run is not here: each device asks for that itself. A tunnel's keys and
 /// sign-in only in `vault`, sealed and by the person's choice. Never a saved router's key exchange, nor of HTTPS interception more than
 /// the rules of each policy, which wait on a device that has it on (Policy.mitmHeld).
 ///
 /// Things have a name that every device understands: policies and profiles
-/// their `uid`, folders and lists their name, routers their public key, and
+/// their `uid`, folders, lists and extensions their name, routers their public key, and
 /// tunnels an id of this document (`tunnels`) that each device links to a
 /// tunnel of its own (SyncState.links).
 public struct SyncDoc: Codable, Equatable, Sendable {
@@ -14,11 +15,12 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     /// leaves it alone.
     /// 2: tunnels that are not saved in iCloud are not named. 3: for some
     /// policies each device chooses the tunnels (`OwnTunnels.apart`). 4: some
-    /// policies name all their tunnels (PolicyTunnels.all).
-    public static let format = 4
+    /// policies name all their tunnels (PolicyTunnels.all). 5: there are
+    /// extensions, which such an app would take out for everyone.
+    public static let format = 5
 
-    /// Without such a policy an app that knows only 3 goes on with it.
-    var formatNeeded: Int { policies.contains { $0.tunnelsShared == .all } ? 4 : 3 }
+    /// Without these an app that knows only 3 goes on with it.
+    var formatNeeded: Int { !extensions.isEmpty ? 5 : policies.contains { $0.tunnelsShared == .all } ? 4 : 3 }
 
     /// A tunnel as far as the others need to know it.
     public struct TunnelName: Codable, Equatable, Sendable {
@@ -32,6 +34,8 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     var profiles: [SyncFields] = []
     var folders: [SyncFields] = []
     var lists: [SyncFields] = []
+    /// With their code. No two have names that differ only by case.
+    @NullAsEmpty var extensions: [SyncFields] = []
     var global: SyncFields = [:]
     /// The uid of a profile.
     var defaultProfile: String?
@@ -42,7 +46,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     public var vault: SealedVault?
 
     enum CodingKeys: String, CodingKey {
-        case format, policies, profiles, folders, lists, global
+        case format, policies, profiles, folders, lists, extensions, global
         case defaultProfile = "default_profile"
         case tunnels, routers, vault
     }
@@ -50,7 +54,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     public init() {}
 
     /// Nothing to share: a device that was never set up.
-    public var isEmpty: Bool { policies.isEmpty && profiles.isEmpty && folders.isEmpty && lists.isEmpty && global.isEmpty && vault == nil }
+    public var isEmpty: Bool { policies.isEmpty && profiles.isEmpty && folders.isEmpty && lists.isEmpty && extensions.isEmpty && global.isEmpty && vault == nil }
 
     /// A document as it is stored, or why it cannot be used here.
     public static func read(_ data: Data) throws -> SyncDoc {
@@ -60,11 +64,12 @@ public struct SyncDoc: Codable, Equatable, Sendable {
         func whole(_ list: [SyncFields], _ keys: String...) -> Bool {
             list.allSatisfy { f in keys.allSatisfy { f.text($0)?.trimmingCharacters(in: .whitespaces).isEmpty == false } }
         }
-        guard whole(d.policies, "uid"), whole(d.profiles, "uid", "name"), whole(d.folders, "name"), whole(d.lists, "name") else { throw SyncError.unreadable }
+        guard whole(d.policies, "uid"), whole(d.profiles, "uid", "name"), whole(d.folders, "name"), whole(d.lists, "name"), whole(d.extensions, "name") else { throw SyncError.unreadable }
         d.policies = d.policies.unique("uid")
         d.profiles = d.profiles.unique("uid")
         d.folders = d.folders.unique("name")
         d.lists = d.lists.unique("name")
+        d.extensions = d.extensions.unique("name")
         return d
     }
 
@@ -90,6 +95,8 @@ public enum SyncError: Error, Equatable {
     /// Something in iCloud is not as this app writes it. Leaving out what it
     /// cannot read could send traffic past a policy, so it takes nothing.
     case unreadable
+    /// Those of all devices together are more than the core takes.
+    case extensionsTooLarge
 }
 
 /// What this device keeps between two rounds of the sync. It stays on the
@@ -140,6 +147,7 @@ struct SyncLocal: Codable, Equatable, Sendable {
     var profiles: [SyncFields] = []
     var folders: [SyncFields] = []
     var lists: [SyncFields] = []
+    @NullAsEmpty var extensions: [SyncFields] = []
     var global: SyncFields = [:]
     var defaultProfile: String?
     /// The saved routers' keys.
@@ -156,6 +164,7 @@ struct SyncLocal: Codable, Equatable, Sendable {
         policies = own.map { SyncFields(of: $0).without(["id", "mitm_held"]) }
         folders = c.folders.filter { !brought.folders.contains($0.name) }.map(SyncFields.init(of:))
         lists = c.ruleLists.filter { !brought.lists.contains($0.name) }.map(SyncFields.init(of:))
+        extensions = c.extensions.map(SyncFields.init(of:))
         global = c.global.map(SyncFields.init(of:)) ?? [:]
         routers = Set(c.routers.map(\.key))
         let uids = Dictionary(own.compactMap { p in p.uid.map { (p.id, $0) } }, uniquingKeysWith: { a, _ in a })
