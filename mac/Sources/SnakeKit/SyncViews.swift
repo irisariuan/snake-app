@@ -92,7 +92,9 @@ public struct PolicySyncSections: View {
             } header: {
                 Text("Tunnels Not on This Device")
             } footer: {
-                Text("Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly.")
+                sync.withTunnels
+                    ? Text("Your policies use these tunnels, which are saved in iCloud. Choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly.")
+                    : Text("Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly.")
             }
         }
         if !sync.notes.isEmpty {
@@ -183,7 +185,7 @@ public struct MissingRows: View {
                     }
                 default:
                     if m.isElsewhere {
-                        Text("Another device uses its own tunnel here. Choose one for \(here). Until then the traffic is blocked.")
+                        Text("No tunnel of \(here) is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked.")
                     } else {
                         VStack(alignment: .leading) {
                             Text(m.name ?? "")

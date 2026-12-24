@@ -29,8 +29,8 @@ extension SyncRound {
                     missing.append(Missing(kind: Missing.tunnel, id: ref, name: t?.name.isEmpty == false ? t?.name : ref, type: t?.type))
                 }
             }
-            let old = names[item] ?? item, now = uses[old]
-            own = mine.joined(own, now?.tunnels ?? []) { tunnels.contains($0) && mine.has($0, in: item, old) }
+            let now = uses[names[item] ?? item]
+            own = mine.joined(own, now?.tunnels ?? []) { tunnels.contains($0) && mine.has($0, in: item, was: names[item]) }
             // Others use their own there. Without any here it is blocked,
             // unless this device had none on purpose.
             if own.isEmpty, missing.isEmpty, !fields.texts(OwnTunnels.field).isEmpty,
@@ -157,7 +157,9 @@ extension ClientConfig {
     /// It was here already, going where it goes now: that was chosen on this
     /// device.
     fileprivate func wentTheSame(_ old: Policy?, as p: Policy) -> Bool {
-        guard let old, effective(old).tunnels.isEmpty, (old.missing ?? []).isEmpty else { return false }
+        guard let old else { return false }
+        let uses = effective(old)
+        guard uses.tunnels.isEmpty, (uses.missing ?? []).isEmpty else { return false }
         return old.awayAction == p.awayAction && old.via == p.via && old.viaFallback == p.viaFallback
             && old.atRouters == p.atRouters && old.otherRouters == p.otherRouters
     }

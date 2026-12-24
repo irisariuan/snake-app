@@ -19,13 +19,20 @@ struct TunnelsPage: View {
     /// The tunnel a sheet just made; its own sheet opens when that one is gone.
     @State private var invited: Tunnel?
 
+    /// Of a tunnel deleted here that nothing uses.
+    private func keysGo(_ tunnel: Tunnel) -> String {
+        model.sync?.isSaved(tunnel.id) == true
+            ? tr("Its keys are removed from \(model.here) and from iCloud. Your other devices keep theirs.")
+            : tr("Its keys are removed from \(model.here).")
+    }
+
     /// Of a tunnel deleted here that policies use.
     private func stillUsed(_ tunnel: Tunnel, by users: [String]) -> String {
         let names = users.map { "“\($0)”" }.formatted(.list(type: .and))
         guard model.sync?.isSaved(tunnel.id) == true else {
             return tr("Its keys are removed from \(model.here). There, the traffic of \(names) is blocked when they have no other tunnel.")
         }
-        return tr("Its keys are removed from \(model.here). \(names) will still use it on your other devices. On \(model.here), their traffic is blocked when they have no other tunnel.")
+        return tr("Its keys are removed from \(model.here) and from iCloud. \(names) will still use it on your other devices. On \(model.here), their traffic is blocked when they have no other tunnel.")
     }
 
     private var deletingTitle: String {
@@ -190,9 +197,9 @@ struct TunnelsPage: View {
             let via = model.synced ? kept.filter { !through.contains($0) } : []
             if !via.isEmpty {
                 let blocked = tr("Traffic of \(via.map { "“\($0)”" }.formatted(.list(type: .and))) via a saved router is blocked on \(model.here) until you choose another way.")
-                Text((users.isEmpty ? tr("Its keys are removed from \(model.here).") : stillUsed(tunnel, by: users)) + " " + blocked)
+                Text((users.isEmpty ? keysGo(tunnel) : stillUsed(tunnel, by: users)) + " " + blocked)
             } else if users.isEmpty {
-                Text("Its keys are removed from \(model.here).")
+                Text(keysGo(tunnel))
             } else if model.synced {
                 Text(stillUsed(tunnel, by: users))
             } else {

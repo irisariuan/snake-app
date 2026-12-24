@@ -316,7 +316,7 @@ import Testing
         try a.sync(&cloud)
         #expect(cloud?.policies[0]["future"] == .string("x"))
         #expect(cloud?.policies[0]["leak"] == .object(["later": .bool(true), "block_quic": .bool(true)]))
-        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":2,"policies":7}"#.utf8)) }
+        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":3,"policies":7}"#.utf8)) }
     }
 
     @Test func whatItCannotReadStopsTheRound() throws {

@@ -70,8 +70,6 @@
 "Another %@ tunnel is already called “%lld”. Choose another name." = "已有另一個名為「%2$lld」的 %1$@ 通道。請換一個名稱。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "已有另一個名為「%2$@」的 %1$lld 通道。請換一個名稱。";
 "Another %lld tunnel is already called “%lld”. Choose another name." = "已有另一個名為「%2$lld」的 %1$lld 通道。請換一個名稱。";
-"Another device uses its own tunnel here. Choose one for %@. Until then the traffic is blocked." = "另一部裝置在此處使用它自己的通道。請為%1$@選擇一條通道，在此之前流量會被封鎖。";
-"Another device uses its own tunnel here. Choose one for %lld. Until then the traffic is blocked." = "另一部裝置在此處使用它自己的通道。請為%1$lld選擇一條通道，在此之前流量會被封鎖。";
 "Answer" = "回應";
 "Answered In" = "回應用時";
 "Answers %@ with \"no such name\"." = "對%1$@回應「沒有這個名稱」。";
@@ -257,8 +255,6 @@
 "It is disconnected and can no longer connect to %@, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$@。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$lld。";
 "Its Policies" = "它的策略";
-"Its keys are removed from %@." = "它的金鑰會從%1$@上移除。";
-"Its keys are removed from %lld." = "它的金鑰會從%1$lld上移除。";
 "Its policies stay on the %@." = "其中的策略仍保留在%1$@中。";
 "Its policies stay on the %lld." = "其中的策略仍保留在%1$lld中。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "它的設定檔將永久失效。要讓它重新接入，請再次新增並給它新的設定檔。";
@@ -340,6 +336,8 @@
 "No saved routers yet. Save one under %lldRouters while %lld is on its network." = "還沒有已儲存的路由器。當%2$lld在路由器的網路中時，在%1$lld「路由器」中儲存它。";
 "No saved routers. Save one under %@Routers to switch profiles by network." = "沒有已儲存的路由器。在%1$@「路由器」中儲存一台路由器，即可按網路切換方案。";
 "No saved routers. Save one under %lldRouters to switch profiles by network." = "沒有已儲存的路由器。在%1$lld「路由器」中儲存一台路由器，即可按網路切換方案。";
+"No tunnel of %@ is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "此處沒有為%1$@選擇通道，你的其他裝置可能使用各自的通道。在你選擇之前，流量會被封鎖。";
+"No tunnel of %lld is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "此處沒有為%1$lld選擇通道，你的其他裝置可能使用各自的通道。在你選擇之前，流量會被封鎖。";
 "No tunnels yet. Import one on the Tunnels tab." = "還沒有通道。請在「通道」分頁中匯入一個。";
 "None" = "無";
 "None (Every Policy)" = "無（所有策略）";
@@ -681,6 +679,7 @@
 "With My Router" = "與我的路由器協作";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會被加入；輸錯會結束等待，並需要新的圖示。";
+"Your policies use these tunnels, which are saved in iCloud. Choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了這些儲存在 iCloud 中的通道。請選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
 "Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了這些儲存在 iCloud 中的通道。請開啟「同步儲存在 iCloud 中的通道」將其同步到此處，或選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS 不允許 App 自行關閉並重新打開。此操作會停止 Snake 的路由並重新啟動，然後重新讀取所有內容。在此期間，App 會直接連線。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS 不會告知連線來自哪個 App，因此這裡不顯示。";

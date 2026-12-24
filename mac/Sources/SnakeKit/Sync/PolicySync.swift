@@ -260,7 +260,7 @@ public final class PolicySync {
         kept.state.vault = kept.paused ?? VaultState()
         kept.state.vault?.fresh = true
         kept.paused = nil
-        kept.removeTunnels = nil
+        // `removeTunnels` stays: what was to leave iCloud does so first.
         settled = nil
     }
 
@@ -523,8 +523,12 @@ public final class PolicySync {
     /// here they say that one is missing.
     public func delete(_ tunnel: Tunnel, from config: inout ClientConfig) {
         let refs = kept.state.links.filter { $0.value == tunnel.id }.keys.sorted()
-        let ref = refs.first { kept.state.base?.tunnels[$0] != nil }
-        config.removeTunnel(id: tunnel.id, leaving: ref.map { Missing(kind: Missing.tunnel, id: $0, name: tunnel.name, type: tunnel.type) } ?? .elsewhere)
+        let there = kept.state.base?.items ?? [:]
+        config.removeTunnel(id: tunnel.id) { item in
+            // Only where the others use it: in no other policy of theirs.
+            let named = there[item]?.texts("tunnels") ?? []
+            return refs.first(where: named.contains).map { Missing(kind: Missing.tunnel, id: $0, name: tunnel.name, type: tunnel.type) } ?? .elsewhere
+        }
     }
 
     /// Away from the main thread, one after another: long rule lists make it large.

@@ -17,6 +17,8 @@ struct SyncExport {
     private let forgotten: Set<String>
     private let own: OwnTunnels
     private let mine: Set<String>
+    /// The folders renamed here since the last round: their old names.
+    private var were: [OwnTunnels.Item: OwnTunnels.Item] = [:]
 
     init(_ config: ClientConfig, state: SyncState, links: [String: String], theirs: SyncDoc, there: SyncLocal,
          own: OwnTunnels, newID: @escaping () -> String) {
@@ -37,9 +39,10 @@ struct SyncExport {
     /// What this device wants the document to be: the last one, with what
     /// was changed here since.
     mutating func doc() -> SyncDoc {
-        let base = state.base ?? SyncDoc()
+        var base = state.base ?? SyncDoc()
         var d = SyncDoc()
-        let before = state.base == nil ? SyncLocal() : state.local.forgetting(forgotten)
+        var before = state.base == nil ? SyncLocal() : state.local.forgetting(forgotten)
+        renameFolders(&before, &base)
         d.policies = items(now.policies, before.policies, base.policies, theirs.policies, there.policies, key: "uid")
         d.policies = ordered(d.policies, now: now.policies, before: before.policies, base: base.policies, key: "uid")
         d.profiles = items(now.profiles, before.profiles, base.profiles, theirs.profiles, there.profiles, key: "uid")
@@ -53,6 +56,23 @@ struct SyncExport {
         d.tunnels = tunnels.filter { d.usedTunnels.contains($0.key) }
         d.routers = names.filter { d.usedRouters.contains($0.key) }
         return d
+    }
+
+    /// Gives folders renamed here their new name in what they were, so that
+    /// the rest of them is no change.
+    private mutating func renameFolders(_ before: inout SyncLocal, _ base: inout SyncDoc) {
+        func doc(_ l: SyncLocal) -> SyncDoc {
+            var d = SyncDoc()
+            (d.folders, d.policies) = (l.folders, l.policies)
+            return d
+        }
+        var was = doc(before)
+        for (old, new) in doc(now).renamed(\.folders, since: was).sorted(by: { $0.key < $1.key }) {
+            guard base.folders.byKey("name")[old] != nil, base.rename(\.folders, old, new) else { continue }
+            _ = was.rename(\.folders, old, new)
+            were[.folder(new)] = .folder(old)
+        }
+        (before.folders, before.policies) = (was.folders, was.policies)
     }
 
     private var isRoutersDefault: Bool {
@@ -96,7 +116,7 @@ struct SyncExport {
 
     /// With word of whether this device has its own tunnel there.
     private func marked(_ f: SyncFields, _ now: SyncFields, _ item: OwnTunnels.Item) -> SyncFields {
-        own.marked(f, has: now.texts("tunnels").contains { mine.contains($0) && own.has($0, in: item) }, waiting: now.waits)
+        own.marked(f, has: now.texts("tunnels").contains { mine.contains($0) && own.has($0, in: item, was: were[item]) }, waiting: now.waits)
     }
 
     /// Part by part: what is as it was stays as the document has it.
@@ -123,10 +143,11 @@ struct SyncExport {
     /// in iCloud.
     private mutating func refs(_ now: SyncFields, _ was: SyncFields, _ base: SyncFields, _ item: OwnTunnels.Item) -> SyncValue? {
         let old = base.texts("tunnels"), named = Set(old.compactMap { links[$0] })
-        let here = now.texts("tunnels").filter { mine.contains($0) && !own.has($0, in: item) }
+        // One of its own that stands for one in iCloud as well is both.
+        let here = now.texts("tunnels").filter { mine.contains($0) && (named.contains($0) || !own.has($0, in: item, was: were[item])) }
         let lacks = now.missingTunnels
         // One saved in iCloud since was there, but not for the others.
-        if here == was.texts("tunnels").filter({ mine.contains($0) && named.contains($0) && !own.has($0, in: item) }), lacks == was.missingTunnels { return base["tunnels"] }
+        if here == was.texts("tunnels").filter({ mine.contains($0) && named.contains($0) }), lacks == was.missingTunnels { return base["tunnels"] }
         var out: [String] = []
         for id in here {
             // Several of the document's tunnels can be the same one here.

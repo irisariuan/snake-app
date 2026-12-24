@@ -13,6 +13,9 @@ struct SyncVault: Codable, Equatable, Sendable {
     /// Tunnels deleted on a device, or taken out of iCloud: the others keep
     /// theirs, each for itself.
     var gone: Set<String> = []
+    /// Made after the person took all tunnels out of iCloud: a device that
+    /// slept through that puts none of them back.
+    var renewed: Bool?
 
     static func read(_ data: Data) throws -> SyncVault {
         do { return try JSONDecoder().decode(SyncVault.self, from: data) } catch { throw SyncError.unreadable }
@@ -68,20 +71,21 @@ struct VaultRound {
     ///     there.
     ///   - wished: those of them that the person switched on since the last
     ///     round.
+    ///   - renewed: the tunnels were taken out of iCloud before.
     ///   - last: the vault after the last round.
     ///   - theirs: the one in iCloud; nil: none.
     init(_ tunnels: [Tunnel], links: [String: String], picked: [String: String] = [:], saved: Set<String>, wished: Set<String> = [],
-         state: VaultState, last: SyncVault?, theirs: SyncVault?, newID: () -> String) throws {
+         state: VaultState, last: SyncVault?, theirs: SyncVault?, renewed: Bool = false, newID: () -> String) throws {
         self.tunnels = tunnels
         self.links = links
-        vault = theirs ?? SyncVault(id: newID())
+        vault = theirs ?? SyncVault(id: newID(), renewed: renewed ? true : nil)
         done.vault = vault.id
         let same = theirs?.id == state.vault, last = same ? last : nil
         let shared = same ? state.shared : [:]
         done.own = same ? state.own : [:]
         // Switched on again here, and the one in iCloud was removed since:
         // what was chosen for that one does not go back by itself.
-        self.saved = state.fresh && !state.vault.isEmpty && !same ? saved.intersection(wished) : saved
+        self.saved = (state.fresh || vault.renewed == true) && !state.vault.isEmpty && !same ? saved.intersection(wished) : saved
         var deleted = Set<String>(), taken = Set<String>()
 
         func at(_ id: String?) -> Int? { id.flatMap { id in self.tunnels.firstIndex { $0.id == id } } }

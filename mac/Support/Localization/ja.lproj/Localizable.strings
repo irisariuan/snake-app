@@ -77,8 +77,6 @@
 "Another %@ tunnel is already called “%lld”. Choose another name." = "「%2$lld」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$lld トンネルがすでにあります。別の名前を選んでください。";
 "Another %lld tunnel is already called “%lld”. Choose another name." = "「%2$lld」という %1$lld トンネルがすでにあります。別の名前を選んでください。";
-"Another device uses its own tunnel here. Choose one for %@. Until then the traffic is blocked." = "ほかのデバイスは、ここでそのデバイスだけのトンネルを使っています。%1$@で使うトンネルを選んでください。それまで通信はブロックされます。";
-"Another device uses its own tunnel here. Choose one for %lld. Until then the traffic is blocked." = "ほかのデバイスは、ここでそのデバイスだけのトンネルを使っています。%1$lldで使うトンネルを選んでください。それまで通信はブロックされます。";
 "Answer" = "応答";
 "Answered In" = "応答時間";
 "Answers %@ with \"no such name\"." = "%1$@に「その名前は存在しない」と応答します。";
@@ -284,8 +282,6 @@
 "It is disconnected and can no longer connect to %@, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$@に接続できなくなります。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "接続が切れ、もう一度ペアリングするまで%1$lldに接続できなくなります。";
 "Its Policies" = "ルーターのポリシー";
-"Its keys are removed from %@." = "鍵は%1$@から削除されます。";
-"Its keys are removed from %lld." = "鍵は%1$lldから削除されます。";
 "Its policies stay on the Policies page." = "ポリシーは「ポリシー」ページに残ります。";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "そのプロファイルは完全に使えなくなります。再び接続を許可するには、もう一度追加して新しいプロファイルを渡してください。";
 "Its rules only block sites or leave them out." = "このポリシーのルールは、サイトのブロックまたは除外にだけ使われます。";
@@ -371,6 +367,8 @@
 "No saved routers. Save one on the Routers page while %@ is on its network." = "保存したルーターはありません。%1$@がルーターのネットワークにあるときに、「ルーター」ページで保存してください。";
 "No saved routers. Save one on the Routers page while %lld is on its network." = "保存したルーターはありません。%1$lldがルーターのネットワークにあるときに、「ルーター」ページで保存してください。";
 "No tunnel is in use. Import one on the Tunnels page and choose it in a policy." = "使用中のトンネルはありません。「トンネル」ページで読み込み、ポリシーで選んでください。";
+"No tunnel of %@ is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "ここでは%1$@のトンネルが選ばれていません。ほかのデバイスは、それぞれのトンネルを使っている場合があります。選ぶまで通信はブロックされます。";
+"No tunnel of %lld is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "ここでは%1$lldのトンネルが選ばれていません。ほかのデバイスは、それぞれのトンネルを使っている場合があります。選ぶまで通信はブロックされます。";
 "None" = "なし";
 "None (Every Policy)" = "なし（すべてのポリシー）";
 "Not Intercepted" = "傍受していないもの";
@@ -728,6 +726,7 @@
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "メニューバー項目を表示している場合、ウインドウを閉じると Snake は Dock から消え、メニューバーに残ります。表示していない場合、ウインドウを閉じると Snake は終了します。Snake を終了すると、再び開くまでルーティングが停止します。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが追加されます。間違えると待機が終わり、新しいアイコンが必要になります。";
 "Works For" = "代理元";
+"Your policies use these tunnels, which are saved in iCloud. Choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、iCloud に保存したこれらのトンネルを使っています。代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、iCloud に保存したこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにしてここに取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "connected over %@" = "接続済み（%1$@）";
 "connected over %lld" = "接続済み（%1$lld）";

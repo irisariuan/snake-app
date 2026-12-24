@@ -34,7 +34,8 @@ public struct SyncRound: Sendable {
                 let there = try old.map { try SyncVault.read(safe.open($0)) }
                 // One that cannot be opened any more says nothing.
                 let last = kept.last.flatMap { try? SyncVault.read(safe.open($0)) }
-                var v = try VaultRound(c.tunnels, links: state.links, picked: state.picked, saved: state.saved ?? [], wished: wished, state: kept, last: last, theirs: there, newID: newID)
+                var v = try VaultRound(c.tunnels, links: state.links, picked: state.picked, saved: state.saved ?? [], wished: wished, state: kept, last: last, theirs: there,
+                                       renewed: cloud?.vault == .removed, newID: newID)
                 if v.vault != there, there != nil || !v.vault.tunnels.isEmpty { sealed = try safe.seal(v.vault.data(), with: old?.key) }
                 (v.pulled.last, v.done.last) = (old, sealed == .removed ? nil : sealed)
                 // Removed before it was switched on here: not again.
@@ -68,7 +69,7 @@ public struct SyncRound: Sendable {
         let device = state.device ?? newID()
         state.device = device
         let links = Self.linked(state.links, theirs ?? SyncDoc(), c)
-        let own = OwnTunnels(device: device, shared: Set((state.vault?.shared ?? [:]).values), links: links,
+        let own = OwnTunnels(device: device, shared: Set((vault?.done.shared ?? [:]).values), links: links, before: state.own,
                              theirs: theirs ?? SyncDoc(), base: state.base, known: open != nil)
         /// The folders that got another name in `doc`.
         func names(_ doc: SyncDoc, since old: SyncDoc?) -> [OwnTunnels.Item: OwnTunnels.Item] {
@@ -113,6 +114,7 @@ public struct SyncRound: Sendable {
         s.vault = vault?.pulled ?? state.vault
         s.saved = state.saved
         s.device = device
+        s.own = own.all(in: self.config, names: before)
         s.base = theirs
         s.local = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: all, own: own, names: names($0, since: state.base))) } ?? SyncLocal()
         pulled = s

@@ -77,8 +77,6 @@
 "Another %@ tunnel is already called “%lld”. Choose another name." = "“%2$lld”(이)라는 다른 %1$@ 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %lld tunnel is already called “%@”. Choose another name." = "“%2$@”(이)라는 다른 %1$lld 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
 "Another %lld tunnel is already called “%lld”. Choose another name." = "“%2$lld”(이)라는 다른 %1$lld 터널이 이미 있습니다. 다른 이름을 선택하십시오.";
-"Another device uses its own tunnel here. Choose one for %@. Until then the traffic is blocked." = "다른 기기는 여기서 자기 터널을 사용합니다. %1$@에서 사용할 터널을 선택하세요. 그때까지 트래픽이 차단됩니다.";
-"Another device uses its own tunnel here. Choose one for %lld. Until then the traffic is blocked." = "다른 기기는 여기서 자기 터널을 사용합니다. %1$lld에서 사용할 터널을 선택하세요. 그때까지 트래픽이 차단됩니다.";
 "Answer" = "응답";
 "Answered In" = "응답 시간";
 "Answers %@ with \"no such name\"." = "%1$@에 “해당 이름 없음”으로 응답합니다.";
@@ -284,8 +282,6 @@
 "It is disconnected and can no longer connect to %@, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$@에 연결할 수 없습니다.";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "연결이 끊기며 다시 페어링할 때까지 %1$lld에 연결할 수 없습니다.";
 "Its Policies" = "라우터의 정책";
-"Its keys are removed from %@." = "해당 키가 %1$@에서 제거됩니다.";
-"Its keys are removed from %lld." = "해당 키가 %1$lld에서 제거됩니다.";
 "Its policies stay on the Policies page." = "정책은 정책 페이지에 그대로 남습니다.";
 "Its profile stops working for good. To let it in again, add it again and give it the new profile." = "해당 프로필은 영구적으로 작동하지 않게 됩니다. 다시 허용하려면 다시 추가하고 새 프로필을 전달하십시오.";
 "Its rules only block sites or leave them out." = "이 정책의 규칙은 사이트를 차단하거나 제외하는 데만 쓰입니다.";
@@ -371,6 +367,8 @@
 "No saved routers. Save one on the Routers page while %@ is on its network." = "저장된 라우터가 없습니다. %1$@이(가) 라우터의 네트워크에 있을 때 라우터 페이지에서 저장하십시오.";
 "No saved routers. Save one on the Routers page while %lld is on its network." = "저장된 라우터가 없습니다. %1$lld이(가) 라우터의 네트워크에 있을 때 라우터 페이지에서 저장하십시오.";
 "No tunnel is in use. Import one on the Tunnels page and choose it in a policy." = "사용 중인 터널이 없습니다. 터널 페이지에서 가져온 다음 정책에서 선택하십시오.";
+"No tunnel of %@ is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "여기에 %1$@의 터널이 선택되지 않았습니다. 다른 기기는 각자의 터널을 사용할 수 있습니다. 선택할 때까지 트래픽이 차단됩니다.";
+"No tunnel of %lld is chosen here. Your other devices may use their own. Until you choose one, the traffic is blocked." = "여기에 %1$lld의 터널이 선택되지 않았습니다. 다른 기기는 각자의 터널을 사용할 수 있습니다. 선택할 때까지 트래픽이 차단됩니다.";
 "None" = "없음";
 "None (Every Policy)" = "없음(모든 정책)";
 "Not Intercepted" = "가로채지 않음";
@@ -728,6 +726,7 @@
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "메뉴 막대 항목을 표시하면 윈도우를 닫을 때 Snake가 Dock에서 사라지고 메뉴 막대에 남습니다. 표시하지 않으면 윈도우를 닫을 때 Snake가 종료됩니다. Snake를 종료하면 다시 열 때까지 라우팅이 중지됩니다.";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "이 순서대로, 색상까지 맞춰 입력하십시오. 올바른 아이콘을 입력한 기기만 추가됩니다. 틀리면 대기가 끝나고 새 아이콘이 필요합니다.";
 "Works For" = "대신하는 앱";
+"Your policies use these tunnels, which are saved in iCloud. Choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 iCloud에 저장된 이 터널들을 사용합니다. 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
 "Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 iCloud에 저장된 이 터널들을 사용합니다. ‘iCloud에 저장된 터널 동기화’를 켜서 여기로 가져오거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
 "connected over %@" = "연결됨(%1$@)";
 "connected over %lld" = "연결됨(%1$lld)";

@@ -10,7 +10,7 @@ struct OwnTunnels {
     static let someone = "?"
 
     /// The one name of a policy, folder or the global settings here.
-    enum Item: Hashable {
+    enum Item: Hashable, Codable, Sendable {
         case policy(String), folder(String), global
     }
 
@@ -21,11 +21,14 @@ struct OwnTunnels {
     private let shared: Set<String>
     private let links: [String: String]
     private var refs: [Item: Set<String>] = [:]
+    private let before: [Item: Set<String>]
 
     /// - Parameters:
     ///   - shared: this device's tunnels that are in iCloud.
+    ///   - before: what each used for itself after the last round.
     ///   - known: false: nobody could look which ones are in iCloud.
-    init(device: String, shared: Set<String>, links: [String: String], theirs: SyncDoc, base: SyncDoc?, known: Bool) {
+    init(device: String, shared: Set<String>, links: [String: String], before: [Item: Set<String>], theirs: SyncDoc, base: SyncDoc?, known: Bool) {
+        self.before = before
         self.device = device
         self.shared = shared
         self.links = links
@@ -40,8 +43,28 @@ struct OwnTunnels {
     }
 
     /// Whether the item uses the tunnel for itself, and not as one in iCloud.
-    func has(_ tunnel: String, in items: Item...) -> Bool {
-        !shared.contains(tunnel) && !items.contains { refs[$0]?.contains { links[$0] == tunnel } ?? false }
+    /// - Parameter was: the item's name before it was renamed.
+    func has(_ tunnel: String, in item: Item, was: Item? = nil) -> Bool {
+        guard !shared.contains(tunnel) else { return false }
+        let items = [item, was].compactMap { $0 }
+        // Another device that adds one it can stand for does not change that.
+        return items.contains { before[$0]?.contains(tunnel) ?? false }
+            || !items.contains { refs[$0]?.contains { links[$0] == tunnel } ?? false }
+    }
+
+    /// What each item of `c` uses for itself.
+    /// - Parameter names: what it was called before.
+    func all(in c: ClientConfig, names: [Item: Item]) -> [Item: Set<String>] {
+        var out: [Item: Set<String>] = [:]
+        let mine = Set(c.tunnels.map(\.id))
+        func add(_ item: Item, _ tunnels: [String]) {
+            let own = tunnels.filter { mine.contains($0) && has($0, in: item, was: names[item]) }
+            if !own.isEmpty { out[item] = Set(own) }
+        }
+        for p in c.policies { if let u = p.uid { add(.policy(u), p.tunnels) } }
+        for f in c.folders { add(.folder(f.name), f.tunnels ?? []) }
+        add(.global, c.global?.tunnels ?? [])
+        return out
     }
 
     /// `list` from the document with this device's own ones of `now` in it,
@@ -61,8 +84,11 @@ struct OwnTunnels {
         if has {
             devices.remove(Self.someone)
             devices.insert(device)
-        } else if !waiting {
+        } else {
             devices.remove(device)
+            // Blocked here until the person says otherwise, also when the
+            // tunnel deleted here was the only one.
+            if waiting, devices.isEmpty { devices.insert(Self.someone) }
         }
         f.set(Self.field, devices.sorted())
         return f

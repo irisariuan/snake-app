@@ -11,7 +11,8 @@ import Foundation
 public struct SyncDoc: Codable, Equatable, Sendable {
     /// Raised when an older app would misread the document; such an app
     /// leaves it alone.
-    public static let format = 1
+    /// 2: tunnels that are not saved in iCloud are not named.
+    public static let format = 2
 
     /// A tunnel as far as the others need to know it.
     public struct TunnelName: Codable, Equatable, Sendable {
@@ -105,6 +106,9 @@ public struct SyncState: Codable, Equatable, Sendable {
     var saved: Set<String>?
     /// What the document calls this device (OwnTunnels).
     var device: String?
+    /// The tunnels a policy, folder or the global settings used for this
+    /// device alone after the last round.
+    var own: [OwnTunnels.Item: Set<String>] = [:]
 
     public init() {}
 
@@ -119,6 +123,7 @@ public struct SyncState: Codable, Equatable, Sendable {
         vault = try c.decodeIfPresent(VaultState.self, forKey: .vault)
         saved = try c.decodeIfPresent(Set<String>.self, forKey: .saved)
         device = try c.decodeIfPresent(String.self, forKey: .device)
+        own = try c.decodeIfPresent([OwnTunnels.Item: Set<String>].self, forKey: .own) ?? [:]
     }
 }
 
