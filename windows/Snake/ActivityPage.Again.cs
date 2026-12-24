@@ -157,6 +157,8 @@ public sealed partial class ActivityPage
         private readonly StackPanel buttons = Ui.Stack(8);
         private string built = "";
         private bool waiting;
+        /// Sent again it would go as a plain request.
+        private bool socket;
         /// It was answered, and the helper does not say so yet.
         private bool answered;
         private bool changing;
@@ -172,7 +174,7 @@ public sealed partial class ActivityPage
 
         public void Show(Exchange e)
         {
-            waiting = e.IsWaiting;
+            (waiting, socket) = (e.IsWaiting, e.WebSocket);
             Fill();
         }
 
@@ -180,13 +182,13 @@ public sealed partial class ActivityPage
         {
             var waits = waiting && !answered;
             var unable = !page.CanSendAgain ? Older : page.live.Content ? null : Tr.T("Switch live traffic on to use this request.");
-            if (built == $"{waits} {unable}") return;
-            built = $"{waits} {unable}";
+            if (built == $"{waits} {socket} {unable}") return;
+            built = $"{waits} {socket} {unable}";
             buttons.Children.Clear();
             buttons.Children.Add(Ui.Heading(waits ? Tr.T("This Request Waits for You") : Tr.T("Use This Request")));
             Button[] first = waits
                 ? [Ui.Button(Tr.T("Send As It Is"), Ui.Glyph.Play, () => _ = Answer(false), accent: true), Ui.Button(Tr.T("Change and Send\u2026"), Ui.Glyph.Edit, () => _ = Change(true)), Ui.Button(Tr.T("Stop It"), Ui.Glyph.Blocked, () => _ = Answer(true))]
-                : [Ui.Button(Tr.T("Send Again\u2026"), Ui.Glyph.Refresh, () => _ = Change(false))];
+                : socket ? [] : [Ui.Button(Tr.T("Send Again\u2026"), Ui.Glyph.Refresh, () => _ = Change(false))];
             Button[] second = [Ui.Button(Tr.T("Copy as cURL"), null, () => _ = Copy()), Ui.Button(Tr.T("Save as HAR\u2026"), Ui.Glyph.Save, () => _ = page.SaveHar(id))];
             foreach (var b in first.Concat(second)) b.IsEnabled = unable is null;
             if (waits)

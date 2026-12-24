@@ -195,7 +195,7 @@ import Testing
         let e = try #require(s.live.events.last)
         #expect(e.isWaiting && e.outcome == "Paused" && s.waiting == 1)
         var d = try await demo.requestDraft(e.id)
-        #expect(d.from == 4 && d.headers.count == 2 && d.bodyNote == nil)
+        #expect(d.from == e.id && d.headers.count == 2 && d.bodyNote == nil)
         d.headerText = "a: 1\n\nb: 2\n"
         #expect(d.headers == ["a: 1", "b: 2"])
         d.bodyState = "fixed"

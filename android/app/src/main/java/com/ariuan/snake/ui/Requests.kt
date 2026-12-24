@@ -162,7 +162,7 @@ internal fun RequestActions(e: Exchange, use: RequestUse, kept: Boolean, onSave:
                 TextButton(onClick = { use.answer(stop = false) }, enabled = kept) { Text(tr("Send As It Is")) }
                 TextButton(onClick = { use.edit(held = true) }, enabled = kept) { Text(tr("Change and Send\u2026")) }
                 TextButton(onClick = { use.answer(stop = true) }, enabled = kept) { Text(tr("Stop It")) }
-            } else {
+            } else if (!e.webSocket) { // it would go as a plain request
                 TextButton(onClick = { use.edit(held = false) }, enabled = kept) { Text(tr("Send Again\u2026")) }
             }
             TextButton(onClick = { use.copy(context) }, enabled = kept) { Text(tr("Copy as cURL")) }

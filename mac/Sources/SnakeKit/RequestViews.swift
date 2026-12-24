@@ -100,7 +100,7 @@ struct RequestActions: View {
                     Button("Send As It Is", systemImage: "play") { answer(.go) }
                     Button("Change and Send…", systemImage: "square.and.pencil") { edit(held: true) }
                     Button("Stop It", systemImage: "xmark.circle", role: .destructive) { answer(.stop) }
-                } else {
+                } else if exchange.webSocket != true { // it would go as a plain request
                     Button("Send Again…", systemImage: "arrow.clockwise") { edit(held: false) }
                 }
             }
