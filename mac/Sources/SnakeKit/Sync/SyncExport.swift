@@ -15,14 +15,13 @@ struct SyncExport {
     private let newID: () -> String
     /// Routers that were saved here at the last round and were forgotten since.
     private let forgotten: Set<String>
-    /// Policies (uids) that the person switched since: whether each device
-    /// chooses the tunnels.
-    private let apart: [String: Bool]
+    /// Policies (uids) for which the person chose since what is shared.
+    private let shares: [String: PolicyTunnels]
     private(set) var own: OwnTunnels
     private let mine: Set<String>
 
     init(_ config: ClientConfig, state: SyncState, links: [String: String], theirs: SyncDoc, there: SyncLocal,
-         own: OwnTunnels, apart: [String: Bool], newID: @escaping () -> String) {
+         own: OwnTunnels, shares: [String: PolicyTunnels], newID: @escaping () -> String) {
         self.config = config
         self.state = state
         self.links = links
@@ -30,7 +29,7 @@ struct SyncExport {
         self.there = there
         self.newID = newID
         self.own = own
-        self.apart = apart
+        self.shares = shares
         mine = Set(config.tunnels.map(\.id))
         tunnels = theirs.tunnels.merging(state.base?.tunnels ?? [:]) { a, _ in a }
         brought = FromRouters(config)
@@ -47,13 +46,14 @@ struct SyncExport {
         renameFolders(&before, &base)
         d.policies = items(now.policies, before.policies, base.policies, theirs.policies, there.policies, key: "uid")
         d.policies = ordered(d.policies, now: now.policies, before: before.policies, base: base.policies, key: "uid")
+        let old = base.policies.byKey("uid")
         for i in d.policies.indices {
-            guard let uid = d.policies[i].text("uid"), let on = apart[uid] else { continue }
-            d.policies[i][OwnTunnels.apart] = on ? .bool(true) : nil
-            // Shared again: this device's choice is everyone's, and the
+            guard let uid = d.policies[i].text("uid"), let chosen = shares[uid] else { continue }
+            d.policies[i].tunnelsShared = chosen
+            // More is shared: this device's choice is everyone's, and the
             // others say anew what they have besides. While this one waits
             // for a tunnel, so do they.
-            if !on, base.apart.contains(uid) {
+            if d.policies[i].sharesMore(than: old[uid] ?? [:]) {
                 let waits = now.policies.contains { $0.text("uid") == uid && $0.waits }
                 var left = d.policies[i].texts(OwnTunnels.field).filter { $0 == own.device }
                 if left.isEmpty, waits, d.policies[i].texts("tunnels").isEmpty { left = [OwnTunnels.someone] }
@@ -131,7 +131,7 @@ struct SyncExport {
 
     /// With word of whether this device has its own tunnel there.
     private func marked(_ f: SyncFields, _ now: SyncFields, _ item: OwnTunnels.Item) -> SyncFields {
-        own.marked(f, has: now.texts("tunnels").contains { mine.contains($0) && own.has($0, in: item) }, waiting: now.waits)
+        own.marked(f, in: item, has: now.texts("tunnels").contains { mine.contains($0) && own.has($0, in: item) }, waiting: now.waits)
     }
 
     /// Part by part: what is as it was stays as the document has it.
@@ -155,7 +155,7 @@ struct SyncExport {
     }
 
     /// The tunnels of a policy, folder or the global settings that are saved
-    /// in iCloud.
+    /// in iCloud, or all of a policy that shares them all.
     private mutating func refs(_ now: SyncFields, _ was: SyncFields, _ base: SyncFields, _ item: OwnTunnels.Item) -> SyncValue? {
         if own.apart.contains(item) { return nil }
         if own.joined.contains(item) { return base["tunnels"] }
@@ -180,7 +180,7 @@ struct SyncExport {
             let ahead = old.prefix { $0 != r }.last { out.contains($0) }
             out.insert(r, at: ahead.flatMap { out.firstIndex(of: $0) }.map { $0 + 1 } ?? 0)
         }
-        for r in lacks where !out.contains(r) && tunnels[r] != nil { out.append(r) }
+        for r in lacks where !out.contains(r) && tunnels[r] != nil && own.names(r, in: item) { out.append(r) }
         return out.isEmpty ? nil : .array(out.map(SyncValue.string))
     }
 

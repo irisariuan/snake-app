@@ -21,12 +21,12 @@ public struct SyncRound: Sendable {
     ///   - cloud: what iCloud holds; nil: nothing.
     ///   - wished: the tunnels that the person chose to save in iCloud since
     ///     the last round.
-    ///   - apart: policies (uids) that the person switched since then: true:
-    ///     each device chooses the tunnels.
+    ///   - shares: policies (uids) for which the person chose since then
+    ///     which tunnels are shared.
     ///   - safe: opens the tunnels in iCloud; nil: this device does not share
     ///     them (as without `state.vault`), and leaves what is there.
     /// Throws when `cloud` cannot be used here (SyncError).
-    public init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, wished: Set<String> = [], apart: [String: Bool] = [:],
+    public init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, wished: Set<String> = [], shares: [String: PolicyTunnels] = [:],
                 safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
         var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: String?
@@ -65,31 +65,33 @@ public struct SyncRound: Sendable {
         var theirs = cloud ?? state.base
         // Which tunnels are saved in iCloud, unless they are closed here.
         let open = vault.map { Set($0.vault.tunnels.keys) } ?? (theirs?.vault.map { $0 == .removed } ?? true ? [] : nil)
-        if let open {
-            theirs = theirs?.only(open)
-            state.base = state.base?.only(open)
-        }
         let device = state.device ?? newID()
         state.device = device
-        var apart = apart, links: [String: String] = [:]
-        /// Settles for which policies each device chooses the tunnels, here
-        /// and there, and which tunnels are only this device's.
+        var shares = shares, links: [String: String] = [:]
+        /// Settles which tunnels each policy shares, here and there, and
+        /// which ones are only this device's.
         func settled() -> OwnTunnels {
-            let was = state.base?.apart ?? [], there = theirs?.apart ?? [], known = Set(theirs?.policies.keys("uid") ?? [])
-            let alone = was.union(there).union(apart.keys).filter { u in
-                let mine = apart[u] ?? was.contains(u)
-                return mine == was.contains(u) && known.contains(u) ? there.contains(u) : mine
+            let was = state.base?.shares ?? [:], there = theirs?.shares ?? [:], known = Set(theirs?.policies.keys("uid") ?? [])
+            func changed(_ u: String) -> Bool { known.contains(u) && there[u] != was[u] }
+            // Chosen on another device too: that one was first.
+            shares = shares.filter { !changed($0.key) }
+            var now = was.merging(shares) { _, new in new }
+            for u in Set(was.keys).union(there.keys) where changed(u) { now[u] = there[u] ?? .saved }
+            let alone = Set(now.filter { $0.value == .own }.keys), whole = Set(now.filter { $0.value == .all }.keys)
+            if let open {
+                theirs = theirs?.only(open, but: whole)
+                state.base = state.base?.only(open, but: whole)
             }
             theirs = theirs?.without(tunnelsOf: alone)
             state.base = state.base?.without(tunnelsOf: alone)
-            // Shared again there: with its tunnels, or with none on purpose.
-            let joined = was.subtracting(alone).subtracting(there).filter { u in
-                theirs?.policies.contains { $0.text("uid") == u && (!$0.texts("tunnels").isEmpty || $0.texts(OwnTunnels.field).isEmpty) } ?? false
+            // More is shared since, by its list, or by none on purpose.
+            let joined = now.keys.filter { u in
+                changed(u) && (now[u] == .all || was[u] == .own && now[u] == .saved) && theirs?.policies.contains { $0.text("uid") == u && (!$0.texts("tunnels").isEmpty || $0.texts(OwnTunnels.field).isEmpty) } ?? false
             }
             links = Self.linked(state.links, theirs ?? SyncDoc(), c)
             return OwnTunnels(device: device, shared: Set((vault?.done.shared ?? [:]).values), links: links, before: state.own,
-                              theirs: theirs ?? SyncDoc(), base: state.base, known: open != nil,
-                              apart: Set(alone.map { .policy($0) }), joined: Set(joined.map { .policy($0) }))
+                              theirs: theirs ?? SyncDoc(), base: state.base, saved: open,
+                              apart: Set(alone.map { .policy($0) }), whole: Set(whole.map { .policy($0) }), joined: Set(joined.map { .policy($0) }))
         }
         var own = settled()
         /// The folders that got another name in `doc`.
@@ -100,18 +102,21 @@ public struct SyncRound: Sendable {
 
         func export() throws -> (SyncDoc, [String: String]) {
             let there = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: links, own: own, names: names($0, since: state.base))) } ?? SyncLocal()
-            var e = SyncExport(c, state: state, links: links, theirs: theirs ?? SyncDoc(), there: there, own: own, apart: apart, newID: newID)
+            var e = SyncExport(c, state: state, links: links, theirs: theirs ?? SyncDoc(), there: there, own: own, shares: shares, newID: newID)
             let d = e.doc()
             own = e.own
             return (d, e.links)
         }
         var (mine, all) = try export()
         var copies: [String: String] = [:]
-        let twins = theirs.map { SyncMerge.twins(base: state.base, mine: mine, theirs: $0) } ?? [:]
+        let used = Dictionary(c.policies.map { ($0.uid ?? "", $0.tunnels) }, uniquingKeysWith: { a, _ in a })
+        let twins = theirs.map { t in
+            SyncMerge.twins(base: state.base, mine: mine, theirs: t) { u, refs in refs.map { links[$0] ?? "" } == used[u] }
+        } ?? [:]
         if !twins.isEmpty {
             for i in c.policies.indices { c.policies[i].uid = c.policies[i].uid.map { twins[$0] ?? $0 } }
             for i in c.profiles.indices { c.profiles[i].uid = c.profiles[i].uid.map { twins[$0] ?? $0 } }
-            for (old, new) in twins { if let on = apart.removeValue(forKey: old) { apart[new] = on } }
+            for (old, new) in twins { if let chosen = shares.removeValue(forKey: old) { shares[new] = chosen } }
             own = settled()
             (mine, all) = try export()
         }
@@ -119,11 +124,13 @@ public struct SyncRound: Sendable {
             var m = SyncMerge(base: state.base, mine: mine, theirs: theirs, newID: newID)
             var d = m.doc()
             d.vault = sealed
+            d.format = d.formatNeeded
             doc = d
             copies = m.copies
             notices = m.notices + (vault?.notices ?? [])
         } else {
             mine.vault = sealed
+            mine.format = mine.formatNeeded
             doc = mine
             notices = vault?.notices ?? []
         }

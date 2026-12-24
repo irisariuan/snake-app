@@ -64,7 +64,9 @@ struct SyncMerge {
 
     /// Policies and profiles of this device that are the same as ones in
     /// iCloud, though each device made its own: their uids here and there.
-    static func twins(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc) -> [String: String] {
+    /// - Parameter sameList: whether this device's policy (its uid) uses just
+    ///   these tunnels of the document.
+    static func twins(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc, sameList: (_ policy: String, _ tunnels: [String]) -> Bool) -> [String: String] {
         var out: [String: String] = [:]
         func pair(_ m: [SyncFields], _ t: [SyncFields], _ b: [SyncFields], same: (SyncFields, SyncFields) -> Bool) {
             let known = Set(b.keys("uid"))
@@ -76,9 +78,11 @@ struct SyncMerge {
             }
         }
         pair(mine.policies, theirs.policies, base?.policies ?? []) { m, t in
-            let apart = m[OwnTunnels.apart] != nil || t[OwnTunnels.apart] != nil
-            let but = Set(["uid", OwnTunnels.field] + (apart ? [OwnTunnels.apart, "tunnels"] : []))
-            return m.without(but) == t.without(but)
+            let shares = [m.tunnelsShared, t.tunnelsShared], usual = shares == [.saved, .saved]
+            let but = Set(["uid", OwnTunnels.field] + (usual ? [] : [OwnTunnels.apart, "tunnels"]))
+            guard m.without(but) == t.without(but) else { return false }
+            // Where each device chooses, the tunnels are no difference.
+            return usual || shares.contains(.own) || sameList(m.text("uid") ?? "", t.texts("tunnels"))
         }
         pair(mine.profiles, theirs.profiles, base?.profiles ?? []) { nameKey($0) == nameKey($1) }
         return out
@@ -129,9 +133,8 @@ struct SyncMerge {
                 // Each device speaks for itself.
                 let was = b[k]?.strings ?? [], now = m[k]?.strings ?? []
                 var all = Set(t[k]?.strings ?? []).union(now.filter { !was.contains($0) }).subtracting(was.filter { !now.contains($0) })
-                if t[OwnTunnels.apart] != nil, b[OwnTunnels.apart] != nil, m[OwnTunnels.apart] == nil {
-                    // Shared again here: the others say anew what they have
-                    // besides.
+                if theirs.tunnelsShared == base.tunnelsShared, mine.sharesMore(than: base) {
+                    // The others say anew what they have besides.
                     all = Set(now)
                 } else if all.isEmpty, let there = t[k]?.strings, !now.isEmpty, !there.isEmpty {
                     // Each took out its own and still counted on the other

@@ -71,7 +71,7 @@ public struct PolicySyncSections: View {
                 } header: {
                     Text("Save in iCloud")
                 } footer: {
-                    Text("A tunnel that is not saved in iCloud stays on this device, and your other devices do not see it in your policies. One that you switch off is taken out of iCloud, and every device keeps what it has.")
+                    Text("A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in policies that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has.")
                 }
             }
         }
@@ -93,8 +93,8 @@ public struct PolicySyncSections: View {
                 Text("Tunnels Not on This Device")
             } footer: {
                 sync.withTunnels
-                    ? Text("Your policies use these tunnels, which are saved in iCloud. Choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly.")
-                    : Text("Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly.")
+                    ? Text("Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly.")
+                    : Text("Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly.")
             }
         }
         if !sync.notes.isEmpty {
@@ -156,30 +156,78 @@ public struct TunnelSyncSection: View {
     }
 }
 
-/// In a policy's editor: whether the devices share which tunnels it uses.
+/// In a policy's editor: which of its tunnels the devices share.
 public struct PolicyTunnelsSection: View {
     private let sync: PolicySync
     private let policy: String
+    private let tunnels: [Tunnel]
+    @State private var asking: [Tunnel] = []
 
-    /// - Parameter policy: its uid.
-    public init(sync: PolicySync, policy: String) {
+    /// - Parameters:
+    ///   - policy: its uid.
+    ///   - tunnels: this device's tunnels that the saved policy uses.
+    public init(sync: PolicySync, policy: String, tunnels: [Tunnel]) {
         self.sync = sync
         self.policy = policy
+        self.tunnels = tunnels
     }
 
     public var body: some View {
         if sync.isOn {
+            let shared = sync.tunnelsShared(of: policy), local = tunnels.filter { !sync.isInICloud($0.id) }
             Section {
-                Toggle("Sync This Policy’s Tunnels", isOn: Binding(
-                    get: { sync.sharesTunnels(of: policy) },
-                    set: { on in Task { await sync.setSharesTunnels(of: policy, on) } }))
+                Picker("Tunnels to Sync", selection: Binding(
+                    get: { shared },
+                    set: { new in
+                        if new == .all, shared != .all, !local.isEmpty { asking = local } else { choose(new) }
+                    })) {
+                    Text("None").tag(PolicyTunnels.own)
+                    Text("Saved in iCloud").tag(PolicyTunnels.saved)
+                    Text("All Tunnels").tag(PolicyTunnels.all)
+                }
+                .asksToSave($asking, sync: sync) { choose(.all, saving: $0) }
+                if shared == .all, !local.isEmpty {
+                    LabeledContent("Only on This Device") {
+                        Text(verbatim: local.map(\.label).joined(separator: "\n"))
+                    }
+                    Button("Save in iCloud…") { asking = local }
+                }
             } footer: {
-                if sync.sharesTunnels(of: policy) {
-                    Text("Applies at once. Your devices use the same tunnels here, of those saved in iCloud. Switched off, each device chooses its own and keeps what it has.")
-                } else {
-                    Text("Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. Switched on, your other devices take over the tunnels of this device that are saved in iCloud.")
+                switch shared {
+                case .own:
+                    Text("Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device that it covers.")
+                case .saved:
+                    Text("Applies at once. Your devices use the same tunnels here, of those saved in iCloud. A tunnel that is only on one device stays there, and the others do not see it. When you choose All Tunnels, your other devices take over the list of this device.")
+                case .all:
+                    Text("Applies at once. Your devices have the same list of tunnels here. One that you remove from this policy is removed on every device. A device that lacks a tunnel shows it under “Tunnels Not on This Device”.")
                 }
             }
+        }
+    }
+
+    private func choose(_ new: PolicyTunnels, saving: Set<String> = []) {
+        Task { await sync.setTunnelsShared(of: policy, new, saving: saving) }
+    }
+}
+
+extension View {
+    /// Asks before tunnels of this device go to iCloud with their keys.
+    /// - Parameters:
+    ///   - tunnels: which ones; empty: nothing to ask.
+    ///   - answer: with those to save (their ids): all or none. Not called
+    ///     when the person cancels.
+    public func asksToSave(_ tunnels: Binding<[Tunnel]>, sync: PolicySync?, answer: @escaping (Set<String>) -> Void) -> some View {
+        confirmationDialog(tr("Save these tunnels in iCloud too?"), isPresented: Binding(
+            get: { !tunnels.wrappedValue.isEmpty }, set: { if !$0 { tunnels.wrappedValue = [] } }),
+                           titleVisibility: .visible, presenting: tunnels.wrappedValue) { list in
+            Button("Save in iCloud") { answer(Set(list.map(\.id))) }
+            Button("Keep Only on This Device") { answer([]) }
+            Button("Cancel", role: .cancel) {}
+        } message: { list in
+            let why = sync?.withTunnels == true
+                ? tr("They are only on this device. Saved in iCloud, your other devices can get them with their keys, user names and passwords. Otherwise your other devices see only their names.")
+                : tr("They are only on this device. Saved in iCloud, your other devices can get them with their keys, user names and passwords, and this device gets the tunnels that are saved in iCloud. Otherwise your other devices see only their names.")
+            Text(verbatim: list.map(\.label).joined(separator: "\n") + "\n\n" + why)
         }
     }
 }
