@@ -68,7 +68,7 @@ shot router-copy --es page router --ez on true --es screen copy
 shot follow --es page router --es follow allowed --es screen follow
 shot follow-waiting --es page router --es follow waiting --es screen follow
 shot follow-ask --es page router --es screen follow
-shot follow-list --es page policies --es follow allowed
+shot follow-list --es page policies --es follow allowed --es closed Office
 shot follow-policy --es page policies --es follow allowed --ei policy 6 --es tab rules
 shot follow-policy-leak --es page policies --es follow allowed --ei policy 6 --es tab leak-protection
 shot tunnel-snakey --es page tunnels --ez on true --es tunnel home-vps
