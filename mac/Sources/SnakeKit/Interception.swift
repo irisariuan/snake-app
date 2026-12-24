@@ -349,6 +349,8 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var done: Bool
     public var blocked: String?
     public var edited: Bool?
+    /// Snake answered it, not the site.
+    public var faked: Bool?
     @NullAsEmpty public var matches: [Match] = []
     public var error: String?
     public var hasContent: Bool?
@@ -360,7 +362,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var parsed: ParsedExchange?
 
     enum CodingKeys: String, CodingKey {
-        case id, time, conn, app, host, method, path, status, sent, received, ms, done, blocked, edited, matches, error, parsed
+        case id, time, conn, app, host, method, path, status, sent, received, ms, done, blocked, edited, faked, matches, error, parsed
         case hasContent = "has_content"
         case requestHeaders = "req_headers"
         case answerHeaders = "resp_headers"
@@ -413,6 +415,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
         if !app.shownName.isEmpty { parts.append(app.shownName) }
         if done { parts.append(Self.size(received)) }
         if edited == true { parts.append(tr("changed by a rule")) }
+        if faked == true { parts.append(tr("a fake response")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -476,6 +479,7 @@ extension HelperAPI {
     /// Puts the list for all connections into the policies. name: of a new
     /// policy, when one is needed.
     public func moveSites(name: String) async throws -> MovedSites { try await ask("POST", "/move", JSONEncoder().encode(["name": name])) }
+    func fakeCall(_ body: Data) async throws -> FakeLine { try await ask("POST", "/fake", body) }
     public func newAuthority() async throws -> Authority { try await ask("POST", "/ca") }
     /// Tries again the apps and sites that were left alone.
     public func askAgain() async throws -> InterceptionStatus { try await ask("DELETE", "/passed") }

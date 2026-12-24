@@ -149,4 +149,33 @@ class InterceptionTest {
         val picture = Exchange.parse("""{"id":1,"parsed":{"resp_body":{"kind":"image","format":"PNG","data":"YWJj"}}}""").parsed!!.answerBody!!
         assertEquals("abc", String(picture.data))
     }
+
+    @Test
+    fun linesOfFakes() {
+        val text = "a.example\n fake:b.example;body:x \nFAKE[status=404]:c.example\n!fake.example\nfake.example\n\n"
+        val all = fakeLines(text)
+        assertEquals(listOf(FakeEntry(1, "fake:b.example;body:x"), FakeEntry(2, "FAKE[status=404]:c.example")), all)
+        assertEquals("new", puttingFake("new", all[1], text).split("\n")[2])
+        // The lines moved while the form was open, or the line is gone.
+        assertEquals("new\nz.example", puttingFake("new", all[1], "FAKE[status=404]:c.example\nz.example"))
+        assertEquals("z.example\nnew", puttingFake("new", all[0], "z.example\n\n"))
+        assertEquals("new", puttingFake("new", null, ""))
+    }
+
+    @Test
+    fun formOfAFake() {
+        val fake = FakeResponse.from(
+            JSONObject("""{"site":"a.example/x","methods":["GET"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["com.example.app"],"comment":"why"}"""),
+        )
+        val form = FakeForm.of(fake)
+        assertTrue(form.delay == "1.5" && form.headers == "Location: https://b.example/" && form.apps == "app:com.example.app")
+        assertEquals(fake to null, form.read())
+        assertEquals(fake, FakeResponse.from(fake.toJson()))
+        val read = form.copy(fake = fake.copy(text = ""), methods = "get,  post", delay = "0,25").read().first!!
+        assertEquals(listOf("GET", "POST"), read.methods)
+        assertTrue(read.delayMs == 250L && !read.toJson().has("part"))
+        for (bad in listOf("", "0", "x")) assertNotNull(form.copy(status = bad).read().second)
+        for (bad in listOf("61", "-1", "x", "NaN")) assertNotNull(form.copy(delay = bad).read().second)
+        assertNotNull(form.copy(headers = "no colon").read().second)
+    }
 }

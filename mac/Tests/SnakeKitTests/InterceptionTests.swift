@@ -222,4 +222,41 @@ import Testing
         let e = try GoTime.decoder().decode(Exchange.self, from: Data(text.utf8))
         #expect(e.place == "a.example/\\u{202e}a" && e.address.hasSuffix("/\\u{202e}a"))
     }
+
+    @Test func fakeLines() {
+        let text = "a.example\n fake:b.example;body:x \nFAKE[status=404]:c.example\n!fake.example\nfake.example\n\n"
+        let all = FakeLines.all(in: text)
+        #expect(all.map(\.id) == [1, 2] && all[0].line == "fake:b.example;body:x")
+        #expect(FakeLines.putting("new", for: all[1], in: text).components(separatedBy: "\n")[2] == "new")
+        // The lines moved while the form was open, or the line is gone.
+        #expect(FakeLines.putting("new", for: all[1], in: "FAKE[status=404]:c.example\nz.example") == "new\nz.example")
+        #expect(FakeLines.putting("new", for: all[0], in: "z.example\n\n") == "z.example\nnew")
+        #expect(FakeLines.putting("new", for: nil, in: "") == "new")
+    }
+
+    @Test func fakeForm() throws {
+        let json = #"{"fake":{"site":"a.example/x","methods":["GET"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["name:curl"],"comment":"why"}}"#
+        let fake = try #require(JSONDecoder().decode(FakeLine.self, from: Data(json.utf8)).fake)
+        var form = FakeDraft(fake)
+        #expect(form.delay == "1.5" && form.headers == "Location: https://b.example/" && form.apps == "app:name:curl")
+        #expect(form.read() == (fake, nil))
+        form.methods = "get,  post"
+        form.fake.text = ""
+        form.delay = "0,25"
+        let read = form.read().fake
+        #expect(read.methods == ["GET", "POST"] && read.part == nil && read.delayMS == 250)
+        for bad in ["", "0", "x"] {
+            form.status = bad
+            #expect(form.read().problem != nil)
+        }
+        form.status = "200"
+        for bad in ["61", "-1", "x", "nan"] {
+            form.delay = bad
+            #expect(form.read().problem != nil)
+        }
+        form.delay = ""
+        form.headers = "no colon"
+        #expect(form.read().problem != nil)
+        #expect(try JSONDecoder().decode(FakeResponse.self, from: Data(#"{"site":"a","status":200,"headers":null}"#.utf8)).headers.isEmpty)
+    }
 }
