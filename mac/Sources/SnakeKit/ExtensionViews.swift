@@ -228,6 +228,7 @@ struct ExtensionQuestion: View {
     let helper: any HelperAPI
     @State private var shown: ShownCode?
     @State private var problem: String?
+    @State private var refusal: String?
     @State private var onlyChanges = false
     @State private var asking = false
     /// Counts the readings: the code can change while it is looked at.
@@ -235,7 +236,8 @@ struct ExtensionQuestion: View {
 
     var body: some View {
         NavigationStack {
-            LinesPage(lines: shown.map { s in onlyChanges ? s.lines.filter { $0.kind != nil } : s.lines } ?? []) {
+            LinesPage(lines: shown.map { s in onlyChanges && s.changed ? s.lines.filter { $0.kind != nil } : s.lines } ?? []) {
+                if let refusal { Label(refusal, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
                 if let shown {
                     Text(shown.changed ? tr("Its code changed since you allowed it on this device. Read what is new before you allow it again.")
                          : tr("Read the code before you allow it. It runs on this device only, and Snake asks again when the code changes."))
@@ -253,12 +255,14 @@ struct ExtensionQuestion: View {
             .navigationTitle(tr("Allow “\(name)”?"))
             .asSheet()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Not Now") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Not Now") { dismiss() }.disabled(asking) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Allow") { allow() }.disabled(shown == nil || asking)
                 }
             }
         }
+        // Nobody would see why it was refused.
+        .interactiveDismissDisabled(asking)
         .task(id: turn) { await read() }
     }
 
@@ -283,13 +287,16 @@ struct ExtensionQuestion: View {
 
     private func allow() {
         guard let shown else { return }
-        // At once; when the helper refuses, the sheet is still there to say so.
-        problem = nil
         asking = true
         let state = state, helper = helper, name = name
         Task {
             if let why = await state.allow(name, code: shown.code, helper) {
-                problem = words(why)
+                // The code may be another one now. It is read again from its
+                // top, where the reason is too: nobody allows it unseen.
+                self.shown = nil
+                problem = nil
+                onlyChanges = false
+                refusal = words(why)
                 asking = false
                 turn += 1
             } else {
@@ -403,7 +410,7 @@ public struct ExtensionEditor: View {
                     }
                 }
                 Section {
-                    PlainEditor(text: $draft.it.code, label: tr("Code"), badLine: checked?.error?.line)
+                    PlainEditor(text: $draft.it.code, label: tr("The code"), badLine: checked?.error?.line)
                         .frame(minHeight: 260)
                     result
                     Button("Open a File…") { opening = true }
@@ -411,7 +418,7 @@ public struct ExtensionEditor: View {
                     Button("Try It…") { trying = true }
                         .disabled(checked?.info == nil)
                 } header: {
-                    Text("Code")
+                    Text("The code")
                 } footer: {
                     Text("Try It asks the code about a connection or request that was there. That changes no real traffic.")
                 }
