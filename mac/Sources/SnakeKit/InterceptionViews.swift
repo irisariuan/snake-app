@@ -63,6 +63,7 @@ public struct PolicySitesTab<Editor: View>: View {
         if policy.mitmHeld == true {
             Section {
                 Label(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."), systemImage: "hand.raised")
+                    .onAppear { led = redirects() } // the row below may not be on the screen yet
                 leads
                 Button("Use These Rules Here") { policy.mitmHeld = nil }
                     .disabled(elsewhere)
