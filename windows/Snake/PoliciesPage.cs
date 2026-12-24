@@ -376,7 +376,6 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             : Editors.Older(false));
         rulesTab.Children.Add(Ui.Note(Tr.T("A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com.")));
         rulesTab.Children.Add(Ui.Note(Tr.T("To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name.")));
-        rulesTab.Children.Add(Ui.Note(Tr.T("To show another site in the browser instead, write redirect[mode=browser]:old.example.com;to:new.example.com. Secure pages (https) need HTTPS interception to be on for the old site.")));
         rulesTab.Children.Add(Ui.Note(Tr.T("Some apps use an address without looking up a name. A route: rule can match the address’s own name too: route[matchReverseDNS=true]:**.example.com. Many addresses have no such name or only a general one, so do not rely on it alone.")));
         if (profileBoxes.Count > 0)
         {

@@ -258,7 +258,7 @@ public sealed class InterceptionPage : LivePage
     }
 
     /// A box for names, addresses and patterns: nothing typed is changed.
-    private static TextBox Typed(string header, string text, string placeholder = "", double height = 0)
+    internal static TextBox Typed(string header, string text, string placeholder = "", double height = 0)
     {
         var box = new TextBox
         {

@@ -171,4 +171,36 @@ public class InterceptionTests
         var a = Json.Read<Authority>(Json.Write(new { info = new { subject = "s" }, der = root.Export(X509ContentType.Cert), probe = leaf.Export(X509ContentType.Cert) }));
         Assert.False(a.IsTrusted());
     }
+
+    [Fact]
+    public void LinesOfFakes()
+    {
+        const string text = "a.example\n fake:b.example;body:x \nFAKE[status=404]:c.example\n!fake.example\nfake.example\n\n";
+        var all = FakeLines.All(text);
+        Assert.Equal([new(1, "fake:b.example;body:x"), new(2, "FAKE[status=404]:c.example")], all);
+        Assert.Equal("new", FakeLines.Putting("new", all[1], text).Split('\n')[2]);
+        // The lines moved while the form was open, or the line is gone.
+        Assert.Equal("new\nz.example", FakeLines.Putting("new", all[1], "FAKE[status=404]:c.example\nz.example"));
+        Assert.Equal("z.example\nnew", FakeLines.Putting("new", all[0], "z.example\n\n"));
+        Assert.Equal("new", FakeLines.Putting("new", null, ""));
+    }
+
+    [Fact]
+    public void FormOfAFake()
+    {
+        const string text = """{"site":"a.example/x","methods":["GET"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["name:curl"]}""";
+        var f = Json.Read<FakeResponse>(text);
+        Assert.Equal(("1.5", "Location: https://b.example/", "app:name:curl"), (f.DelayText, f.HeadersText, f.AppsText));
+        Assert.Null(f.Take("302", "GET", f.HeadersText, f.DelayText, f.AppsText));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(text), JsonNode.Parse(Json.Write(f))));
+        f.Text = "";
+        f.Body = "a\r\nb\rc";
+        Assert.Null(f.Take(" 200 ", "get,  post", "X-A: 1\rX-B: 2", "0,25", ""));
+        Assert.Equal(["GET", "POST"], f.Methods);
+        Assert.True(f.Part is null && f.DelayMs == 250 && f.Body == "a\nb\nc" && f.Headers.Count == 2);
+        foreach (var bad in new[] { "", "0", "x" }) Assert.NotNull(f.Take(bad, "", "", "", ""));
+        foreach (var bad in new[] { "61", "-1", "x" }) Assert.NotNull(f.Take("200", "", "", bad, ""));
+        Assert.NotNull(f.Take("200", "", "no colon", "", ""));
+        Assert.Empty(Json.Read<FakeResponse>("""{"site":"a","status":200,"headers":null}""").Headers);
+    }
 }

@@ -340,7 +340,7 @@ private fun Instant.clock(): String = atZone(ZoneId.systemDefault()).format(Date
 
 /** A box for names, addresses and patterns: nothing typed is changed. */
 @Composable
-private fun TypedField(label: String, value: String, placeholder: String = "", lines: Int = 1, onChange: (String) -> Unit) {
+internal fun TypedField(label: String, value: String, placeholder: String = "", lines: Int = 1, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,

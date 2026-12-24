@@ -42,6 +42,19 @@ extension DemoHelper {
             (cfg.intercepts.domains, cfg.intercepts.siteRules) = ([], [])
             revision += 1
             return try JSONEncoder().encode(said)
+        case ("POST", "/v1/mitm/fake"):
+            // Only the site, status and body.
+            var said = FakeLine()
+            if let f = body.flatMap({ try? JSONDecoder().decode([String: FakeResponse].self, from: $0) })?["fake"] {
+                if f.site.isEmpty { said.error = "write one site, with a path if you like, as in example.com/api" }
+                else { said.line = "fake" + (f.status == 200 ? "" : "[status=\(f.status)]") + ":" + f.site + (f.body.map { ";body:" + $0 } ?? "") }
+            } else if let line = body.flatMap({ try? JSONDecoder().decode([String: String].self, from: $0) })?["line"],
+                      let m = line.wholeMatch(of: /fake(?:\[status=(\d+)\])?:([^;]+)(?:;body:(.*))?/) {
+                var f = FakeResponse()
+                (f.site, f.status, f.body) = (String(m.2), m.1.flatMap { Int($0) } ?? 200, m.3.map(String.init))
+                said.fake = f
+            }
+            return try JSONEncoder().encode(said)
         case (_, "/v1/mitm/ca"):
             json = "{\"info\":\(info),\"der\":\"c2FtcGxl\",\"profile\":\"\",\"probe\":\"c2FtcGxl\",\"probe_name\":\"snake-check.invalid\"}"
         case ("GET", "/v1/mitm/live"), ("PUT", "/v1/mitm/live"), ("DELETE", "/v1/mitm/live"):

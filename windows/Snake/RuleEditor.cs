@@ -96,7 +96,7 @@ public sealed class RuleEditor
     }
 
     /// The text of this box was checked.
-    private event Action? Checked;
+    public event Action? Checked;
 
     /// The Apps box's text at the last check of this one.
     private string? appsChecked;
@@ -114,6 +114,14 @@ public sealed class RuleEditor
     {
         var t = Text();
         edit.Document.SetText(TextSetOptions.None, t.Length == 0 ? line : t.TrimEnd('\n') + "\n" + line);
+        typed = false;
+        _ = Check();
+    }
+
+    /// Puts another text in the box (from a form for one of its lines).
+    public void SetText(string text)
+    {
+        edit.Document.SetText(TextSetOptions.None, text);
         typed = false;
         _ = Check();
     }

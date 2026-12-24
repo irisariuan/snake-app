@@ -1,0 +1,139 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using SnakeKit;
+
+namespace Snake;
+
+/// The fake: lines of a policy's MITM tab, to add and change in a form. The
+/// form stands in the tab: only one dialog can be open.
+internal sealed class FakeForm
+{
+    private readonly AppModel model;
+    private readonly RuleEditor sites;
+    private readonly bool known;
+    private readonly StackPanel list = Ui.Stack(4);
+    private readonly StackPanel form = Ui.Stack(12);
+    private readonly InfoBar problem = Editors.Problem();
+    private readonly Button add;
+
+    public StackPanel View { get; }
+
+    /// A form is open, and its line is not in the box yet.
+    public bool Open => form.Children.Count > 0;
+
+    public FakeForm(AppModel model, RuleEditor sites)
+    {
+        (this.model, this.sites) = (model, sites);
+        known = model.Status?.Knows("fake") ?? true;
+        add = Ui.Button(Tr.T("Add a fake response"), null, () => Show(new FakeResponse(), null));
+        add.IsEnabled = known;
+        View = Ui.Stack(8, Ui.Heading(Tr.T("Fake responses")), list, add, problem, form,
+            Ui.Note(known ? Tr.T("Snake answers these requests itself, also when the site is down or does not exist. Only secure pages (https) can be answered.")
+                : Tr.T("The Snake that runs the policies is older and would not keep this. Update it first.")));
+        sites.Checked += List;
+        List();
+    }
+
+    private void List()
+    {
+        list.Children.Clear();
+        foreach (var e in FakeLines.All(sites.Text()))
+        {
+            var row = Ui.Button(e.Line.ControlsShown(), null, () => _ = Edit(e));
+            row.HorizontalAlignment = HorizontalAlignment.Stretch;
+            row.HorizontalContentAlignment = HorizontalAlignment.Left;
+            row.IsEnabled = known && !Open;
+            list.Children.Add(row);
+        }
+    }
+
+    private void Say(string? why) => (problem.Message, problem.IsOpen) = (why ?? "", why is not null);
+
+    private async Task Edit(FakeLines.Entry e)
+    {
+        Say(null);
+        try
+        {
+            if ((await model.Helper.ReadFakeAsync(e.Line)).Fake is not { } f) Say(Tr.T("This line cannot be read. Correct it in the box above."));
+            else if (!Open) Show(f, e);
+        }
+        catch (Exception x) { Say(Tr.Said(x.Message)); }
+    }
+
+    private void Close()
+    {
+        form.Children.Clear();
+        add.IsEnabled = known;
+        Say(null);
+        List();
+    }
+
+    private void Show(FakeResponse f, FakeLines.Entry? old)
+    {
+        Say(null);
+        var site = InterceptionPage.Typed(Tr.T("Site"), f.Site, "example.com/api");
+        var methods = InterceptionPage.Typed(Tr.T("Methods (empty: all)"), string.Join(", ", f.Methods), "GET");
+        var text = InterceptionPage.Typed(Tr.T("Text to look for (optional)"), f.Text ?? "");
+        var part = new ComboBox { Header = Tr.T("Part"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        foreach (var w in new[] { "" }.Concat(ContentRule.Places(ContentRule.Upload)))
+            part.Items.Add(new ComboBoxItem { Content = w.Length == 0 ? Tr.T("Anywhere") : ContentRule.WhereText(w), Tag = w });
+        part.SelectedItem = part.Items.OfType<ComboBoxItem>().First(i => (string)i.Tag == (f.Part ?? ""));
+        var regex = new CheckBox { Content = Tr.T("Regular expression"), IsChecked = f.Regex == true };
+        void ShowText() => part.Visibility = regex.Visibility = text.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        text.TextChanged += (_, _) => ShowText();
+        ShowText();
+        var status = InterceptionPage.Typed(Tr.T("Status"), f.Status.ToString(System.Globalization.CultureInfo.InvariantCulture), "200");
+        var type = InterceptionPage.Typed(Tr.T("Content type (empty: automatic)"), f.Type ?? "", "text/html");
+        var delay = InterceptionPage.Typed(Tr.T("Delay in seconds"), f.DelayText, "0");
+        var headers = InterceptionPage.Typed(Tr.T("Headers"), f.HeadersText.Replace('\n', '\r'), "X-Test: 1", 60);
+        var body = InterceptionPage.Typed(Tr.T("Body"), (f.Body ?? "").Replace('\n', '\r'), "", 100);
+        var binary = new CheckBox { Content = Tr.T("The body is base64"), IsChecked = f.Binary == true };
+        var vars = new CheckBox { Content = Tr.T("Fill in parts of the request"), IsChecked = f.Vars == true };
+        var apps = new RuleEditor(model.Helper, RulesText.ModeApps, Tr.T("Apps"), f.AppsText, @"app:C:\Program Files\App\app.exe");
+        Button? done = null;
+        done = Ui.Button(Tr.T("Put in the rules"), null, () => _ = Finish(), accent: true);
+        var cancel = Ui.Button(Tr.T("Cancel"), null, Close);
+        foreach (var item in new UIElement[]
+        {
+            Ui.Heading(old is null ? Tr.T("New fake response") : Tr.T("Fake response")),
+            site, methods, text, part, regex,
+            Ui.Note(Tr.T("With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it.")),
+            Ui.Heading(Tr.T("Answer")),
+            status, type, delay, headers, Ui.Note(Tr.T("One per line, as in X-Test: 1.")),
+            body, binary, Ui.Note(Tr.T("For pictures and other files that are not text.")),
+            vars, Ui.Note(Tr.F($"{"{url}, {host}, {path}, {query}, {method}"} in the headers and the body become those of the request.")),
+            Ui.Heading(Tr.T("Apps")), apps.View, Ui.Note(Tr.T("One app: rule per line, as in a policy. Empty: every app.")),
+            new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { done, cancel } },
+        }) form.Children.Add(item);
+        add.IsEnabled = false;
+        List();
+
+        async Task Finish()
+        {
+            done!.IsEnabled = false;
+            try
+            {
+                var typed = new FakeResponse
+                {
+                    Site = site.Text, Text = text.Text, Part = (part.SelectedItem as ComboBoxItem)?.Tag as string, Regex = regex.IsChecked == true ? true : null,
+                    Type = type.Text, Body = body.Text, Binary = binary.IsChecked == true ? true : null, Vars = vars.IsChecked == true ? true : null,
+                };
+                if ((await apps.Problem() ?? typed.Take(status.Text, methods.Text, headers.Text, delay.Text, apps.Text())) is { } wrong)
+                {
+                    Say(wrong);
+                    return;
+                }
+                var said = await model.Helper.WriteFakeAsync(typed);
+                if (said.Line is not { } line)
+                {
+                    Say(Tr.Said(said.Error ?? ""));
+                    return;
+                }
+                sites.SetText(FakeLines.Putting(line, old, sites.Text()));
+                Close();
+            }
+            catch (Exception x) { Say(Tr.Said(x.Message)); }
+            finally { done.IsEnabled = true; }
+        }
+    }
+}
