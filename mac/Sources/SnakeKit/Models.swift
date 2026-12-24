@@ -283,9 +283,12 @@ public struct Folder: Codable, Equatable, Identifiable, Sendable {
     public var killSwitch: Bool?
     public var leak: Leak?
     public var missing: [Missing]?
+    /// The folder of the policies that follow a router: it holds those and
+    /// nothing else (Follow.swift).
+    public var from: Origin?
 
     enum CodingKeys: String, CodingKey {
-        case name, off, parent, at, tunnels
+        case name, off, parent, at, tunnels, from
         case killSwitch = "kill_switch"
         case leak, missing
     }

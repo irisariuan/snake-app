@@ -20,6 +20,8 @@ public enum PolicyListRow: Hashable, Sendable {
 public struct PolicyTree: Equatable, Sendable {
     /// What each folder holds, in order. The key nil is the top level.
     public private(set) var children: [String?: [PolicyListRow]] = [nil: []]
+    /// The folders that hold what follows a router: no row goes in or out.
+    public private(set) var closed: Set<String> = []
 
     /// The tree a config shows. Rows in one folder sort by where they
     /// are: a policy by its place in `policies`, a folder by its first
@@ -31,6 +33,7 @@ public struct PolicyTree: Equatable, Sendable {
     public init(_ c: ClientConfig) {
         var order: [String: Int] = [:]  // the first folder of a name counts
         for (i, f) in c.folders.enumerated() where order[f.name] == nil && !f.name.isEmpty { order[f.name] = i }
+        closed = Set(c.folders.filter { $0.from != nil }.map(\.name))
         // Each folder's parent, nil at the top level.
         var up: [String: String?] = [:]
         for name in order.keys {
@@ -90,6 +93,12 @@ public struct PolicyTree: Equatable, Sendable {
         return nil
     }
 
+    /// Whether a row stays where it is: a policy that follows a router.
+    public func stays(_ row: PolicyListRow) -> Bool {
+        guard let folder = parent(of: row) ?? nil else { return false }
+        return closed.contains(folder)
+    }
+
     /// The folders a row is in, outermost first (empty at the top level).
     public func path(of row: PolicyListRow) -> [String] {
         var out: [String] = []
@@ -129,7 +138,7 @@ public struct PolicyTree: Equatable, Sendable {
     /// folder moved into itself. Returns whether the tree changed.
     @discardableResult
     public mutating func move(_ row: PolicyListRow, into folder: String?, at index: Int) -> Bool {
-        guard let from = parent(of: row), children[folder] != nil else { return false }
+        guard let from = parent(of: row), children[folder] != nil, !stays(row), folder.map(closed.contains) != true else { return false }
         if case .folder(let name) = row {
             if folder == name { return false }
             if let folder, isInside(.folder(folder), folder: name) { return false }
@@ -246,8 +255,11 @@ extension PolicyTree {
     /// 6. The row lands in the folder at that depth on the way to A
     ///    (A itself when A is a folder one depth out): in front of B
     ///    when B is in that folder, else as its last row.
+    /// 7. Nothing goes in or out of the folder of a router's policies: its
+    ///    depth is not one of those of rule 2, and between two of its rows
+    ///    there is no place.
     public func plan(dragging item: PolicyListRow, boxes: [PolicyRowBox], y: Double) -> PolicyDropPlan? {
-        guard let own = boxes.first(where: { $0.row == item }), let last = boxes.last else { return nil }
+        guard !stays(item), let own = boxes.first(where: { $0.row == item }), let last = boxes.last else { return nil }
         let isDragged = { (r: PolicyListRow) -> Bool in
             if r == item { return true }
             if case .folder(let name) = item { return isInside(r, folder: name) }
@@ -261,8 +273,17 @@ extension PolicyTree {
         let above = slot > 0 ? rest[slot - 1] : nil
         let below = slot < rest.count ? rest[slot] : nil
         // Rule 2.
-        let top = above.map { $0.depth + ($0.row.isFolder ? 1 : 0) } ?? 0
+        var way: [String] = []  // the folders down to A, outermost first
+        if let above {
+            way = path(of: above.row)
+            if case .folder(let name) = above.row { way.append(name) }
+        }
+        var top = above.map { $0.depth + ($0.row.isFolder ? 1 : 0) } ?? 0
         let low = min(below?.depth ?? 0, top)
+        if top > 0, top <= way.count, closed.contains(way[top - 1]) {  // Rule 7.
+            if low == top { return nil }
+            top -= 1
+        }
         // Rules 3 and 4.
         var depth = top
         let zoneStart = above?.midY ?? (boxes.first?.minY ?? 0)
@@ -286,11 +307,6 @@ extension PolicyTree {
             depth = part(y, from: zoneStart, to: zoneEnd, of: top, downTo: low)
         }
         // Rule 6.
-        var way: [String] = []  // the folders down to A, outermost first
-        if let above {
-            way = path(of: above.row)
-            if case .folder(let name) = above.row { way.append(name) }
-        }
         let folder: String? = depth == 0 || depth > way.count ? nil : way[depth - 1]
         let siblings = rows(in: folder).filter { $0 != item }
         let index = below.flatMap { siblings.firstIndex(of: $0.row) } ?? siblings.count

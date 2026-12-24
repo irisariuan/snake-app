@@ -9,6 +9,7 @@ extension SyncRound {
     static func applied(_ doc: SyncDoc, to config: ClientConfig, links: [String: String], own mine: OwnTunnels,
                         names: [OwnTunnels.Item: OwnTunnels.Item] = [:]) throws -> ClientConfig {
         var c = config
+        c.renameRoutersFolders(but: Set(doc.folders.compactMap { $0.text("name") }))
         let brought = FromRouters(c)
         let tunnels = Set(c.tunnels.map(\.id)), routers = Set(c.routers.map(\.key))
 
