@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Exchange
+import com.ariuan.snake.SocketMessage
 import com.ariuan.snake.LiveTraffic
 import com.ariuan.snake.bytesText
 import com.ariuan.snake.controlsShown
@@ -176,6 +177,17 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, connection: String
             if (!e.done) delay(1000)
         } while (!e.done)
     }
+    val messages = remember(from.id) { MessagesShown() }
+    LaunchedEffect(from.id, messages.open) {
+        val n = messages.open
+        if (n == 0L) return@LaunchedEffect
+        outcomeOf { withContext(Dispatchers.Default) { SocketMessage.whole(model.mitm("GET", "/live/${from.id}/messages/$n")) } }
+            .onSuccess {
+                messages.whole = it
+                if (it == null) messages.problem = tr("This message cannot be shown.")
+            }
+            .onFailure { messages.problem = it.reason }
+    }
     val rows = buildList {
         add(tr("Address") to "${e.method} ${e.address}".controlsShown())
         if (e.app.isNotEmpty()) add(tr("App") to model.label(e.app))
@@ -203,7 +215,7 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, connection: String
                     problem?.let { item { WarningLine(it) } }
                     items(rows) { (title, value) -> NamedText(title) { Text(value, style = MaterialTheme.typography.bodyMedium) } }
                     if (read) items(e.missing) { Text(it, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    exchangeContents(e, dark, raw) {
+                    exchangeContents(e, dark, raw, messages) {
                         raw = it
                         prefs.edit { putBoolean(SHOW_RAW, it) }
                     }

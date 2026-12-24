@@ -310,9 +310,18 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var answerBody: String?
     /// What to draw of the above; an older helper does not say.
     public var parsed: ParsedExchange?
+    /// It became a WebSocket, which is done when its connection ends.
+    public var webSocket: Bool?
+    public var messagesSent: Int?
+    public var messagesReceived: Int?
+    /// The beginnings of the newest ones, the oldest first. A list has none.
+    @NullAsEmpty public var messages: [SocketMessage] = []
 
     enum CodingKeys: String, CodingKey {
-        case id, time, conn, app, host, method, path, status, sent, received, ms, done, blocked, edited, matches, error, parsed
+        case id, time, conn, app, host, method, path, status, sent, received, ms, done, blocked, edited, matches, error, parsed, messages
+        case webSocket = "websocket"
+        case messagesSent = "msgs_sent"
+        case messagesReceived = "msgs_received"
         case hasContent = "has_content"
         case requestHeaders = "req_headers"
         case answerHeaders = "resp_headers"
@@ -324,15 +333,21 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var outcome: String {
         if blocked != nil { return tr("Blocked") }
         if error != nil { return tr("Failed") }
+        if isOpenSocket { return tr("Connected") }
         if let status { return String(status) }
         return done ? tr("No answer") : tr("Waiting…")
     }
+
+    /// A WebSocket that goes on, maybe for hours.
+    var isOpenSocket: Bool { webSocket == true && !done }
+    var messageCount: Int { (messagesSent ?? 0) + (messagesReceived ?? 0) }
 
     public var failed: Bool { blocked != nil || error != nil }
 
     var symbol: String {
         if blocked != nil { return "nosign" }
         if error != nil { return "exclamationmark.triangle" }
+        if webSocket == true { return "arrow.up.arrow.down" }
         return done ? "arrow.down" : "hourglass"
     }
 
@@ -357,15 +372,60 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
 
     mutating func dropContents() {
         (requestHeaders, answerHeaders, requestBody, answerBody, parsed) = ([], [], nil, nil, nil)
+        messages = []
     }
 
     /// "Safari · 1.2 KB · changed by a rule".
     public var detail: String {
         var parts = [String]()
         if !app.shownName.isEmpty { parts.append(app.shownName) }
+        if webSocket == true { parts.append(messageCount == 1 ? tr("1 message") : tr("\(messageCount) messages")) }
         if done { parts.append(Self.size(received)) }
         if edited == true { parts.append(tr("changed by a rule")) }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// A message of a WebSocket (inspect.Message), of which a list has the start.
+public struct SocketMessage: Codable, Equatable, Identifiable, Sendable {
+    /// Counts the messages of the connection.
+    public var n: UInt64
+    public var time: Date
+    /// By the app; otherwise by the site.
+    public var sent: Bool?
+    /// "text", "binary" or "close", the goodbye of a side.
+    public var kind: String
+    public var size: Int64
+    public var text: String?
+    public var code: Int?
+    public var blocked: Bool?
+    public var edited: Bool?
+
+    public var id: UInt64 { n }
+    /// There is more to see than its line.
+    var opens: Bool { kind != "close" && size > 0 }
+
+    /// What a list shows of it.
+    var line: String {
+        let text = (text ?? "").escapingControls
+        switch kind {
+        case "close": return [tr("Closed the connection"), code.map(String.init) ?? "", text].filter { !$0.isEmpty }.joined(separator: " · ")
+        case "binary": return tr("Binary data")
+        default: return text.isEmpty ? tr("Empty message") : text
+        }
+    }
+
+    /// "2 KB · Blocked".
+    var detail: String {
+        var parts = [Exchange.size(size)]
+        if blocked == true { parts.append(tr("Blocked")) }
+        if edited == true { parts.append(tr("changed by a rule")) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// One message with what to draw of it.
+    public struct Whole: Codable, Sendable {
+        public var parsed: ParsedExchange.Body?
     }
 }
 
@@ -397,7 +457,11 @@ public struct LiveTraffic: Codable, Equatable, Sendable {
         }
         if events.count > Self.most {
             events.sort { $0.id < $1.id }
-            events.removeFirst(events.count - Self.most)
+            // As the helper does: a WebSocket that goes on stays, but not
+            // more than half of the list is for those.
+            let open = events.filter(\.isOpenSocket).suffix(Self.most / 2)
+            let stay = Set((open + events.filter { !$0.isOpenSocket }.suffix(Self.most - open.count)).map(\.id))
+            events.removeAll { !stay.contains($0.id) }
         }
         seq = new.seq
         switched(to: new.content)
@@ -432,6 +496,8 @@ extension HelperAPI {
     // contents, so that opening the Activity page alone starts nothing.
     public func liveTraffic(after seq: UInt64) async throws -> LiveTraffic { try await ask("GET", "/live?quiet=1&after=\(seq)") }
     public func exchange(_ id: UInt64) async throws -> Exchange { try await ask("GET", "/live/\(id)?parsed=1") }
+    /// All that is kept of a message.
+    public func message(_ n: UInt64, of id: UInt64) async throws -> SocketMessage.Whole { try await ask("GET", "/live/\(id)/messages/\(n)") }
     public func keepContent(_ on: Bool) async throws -> LiveTraffic { try await ask("PUT", "/live?quiet=1", JSONEncoder().encode(["content": on])) }
     public func clearLive() async throws -> LiveTraffic { try await ask("DELETE", "/live?quiet=1") }
 
@@ -617,11 +683,11 @@ public final class LiveTrafficState {
     }
 
     /// For the automatic pictures: SNAKE_TEST_EDIT or SNAKE_OPEN is
-    /// activity-live, activity-request or activity-picture. The switch goes
-    /// on, and the request to open is given back.
+    /// activity-live, activity-request, activity-picture, activity-blocked or
+    /// activity-messages. The switch goes on, and the request to open is given back.
     public func openForTest(_ helper: any HelperAPI) async -> Exchange? {
         let env = ProcessInfo.processInfo.environment
-        guard let i = ["activity-live", "activity-request", "activity-picture"].firstIndex(of: env["SNAKE_TEST_EDIT"] ?? env["SNAKE_OPEN"] ?? "") else { return nil }
+        guard let i = ["activity-live", "activity-request", "activity-picture", "activity-blocked", "activity-messages"].firstIndex(of: env["SNAKE_TEST_EDIT"] ?? env["SNAKE_OPEN"] ?? "") else { return nil }
         _ = await keepContent(true, helper)
         await read(helper)
         return i == 0 ? nil : live.events.first { $0.id == i }

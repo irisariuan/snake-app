@@ -309,6 +309,7 @@
 "Mamba Key" = "Mamba 키";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router." = "라우터를 관리하듯이 같은 네트워크에 있는 Mac, Windows PC 또는 Linux 컴퓨터의 Snake를 관리합니다.";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it." = "라우터를 관리하듯이 같은 네트워크에 있는 Mac, Windows PC 또는 Linux 컴퓨터의 Snake를 관리합니다. 먼저 컴퓨터의 Snake에서 “컴퓨터”를 열고 다른 기기의 관리 허용을 켜십시오.";
+"Messages" = "메시지";
 "Method" = "메서드";
 "More" = "더 보기";
 "Move Down" = "아래로 이동";
@@ -331,6 +332,7 @@
 "New Folder…" = "새로운 폴더…";
 "New List" = "새 목록";
 "New Profile" = "새로운 프로필";
+"Newest first. Choose a message to see all of it." = "최신순입니다. 메시지를 선택하면 전체 내용을 볼 수 있습니다.";
 "No %@ is waiting on this network." = "이 네트워크에 대기 중인 %1$@이(가) 없습니다.";
 "No %lld is waiting on this network." = "이 네트워크에 대기 중인 %1$lld이(가) 없습니다.";
 "No Connections Yet" = "아직 연결 없음";
@@ -507,6 +509,7 @@
 "Share the Profile" = "프로파일 공유";
 "Show Contents" = "내용 표시 방식";
 "Show DNS Lookups" = "DNS 조회 보기";
+"Show Older Messages" = "이전 메시지 보기";
 "Show Path" = "경로 보기";
 "Show QR Code" = "QR 코드 보기";
 "Show the Connection" = "연결 보기";

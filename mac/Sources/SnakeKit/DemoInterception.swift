@@ -38,9 +38,11 @@ extension DemoHelper {
             if method == "DELETE" { sampleCleared = true }
             if sampleContent { sampleSeen = true }
             // Without the switch only what a rule recorded is there.
-            let seq = sampleSeen ? 4 : 3
-            let events = sampleCleared || path.hasSuffix("after=\(seq)") ? "" : (sampleSeen ? [1, 2, 3] : [1, 3]).map { sampleExchange($0, now, content: false) }.joined(separator: ",")
+            let seq = sampleSeen ? 5 : 3
+            let events = sampleCleared || path.hasSuffix("after=\(seq)") ? "" : (sampleSeen ? [1, 2, 3, 4] : [1, 3]).map { sampleExchange($0, now, content: false) }.joined(separator: ",")
             json = "{\"events\":[\(events)],\"seq\":\(seq),\"content\":\(sampleContent)}"
+        case ("GET", let p) where p.contains("/messages/"):
+            json = Self.sampleMessage(Int(p.split(separator: "/").last ?? "") ?? 1)
         default:
             json = sampleExchange(Int(path.split(separator: "?")[0].split(separator: "/").last ?? "") ?? 1, now, content: sampleContent)
         }
@@ -48,15 +50,36 @@ extension DemoHelper {
     }
 
     private func sampleExchange(_ id: Int, _ now: String, content: Bool) -> String {
-        let more = content ? "," + [Self.sampleNews, Self.samplePicture, Self.sampleBlocked][max(1, min(id, 3)) - 1] : ""
+        let more = content ? "," + [Self.sampleNews, Self.samplePicture, Self.sampleBlocked, Self.sampleTalk(now)][max(1, min(id, 4)) - 1] : ""
         let what = [
             #""host":"news.example","method":"GET","path":"/api/front?page=1&lang=en","status":200,"received":95,"edited":true,"matches":[{"rule":"No Ads","action":"replace","count":2}]"#,
             #""host":"news.example","method":"GET","path":"/logo.png","status":200,"received":473"#,
             #""host":"example.com","method":"POST","path":"/track?id=7","received":0,"blocked":"upload","matches":[{"rule":"No Tracking","action":"block","count":1}]"#,
-        ][max(1, min(id, 3)) - 1]
+            #""host":"chat.example","method":"GET","path":"/live","status":101,"received":1108,"websocket":true,"msgs_sent":2,"msgs_received":2,"msgs_blocked":1"#,
+        ][max(1, min(id, 4)) - 1]
         return """
-            {"id":\(id),"seq":\(id),"time":"\(now)","conn":\(id == 3 ? 2 : 1),"app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":true,"has_content":\(content)\(more)}
+            {"id":\(id),"seq":\(id),"time":"\(now)","conn":\(id == 3 ? 2 : 1),"app":{"path":"/Applications/Safari.app/Contents/MacOS/Safari"},"proto":"h2",\(what),"sent":0,"ms":84,"done":\(id != 4),"has_content":\(content)\(more)}
             """
+    }
+
+    /// A WebSocket's messages.
+    private static func sampleTalk(_ now: String) -> String {
+        let said = [
+            ##"{"n":1,"sent":true,"kind":"text","size":27,"text":"{\"type\":\"hello\",\"user\":7}"##,
+            ##"{"n":2,"kind":"text","size":36,"text":"{\"type\":\"text\",\"text\":\"Hi Ada!\"}","edited":true"##,
+            ##"{"n":3,"sent":true,"kind":"text","size":17,"text":"{\"type\":\"typing\"}","blocked":true"##,
+            ##"{"n":4,"kind":"binary","size":1072"##,
+        ].map { $0 + ",\"time\":\"\(now)\"}" }.joined(separator: ",")
+        return ##""req_headers":["upgrade: websocket"],"resp_headers":["upgrade: websocket"],"parsed":{"req_headers":[{"name":"Upgrade","value":"websocket"}],"resp_headers":[{"name":"Upgrade","value":"websocket"}]},"messages":["## + said + "]"
+    }
+
+    private static func sampleMessage(_ n: Int) -> String {
+        switch n {
+        case 1: ##"{"parsed":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"type\""},{"text":": "},{"kind":"string","text":"\"hello\""},{"text":",\n  "},{"kind":"key","text":"\"user\""},{"text":": "},{"kind":"number","text":"7\n"},{"text":"}"}]],"raw":["{\"type\":\"hello\",\"user\":7}"]}}"##
+        case 2: ##"{"parsed":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"type\""},{"text":": "},{"kind":"string","text":"\"text\""},{"text":",\n  "},{"kind":"key","text":"\"text\""},{"text":": "},{"kind":"string","text":"\"Hi Ada!\"\n"},{"text":"}"}]],"raw":["{\"type\":\"text\",\"text\":\"Hi Ada!\"}"]}}"##
+        case 3: ##"{"parsed":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"type\""},{"text":": "},{"kind":"string","text":"\"typing\"\n"},{"text":"}"}]],"raw":["{\"type\":\"typing\"}"]}}"##
+        default: ##"{"parsed":{"kind":"text","blocks":[[{"text":"00000000  0a 05 53 6e 61 6b 65 10  2a 1a 03 01 02 03 00 ff  |..Snake.*.......|\n"}]],"raw":["00000000  0a 05 53 6e 61 6b 65 10  2a 1a 03 01 02 03 00 ff  |..Snake.*.......|\n"],"cut":true}}"##
+        }
     }
 
     /// Two answers as the helper gives them.

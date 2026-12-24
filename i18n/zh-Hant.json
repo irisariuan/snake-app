@@ -2813,7 +2813,20 @@
   "Snake blocked this request, so there is no answer from the site.": "Snake 阻擋了此請求，因此沒有來自網站的回應。",
   "Its headers and bodies were not kept. Switch live traffic on before the request is made.": "未保留它的標頭和本文。請在發出請求之前開啟即時流量。",
   "Requests can be seen while Snake is on.": "Snake 開啟時才能看到請求。",
-  "Clear the requests": "清除請求"
+  "Clear the requests": "清除請求",
+  "Messages": "訊息",
+  "Message": "訊息",
+  "1 message": "1 則訊息",
+  "{0} messages": "{0} 則訊息",
+  "Newest first. Choose a message to see all of it.": "最新的在最前面。選擇一則訊息可查看其全部內容。",
+  "Closed the connection": "關閉了連線",
+  "Binary data": "二進位資料",
+  "Empty message": "空白訊息",
+  "No messages yet.": "還沒有訊息。",
+  "Its messages were not kept. While live traffic is on, new ones show here.": "它的訊息沒有保留。開啟即時流量期間，新訊息會顯示在這裡。",
+  "This message cannot be shown.": "無法顯示此訊息。",
+  "Show Older Messages": "顯示更早的訊息",
+  "Show older messages": "顯示更早的訊息"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",
@@ -3620,6 +3633,13 @@
   "the port makes no difference: it can be left out; all of this is the text: options go in brackets behind the command, and a second command on its own line": "連接埠不起作用，可以省略；這些全部都算作文字：選項寫在命令後面的方括號中，第二個命令另起一行",
   "this matches only names without a dot: write ~ and a word for every name that contains it; all of this is the text: options go in brackets behind the command, and a second command on its own line": "這只符合不含點的名稱：要符合包含某個詞的所有名稱，請寫 ~ 加上該詞；這些全部都算作文字：選項寫在命令後面的方括號中，第二個命令另起一行",
   "HTTPS interception: \"{0}\": {1}": "HTTPS 攔截：「{0}」：{1}",
-  "HTTPS interception: {0}": "HTTPS 攔截：{0}"
+  "HTTPS interception: {0}": "HTTPS 攔截：{0}",
+  "part must be url, headers, body or message, not \"{0}\"": "part 必須是 url、headers、body 或 message，而不是「{0}」",
+  "part must be body or message here": "這裡的 part 必須是 body 或 message",
+  "fake: answers a request, not a message of a WebSocket: part must be url, headers or body": "fake: 回答的是請求，而不是 WebSocket 的訊息：part 必須是 url、headers 或 body",
+  "part=message is for WebSockets, whose status is always 101: leave status= out": "part=message 用於 WebSocket，其狀態一律是 101：請去掉 status=",
+  "regex= does not go with a field": "regex= 不能與欄位一起使用",
+  "where to look: url, headers, body or message": "尋找位置：url、headers、body 或 message",
+  "the messages of a WebSocket, if they are text": "WebSocket 的訊息（如果是文字）"
  }
 }

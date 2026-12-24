@@ -93,6 +93,26 @@ class InterceptionTest {
         assertEquals(listOf(matched), LiveTraffic(listOf(e(3), matched), 4, true).switched(false).events)
         val many = LiveTraffic().adding(LiveTraffic((1L..300).map { e(it) }, 300, content = true), 0)
         assertEquals(listOf(200L, 101L), listOf(many.events.size.toLong(), many.events[0].id))
+        // A WebSocket that goes on stays, but the list is not only for those.
+        val one = LiveTraffic().adding(LiveTraffic((1L..300).map { e(it).copy(webSocket = it == 1L) }, 300, content = true), 0)
+        assertEquals(listOf(200L, 1L, 102L), listOf(one.events.size.toLong(), one.events[0].id, one.events[1].id))
+        val sockets = LiveTraffic().adding(LiveTraffic((1L..300).map { e(it).copy(webSocket = it <= 150) }, 300, content = true), 0)
+        assertEquals(listOf(200, 100), listOf(sockets.events.size, sockets.events.count { it.openSocket }))
+    }
+
+    @Test
+    fun readsMessages() {
+        val e = Exchange.parse(
+            """{"id":1,"status":101,"websocket":true,"msgs_sent":1,"msgs_received":2,"messages":[{"n":7,"sent":true,"kind":"text","size":17,"text":"a\u202eb","blocked":true},
+            {"n":8,"kind":"binary","size":3},{"n":9,"kind":"close","size":5,"code":1000,"text":"bye"}]}""",
+        )
+        assertEquals("Connected \u00b7 3 messages", e.detail(""))
+        assertEquals(listOf("a\\u{202e}b", "Binary data", "Closed the connection \u00b7 1000 \u00b7 bye"), e.messages.map { it.line })
+        assertEquals(listOf(true, true, false), e.messages.map { it.opens })
+        assertTrue(e.messages[0].sent && e.messages[0].detail.endsWith("\u00b7 Blocked"))
+        assertEquals("101", e.copy(done = true).outcome)
+        assertEquals("JSON", SocketMessage.whole("""{"message":{},"parsed":{"kind":"text","format":"JSON","blocks":[],"raw":["{}"]}}""")?.format)
+        assertNull(SocketMessage.whole("""{"message":{}}"""))
     }
 
     /** Requests are rows of the Activity list, by time; one from before every connection comes last. */

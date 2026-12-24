@@ -16,7 +16,9 @@ namespace Snake;
 public sealed partial class ExchangeContents : StackPanel
 {
     private const string RawKey = "live_traffic_raw";
-    private readonly Exchange exchange;
+    private readonly Exchange exchange = new();
+    /// Only this, in place of an exchange.
+    private readonly (string Title, ParsedExchange.Body Body)? message;
     private readonly StackPanel shown = Ui.Stack(8);
 
     public ExchangeContents(Exchange e)
@@ -42,9 +44,24 @@ public sealed partial class ExchangeContents : StackPanel
         Fill();
     }
 
+    /// A message of a WebSocket, shown as was chosen for all contents.
+    public ExchangeContents(string title, ParsedExchange.Body body)
+    {
+        message = (title, body);
+        Children.Add(shown);
+        ActualThemeChanged += (_, _) => Fill();
+        Fill();
+    }
+
     private void Fill()
     {
         shown.Children.Clear();
+        if (message is { } m)
+        {
+            if (Prefs.Get(RawKey, false)) RawBody(m.Title, m.Body);
+            else Parsed(m.Title, m.Body);
+            return;
+        }
         var (sent, answered) = (Lines(exchange.RequestHeaders), Lines(exchange.AnswerHeaders));
         if (exchange.Parsed is not { } p)
         {

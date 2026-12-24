@@ -5,7 +5,9 @@ package com.ariuan.snake.ui
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,22 +22,31 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.ariuan.snake.Exchange
 import com.ariuan.snake.ParsedExchange
+import com.ariuan.snake.SocketMessage
 import com.ariuan.snake.bytesText
 import com.ariuan.snake.controlsShown
 import com.ariuan.snake.tr
@@ -44,11 +55,12 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /** The headers and bodies of a request and its answer, parsed or as they came. */
-internal fun LazyListScope.exchangeContents(e: Exchange, dark: Boolean, raw: Boolean, onRaw: (Boolean) -> Unit) {
+internal fun LazyListScope.exchangeContents(e: Exchange, dark: Boolean, raw: Boolean, messages: MessagesShown, onRaw: (Boolean) -> Unit) {
     val requestHeaders = listOf(e.requestHeaders.joinToString("\n") { it.controlsShown() })
     val answerHeaders = listOf(e.answerHeaders.joinToString("\n") { it.controlsShown() })
     val parsed = e.parsed
     if (parsed == null) {
+        socketMessages(e, dark, raw, messages)
         // The list has no contents, and an older core does not parse.
         rawText(tr("Request headers"), requestHeaders)
         rawText(tr("Request body"), listOf(e.requestBody))
@@ -63,6 +75,7 @@ internal fun LazyListScope.exchangeContents(e: Exchange, dark: Boolean, raw: Boo
             }
         }
     }
+    socketMessages(e, dark, raw, messages)
     if (raw) {
         rawText(tr("Request headers"), requestHeaders)
         rawBody(tr("Request body"), parsed.requestBody)
@@ -74,6 +87,73 @@ internal fun LazyListScope.exchangeContents(e: Exchange, dark: Boolean, raw: Boo
         parsedBody(tr("Request body"), parsed.requestBody, dark)
         fields(tr("Answer headers"), parsed.answerHeaders)
         parsedBody(tr("Answer body"), parsed.answerBody, dark)
+    }
+}
+
+/** Which of a WebSocket's messages are shown, and what of the one that is open. */
+internal class MessagesShown {
+    var most by mutableIntStateOf(100)
+
+    /** The number of the open one (0: none). */
+    var open by mutableLongStateOf(0)
+    var whole by mutableStateOf<ParsedExchange.Body?>(null)
+    var problem by mutableStateOf<String?>(null)
+
+    fun toggle(n: Long) {
+        open = if (open == n) 0 else n
+        whole = null
+        problem = null
+    }
+}
+
+/** What a WebSocket says, the newest first. */
+private fun LazyListScope.socketMessages(e: Exchange, dark: Boolean, raw: Boolean, shown: MessagesShown) {
+    if (!e.webSocket) return
+    title(tr("Messages"))
+    item {
+        AboutPicture(
+            when {
+                e.messages.isNotEmpty() -> tr("Newest first. Choose a message to see all of it.")
+                e.messageCount == 0 -> tr("No messages yet.")
+                else -> tr("Its messages were not kept. While live traffic is on, new ones show here.")
+            },
+        )
+    }
+    e.messages.asReversed().take(shown.most).forEach { m ->
+        item(key = "message ${m.n}") { MessageRow(m, open = shown.open == m.n) { shown.toggle(m.n) } }
+        if (shown.open != m.n) return@forEach
+        val whole = shown.whole
+        when {
+            whole != null -> if (raw) rawBody(tr("Message"), whole) else parsedBody(tr("Message"), whole, dark)
+            shown.problem != null -> item { WarningLine(shown.problem.orEmpty()) }
+            else -> item { AboutPicture(tr("Waiting\u2026")) }
+        }
+    }
+    if (e.messages.size > shown.most) item { TextButton(onClick = { shown.most += 100 }) { Text(tr("Show older messages")) } }
+}
+
+@Composable
+private fun MessageRow(m: SocketMessage, open: Boolean, onClick: () -> Unit) {
+    val way = if (m.sent) tr("Sent") else tr("Received")
+    Row(Modifier.fillMaxWidth().clickable(enabled = m.opens, onClick = onClick).padding(vertical = 6.dp)) {
+        Text(
+            if (m.sent) "\u2191" else "\u2193",
+            color = if (m.sent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+            modifier = Modifier.padding(end = 8.dp).semantics { contentDescription = way },
+        )
+        Column {
+            Text(
+                m.line,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontWeight = if (open) FontWeight.Bold else null),
+            )
+            Text(
+                listOfNotNull(m.time?.clock(), m.detail).joinToString(" \u00b7 "),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (m.blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 /// The headers and bodies of a request and its answer, parsed or as they
 /// came: sections of a form.
 struct ExchangeContents: View {
+    let helper: any HelperAPI
     let exchange: Exchange
     @AppStorage("liveTrafficRaw") private var raw = false
 
@@ -17,6 +18,7 @@ struct ExchangeContents: View {
                 }
                 .pickerStyle(.segmented)
             }
+            messages
             if raw {
                 rawText(tr("Request Headers"), lines(exchange.requestHeaders))
                 rawBody(tr("Request Body"), parsed.requestBody)
@@ -30,12 +32,17 @@ struct ExchangeContents: View {
                 parsedBody(tr("Answer Body"), parsed.answerBody)
             }
         } else {
+            messages
             // The list has no contents, and an older helper does not parse.
             rawText(tr("Request Headers"), lines(exchange.requestHeaders))
             rawText(tr("Request Body"), [exchange.requestBody ?? ""])
             rawText(tr("Answer Headers"), lines(exchange.answerHeaders))
             rawText(tr("Answer Body"), [exchange.answerBody ?? ""])
         }
+    }
+
+    @ViewBuilder private var messages: some View {
+        if exchange.webSocket == true { SocketMessages(helper: helper, exchange: exchange, raw: raw) }
     }
 
     private func lines(_ headers: [String]) -> [String] { [headers.map(\.escapingControls).joined(separator: "\n")] }
@@ -55,13 +62,7 @@ struct ExchangeContents: View {
     }
 
     @ViewBuilder private func rawBody(_ title: String, _ body: ParsedExchange.Body?) -> some View {
-        if let body { rawText(title, body.raw, note: note(body), copy: !body.raw.isEmpty) }
-    }
-
-    /// What of a body is not there.
-    private func note(_ body: ParsedExchange.Body) -> String? {
-        if body.kind == "left_out" { return tr("Not kept. Snake keeps only texts, and a few pictures that are not too large.") }
-        return body.cut == true ? tr("Only the start is kept.") : nil
+        if let body { rawText(title, body.raw, note: body.note, copy: !body.raw.isEmpty) }
     }
 
     @ViewBuilder private func fields(_ title: String, _ list: [ParsedExchange.Field]) -> some View {
@@ -73,19 +74,123 @@ struct ExchangeContents: View {
     @ViewBuilder private func parsedBody(_ title: String, _ body: ParsedExchange.Body?) -> some View {
         if let body {
             Section {
-                switch body.kind {
-                case "text": Blocks(blocks: body.blocks) { ColouredText(runs: $0) }
-                case "form": ForEach(Array(body.fields.enumerated()), id: \.offset) { FieldRow(field: $1) }
-                case "image": PictureView(data: body.data ?? Data())
-                case "left_out": EmptyView()
-                default: Blocks(blocks: body.raw) { Text(verbatim: $0.withoutLastBreak) }
-                }
+                ParsedBody(content: body)
             } header: {
-                BodyHeader(title: body.format.map { title + " · " + $0 } ?? title,
-                           text: body.kind == "text" ? { body.blocks.joined().map(\.text).joined() } : nil)
+                BodyHeader(title: body.title(title), text: body.wholeText)
             } footer: {
-                if let note = note(body) { Text(note) }
+                if let note = body.note { Text(note) }
             }
+        }
+    }
+}
+
+extension ParsedExchange.Body {
+    /// What of it is not there.
+    fileprivate var note: String? {
+        if kind == "left_out" { return tr("Not kept. Snake keeps only texts, and a few pictures that are not too large.") }
+        return cut == true ? tr("Only the start is kept.") : nil
+    }
+
+    fileprivate func title(_ of: String) -> String { format.map { of + " · " + $0 } ?? of }
+
+    /// What Copy takes of it as it is drawn.
+    fileprivate var wholeText: (() -> String)? { kind == "text" ? { blocks.joined().map(\.text).joined() } : nil }
+}
+
+private struct ParsedBody: View {
+    let content: ParsedExchange.Body
+
+    var body: some View {
+        switch content.kind {
+        case "text": Blocks(blocks: content.blocks) { ColouredText(runs: $0) }
+        case "form": ForEach(Array(content.fields.enumerated()), id: \.offset) { FieldRow(field: $1) }
+        case "image": PictureView(data: content.data ?? Data())
+        case "left_out": EmptyView()
+        default: Blocks(blocks: content.raw) { Text(verbatim: $0.withoutLastBreak) }
+        }
+    }
+}
+
+/// What a WebSocket says, the newest first.
+private struct SocketMessages: View {
+    let helper: any HelperAPI
+    let exchange: Exchange
+    let raw: Bool
+    /// A form makes all of its rows at once.
+    @State private var most = 100
+
+    var body: some View {
+        Section {
+            ForEach(exchange.messages.reversed().prefix(most)) { MessageRow(helper: helper, exchange: exchange.id, message: $0, raw: raw) }
+            if exchange.messages.count > most { Button("Show Older Messages") { most += 100 } }
+        } header: {
+            Text("Messages")
+        } footer: {
+            if exchange.messages.isEmpty {
+                Text(exchange.messageCount == 0 ? tr("No messages yet.") : tr("Its messages were not kept. While live traffic is on, new ones show here."))
+            } else {
+                Text("Newest first. Choose a message to see all of it.")
+            }
+        }
+    }
+}
+
+private struct MessageRow: View {
+    let helper: any HelperAPI
+    let exchange: UInt64
+    let message: SocketMessage
+    let raw: Bool
+    @State private var open = false
+    @State private var whole: ParsedExchange.Body?
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button { open.toggle() } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: message.sent == true ? "arrow.up" : "arrow.down")
+                        .foregroundStyle(message.sent == true ? .blue : .green)
+                        .accessibilityLabel(message.sent == true ? tr("Sent") : tr("Received"))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: message.line).font(.callout.monospaced()).lineLimit(2)
+                        HStack(spacing: 4) {
+                            Text(message.time, format: .dateTime.hour().minute().second())
+                            Text(verbatim: "· " + message.detail)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(message.blocked == true ? .red : .secondary)
+                    }
+                    Spacer(minLength: 0)
+                    if message.opens {
+                        Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption).foregroundStyle(.tertiary).accessibilityHidden(true)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!message.opens)
+            if open { all }
+        }
+        .task(id: open) {
+            guard open, whole == nil else { return }
+            do {
+                whole = try await helper.message(message.n, of: exchange).parsed
+                problem = whole == nil ? tr("This message cannot be shown.") : nil
+            } catch {
+                if !Task.isCancelled { problem = error.localizedDescription }
+            }
+        }
+    }
+
+    @ViewBuilder private var all: some View {
+        if let whole {
+            BodyHeader(title: whole.title(tr("Message")), text: raw ? { whole.raw.joined() } : whole.wholeText).font(.caption)
+            if raw { Blocks(blocks: whole.raw) { Text(verbatim: $0.withoutLastBreak) } } else { ParsedBody(content: whole) }
+            if let note = whole.note { Text(note).font(.caption).foregroundStyle(.secondary) }
+        } else if let problem {
+            Text(said(problem)).foregroundStyle(.red)
+        } else {
+            ProgressView().controlSize(.small)
         }
     }
 }

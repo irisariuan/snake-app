@@ -281,6 +281,12 @@ data class Exchange(
     val parsed: ParsedExchange? = null,
     /** The connection it came on (Record.conn). */
     val conn: Long = 0,
+    /** It became a WebSocket, which is done when its connection ends. */
+    val webSocket: Boolean = false,
+    /** Of a WebSocket, both ways. */
+    val messageCount: Int = 0,
+    /** The beginnings of the newest ones, the oldest first. A list has none. */
+    val messages: List<SocketMessage> = emptyList(),
 ) {
     data class Match(val rule: String, val count: Int)
 
@@ -292,6 +298,9 @@ data class Exchange(
             if (blocked == "upload") tr("Snake blocked this request, so there is no answer from the site.") else null,
             if (done && requestHeaders.isEmpty() && answerHeaders.isEmpty()) tr("Its headers and bodies were not kept. Switch live traffic on before the request is made.") else null,
         )
+
+    /** A WebSocket that goes on, maybe for hours. */
+    val openSocket: Boolean get() = webSocket && !done
     val failed: Boolean get() = blocked.isNotEmpty() || error.isNotEmpty()
 
     /** How it went: "200", "Blocked", "Failed". */
@@ -299,6 +308,7 @@ data class Exchange(
         get() = when {
             blocked.isNotEmpty() -> tr("Blocked")
             error.isNotEmpty() -> tr("Failed")
+            openSocket -> tr("Connected")
             status != 0 -> status.toString()
             done -> tr("No answer")
             else -> tr("Waiting\u2026")
@@ -308,6 +318,7 @@ data class Exchange(
     fun detail(app: String): String = listOfNotNull(
         outcome,
         app.ifEmpty { null },
+        if (!webSocket) null else if (messageCount == 1) tr("1 message") else tr("{0} messages", messageCount),
         if (done) bytesText(received) else null,
         if (edited) tr("changed by a rule") else null,
     ).joinToString(" \u00b7 ")
@@ -336,7 +347,64 @@ data class Exchange(
             answerBody = o.optString("resp_body"),
             parsed = o.optJSONObject("parsed")?.let(ParsedExchange::from),
             conn = o.optLong("conn"),
+            webSocket = o.optBoolean("websocket"),
+            messageCount = o.optInt("msgs_sent") + o.optInt("msgs_received"),
+            messages = o.objects("messages").map(SocketMessage::from),
         )
+    }
+}
+
+/** A message of a WebSocket (inspect.Message), of which a list has the start. n counts them. */
+data class SocketMessage(
+    val n: Long,
+    val time: Instant? = null,
+    /** By the app; otherwise by the site. */
+    val sent: Boolean = false,
+    /** "text", "binary" or "close", the goodbye of a side. */
+    val kind: String = "",
+    val size: Long = 0,
+    val text: String = "",
+    val code: Int = 0,
+    val blocked: Boolean = false,
+    val edited: Boolean = false,
+) {
+    /** There is more to see than its line. */
+    val opens: Boolean get() = kind != "close" && size > 0
+
+    /** What a list shows of it. */
+    val line: String
+        get() {
+            val shown = text.controlsShown()
+            return when (kind) {
+                "close" -> listOf(tr("Closed the connection"), if (code == 0) "" else code.toString(), shown).filter { it.isNotEmpty() }.joinToString(" \u00b7 ")
+                "binary" -> tr("Binary data")
+                else -> shown.ifEmpty { tr("Empty message") }
+            }
+        }
+
+    /** "2 KB · Blocked". */
+    val detail: String
+        get() = listOfNotNull(
+            bytesText(size),
+            if (blocked) tr("Blocked") else null,
+            if (edited) tr("changed by a rule") else null,
+        ).joinToString(" \u00b7 ")
+
+    companion object {
+        fun from(o: JSONObject) = SocketMessage(
+            n = o.optLong("n"),
+            time = time(o.optString("time")),
+            sent = o.optBoolean("sent"),
+            kind = o.optString("kind"),
+            size = o.optLong("size"),
+            text = o.optString("text"),
+            code = o.optInt("code"),
+            blocked = o.optBoolean("blocked"),
+            edited = o.optBoolean("edited"),
+        )
+
+        /** The answer about one message: what to draw of all that is kept of it. */
+        fun whole(text: String): ParsedExchange.Body? = JSONObject(text).optJSONObject("parsed")?.let(ParsedExchange.Body::from)
     }
 }
 
@@ -376,8 +444,18 @@ data class LiveTraffic(val events: List<Exchange> = emptyList(), val seq: Long =
         val byId = LinkedHashMap<Long, Exchange>()
         if (new.seq >= after) events.forEach { byId[it.id] = it }
         new.events.forEach { byId[it.id] = it }
-        val all = if (byId.size > MOST) byId.values.sortedBy { it.id }.takeLast(MOST) else byId.values.toList()
+        val all = if (byId.size > MOST) newest(byId.values.sortedBy { it.id }) else byId.values.toList()
         return LiveTraffic(all, new.seq).switched(new.content)
+    }
+
+    /**
+     * As the core does: a WebSocket that goes on stays, but not more than half
+     * of the list is for those.
+     */
+    private fun newest(all: List<Exchange>): List<Exchange> {
+        val open = all.filter { it.openSocket }.takeLast(MOST / 2)
+        val stay = (open + all.filter { !it.openSocket }.takeLast(MOST - open.size)).mapTo(HashSet()) { it.id }
+        return all.filter { it.id in stay }
     }
 
     /** Without the switch only what a content rule was for stays, as in the core. */

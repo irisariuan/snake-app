@@ -2813,7 +2813,20 @@
   "Snake blocked this request, so there is no answer from the site.": "Snake가 이 요청을 차단했으므로 사이트의 응답이 없습니다.",
   "Its headers and bodies were not kept. Switch live traffic on before the request is made.": "헤더와 본문이 보관되지 않았습니다. 요청이 이루어지기 전에 실시간 트래픽을 켜십시오.",
   "Requests can be seen while Snake is on.": "Snake가 켜져 있는 동안 요청을 볼 수 있습니다.",
-  "Clear the requests": "요청 지우기"
+  "Clear the requests": "요청 지우기",
+  "Messages": "메시지",
+  "Message": "메시지",
+  "1 message": "메시지 1개",
+  "{0} messages": "메시지 {0}개",
+  "Newest first. Choose a message to see all of it.": "최신순입니다. 메시지를 선택하면 전체 내용을 볼 수 있습니다.",
+  "Closed the connection": "연결을 닫음",
+  "Binary data": "바이너리 데이터",
+  "Empty message": "빈 메시지",
+  "No messages yet.": "아직 메시지가 없습니다.",
+  "Its messages were not kept. While live traffic is on, new ones show here.": "메시지가 보관되지 않았습니다. 실시간 트래픽이 켜져 있는 동안 새 메시지가 여기에 표시됩니다.",
+  "This message cannot be shown.": "이 메시지를 표시할 수 없습니다.",
+  "Show Older Messages": "이전 메시지 보기",
+  "Show older messages": "이전 메시지 보기"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",
@@ -3620,6 +3633,13 @@
   "the port makes no difference: it can be left out; all of this is the text: options go in brackets behind the command, and a second command on its own line": "포트는 영향을 주지 않으므로 생략할 수 있습니다. 이 전체가 텍스트로 처리됩니다. 옵션은 명령 뒤의 대괄호에, 두 번째 명령은 다른 줄에 쓰세요",
   "this matches only names without a dot: write ~ and a word for every name that contains it; all of this is the text: options go in brackets behind the command, and a second command on its own line": "점이 없는 이름에만 일치합니다. 어떤 단어가 들어간 모든 이름에는 ~ 뒤에 그 단어를 쓰세요. 이 전체가 텍스트로 처리됩니다. 옵션은 명령 뒤의 대괄호에, 두 번째 명령은 다른 줄에 쓰세요",
   "HTTPS interception: \"{0}\": {1}": "HTTPS 가로채기: “{0}”: {1}",
-  "HTTPS interception: {0}": "HTTPS 가로채기: {0}"
+  "HTTPS interception: {0}": "HTTPS 가로채기: {0}",
+  "part must be url, headers, body or message, not \"{0}\"": "part는 url, headers, body, message 중 하나여야 하며 “{0}”은(는) 쓸 수 없습니다",
+  "part must be body or message here": "여기서 part는 body 또는 message여야 합니다",
+  "fake: answers a request, not a message of a WebSocket: part must be url, headers or body": "fake:는 요청에 답하며 WebSocket 메시지에는 쓸 수 없습니다. part는 url, headers, body 중 하나여야 합니다",
+  "part=message is for WebSockets, whose status is always 101: leave status= out": "part=message는 WebSocket용이며 상태는 항상 101입니다. status=는 빼세요",
+  "regex= does not go with a field": "regex=는 필드와 함께 쓸 수 없습니다",
+  "where to look: url, headers, body or message": "찾을 곳: url, headers, body, message",
+  "the messages of a WebSocket, if they are text": "WebSocket의 메시지(텍스트인 경우)"
  }
 }

@@ -2813,7 +2813,20 @@
   "Snake blocked this request, so there is no answer from the site.": "Snake がこのリクエストをブロックしたため、サイトからの応答はありません。",
   "Its headers and bodies were not kept. Switch live traffic on before the request is made.": "ヘッダと本文は保存されていません。リクエストが行われる前にライブトラフィックをオンにしてください。",
   "Requests can be seen while Snake is on.": "リクエストは Snake がオンの間に見られます。",
-  "Clear the requests": "リクエストを消去"
+  "Clear the requests": "リクエストを消去",
+  "Messages": "メッセージ",
+  "Message": "メッセージ",
+  "1 message": "1 件のメッセージ",
+  "{0} messages": "{0} 件のメッセージ",
+  "Newest first. Choose a message to see all of it.": "新しい順です。メッセージを選ぶと全体が表示されます。",
+  "Closed the connection": "接続を閉じました",
+  "Binary data": "バイナリデータ",
+  "Empty message": "空のメッセージ",
+  "No messages yet.": "まだメッセージはありません。",
+  "Its messages were not kept. While live traffic is on, new ones show here.": "このメッセージは保存されていません。ライブトラフィックがオンの間、新しいメッセージがここに表示されます。",
+  "This message cannot be shown.": "このメッセージは表示できません。",
+  "Show Older Messages": "以前のメッセージを表示",
+  "Show older messages": "以前のメッセージを表示"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
@@ -3620,6 +3633,13 @@
   "the port makes no difference: it can be left out; all of this is the text: options go in brackets behind the command, and a second command on its own line": "ポートは影響しないので、省略できます。ここはすべて文字列とみなされます。オプションはコマンドの後ろの角かっこに、2 つ目のコマンドは別の行に書いてください",
   "this matches only names without a dot: write ~ and a word for every name that contains it; all of this is the text: options go in brackets behind the command, and a second command on its own line": "これはドットのない名前だけに一致します。ある語を含むすべての名前には、~ に続けてその語を書いてください。ここはすべて文字列とみなされます。オプションはコマンドの後ろの角かっこに、2 つ目のコマンドは別の行に書いてください",
   "HTTPS interception: \"{0}\": {1}": "HTTPS の傍受：「{0}」：{1}",
-  "HTTPS interception: {0}": "HTTPS の傍受：{0}"
+  "HTTPS interception: {0}": "HTTPS の傍受：{0}",
+  "part must be url, headers, body or message, not \"{0}\"": "part は url、headers、body、message のいずれかです。「{0}」は使えません",
+  "part must be body or message here": "ここでは part は body か message です",
+  "fake: answers a request, not a message of a WebSocket: part must be url, headers or body": "fake: はリクエストに答えるもので、WebSocket のメッセージには使えません。part は url、headers、body のいずれかです",
+  "part=message is for WebSockets, whose status is always 101: leave status= out": "part=message は WebSocket 用で、そのステータスは常に 101 です。status= は書かないでください",
+  "regex= does not go with a field": "regex= はフィールドと一緒に使えません",
+  "where to look: url, headers, body or message": "探す場所：url、headers、body、message",
+  "the messages of a WebSocket, if they are text": "WebSocket のメッセージ（テキストの場合）"
  }
 }

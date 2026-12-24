@@ -152,10 +152,10 @@ public sealed partial class ActivityPage
     /// request open.
     protected override async void Open(string[] what)
     {
-        if (!Model.Demo || what[0] is not ("live" or "request" or "picture")) return;
+        if (!Model.Demo || what[0] is not ("live" or "request" or "picture" or "messages")) return;
         await KeepContent(true);
         await ReadTraffic();
-        if (what[0] != "live") GoTo(what[0] == "request" ? "request|1" : "request|2");
+        if (what[0] != "live") GoTo(what[0] switch { "request" => "request|1", "picture" => "request|2", _ => "request|4" });
     }
 
     /// Puts a request in its row, if the row does not show it as it is now.
@@ -185,11 +185,16 @@ public sealed partial class ActivityPage
     /// are read once this is on screen.
     private StackPanel RequestDetails(Exchange e, FlowRecord? line)
     {
-        var panel = new StackPanel { Spacing = 10 };
-        var read = false; // e is more than the list's
+        var about = Ui.Stack(10);
+        var messages = e.WebSocket ? new SocketMessages(Model, e) : null;
+        var contents = Ui.Stack(0);
+        var panel = Ui.Stack(10, about);
+        if (messages is not null) panel.Children.Add(messages);
+        panel.Children.Add(contents);
+        var (read, had) = (false, "\n"); // e is more than the list's; the contents shown
         void Fill()
         {
-            panel.Children.Clear();
+            about.Children.Clear();
             var (grid, Line) = Lines();
             Line(Tr.T("Address"), "https://" + e.Place);
             Line(Tr.T("Method"), e.ShownMethod);
@@ -202,10 +207,16 @@ public sealed partial class ActivityPage
             Line(Tr.T("Content rules"), string.Join("\n", e.Matches.Select(x => $"{x.Rule} \u00b7 {(x.Count == 1 ? Tr.T("1 match") : Tr.F($"{x.Count} matches"))}")));
             Line(Tr.T("Connection"), line is null ? Tr.T("It is no longer in the list.") : Went(line));
             if (line is not null) Line(Tr.T("Policy"), line.Verdict.Matched ? line.Verdict.PolicyName : Tr.T("None matched"));
-            panel.Children.Add(grid);
-            if (line is not null) panel.Children.Add(Ui.Button(Tr.T("Show the connection"), null, () => GoTo(KeyOf(line))));
-            if (read) foreach (var why in e.Missing) panel.Children.Add(Ui.Note(why));
-            panel.Children.Add(new ExchangeContents(e));
+            about.Children.Add(grid);
+            if (line is not null) about.Children.Add(Ui.Button(Tr.T("Show the connection"), null, () => GoTo(KeyOf(line))));
+            if (read) foreach (var why in e.Missing) about.Children.Add(Ui.Note(why));
+            messages?.Update(e);
+            // A WebSocket is read each second, and what is selected here stays.
+            var now = Json.Write(new { e.Parsed, e.RequestHeaders, e.RequestBody, e.AnswerHeaders, e.AnswerBody });
+            if (now == had) return;
+            had = now;
+            contents.Children.Clear();
+            contents.Children.Add(new ExchangeContents(e));
         }
         Fill();
         var looking = false;

@@ -337,6 +337,7 @@
 "Manage Snake on another Mac, a Windows PC or a Linux computer on the same network, as you manage a router. Control-click a computer to change or remove it." = "像管理路由器一樣，管理同一網路中另一台 Mac、Windows PC 或 Linux 電腦上的 Snake。按住 Control 鍵點一下電腦即可更改或移除。";
 "Matched Rule" = "符合的規則";
 "Meeting Point" = "會合點";
+"Messages" = "訊息";
 "Method" = "方法";
 "More" = "更多";
 "Move Down" = "下移";
@@ -361,6 +362,7 @@
 "New Profile" = "新建方案";
 "New connections from %@ appear here." = "來自%1$@的新連線會顯示在這裡。";
 "New connections from %lld appear here." = "來自%1$lld的新連線會顯示在這裡。";
+"Newest first. Choose a message to see all of it." = "最新的在最前面。選擇一則訊息可查看其全部內容。";
 "No Connections Yet" = "暫無連線";
 "No Policies" = "沒有策略";
 "No Rule Lists" = "沒有規則列表";
@@ -550,6 +552,7 @@
 "Show Contents" = "內容的顯示方式";
 "Show DNS Lookups" = "顯示 DNS 查詢";
 "Show Details" = "顯示詳細資訊";
+"Show Older Messages" = "顯示更早的訊息";
 "Show Path…" = "顯示路徑…";
 "Show QR Code" = "顯示 QR Code";
 "Show Snake in the Menu Bar" = "在選單欄中顯示 Snake";
