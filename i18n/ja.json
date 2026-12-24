@@ -2743,6 +2743,8 @@
   "A device connected from {0} that cannot take these icons, most likely an older version. You can compare its own icons instead.": "{0} から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。",
   "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it.": "古いバージョンのデバイスが接続し、7 つのアイコンを求めています。デバイスをアップデートするか、デバイス側で中止してもう一度接続してください。そうすればアイコンを照合できます。",
   "A tunnel that is not saved in iCloud stays on this device, and your other devices do not see it in your policies. One that you switch off is taken out of iCloud, and every device keeps what it has.": "iCloud に保存していないトンネルはこのデバイスにとどまり、ほかのデバイスのポリシーには表示されません。オフにしたトンネルは iCloud から取り除かれますが、各デバイスにあるものはそのまま残ります。",
+  "Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. Switched on, your other devices take over the tunnels of this device that are saved in iCloud.": "すぐに反映されます。ここではデバイスごとにトンネルを選び、ポリシーのほかの部分は同期されます。オンにすると、このデバイスがここで使っているトンネルのうち iCloud に保存したものを、ほかのデバイスも使うようになります。",
+  "Applies at once. Your devices use the same tunnels here, of those saved in iCloud. Switched off, each device chooses its own and keeps what it has.": "すぐに反映されます。iCloud に保存したトンネルについて、どのデバイスもここで同じものを使います。オフにすると、デバイスごとにトンネルを選び、今の選択はそのまま残ります。",
   "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud.": "すぐに反映されます。ほかのデバイスは、このトンネルを鍵、ユーザ名、パスワードと一緒に受け取れるようになり、このデバイスは iCloud に保存したトンネルを受け取ります。",
   "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has.": "すぐに反映されます。ほかのデバイスは、このトンネルを鍵、ユーザ名、パスワードと一緒に受け取ります。オフにすると iCloud から取り除かれますが、各デバイスにあるものはそのまま残ります。",
   "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it.": "iCloud に保存したトンネルを、鍵、ユーザ名、パスワードと一緒にこのデバイスに取り込みます。iCloud では、あなたのデバイスだけが iCloud キーチェーンに持つ鍵でロックされます。多くのサーバーでは、1 つの鍵を同時に使えるデバイスは 1 台だけです。2 台が同じトンネルを同時に使うと、互いに接続が切れることがあります。同じ名前のトンネルをすでに持っているデバイスでは、そのトンネルが残ります。",
@@ -2780,7 +2782,8 @@
   "Keep both": "両方を残す",
   "Bring back": "元に戻す",
   "Made your own": "自分のものにしたポリシー",
-  "Make it your own…": "自分のものにする…"
+  "Make it your own…": "自分のものにする…",
+  "Sync This Policy’s Tunnels": "このポリシーのトンネルを同期"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

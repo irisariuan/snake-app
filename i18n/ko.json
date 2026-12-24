@@ -2743,6 +2743,8 @@
   "A device connected from {0} that cannot take these icons, most likely an older version. You can compare its own icons instead.": "{0}에서 연결한 기기는 이 아이콘을 입력할 수 없습니다. 이전 버전일 가능성이 큽니다. 대신 기기 자체의 아이콘과 비교할 수 있습니다.",
   "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it.": "이전 버전을 사용하는 기기가 연결했으며 아이콘 7개를 요구합니다. 기기를 업데이트하거나, 기기에서 중지하고 다시 연결하십시오. 그러면 아이콘을 비교할 수 있습니다.",
   "A tunnel that is not saved in iCloud stays on this device, and your other devices do not see it in your policies. One that you switch off is taken out of iCloud, and every device keeps what it has.": "iCloud에 저장하지 않은 터널은 이 기기에만 남으며, 다른 기기의 정책에는 보이지 않습니다. 스위치를 끈 터널은 iCloud에서 제거되고, 각 기기에 있는 터널은 그대로 유지됩니다.",
+  "Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. Switched on, your other devices take over the tunnels of this device that are saved in iCloud.": "바로 적용됩니다. 여기서는 기기마다 터널을 따로 선택하고, 정책의 나머지는 동기화됩니다. 켜면 이 기기가 여기서 사용하는 터널 중 iCloud에 저장된 것을 다른 기기도 사용합니다.",
+  "Applies at once. Your devices use the same tunnels here, of those saved in iCloud. Switched off, each device chooses its own and keeps what it has.": "바로 적용됩니다. iCloud에 저장된 터널에 한해 모든 기기가 여기서 같은 터널을 사용합니다. 끄면 기기마다 터널을 따로 선택하며, 현재 선택은 그대로 유지됩니다.",
   "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud.": "바로 적용됩니다. 다른 기기가 이 터널을 키, 사용자 이름, 암호와 함께 받을 수 있고, 이 기기는 iCloud에 저장된 터널을 받습니다.",
   "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has.": "바로 적용됩니다. 다른 기기가 이 터널을 키, 사용자 이름, 암호와 함께 받습니다. 끄면 iCloud에서 제거되고, 각 기기에 있는 터널은 그대로 유지됩니다.",
   "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it.": "iCloud에 저장된 터널을 키, 사용자 이름, 암호와 함께 이 기기로 가져옵니다. iCloud에서는 iCloud 키체인에 있는, 내 기기에만 있는 키로 잠깁니다. 대부분의 서버는 키 하나를 한 번에 한 기기에서만 쓰게 하므로, 두 기기가 같은 터널을 동시에 쓰면 서로 연결이 끊길 수 있습니다. 같은 이름의 터널이 이미 있는 기기는 자기 터널을 유지합니다.",
@@ -2780,7 +2782,8 @@
   "Keep both": "둘 다 유지",
   "Bring back": "되돌리기",
   "Made your own": "내 것으로 만든 정책",
-  "Make it your own…": "내 것으로 만들기…"
+  "Make it your own…": "내 것으로 만들기…",
+  "Sync This Policy’s Tunnels": "이 정책의 터널 동기화"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

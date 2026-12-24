@@ -6,6 +6,9 @@ import Foundation
 /// blocks the traffic and does not send it another way.
 struct OwnTunnels {
     static let field = "own_tunnels"
+    /// Says of a policy that each device chooses the tunnels for itself: the
+    /// document names none, also not those that are saved in iCloud.
+    static let apart = "tunnels_apart"
     /// In the place of a device that is not known.
     static let someone = "?"
 
@@ -19,19 +22,28 @@ struct OwnTunnels {
     /// Nothing was synced here before.
     let first: Bool
     private let shared: Set<String>
+    private let known: Bool
     private let links: [String: String]
     private var refs: [Item: Set<String>] = [:]
     private let before: [Item: Set<String>]
     /// The folders renamed on this device since the last round: their old
     /// names.
     var were: [Item: Item] = [:]
+    /// Where each device has its own choice (OwnTunnels.apart).
+    let apart: Set<Item>
+    /// Where that ended on another device: its choice is everyone's now.
+    let joined: Set<Item>
 
     /// - Parameters:
     ///   - shared: this device's tunnels that are in iCloud.
     ///   - before: what each used for itself after the last round.
     ///   - known: false: nobody could look which ones are in iCloud.
-    init(device: String, shared: Set<String>, links: [String: String], before: [Item: Set<String>], theirs: SyncDoc, base: SyncDoc?, known: Bool) {
+    init(device: String, shared: Set<String>, links: [String: String], before: [Item: Set<String>], theirs: SyncDoc, base: SyncDoc?, known: Bool,
+         apart: Set<Item> = [], joined: Set<Item> = []) {
         self.before = before
+        self.known = known
+        self.apart = apart
+        self.joined = joined
         self.device = device
         self.shared = shared
         self.links = links
@@ -48,8 +60,12 @@ struct OwnTunnels {
     /// Whether the item uses the tunnel for itself, and not as one in iCloud.
     /// - Parameter was: the item's name before another device renamed it.
     func has(_ tunnel: String, in item: Item, was: Item? = nil) -> Bool {
-        guard !shared.contains(tunnel) else { return false }
         let names = [item, was].compactMap { $0 }, items = names + names.compactMap { were[$0] }
+        if items.contains(where: apart.contains) { return true }
+        guard !shared.contains(tunnel) else { return false }
+        // Shared again: what stands for one in iCloud is no own one there,
+        // also while this device cannot look into iCloud's tunnels.
+        if !known, items.contains(where: joined.contains), links.values.contains(tunnel) { return false }
         // Another device that adds one it can stand for does not change that.
         return items.contains { before[$0]?.contains(tunnel) ?? false }
             || !items.contains { refs[$0]?.contains { links[$0] == tunnel } ?? false }
@@ -118,19 +134,34 @@ extension SyncDoc {
     /// Without tunnels that are not saved in iCloud: an older app put their
     /// names here, or they were taken out since.
     func only(_ saved: Set<String>) -> SyncDoc {
-        func only(_ f: SyncFields) -> SyncFields {
-            let all = f.texts("tunnels"), left = all.filter(saved.contains)
-            guard left != all else { return f }
-            var f = f
-            f.set("tunnels", left)
-            if f.texts(OwnTunnels.field).isEmpty { f.set(OwnTunnels.field, [OwnTunnels.someone]) }
-            return f
-        }
         var d = self
-        d.policies = policies.map(only)
-        d.folders = folders.map(only)
-        d.global = only(global)
+        d.policies = policies.map { $0.only(saved) }
+        d.folders = folders.map { $0.only(saved) }
+        d.global = global.only(saved)
         d.tunnels = tunnels.filter { saved.contains($0.key) }
         return d
+    }
+
+    /// The policies whose tunnels each device chooses for itself.
+    var apart: Set<String> { Set(policies.filter { $0[OwnTunnels.apart] == .bool(true) }.keys("uid")) }
+
+    /// Without the tunnels of these policies.
+    func without(tunnelsOf apart: Set<String>) -> SyncDoc {
+        guard !apart.isEmpty else { return self }
+        var d = self
+        d.policies = policies.map { apart.contains($0.text("uid") ?? "") ? $0.only([]) : $0 }
+        return d
+    }
+}
+
+extension SyncFields {
+    /// Without the tunnels that are not in `saved`; a device used them.
+    fileprivate func only(_ saved: Set<String>) -> SyncFields {
+        let all = texts("tunnels"), left = all.filter(saved.contains)
+        guard left != all else { return self }
+        var f = self
+        f.set("tunnels", left)
+        if f.texts(OwnTunnels.field).isEmpty { f.set(OwnTunnels.field, [OwnTunnels.someone]) }
+        return f
     }
 }

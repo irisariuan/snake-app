@@ -33,12 +33,14 @@ extension SyncRound {
             let now = uses[names[item] ?? item]
             own = mine.joined(own, now?.tunnels ?? []) { tunnels.contains($0) && mine.has($0, in: item, was: names[item]) }
             // Others use their own there. Without any here it is blocked,
-            // unless this device had none on purpose.
-            if own.isEmpty, missing.isEmpty, !fields.texts(OwnTunnels.field).isEmpty,
-               now.map({ !$0.tunnels.isEmpty || $0.missing.contains { $0.kind == Missing.tunnel } }) ?? true {
+            // unless this device had none on purpose. Where each chooses for
+            // itself, it waits on, whatever the others do.
+            let used = !fields.texts(OwnTunnels.field).isEmpty
+            let waits = now?.missing.contains { $0.kind == Missing.tunnel } ?? false
+            if own.isEmpty, missing.isEmpty, used && (now.map { !$0.tunnels.isEmpty } ?? true) || waits && (used || mine.apart.contains(item)) {
                 missing.append(.elsewhere)
             }
-            f[OwnTunnels.field] = nil
+            (f[OwnTunnels.field], f[OwnTunnels.apart]) = (nil, nil)
             f.set("tunnels", own)
             if var places = f["at_routers"]?.fields {
                 places = places.filter { routers.contains($0.key) }

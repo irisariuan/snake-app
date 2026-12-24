@@ -156,6 +156,34 @@ public struct TunnelSyncSection: View {
     }
 }
 
+/// In a policy's editor: whether the devices share which tunnels it uses.
+public struct PolicyTunnelsSection: View {
+    private let sync: PolicySync
+    private let policy: String
+
+    /// - Parameter policy: its uid.
+    public init(sync: PolicySync, policy: String) {
+        self.sync = sync
+        self.policy = policy
+    }
+
+    public var body: some View {
+        if sync.isOn {
+            Section {
+                Toggle("Sync This Policy’s Tunnels", isOn: Binding(
+                    get: { sync.sharesTunnels(of: policy) },
+                    set: { on in Task { await sync.setSharesTunnels(of: policy, on) } }))
+            } footer: {
+                if sync.sharesTunnels(of: policy) {
+                    Text("Applies at once. Your devices use the same tunnels here, of those saved in iCloud. Switched off, each device chooses its own and keeps what it has.")
+                } else {
+                    Text("Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. Switched on, your other devices take over the tunnels of this device that are saved in iCloud.")
+                }
+            }
+        }
+    }
+}
+
 /// What a policy, folder or the Default page names and this device lacks.
 public struct MissingRows: View {
     @Binding private var missing: [Missing]?

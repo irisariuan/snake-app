@@ -75,7 +75,11 @@ struct SyncMerge {
                 out[u] = free.remove(at: i).text("uid")
             }
         }
-        pair(mine.policies, theirs.policies, base?.policies ?? []) { $0.without(["uid", OwnTunnels.field]) == $1.without(["uid", OwnTunnels.field]) }
+        pair(mine.policies, theirs.policies, base?.policies ?? []) { m, t in
+            let apart = m[OwnTunnels.apart] != nil || t[OwnTunnels.apart] != nil
+            let but = Set(["uid", OwnTunnels.field] + (apart ? [OwnTunnels.apart, "tunnels"] : []))
+            return m.without(but) == t.without(but)
+        }
         pair(mine.profiles, theirs.profiles, base?.profiles ?? []) { nameKey($0) == nameKey($1) }
         return out
     }
@@ -125,9 +129,15 @@ struct SyncMerge {
                 // Each device speaks for itself.
                 let was = b[k]?.strings ?? [], now = m[k]?.strings ?? []
                 var all = Set(t[k]?.strings ?? []).union(now.filter { !was.contains($0) }).subtracting(was.filter { !now.contains($0) })
-                // Each took out its own and still counted on the other one's:
-                // nobody said that the traffic may go another way.
-                if all.isEmpty, let there = t[k]?.strings, !now.isEmpty, !there.isEmpty { all = [OwnTunnels.someone] }
+                if t[OwnTunnels.apart] != nil, b[OwnTunnels.apart] != nil, m[OwnTunnels.apart] == nil {
+                    // Shared again here: the others say anew what they have
+                    // besides.
+                    all = Set(now)
+                } else if all.isEmpty, let there = t[k]?.strings, !now.isEmpty, !there.isEmpty {
+                    // Each took out its own and still counted on the other
+                    // one's: nobody said that the traffic may go another way.
+                    all = [OwnTunnels.someone]
+                }
                 out[k] = all.isEmpty ? nil : .array(all.sorted().map(SyncValue.string))
                 own[k] = out[k]
             } else if m[k] == t[k] || m[k] == b[k] {

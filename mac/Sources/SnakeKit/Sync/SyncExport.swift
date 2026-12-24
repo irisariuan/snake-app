@@ -15,11 +15,14 @@ struct SyncExport {
     private let newID: () -> String
     /// Routers that were saved here at the last round and were forgotten since.
     private let forgotten: Set<String>
+    /// Policies (uids) that the person switched since: whether each device
+    /// chooses the tunnels.
+    private let apart: [String: Bool]
     private(set) var own: OwnTunnels
     private let mine: Set<String>
 
     init(_ config: ClientConfig, state: SyncState, links: [String: String], theirs: SyncDoc, there: SyncLocal,
-         own: OwnTunnels, newID: @escaping () -> String) {
+         own: OwnTunnels, apart: [String: Bool], newID: @escaping () -> String) {
         self.config = config
         self.state = state
         self.links = links
@@ -27,6 +30,7 @@ struct SyncExport {
         self.there = there
         self.newID = newID
         self.own = own
+        self.apart = apart
         mine = Set(config.tunnels.map(\.id))
         tunnels = theirs.tunnels.merging(state.base?.tunnels ?? [:]) { a, _ in a }
         brought = FromRouters(config)
@@ -43,6 +47,19 @@ struct SyncExport {
         renameFolders(&before, &base)
         d.policies = items(now.policies, before.policies, base.policies, theirs.policies, there.policies, key: "uid")
         d.policies = ordered(d.policies, now: now.policies, before: before.policies, base: base.policies, key: "uid")
+        for i in d.policies.indices {
+            guard let uid = d.policies[i].text("uid"), let on = apart[uid] else { continue }
+            d.policies[i][OwnTunnels.apart] = on ? .bool(true) : nil
+            // Shared again: this device's choice is everyone's, and the
+            // others say anew what they have besides. While this one waits
+            // for a tunnel, so do they.
+            if !on, base.apart.contains(uid) {
+                let waits = now.policies.contains { $0.text("uid") == uid && $0.waits }
+                var left = d.policies[i].texts(OwnTunnels.field).filter { $0 == own.device }
+                if left.isEmpty, waits, d.policies[i].texts("tunnels").isEmpty { left = [OwnTunnels.someone] }
+                d.policies[i].set(OwnTunnels.field, left)
+            }
+        }
         d.profiles = items(now.profiles, before.profiles, base.profiles, theirs.profiles, there.profiles, key: "uid")
         d.profiles = ordered(d.profiles, now: now.profiles, before: before.profiles, base: base.profiles, key: "uid")
         d.folders = items(now.folders, before.folders, base.folders, theirs.folders, there.folders, key: "name", hidden: brought.folders)
@@ -140,6 +157,8 @@ struct SyncExport {
     /// The tunnels of a policy, folder or the global settings that are saved
     /// in iCloud.
     private mutating func refs(_ now: SyncFields, _ was: SyncFields, _ base: SyncFields, _ item: OwnTunnels.Item) -> SyncValue? {
+        if own.apart.contains(item) { return nil }
+        if own.joined.contains(item) { return base["tunnels"] }
         let old = base.texts("tunnels"), named = Set(old.compactMap { links[$0] })
         // One of its own that stands for one in iCloud as well is both.
         let here = now.texts("tunnels").filter { mine.contains($0) && (named.contains($0) || !own.has($0, in: item)) }
