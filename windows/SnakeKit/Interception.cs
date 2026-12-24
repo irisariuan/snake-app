@@ -347,7 +347,7 @@ public sealed class SocketMessage
             {
                 "close" => string.Join(" \u00b7 ", new[] { Tr.T("Closed the connection"), Code == 0 ? "" : $"{Code}", text }.Where(x => x.Length > 0)),
                 "binary" => Tr.T("Binary data"),
-                _ => text.Length > 0 ? text : Tr.T("Empty message"),
+                _ => Size == 0 ? Tr.T("Empty message") : text,
             };
         }
     }

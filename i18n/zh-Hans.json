@@ -2823,7 +2823,9 @@
   "Binary data": "二进制数据",
   "Empty message": "空消息",
   "No messages yet.": "还没有消息。",
-  "Its messages were not kept. While live traffic is on, new ones show here.": "它的消息没有保留。打开实时流量期间，新消息会显示在这里。",
+  "There were no messages.": "它没有任何消息。",
+  "Its messages were not kept.": "它的消息没有保留。",
+  "Its messages so far were not kept. While live traffic is on, new ones show here.": "它到目前为止的消息没有保留。打开实时流量期间，新消息会显示在这里。",
   "This message cannot be shown.": "无法显示此消息。",
   "Show Older Messages": "显示更早的消息",
   "Show older messages": "显示更早的消息"

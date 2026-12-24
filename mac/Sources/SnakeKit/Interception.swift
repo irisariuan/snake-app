@@ -411,7 +411,7 @@ public struct SocketMessage: Codable, Equatable, Identifiable, Sendable {
         switch kind {
         case "close": return [tr("Closed the connection"), code.map(String.init) ?? "", text].filter { !$0.isEmpty }.joined(separator: " · ")
         case "binary": return tr("Binary data")
-        default: return text.isEmpty ? tr("Empty message") : text
+        default: return size == 0 ? tr("Empty message") : text
         }
     }
 

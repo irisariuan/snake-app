@@ -118,20 +118,30 @@ private struct SocketMessages: View {
     let raw: Bool
     /// A form makes all of its rows at once.
     @State private var most = 100
+    /// The open ones: they stay while newer ones come.
+    @State private var open: Set<UInt64> = []
 
     var body: some View {
+        let list = exchange.messages.reversed()
         Section {
-            ForEach(exchange.messages.reversed().prefix(most)) { MessageRow(helper: helper, exchange: exchange.id, message: $0, raw: raw) }
+            ForEach(Array(list.prefix(most)) + list.dropFirst(most).filter { open.contains($0.n) }) { m in
+                MessageRow(helper: helper, exchange: exchange.id, message: m, raw: raw, open: open.contains(m.n)) { open.formSymmetricDifference([m.n]) }
+            }
             if exchange.messages.count > most { Button("Show Older Messages") { most += 100 } }
         } header: {
             Text("Messages")
         } footer: {
             if exchange.messages.isEmpty {
-                Text(exchange.messageCount == 0 ? tr("No messages yet.") : tr("Its messages were not kept. While live traffic is on, new ones show here."))
+                Text(none)
             } else {
                 Text("Newest first. Choose a message to see all of it.")
             }
         }
+    }
+
+    private var none: String {
+        if exchange.messageCount == 0 { return exchange.done ? tr("There were no messages.") : tr("No messages yet.") }
+        return exchange.done ? tr("Its messages were not kept.") : tr("Its messages so far were not kept. While live traffic is on, new ones show here.")
     }
 }
 
@@ -140,13 +150,14 @@ private struct MessageRow: View {
     let exchange: UInt64
     let message: SocketMessage
     let raw: Bool
-    @State private var open = false
+    let open: Bool
+    let toggle: () -> Void
     @State private var whole: ParsedExchange.Body?
     @State private var problem: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Button { open.toggle() } label: {
+            Button(action: toggle) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: message.sent == true ? "arrow.up" : "arrow.down")
                         .foregroundStyle(message.sent == true ? .blue : .green)
@@ -169,6 +180,7 @@ private struct MessageRow: View {
             }
             .buttonStyle(.plain)
             .disabled(!message.opens)
+            .accessibilityAddTraits(open ? .isSelected : [])
             if open { all }
         }
         .task(id: open) {
@@ -184,7 +196,10 @@ private struct MessageRow: View {
 
     @ViewBuilder private var all: some View {
         if let whole {
-            BodyHeader(title: whole.title(tr("Message")), text: raw ? { whole.raw.joined() } : whole.wholeText).font(.caption)
+            BodyHeader(title: whole.title(tr("Message")), text: raw ? { whole.raw.joined() } : whole.wholeText)
+                .font(.caption)
+                // Otherwise a tap anywhere in the row of a form copies.
+                .buttonStyle(.borderless)
             if raw { Blocks(blocks: whole.raw) { Text(verbatim: $0.withoutLastBreak) } } else { ParsedBody(content: whole) }
             if let note = whole.note { Text(note).font(.caption).foregroundStyle(.secondary) }
         } else if let problem {

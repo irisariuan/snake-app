@@ -163,7 +163,8 @@ public sealed partial class ActivityPage
     {
         var line = e.Conn is { } conn ? Model.Records.Find(r => r.Conn == conn) : null;
         // What is open is only built again when there is more to read, or less.
-        var details = $"{live.Content}\n{e.Done}\n{(line is null ? "" : Went(line) + line.Verdict.PolicyName)}";
+        // A WebSocket's follows it by itself, to its end.
+        var details = $"{live.Content}\n{e.WebSocket}\n{e.Done && !e.WebSocket}\n{(line is null ? "" : Went(line) + line.Verdict.PolicyName)}";
         var now = details + "\n" + Json.Write(e);
         if (row.Shown == now) return;
         var same = row.Shown.StartsWith(details + "\n", StringComparison.Ordinal);
@@ -185,10 +186,14 @@ public sealed partial class ActivityPage
     /// are read once this is on screen.
     private StackPanel RequestDetails(Exchange e, FlowRecord? line)
     {
-        var about = Ui.Stack(10);
+        var (about, notes) = (Ui.Stack(0), Ui.Stack(10));
         var messages = e.WebSocket ? new SocketMessages(Model, e) : null;
         var contents = Ui.Stack(0);
         var panel = Ui.Stack(10, about);
+        // This one stays, and so does the focus on it.
+        if (line is not null) panel.Children.Add(Ui.Button(Tr.T("Show the connection"), null, () => GoTo(KeyOf(line))));
+        panel.Children.Add(notes);
+        InfoBar? problem = null;
         if (messages is not null) panel.Children.Add(messages);
         panel.Children.Add(contents);
         var (read, had) = (false, "\n"); // e is more than the list's; the contents shown
@@ -208,15 +213,16 @@ public sealed partial class ActivityPage
             Line(Tr.T("Connection"), line is null ? Tr.T("It is no longer in the list.") : Went(line));
             if (line is not null) Line(Tr.T("Policy"), line.Verdict.Matched ? line.Verdict.PolicyName : Tr.T("None matched"));
             about.Children.Add(grid);
-            if (line is not null) about.Children.Add(Ui.Button(Tr.T("Show the connection"), null, () => GoTo(KeyOf(line))));
-            if (read) foreach (var why in e.Missing) about.Children.Add(Ui.Note(why));
+            notes.Children.Clear();
+            if (read) foreach (var why in e.Missing) notes.Children.Add(Ui.Note(why));
+            notes.Visibility = notes.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             messages?.Update(e);
             // A WebSocket is read each second, and what is selected here stays.
             var now = Json.Write(new { e.Parsed, e.RequestHeaders, e.RequestBody, e.AnswerHeaders, e.AnswerBody });
             if (now == had) return;
             had = now;
             contents.Children.Clear();
-            contents.Children.Add(new ExchangeContents(e));
+            contents.Children.Add(new ExchangeContents(e, () => messages?.Redraw()));
         }
         Fill();
         var looking = false;
@@ -230,11 +236,17 @@ public sealed partial class ActivityPage
                 {
                     e = await Model.Helper.ExchangeAsync(e.Id);
                     read = true;
+                    if (problem is not null) panel.Children.Remove(problem);
+                    problem = null;
                 }
                 catch (Exception x)
                 {
-                    panel.Children.Add(Ui.Info(InfoBarSeverity.Error, "", Model.Said(x)));
-                    break;
+                    if (problem is not null) panel.Children.Remove(problem);
+                    panel.Children.Add(problem = Ui.Info(InfoBarSeverity.Error, "", Model.Said(x)));
+                    // A WebSocket stays open for long: one failure does not end it.
+                    if (!e.WebSocket) break;
+                    await Task.Delay(1000);
+                    continue;
                 }
                 Fill();
                 if (e.Done) return;

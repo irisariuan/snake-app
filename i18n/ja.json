@@ -2823,7 +2823,9 @@
   "Binary data": "バイナリデータ",
   "Empty message": "空のメッセージ",
   "No messages yet.": "まだメッセージはありません。",
-  "Its messages were not kept. While live traffic is on, new ones show here.": "このメッセージは保存されていません。ライブトラフィックがオンの間、新しいメッセージがここに表示されます。",
+  "There were no messages.": "メッセージはありませんでした。",
+  "Its messages were not kept.": "メッセージは保存されていません。",
+  "Its messages so far were not kept. While live traffic is on, new ones show here.": "これまでのメッセージは保存されていません。ライブトラフィックがオンの間、新しいメッセージがここに表示されます。",
   "This message cannot be shown.": "このメッセージは表示できません。",
   "Show Older Messages": "以前のメッセージを表示",
   "Show older messages": "以前のメッセージを表示"

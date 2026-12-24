@@ -171,7 +171,7 @@ import Testing
         #expect(s.isOn && s.live.content)
         #expect(await s.clear(demo) == nil)
         await s.read(demo)
-        #expect(s.live.events.isEmpty && s.live.seq == 4 && s.isOn)
+        #expect(s.live.events.isEmpty && s.live.seq == 5 && s.isOn)
         // One without interception.
         let old = LiveTrafficState()
         await old.read(Older())
@@ -187,12 +187,12 @@ import Testing
         let rows = ActivityRow.rows(for: try await demo.records())
         var all = try await demo.liveTraffic(after: 0).events
         let on = try #require(rows.first { $0.record.conn == 1 })
-        #expect(ActivityItem.requests(on: on.record, in: all).map(\.id) == [1, 2] && ActivityItem.requests(on: rows[0].record, in: all).isEmpty)
+        #expect(ActivityItem.requests(on: on.record, in: all).map(\.id) == [1, 2, 4] && ActivityItem.requests(on: rows[0].record, in: all).isEmpty)
         #expect(ActivityItem.row(of: all[0], in: rows) == on && ActivityItem.row(of: all[2], in: rows) == nil)
         // Newest first; one from before every connection comes last.
         for i in all.indices { all[i].time = rows[0].record.time.addingTimeInterval(i == 0 ? -5 : 5) }
         let ids = ActivityItem.list(rows, all).map(\.id)
-        #expect(ids == ["request|3", "request|2"] + rows.map(\.id) + ["request|1"])
+        #expect(ids == ["request|4", "request|3", "request|2"] + rows.map(\.id) + ["request|1"])
         #expect(ActivityItem.found(all[1], "logo") && ActivityItem.found(all[2], "blocked") && !ActivityItem.found(all[0], "logo"))
     }
 

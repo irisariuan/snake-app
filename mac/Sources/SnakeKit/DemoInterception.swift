@@ -65,7 +65,7 @@ extension DemoHelper {
     /// A WebSocket's messages.
     private static func sampleTalk(_ now: String) -> String {
         let said = [
-            ##"{"n":1,"sent":true,"kind":"text","size":27,"text":"{\"type\":\"hello\",\"user\":7}"##,
+            ##"{"n":1,"sent":true,"kind":"text","size":27,"text":"{\"type\":\"hello\",\"user\":7}""##,
             ##"{"n":2,"kind":"text","size":36,"text":"{\"type\":\"text\",\"text\":\"Hi Ada!\"}","edited":true"##,
             ##"{"n":3,"sent":true,"kind":"text","size":17,"text":"{\"type\":\"typing\"}","blocked":true"##,
             ##"{"n":4,"kind":"binary","size":1072"##,

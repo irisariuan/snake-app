@@ -2823,7 +2823,9 @@
   "Binary data": "바이너리 데이터",
   "Empty message": "빈 메시지",
   "No messages yet.": "아직 메시지가 없습니다.",
-  "Its messages were not kept. While live traffic is on, new ones show here.": "메시지가 보관되지 않았습니다. 실시간 트래픽이 켜져 있는 동안 새 메시지가 여기에 표시됩니다.",
+  "There were no messages.": "메시지가 없었습니다.",
+  "Its messages were not kept.": "메시지가 보관되지 않았습니다.",
+  "Its messages so far were not kept. While live traffic is on, new ones show here.": "지금까지의 메시지는 보관되지 않았습니다. 실시간 트래픽이 켜져 있는 동안 새 메시지가 여기에 표시됩니다.",
   "This message cannot be shown.": "이 메시지를 표시할 수 없습니다.",
   "Show Older Messages": "이전 메시지 보기",
   "Show older messages": "이전 메시지 보기"

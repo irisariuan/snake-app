@@ -2823,7 +2823,9 @@
   "Binary data": "二進位資料",
   "Empty message": "空白訊息",
   "No messages yet.": "還沒有訊息。",
-  "Its messages were not kept. While live traffic is on, new ones show here.": "它的訊息沒有保留。開啟即時流量期間，新訊息會顯示在這裡。",
+  "There were no messages.": "它沒有任何訊息。",
+  "Its messages were not kept.": "它的訊息沒有保留。",
+  "Its messages so far were not kept. While live traffic is on, new ones show here.": "它到目前為止的訊息沒有保留。開啟即時流量期間，新訊息會顯示在這裡。",
   "This message cannot be shown.": "無法顯示此訊息。",
   "Show Older Messages": "顯示更早的訊息",
   "Show older messages": "顯示更早的訊息"

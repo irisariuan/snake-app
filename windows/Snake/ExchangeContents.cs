@@ -21,7 +21,8 @@ public sealed partial class ExchangeContents : StackPanel
     private readonly (string Title, ParsedExchange.Body Body)? message;
     private readonly StackPanel shown = Ui.Stack(8);
 
-    public ExchangeContents(Exchange e)
+    /// chosen is called when the choice between parsed and raw changes.
+    public ExchangeContents(Exchange e, Action? chosen = null)
     {
         exchange = e;
         Spacing = 8;
@@ -36,6 +37,7 @@ public sealed partial class ExchangeContents : StackPanel
             {
                 Prefs.Set(RawKey, how.SelectedItem == how.Items[1]);
                 Fill();
+                chosen?.Invoke();
             };
             Children.Add(how);
         }
@@ -53,7 +55,7 @@ public sealed partial class ExchangeContents : StackPanel
         Fill();
     }
 
-    private void Fill()
+    public void Fill()
     {
         shown.Children.Clear();
         if (message is { } m)

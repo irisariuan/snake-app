@@ -378,7 +378,7 @@ data class SocketMessage(
             return when (kind) {
                 "close" -> listOf(tr("Closed the connection"), if (code == 0) "" else code.toString(), shown).filter { it.isNotEmpty() }.joinToString(" \u00b7 ")
                 "binary" -> tr("Binary data")
-                else -> shown.ifEmpty { tr("Empty message") }
+                else -> if (size == 0L) tr("Empty message") else shown
             }
         }
 

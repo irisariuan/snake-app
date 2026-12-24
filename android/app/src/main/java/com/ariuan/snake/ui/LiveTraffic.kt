@@ -27,6 +27,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Exchange
 import com.ariuan.snake.SocketMessage
@@ -163,19 +166,24 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, connection: String
     var problem by remember(from.id) { mutableStateOf<String?>(null) }
     var read by remember(from.id) { mutableStateOf(false) } // e is more than the list's
     // The list has no headers and bodies; and it may not be over.
-    LaunchedEffect(from.id) {
-        do {
-            outcomeOf { withContext(Dispatchers.Default) { Exchange.parse(model.mitm("GET", "/live/${from.id}?parsed=1")) } }
-                .onSuccess {
-                    e = it
-                    read = true
-                }
-                .onFailure {
-                    problem = it.reason
-                    return@LaunchedEffect
-                }
-            if (!e.done) delay(1000)
-        } while (!e.done)
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(from.id, owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (!read || !e.done) {
+                outcomeOf { withContext(Dispatchers.Default) { Exchange.parse(model.mitm("GET", "/live/${from.id}?parsed=1")) } }
+                    .onSuccess {
+                        e = it
+                        read = true
+                        problem = null
+                    }
+                    .onFailure {
+                        problem = it.reason
+                        // A WebSocket stays open for long: one failure does not end it.
+                        if (!e.webSocket || e.done) return@repeatOnLifecycle
+                    }
+                if (!e.done) delay(1000)
+            }
+        }
     }
     val messages = remember(from.id) { MessagesShown() }
     LaunchedEffect(from.id, messages.open) {
@@ -183,10 +191,11 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, connection: String
         if (n == 0L) return@LaunchedEffect
         outcomeOf { withContext(Dispatchers.Default) { SocketMessage.whole(model.mitm("GET", "/live/${from.id}/messages/$n")) } }
             .onSuccess {
+                if (messages.open != n) return@onSuccess
                 messages.whole = it
                 if (it == null) messages.problem = tr("This message cannot be shown.")
             }
-            .onFailure { messages.problem = it.reason }
+            .onFailure { if (messages.open == n) messages.problem = it.reason }
     }
     val rows = buildList {
         add(tr("Address") to "${e.method} ${e.address}".controlsShown())

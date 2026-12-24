@@ -39,13 +39,22 @@ public sealed partial class SocketMessages : StackPanel
     {
         messages = e.Messages;
         note.Text = messages.Count > 0 ? Tr.T("Newest first. Choose a message to see all of it.")
-            : e.MessageCount == 0 ? Tr.T("No messages yet.") : Tr.T("Its messages were not kept. While live traffic is on, new ones show here.");
+            : e.MessageCount == 0 ? e.Done ? Tr.T("There were no messages.") : Tr.T("No messages yet.")
+            : e.Done ? Tr.T("Its messages were not kept.") : Tr.T("Its messages so far were not kept. While live traffic is on, new ones show here.");
         Fill();
+    }
+
+    /// The choice between parsed and raw is another: open ones follow it.
+    public void Redraw()
+    {
+        foreach (var (_, box) in rows) (box.Content as ExchangeContents)?.Fill();
     }
 
     private void Fill()
     {
-        var shown = Enumerable.Reverse(messages).Take(most).ToList();
+        // The open ones stay while newer ones come.
+        var open = rows.Where(r => r.Box.IsExpanded).Select(r => r.N).ToHashSet();
+        var shown = Enumerable.Reverse(messages).Where((m, i) => i < most || open.Contains(m.N)).ToList();
         var stay = shown.Select(m => m.N).ToHashSet();
         for (var i = rows.Count - 1; i >= 0; i--)
         {
