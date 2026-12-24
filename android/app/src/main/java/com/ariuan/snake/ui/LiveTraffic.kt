@@ -123,7 +123,7 @@ internal fun LiveTrafficBar(state: LiveState, routing: Boolean, scope: Coroutine
         SwitchRow(
             tr("Live traffic"),
             if (!routing) tr("Requests can be seen while Snake is on.")
-            else tr("Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords."),
+            else tr("Shows the requests in connections that Snake opens from now on, with their contents, while this page is open. They stay on this device until you switch this off, and can hold passwords."),
             state.on,
             enabled = routing || state.on, // what is kept can always be dropped
         ) { on -> scope.launch { state.keepContent(on) } }
@@ -224,7 +224,7 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, connection: String
                     problem?.let { item { WarningLine(it) } }
                     items(rows) { (title, value) -> NamedText(title) { Text(value, style = MaterialTheme.typography.bodyMedium) } }
                     if (read) items(e.missing) { Text(it, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    exchangeContents(e, read, dark, raw, messages) {
+                    exchangeContents(e, model, read, dark, raw, messages) {
                         raw = it
                         prefs.edit { putBoolean(SHOW_RAW, it) }
                     }

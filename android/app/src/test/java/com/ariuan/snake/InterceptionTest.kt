@@ -31,6 +31,29 @@ class InterceptionTest {
     }
 
     @Test
+    fun keptBodies() {
+        assertEquals(6, Interception(keepBodies = -1).keptChoices.size)
+        assertEquals(5L shl 20, Interception(keepBodies = 5L shl 20).keptChoices.last().first)
+        // Back to the start only: the core has to be told.
+        val m = Interception(keepBodies = 0)
+        assertTrue(m.toJson().has("keep_bodies"))
+        assertEquals(m, Interception.from(m.toJson()))
+        val on = Interception(on = true)
+        assertTrue(Config(mitm = on).holds(Config(mitm = on.copy(keepBodies = 0))))
+    }
+
+    @Test
+    fun fileNames() {
+        fun name(path: String, type: String, sent: Boolean = false) = Exchange.from(
+            JSONObject().put("id", 1).put("path", path).put("req_headers", JSONArray().put("Content-Type: $type")).put("resp_headers", JSONArray().put("Content-Type: $type")),
+        ).fileName(sent)
+        assertEquals("movie.mp4", name("/a/movie.mp4?x=/y.exe", ""))
+        assertEquals("list.json", name("/a/list", "application/json; charset=utf-8"))
+        assertEquals("answer.png", name("/", "image/png"))
+        assertEquals("request.txt", name("/up.php", "text/plain", sent = true))
+    }
+
+    @Test
     fun rulesOfAPolicy() {
         val p = Policy(id = 1, name = "P").withSites("  a.example \n\n# why\ndrop:b.example/ads\ndrop:b.example/ads\n")
         assertEquals(listOf("a.example", "# why", "drop:b.example/ads", "drop:b.example/ads"), p.mitm)

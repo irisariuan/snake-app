@@ -41,7 +41,7 @@ public sealed partial class ActivityPage
         clear = Ui.Button(Tr.T("Clear"), Ui.Glyph.Delete, () => _ = Clear());
         ToolTipService.SetToolTip(clear, Tr.T("Clear the requests"));
         barNote = Ui.Note("");
-        bar = Ui.Card(Ui.Row(Ui.Label(Tr.T("Live traffic"), Tr.T("Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords.")),
+        bar = Ui.Card(Ui.Row(Ui.Label(Tr.T("Live traffic"), Tr.T("Shows the requests in connections that Snake opens from now on, with their contents, while this page is open. They stay on this device until you switch this off, and can hold passwords.")),
             Ui.Across(8, clear, keep)), barNote);
         ShowTraffic();
         return bar;
@@ -218,11 +218,11 @@ public sealed partial class ActivityPage
             notes.Visibility = notes.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             messages?.Update(e, read);
             // A WebSocket is read each second, and what is selected here stays.
-            var now = Json.Write(new { e.Parsed, e.RequestHeaders, e.RequestBody, e.AnswerHeaders, e.AnswerBody });
+            var now = Json.Write(new { e.Parsed, e.RequestHeaders, e.RequestBody, e.AnswerHeaders, e.AnswerBody, e.WholeRequest, e.WholeAnswer });
             if (now == had) return;
             had = now;
             contents.Children.Clear();
-            contents.Children.Add(new ExchangeContents(e, () => messages?.Redraw()));
+            contents.Children.Add(new ExchangeContents(e, Model, () => messages?.Redraw()));
         }
         Fill();
         var looking = false;

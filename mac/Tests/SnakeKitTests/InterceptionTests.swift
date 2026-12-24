@@ -25,6 +25,36 @@ import Testing
         #expect(try !String(decoding: JSONEncoder().encode(c), as: UTF8.self).contains("mitm"))
     }
 
+    @Test func keptBodies() throws {
+        var m = Interception()
+        #expect(m.keptChoices.count == 6 && m.kept == 0)
+        m.kept = -1
+        #expect(m.keptChoices.count == 6 && m.keptChoices.contains { $0.value == -1 })
+        m.kept = 5 << 20
+        #expect(m.keptChoices.last?.value == 5 << 20 && m.keptChoices.count == 7)
+        // Back to the start only: the helper has to be told, and answers without it.
+        m.kept = 0
+        #expect(try String(decoding: JSONEncoder().encode(m), as: UTF8.self).contains(#""keep_bodies":0"#))
+        var sent = ClientConfig(), has = ClientConfig()
+        m.domains = ["a.example"]
+        sent.mitm = m
+        m.keepBodies = nil
+        has.mitm = m
+        #expect(has.holds(sent))
+    }
+
+    @Test func fileNames() throws {
+        func name(_ path: String, _ type: String = "", sent: Bool = false) throws -> String {
+            let headers = type.isEmpty ? "[]" : "[\"Content-Type: \(type)\"]"
+            return try GoTime.decoder().decode(Exchange.self, from: Data(#"{"id":1,"time":"2026-12-24T10:00:00Z","app":{"path":"/x"},"host":"a.example","method":"GET","sent":0,"received":0,"ms":1,"done":true,"path":"\#(path)","req_headers":\#(headers),"resp_headers":\#(headers)}"#.utf8)).fileName(sent: sent)
+        }
+        #expect(try name("/a/movie.mp4?x=/y.exe") == "movie.mp4")
+        #expect(try name("/a/list", "application/json; charset=utf-8") == "list.json")
+        #expect(try name("/", "image/png") == "answer.png")
+        #expect(try name("/up.php", "text/plain", sent: true) == "request.txt")
+        #expect(try name("/" + String(repeating: "a", count: 300) + ".zip").count == 80)
+    }
+
     @Test func aPolicysRules() throws {
         var p = Policy(id: 1, name: "P")
         #expect(!p.hasSites)
