@@ -87,26 +87,29 @@ site gets nothing of it, and need not be reachable or exist. The tab has a
 form for it, too.
 
 ```
-fake:example.com/api;body:{"ok":true}
+fake:example.com/api;body:'{"ok":true}'
 fake[status=404]:example.com/old
-fake[status=302;header=Location: https://example.org/]:example.com/go
-fake[method=POST;delay=2s;type=text/html]:example.com;text:id=7;body:<p>hi</p>
+fake[status=302;header="Location: https://example.org/"]:example.com/go
+fake[method=POST;delay=2s;type=text/html]:example.com;text:id=7;body:"<p>hi there</p>"
 ```
 
 | Part | What it does | Without it |
 |---|---|---|
 | `SITE/path` | the site, and what is below the path | needed |
 | `;text:` | only requests that contain it (`part=`, `regex=` as for `drop:`) | every request |
-| `;body:` | the body, up to the end of the line | empty |
+| `;body:` | the body | empty |
 | `status=` | 200 to 599 | 200 |
 | `type=` | the Content-Type | found out from the body |
-| `header=` | `Name: value`, as often as you like; in `"` when it has a `;` | `Cache-Control: no-store` |
+| `header=` | `"Name: value"`, as often as you like | `Cache-Control: no-store` |
 | `method=` | such as `GET`, `POST`, as often as you like | all |
 | `delay=` | waits first, one minute at most (`500ms`, `2s`) | at once |
 | `vars=true` | `{url}`, `{host}`, `{path}`, `{query}`, `{method}` become the request's own | sent as written |
-| `as=` | `escaped`: `\n` is a new line; `base64`: for files | `text` |
+| `as=base64` | the body is base64: for pictures and other files | text |
 | `app=` | only for this app (not on iPhone, which does not tell) | every app |
 
+- A value with a space, a colon, a semicolon or a quotation mark goes in `""`
+  or `''`. A backslash takes away the meaning of the character behind it
+  (`\"`), and `\n`, `\r`, `\t` are a new line, a return and a tab.
 - `drop:` lines come first, then the first `fake:` line that fits.
 - It is for `https://` pages, needs HTTPS interception to be on, and an app
   that does not accept Snake's certificate gets the site's own answer.

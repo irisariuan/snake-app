@@ -137,6 +137,7 @@ private struct FakeOpener<Apps: View>: View {
                 Button("Add Fake Response…") { draft = FakeDraft() }
             }
         }
+        .onChange(of: entry?.line) { problem = nil } // the row is another line's now
         .sheet(item: $draft) { d in
             FakeResponseEditor(helper: host.helper, draft: d, apps: apps) { line in
                 text = FakeLines.putting(line, for: d.old, in: text)
