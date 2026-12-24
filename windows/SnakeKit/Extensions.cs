@@ -1,0 +1,310 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace SnakeKit;
+
+// Extensions: scripts that a person wrote and that rules ask (snake-core
+// shared/extension, daemon/extensions.go). The code is in the settings;
+// whether it may run is decided on each device, for each version of it.
+
+/// The code of an extension, as saved (snake-core config.Extension).
+public sealed class ExtensionCode
+{
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("code")] public string Code { get; set; } = "";
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+
+    /// The most that the helper takes, in bytes.
+    public const int Most = 256 << 10;
+
+    /// What a new one begins with. (The source can have Windows line ends.)
+    public static readonly string Start = """
+        // Rule: extension:NAME
+        function connection(c) {
+          // c.names, c.address, c.port, c.app, c.network, c.hour, c.weekday
+          return c.names.some(n => n.endsWith("example.com"));
+        }
+
+        """.ReplaceLineEndings("\n");
+
+    /// The same for a rule of a MITM tab.
+    public static readonly string StartMessages = """
+        // MITM rule: extension:example.com;run:NAME
+        function request(r) {
+          // r.url, r.method, r.headers, r.body
+          delete r.headers["x-tracking"];
+        }
+
+        function answer(a) {
+          // a.url, a.status, a.headers, a.body (null: not text, or too long)
+          if (a.body !== null) a.body = a.body.replace("old", "new");
+        }
+
+        """.ReplaceLineEndings("\n");
+
+    // As snake-core shared/match CheckExtensionName.
+    private static bool Begins(Rune r) => Rune.IsLetter(r) || Rune.IsNumber(r);
+
+    private static bool Fits(Rune r) => Begins(r) || r.Value is '.' or '_' or '-' ||
+        Rune.GetUnicodeCategory(r) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
+
+    /// Why a name cannot be (null: it can).
+    public static string? NameProblem(string name) =>
+        name.Length == 0 ? Tr.T("Give the extension a name.")
+        : !name.EnumerateRunes().All(Fits) || !Begins(name.EnumerateRunes().First()) ? Tr.T("The name can have only letters, digits, dots, - and _, and begins with a letter or digit.")
+        : Encoding.UTF8.GetByteCount(name) > 64 ? Tr.T("The name is too long.")
+        : null;
+
+    /// Names with the same key are the same name.
+    public static string Key(string name) => name.ToLowerInvariant();
+
+    /// As it is typed in a rule: a file can have its é in two parts.
+    internal static string Composed(string name) => name.Normalize(NormalizationForm.FormC);
+
+    /// A name for the file.
+    public static string NameOf(string file)
+    {
+        var stem = Composed(file.Split('.').FirstOrDefault(p => p.Length > 0) ?? "");
+        var name = new StringBuilder();
+        foreach (var r in stem.EnumerateRunes())
+        {
+            var fits = Fits(r) ? r : new Rune('-');
+            if (name.Length == 0 && !Begins(fits)) continue;
+            if (Encoding.UTF8.GetByteCount(name.ToString()) + fits.Utf8SequenceLength > 64) break;
+            name.Append(fits.ToString());
+        }
+        return name.ToString();
+    }
+
+    /// The text of a file.
+    public static async Task<string> FromFile(string path)
+    {
+        // Not read when it is too long.
+        if (new FileInfo(path).Length > Most) throw new IOException(Tr.T("The file is too long: 256 KB are the most."));
+        try { return new UTF8Encoding(false, true).GetString(await File.ReadAllBytesAsync(path)).TrimStart('\uFEFF'); }
+        catch (DecoderFallbackException) { throw new IOException(Tr.T("The file is not text.")); }
+    }
+}
+
+/// An extension as the helper of this computer has it.
+public sealed class ExtensionInfo
+{
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("allowed")] public bool Allowed { get; set; }
+    /// Until when it rests, after it failed several times in a row.
+    [JsonPropertyName("paused")] public DateTimeOffset? Paused { get; set; }
+    [JsonPropertyName("code")] public string Code { get; set; } = "";
+    /// The version that was allowed before, if that is another one.
+    [JsonPropertyName("before")] public string? Before { get; set; }
+    /// Why its last answer is missing.
+    [JsonPropertyName("problem")] public string? Problem { get; set; }
+}
+
+/// A line of code or of a message, with what changed. The helper worded it
+/// so that nothing in it is hidden. Kind: "+" new, "-" gone, null it stayed.
+public sealed class ShownLine
+{
+    [JsonPropertyName("kind")] public string? Kind { get; set; }
+    [JsonPropertyName("number")] public int? Number { get; set; }
+    [JsonPropertyName("text")] public string Text { get; set; } = "";
+    [JsonPropertyName("odd")] public bool? Odd { get; set; }
+}
+
+/// The code for the person who may allow it. Code is what to allow.
+public sealed class ShownCode
+{
+    [JsonPropertyName("code")] public string Code { get; set; } = "";
+    [JsonPropertyName("lines")] public List<ShownLine> Lines { get; set => field = value ?? []; } = [];
+
+    [JsonIgnore] public bool Changed => Lines.Any(l => !string.IsNullOrEmpty(l.Kind));
+    [JsonIgnore] public bool Odd => Lines.Any(l => l.Odd == true);
+}
+
+/// Problem: it says why an answer is missing; else the script wrote it.
+public sealed class ExtensionLogLine
+{
+    [JsonPropertyName("time")] public DateTimeOffset Time { get; set; }
+    [JsonPropertyName("text")] public string Text { get; set; } = "";
+    [JsonPropertyName("problem")] public bool? Problem { get; set; }
+
+    [JsonIgnore] public string Shown => $"{Time.ToLocalTime():T}  {(Problem == true ? Format.Sentence(Text) : Text).ControlsShown()}";
+}
+
+/// What came of code that was only looked at.
+public sealed class ExtensionTrial
+{
+    public sealed class Functions
+    {
+        [JsonPropertyName("functions")] public List<string> Names { get; set => field = value ?? []; } = [];
+    }
+
+    public sealed class Verdict
+    {
+        [JsonPropertyName("yes")] public bool? Yes { get; set; }
+        [JsonPropertyName("block")] public bool? Block { get; set; }
+        [JsonPropertyName("word")] public string? Word { get; set; }
+    }
+
+    public sealed class Change
+    {
+        [JsonPropertyName("block")] public bool? Block { get; set; }
+        [JsonPropertyName("reply")] public bool? Reply { get; set; }
+    }
+
+    public sealed class Failure
+    {
+        [JsonPropertyName("message")] public string Message { get; set; } = "";
+        /// From 1; null or 0: not known.
+        [JsonPropertyName("line")] public int? Line { get; set; }
+
+        [JsonIgnore]
+        public string Shown
+        {
+            get
+            {
+                var what = Tr.Said(Message.ControlsShown());
+                return Line > 0 ? Tr.F($"Line {Line}: {what}") : what;
+            }
+        }
+    }
+
+    /// null: it does not run.
+    [JsonPropertyName("info")] public Functions? Info { get; set; }
+    [JsonPropertyName("verdict")] public Verdict? Said { get; set; }
+    [JsonPropertyName("change")] public Change? Did { get; set; }
+    [JsonPropertyName("lines")] public List<ShownLine> Lines { get; set => field = value ?? []; } = [];
+    /// Why there is no body, or not all of it.
+    [JsonPropertyName("body_state")] public string? BodyState { get; set; }
+    [JsonPropertyName("edited")] public bool? Edited { get; set; }
+    [JsonPropertyName("log")] public List<string> Log { get; set => field = value ?? []; } = [];
+    [JsonPropertyName("error")] public Failure? Error { get; set; }
+
+    /// What it answered, in a sentence (null: see Error).
+    [JsonIgnore]
+    public string? Outcome => this switch
+    {
+        { Error: not null } => null,
+        { Said: { Block: true } } => Tr.T("It says \u201cblock\u201d: the connection is stopped."),
+        { Said: { Yes: true } } => Tr.T("It says yes: a rule with this extension takes the connection."),
+        { Said: { Word: { Length: > 0 } word } } => Tr.F($"It says \u201c{word.ControlsShown()}\u201d: a rule that asks for this word takes the connection."),
+        { Said: not null } => Tr.T("It says no: a rule with this extension does not take the connection."),
+        { Did: { Block: true } } => Tr.T("It stops this message."),
+        { Did: { Reply: true } } => Tr.T("It answers in the site\u2019s place. The site gets nothing."),
+        { Did: not null } => Lines.Any(l => !string.IsNullOrEmpty(l.Kind)) ? Tr.T("It changes this message:") : Tr.T("It changes nothing."),
+        _ => null,
+    };
+
+    /// What to know about the body that it was tried with.
+    [JsonIgnore]
+    public string? BodyNote => BodyState switch
+    {
+        "cut" => Tr.T("Only the start of the body was kept, so it was tried with that."),
+        "missing" => Tr.T("The body was not kept, so it was tried without one."),
+        "other" => Tr.T("The body is not text. An extension does not get it."),
+        "long" => Tr.T("The body is too long. An extension does not get it."),
+        _ => null,
+    };
+}
+
+/// What code is asked about: a connection, or a request that is kept
+/// (Answer: the site's answer to it).
+public sealed record ExtensionSample(FlowRecord? Connection, long Request = 0, bool Answer = false);
+
+public static class Extensions
+{
+    public static ExtensionCode? Extension(this ClientConfig c, string name)
+    {
+        var key = ExtensionCode.Key(name);
+        return c.Extensions.FirstOrDefault(x => ExtensionCode.Key(x.Name) == key);
+    }
+
+    /// The policies whose rules name an extension.
+    public static List<Policy> PoliciesAsking(this ClientConfig c, string name)
+    {
+        const string end = @"(?![\p{L}\p{M}\p{N}_.-])";
+        const RegexOptions how = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+        var n = Regex.Escape(name);
+        var asks = new Regex(@"(?<![\p{L}\p{M}\p{N}_.-])extension(?:\[[^\]]*\])?:\s*" + n + end, how);
+        var runs = new Regex(@";\s*run:\s*[""']?" + n + end, how);
+        return [.. c.Policies.Where(p => p.Domains.Any(asks.IsMatch) || p.Mitm.Any(runs.IsMatch))];
+    }
+
+    /// Saves an extension in place of the one it was (null: a new one).
+    /// Why it cannot be; null: saved.
+    public static string? SaveExtension(this ClientConfig c, ExtensionCode typed, string? old)
+    {
+        typed.Name = ExtensionCode.Composed(typed.Name.Trim());
+        if (ExtensionCode.NameProblem(typed.Name) is { } no) return no;
+        if (Encoding.UTF8.GetByteCount(typed.Code) > ExtensionCode.Most) return Tr.T("The code is too long: 256 KB are the most.");
+        var was = old is null ? null : c.Extension(old);
+        if (c.Extension(typed.Name) is { } other && other != was) return Tr.T("There is another extension with this name.");
+        if (was is not null && ExtensionCode.Key(was.Name) != ExtensionCode.Key(typed.Name) && c.PoliciesAsking(was.Name).FirstOrDefault() is { } p)
+            return Tr.F($"The policy \u201c{p.Name}\u201d uses this extension by its name, so the name has to stay.");
+        if (was is null) c.Extensions.Add(typed);
+        else c.Extensions[c.Extensions.IndexOf(was)] = typed;
+        return null;
+    }
+
+    public static void RemoveExtension(this ClientConfig c, string name)
+    {
+        var key = ExtensionCode.Key(name);
+        c.Extensions.RemoveAll(x => ExtensionCode.Key(x.Name) == key);
+    }
+
+    /// Where a line of a text with \n is, without its end. null: there is no
+    /// such line, or nothing in it.
+    public static (int Start, int End)? LineRange(string text, int line)
+    {
+        var start = 0;
+        for (var i = 1; i < line; i++)
+        {
+            start = text.IndexOf('\n', start) + 1;
+            if (start == 0) return null;
+        }
+        var end = text.IndexOf('\n', start);
+        if (end < 0) end = text.Length;
+        return end > start ? (start, end) : null;
+    }
+}
+
+public partial interface IHelperApi
+{
+    Task<List<ExtensionInfo>> ExtensionsAsync(CancellationToken ct = default);
+    Task<ShownCode> ShownCodeAsync(string name, CancellationToken ct = default);
+    /// Lets it run with this code, or not any more (null).
+    Task<List<ExtensionInfo>> AllowExtensionAsync(string name, string? code, CancellationToken ct = default);
+    Task<List<ExtensionLogLine>> ExtensionLogAsync(string name, CancellationToken ct = default);
+    Task ClearExtensionLogAsync(string name, CancellationToken ct = default);
+    /// Runs the code once, without asking its functions anything.
+    Task<ExtensionTrial> CheckExtensionAsync(string code, CancellationToken ct = default);
+    /// Asks code about something that was there. It has no effect.
+    Task<ExtensionTrial> TryExtensionAsync(string code, ExtensionSample sample, CancellationToken ct = default);
+}
+
+public sealed partial class HelperClient
+{
+    private Task<T> Asked<T>(HttpMethod method, string path, object? body, CancellationToken ct) where T : class =>
+        Known(Call<T>(method, "/v1/extensions" + path, body is null ? null : Json.Write(body), 15, ct), Tr.T("The Snake that runs the policies is older and has no extensions. Update it first."));
+
+    private static string Place(string name) => "/" + Uri.EscapeDataString(name);
+
+    public Task<List<ExtensionInfo>> ExtensionsAsync(CancellationToken ct = default) => Asked<List<ExtensionInfo>>(HttpMethod.Get, "", null, ct);
+
+    public Task<ShownCode> ShownCodeAsync(string name, CancellationToken ct = default) => Asked<ShownCode>(HttpMethod.Get, Place(name) + "/lines", null, ct);
+
+    public Task<List<ExtensionInfo>> AllowExtensionAsync(string name, string? code, CancellationToken ct = default) =>
+        Asked<List<ExtensionInfo>>(code is null ? HttpMethod.Delete : HttpMethod.Post, Place(name) + "/allow", code is null ? null : new { code }, ct);
+
+    public Task<List<ExtensionLogLine>> ExtensionLogAsync(string name, CancellationToken ct = default) => Asked<List<ExtensionLogLine>>(HttpMethod.Get, Place(name) + "/log", null, ct);
+
+    public Task ClearExtensionLogAsync(string name, CancellationToken ct = default) => Asked<object>(HttpMethod.Delete, Place(name) + "/log", null, ct);
+
+    public Task<ExtensionTrial> CheckExtensionAsync(string code, CancellationToken ct = default) => Asked<ExtensionTrial>(HttpMethod.Post, "/check", new { code }, ct);
+
+    public Task<ExtensionTrial> TryExtensionAsync(string code, ExtensionSample s, CancellationToken ct = default) => Asked<ExtensionTrial>(HttpMethod.Post, "/try", s.Connection is { } r
+        ? new { code, record = new { time = r.Time, name = r.Name, reverse_name = r.ReverseName, dst = r.Dst, network = r.Network, lookup = r.Lookup, app = r.App } }
+        : new { code, live = s.Request, function = s.Answer ? "answer" : "request" }, ct);
+}

@@ -3062,7 +3062,9 @@
   "{0} extensions": "{0} 個擴充功能",
   "The code": "程式碼",
   "Could not allow the extension “{0}”": "無法允許擴充功能「{0}」",
-  "This is too long to edit here. Open it as a file.": "內容過長，無法在此編輯。請將它作為檔案打開。"
+  "This is too long to edit here. Open it as a file.": "內容過長，無法在此編輯。請將它作為檔案打開。",
+  "Not now": "暫時不要",
+  "Open a file…": "打開檔案…"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

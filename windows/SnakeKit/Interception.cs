@@ -334,6 +334,8 @@ public sealed class Exchange
     /// The whole bodies, if more than the start is kept (SaveBodyAsync).
     [JsonPropertyName("req_whole")] public Whole? WholeRequest { get; set; }
     [JsonPropertyName("resp_whole")] public Whole? WholeAnswer { get; set; }
+    /// Its headers and bodies are kept.
+    [JsonPropertyName("has_content")] public bool? HasContent { get; set; }
 
     public sealed class Whole
     {
