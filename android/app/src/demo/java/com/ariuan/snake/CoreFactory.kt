@@ -45,7 +45,7 @@ private class DemoCore : CoreApi {
           {"id":3,"name":"Work chat","enabled":true,"folder":"Chat","apps":["id:com.example.chat"],"action":"via","via":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","via_fallback":"block"},
           {"id":4,"name":"Trackers","enabled":true,"action":"block","domains":["ads.example.org","telemetry.example.org"],"lists":["Trackers"]},
           {"id":5,"name":"Everything else","enabled":false,"all_traffic":true,"tunnels":["tokyo"]}],
-         "rule_lists":${DemoLists.SAMPLES},"mitm":${DemoInterception.SAMPLE},
+         "rule_lists":${DemoLists.SAMPLES},"mitm":${DemoInterception.SAMPLE},"extensions":${DemoExtensions.SAMPLES},
          "global":{"kill_switch":true,"leak":{"block_dot":true}},"other_dns":"tokyo",
          "folders":[{"name":"Office","tunnels":["office"],"leak":{"dns_server":"10.20.0.53"}},{"name":"Chat","parent":"Office"}],
          "profiles":[{"id":1,"name":"Home","routers":["O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik="],"policies":[1,4,5]},{"id":2,"name":"Work","policies":[1,2,3,4]}],"default_profile":2,"profile_switches":true,
@@ -68,6 +68,7 @@ private class DemoCore : CoreApi {
 
     private val computers = DemoComputers()
     private val interception = DemoInterception()
+    private val extensions = DemoExtensions()
 
     private val follow = DemoFollow()
 
@@ -96,6 +97,7 @@ private class DemoCore : CoreApi {
         }
         path.startsWith("/v1/follow") -> follow.call(method, path.removePrefix("/v1/follow"), JSONObject(body ?: "{}"), followed(), ::changed, ::status)
         path.startsWith("/v1/computers") || path.startsWith("/v1/remote/") -> computers.call(method, path, JSONObject(body ?: "{}"))
+        path.startsWith("/v1/extensions") -> extensions.call(method, path.removePrefix("/v1/extensions"), JSONObject(body ?: "{}"), Config.parse(config).extensions)
         path.startsWith("/v1/mitm") -> interception.call(method, path.removePrefix("/v1/mitm"), JSONObject(body ?: "{}"), Config.parse(config).intercepts)
         method == "GET" && path == "/v1/config" -> ApiResult(200, config)
         method == "POST" && path == "/v1/pause" -> {
@@ -277,7 +279,7 @@ private class DemoCore : CoreApi {
             .also { o -> if (changes > 0) o.put("config_revision", "demo-$changes") }
             .put("follows", follow.status())
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
-            .put("features", JSONArray(listOf("country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_move", "mitm_ech", "open_ech", "fake", "mitm_edit", "keep_bodies", "all_private", "path")))
+            .put("features", JSONArray(listOf("country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_move", "mitm_ech", "open_ech", "fake", "mitm_edit", "keep_bodies", "all_private", "path", "extensions")))
             .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)
             .put("policies", demoWays(parsed, running?.first?.id, connected && on))
             .put(

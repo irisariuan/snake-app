@@ -117,7 +117,7 @@ class App:
                     self.direct.setdefault(l.key, (where, l.args))
             elif (
                 not skipped and WORDS.search(l.key) and not NOT_SHOWN.search(line)
-                and l.key not in NOT_TEXTS and not re.search(r"SNAKE_|^/|^Content-|^\^|xmlns=", l.key)
+                and l.key not in NOT_TEXTS and not re.search(r"SNAKE_|^/|^Content-|^\^|xmlns=|^\s*// ", l.key)
             ):
                 self.unmarked.append(f"{where}: {l.key[:80]!r}")
 

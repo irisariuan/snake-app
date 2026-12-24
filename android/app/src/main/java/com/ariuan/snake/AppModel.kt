@@ -919,6 +919,11 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     suspend fun lookup(q: LookupQuestion): LookupAnswer =
         LookupAnswer.parse(asked("POST", "/lookup", q.toJson(), tr("the running helper is older and cannot look up a name; update Snake there")))
 
+    /** The extensions of this phone. */
+    val extensions = ExtensionWork { method, path, body ->
+        asked(method, "/extensions$path", body, tr("The Snake that runs the policies is older and has no extensions. Update it first."))
+    }
+
     /** One call about HTTPS interception ("/live?after=3"); its answer's text. */
     suspend fun mitm(method: String, path: String = "", body: JSONObject? = null): String =
         asked(method, "/mitm$path", body, tr("the running helper is older and cannot intercept HTTPS; update Snake there"))
