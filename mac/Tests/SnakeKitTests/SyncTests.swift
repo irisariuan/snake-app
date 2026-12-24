@@ -119,6 +119,32 @@ import Testing
         #expect(b["Uno"].mitm == ["* # all"] && b["Uno"].mitmHeld == true)
     }
 
+    /// A new redirect: rule, in a list too, waits as well where the policy
+    /// opens sites: Snake would show another one under the old name.
+    @Test func redirectsWait() throws {
+        var (a, b, cloud) = try pair { $0["One"].mitm = ["one.example"] }
+        b["One"].mitmHeld = nil
+        func step() throws { try a.sync(&cloud); try b.sync(&cloud) }
+        a["One"].domains.append("redirector.example")
+        a["Two"].domains = ["redirect:two.example;to:other.example"]
+        try step()
+        #expect(b["One"].mitmHeld == nil && b["Two"].mitmHeld == nil)
+        a["One"].domains.append("Redirect [mode=connect]:one.example;to:other.example")
+        try step()
+        #expect(b["One"].mitmHeld == true && a["One"].mitmHeld == nil)
+        #expect(b.config.redirects(of: b["One"]).count == 1)
+        b["One"].mitmHeld = nil
+        a["One"].name = "Uno"
+        try step()
+        #expect(b["Uno"].mitmHeld == nil)
+        var list = RuleList(name: "L")
+        list.domains = ["redirect:one.example;to:third.example"]
+        a.config.ruleLists.append(list)
+        a["Uno"].lists = ["L"]
+        try step()
+        #expect(b["Uno"].mitmHeld == true)
+    }
+
     /// Two devices with "Home" and "Work", in step.
     func pair(_ edit: (inout Device) -> Void = { _ in }) throws -> (Device, Device, SyncDoc?) {
         var cloud: SyncDoc?

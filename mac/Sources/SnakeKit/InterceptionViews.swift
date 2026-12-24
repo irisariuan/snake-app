@@ -25,36 +25,61 @@ extension View {
 }
 
 /// The MITM tab of a policy: what is opened of the connections it takes.
-/// `editor` is the app's box for the rules of a policy.
-public struct PolicySitesTab<Editor: View>: View {
+/// `editor` is the app's box for the rules of a policy, whose text is `sites`,
+/// and `apps` the part of a form about apps.
+public struct PolicySitesTab<Editor: View, Apps: View>: View {
     private let host: any FollowHost
     @Binding private var policy: Policy
+    @Binding private var sites: String
     /// The policy's other tabs name no traffic.
     private let takesNothing: Bool
     /// This is about another computer, which takes this only from itself.
     private let elsewhere: Bool
+    /// The policy's redirect: rules (ClientConfig.redirects).
+    private let redirects: () -> [String]
+    /// They are looked for once, as rule lists can be long.
+    @State private var led: [String] = []
     private let editor: () -> Editor
+    private let apps: (Binding<String>) -> Apps
 
-    public init(host: any FollowHost, policy: Binding<Policy>, takesNothing: Bool, elsewhere: Bool, @ViewBuilder editor: @escaping () -> Editor) {
+    public init(host: any FollowHost, policy: Binding<Policy>, sites: Binding<String>, takesNothing: Bool, elsewhere: Bool, redirects: @escaping () -> [String],
+                @ViewBuilder editor: @escaping () -> Editor, @ViewBuilder apps: @escaping (Binding<String>) -> Apps) {
         self.host = host
         _policy = policy
         self.takesNothing = takesNothing
         self.elsewhere = elsewhere
+        self.redirects = redirects
         self.editor = editor
+        self.apps = apps
+        _sites = sites
     }
 
     private var known: Bool { host.status?.knows("policy_mitm") ?? true }
+
+    @ViewBuilder private var leads: some View {
+        if !led.isEmpty {
+            Text(tr("This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate."))
+            // Short: another device may have written them.
+            Text(verbatim: led.prefix(20).map { String($0.prefix(200)).escapingControls }.joined(separator: "\n")).monospaced()
+            if led.count > 20 { Text(tr("and \(led.count - 20) more")) }
+        }
+    }
 
     public var body: some View {
         if policy.mitmHeld == true {
             Section {
                 Label(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."), systemImage: "hand.raised")
+                    .onAppear { led = redirects() } // the row below may not be on the screen yet
+                leads
                 Button("Use These Rules Here") { policy.mitmHeld = nil }
                     .disabled(elsewhere)
             }
         }
+        if policy.mitmHeld != true, !led.isEmpty { Section { leads } }
         Section {
             editor().disabled(!known || elsewhere)
+                .onAppear { led = redirects() }
+                .onChange(of: policy.lists) { led = redirects() }
         } header: {
             Text("Sites to Intercept")
         } footer: {
@@ -70,7 +95,215 @@ public struct PolicySitesTab<Editor: View>: View {
                     ? tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
                     : tr("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself."))
                 Text(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
-                Text(tr("A command in front says what to do with a site’s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, and remove: takes a text out. * behind a command is every site that other lines open."))
+                Text(tr("A command in front says what to do with a site’s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open."))
+            }
+        }
+        FakeResponsesSection(host: host, text: $sites, known: known && host.status?.knows("fake") ?? true, apps: apps)
+            .disabled(!known || elsewhere)
+    }
+}
+
+/// The fake: lines of the box above, to add and change in a form.
+struct FakeResponsesSection<Apps: View>: View {
+    let host: any FollowHost
+    @Binding var text: String
+    let known: Bool
+    let apps: (Binding<String>) -> Apps
+
+    var body: some View {
+        Section {
+            ForEach(FakeLines.all(in: text)) { e in
+                FakeOpener(host: host, text: $text, entry: e, apps: apps).disabled(!known)
+            }
+            FakeOpener(host: host, text: $text, entry: nil, apps: apps).disabled(!known)
+        } header: {
+            Text("Fake Responses")
+        } footer: {
+            Text(known ? tr("Snake answers these requests itself, also when the site is down or does not exist. Only secure pages (https) can be answered.")
+                : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+        }
+    }
+}
+
+/// Opens the form for a line, or for a new one (nil). Each has its own sheet:
+/// a row that is scrolled away cannot show one for the others.
+private struct FakeOpener<Apps: View>: View {
+    let host: any FollowHost
+    @Binding var text: String
+    let entry: FakeLines.Entry?
+    let apps: (Binding<String>) -> Apps
+    @State private var draft: FakeDraft?
+    @State private var problem: String?
+
+    var body: some View {
+        Group {
+            if let entry {
+                Button { open(entry) } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            // The start of it: a body can be long.
+                            Text(verbatim: String(entry.line.prefix(200)).escapingControls)
+                                .font(.callout.monospaced()).lineLimit(2).truncationMode(.tail)
+                            Spacer()
+                            Image(systemName: "chevron.forward").foregroundStyle(.tertiary)
+                        }
+                        if let problem { Label(said(problem), systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button("Add Fake Response…") { draft = FakeDraft() }
+            }
+        }
+        .onChange(of: entry?.line) { problem = nil } // the row is another line's now
+        .sheet(item: $draft) { d in
+            FakeResponseEditor(helper: host.helper, draft: d, apps: apps) { line in
+                text = FakeLines.putting(line, for: d.old, in: text)
+            }
+        }
+    }
+
+    private func open(_ e: FakeLines.Entry) {
+        let helper = host.helper
+        problem = nil
+        Task {
+            do {
+                if let f = try await helper.fake(of: e.line) { draft = FakeDraft(f, old: e) }
+                else { problem = tr("This line cannot be read. Correct it in the box above.") }
+            } catch {
+                problem = error.localizedDescription
+            }
+        }
+    }
+}
+
+/// The form of a fake response. It gives back a line for the box.
+struct FakeResponseEditor<Apps: View>: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: FakeDraft
+    @State private var complaint: String?
+    @State private var asking = false
+    /// Cancelled: an answer that still comes changes nothing.
+    @State private var left = false
+    private let helper: any HelperAPI
+    private let apps: (Binding<String>) -> Apps
+    private let save: (String) -> Void
+
+    init(helper: any HelperAPI, draft: FakeDraft, apps: @escaping (Binding<String>) -> Apps, save: @escaping (String) -> Void) {
+        self.helper = helper
+        _draft = State(initialValue: draft)
+        self.apps = apps
+        self.save = save
+    }
+
+    private func optional(_ path: WritableKeyPath<FakeResponse, String?>) -> Binding<String> {
+        Binding(get: { draft.fake[keyPath: path] ?? "" }, set: { draft.fake[keyPath: path] = $0 })
+    }
+
+    private func optional(_ path: WritableKeyPath<FakeResponse, Bool?>) -> Binding<Bool> {
+        Binding(get: { draft.fake[keyPath: path] ?? false }, set: { draft.fake[keyPath: path] = $0 ? true : nil })
+    }
+
+    /// The label stands beside the text, also on the iPhone.
+    private func field(_ label: String, _ text: Binding<String>, _ prompt: String) -> some View {
+        LabeledContent(label) {
+            TextField(text: text, prompt: Text(verbatim: prompt)) { Text(verbatim: label) }
+                .labelsHidden().multilineTextAlignment(.trailing).font(.body.monospaced()).asTyped()
+        }
+    }
+
+    private func box(_ text: Binding<String>, _ label: String) -> some View {
+        TextEditor(text: text).font(.body.monospaced()).frame(minHeight: 70).asTyped().accessibilityLabel(label)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    field(tr("Site"), $draft.fake.site, "example.com/api")
+                    field(tr("Methods"), $draft.methods, tr("All"))
+                    field(tr("Text to Look For"), optional(\.text), tr("Optional"))
+                    if draft.fake.text?.isEmpty == false {
+                        Picker("Part", selection: optional(\.part)) {
+                            Text("Anywhere").tag("")
+                            ForEach(ContentRule.Place.allCases, id: \.self) { Text($0.title).tag($0.rawValue) }
+                        }
+                        Toggle("Regular Expression", isOn: optional(\.regex))
+                    }
+                } header: {
+                    Text("Which Requests")
+                } footer: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it.")
+                        if draft.fake.text?.isEmpty == false {
+                            Text(draft.fake.regex == true
+                                ? tr("As in Go (RE2). (?i) at the start ignores upper and lower case.")
+                                : tr("Upper and lower case count the same."))
+                        }
+                    }
+                }
+                Section {
+                    field(tr("Status"), $draft.status, "200")
+                    field(tr("Content Type"), optional(\.type), tr("Automatic"))
+                    field(tr("Delay in Seconds"), $draft.delay, "0")
+                } header: {
+                    Text("Answer")
+                }
+                Section {
+                    box($draft.headers, tr("Headers"))
+                } header: {
+                    Text("Headers")
+                } footer: {
+                    Text("One per line, as in X-Test: 1.")
+                }
+                Section {
+                    box(optional(\.body), tr("Body"))
+                    Toggle(isOn: optional(\.binary)) {
+                        Text("The Body Is Base64")
+                        Text("For pictures and other files that are not text.")
+                    }
+                    Toggle(isOn: optional(\.vars)) {
+                        Text("Fill In Parts of the Request")
+                        Text(tr("\("{url}, {host}, {path}, {query}, {method}") in the headers and the body become those of the request."))
+                    }
+                } header: {
+                    Text("Body")
+                }
+                apps($draft.apps)
+                Complaint(complaint)
+            }
+            .navigationTitle(draft.old == nil ? tr("New Fake Response") : tr("Fake Response"))
+            .asSheet()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        left = true
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { finish() }.disabled(asking || draft.fake.site.isEmpty)
+                }
+            }
+        }
+        .onDisappear { left = true }
+    }
+
+    private func finish() {
+        let (fake, problem) = draft.read()
+        complaint = problem
+        guard problem == nil else { return }
+        asking = true
+        Task {
+            defer { asking = false }
+            do {
+                let line = try await helper.line(of: fake)
+                guard !left else { return }
+                save(line)
+                dismiss()
+            } catch {
+                complaint = said(error.localizedDescription)
             }
         }
     }

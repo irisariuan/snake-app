@@ -36,9 +36,28 @@ class DemoInterception {
                 val events = if (cleared || path.endsWith("after=$seq")) emptyList() else (if (seen) listOf(1, 2, 3) else listOf(1, 3)).map { exchange(it, false) }
                 JSONObject().put("events", JSONArray(events)).put("seq", seq).put("content", content)
             }
+            what == "/fake" -> fake(body)
             else -> exchange(what.substringAfterLast('/').toIntOrNull() ?: 1, content)
         }
         return ApiResult(200, out.toString())
+    }
+
+    // Only the site, status and body. The marks of JSON are among those that values of lines have.
+    private fun fake(body: JSONObject): JSONObject {
+        val said = JSONObject()
+        body.optJSONObject("fake")?.let(FakeResponse::from)?.let { f ->
+            return if (f.site.isEmpty()) {
+                said.put("error", "write one site, with a path if you like, as in example.com/api")
+            } else {
+                said.put("line", "fake" + (if (f.status == 200) "" else "[status=${f.status}]") + ":" + f.site + if (f.body.isEmpty()) "" else ";body:" + JSONObject.quote(f.body))
+            }
+        }
+        val m = Regex("""fake(?:\[status=(\d+)\])?:([^;]+)(?:;body:(".*"))?""").matchEntire(body.optString("line")) ?: return said
+        val (status, site, quoted) = m.destructured
+        return said.put(
+            "fake",
+            JSONObject().put("site", site).put("status", status.toIntOrNull() ?: 200).put("body", if (quoted.isEmpty()) "" else JSONArray("[$quoted]").getString(0)),
+        )
     }
 
     private fun exchange(id: Int, content: Boolean): JSONObject {

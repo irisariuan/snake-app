@@ -1,6 +1,7 @@
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace SnakeKit;
 
@@ -163,6 +164,12 @@ public static class PolicySites
 
     public static bool HasSites(this Policy p) => p.Mitm.Exists(l => !l.StartsWith('#'));
 
+    /// The redirect: rules of a policy, those in its rule lists too. With a yes to its MITM rules
+    /// Snake shows where these lead under the old name.
+    public static List<string> Redirects(this ClientConfig c, Policy p) =>
+        [.. p.Domains.Concat(p.Lists.SelectMany(n => c.RuleLists.Find(l => l.Name == n)?.Domains ?? []))
+            .Where(l => Regex.IsMatch(l, @"redirect\s*[:\[]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))];
+
     /// It names no traffic: its MITM rules count for the connections that no policy takes.
     public static bool TakesNothing(this Policy p) =>
         p.AllTraffic != true && p.Apps.Count + p.ExcludeApps.Count + p.Domains.Count + p.Asns.Count + p.Cidrs.Count + p.Lists.Count == 0;
@@ -283,6 +290,8 @@ public sealed class Exchange
     /// The direction a content rule blocked (null: none).
     [JsonPropertyName("blocked")] public string? Blocked { get; set; }
     [JsonPropertyName("edited")] public bool? Edited { get; set; }
+    /// Snake answered it, not the site.
+    [JsonPropertyName("faked")] public bool? Faked { get; set; }
     [JsonPropertyName("matches")] public List<Match> Matches { get; set => field = value ?? []; } = [];
     [JsonPropertyName("error")] public string? Error { get; set; }
     [JsonPropertyName("req_headers")] public List<string> RequestHeaders { get; set => field = value ?? []; } = [];
@@ -334,6 +343,7 @@ public sealed class Exchange
             var parts = new List<string> { Outcome };
             if (Done) parts.Add(Size(Received));
             if (Edited == true) parts.Add(Tr.T("changed by a rule"));
+            if (Faked == true) parts.Add(Tr.T("a fake response"));
             return string.Join(" \u00b7 ", parts);
         }
     }
@@ -403,6 +413,10 @@ public partial interface IHelperApi
     /// policy, when one is needed.
     Task<MovedSites> MoveSitesAsync(string name, CancellationToken ct = default);
     Task<InterceptionStatus> InterceptionAsync(CancellationToken ct = default);
+    /// The parts of a fake: line (Fake is null: it cannot be read).
+    Task<FakeLine> ReadFakeAsync(string line, CancellationToken ct = default);
+    /// The line of a fake response, or in Error what is wrong with it.
+    Task<FakeLine> WriteFakeAsync(FakeResponse fake, CancellationToken ct = default);
     /// The authority; it is made when interception is first switched on.
     Task<Authority> AuthorityAsync(CancellationToken ct = default);
     Task<Authority> NewAuthorityAsync(CancellationToken ct = default);
@@ -426,6 +440,10 @@ public sealed partial class HelperClient
         Known(Call<MovedSites>(HttpMethod.Post, "/v1/mitm/move", Json.Write(new { name }), 90, ct), Tr.T("The Snake that runs the policies is older and would not keep this. Update it first."));
 
     public Task<InterceptionStatus> InterceptionAsync(CancellationToken ct = default) => Mitm<InterceptionStatus>(HttpMethod.Get, "", null, ct);
+
+    public Task<FakeLine> ReadFakeAsync(string line, CancellationToken ct = default) => Mitm<FakeLine>(HttpMethod.Post, "/fake", Json.Write(new { line }), ct);
+
+    public Task<FakeLine> WriteFakeAsync(FakeResponse fake, CancellationToken ct = default) => Mitm<FakeLine>(HttpMethod.Post, "/fake", Json.Write(new { fake }), ct);
 
     public Task<Authority> AuthorityAsync(CancellationToken ct = default) => Mitm<Authority>(HttpMethod.Get, "/ca", null, ct);
 

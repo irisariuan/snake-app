@@ -116,6 +116,16 @@ data class MovedSites(
 /** The interception settings, empty ones when there are none. */
 val Config.intercepts: Interception get() = mitm ?: Interception()
 
+/**
+ * The redirect: rules of a policy, those in its rule lists too. With a yes to
+ * its MITM rules Snake shows where these lead under the old name.
+ */
+fun Config.redirects(p: Policy): List<String> =
+    (p.domains + p.lists.flatMap { name -> ruleLists.firstOrNull { it.name == name }?.domains.orEmpty() })
+        .filter { REDIRECT.containsMatchIn(it) }
+
+private val REDIRECT = Regex("""redirect\s*[:\[]""", RegexOption.IGNORE_CASE)
+
 /** With these; none are kept while they are empty. */
 fun Config.intercepting(m: Interception): Config = copy(mitm = m.takeUnless { it == Interception() })
 
@@ -297,6 +307,8 @@ data class Exchange(
     /** What a content rule blocked: "upload" or "download" ("": nothing). */
     val blocked: String = "",
     val edited: Boolean = false,
+    /** Snake answered it, not the site. */
+    val faked: Boolean = false,
     val matches: List<Match> = emptyList(),
     val error: String = "",
     val requestHeaders: List<String> = emptyList(),
@@ -336,6 +348,7 @@ data class Exchange(
         app.ifEmpty { null },
         if (done) bytesText(received) else null,
         if (edited) tr("changed by a rule") else null,
+        if (faked) tr("a fake response") else null,
     ).joinToString(" \u00b7 ")
 
     companion object {
@@ -354,6 +367,7 @@ data class Exchange(
             done = o.optBoolean("done"),
             blocked = o.optString("blocked"),
             edited = o.optBoolean("edited"),
+            faked = o.optBoolean("faked"),
             matches = o.objects("matches").map { Match(it.optString("rule"), it.optInt("count")) },
             error = o.optString("error"),
             requestHeaders = o.strings("req_headers"),
