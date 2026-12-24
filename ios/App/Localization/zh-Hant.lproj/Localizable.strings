@@ -736,7 +736,6 @@
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "這些策略分別由你自己的策略代替。恢復後，它會重新跟隨路由器，與你自己的策略並存。";
 "Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了這些位於你其他裝置上的通道。請在擁有該通道的裝置上將其儲存到 iCloud，或選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了這些位於你其他裝置上的通道。請開啟「同步儲存在 iCloud 中的通道」以取得其中已儲存到 iCloud 的通道，或選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
-"example.com, or * for all" = "example.com，或用 * 表示全部";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS 不允許 App 自行關閉並重新打開。此操作會停止 Snake 的路由並重新啟動，然後重新讀取所有內容。在此期間，App 會直接連線。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS 不會告知連線來自哪個 App，因此這裡不顯示。";
 "iOS does not trust the certificate yet" = "iOS 尚未信任此憑證";

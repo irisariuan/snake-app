@@ -890,6 +890,8 @@ a name and password do not go in the address: use an Authorization header
 the answer could not be read
 HTTPS interception is off
 switch Snake on first: requests go the way your policies say
+requests of other devices are not sent from here
+id must be numbers of events
 the name of this site cannot be hidden, and Snake is set not to send it in clear
 {0} is no name of a site
 this address is Snake's own

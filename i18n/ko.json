@@ -3714,6 +3714,8 @@
   "the answer could not be read": "응답을 읽을 수 없습니다",
   "HTTPS interception is off": "HTTPS 가로채기가 꺼져 있습니다",
   "switch Snake on first: requests go the way your policies say": "먼저 Snake를 켜십시오. 요청은 정책에 따라 전송됩니다",
+  "requests of other devices are not sent from here": "다른 기기의 요청은 여기에서 보낼 수 없습니다",
+  "id must be numbers of events": "id는 요청의 번호여야 합니다",
   "the name of this site cannot be hidden, and Snake is set not to send it in clear": "이 사이트의 이름을 숨길 수 없으며, Snake는 이름을 평문으로 보내지 않도록 설정되어 있습니다",
   "{0} is no name of a site": "{0}은(는) 사이트 이름이 아닙니다",
   "this address is Snake's own": "이것은 Snake 자신의 주소입니다",

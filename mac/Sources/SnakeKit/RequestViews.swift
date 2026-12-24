@@ -27,7 +27,7 @@ struct PauseControl: View {
         VStack(alignment: .leading, spacing: 4) {
             if state.holding.isEmpty {
                 HStack {
-                    TextField("Sites to Pause", text: $sites, prompt: Text("example.com, or * for all"))
+                    TextField("Sites to Pause", text: $sites, prompt: Text(tr("example.com, or * for all")))
                         .labelsHidden()
                         .textFieldStyle(.roundedBorder)
                         .asTyped()
@@ -95,16 +95,21 @@ struct RequestActions: View {
 
     var body: some View {
         Section {
-            if exchange.isWaiting && !answered {
-                Button("Send As It Is", systemImage: "play") { answer(.go) }
-                Button("Change and Send…", systemImage: "square.and.pencil") { edit(held: true) }
-                Button("Stop It", systemImage: "xmark.circle", role: .destructive) { answer(.stop) }
-            } else {
-                Button("Send Again…", systemImage: "arrow.clockwise") { edit(held: false) }
+            Group {
+                if exchange.isWaiting && !answered {
+                    Button("Send As It Is", systemImage: "play") { answer(.go) }
+                    Button("Change and Send…", systemImage: "square.and.pencil") { edit(held: true) }
+                    Button("Stop It", systemImage: "xmark.circle", role: .destructive) { answer(.stop) }
+                } else {
+                    Button("Send Again…", systemImage: "arrow.clockwise") { edit(held: false) }
+                }
             }
+            .disabled(unable != nil)
             // On one row that is always there: on the section, every row
-            // would open its own.
+            // would open its own. And outside of what is disabled: what is
+            // open would be too.
             Button("Copy as cURL", systemImage: "doc.on.doc", action: copy)
+                .disabled(unable != nil)
                 .sheet(item: $editing) { e in
                     RequestEditor(draft: e.draft, held: e.held) { draft in
                         if e.held {
@@ -118,6 +123,7 @@ struct RequestActions: View {
                     }
                 }
             Button("Save as HAR…", systemImage: "square.and.arrow.down") { saving = true }
+                .disabled(unable != nil)
                 .savesHAR($saving, of: [exchange.id], helper) { problem = $0 }
             if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
             if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
@@ -126,7 +132,6 @@ struct RequestActions: View {
         } footer: {
             if let unable { Text(unable) }
         }
-        .disabled(unable != nil)
     }
 
     private func answer(_ a: HeldAnswer) {
@@ -200,11 +205,8 @@ struct RequestEditor: View {
                         : tr("It goes the way that this app’s own requests go now, by your policies. Content rules do not change it."))
                 }
                 Section {
-                    TextEditor(text: $headers)
-                        .font(.callout.monospaced())
-                        .frame(minHeight: 110)
-                        .asTyped()
-                        .accessibilityLabel("Headers")
+                    PlainEditor(text: $headers, label: tr("Headers"))
+                        .frame(height: 130)
                 } header: {
                     Text("Headers")
                 } footer: {
@@ -212,11 +214,8 @@ struct RequestEditor: View {
                 }
                 Section {
                     if !draft.isBodyFixed {
-                        TextEditor(text: $draft.body)
-                            .font(.callout.monospaced())
-                            .frame(minHeight: 110)
-                            .asTyped()
-                            .accessibilityLabel("Body")
+                        PlainEditor(text: $draft.body, label: tr("Body"))
+                            .frame(height: 130)
                     }
                 } header: {
                     Text("Body")

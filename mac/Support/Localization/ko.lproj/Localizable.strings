@@ -784,7 +784,6 @@
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기의 이 터널들을 사용합니다. ‘iCloud에 저장된 터널 동기화’를 켜서 그중 iCloud에 저장된 터널을 가져오거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
 "connected over %@" = "연결됨(%1$@)";
 "connected over %lld" = "연결됨(%1$lld)";
-"example.com, or * for all" = "example.com, 전체는 *";
 "home.example.org or 203.0.113.7" = "home.example.org 또는 203.0.113.7";
 "living room, Wi-Fi 7" = "거실, Wi-Fi 7";
 "macOS asks for an administrator password. The helper starts with the Mac and only your account can control it. While it runs, all traffic of this Mac passes through it; connections that no policy covers go out as before." = "macOS가 관리자 암호를 요청합니다. 도우미는 Mac과 함께 시작되며 사용자의 계정만 제어할 수 있습니다. 실행되는 동안 이 Mac의 모든 트래픽이 도우미를 거칩니다. 정책이 적용되지 않는 연결은 이전처럼 나갑니다.";

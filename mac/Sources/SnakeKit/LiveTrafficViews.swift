@@ -47,7 +47,16 @@ public struct LiveTrafficBar: View {
             }
         }
         .padding(.vertical, 4)
-        .savesHAR($saving, of: [], helper, failed: tell)
+        .savesHAR($saving, of: saved, helper, failed: tell)
+    }
+
+    /// The requests of the HAR file. The iPhone names them, to get them in parts.
+    private var saved: [UInt64] {
+        #if os(iOS)
+        state.live.events.map(\.id)
+        #else
+        []
+        #endif
     }
 
     private var switches: some View {
@@ -176,6 +185,7 @@ public struct ExchangeForm<Connection: View>: View {
                 do {
                     exchange = try await helper.exchange(exchange.id)
                     read = true
+                    problem = nil
                 } catch {
                     guard !Task.isCancelled else { return }
                     problem = error.localizedDescription

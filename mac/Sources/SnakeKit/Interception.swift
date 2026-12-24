@@ -570,8 +570,22 @@ extension HelperAPI {
     public func hold(_ sites: [String]) async throws -> LiveTraffic { try await ask("PUT", "/hold?quiet=1", JSONEncoder().encode(["sites": sites])) }
     public func letGo(_ id: UInt64, _ answer: HeldAnswer) async throws -> LiveTraffic { try await ask("POST", "/live/\(id)/go?quiet=1", JSONEncoder().encode(answer)) }
     public func curl(_ id: UInt64) async throws -> CurlCommand { try await ask("GET", "/live/\(id)/curl") }
-    /// A HAR file of these requests (none: of all).
+    /// A HAR file of these requests (none: of all). Of many it is asked for
+    /// in parts: the iPhone gives its VPN little memory.
     public func har(_ ids: [UInt64], logins: Bool) async throws -> Data {
+        let size = 10
+        if ids.count > size {
+            var parts: [Data] = []
+            var gone: (any Error)?
+            for i in stride(from: 0, to: ids.count, by: size) {
+                // Meanwhile the oldest may no longer be kept.
+                do {
+                    parts.append(try await har(Array(ids[i..<min(i + size, ids.count)]), logins: logins))
+                } catch HelperError.refused(let why) { gone = HelperError.refused(why) }
+            }
+            if parts.isEmpty, let gone { throw gone }
+            return try joinedHAR(parts)
+        }
         let choice = [ids.isEmpty ? nil : "id=" + ids.map(String.init).joined(separator: ","), logins ? "logins=1" : nil].compactMap { $0 }
         return try await interceptionCall("GET", "/v1/mitm/har" + (choice.isEmpty ? "" : "?" + choice.joined(separator: "&")), body: nil)
     }
@@ -580,6 +594,19 @@ extension HelperAPI {
     public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
         throw HelperError.refused(Self.noInterception)
     }
+}
+
+/// One HAR file of several.
+func joinedHAR(_ parts: [Data]) throws -> Data {
+    var file: [String: Any] = [:], log: [String: Any] = [:], entries: [Any] = []
+    for part in parts {
+        guard let one = try JSONSerialization.jsonObject(with: part) as? [String: Any], let its = one["log"] as? [String: Any] else { throw CocoaError(.coderReadCorrupt) }
+        (file, log) = (one, its)
+        entries += its["entries"] as? [Any] ?? []
+    }
+    log["entries"] = entries
+    file["log"] = log
+    return try JSONSerialization.data(withJSONObject: file, options: [.withoutEscapingSlashes, .sortedKeys])
 }
 
 /// What the interception page shows beside the settings. It is read while
@@ -751,7 +778,7 @@ public final class LiveTrafficState {
         do {
             let new = try await helper.liveTraffic(after: after)
             guard mine == turn, !Task.isCancelled else { return }
-            if !new.events.isEmpty || new.seq != after || new.content != live.content { live.add(new, after: after) }
+            if !new.events.isEmpty || new.seq != after || new.content != live.content || new.hold != live.hold { live.add(new, after: after) }
             if problem != nil { problem = nil }
         } catch {
             if mine == turn, !Task.isCancelled { problem = error.localizedDescription }

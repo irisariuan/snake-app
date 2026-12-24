@@ -160,6 +160,15 @@ import Testing
         #expect(s.live.events.last?.again == true && s.live.events.last?.detail.contains("sent by you") == true)
         #expect(try await demo.curl(1).text.hasPrefix("curl "))
         #expect(try await !demo.har([], logins: false).isEmpty)
+        // Asked for in parts, it is one file.
+        let whole = try joinedHAR([Data(#"{"log":{"version":"1.2","entries":[{"a":1},{"a":2}]}}"#.utf8), Data(#"{"log":{"version":"1.2","entries":[{"a":3}]}}"#.utf8)])
+        #expect(String(decoding: whole, as: UTF8.self) == #"{"log":{"entries":[{"a":1},{"a":2},{"a":3}],"version":"1.2"}}"#)
+        // Only the pause changed, elsewhere: it shows.
+        let other = LiveTrafficState()
+        _ = await other.hold([], demo)
+        await s.read(demo)
+        #expect(s.holding.isEmpty)
+        _ = await s.hold(["example.com"], demo)
         // Refused: the choice is undone.
         #expect(await s.hold([], Older()) != nil && s.holding == ["example.com"])
         #expect(await s.hold([], demo) == nil && s.holding.isEmpty)

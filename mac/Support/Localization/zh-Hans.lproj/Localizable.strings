@@ -784,7 +784,6 @@
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些位于你其他设备上的隧道。请打开“同步保存在 iCloud 中的隧道”以获取其中已保存到 iCloud 的隧道，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
 "connected over %@" = "已连接（%1$@）";
 "connected over %lld" = "已连接（%1$lld）";
-"example.com, or * for all" = "example.com，或用 * 表示全部";
 "home.example.org or 203.0.113.7" = "home.example.org 或 203.0.113.7";
 "living room, Wi-Fi 7" = "客厅，Wi-Fi 7";
 "macOS asks for an administrator password. The helper starts with the Mac and only your account can control it. While it runs, all traffic of this Mac passes through it; connections that no policy covers go out as before." = "macOS 会要求输入管理员密码。辅助程序随 Mac 启动，且只有你的账户可以控制它。它运行时，这台 Mac 的所有流量都会经过它；没有策略覆盖的连接照常发出。";

@@ -3714,6 +3714,8 @@
   "the answer could not be read": "無法讀取回應",
   "HTTPS interception is off": "HTTPS 攔截已關閉",
   "switch Snake on first: requests go the way your policies say": "請先開啟 Snake：請求依照您的策略傳送",
+  "requests of other devices are not sent from here": "其他裝置的請求不能從這裡傳送",
+  "id must be numbers of events": "id 必須是請求的編號",
   "the name of this site cannot be hidden, and Snake is set not to send it in clear": "此網站的名稱無法隱藏，而 Snake 已設為不以明文傳送",
   "{0} is no name of a site": "{0} 不是網站名稱",
   "this address is Snake's own": "這是 Snake 自己的位址",

@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -189,6 +190,8 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, con
     var read by remember(from.id) { mutableStateOf(false) } // e is more than the list's
     // The list has no headers and bodies; and it may not be over.
     var turn by remember(from.id) { mutableIntStateOf(0) } // counts what was done with it: then it is read again
+    val scope = rememberCoroutineScope()
+    val use = remember(from.id) { RequestUse(model, from.id, scope) { turn++ } }
     LaunchedEffect(from.id, turn) {
         do {
             outcomeOf { withContext(Dispatchers.Default) { Exchange.parse(model.mitm("GET", "/live/${from.id}?parsed=1")) } }
@@ -230,7 +233,7 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, con
                 LazyColumn(Modifier.fillMaxWidth()) {
                     problem?.let { item { WarningLine(it) } }
                     items(rows) { (title, value) -> NamedText(title) { Text(value, style = MaterialTheme.typography.bodyMedium) } }
-                    item { DisableSelection { RequestActions(model, e, kept) { turn++ } } }
+                    item { DisableSelection { RequestActions(e, use, kept) } }
                     if (read) items(e.missing) { Text(it, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     exchangeContents(e, dark, raw) {
                         raw = it
@@ -240,4 +243,5 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, kept: Boolean, con
             }
         },
     )
+    RequestDialogs(model, use)
 }

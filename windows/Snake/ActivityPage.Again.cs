@@ -157,6 +157,7 @@ public sealed partial class ActivityPage
         private bool waiting;
         /// It was answered, and the helper does not say so yet.
         private bool answered;
+        private bool changing;
 
         public RequestActions(ActivityPage page, Exchange e)
         {
@@ -217,6 +218,8 @@ public sealed partial class ActivityPage
 
         private async Task Change(bool held)
         {
+            if (changing) return; // a second editor would open after this one
+            changing = true;
             Say(null);
             try
             {
@@ -235,6 +238,7 @@ public sealed partial class ActivityPage
                 });
             }
             catch (Exception e) { Say(page.Model.Said(e)); }
+            finally { changing = false; }
         }
 
         private async Task Copy()

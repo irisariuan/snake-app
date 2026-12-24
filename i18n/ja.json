@@ -3714,6 +3714,8 @@
   "the answer could not be read": "応答を読み取れませんでした",
   "HTTPS interception is off": "HTTPS の傍受はオフです",
   "switch Snake on first: requests go the way your policies say": "先に Snake をオンにしてください。リクエストはポリシーに従って送信されます",
+  "requests of other devices are not sent from here": "ほかのデバイスのリクエストは、ここからは送信できません",
+  "id must be numbers of events": "id はリクエストの番号でなければなりません",
   "the name of this site cannot be hidden, and Snake is set not to send it in clear": "このサイトの名前は隠せず、Snake は名前を平文で送らない設定になっています",
   "{0} is no name of a site": "{0} はサイトの名前ではありません",
   "this address is Snake's own": "これは Snake 自身のアドレスです",

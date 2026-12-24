@@ -784,7 +784,6 @@
 "Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにして iCloud に保存されているものを取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "connected over %@" = "接続済み（%1$@）";
 "connected over %lld" = "接続済み（%1$lld）";
-"example.com, or * for all" = "example.com、すべてなら *";
 "home.example.org or 203.0.113.7" = "home.example.org または 203.0.113.7";
 "living room, Wi-Fi 7" = "リビング, Wi-Fi 7";
 "macOS asks for an administrator password. The helper starts with the Mac and only your account can control it. While it runs, all traffic of this Mac passes through it; connections that no policy covers go out as before." = "macOS から管理者パスワードを求められます。ヘルパーは Mac と同時に起動し、あなたのアカウントだけが操作できます。動作中は、この Mac のすべての通信がヘルパーを通ります。どのポリシーにも該当しない接続は、これまでどおり送信されます。";

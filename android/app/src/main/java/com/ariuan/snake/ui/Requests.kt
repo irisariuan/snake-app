@@ -2,6 +2,7 @@ package com.ariuan.snake.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Exchange
 import com.ariuan.snake.LiveTraffic
@@ -85,23 +87,23 @@ internal fun PauseControl(state: LiveState, scope: CoroutineScope) {
 @Composable
 private fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-/** What can be done with one request. done: how it goes on has to be read. */
-@Composable
-internal fun RequestActions(model: AppModel, e: Exchange, kept: Boolean, done: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    var editing by remember(e.id) { mutableStateOf<Pair<RequestDraft, Boolean>?>(null) } // and whether it is a waiting one
-    var saving by remember(e.id) { mutableStateOf(false) }
-    var note by remember(e.id) { mutableStateOf<String?>(null) }
-    var problem by remember(e.id) { mutableStateOf<String?>(null) }
-    var answered by remember(e.id) { mutableStateOf(false) } // the list does not show it yet
-    val waits = e.isWaiting && !answered
+/**
+ * What the person does with one request. It belongs to the page, not to a row
+ * of a list: that forgets when it moves or is scrolled away. done: how the
+ * request goes on has to be read.
+ */
+internal class RequestUse(private val model: AppModel, val id: Long, private val scope: CoroutineScope, private val done: () -> Unit) {
+    var editing by mutableStateOf<Pair<RequestDraft, Boolean>?>(null) // and whether it is a waiting one
+    var saving by mutableStateOf(false)
+    var note by mutableStateOf<String?>(null)
+    var problem by mutableStateOf<String?>(null)
+    var answered by mutableStateOf(false) // the list does not show it yet
 
     fun answer(stop: Boolean) {
         answered = true
         problem = null
         scope.launch {
-            outcomeOf { model.mitm("POST", "/live/${e.id}/go?quiet=1", JSONObject().put("stop", stop)) }
+            outcomeOf { model.mitm("POST", "/live/$id/go?quiet=1", JSONObject().put("stop", stop)) }
                 .onSuccess { done() }
                 .onFailure {
                     answered = false
@@ -113,16 +115,16 @@ internal fun RequestActions(model: AppModel, e: Exchange, kept: Boolean, done: (
     fun edit(held: Boolean) {
         problem = null
         scope.launch {
-            outcomeOf { withContext(Dispatchers.Default) { RequestDraft.parse(model.mitm("GET", "/live/${e.id}/request")) } }
+            outcomeOf { withContext(Dispatchers.Default) { RequestDraft.parse(model.mitm("GET", "/live/$id/request")) } }
                 .onSuccess { editing = it to held }
                 .onFailure { problem = it.reason }
         }
     }
 
-    fun copy() {
+    fun copy(context: Context) {
         problem = null
         scope.launch {
-            outcomeOf { JSONObject(model.mitm("GET", "/live/${e.id}/curl")).also { copySecret(context, "cURL", it.optString("text")) } }
+            outcomeOf { JSONObject(model.mitm("GET", "/live/$id/curl")).also { copySecret(context, "cURL", it.optString("text")) } }
                 .onSuccess {
                     note = if (it.optBoolean("loses")) tr("Copied, but the command does not hold all of the request. It can hold passwords and what keeps you logged in.")
                     else tr("Copied. The command can hold passwords and what keeps you logged in.")
@@ -131,6 +133,24 @@ internal fun RequestActions(model: AppModel, e: Exchange, kept: Boolean, done: (
         }
     }
 
+    /** Throws why it was not sent. */
+    suspend fun send(typed: RequestDraft, held: Boolean) {
+        if (held) {
+            model.mitm("POST", "/live/$id/go?quiet=1", JSONObject().put("draft", typed.toJson()))
+            answered = true
+        } else {
+            model.mitm("POST", "/send", typed.toJson())
+            note = tr("It was sent. The answer is at the top of the list.")
+        }
+        done()
+    }
+}
+
+/** What can be done with one request. */
+@Composable
+internal fun RequestActions(e: Exchange, use: RequestUse, kept: Boolean) {
+    val context = LocalContext.current
+    val waits = e.isWaiting && !use.answered
     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
         Text(
             if (waits) tr("This Request Waits for You") else tr("Use This Request"),
@@ -139,32 +159,26 @@ internal fun RequestActions(model: AppModel, e: Exchange, kept: Boolean, done: (
         )
         FlowRow {
             if (waits) {
-                TextButton(onClick = { answer(stop = false) }, enabled = kept) { Text(tr("Send As It Is")) }
-                TextButton(onClick = { edit(held = true) }, enabled = kept) { Text(tr("Change and Send\u2026")) }
-                TextButton(onClick = { answer(stop = true) }, enabled = kept) { Text(tr("Stop It")) }
+                TextButton(onClick = { use.answer(stop = false) }, enabled = kept) { Text(tr("Send As It Is")) }
+                TextButton(onClick = { use.edit(held = true) }, enabled = kept) { Text(tr("Change and Send\u2026")) }
+                TextButton(onClick = { use.answer(stop = true) }, enabled = kept) { Text(tr("Stop It")) }
             } else {
-                TextButton(onClick = { edit(held = false) }, enabled = kept) { Text(tr("Send Again\u2026")) }
+                TextButton(onClick = { use.edit(held = false) }, enabled = kept) { Text(tr("Send Again\u2026")) }
             }
-            TextButton(onClick = ::copy, enabled = kept) { Text(tr("Copy as cURL")) }
-            TextButton(onClick = { saving = true }, enabled = kept) { Text(tr("Save as HAR\u2026")) }
+            TextButton(onClick = { use.copy(context) }, enabled = kept) { Text(tr("Copy as cURL")) }
+            TextButton(onClick = { use.saving = true }, enabled = kept) { Text(tr("Save as HAR\u2026")) }
         }
         if (!kept) Hint(tr("Switch live traffic on to use this request."))
-        problem?.let { WarningLine(it) }
-        note?.let { Hint(it) }
+        use.problem?.let { WarningLine(it) }
+        use.note?.let { Hint(it) }
     }
-    SavesHAR(model, saving, e.id, onDone = { saving = false }) { problem = it }
-    editing?.let { (draft, held) ->
-        RequestEditor(draft, held, onClose = { editing = null }) { typed ->
-            if (held) {
-                model.mitm("POST", "/live/${e.id}/go?quiet=1", JSONObject().put("draft", typed.toJson()))
-                answered = true
-            } else {
-                model.mitm("POST", "/send", typed.toJson())
-                note = tr("It was sent. The answer is at the top of the list.")
-            }
-            done()
-        }
-    }
+}
+
+/** What RequestActions opens. */
+@Composable
+internal fun RequestDialogs(model: AppModel, use: RequestUse) {
+    SavesHAR(model, use.saving, use.id, onDone = { use.saving = false }) { use.problem = it }
+    use.editing?.let { (draft, held) -> RequestEditor(draft, held, onClose = { use.editing = null }) { use.send(it, held) } }
 }
 
 /** A request to be changed and sent. send throws why it was not. */
@@ -176,7 +190,8 @@ private fun RequestEditor(from: RequestDraft, held: Boolean, onClose: () -> Unit
     var sending by remember(from) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     AlertDialog(
-        onDismissRequest = {}, // what was typed is not lost to a touch beside it
+        onDismissRequest = onClose,
+        properties = DialogProperties(dismissOnClickOutside = false), // what was typed is not lost to a touch beside it
         title = { Text(if (held) tr("Change Request") else tr("Send Again")) },
         dismissButton = { TextButton(onClick = onClose) { Text(tr("Cancel")) } },
         confirmButton = {
@@ -231,32 +246,39 @@ private fun Raw(label: String, value: String, lines: Int = 1, onChange: (String)
 internal fun SavesHAR(model: AppModel, asking: Boolean, id: Long, onDone: () -> Unit, failed: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var har by remember { mutableStateOf<String?>(null) }
+    // What was chosen, also when Android ends the app while the person looks
+    // for a place. Not the file itself: it can hold passwords.
+    var choice by rememberSaveable { mutableStateOf("") }
     // "application/octet-stream": Android then keeps the name's .har.
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        val text = har
-        har = null
         if (uri != null) scope.launch {
             outcomeOf {
+                val text = model.mitm("GET", "/har$choice")
                 withContext(Dispatchers.IO) {
-                    // null: Android ended the app while the person chose.
-                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(checkNotNull(text).toByteArray()) }
+                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(text.toByteArray()) }
                 }
-            }.onFailure { failed(tr("The file was not saved: {0}", it.reason)) }
+            }.onFailure {
+                // The system has made the file: it does not stay there empty.
+                // One that holds something was there before.
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val empty = context.contentResolver.openFileDescriptor(uri, "r")?.use { f -> f.statSize == 0L } == true
+                        if (empty) DocumentsContract.deleteDocument(context.contentResolver, uri)
+                    }
+                }
+                failed(tr("The file was not saved: {0}", it.reason))
+            }
         }
     }
 
     fun make(logins: Boolean) {
         onDone()
-        val choice = listOfNotNull(if (id == 0L) null else "id=$id", if (logins) "logins=1" else null).joinToString("&")
-        scope.launch {
-            outcomeOf {
-                har = model.mitm("GET", "/har" + if (choice.isEmpty()) "" else "?$choice")
-                saver.launch("Snake.har")
-            }.onFailure {
-                har = null
-                failed(if (it is ActivityNotFoundException) tr("This device has no app that picks files.") else it.reason)
-            }
+        val parts = listOfNotNull(if (id == 0L) null else "id=$id", if (logins) "logins=1" else null)
+        choice = if (parts.isEmpty()) "" else "?" + parts.joinToString("&")
+        try {
+            saver.launch("Snake.har")
+        } catch (_: ActivityNotFoundException) {
+            failed(tr("This device has no app that picks files."))
         }
     }
     if (asking) AlertDialog(
