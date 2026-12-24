@@ -160,11 +160,15 @@ private const val SHOW_RAW = "raw"
 internal fun ExchangeDetails(model: AppModel, from: Exchange, connection: String?, onConnection: () -> Unit, onClose: () -> Unit) {
     var e by remember(from.id) { mutableStateOf(from) }
     var problem by remember(from.id) { mutableStateOf<String?>(null) }
+    var read by remember(from.id) { mutableStateOf(false) } // e is more than the list's
     // The list has no headers and bodies; and it may not be over.
     LaunchedEffect(from.id) {
         do {
             outcomeOf { withContext(Dispatchers.Default) { Exchange.parse(model.mitm("GET", "/live/${from.id}?parsed=1")) } }
-                .onSuccess { e = it }
+                .onSuccess {
+                    e = it
+                    read = true
+                }
                 .onFailure {
                     problem = it.reason
                     return@LaunchedEffect
@@ -198,6 +202,7 @@ internal fun ExchangeDetails(model: AppModel, from: Exchange, connection: String
                 LazyColumn(Modifier.fillMaxWidth()) {
                     problem?.let { item { WarningLine(it) } }
                     items(rows) { (title, value) -> NamedText(title) { Text(value, style = MaterialTheme.typography.bodyMedium) } }
+                    if (read) items(e.missing) { Text(it, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     exchangeContents(e, dark, raw) {
                         raw = it
                         prefs.edit { putBoolean(SHOW_RAW, it) }
