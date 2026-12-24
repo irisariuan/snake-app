@@ -871,8 +871,5 @@ what the site answers
 the address of the request
 the headers, as name: value
 the contents, if they are text
-this opens very many sites, also those of banks and mail: leave some out with ! in front, such as !bank.example; all of this is the text: options go in brackets behind the command, and a second command on its own line
-the port makes no difference: it can be left out; all of this is the text: options go in brackets behind the command, and a second command on its own line
-this matches only names without a dot: write ~ and a word for every name that contains it; all of this is the text: options go in brackets behind the command, and a second command on its own line
 HTTPS interception: "{0}": {1}
 HTTPS interception: {0}
