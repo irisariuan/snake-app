@@ -243,6 +243,7 @@ public struct InterceptionSettings: View {
     }
 
     private var waiting: [String] { host.config.policies.filter { $0.hasSites && $0.mitmHeld == true }.map(\.name) }
+    private var knowsECH: Bool { host.status?.knows("mitm_ech") ?? true }
     private var names: [String] { host.config.policies.filter(\.hasSites).map(\.name) }
 
     /// The list for all connections, from before.
@@ -290,10 +291,16 @@ public struct InterceptionSettings: View {
             if !config.list.isEmpty { earlier }
             if let moved { Text(verbatim: moved.text).foregroundStyle(.secondary) }
             if let refused { Label(said(refused), systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
-            Toggle(isOn: toggle(tr("Only Sites Whose Name Can Be Hidden"), \.hiddenOnly)) {
-                Text("Only Sites Whose Name Can Be Hidden")
-                Text("Snake hides the site’s name from the network (ECH) where the site can do that. Other sites are then left alone.")
+            if config.hiddenOnly {
+                Label(tr("Snake opens only sites whose name can be hidden, because of an earlier setting. All listed sites can be opened now."), systemImage: "info.circle")
+                Button("Open All Listed Sites") { change(tr("Opening all listed sites")) { $0.hiddenOnly = false } }
             }
+            Toggle(isOn: toggle(tr("Upgrade Connections to ECH"), \.upgradesECH)) {
+                Text("Upgrade Connections to ECH")
+                Text("Snake hides the site’s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened.")
+                if !knowsECH { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
+            }
+            .disabled(!knowsECH || config.hiddenOnly)
             Toggle(isOn: toggle(tr("Block Apps That Refuse the Certificate"), \.blocksRefused)) {
                 Text("Block Apps That Refuse the Certificate")
                 Text("Off: their connections to the site go on unopened.")
