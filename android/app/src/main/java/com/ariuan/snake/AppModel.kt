@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.MutableState
@@ -18,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -902,6 +905,29 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** One call about HTTPS interception ("/live?after=3"); its answer's text. */
     suspend fun mitm(method: String, path: String = "", body: JSONObject? = null): String =
         asked(method, "/mitm$path", body, tr("the running helper is older and cannot intercept HTTPS; update Snake there"))
+
+    /** Writes all that is kept of a body to a file the person chose, also when its page closes meanwhile. */
+    fun saveBody(id: Long, sent: Boolean, to: Uri) {
+        val files = getApplication<Application>().contentResolver
+        scope.launch {
+            outcomeOf {
+                withContext(Dispatchers.IO) {
+                    (files.openOutputStream(to, "wt") ?: throw Exception(tr("the file cannot be written"))).use { out ->
+                        var from = 0L
+                        do {
+                            val piece = JSONObject(mitm("GET", "/live/$id/body?of=${if (sent) "request" else "answer"}&from=$from"))
+                            out.write(Base64.getDecoder().decode(piece.optString("data")))
+                            from = piece.optLong("next")
+                        } while (from > 0)
+                    }
+                }
+            }.onSuccess { message.value = tr("The body was saved.") }.onFailure {
+                message.value = it.message
+                // Half a body is not left behind as if it were whole.
+                withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(files, to) } }
+            }
+        }
+    }
 
     /**
      * The core's check of rule text: colours, problems and suggestions

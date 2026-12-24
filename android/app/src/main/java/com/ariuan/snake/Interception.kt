@@ -27,8 +27,21 @@ data class Interception(
     /** Refuse the connections of apps that do not accept the certificate, instead of leaving them alone. */
     val blockRefused: Boolean = false,
     val rules: List<ContentRule> = emptyList(),
+    /**
+     * How much of one body live traffic keeps, in bytes: 0 the start, below 0 all.
+     * Sent also as 0: without the field the core keeps the one it has.
+     */
+    val keepBodies: Long? = null,
     val rest: Map<String, String> = emptyMap(),
 ) {
+    /** The choices for keepBodies, and one that is none of them. */
+    val keptChoices: List<Pair<Long, String>>
+        get() {
+            val all = listOf(0L to tr("The start (64 KB)"), (1L shl 20) to "1 MB", (10L shl 20) to "10 MB", (100L shl 20) to "100 MB", (1L shl 30) to "1 GB", -1L to tr("Unlimited"))
+            val now = keepBodies ?: 0
+            return if (all.any { it.first == now }) all else all + (now to bytesText(now))
+        }
+
     /** The list as the editor shows it, a rule per line. */
     val list: List<String> get() = domains + siteRules.orEmpty()
 
@@ -67,13 +80,14 @@ data class Interception(
         siteRules?.let { put("site_rules", JSONArray(it)) }
         if (echOnly) put("ech_only", true)
         if (blockRefused) put("block_refused", true)
+        keepBodies?.let { put("keep_bodies", it) }
         if (rules.isNotEmpty()) put("rules", JSONArray().also { a -> rules.forEach { a.put(it.toJson()) } })
     }
 
     companion object {
         /** A name as the core keeps it in domains; an address is refused as a rule. */
         private val plainName = Regex("!?(?![0-9.]+\$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+")
-        private val known = setOf("on", "domains", "site_rules", "ech_only", "block_refused", "rules")
+        private val known = setOf("on", "domains", "site_rules", "ech_only", "block_refused", "rules", "keep_bodies")
 
         fun from(o: JSONObject) = Interception(
             on = o.optBoolean("on"),
@@ -82,6 +96,7 @@ data class Interception(
             echOnly = o.optBoolean("ech_only"),
             blockRefused = o.optBoolean("block_refused"),
             rules = o.objects("rules").map(ContentRule::from),
+            keepBodies = if (o.has("keep_bodies")) o.optLong("keep_bodies") else null,
             rest = o.rest(known),
         )
     }
@@ -281,8 +296,26 @@ data class Exchange(
     val parsed: ParsedExchange? = null,
     /** The connection it came on (Record.conn). */
     val conn: Long = 0,
+    /** The whole bodies, if more than the start is kept (AppModel.saveBody). */
+    val wholeRequest: Whole? = null,
+    val wholeAnswer: Whole? = null,
 ) {
     data class Match(val rule: String, val count: Int)
+
+    /** cut: it was longer. */
+    data class Whole(val size: Long, val cut: Boolean)
+
+    /** A name for a file with a body. It is made of what comes from outside. */
+    fun fileName(sent: Boolean): String {
+        val type = (if (sent) requestHeaders else answerHeaders).firstOrNull { it.startsWith("content-type:", ignoreCase = true) }.orEmpty().lowercase()
+        val name = path.substringBefore('?').substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.').takeLast(80).trimStart('.')
+        if (!sent && '.' in name) return name
+        val ends = listOf(
+            "json" to "json", "html" to "html", "javascript" to "js", "css" to "css", "svg" to "svg", "xml" to "xml", "png" to "png", "jpeg" to "jpg", "gif" to "gif",
+            "webp" to "webp", "mp4" to "mp4", "pdf" to "pdf", "zip" to "zip", "text/" to "txt",
+        )
+        return (if (sent) "request" else name.ifEmpty { "answer" }) + "." + (ends.firstOrNull { it.first in type }?.second ?: "bin")
+    }
 
     val address: String get() = "https://$host$path"
 
@@ -336,7 +369,11 @@ data class Exchange(
             answerBody = o.optString("resp_body"),
             parsed = o.optJSONObject("parsed")?.let(ParsedExchange::from),
             conn = o.optLong("conn"),
+            wholeRequest = whole(o, "req_whole"),
+            wholeAnswer = whole(o, "resp_whole"),
         )
+
+        private fun whole(o: JSONObject, name: String) = o.optJSONObject(name)?.let { Whole(it.optLong("size"), it.optBoolean("cut")) }
     }
 }
 

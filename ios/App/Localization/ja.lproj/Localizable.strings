@@ -274,6 +274,7 @@
 "Keep Only on This Device" = "このデバイスにのみ残す";
 "Keep Snake On" = "Snake をオンのままにする";
 "Keep in iCloud" = "iCloud に残す";
+"Keep of Each Body" = "各本文の保持量";
 "Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
 "Key Fingerprint" = "鍵のフィンガープリント";
 "Kill Switch" = "キルスイッチ";
@@ -281,6 +282,7 @@
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait ではルーターのポートを開く必要はありません。待ち合わせポイントは、デバイスに%1$@を引き合わせるインターネット上の小さなサーバーです。通信を運ばず、読むこともできません。モバイルネットワークによっては直接の経路が使えず、その場合デバイスはほかのプロトコルを使います。";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait ではルーターのポートを開く必要はありません。待ち合わせポイントは、デバイスに%1$lldを引き合わせるインターネット上の小さなサーバーです。通信を運ばず、読むこともできません。モバイルネットワークによっては直接の経路が使えず、その場合デバイスはほかのプロトコルを使います。";
 "Labels, separated by commas, to find routers with the search field. They do not change where traffic goes." = "検索フィールドでルーターを見つけるためのラベル。コンマ（,）で区切ります。通信の経路は変わりません。";
+"Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free." = "大きな本文は、ほかのユーザーやアプリが読めないこのデバイス上のファイルに保存されます。リクエストを消去したとき、ライブトラフィックをオフにしたとき、Snake が停止したときに削除されます。ストレージの空きは 1 GB 残します。";
 "Last Change" = "最終変更";
 "Last Checked" = "最終確認";
 "Last Sync" = "前回の同期";
@@ -485,6 +487,7 @@
 "Runs on These Routers' Networks" = "これらのルーターのネットワークで実行";
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "1 つのプロファイルをどこでも使うか、「自動」で、今いる場所のルーターに関連付けたプロファイル（なければデフォルト）を使います。";
 "Save" = "保存";
+"Save Body…" = "本文を保存…";
 "Save This Router as One of Mine" = "このルーターを自分のルーターとして保存";
 "Save in iCloud" = "iCloud に保存";
 "Save in iCloud…" = "iCloud に保存…";

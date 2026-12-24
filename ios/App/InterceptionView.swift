@@ -39,7 +39,7 @@ struct InterceptionView: View {
                 Text("Between the app and Snake the connection is secured with a certificate that only this \(deviceName) has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that iOS trusts, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections.")
             }
             if let a = state.authority { certificate(a) }
-            InterceptionSettings(config: settings, knowsRules: model.status?.knows("mitm_rules") ?? true, change: change, editSites: editSites, editRule: { editingRule = $0 })
+            InterceptionSettings(config: settings, knowsRules: model.status?.knows("mitm_rules") ?? true, knowsKept: model.status?.knows("keep_bodies") ?? true, change: change, editSites: editSites, editRule: { editingRule = $0 })
             LeftAloneSection(state: state) {
                 Task { if let why = await state.askAgain(model.helper) { model.alert = why.sentence } }
             }

@@ -274,6 +274,7 @@
 "Keep Only on This Device" = "仅保留在此设备上";
 "Keep Snake On" = "让 Snake 保持开启";
 "Keep in iCloud" = "保留在 iCloud 中";
+"Keep of Each Body" = "每个正文保留";
 "Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "让策略、文件夹、规则列表和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已打开。使用哪个方案由每台设备自行决定。已保存的路由器留在此设备上。针对应用的规则仅在 Mac 上有效。";
 "Key Fingerprint" = "密钥指纹";
 "Kill Switch" = "断网保护";
@@ -281,6 +282,7 @@
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上开放端口。会合点是互联网上的一台小型服务器，用来让设备找到%1$@；它不传输流量，也无法读取任何流量。有些移动网络不允许直接的路径：那里的设备会使用其他协议。";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上开放端口。会合点是互联网上的一台小型服务器，用来让设备找到%1$lld；它不传输流量，也无法读取任何流量。有些移动网络不允许直接的路径：那里的设备会使用其他协议。";
 "Labels, separated by commas, to find routers with the search field. They do not change where traffic goes." = "用于在搜索栏中查找路由器的标签，以逗号（,）分隔。它们不会改变流量的去向。";
+"Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free." = "较大的正文会存入此设备上的文件，其他用户和应用无法读取。当你清除请求、关闭实时流量，或 Snake 停止时，这些文件会被删除。Snake 会保留 1 GB 的可用存储空间。";
 "Last Change" = "上次更改";
 "Last Checked" = "上次检查";
 "Last Sync" = "上次同步";
@@ -485,6 +487,7 @@
 "Runs on These Routers' Networks" = "在这些路由器的网络中运行";
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "在所有网络运行某一个方案，或选择“自动”：运行与当前路由器关联的方案，否则运行默认方案。";
 "Save" = "保存";
+"Save Body…" = "存储正文…";
 "Save This Router as One of Mine" = "将此路由器保存为我的路由器";
 "Save in iCloud" = "保存到 iCloud";
 "Save in iCloud…" = "保存到 iCloud…";
