@@ -1,0 +1,252 @@
+using System.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.Windows.Storage.Pickers;
+using SnakeKit;
+
+namespace Snake;
+
+/// What the person does with requests: pause them, change them, send them
+/// again, take them along.
+public sealed partial class ActivityPage
+{
+    private Button export = new();
+    /// The text carries over when the page is built again.
+    private TextBox sites = new();
+    private Button pause = new(), resume = new();
+    private TextBlock paused = new(), pauseNote = new();
+    private StackPanel pausing = new();
+
+    private bool CanSendAgain => Model.Status?.Knows("mitm_again") ?? true;
+    private static string Older => Tr.T("The Snake that runs the policies is older and cannot pause, send again or export requests. Update it first.");
+
+    private StackPanel PauseControl()
+    {
+        var typing = sites.FocusState != FocusState.Unfocused;
+        sites = new TextBox { PlaceholderText = Tr.T("example.com, or * for all"), Width = 280, IsSpellCheckEnabled = false, Text = sites.Text };
+        AutomationProperties.SetName(sites, Tr.T("Sites to Pause"));
+        sites.TextChanged += (_, _) => pause.IsEnabled = LiveTraffic.Sites(sites.Text).Count > 0;
+        sites.KeyDown += (_, key) =>
+        {
+            if (key.Key == Windows.System.VirtualKey.Enter) PauseTyped();
+        };
+        if (typing)
+        {
+            var box = sites;
+            box.Loaded += (_, _) => { box.Focus(FocusState.Programmatic); box.SelectionStart = box.Text.Length; };
+        }
+        pause = Ui.Button(Tr.T("Pause Requests"), Ui.Glyph.Pause, PauseTyped);
+        pause.IsEnabled = LiveTraffic.Sites(sites.Text).Count > 0;
+        resume = Ui.Button(Tr.T("Stop Pausing"), Ui.Glyph.Play, () => _ = Hold([]));
+        (paused, pauseNote) = (Ui.Text(""), Ui.Note(""));
+        paused.VerticalAlignment = VerticalAlignment.Center;
+        pausing = Ui.Stack(4, Ui.Across(8, sites, pause, resume), paused, pauseNote);
+        return pausing;
+    }
+
+    private void PauseTyped()
+    {
+        if (LiveTraffic.Sites(sites.Text) is { Count: > 0 } list) _ = Hold(list);
+    }
+
+    private void ShowPause()
+    {
+        pausing.Visibility = live.Content && Unable is null ? Visibility.Visible : Visibility.Collapsed;
+        var (on, able) = (live.Hold.Count > 0, CanSendAgain);
+        sites.Visibility = pause.Visibility = able && !on ? Visibility.Visible : Visibility.Collapsed;
+        resume.Visibility = paused.Visibility = able && on ? Visibility.Visible : Visibility.Collapsed;
+        paused.Text = live.Waiting switch
+        {
+            0 => Tr.F($"Requests to {(live.Hold is ["*"] ? Tr.T("all sites") : string.Join(", ", live.Hold).ControlsShown())} are paused."),
+            1 => Tr.T("1 request waits for you."),
+            var n => Tr.F($"{n} requests wait for you."),
+        };
+        paused.Foreground = Ui.Brush(live.Waiting > 0 ? "SystemFillColorCautionBrush" : "TextFillColorPrimaryBrush");
+        pauseNote.Text = !able ? Older : on ? Tr.T("They go on by themselves after 5 minutes, or soon after you leave this page.")
+            : Tr.T("New requests to these sites wait until you send, change or stop them.");
+    }
+
+    /// Has requests to these sites wait, in place of those before (none: nothing waits).
+    private async Task Hold(List<string> list)
+    {
+        var mine = ++turn;
+        var was = live.Hold;
+        live.Hold = list;
+        Redraw();
+        string? why = null;
+        var now = was;
+        try { now = (await Model.Helper.HoldAsync(list)).Hold; }
+        catch (Exception e) { why = Model.Said(e); }
+        if (mine == turn)
+        {
+            turn++;
+            live.Hold = now;
+        }
+        Redraw();
+        if (why is not null) await Ui.Tell(Root, Model.NotSaved, why);
+    }
+
+    /// Asks what may be in the file, and then where it goes. null: all requests.
+    private async Task SaveHar(long? id)
+    {
+        try
+        {
+            var ask = new ContentDialog
+            {
+                XamlRoot = Root, Title = Tr.T("Save as a HAR file?"),
+                Content = Ui.Text(Tr.T("Browsers and other tools can open the file. Without logins, Snake leaves out cookies, login headers and what looks like a login in addresses. Bodies stay as they are, and can hold passwords.")),
+                PrimaryButtonText = Tr.T("Save Without Logins"), SecondaryButtonText = Tr.T("Save With Cookies and Logins"), CloseButtonText = Tr.T("Cancel"),
+                DefaultButton = ContentDialogButton.Primary,
+            };
+            ask.Resources["ContentDialogMaxWidth"] = 680;
+            var answer = await Ui.InTurn(ask);
+            if (answer == ContentDialogResult.None) return;
+            var text = await Model.Helper.HarAsync(id, logins: answer == ContentDialogResult.Secondary);
+            var picker = new FileSavePicker(MainWindow.Main.AppWindow.Id) { SuggestedFileName = "Snake.har", DefaultFileExtension = ".har" };
+            picker.FileTypeChoices.Add("HAR", new List<string> { ".har" });
+            if (await picker.PickSaveFileAsync() is { } picked) await File.WriteAllTextAsync(picked.Path, text, new UTF8Encoding(false));
+        }
+        catch (Exception e)
+        {
+            await Ui.Tell(Root, Tr.T("Could not save"), Tr.F($"The file was not saved: {Model.Said(e)}"));
+        }
+    }
+
+    /// Shows a request to be changed. send throws why it was not sent.
+    private async Task Edit(RequestDraft draft, bool held, Func<RequestDraft, Task> send)
+    {
+        var problem = Editors.Problem();
+        problem.Title = "";
+        var method = InterceptionPage.Typed(Tr.T("Method"), draft.Method);
+        var url = InterceptionPage.Typed(Tr.T("Address"), draft.Url);
+        var headers = InterceptionPage.Typed(Tr.T("Headers"), string.Join("\r", draft.Headers), height: 110);
+        var body = InterceptionPage.Typed(Tr.T("Body"), draft.Body, height: 110);
+        headers.MaxHeight = body.MaxHeight = 260;
+        if (draft.IsBodyFixed) body.Visibility = Visibility.Collapsed;
+        var form = Ui.Stack(12, problem, method, url,
+            Ui.Note(held ? Tr.T("A paused request can only go to the site it was made for.")
+                : Tr.T("It goes the way that this app\u2019s own requests go now, by your policies. Content rules do not change it.")),
+            headers, Ui.Note(Tr.T("One per line, as Name: value. Snake adds the site and the length of the body.")), body);
+        if (draft.BodyNote is { } note) form.Children.Add(Ui.Note(note));
+        var dialog = Editors.Dialog(Root, held ? Tr.T("Change Request") : Tr.T("Send Again"), form);
+        dialog.PrimaryButtonText = Tr.T("Send");
+        // Enter makes a new line in these boxes.
+        dialog.DefaultButton = ContentDialogButton.None;
+        Editors.OnSave(dialog, problem, async () =>
+        {
+            try
+            {
+                await send(draft.Typed(method.Text, url.Text, headers.Text, body.Text));
+                return new Saved(null);
+            }
+            catch (Exception e) { return new Saved(Model.Said(e)); }
+        });
+        await Ui.InTurn(dialog);
+    }
+
+    /// What can be done with one request.
+    private sealed partial class RequestActions : StackPanel
+    {
+        private readonly ActivityPage page;
+        private readonly long id;
+        private readonly TextBlock note = Ui.Note("");
+        private readonly InfoBar problem = Editors.Problem();
+        private readonly StackPanel buttons = Ui.Stack(8);
+        private string built = "";
+        private bool waiting;
+        /// It was answered, and the helper does not say so yet.
+        private bool answered;
+
+        public RequestActions(ActivityPage page, Exchange e)
+        {
+            (this.page, id) = (page, e.Id);
+            problem.Title = "";
+            Spacing = 8;
+            note.Visibility = Visibility.Collapsed;
+            foreach (var x in new UIElement[] { buttons, problem, note }) Children.Add(x);
+        }
+
+        public void Show(Exchange e)
+        {
+            waiting = e.IsWaiting;
+            Fill();
+        }
+
+        private void Fill()
+        {
+            var waits = waiting && !answered;
+            var unable = !page.CanSendAgain ? Older : page.live.Content ? null : Tr.T("Switch live traffic on to use this request.");
+            if (built == $"{waits} {unable}") return;
+            built = $"{waits} {unable}";
+            buttons.Children.Clear();
+            buttons.Children.Add(Ui.Heading(waits ? Tr.T("This Request Waits for You") : Tr.T("Use This Request")));
+            Button[] first = waits
+                ? [Ui.Button(Tr.T("Send It"), Ui.Glyph.Play, () => _ = Answer(false), accent: true), Ui.Button(Tr.T("Change and Send\u2026"), Ui.Glyph.Edit, () => _ = Change(true)), Ui.Button(Tr.T("Stop It"), Ui.Glyph.Blocked, () => _ = Answer(true))]
+                : [Ui.Button(Tr.T("Send Again\u2026"), Ui.Glyph.Refresh, () => _ = Change(false))];
+            Button[] second = [Ui.Button(Tr.T("Copy as cURL"), null, () => _ = Copy()), Ui.Button(Tr.T("Save as HAR\u2026"), Ui.Glyph.Save, () => _ = page.SaveHar(id))];
+            foreach (var b in first.Concat(second)) b.IsEnabled = unable is null;
+            if (waits)
+            {
+                buttons.Children.Add(Ui.Across(8, first));
+                buttons.Children.Add(Ui.Across(8, second));
+            }
+            else buttons.Children.Add(Ui.Across(8, [.. first, .. second]));
+            if (unable is not null) buttons.Children.Add(Ui.Note(unable));
+        }
+
+        private void Say(string? wrong, string? fine = null)
+        {
+            (problem.Message, problem.IsOpen) = (wrong ?? "", wrong is not null);
+            (note.Text, note.Visibility) = (fine ?? "", fine is null ? Visibility.Collapsed : Visibility.Visible);
+        }
+
+        private async Task Answer(bool stop)
+        {
+            answered = true;
+            Say(null);
+            Fill();
+            try { await page.Model.Helper.LetGoAsync(id, new HeldAnswer { Stop = stop }); }
+            catch (Exception e)
+            {
+                answered = false;
+                Say(page.Model.Said(e));
+                Fill();
+            }
+        }
+
+        private async Task Change(bool held)
+        {
+            Say(null);
+            try
+            {
+                var draft = await page.Model.Helper.RequestDraftAsync(id);
+                await page.Edit(draft, held, async typed =>
+                {
+                    if (held)
+                    {
+                        await page.Model.Helper.LetGoAsync(id, new HeldAnswer { Draft = typed });
+                        answered = true;
+                        Fill();
+                        return;
+                    }
+                    await page.Model.Helper.SendAgainAsync(typed);
+                    Say(null, Tr.T("It was sent. The answer is at the top of the list."));
+                });
+            }
+            catch (Exception e) { Say(page.Model.Said(e)); }
+        }
+
+        private async Task Copy()
+        {
+            try
+            {
+                var c = await page.Model.Helper.CurlAsync(id);
+                Ui.CopyPrivately(c.Text);
+                Say(null, c.Loses == true ? Tr.T("Copied, but the command does not hold all of the request. It can hold passwords and what keeps you logged in.")
+                    : Tr.T("Copied. The command can hold passwords and what keeps you logged in."));
+            }
+            catch (Exception e) { Say(page.Model.Said(e)); }
+        }
+    }
+}

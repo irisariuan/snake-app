@@ -40,9 +40,11 @@ public sealed partial class ActivityPage
         keep.Toggled += (_, _) => _ = KeepContent(keep.IsOn);
         clear = Ui.Button(Tr.T("Clear"), Ui.Glyph.Delete, () => _ = Clear());
         ToolTipService.SetToolTip(clear, Tr.T("Clear the requests"));
+        export = Ui.Button(Tr.T("Save as HAR\u2026"), Ui.Glyph.Save, () => _ = SaveHar(null));
+        ToolTipService.SetToolTip(export, Tr.T("Save the requests as a HAR file"));
         barNote = Ui.Note("");
         bar = Ui.Card(Ui.Row(Ui.Label(Tr.T("Live traffic"), Tr.T("Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords.")),
-            Ui.Across(8, clear, keep)), barNote);
+            Ui.Across(8, export, clear, keep)), PauseControl(), barNote);
         ShowTraffic();
         return bar;
     }
@@ -54,6 +56,8 @@ public sealed partial class ActivityPage
         keep.IsEnabled = Unable is null || (wanted ?? live.Content); // what is kept can always be dropped
         if (keep.IsOn != (wanted ?? live.Content)) keep.IsOn = wanted ?? live.Content;
         clear.Visibility = live.Events.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        export.Visibility = live.Events.Count > 0 && CanSendAgain ? Visibility.Visible : Visibility.Collapsed;
+        ShowPause();
         barNote.Text = Unable ?? trafficProblem ?? "";
         barNote.Visibility = barNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -152,10 +156,11 @@ public sealed partial class ActivityPage
     /// request open.
     protected override async void Open(string[] what)
     {
-        if (!Model.Demo || what[0] is not ("live" or "request" or "picture")) return;
+        if (!Model.Demo || what[0] is not ("live" or "request" or "picture" or "paused")) return;
         await KeepContent(true);
+        if (what[0] == "paused") await Hold(["example.com"]);
         await ReadTraffic();
-        if (what[0] != "live") GoTo(what[0] == "request" ? "request|1" : "request|2");
+        if (what[0] != "live") GoTo(what[0] switch { "request" => "request|1", "picture" => "request|2", _ => "request|4" });
     }
 
     /// Puts a request in its row, if the row does not show it as it is now.
@@ -171,7 +176,7 @@ public sealed partial class ActivityPage
         var who = e.App.DisplayName.Length > 0 ? e.App.DisplayName : Tr.T("Unknown program");
         var place = Ui.Text(e.Place);
         (place.TextWrapping, place.TextTrimming, place.MaxLines) = (TextWrapping.Wrap, TextTrimming.CharacterEllipsis, 2);
-        var glyph = !string.IsNullOrEmpty(e.Blocked) ? Ui.Glyph.Blocked : e.IsFailed ? Ui.Glyph.Warning : Ui.Glyph.Globe;
+        var glyph = e.IsWaiting ? Ui.Glyph.Pause : !string.IsNullOrEmpty(e.Blocked) ? Ui.Glyph.Blocked : e.IsFailed ? Ui.Glyph.Warning : Ui.Glyph.Globe;
         row.Box.Header = Ui.Row(Ui.Lead(Ui.Icon(glyph, 18), Ui.Stack(2, Ui.Text(who), Ui.Lead(Chip(e.ShownMethod), place), Ui.Note(e.Detail))), Ui.Note($"{e.Time.ToLocalTime():T}"));
         AutomationProperties.SetName(row.Box, $"{who}, {e.ShownMethod} {e.Place}, {e.Detail}");
         row.Details = () => RequestDetails(e, line);
@@ -187,8 +192,14 @@ public sealed partial class ActivityPage
     {
         var panel = new StackPanel { Spacing = 10 };
         var read = false; // e is more than the list's
+        var shown = ""; // built again only when it changed: else buttons and selected text would be lost
+        var actions = new RequestActions(this, e);
         void Fill()
         {
+            actions.Show(e);
+            var now = read + Json.Write(e);
+            if (shown == now) return;
+            shown = now;
             panel.Children.Clear();
             var (grid, Line) = Lines();
             Line(Tr.T("Address"), "https://" + e.Place);
@@ -204,6 +215,7 @@ public sealed partial class ActivityPage
             if (line is not null) Line(Tr.T("Policy"), line.Verdict.Matched ? line.Verdict.PolicyName : Tr.T("None matched"));
             panel.Children.Add(grid);
             if (line is not null) panel.Children.Add(Ui.Button(Tr.T("Show the connection"), null, () => GoTo(KeyOf(line))));
+            panel.Children.Add(actions);
             if (read) foreach (var why in e.Missing) panel.Children.Add(Ui.Note(why));
             panel.Children.Add(new ExchangeContents(e));
         }
