@@ -3,8 +3,9 @@ import Foundation
 /// Following a router (snake-core daemon/follow.go): a profile of this
 /// device has the policies of a saved router that apply to it, also away
 /// from home, and goes along with their changes. The router's owner allows
-/// it on the router's page. What is the router's is marked `from`; the
-/// switches, the folder and the place in the list are the person's.
+/// it on the router's page. What is the router's is marked `from`, also the
+/// folder its policies are in, which holds nothing else; the switches and the
+/// place of that folder are the person's.
 
 /// Where a policy, a profile or a rule list comes from.
 public struct Origin: Codable, Equatable, Hashable, Sendable {
@@ -93,11 +94,20 @@ public struct FollowDetail: Codable, Equatable, Sendable {
         }
     }
 
+    /// A policy of the router that is left out here, as the person made it
+    /// their own.
+    public struct Own: Codable, Equatable, Identifiable, Sendable {
+        /// Its number at the router.
+        public var id: Int
+        public var name: String
+    }
+
     public var router: String
     /// How many of the router's policies are for other devices.
     public var others: Int?
     @NullAsEmpty public var tunnels: [Tunnel] = []
     @NullAsEmpty public var policies: [Note] = []
+    @NullAsEmpty public var own: [Own] = []
 }
 
 /// The helper's answer about what is followed.
@@ -112,6 +122,8 @@ public struct FollowInfo: Codable, Equatable, Sendable {
 // Not inside their functions: a protocol's functions are generic.
 private struct StopQuestion: Encodable { var router: String, remove: Bool }
 private struct TunnelsQuestion: Encodable { var router: String, tunnels: [String: String] }
+private struct OwnQuestion: Encodable { var id: Int, keep: Bool }
+private struct BackQuestion: Encodable { var router: String, id: Int }
 
 extension HelperAPI {
     static var noFollowing: String { tr("The Snake that runs the policies is older and cannot follow a router. Update it first.") }
@@ -142,6 +154,17 @@ extension HelperAPI {
     /// What the router's tunnels are here (FollowDetail.Tunnel.choice by id).
     public func setFollowTunnels(router: String, _ tunnels: [String: String]) async throws -> HelperStatus {
         try await ask("POST", "/tunnels", TunnelsQuestion(router: router, tunnels: tunnels))
+    }
+
+    /// Makes a followed policy the person's own, instead of the router's or
+    /// (keep) beside it.
+    public func makeOwn(_ id: Int, keep: Bool) async throws -> HelperStatus {
+        try await ask("POST", "/own", OwnQuestion(id: id, keep: keep))
+    }
+
+    /// Has a policy of the router (FollowDetail.Own) follow it again.
+    public func bringBack(router: String, _ id: Int) async throws -> HelperStatus {
+        try await ask("POST", "/back", BackQuestion(router: router, id: id))
     }
 
     /// Changes a followed policy on the router. base: as it was read.
@@ -181,6 +204,42 @@ extension ClientConfig {
     public func routerName(_ from: Origin) -> String { savedRouter(key: from.router)?.title ?? tr("a router") }
 
     public func policies(from router: String) -> [Policy] { policies.filter { $0.from?.router == router } }
+
+    /// The router whose policies the folder holds; nil: an ordinary folder.
+    public func followedRouter(of folder: String?) -> RouterLink? {
+        folders.first { $0.name == folder }?.from.flatMap { savedRouter(key: $0.router) }
+    }
+
+    /// The folders that a policy or a folder can be put in.
+    public var openFolders: [String] {
+        let routers = Set(folders.filter { $0.from != nil }.map(\.name))
+        return folderOrder.filter { !routers.contains($0) }
+    }
+
+    /// Shows a followed policy as the person's own, as the helper will make
+    /// it: in the same place and profiles, beside the router's folder.
+    public mutating func makeOwn(_ id: Int, keep: Bool) {
+        guard let i = policies.firstIndex(where: { $0.id == id }), policies[i].from != nil else { return }
+        var p = policies[i]
+        let holder = folders.first { $0.name == p.folder }
+        p.from = nil
+        p.uid = nil
+        if holder?.from != nil { p.folder = holder?.parent }
+        if keep { p.id = nextPolicyID }
+        let off = holder?.off == true
+        for k in profiles.indices {
+            guard let at = profiles[k].policies.firstIndex(of: id) else { continue }
+            if off { profiles[k].policies.remove(at: at) } else { profiles[k].policies[at] = p.id }
+        }
+        if off { p.enabled = false }
+        if keep {
+            policies[i].enabled = false
+            policies.insert(p, at: i)
+        } else {
+            policies[i] = p
+        }
+        groupFolders()
+    }
 
     /// The part of a followed policy that is its router's, for comparing.
     public func routersPart(of id: Int) -> ClientConfig {
@@ -226,12 +285,14 @@ extension ClientConfig {
             for p in profiles where p.from?.router == router { removeProfile(id: p.id) }
             let gone = Set(policies(from: router).map(\.id))
             policies.removeAll { gone.contains($0.id) }
+            folders.removeAll { $0.from?.router == router }
             for i in profiles.indices { profiles[i].policies.removeAll { gone.contains($0) } }
             let unused = Set(ruleLists.filter { $0.from?.router == router && policies(usingList: $0.name).isEmpty }.map(\.name))
             ruleLists.removeAll { $0.from?.router == router && unused.contains($0.name) }
             return
         }
         for i in policies.indices where policies[i].from?.router == router { policies[i].from = nil }
+        for i in folders.indices where folders[i].from?.router == router { folders[i].from = nil }
         for i in profiles.indices where profiles[i].from?.router == router { profiles[i].from = nil }
         for i in ruleLists.indices where ruleLists[i].from?.router == router { ruleLists[i].from = nil }
     }

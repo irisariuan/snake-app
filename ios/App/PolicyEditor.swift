@@ -164,16 +164,18 @@ struct PolicyEditor: View {
     // MARK: Rules: what the policy catches
 
     @ViewBuilder private var rulesTab: some View {
-        if let from = policy.from { FollowedNote(host: model, policy: policy, from: from) }
+        if let from = policy.from { FollowedNote(host: model, policy: policy, from: from) { dismiss() } }
         Section {
             TextField("Name", text: $policy.name)
                 .disabled(locked)
             if model.config.profiles.isEmpty {
                 Toggle("On", isOn: $policy.enabled)
             }
-            Picker("Folder", selection: Binding(get: { policy.folder ?? "" }, set: { policy.folder = $0.isEmpty ? nil : $0 })) {
-                Text("None").tag("")
-                ForEach(model.config.folderOrder, id: \.self) { Text($0).tag($0) }
+            if model.config.followedRouter(of: policy.folder) == nil {
+                Picker("Folder", selection: Binding(get: { policy.folder ?? "" }, set: { policy.folder = $0.isEmpty ? nil : $0 })) {
+                    Text("None").tag("")
+                    ForEach(model.config.openFolders, id: \.self) { Text($0).tag($0) }
+                }
             }
         }
         if !model.config.profiles.isEmpty {
@@ -626,7 +628,7 @@ struct SettingsEditor: View {
 
     /// Folders this one can go in: not itself, nor one inside it.
     private var possibleParents: [String] {
-        model.config.folders.map(\.name).filter { f in
+        model.config.folders.filter { $0.from == nil }.map(\.name).filter { f in
             guard let folder else { return true }
             return !model.config.folder(f, isIn: folder)
         }

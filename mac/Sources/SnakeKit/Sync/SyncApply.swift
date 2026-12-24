@@ -5,6 +5,7 @@ extension SyncRound {
     /// the document's, and what it lacks said in `missing`.
     static func applied(_ doc: SyncDoc, to config: ClientConfig, links: [String: String]) throws -> ClientConfig {
         var c = config
+        c.renameRoutersFolders(but: Set(doc.folders.compactMap { $0.text("name") }))
         let brought = FromRouters(c)
         let tunnels = Set(c.tunnels.map(\.id)), routers = Set(c.routers.map(\.key))
 

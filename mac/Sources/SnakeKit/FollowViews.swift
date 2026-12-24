@@ -38,6 +38,47 @@ extension FollowHost {
     }
 }
 
+/// Asks how a followed policy becomes the person's own, each time.
+private struct MakeOwn: ViewModifier {
+    let host: any FollowHost
+    @Binding var policy: Policy?
+    let done: () -> Void
+
+    func body(content: Content) -> some View {
+        let name = policy?.name ?? ""
+        content.confirmationDialog("Make “\(name)” your own?", isPresented: Binding(get: { policy != nil }, set: { if !$0 { policy = nil } }),
+                                   titleVisibility: .visible, presenting: policy) { p in
+            Button("Replace the Router's Here") { make(p, keep: false) }
+            Button("Keep Both") { make(p, keep: true) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy.")
+        }
+    }
+
+    private func make(_ p: Policy, keep: Bool) {
+        let host = host, helper = host.helper
+        Task {
+            if let why = await host.follow({ _ in }, { $0.makeOwn(p.id, keep: keep) }, { try await helper.makeOwn(p.id, keep: keep) }) {
+                host.followRefused(tr("“\(p.name)” still follows the router. ") + why)
+            }
+        }
+        done()
+    }
+}
+
+extension View {
+    /// The question for `policy`, when it is set. done: an answer was sent.
+    public func makesOwn(_ policy: Binding<Policy?>, host: any FollowHost, done: @escaping () -> Void = {}) -> some View {
+        modifier(MakeOwn(host: host, policy: policy, done: done))
+    }
+}
+
+extension FollowHost {
+    /// Whether a policy can be made the person's own: the helper knows how.
+    public func canMakeOwn(_ p: Policy) -> Bool { p.from != nil && status?.knows("follow_own") == true }
+}
+
 /// The saved routers, and whether their policies are followed.
 public struct FollowSection: View {
     private let host: any FollowHost
@@ -316,6 +357,24 @@ public struct FollowSheet: View {
             case let n: Text("\(n) more policies of the router are for other devices, so they are not here.")
             }
         }
+        if let own = detail?.own, !own.isEmpty {
+            Section {
+                ForEach(own) { p in
+                    LabeledContent {
+                        Button("Bring Back") {
+                            let helper = host.helper, key = router.key
+                            send({ _ in }) { try await helper.bringBack(router: key, p.id) }
+                        }
+                    } label: {
+                        Text(verbatim: p.name)
+                    }
+                }
+            } header: {
+                Text("Made Your Own")
+            } footer: {
+                Text("Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own.")
+            }
+        }
     }
 }
 
@@ -336,12 +395,16 @@ public struct FollowedNote: View {
     private let host: any FollowHost
     private let policy: Policy
     private let from: Origin
+    private let close: () -> Void
     @State private var notes: [String] = []
+    @State private var making: Policy?
 
-    public init(host: any FollowHost, policy: Policy, from: Origin) {
+    /// close: closes the editor, as the policy is the person's own now.
+    public init(host: any FollowHost, policy: Policy, from: Origin, close: @escaping () -> Void) {
         self.host = host
         self.policy = policy
         self.from = from
+        self.close = close
     }
 
     public var body: some View {
@@ -349,10 +412,14 @@ public struct FollowedNote: View {
         Section {
             Label("From the router “\(name)”", systemImage: "wifi.router")
             FollowNotes(notes)
+            if host.canMakeOwn(policy) {
+                Button("Make It Your Own…") { making = host.config.policies.first { $0.id == policy.id } }
+                    .makesOwn($making, host: host, done: close)
+            }
         } footer: {
             Text(host.status?.mayEdit(policy) == true
-                ? tr("What you change here is saved on the router, for every device that uses this policy. Its switches and its folder are only yours.")
-                : tr("Only the router can change this policy. Its switches and its folder are yours."))
+                ? tr("What you change here is saved on the router, for every device that uses this policy. Its switches are only yours.")
+                : tr("Only the router can change this policy. Its switches are yours."))
         }
         .task {
             notes = (try? await host.helper.following())?.follows.first { $0.router == from.router }?

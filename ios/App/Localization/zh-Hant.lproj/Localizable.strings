@@ -101,6 +101,7 @@
 "Blocked" = "已阻擋";
 "Blocked Connections Are" = "被阻擋的連線";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches. A choice made in a policy or folder wins over these." = "阻擋後，App 會退回普通 DNS，由 Snake 透過該名稱對應策略選擇的通道自行回應。「由各策略決定」會使用符合策略的防洩漏設定。在策略或資料夾中作出的選擇優先於這些設定。";
+"Bring Back" = "恢復";
 "Camera Not Allowed" = "未允許使用相機";
 "Cancel" = "取消";
 "Cannot Reach %@" = "無法連線到%1$@";
@@ -210,6 +211,7 @@
 "Folder" = "資料夾";
 "Follow This Router" = "跟隨此路由器";
 "Follow a Router" = "跟隨路由器";
+"Follows this router" = "跟隨此路由器";
 "For" = "持續時間";
 "For 1 Hour" = "1 小時";
 "For 30 Minutes" = "30 分鐘";
@@ -261,6 +263,7 @@
 "Its settings can be changed from here while it is on." = "它開啟時，可以從這裡更改其設定。";
 "Keep %@ Awake" = "保持%1$@喚醒";
 "Keep %lld Awake" = "保持%1$lld喚醒";
+"Keep Both" = "兩個都保留";
 "Keep Headers and Bodies" = "保留標頭和本文";
 "Keep Its Policies as My Own" = "保留其策略作為我自己的";
 "Keep Snake On" = "讓 Snake 保持開啟";
@@ -291,8 +294,12 @@
 "Look for a text in what apps send and sites answer, and record, block or replace it." = "在 App 傳送和網站回應的內容中尋找文字，並將其記錄、阻擋或取代。";
 "Look up a name in DNS, and read what Snake did lately." = "在 DNS 中查詢網域名稱，並查看 Snake 最近做了什麼。";
 "Looking on this network…" = "正在此網路中尋找…";
+"Made Your Own" = "已變為你自己的";
+"Make It Your Own…" = "變為我自己的…";
 "Make a New Certificate" = "產生新憑證";
 "Make a new certificate?" = "要產生新憑證嗎？";
+"Make “%@” your own?" = "將「%1$@」變為你自己的策略？";
+"Make “%lld” your own?" = "將「%1$lld」變為你自己的策略？";
 "Mamba Key" = "Mamba 金鑰";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router." = "像管理路由器一樣，管理同一網路中的 Mac、Windows PC 或 Linux 電腦上的 Snake。";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it." = "像管理路由器一樣，管理同一網路中的 Mac、Windows PC 或 Linux 電腦上的 Snake。請先在電腦的 Snake 中打開「電腦」，允許其他裝置管理它。";
@@ -435,6 +442,7 @@
 "Remove “%@”?" = "要移除「%1$@」嗎？";
 "Remove “%lld”?" = "要移除「%1$lld」嗎？";
 "Replace With" = "取代為";
+"Replace the Router's Here" = "在此取代路由器的策略";
 "Request" = "請求";
 "Requests" = "請求";
 "Resolvers" = "解析器";
@@ -675,6 +683,8 @@
 "With My Router" = "與我的路由器協作";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填寫網址後，「重新整理」會再次下載列表並取代下面的規則。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此順序，顏色也要相同。只有輸入正確圖示的裝置才會被加入；輸錯會結束等待，並需要新的圖示。";
+"You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy." = "你可以編輯和移動自己的策略，它不再隨路由器變更。如果用它取代路由器的策略，之後可以在路由器資料夾的設定中恢復那一個。如果兩個都保留，路由器的那一個會在此關閉。在路由器自己的網路上，仍由路由器決定，直到你在策略中更改這一點。";
+"Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "以下每個策略都由你自己的策略代替。恢復後，它會重新跟隨路由器，與你自己的策略並存。";
 "Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了其他裝置上的這些通道。請在此處加入同名的通道，或選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS 不允許 App 自行關閉並重新打開。此操作會停止 Snake 的路由並重新啟動，然後重新讀取所有內容。在此期間，App 會直接連線。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS 不會告知連線來自哪個 App，因此這裡不顯示。";

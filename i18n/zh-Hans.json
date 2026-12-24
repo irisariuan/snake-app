@@ -2755,7 +2755,19 @@
   "Things": "物品",
   "For example the commands run in a terminal, or the tools an editor runs. To cover only some steps down, write the number yourself: app:children[depth=1]: is what the app starts itself, depth=2 also what those programs start.": "例如在终端中运行的命令，或编辑器运行的工具。如果只想包括往下几层，请自己写上层数：app:children[depth=1]: 是 App 自己启动的程序，depth=2 还包括那些程序启动的程序。",
   "app:C:\\Program Files\\App\\app.exe is one program by its full path; app:name:curl a file name anywhere (wildcards and name:/regex/ work); app:pid:1234 one running process. !app: leaves a program out; app:children: also covers the programs it starts. app:children[depth=1]: covers only those it starts itself, depth=2 also what those start, and so on.": "app:C:\\Program Files\\App\\app.exe 按完整路径指定一个程序；app:name:curl 指定任意位置的文件名（可用通配符和 name:/正则/）；app:pid:1234 指定一个正在运行的进程。!app: 排除一个程序；app:children: 还包括它启动的程序。app:children[depth=1]: 只包括它自己启动的程序，depth=2 还包括那些程序启动的程序，依此类推。",
-  "the programs it starts, down to a number of steps": "它启动的程序，只到指定的层数"
+  "the programs it starts, down to a number of steps": "它启动的程序，只到指定的层数",
+  "Make “{0}” your own?": "将“{0}”变为你自己的策略？",
+  "Replace the Router's Here": "在此替换路由器的策略",
+  "Keep Both": "两个都保留",
+  "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy.": "你可以编辑和移动自己的策略，它不再随路由器变化。如果用它替换路由器的策略，之后可以在路由器文件夹的设置中恢复那一个。如果两个都保留，路由器的那一个会在此关闭。在路由器自己的网络上，仍由路由器决定，直到你在策略中更改这一点。",
+  "Bring Back": "恢复",
+  "Made Your Own": "已变为你自己的",
+  "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own.": "以下每个策略都由你自己的策略代替。恢复后，它会重新跟随路由器，与你自己的策略并存。",
+  "Make It Your Own…": "变为我自己的…",
+  "Follows this router": "跟随此路由器",
+  "“{0}” still follows the router. ": "“{0}”仍跟随路由器。",
+  "What you change here is saved on the router, for every device that uses this policy. Its switches are only yours.": "你在这里所做的更改会保存到路由器，对使用此策略的所有设备生效。它的开关只属于你。",
+  "Only the router can change this policy. Its switches are yours.": "只有路由器能更改此策略。它的开关由你决定。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

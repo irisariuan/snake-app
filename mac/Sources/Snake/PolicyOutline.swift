@@ -34,7 +34,10 @@ struct PolicyOutline: NSViewRepresentable {
     var apply: (ClientConfig) -> Void
     var editPolicy: (Policy) -> Void
     var showPath: (Policy) -> Void
+    /// A folder's settings, or what is followed for a router's.
     var editFolder: (String) -> Void
+    /// Makes a router's policy the person's own (nil: the helper cannot).
+    var makeOwn: ((Policy) -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -195,7 +198,7 @@ struct PolicyOutline: NSViewRepresentable {
                 guard let cell = view as? FolderCell else { return }
                 let isOpen = !parent.closed.contains(name)
                 let count = config.policies.filter { tree.isInside(.policy($0.id), folder: name) }.count
-                cell.show(name: name, isOpen: isOpen, count: count,
+                cell.show(name: name, isOpen: isOpen, count: count, followed: tree.closed.contains(name),
                           isOn: !(config.folders.first { $0.name == name }?.off ?? false))
                 cell.setAccessibilityIdentifier("folder-row-" + name)
                 cell.toggled = { [weak self] on in
@@ -277,7 +280,8 @@ struct PolicyOutline: NSViewRepresentable {
         // MARK: Dragging
 
         func outlineView(_ outlineView: NSOutlineView, pasteboardWriterForItem item: Any) -> (any NSPasteboardWriting)? {
-            guard let row = (item as? RowItem)?.row else { return nil }
+            // A router's policy stays in its folder.
+            guard let row = (item as? RowItem)?.row, !tree.stays(row) else { return nil }
             let board = NSPasteboardItem()
             board.setString(String(describing: row), forType: Self.dragType)
             return board
@@ -394,7 +398,7 @@ struct PolicyOutline: NSViewRepresentable {
             guard let outline, r >= 0, let row = (outline.item(atRow: r) as? RowItem)?.row else { return nil }
             let menu = NSMenu()
             let folders = tree.shown().compactMap { shown -> String? in
-                if case .folder(let name) = shown.row { return name }
+                if case .folder(let name) = shown.row, !tree.closed.contains(name) { return name }
                 return nil
             }
             func moveMenu(allowed: [String]) -> NSMenuItem {
@@ -415,9 +419,15 @@ struct PolicyOutline: NSViewRepresentable {
                 menu.addItem(ActionItem(tr("Show Path…")) { [weak self] in
                     if let p = self?.config.policies.first(where: { $0.id == id }) { self?.parent.showPath(p) }
                 })
-                menu.addItem(moveMenu(allowed: folders))
+                if !tree.stays(row) { menu.addItem(moveMenu(allowed: folders)) }
+                let policy = config.policies.first { $0.id == id }
+                if policy?.from != nil, parent.makeOwn != nil {
+                    menu.addItem(ActionItem(tr("Make It Your Own…")) { [weak self] in
+                        if let p = self?.config.policies.first(where: { $0.id == id }) { self?.parent.makeOwn?(p) }
+                    })
+                }
                 // A followed one would come back.
-                if config.policies.first(where: { $0.id == id })?.from == nil { menu.addItem(ActionItem(tr("Delete")) { [weak self] in
+                if policy?.from == nil { menu.addItem(ActionItem(tr("Delete")) { [weak self] in
                     guard let self else { return }
                     var c = self.config
                     c.policies.removeAll { $0.id == id }
@@ -652,6 +662,7 @@ final class FolderCell: NSTableCellView {
     private let toggle = NSSwitch()
     private let settings = NSButton()
     private var policies = 0
+    private var followed = false
     var toggled: ((Bool) -> Void)?
     var openSettings: (() -> Void)?
 
@@ -692,8 +703,10 @@ final class FolderCell: NSTableCellView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    func show(name: String, isOpen: Bool, count policies: Int, isOn: Bool) {
+    /// followed: it holds the policies of a router, and nothing else.
+    func show(name: String, isOpen: Bool, count policies: Int, followed: Bool, isOn: Bool) {
         self.name.stringValue = name
+        self.followed = followed
         self.policies = policies
         toggle.state = isOn ? .on : .off
         toggle.setAccessibilityLabel(name)
@@ -702,8 +715,9 @@ final class FolderCell: NSTableCellView {
 
     /// Closed, the header says how many policies are inside.
     func showOpen(_ isOpen: Bool) {
-        icon.image = NSImage(systemSymbolName: isOpen ? "folder" : "folder.fill", accessibilityDescription: nil)
-        count.stringValue = isOpen ? "" : (policies == 1 ? tr("1 policy") : tr("\(policies) policies"))
+        icon.image = NSImage(systemSymbolName: followed ? "wifi.router" : isOpen ? "folder" : "folder.fill", accessibilityDescription: nil)
+        let inside = policies == 1 ? tr("1 policy") : tr("\(policies) policies")
+        count.stringValue = [followed ? tr("Follows this router") : nil, isOpen ? nil : inside].compactMap { $0 }.joined(separator: " · ")
     }
 
     @objc private func flip() { toggled?(toggle.state == .on) }

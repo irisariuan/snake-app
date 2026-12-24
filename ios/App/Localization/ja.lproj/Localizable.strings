@@ -101,6 +101,7 @@
 "Blocked" = "ブロック";
 "Blocked Connections Are" = "ブロックした接続の扱い";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches. A choice made in a policy or folder wins over these." = "ブロックすると、アプリは通常の DNS に切り替わり、Snake がその名前のポリシーで選ばれたトンネルを通して応答します。「各ポリシーで設定」では、一致したポリシーの漏洩防止設定を使います。ポリシーやフォルダでの選択は、これらより優先されます。";
+"Bring Back" = "元に戻す";
 "Camera Not Allowed" = "カメラが許可されていません";
 "Cancel" = "キャンセル";
 "Cannot Reach %@" = "%1$@に接続できません";
@@ -210,6 +211,7 @@
 "Folder" = "フォルダ";
 "Follow This Router" = "このルーターをフォロー";
 "Follow a Router" = "ルーターをフォロー";
+"Follows this router" = "このルーターをフォロー中";
 "For" = "期間";
 "For 1 Hour" = "1 時間";
 "For 30 Minutes" = "30 分間";
@@ -261,6 +263,7 @@
 "Its settings can be changed from here while it is on." = "オンの間は、ここから設定を変更できます。";
 "Keep %@ Awake" = "%1$@をスリープさせない";
 "Keep %lld Awake" = "%1$lldをスリープさせない";
+"Keep Both" = "両方を残す";
 "Keep Headers and Bodies" = "ヘッダと本文を残す";
 "Keep Its Policies as My Own" = "ポリシーを自分のものとして残す";
 "Keep Snake On" = "Snake をオンのままにする";
@@ -291,8 +294,12 @@
 "Look for a text in what apps send and sites answer, and record, block or replace it." = "アプリが送る内容とサイトの応答からテキストを探し、記録、ブロック、または置き換えます。";
 "Look up a name in DNS, and read what Snake did lately." = "DNS で名前を検索したり、Snake の最近の動作を確認したりできます。";
 "Looking on this network…" = "このネットワークで探しています…";
+"Made Your Own" = "自分のものにしたポリシー";
+"Make It Your Own…" = "自分のものにする…";
 "Make a New Certificate" = "新しい証明書を作成";
 "Make a new certificate?" = "新しい証明書を作成しますか？";
+"Make “%@” your own?" = "「%1$@」を自分のポリシーにしますか？";
+"Make “%lld” your own?" = "「%1$lld」を自分のポリシーにしますか？";
 "Mamba Key" = "Mamba の鍵";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router." = "ルーターと同じように、同じネットワーク上の Mac、Windows PC、Linux コンピュータの Snake を管理します。";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it." = "ルーターと同じように、同じネットワーク上の Mac、Windows PC、Linux コンピュータの Snake を管理します。まずコンピュータの Snake で「コンピュータ」を開き、ほかのデバイスによる管理の許可をオンにしてください。";
@@ -435,6 +442,7 @@
 "Remove “%@”?" = "「%1$@」を削除しますか？";
 "Remove “%lld”?" = "「%1$lld」を削除しますか？";
 "Replace With" = "置き換え後";
+"Replace the Router's Here" = "ここではルーターのものを置き換える";
 "Request" = "リクエスト";
 "Requests" = "リクエスト";
 "Resolvers" = "リゾルバ";
@@ -675,6 +683,8 @@
 "With My Router" = "自分のルーターと連携";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "ウェブアドレスがあると、「更新」でリストをもう一度ダウンロードし、下のルールを置き換えます。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが追加されます。間違えると待機が終わり、新しいアイコンが必要になります。";
+"You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy." = "自分のポリシーは編集や移動ができ、ルーターの変更は反映されなくなります。ルーターのものを置き換えた場合は、ルーターのフォルダの設定で元に戻せます。両方を残した場合、ルーターのものはここではオフになります。ルーター自身のネットワークでは、ポリシーで変更するまで引き続きルーターが決めます。";
+"Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "これらの代わりに自分のポリシーが使われます。元に戻すと、自分のポリシーとは別に、再びルーターをフォローします。";
 "Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスにあるこれらのトンネルを使っています。同じ名前のトンネルをここに追加するか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS では、アプリが自分を閉じて開き直すことはできません。Snake のルーティングを停止して開始し直し、すべてを読み込み直します。その間、アプリは直接接続します。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS は接続元のアプリを知らせないため、表示されません。";
