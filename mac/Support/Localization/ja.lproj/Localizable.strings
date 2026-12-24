@@ -45,7 +45,7 @@
 "A tunnel of %@ that ends at this router, such as its Snakey server. Policies set to \"Via %lld\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$@のトンネルのうち、このルーターにつながるもの（ルーターの Snakey サーバーなど）。「%2$lld 経由」に設定したポリシーは、このルーターのネットワークの外ではこのトンネルで通信を送り、行き先はルーター自身のルールが決めます。";
 "A tunnel of %lld that ends at this router, such as its Snakey server. Policies set to \"Via %@\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$lldのトンネルのうち、このルーターにつながるもの（ルーターの Snakey サーバーなど）。「%2$@ 経由」に設定したポリシーは、このルーターのネットワークの外ではこのトンネルで通信を送り、行き先はルーター自身のルールが決めます。";
 "A tunnel of %lld that ends at this router, such as its Snakey server. Policies set to \"Via %lld\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$lldのトンネルのうち、このルーターにつながるもの（ルーターの Snakey サーバーなど）。「%2$lld 経由」に設定したポリシーは、このルーターのネットワークの外ではこのトンネルで通信を送り、行き先はルーター自身のルールが決めます。";
-"A tunnel that is not saved in iCloud stays on this device, and your other devices do not see it in your policies. One that you switch off is taken out of iCloud, and every device keeps what it has." = "iCloud に保存していないトンネルはこのデバイスにとどまり、ほかのデバイスのポリシーには表示されません。オフにしたトンネルは iCloud から取り除かれますが、各デバイスにあるものはそのまま残ります。";
+"A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in policies that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has." = "iCloud に保存していないトンネルはこのデバイスにとどまります。ほかのデバイスに表示されるのは名前だけで、すべてのトンネルを同期するポリシーに限られます。オフにしたトンネルは iCloud から取り除かれますが、各デバイスにあるものはそのまま残ります。";
 "Action" = "動作";
 "Add" = "追加";
 "Add App…" = "アプリを追加…";
@@ -63,6 +63,7 @@
 "Address" = "アドレス";
 "Address for Devices" = "デバイス用のアドレス";
 "Address, Protocols and Ports" = "アドレス、プロトコル、ポート";
+"All Tunnels" = "すべてのトンネル";
 "Allow for All Apps" = "すべてのアプリで許可";
 "Alone" = "単独";
 "Alone: %@ uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %@ tells it which policy each connection follows; elsewhere %@ uses its own tunnels." = "単独：%1$@はどこでも自分のトンネルを使います。自分のルーターと連携：保存したルーターのネットワークではルーターが通信を運び、%2$@は各接続がどのポリシーに従うかを伝えます。それ以外では%3$@は自分のトンネルを使います。";
@@ -85,8 +86,9 @@
 "App" = "アプリ";
 "App Path" = "アプリのパス";
 "App, PID, site, policy or DNS" = "アプリ、PID、サイト、ポリシー、DNS";
-"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. Switched on, your other devices take over the tunnels of this device that are saved in iCloud." = "すぐに反映されます。ここではデバイスごとにトンネルを選び、ポリシーのほかの部分は同期されます。オンにすると、このデバイスがここで使っているトンネルのうち iCloud に保存したものを、ほかのデバイスも使うようになります。";
-"Applies at once. Your devices use the same tunnels here, of those saved in iCloud. Switched off, each device chooses its own and keeps what it has." = "すぐに反映されます。iCloud に保存したトンネルについて、どのデバイスもここで同じものを使います。オフにすると、デバイスごとにトンネルを選び、今の選択はそのまま残ります。";
+"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device." = "すぐに反映されます。ここではデバイスごとにトンネルを選び、ポリシーのほかの部分は同期されます。別の項目を選ぶと、ほかのデバイスはこのデバイスのトンネルを引き継ぎます。";
+"Applies at once. Your devices have the same list of tunnels here. One that you remove from this policy is removed on every device. A device that lacks a tunnel shows it under “Tunnels Not on This Device”." = "すぐに反映されます。ここではどのデバイスも同じトンネルのリストを使います。このポリシーから取り除いたトンネルは、すべてのデバイスで取り除かれます。トンネルがないデバイスでは「このデバイスにないトンネル」に表示されます。";
+"Applies at once. Your devices use the same tunnels here, of those saved in iCloud. A tunnel that is only on one device stays there, and the others do not see it. When you choose All Tunnels, your other devices take over the list of this device." = "すぐに反映されます。iCloud に保存したトンネルについて、どのデバイスもここで同じものを使います。1台のデバイスにしかないトンネルはそこにとどまり、ほかのデバイスには表示されません。「すべてのトンネル」を選ぶと、ほかのデバイスはこのデバイスのリストを引き継ぎます。";
 "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "すぐに反映されます。ほかのデバイスは、このトンネルを鍵、ユーザ名、パスワードと一緒に受け取れるようになり、このデバイスは iCloud に保存したトンネルを受け取ります。";
 "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "すぐに反映されます。ほかのデバイスは、このトンネルを鍵、ユーザ名、パスワードと一緒に受け取ります。オフにすると iCloud から取り除かれますが、各デバイスにあるものはそのまま残ります。";
 "Apps" = "アプリ";
@@ -293,6 +295,7 @@
 "Keep Both" = "両方を残す";
 "Keep Headers and Bodies" = "ヘッダと本文を残す";
 "Keep Its Policies as My Own" = "ポリシーを自分のものとして残す";
+"Keep Only on This Device" = "このデバイスにのみ残す";
 "Keep in iCloud" = "iCloud に残す";
 "Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
 "Key Fingerprint" = "鍵のフィンガープリント";
@@ -404,6 +407,7 @@
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "ポリシーと同じく、1 行に 1 ルールです。example.com はサイトとそのサブドメイン、asn:13335 はネットワーク、cidr:203.0.113.0/24 またはアドレスだけならアドレス範囲、# はコメントです。";
 "Only Sites Whose Name Can Be Hidden" = "名前を隠せるサイトのみ";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "ここでペアリングしたデバイスだけが、同じネットワーク上でのみ管理できます。ここでできることのほとんどができます。アクティビティやトンネルの鍵を見たり、すべての設定を変更したりできます。ヘルパーを停止したり、この Mac を管理できる相手を選んだりすることはできません。デバイスを Control キーを押しながらクリックすると削除できます。";
+"Only on This Device" = "このデバイスにのみあるもの";
 "Open Snake" = "Snake を開く";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "デバイスの %1$@ アプリでこのファイルを開いてください。デバイスの鍵が入っているため、非公開で移し、その後は削除してください。Snake は控えを残しません。今すぐ保存してください。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "デバイスの %1$lld アプリでこのファイルを開いてください。デバイスの鍵が入っているため、非公開で移し、その後は削除してください。Snake は控えを残しません。今すぐ保存してください。";
@@ -522,8 +526,10 @@
 "Save" = "保存";
 "Save This Router…" = "このルーターを保存…";
 "Save in iCloud" = "iCloud に保存";
+"Save in iCloud…" = "iCloud に保存…";
 "Save or cancel your changes first." = "先に変更を保存するかキャンセルしてください。";
 "Saved As" = "保存名";
+"Saved in iCloud" = "iCloud に保存したもの";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake がオンか一時停止中か、どのプロファイルが実行中かを伝えます。同じ内容をテキストで返します。";
 "Section" = "セクション";
 "See What Changed" = "変更内容を見る";
@@ -583,7 +589,6 @@
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "現在実行中のプロファイルでポリシーを切り替えます。ポリシーがオフの間、その通信はトンネルを通らずに直接出ていくことがあります。オンかどうかを返します。";
 "Sync Now" = "今すぐ同期";
 "Sync Policies with iCloud" = "iCloud でポリシーを同期";
-"Sync This Policy’s Tunnels" = "このポリシーのトンネルを同期";
 "Sync Tunnels Saved in iCloud" = "iCloud に保存したトンネルを同期";
 "Tablet" = "タブレット";
 "Tags" = "タグ";
@@ -684,6 +689,7 @@
 "Tunnel to This Router" = "このルーターへのトンネル";
 "Tunnels" = "トンネル";
 "Tunnels Not on This Device" = "このデバイスにないトンネル";
+"Tunnels to Sync" = "同期するトンネル";
 "Tunnels, in Order" = "トンネル（順番どおり）";
 "Turn" = "切り替え先";
 "Turn Off" = "オフにする";
@@ -739,8 +745,8 @@
 "Works For" = "代理元";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy." = "自分のポリシーは編集や移動ができ、ルーターの変更は反映されなくなります。ルーターのものを置き換えた場合は、ルーターのフォルダの設定で元に戻せます。両方を残した場合、ルーターのものはここではオフになります。ルーター自身のネットワークでは、ポリシーで変更するまで引き続きルーターが決めます。";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "これらの代わりに自分のポリシーが使われます。元に戻すと、自分のポリシーとは別に、再びルーターをフォローします。";
-"Your policies use these tunnels, which are saved in iCloud. Choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、iCloud に保存したこれらのトンネルを使っています。代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
-"Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、iCloud に保存したこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにしてここに取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
+"Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。そのトンネルがあるデバイスで iCloud に保存するか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
+"Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、ほかのデバイスのこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにして iCloud に保存されているものを取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "connected over %@" = "接続済み（%1$@）";
 "connected over %lld" = "接続済み（%1$lld）";
 "home.example.org or 203.0.113.7" = "home.example.org または 203.0.113.7";

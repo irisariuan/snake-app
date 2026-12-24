@@ -543,9 +543,9 @@ import Testing
     @Test func eachDeviceChoosesTheTunnelsOfAPolicy() async throws {
         let cloud = MemoryCloud(), (mac, phone) = await sharing(cloud), uid = try #require(mac.saved.policies[0].uid)
         #expect(phone.saved.policies[0].tunnels == ["Home-here"])
-        await mac.sync.setSharesTunnels(of: uid, false)
+        await mac.sync.setTunnelsShared(of: uid, .own)
         await phone.sync.sync()
-        #expect(!mac.sync.sharesTunnels(of: uid) && !phone.sync.sharesTunnels(of: uid))
+        #expect(mac.sync.tunnelsShared(of: uid) == .own && phone.sync.tunnelsShared(of: uid) == .own)
         // Each keeps what it has, and none hears of the other's choice.
         #expect([mac, phone].allSatisfy { $0.saved.policies[0].tunnels == ["Home-here"] && $0.saved.policies[0].missing == nil })
         phone.saved.policies[0].tunnels = ["Work-here"]
@@ -558,11 +558,11 @@ import Testing
         // A device that has none yet is blocked until one is chosen.
         let pad = Device(cloud, tunnels: [])
         _ = await pad.sync.turnOn()
-        #expect(pad.saved.policies[0].missing == [.elsewhere] && !pad.sync.sharesTunnels(of: uid))
+        #expect(pad.saved.policies[0].missing == [.elsewhere] && pad.sync.tunnelsShared(of: uid) == .own)
         // Together again: the others take over this one's.
-        await phone.sync.setSharesTunnels(of: uid, true)
+        await phone.sync.setTunnelsShared(of: uid, .saved)
         await mac.sync.sync()
-        #expect(mac.sync.sharesTunnels(of: uid) && mac.saved.policies.map(\.tunnels) == [["Work-here"]])
+        #expect(mac.sync.tunnelsShared(of: uid) == .saved && mac.saved.policies.map(\.tunnels) == [["Work-here"]])
         let writes = await cloud.written
         for d in [phone, mac, phone] { await d.sync.sync() }
         #expect(await cloud.written == writes)
@@ -572,8 +572,8 @@ import Testing
     @Test func aPolicySwitchedOffline() async throws {
         let cloud = MemoryCloud(), (mac, phone) = await sharing(cloud), uid = try #require(mac.saved.policies[0].uid)
         phone.ready = .no("offline")
-        await phone.sync.setSharesTunnels(of: uid, false)
-        #expect(!phone.sync.sharesTunnels(of: uid))
+        await phone.sync.setTunnelsShared(of: uid, .own)
+        #expect(phone.sync.tunnelsShared(of: uid) == .own)
         // Meanwhile the other one chooses another tunnel for all.
         mac.saved.policies[0].tunnels = ["Work-here"]
         await mac.sync.sync()
@@ -581,14 +581,14 @@ import Testing
         await phone.sync.sync()
         await mac.sync.sync()
         #expect(phone.saved.policies.map(\.tunnels) == [["Home-here"]] && mac.saved.policies.map(\.tunnels) == [["Work-here"]])
-        #expect(!mac.sync.sharesTunnels(of: uid) && !phone.sync.sharesTunnels(of: uid))
+        #expect(mac.sync.tunnelsShared(of: uid) == .own && phone.sync.tunnelsShared(of: uid) == .own)
     }
 
     /// The Default page has a tunnel; the Mac follows it from now on.
     @Test func aDeviceWithoutATunnelStaysBlockedWhateverOthersChoose() async throws {
         let cloud = MemoryCloud(), (mac, phone) = await sharing(cloud), uid = try #require(mac.saved.policies[0].uid)
         mac.saved.global = { var g = PolicySettings(); g.tunnels = ["Work-here"]; return g }()
-        await mac.sync.setSharesTunnels(of: uid, false)
+        await mac.sync.setTunnelsShared(of: uid, .own)
         await phone.sync.sync()
         phone.sync.delete(phone.saved.tunnels[0], from: &phone.saved)
         await phone.sync.sync()
@@ -606,18 +606,18 @@ import Testing
     @Test(arguments: [true, false]) func sharedAgainTheOthersFollow(withTunnels: Bool) async throws {
         let cloud = MemoryCloud(), (mac, phone) = await sharing(cloud), uid = try #require(mac.saved.policies[0].uid)
         if !withTunnels { await phone.sync.leaveTunnels(removing: false) }
-        await mac.sync.setSharesTunnels(of: uid, false)
+        await mac.sync.setTunnelsShared(of: uid, .own)
         await phone.sync.sync()
         mac.saved.policies[0].tunnels = ["Work-here"]
-        await mac.sync.setSharesTunnels(of: uid, true)
+        await mac.sync.setTunnelsShared(of: uid, .saved)
         for d in [phone, mac, phone] { await d.sync.sync() }
         #expect(phone.saved.policies.map(\.tunnels) == [["Work-here"]] && mac.saved.policies.map(\.tunnels) == [["Work-here"]])
         // With none, the policy goes the way of its folder everywhere.
-        await mac.sync.setSharesTunnels(of: uid, false)
+        await mac.sync.setTunnelsShared(of: uid, .own)
         await phone.sync.sync()
         mac.saved.global = { var g = PolicySettings(); g.tunnels = ["Home-here"]; return g }()
         mac.saved.policies[0].tunnels = []
-        await mac.sync.setSharesTunnels(of: uid, true)
+        await mac.sync.setTunnelsShared(of: uid, .saved)
         for d in [phone, mac, phone] { await d.sync.sync() }
         for d in [mac, phone] {
             #expect(d.saved.policies.map(\.tunnels) == [[]] && d.saved.effective(d.saved.policies[0]).tunnels == ["Home-here"])
@@ -632,13 +632,13 @@ import Testing
         phone.saved.fillUIDs()
         let turning = Task { await phone.sync.turnOn() }
         while !phone.sync.isOn { await Task.yield() }
-        try await phone.sync.setSharesTunnels(of: #require(phone.saved.policies[0].uid), false)
+        try await phone.sync.setTunnelsShared(of: #require(phone.saved.policies[0].uid), .own)
         phone.ready = .yes
         _ = await turning.value
         await phone.sync.sync()
         await mac.sync.sync()
         #expect(phone.names == ["One"] && mac.names == ["One"] && phone.saved.policies[0].tunnels == ["Home-here"])
-        #expect(try !mac.sync.sharesTunnels(of: #require(mac.saved.policies[0].uid)) && !phone.sync.sharesTunnels(of: #require(phone.saved.policies[0].uid)))
+        #expect(try mac.sync.tunnelsShared(of: #require(mac.saved.policies[0].uid)) == .own && phone.sync.tunnelsShared(of: #require(phone.saved.policies[0].uid)) == .own)
     }
 
     /// The Default page has a tunnel, which must not take the traffic of a
@@ -657,9 +657,9 @@ import Testing
         let uid = try #require(mac.saved.policies[0].uid)
         // Offline, both turns of the switch come to iCloud as one.
         if offline { pad.ready = .no("offline") }
-        await pad.sync.setSharesTunnels(of: uid, false)
+        await pad.sync.setTunnelsShared(of: uid, .own)
         if !offline { for d in [mac, phone] { await d.sync.sync() } }
-        await pad.sync.setSharesTunnels(of: uid, true)
+        await pad.sync.setTunnelsShared(of: uid, .saved)
         pad.ready = .yes
         for d in [pad, mac, phone, pad, mac, phone] { await d.sync.sync() }
         #expect(isBlocked(phone) && isBlocked(pad) && mac.saved.policies.map(\.tunnels) == [["Home-here"]])
@@ -668,12 +668,12 @@ import Testing
     @Test func sharedAgainByOneThatDeletedItsTunnel() async throws {
         let cloud = MemoryCloud(), (mac, phone) = await sharing(cloud), uid = try #require(mac.saved.policies[0].uid)
         mac.saved.global = { var g = PolicySettings(); g.tunnels = ["Work-here"]; return g }()
-        await mac.sync.setSharesTunnels(of: uid, false)
+        await mac.sync.setTunnelsShared(of: uid, .own)
         await phone.sync.sync()
         mac.sync.delete(mac.saved.tunnels[0], from: &mac.saved)
         await mac.sync.sync()
         #expect(isBlocked(mac))
-        await mac.sync.setSharesTunnels(of: uid, true)
+        await mac.sync.setTunnelsShared(of: uid, .saved)
         for d in [phone, mac, phone] { await d.sync.sync() }
         #expect(isBlocked(mac) && phone.saved.policies.map(\.tunnels) == [["Home-here"]])
     }
@@ -681,12 +681,12 @@ import Testing
     /// Taken out of iCloud meanwhile, a tunnel is the device's own.
     @Test func sharedAgainWithoutATunnelTakenOut() async throws {
         let cloud = MemoryCloud(), (mac, phone) = await sharing(cloud), uid = try #require(mac.saved.policies[0].uid)
-        await mac.sync.setSharesTunnels(of: uid, false)
+        await mac.sync.setTunnelsShared(of: uid, .own)
         await phone.sync.sync()
         await mac.sync.setSaved("Home-here", false)
         await phone.sync.sync()
         mac.saved.policies[0].tunnels = ["Work-here"]
-        await mac.sync.setSharesTunnels(of: uid, true)
+        await mac.sync.setTunnelsShared(of: uid, .saved)
         for d in [phone, mac, phone] { await d.sync.sync() }
         #expect(Set(phone.saved.policies[0].tunnels) == ["Home-here", "Work-here"] && mac.saved.policies[0].tunnels == ["Work-here"])
     }
@@ -694,15 +694,131 @@ import Testing
     /// The one that shares again has only a tunnel that stays on it.
     @Test func sharedAgainWithNoneInICloud() async throws {
         let cloud = MemoryCloud(), (mac, phone) = await sharing(cloud), uid = try #require(mac.saved.policies[0].uid)
-        await mac.sync.setSharesTunnels(of: uid, false)
+        await mac.sync.setTunnelsShared(of: uid, .own)
         await phone.sync.sync()
         mac.saved.tunnels.append(Tunnel(id: "own", name: "Own", type: TunnelType.wireGuard, conf: "own"))
         mac.saved.policies[0].tunnels = ["own"]
         await mac.sync.sync()
-        await mac.sync.setSharesTunnels(of: uid, true)
+        await mac.sync.setTunnelsShared(of: uid, .saved)
         for d in [phone, mac, phone, mac] { await d.sync.sync() }
         #expect(phone.saved.policies.map(\.tunnels) == [["Home-here"]] && mac.saved.policies[0].tunnels.contains("own"))
         #expect(try await inICloud(cloud) == ["Home", "Work"])
+    }
+
+    /// Each has a tunnel that is only on it; One uses the Mac's.
+    private func apart(_ cloud: MemoryCloud, phone tunnels: [String] = ["Phone"]) async throws -> (mac: Device, phone: Device, uid: String) {
+        let safe = MemorySafe(), mac = Device(cloud, tunnels: ["Home", "Mac"], safe: safe), phone = Device(cloud, tunnels: tunnels, safe: safe)
+        mac.saved.tunnels[1].conf = "mac"
+        for i in phone.saved.tunnels.indices { phone.saved.tunnels[i].conf = "phone" }
+        mac.add("One", tunnels: ["Mac-here"])
+        _ = await mac.sync.turnOn()
+        await mac.sync.setSaved("Home-here", true)
+        _ = await phone.sync.turnOn()
+        await phone.sync.addTunnels()
+        return (mac, phone, try #require(mac.saved.policies[0].uid))
+    }
+
+    private func missing(_ d: Device) -> [String] { d.saved.missingTunnels.compactMap(\.name) }
+
+    @Test func aPolicySharesItsWholeList() async throws {
+        let cloud = MemoryCloud(), (mac, phone, uid) = try await apart(cloud)
+        func format() async throws -> Int { try SyncDoc.read(#require(await cloud.read()).data).format }
+        #expect(missing(phone).isEmpty && phone.saved.policies[0].missing == [.elsewhere])
+        #expect(try await format() == 3)
+        await mac.sync.setTunnelsShared(of: uid, .all)
+        await phone.sync.sync()
+        #expect(missing(phone) == ["Mac"] && isBlocked(phone) && phone.sync.tunnelsShared(of: uid) == .all)
+        // Only its name went there.
+        #expect(try await inICloud(cloud) == ["Home"] && !mac.sync.isSaved("Mac-here"))
+        #expect(try await format() == 4)
+        // One of the phone's own shows on the Mac.
+        phone.saved.policies[0].tunnels = ["Phone-here"]
+        for d in [phone, mac] { await d.sync.sync() }
+        #expect(mac.saved.policies[0].tunnels == ["Mac-here"] && missing(mac) == ["Phone"])
+        // Taken out on one device it is gone on both, whoever edits next.
+        phone.saved.policies[0].missing = nil
+        for d in [phone, mac] { await d.sync.sync() }
+        #expect(mac.saved.policies[0].tunnels.isEmpty && missing(mac) == ["Phone"] && isBlocked(mac))
+        for (i, d) in [mac, phone, mac, phone].enumerated() {
+            d.saved.policies[0].domains = ["\(i).example"]
+            for d in [d, mac, phone] { await d.sync.sync() }
+        }
+        #expect(phone.saved.policies[0].tunnels == ["Phone-here"] && missing(phone).isEmpty)
+        #expect(mac.saved.policies[0].tunnels.isEmpty && missing(mac) == ["Phone"] && isBlocked(mac))
+        let writes = await cloud.written
+        for d in [mac, phone] { await d.sync.sync() }
+        #expect(await cloud.written == writes && mac.sync.notes.isEmpty && phone.sync.notes.isEmpty)
+    }
+
+    /// With a yes the keys go along, in the same round.
+    @Test func theWholeListWithItsKeys() async throws {
+        let cloud = MemoryCloud(), (mac, phone, uid) = try await apart(cloud), writes = await cloud.written
+        await mac.sync.setTunnelsShared(of: uid, .all, saving: ["Mac-here"])
+        #expect(await cloud.written == writes + 1)
+        await phone.sync.sync()
+        #expect(try await inICloud(cloud) == ["Home", "Mac"] && mac.sync.isSaved("Mac-here"))
+        let new = try #require(phone.saved.tunnels.first { $0.name == "Mac" })
+        #expect(phone.saved.policies[0].tunnels == [new.id] && phone.saved.policies[0].missing == nil && new.conf == "mac")
+        // Later a yes brings one that was only named.
+        phone.saved.policies[0].tunnels.append("Phone-here")
+        for d in [phone, mac] { await d.sync.sync() }
+        #expect(missing(mac) == ["Phone"])
+        await phone.sync.saveInICloud(["Phone-here"])
+        await mac.sync.sync()
+        #expect(missing(mac).isEmpty && mac.saved.policies[0].tunnels.count == 2)
+        // Out of iCloud again, it is still the policy's.
+        await mac.sync.setSaved("Mac-here", false)
+        for d in [phone, mac] { await d.sync.sync() }
+        for d in [mac, phone] { #expect(d.saved.policies[0].tunnels.count == 2 && missing(d).isEmpty) }
+    }
+
+    /// Everyone keeps what it has when less is shared, and nobody hears of
+    /// what is only on another device.
+    @Test(arguments: [PolicyTunnels.saved, .own]) func lessIsSharedAgain(_ less: PolicyTunnels) async throws {
+        let cloud = MemoryCloud(), (mac, phone, uid) = try await apart(cloud)
+        await mac.sync.setTunnelsShared(of: uid, .all)
+        await phone.sync.sync()
+        phone.saved.policies[0].tunnels = ["Phone-here"]
+        for d in [phone, mac] { await d.sync.sync() }
+        await mac.sync.setTunnelsShared(of: uid, less)
+        for d in [phone, mac, phone] { await d.sync.sync() }
+        #expect(mac.saved.policies[0].tunnels == ["Mac-here"] && phone.saved.policies[0].tunnels == ["Phone-here"])
+        #expect([mac, phone].allSatisfy { $0.saved.policies[0].missing == nil && $0.sync.tunnelsShared(of: uid) == less })
+        let doc = try SyncDoc.read(#require(await cloud.read()).data)
+        #expect(!doc.tunnels.values.contains { ["Mac", "Phone"].contains($0.name) } && doc.format == 3)
+        // All again: the others take over this one's list.
+        await phone.sync.setTunnelsShared(of: uid, .all)
+        for d in [mac, phone, mac] { await d.sync.sync() }
+        #expect(mac.saved.policies[0].tunnels.isEmpty && missing(mac) == ["Phone"] && phone.saved.policies[0].tunnels == ["Phone-here"])
+        #expect(isBlocked(mac) && mac.saved.policies.count == 1)
+    }
+
+    /// The Default page has a tunnel, which must not take the traffic.
+    @Test func aWholeListFromABlockedDevice() async throws {
+        let cloud = MemoryCloud(), (mac, phone, uid) = try await apart(cloud, phone: [])
+        mac.saved.global = { var g = PolicySettings(); g.tunnels = ["Home-here"]; return g }()
+        for d in [mac, phone] { await d.sync.sync() }
+        #expect(isBlocked(phone))
+        await phone.sync.setTunnelsShared(of: uid, .all)
+        #expect(isBlocked(phone))
+        for d in [mac, phone, mac] { await d.sync.sync() }
+        #expect(mac.saved.policies[0].tunnels == ["Mac-here"] && isBlocked(phone) && missing(phone) == ["Mac"])
+        // The Mac deletes it: nobody has a tunnel there, and nobody goes out.
+        mac.sync.delete(mac.saved.tunnels[1], from: &mac.saved)
+        for d in [mac, phone, mac] { await d.sync.sync() }
+        #expect(isBlocked(mac) && isBlocked(phone))
+    }
+
+    /// Two choices before they hear of each other: the first one holds.
+    @Test func chosenOnTwoDevices() async throws {
+        let cloud = MemoryCloud(), (mac, phone, uid) = try await apart(cloud)
+        phone.ready = .no("offline")
+        await phone.sync.setTunnelsShared(of: uid, .own)
+        await mac.sync.setTunnelsShared(of: uid, .all)
+        phone.ready = .yes
+        for d in [phone, mac, phone] { await d.sync.sync() }
+        for d in [mac, phone] { #expect(d.sync.tunnelsShared(of: uid) == .all && d.saved.policies.count == 1) }
+        #expect(mac.saved.policies[0].tunnels == ["Mac-here"] && isBlocked(phone))
     }
 
     @Test func anEditThatLeavesNoWayStaysBlocked() throws {

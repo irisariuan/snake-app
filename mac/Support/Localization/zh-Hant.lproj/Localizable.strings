@@ -45,7 +45,7 @@
 "A tunnel of %@ that ends at this router, such as its Snakey server. Policies set to \"Via %lld\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$@上終點為此路由器的通道，例如連線其 Snakey 伺服器的通道。設為「經由%2$lld」的策略在離開此路由器的網路時會透過它傳送流量，由此路由器自己的規則決定去向。";
 "A tunnel of %lld that ends at this router, such as its Snakey server. Policies set to \"Via %@\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$lld上終點為此路由器的通道，例如連線其 Snakey 伺服器的通道。設為「經由%2$@」的策略在離開此路由器的網路時會透過它傳送流量，由此路由器自己的規則決定去向。";
 "A tunnel of %lld that ends at this router, such as its Snakey server. Policies set to \"Via %lld\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "%1$lld上終點為此路由器的通道，例如連線其 Snakey 伺服器的通道。設為「經由%2$lld」的策略在離開此路由器的網路時會透過它傳送流量，由此路由器自己的規則決定去向。";
-"A tunnel that is not saved in iCloud stays on this device, and your other devices do not see it in your policies. One that you switch off is taken out of iCloud, and every device keeps what it has." = "未儲存到 iCloud 的通道只留在此裝置上，你的其他裝置不會在策略中看到它。關閉某條通道的開關後，它會從 iCloud 中移除，各裝置保留已有的通道。";
+"A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in policies that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has." = "未儲存到 iCloud 的通道只留在此裝置上。你的其他裝置只能看到它的名稱，而且只在同步所有通道的策略中看到。關閉某條通道的開關後，它會從 iCloud 中移除，各裝置保留已有的通道。";
 "Action" = "動作";
 "Add" = "新增";
 "Add App…" = "新增 App…";
@@ -63,6 +63,7 @@
 "Address" = "位址";
 "Address for Devices" = "供裝置使用的位址";
 "Address, Protocols and Ports" = "位址、通訊協定和連接埠";
+"All Tunnels" = "所有通道";
 "Allow for All Apps" = "對所有 App 允許";
 "Alone" = "單獨";
 "Alone: %@ uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %@ tells it which policy each connection follows; elsewhere %@ uses its own tunnels." = "單獨：%1$@在任何地方都使用自己的通道。與我的路由器協作：在已儲存路由器的網路中，由該路由器承載流量，%2$@告訴它每個連線遵循哪個策略；在其他地方，%3$@使用自己的通道。";
@@ -85,8 +86,9 @@
 "App" = "App";
 "App Path" = "App 路徑";
 "App, PID, site, policy or DNS" = "App、PID、網站、策略或 DNS";
-"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. Switched on, your other devices take over the tunnels of this device that are saved in iCloud." = "立即生效。每部裝置在此處自行選擇通道，策略的其餘部分會同步。開啟後，你的其他裝置會改用此裝置在此處選擇的、儲存在 iCloud 中的通道。";
-"Applies at once. Your devices use the same tunnels here, of those saved in iCloud. Switched off, each device chooses its own and keeps what it has." = "立即生效。你的各裝置在此處使用相同的通道（僅限儲存在 iCloud 中的通道）。關閉後，每部裝置自行選擇通道，並保留現有的選擇。";
+"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device." = "立即生效。每部裝置在此處自行選擇通道，策略的其餘部分會同步。選擇其他選項後，你的其他裝置會改用此裝置的通道。";
+"Applies at once. Your devices have the same list of tunnels here. One that you remove from this policy is removed on every device. A device that lacks a tunnel shows it under “Tunnels Not on This Device”." = "立即生效。你的各裝置在此處使用相同的通道列表。從此策略中移除的通道，會在每部裝置上一併移除。缺少某條通道的裝置會在「此裝置上沒有的通道」中顯示它。";
+"Applies at once. Your devices use the same tunnels here, of those saved in iCloud. A tunnel that is only on one device stays there, and the others do not see it. When you choose All Tunnels, your other devices take over the list of this device." = "立即生效。你的各裝置在此處使用相同的通道（僅限儲存在 iCloud 中的通道）。只在某部裝置上的通道會留在那裡，其他裝置看不到它。選擇「所有通道」後，你的其他裝置會改用此裝置的通道列表。";
 "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "立即生效。你的其他裝置可以取得這條通道及其金鑰、使用者名稱和密碼，此裝置也會取得儲存在 iCloud 中的通道。";
 "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "立即生效。你的其他裝置會取得這條通道及其金鑰、使用者名稱和密碼。關閉後，它會從 iCloud 中移除，各裝置保留已有的通道。";
 "Apps" = "App";
@@ -293,6 +295,7 @@
 "Keep Both" = "兩個都保留";
 "Keep Headers and Bodies" = "保留標頭和本文";
 "Keep Its Policies as My Own" = "保留其策略作為我自己的";
+"Keep Only on This Device" = "僅保留在此裝置上";
 "Keep in iCloud" = "保留在 iCloud";
 "Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "讓策略、資料夾、規則清單和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。使用哪個方案由每部裝置自行決定。已儲存的路由器留在此裝置上。針對 App 的規則只在 Mac 上有效。";
 "Key Fingerprint" = "金鑰指紋";
@@ -404,6 +407,7 @@
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "每行一條規則，與策略中相同：example.com 表示網站及其子網域，asn:13335 表示一個網路，cidr:203.0.113.0/24 或直接寫位址表示位址範圍，# 表示註解。";
 "Only Sites Whose Name Can Be Hidden" = "僅限可隱藏網域名稱的網站";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "僅限你在這裡配對的裝置，且僅限同一網路。它們幾乎可以做你在這裡能做的一切：檢視你的活動和通道金鑰，並更改所有設定。它們不能停止輔助程式，也不能選擇誰來管理這台 Mac。按住 Control 鍵點一下裝置即可移除。";
+"Only on This Device" = "僅在此裝置上";
 "Open Snake" = "打開 Snake";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "請在裝置的 %1$@ App 中打開該檔案。它包含裝置的金鑰，請私下傳送，用完後刪除。Snake 不保留副本，請立即儲存。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "請在裝置的 %1$lld App 中打開該檔案。它包含裝置的金鑰，請私下傳送，用完後刪除。Snake 不保留副本，請立即儲存。";
@@ -522,8 +526,10 @@
 "Save" = "儲存";
 "Save This Router…" = "儲存此路由器…";
 "Save in iCloud" = "儲存到 iCloud";
+"Save in iCloud…" = "儲存到 iCloud…";
 "Save or cancel your changes first." = "請先儲存或取消你的更改。";
 "Saved As" = "儲存名稱";
+"Saved in iCloud" = "儲存在 iCloud 中的";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "告訴你 Snake 是開啟還是暫停，以及正在執行哪個方案。同時以文字形式返回。";
 "Section" = "部分";
 "See What Changed" = "查看更改內容";
@@ -583,7 +589,6 @@
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "在目前執行的方案中開關一個策略。策略關閉期間，它的流量可能不經通道直接連線。傳回該策略是否開啟。";
 "Sync Now" = "立即同步";
 "Sync Policies with iCloud" = "透過 iCloud 同步策略";
-"Sync This Policy’s Tunnels" = "同步此策略的通道";
 "Sync Tunnels Saved in iCloud" = "同步儲存在 iCloud 中的通道";
 "Tablet" = "平板電腦";
 "Tags" = "標籤";
@@ -684,6 +689,7 @@
 "Tunnel to This Router" = "到此路由器的通道";
 "Tunnels" = "通道";
 "Tunnels Not on This Device" = "此裝置上沒有的通道";
+"Tunnels to Sync" = "要同步的通道";
 "Tunnels, in Order" = "通道（按順序）";
 "Turn" = "切換為";
 "Turn Off" = "關閉";
@@ -739,8 +745,8 @@
 "Works For" = "代表";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy." = "你可以編輯和移動自己的策略，它不再隨路由器變更。如果用它取代路由器的策略，之後可以在路由器資料夾的設定中恢復那一個。如果兩個都保留，路由器的那一個會在此關閉。在路由器自己的網路上，仍由路由器決定，直到你在策略中更改這一點。";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "這些策略分別由你自己的策略代替。恢復後，它會重新跟隨路由器，與你自己的策略並存。";
-"Your policies use these tunnels, which are saved in iCloud. Choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了這些儲存在 iCloud 中的通道。請選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
-"Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了這些儲存在 iCloud 中的通道。請開啟「同步儲存在 iCloud 中的通道」將其同步到此處，或選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
+"Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了這些位於你其他裝置上的通道。請在擁有該通道的裝置上將其儲存到 iCloud，或選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
+"Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了這些位於你其他裝置上的通道。請開啟「同步儲存在 iCloud 中的通道」以取得其中已儲存到 iCloud 的通道，或選擇此裝置上的一條通道來代替。在此之前，沒有其他通道可用的流量會被封鎖，絕不會直接連線。";
 "connected over %@" = "已連線（%1$@）";
 "connected over %lld" = "已連線（%1$lld）";
 "home.example.org or 203.0.113.7" = "home.example.org 或 203.0.113.7";

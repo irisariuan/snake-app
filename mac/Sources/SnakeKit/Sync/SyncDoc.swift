@@ -12,8 +12,12 @@ public struct SyncDoc: Codable, Equatable, Sendable {
     /// Raised when an older app would misread the document; such an app
     /// leaves it alone.
     /// 2: tunnels that are not saved in iCloud are not named. 3: for some
-    /// policies each device chooses the tunnels (`OwnTunnels.apart`).
-    public static let format = 3
+    /// policies each device chooses the tunnels (`OwnTunnels.apart`). 4: some
+    /// policies name all their tunnels (PolicyTunnels.all).
+    public static let format = 4
+
+    /// Without such a policy an app that knows only 3 goes on with it.
+    var formatNeeded: Int { policies.contains { $0.tunnelsShared == .all } ? 4 : 3 }
 
     /// A tunnel as far as the others need to know it.
     public struct TunnelName: Codable, Equatable, Sendable {
@@ -21,7 +25,7 @@ public struct SyncDoc: Codable, Equatable, Sendable {
         public var type: String
     }
 
-    public var format = SyncDoc.format
+    public var format = 3
     /// In the order that decides.
     var policies: [SyncFields] = []
     var profiles: [SyncFields] = []

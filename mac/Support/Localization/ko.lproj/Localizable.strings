@@ -45,7 +45,7 @@
 "A tunnel of %@ that ends at this router, such as its Snakey server. Policies set to \"Via %lld\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "이 라우터에서 끝나는 %1$@의 터널(예: 라우터의 Snakey 서버). “%2$lld 경유”로 설정된 정책은 이 라우터의 네트워크 밖에서 이 터널로 트래픽을 보내며, 이 라우터의 규칙이 목적지를 결정합니다.";
 "A tunnel of %lld that ends at this router, such as its Snakey server. Policies set to \"Via %@\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "이 라우터에서 끝나는 %1$lld의 터널(예: 라우터의 Snakey 서버). “%2$@ 경유”로 설정된 정책은 이 라우터의 네트워크 밖에서 이 터널로 트래픽을 보내며, 이 라우터의 규칙이 목적지를 결정합니다.";
 "A tunnel of %lld that ends at this router, such as its Snakey server. Policies set to \"Via %lld\" send their traffic through it away from this router's network, so this router's own rules decide where it goes." = "이 라우터에서 끝나는 %1$lld의 터널(예: 라우터의 Snakey 서버). “%2$lld 경유”로 설정된 정책은 이 라우터의 네트워크 밖에서 이 터널로 트래픽을 보내며, 이 라우터의 규칙이 목적지를 결정합니다.";
-"A tunnel that is not saved in iCloud stays on this device, and your other devices do not see it in your policies. One that you switch off is taken out of iCloud, and every device keeps what it has." = "iCloud에 저장하지 않은 터널은 이 기기에만 남으며, 다른 기기의 정책에는 보이지 않습니다. 스위치를 끈 터널은 iCloud에서 제거되고, 각 기기에 있는 터널은 그대로 유지됩니다.";
+"A tunnel that is not saved in iCloud stays on this device. Your other devices see only its name, and only in policies that sync all tunnels. One that you switch off is taken out of iCloud, and every device keeps what it has." = "iCloud에 저장하지 않은 터널은 이 기기에만 남습니다. 다른 기기에는 이름만 보이며, 모든 터널을 동기화하는 정책에서만 보입니다. 스위치를 끈 터널은 iCloud에서 제거되고, 각 기기에 있는 터널은 그대로 유지됩니다.";
 "Action" = "동작";
 "Add" = "추가";
 "Add App…" = "앱 추가…";
@@ -63,6 +63,7 @@
 "Address" = "주소";
 "Address for Devices" = "기기용 주소";
 "Address, Protocols and Ports" = "주소, 프로토콜 및 포트";
+"All Tunnels" = "모든 터널";
 "Allow for All Apps" = "모든 앱에서 허용";
 "Alone" = "단독";
 "Alone: %@ uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %@ tells it which policy each connection follows; elsewhere %@ uses its own tunnels." = "단독: %1$@이(가) 어디서나 자체 터널을 사용합니다. 내 라우터와 함께: 저장된 라우터의 네트워크에서는 라우터가 트래픽을 처리하고 %2$@이(가) 각 연결이 따를 정책을 알려 줍니다. 그 외에는 %3$@이(가) 자체 터널을 사용합니다.";
@@ -85,8 +86,9 @@
 "App" = "앱";
 "App Path" = "앱 경로";
 "App, PID, site, policy or DNS" = "앱, PID, 사이트, 정책 또는 DNS";
-"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. Switched on, your other devices take over the tunnels of this device that are saved in iCloud." = "바로 적용됩니다. 여기서는 기기마다 터널을 따로 선택하고, 정책의 나머지는 동기화됩니다. 켜면 이 기기가 여기서 사용하는 터널 중 iCloud에 저장된 것을 다른 기기도 사용합니다.";
-"Applies at once. Your devices use the same tunnels here, of those saved in iCloud. Switched off, each device chooses its own and keeps what it has." = "바로 적용됩니다. iCloud에 저장된 터널에 한해 모든 기기가 여기서 같은 터널을 사용합니다. 끄면 기기마다 터널을 따로 선택하며, 현재 선택은 그대로 유지됩니다.";
+"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device." = "바로 적용됩니다. 여기서는 기기마다 터널을 따로 선택하고, 정책의 나머지는 동기화됩니다. 다른 옵션을 선택하면 다른 기기가 이 기기의 터널을 이어받습니다.";
+"Applies at once. Your devices have the same list of tunnels here. One that you remove from this policy is removed on every device. A device that lacks a tunnel shows it under “Tunnels Not on This Device”." = "바로 적용됩니다. 여기서는 모든 기기가 같은 터널 목록을 사용합니다. 이 정책에서 제거한 터널은 모든 기기에서 제거됩니다. 터널이 없는 기기에서는 ‘이 기기에 없는 터널’에 표시됩니다.";
+"Applies at once. Your devices use the same tunnels here, of those saved in iCloud. A tunnel that is only on one device stays there, and the others do not see it. When you choose All Tunnels, your other devices take over the list of this device." = "바로 적용됩니다. iCloud에 저장된 터널에 한해 모든 기기가 여기서 같은 터널을 사용합니다. 한 기기에만 있는 터널은 그 기기에 남고 다른 기기에는 보이지 않습니다. ‘모든 터널’을 선택하면 다른 기기가 이 기기의 목록을 이어받습니다.";
 "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "바로 적용됩니다. 다른 기기가 이 터널을 키, 사용자 이름, 암호와 함께 받을 수 있고, 이 기기는 iCloud에 저장된 터널을 받습니다.";
 "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "바로 적용됩니다. 다른 기기가 이 터널을 키, 사용자 이름, 암호와 함께 받습니다. 끄면 iCloud에서 제거되고, 각 기기에 있는 터널은 그대로 유지됩니다.";
 "Apps" = "앱";
@@ -293,6 +295,7 @@
 "Keep Both" = "둘 다 유지";
 "Keep Headers and Bodies" = "헤더와 본문 보관";
 "Keep Its Policies as My Own" = "정책을 내 것으로 유지";
+"Keep Only on This Device" = "이 기기에만 유지";
 "Keep in iCloud" = "iCloud에 유지";
 "Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "정책, 폴더, 규칙 목록, 프로필을 Mac, iPhone, iPad에서 똑같이 유지하며 어떤 정책이 켜져 있는지도 포함됩니다. 어떤 프로필을 쓸지는 기기마다 정합니다. 저장한 라우터는 이 기기에 남습니다. 앱에 대한 규칙은 Mac에서만 작동합니다.";
 "Key Fingerprint" = "키 지문";
@@ -404,6 +407,7 @@
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "정책과 마찬가지로 한 줄에 규칙 하나입니다. example.com은 사이트와 그 하위 도메인, asn:13335는 네트워크, cidr:203.0.113.0/24 또는 주소만 쓰면 주소 범위, #은 주석입니다.";
 "Only Sites Whose Name Can Be Hidden" = "이름을 숨길 수 있는 사이트만";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "여기에서 페어링한 기기만, 같은 네트워크에서만 가능합니다. 여기에서 할 수 있는 거의 모든 것을 할 수 있습니다. 활동과 터널 키를 보고 모든 설정을 변경할 수 있습니다. 도우미를 중지하거나 누가 이 Mac을 관리할지 선택할 수는 없습니다. 기기를 Control-클릭하여 제거하십시오.";
+"Only on This Device" = "이 기기에만 있음";
 "Open Snake" = "Snake 열기";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "기기의 %1$@ 앱에서 파일을 여십시오. 기기의 키가 들어 있으니 비공개로 옮기고 이후 삭제하십시오. Snake는 사본을 보관하지 않으니 지금 저장하십시오.";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "기기의 %1$lld 앱에서 파일을 여십시오. 기기의 키가 들어 있으니 비공개로 옮기고 이후 삭제하십시오. Snake는 사본을 보관하지 않으니 지금 저장하십시오.";
@@ -522,8 +526,10 @@
 "Save" = "저장";
 "Save This Router…" = "이 라우터 저장…";
 "Save in iCloud" = "iCloud에 저장";
+"Save in iCloud…" = "iCloud에 저장…";
 "Save or cancel your changes first." = "먼저 변경 사항을 저장하거나 취소하세요.";
 "Saved As" = "저장된 이름";
+"Saved in iCloud" = "iCloud에 저장된 터널";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake가 켜져 있는지, 일시 정지되었는지, 어떤 프로필이 실행 중인지 알려 줍니다. 같은 내용을 텍스트로 반환합니다.";
 "Section" = "섹션";
 "See What Changed" = "변경 내용 보기";
@@ -583,7 +589,6 @@
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "지금 실행 중인 프로필에서 정책을 켜거나 끕니다. 정책이 꺼져 있는 동안 해당 트래픽은 터널 없이 직접 나갈 수 있습니다. 켜져 있는지를 반환합니다.";
 "Sync Now" = "지금 동기화";
 "Sync Policies with iCloud" = "iCloud로 정책 동기화";
-"Sync This Policy’s Tunnels" = "이 정책의 터널 동기화";
 "Sync Tunnels Saved in iCloud" = "iCloud에 저장된 터널 동기화";
 "Tablet" = "태블릿";
 "Tags" = "태그";
@@ -684,6 +689,7 @@
 "Tunnel to This Router" = "이 라우터로 가는 터널";
 "Tunnels" = "터널";
 "Tunnels Not on This Device" = "이 기기에 없는 터널";
+"Tunnels to Sync" = "동기화할 터널";
 "Tunnels, in Order" = "터널(순서대로)";
 "Turn" = "전환";
 "Turn Off" = "끄기";
@@ -739,8 +745,8 @@
 "Works For" = "대신하는 앱";
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy." = "내 정책은 편집하고 옮길 수 있으며, 더 이상 라우터를 따라 바뀌지 않습니다. 라우터의 정책을 대체한 경우 라우터 폴더의 설정에서 되돌릴 수 있습니다. 둘 다 유지하면 라우터의 정책은 여기에서 꺼집니다. 라우터 자체 네트워크에서는 정책에서 바꾸기 전까지 계속 라우터가 결정합니다.";
 "Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "이 정책들 대신 내 정책이 사용됩니다. 되돌리면 내 정책과 별도로 다시 라우터를 따릅니다.";
-"Your policies use these tunnels, which are saved in iCloud. Choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 iCloud에 저장된 이 터널들을 사용합니다. 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
-"Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 iCloud에 저장된 이 터널들을 사용합니다. ‘iCloud에 저장된 터널 동기화’를 켜서 여기로 가져오거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
+"Your policies use these tunnels of your other devices. Save one in iCloud on the device that has it, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기의 이 터널들을 사용합니다. 터널이 있는 기기에서 iCloud에 저장하거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
+"Your policies use these tunnels of your other devices. Switch on “Sync Tunnels Saved in iCloud” to bring those that are saved there, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "정책이 다른 기기의 이 터널들을 사용합니다. ‘iCloud에 저장된 터널 동기화’를 켜서 그중 iCloud에 저장된 터널을 가져오거나, 대신 사용할 이 기기의 터널을 선택하세요. 그때까지 다른 터널이 없는 트래픽은 차단되며 직접 나가지 않습니다.";
 "connected over %@" = "연결됨(%1$@)";
 "connected over %lld" = "연결됨(%1$lld)";
 "home.example.org or 203.0.113.7" = "home.example.org 또는 203.0.113.7";
