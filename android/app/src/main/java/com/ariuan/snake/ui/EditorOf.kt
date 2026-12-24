@@ -76,8 +76,8 @@ internal fun EditorOf(
             is Editing.OfFolder -> key(e) {
                 // The folder of a router's policies has no settings of its
                 // own: what is followed. Also when that ends meanwhile.
-                val router = rememberSaveable { e.name?.let { config.followedRouter(it) }?.key }
-                if (router != null) FollowPage(model, config, status, router, snackbar, onDone = back)
+                val router = rememberSaveable { e.name?.let { config.followedRouter(it) }?.key.orEmpty() }
+                if (router.isNotEmpty()) FollowPage(model, config, status, router, snackbar, onDone = back)
                 else FolderEditor(model, config, e, snackbar, onDone = back)
             }
 
