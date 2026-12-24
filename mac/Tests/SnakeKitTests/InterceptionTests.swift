@@ -18,6 +18,10 @@ import Testing
         #expect(try String(decoding: JSONEncoder().encode(c.intercepts), as: UTF8.self).contains(#""ech_as_sent":true"#))
         c.intercepts.upgradesECH = true
         #expect(c.intercepts.echAsSent == nil)
+        c.intercepts.opensECH = true
+        #expect(try String(decoding: JSONEncoder().encode(c.intercepts), as: UTF8.self).contains(#""open_ech":true"#))
+        #expect(try ClientConfig.answer(JSONEncoder().encode(c)) == c)
+        c.intercepts.opensECH = false
         c.intercepts.blocksRefused = false
         c.intercepts.domains = []
         c.intercepts.rules = []

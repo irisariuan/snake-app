@@ -25,6 +25,8 @@ public sealed class Interception
     /// The site's name goes on as the program sent it, instead of hidden
     /// (ECH) where the site can do that.
     [JsonPropertyName("ech_as_sent")] public bool? EchAsSent { get; set; }
+    /// Listed sites are opened also where the program hides their name (ECH).
+    [JsonPropertyName("open_ech")] public bool? OpenEch { get; set; }
     /// Refuse the connections of programs that do not accept the
     /// certificate, instead of leaving them alone.
     [JsonPropertyName("block_refused")] public bool? BlockRefused { get; set; }
@@ -47,7 +49,7 @@ public sealed class Interception
         }
     }
 
-    [JsonIgnore] public bool IsEmpty => KeepBodies is null && On != true && EchOnly != true && EchAsSent != true && BlockRefused != true && Domains.Count == 0 && SiteRules is null && Rules.Count == 0 && Extra is not { Count: > 0 };
+    [JsonIgnore] public bool IsEmpty => KeepBodies is null && On != true && EchOnly != true && EchAsSent != true && OpenEch != true && BlockRefused != true && Domains.Count == 0 && SiteRules is null && Rules.Count == 0 && Extra is not { Count: > 0 };
 
     /// The list for all connections, from before each policy had its own
     /// (Policy.Mitm). It counts until it is moved there.

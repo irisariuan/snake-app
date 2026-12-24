@@ -689,6 +689,9 @@ Blocked: QUIC, so that the app takes TCP, which can be intercepted
 the app does not accept Snake's certificate, and its connections to this site are blocked
 the app did not accept Snake's certificate
 the app does not accept Snake's certificate
+the app does not try again with the key that Snake offers
+Snake closed the connection so that the site's name is not shown; the app can hide it again within a few minutes
+Snake could not send the hidden connection on
 the app does not know Snake's certificate
 the app hung up several times: it seems not to accept Snake's certificate
 Snake could not verify the site

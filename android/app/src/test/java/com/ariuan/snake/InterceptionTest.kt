@@ -18,10 +18,11 @@ class InterceptionTest {
 
     @Test
     fun settingsKeepWhatTheyDoNotKnow() {
-        val text = """{"mode":"isolated","mitm":{"on":true,"domains":["example.com"],"later":{"a":1},
+        val text = """{"mode":"isolated","mitm":{"on":true,"domains":["example.com"],"open_ech":true,"later":{"a":1},
             "rules":[{"direction":"upload","where":"url","pattern":"/track","action":"block","new":[2]}]}}"""
         val c = Config.parse(text)
         assertTrue(c.rest.isEmpty())
+        assertTrue(c.intercepts.openEch)
         val back = c.toJson().getJSONObject("mitm")
         assertEquals(plain(JSONObject(text).getJSONObject("mitm")), plain(back))
         // Empty ones stay as they came, and are not kept once the person emptied them.
