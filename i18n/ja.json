@@ -2777,7 +2777,12 @@
   "“{0}” still follows the router. ": "「{0}」は引き続きルーターをフォローしています。",
   "What you change here is saved on the router, for every device that uses this policy. Its switches are only yours.": "ここでの変更はルーターに保存され、このポリシーを使うすべてのデバイスに適用されます。オン／オフは自分だけのものです。",
   "Only the router can change this policy. Its switches are yours.": "このポリシーを変更できるのはルーターだけです。オン／オフは自分で決められます。",
-  "Save or cancel your changes first.": "先に変更を保存するかキャンセルしてください。"
+  "Save or cancel your changes first.": "先に変更を保存するかキャンセルしてください。",
+  "Replace the router's here": "ここではルーターのものを置き換える",
+  "Keep both": "両方を残す",
+  "Bring back": "元に戻す",
+  "Made your own": "自分のものにしたポリシー",
+  "Make it your own…": "自分のものにする…"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

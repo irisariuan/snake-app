@@ -246,6 +246,8 @@ data class Folder(
     val parent: String = "",
     /** For a folder with no policies at any depth: how many policies come before it in the list. */
     val at: Int? = null,
+    /** The folder of the policies that follow a router: it holds those and nothing else (Follow.kt). */
+    val from: Origin? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         settings.writeTo(this)
@@ -253,15 +255,17 @@ data class Folder(
         if (off) put("off", true)
         if (parent.isNotEmpty()) put("parent", parent)
         at?.let { put("at", it) }
+        from?.let { put("from", it.toJson()) }
     }
 
     companion object {
-        private val known = setOf("name", "off", "parent", "at")
+        private val known = setOf("name", "off", "parent", "at", "from")
 
         fun from(o: JSONObject) = Folder(
             o.optString("name"), o.optBoolean("off"), Settings.from(o, known),
             parent = if (o.isNull("parent")) "" else o.optString("parent"),
             at = if (o.has("at") && !o.isNull("at")) o.optInt("at") else null,
+            from = Origin.of(o),
         )
     }
 }

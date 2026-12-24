@@ -5,7 +5,10 @@ import org.json.JSONObject
 
 /** The sample router lets this device follow it a few seconds after it asks. */
 internal class DemoFollow {
-    private class Followed(val name: String, val asked: Long, var profile: Int = 0, var choices: Map<String, String> = emptyMap())
+    private class Followed(val name: String, val asked: Long, var profile: Int = 0, var choices: Map<String, String> = emptyMap()) {
+        /** The router's policies that the person made their own, by its numbers. */
+        val own = sortedMapOf<Int, Policy>()
+    }
 
     private val follows = LinkedHashMap<String, Followed>()
 
@@ -37,7 +40,7 @@ internal class DemoFollow {
             c = c.copy(
                 policies = c.policies + new,
                 ruleLists = c.ruleLists.filter { it.name != list.name } + list,
-                folders = if (c.folder("Flat") == null) c.folders + Folder("Flat") else c.folders,
+                folders = c.folders.filter { it.name != "Flat" } + Folder("Flat", from = Origin(key)),
             )
         }
         return c
@@ -63,6 +66,25 @@ internal class DemoFollow {
             "/tunnels" -> {
                 val t = body.optJSONObject("tunnels") ?: JSONObject()
                 follows[key]?.choices = t.keys().asSequence().associateWith { t.optString(it) }
+            }
+            "/own" -> {
+                val p = config.policies.firstOrNull { it.id == body.optInt("id") }
+                val from = p?.from ?: return ApiResult(400, """{"error":"this device does not follow that router"}""")
+                val keep = body.optBoolean("keep")
+                if (!keep) follows[from.router]?.own?.put(from.id, p)
+                save(config.makeOwn(p.id, keep))
+            }
+            "/back" -> {
+                val f = follows[key]
+                f?.own?.remove(body.optInt("id"))?.let { p ->
+                    val id = config.newPolicy().id
+                    save(
+                        config.copy(
+                            policies = config.policies + p.copy(id = id),
+                            profiles = config.profiles.map { if (it.id == f.profile) it.copy(policies = it.policies + id) else it },
+                        ),
+                    )
+                }
             }
             "/edit" -> {
                 val base = Policy.from(body.getJSONObject("base"))
@@ -97,6 +119,7 @@ internal class DemoFollow {
             }
             val o = JSONObject().put("router", key).put("others", 2)
             if (f.profile != 0) o.put("tunnels", tunnels).put("policies", notes)
+            o.put("own", JSONArray().also { a -> f.own.forEach { (id, p) -> a.put(JSONObject().put("id", id).put("name", p.name)) } })
             list.put(o)
         }
         return JSONObject().put("name", follows.values.firstOrNull()?.name ?: "Pixel").put("code", "4F7K-92QD").put("follows", list).toString()

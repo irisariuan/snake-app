@@ -7,9 +7,9 @@ import java.time.OffsetDateTime
 // Following a router (snake-core daemon/follow.go): a profile of this device
 // has the policies of a saved router that apply to it, also away from home,
 // and goes along with their changes. The router's owner allows it on the
-// router's page. What is the router's is marked "from"; the switches, the
-// folder and the place in the list are the person's. The same as
-// mac/Sources/SnakeKit/Follow.swift.
+// router's page. What is the router's is marked "from", also the folder its
+// policies are in, which holds nothing else; the switches and the place of
+// that folder are the person's. The same as mac/Sources/SnakeKit/Follow.swift.
 
 /** Where a policy, a profile or a rule list comes from. */
 data class Origin(
@@ -89,7 +89,12 @@ data class FollowDetail(
     val others: Int = 0,
     val tunnels: List<Tunnel> = emptyList(),
     val policies: List<Notes> = emptyList(),
+    /** Policies of the router that are left out here, as the person made them their own. */
+    val own: List<Own> = emptyList(),
 ) {
+    /** id: the policy's number at the router. */
+    data class Own(val id: Int, val name: String)
+
     /** A tunnel of the router, and what it is on this device. */
     data class Tunnel(
         val id: String,
@@ -129,6 +134,7 @@ data class FollowDetail(
             others = o.optInt("others"),
             tunnels = o.objects("tunnels").map { Tunnel(it.optString("id"), it.optString("name"), it.optString("choice"), it.optString("now")) },
             policies = o.objects("policies").map { Notes(it.optInt("id"), it.strings("notes"), it.optBoolean("kill_forced")) },
+            own = o.objects("own").map { Own(it.optInt("id"), it.optString("name")) },
         )
     }
 }
@@ -171,6 +177,65 @@ fun Config.routerName(from: Origin): String = savedRouter(from.router)?.label ?:
 
 fun Config.policiesFrom(router: String): List<Policy> = policies.filter { it.from?.router == router }
 
+/** The router whose policies the folder holds; null: an ordinary folder. */
+fun Config.followedRouter(folder: String): RouterLink? = folder(folder)?.from?.let { savedRouter(it.router) }
+
+/**
+ * Shows a followed policy as the person's own, as the core will make it: in
+ * the same profiles, next to the router's folder, with lists of its own
+ * (snake-core daemon/followfit.go makeOwn).
+ */
+fun Config.makeOwn(id: Int, keep: Boolean): Config {
+    val i = policies.indexOfFirst { it.id == id }
+    val was = policies.getOrNull(i) ?: return this
+    val router = was.from?.router ?: return this
+    val holder = folder(was.folder)?.takeIf { it.from != null }
+    val off = holder?.off == true
+    val new = if (keep) newPolicy().id else id
+    var c = this
+    val lists = was.lists.map { name ->
+        val (with, own) = c.withOwnList(name)
+        c = with
+        own
+    }
+    val own = was.copy(
+        id = new, from = null, folder = if (holder != null) holder.parent else was.folder, lists = lists,
+        enabled = was.enabled && !off, rest = was.rest - "uid",
+    )
+    // Not between the router's: in front of them, or behind them when it was
+    // the last, or takes all traffic and was not the first.
+    val first = policies.indexOfFirst { it.from?.router == router }
+    val last = policies.indexOfLast { it.from?.router == router }
+    val to = if (i > first && (i == last || was.allTraffic)) last + 1 else first
+    val left = if (keep) was.copy(enabled = false) else null
+    c = c.copy(
+        policies = policies.take(to).mapNotNull { if (it.id == id) left else it } + own + policies.drop(to).mapNotNull { if (it.id == id) left else it },
+        profiles = profiles.map { p -> p.copy(policies = p.policies.mapNotNull { if (it != id) it else if (off) null else new }) },
+    )
+    if (keep) return c
+    // A list that no policy of the router uses now goes, or is the person's
+    // when a policy of theirs uses it.
+    return c.copy(
+        ruleLists = c.ruleLists.mapNotNull { l ->
+            val users = c.policiesUsing(l.name)
+            when {
+                l.from == null || l.name !in was.lists || users.any { it.from != null } -> l
+                users.isEmpty() -> null
+                else -> l.copy(from = null)
+            }
+        },
+    )
+}
+
+/** With a list of the person that says the same as a router's, which changes with the router; and its name. */
+private fun Config.withOwnList(name: String): Pair<Config, String> {
+    val l = ruleLists.firstOrNull { it.name == name }
+    if (l?.from == null) return this to name
+    ruleLists.firstOrNull { it.from == null && it.domains == l.domains && it.asns == l.asns && it.cidrs == l.cidrs }?.let { return this to it.name }
+    val free = generateSequence(2) { it + 1 }.map { "$name $it" }.first { n -> ruleLists.none { it.name.equals(n, ignoreCase = true) } }
+    return copy(ruleLists = ruleLists + l.copy(name = free, from = null)) to free
+}
+
 /**
  * Following ended. remove: what was the router's goes; else it stays as the
  * person's own.
@@ -180,6 +245,7 @@ fun Config.stopFollowing(router: String, remove: Boolean): Config {
     if (!remove) {
         return copy(
             policies = policies.map { if (theirs(it.from)) it.copy(from = null) else it },
+            folders = folders.map { if (theirs(it.from)) it.copy(from = null) else it },
             profiles = profiles.map { if (theirs(it.from)) it.copy(from = null) else it },
             ruleLists = ruleLists.map { if (theirs(it.from)) it.copy(from = null) else it },
         )
@@ -188,6 +254,7 @@ fun Config.stopFollowing(router: String, remove: Boolean): Config {
     val c = profiles.filter { theirs(it.from) }.fold(this) { c, p -> c.withoutProfile(p.id) }
     val left = c.copy(
         policies = c.policies.filter { it.id !in gone },
+        folders = c.folders.filter { !theirs(it.from) },
         profiles = c.profiles.map { p -> p.copy(policies = p.policies.filter { it !in gone }) },
     )
     return left.copy(ruleLists = left.ruleLists.filter { !theirs(it.from) || left.policiesUsing(it.name).isNotEmpty() })
