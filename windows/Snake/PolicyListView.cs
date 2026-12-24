@@ -173,6 +173,8 @@ public sealed class PolicyListView : Grid
 
     private void Press(ListRow row, Border card, PointerRoutedEventArgs e)
     {
+        // The router's policies stay in their folder.
+        if (tree.Stays(row)) return;
         // Touch scrolls the page; touch moves use the arrows.
         if (e.Pointer.PointerDeviceType == PointerDeviceType.Touch) return;
         if (!e.GetCurrentPoint(card).Properties.IsLeftButtonPressed) return;
@@ -228,6 +230,7 @@ public sealed class PolicyListView : Grid
         if (floating is null || line is null || ring is null) return;
         Canvas.SetTop(floating, y - grab);
         plan = tree.Plan(item, boxes, y);
+        line.Opacity = ring.Opacity = plan is null ? 0 : 1;
         if (plan is null) return;
         // Rows have a gap between them: the line sits in the middle of it.
         var lineY = boxes.Any(b => b.MinY == plan.LineY) ? plan.LineY - Gap / 2 : plan.LineY + Gap / 2;

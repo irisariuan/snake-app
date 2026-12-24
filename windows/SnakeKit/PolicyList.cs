@@ -34,6 +34,8 @@ public sealed class PolicyTree
 {
     // What each folder holds, in order; "" is the top level (folder names are never empty).
     private readonly Dictionary<string, List<ListRow>> children = new() { [""] = [] };
+    // The folders that hold what follows a router: no row goes in or out.
+    private readonly HashSet<string> closed = [];
 
     private static string Key(string? folder) => folder ?? "";
 
@@ -51,6 +53,7 @@ public sealed class PolicyTree
         var order = new Dictionary<string, int>();
         for (var i = 0; i < c.Folders.Count; i++)
             if (c.Folders[i].Name.Length > 0) order.TryAdd(c.Folders[i].Name, i);
+        closed.UnionWith(c.Folders.Where(f => f.From is not null).Select(f => f.Name));
         var up = new Dictionary<string, string?>();
         foreach (var name in order.Keys)
         {
@@ -109,6 +112,7 @@ public sealed class PolicyTree
     {
         var t = new PolicyTree();
         foreach (var (k, v) in children) t.children[k] = [.. v];
+        t.closed.UnionWith(closed);
         return t;
     }
 
@@ -127,6 +131,12 @@ public sealed class PolicyTree
         foreach (var (k, l) in children) if (l.Contains(row)) return k.Length == 0 ? null : k;
         return null;
     }
+
+    /// Whether a folder holds what follows a router, and nothing else.
+    public bool IsRouters(string? folder) => folder is not null && closed.Contains(folder);
+
+    /// Whether a row stays where it is: a policy that follows a router.
+    public bool Stays(ListRow row) => IsRouters(ParentOf(row));
 
     /// The folders a row is in, outermost first (empty at the top level).
     public List<string> PathOf(ListRow row)
@@ -169,7 +179,7 @@ public sealed class PolicyTree
     /// folder moved into itself. Returns whether the tree changed.
     public bool Move(ListRow row, string? folder, int index)
     {
-        if (!Has(row) || !children.ContainsKey(Key(folder))) return false;
+        if (!Has(row) || !children.ContainsKey(Key(folder)) || Stays(row) || IsRouters(folder)) return false;
         if (row.IsFolder)
         {
             if (folder == row.Folder) return false;
@@ -251,10 +261,13 @@ public sealed class PolicyTree
     ///    above the row, or under it when the row moves out.
     /// 6. It lands in the folder at that depth on the way down to A, in
     ///    front of B when B is in that folder, else as its last row.
+    /// 7. Nothing goes in or out of the folder of a router's policies: its
+    ///    depth is not one of those of rule 2, and between two of its rows
+    ///    there is no place.
     public DropPlan? Plan(ListRow item, IReadOnlyList<RowBox> boxes, double y)
     {
         var ownAt = boxes.ToList().FindIndex(b => b.Row == item);
-        if (ownAt < 0) return null;
+        if (ownAt < 0 || Stays(item)) return null;
         var own = boxes[ownAt];
         var last = boxes[^1];
         bool IsDragged(ListRow r) => r == item || (item.IsFolder && IsInside(r, item.Folder!));
@@ -268,6 +281,17 @@ public sealed class PolicyTree
         // Rule 2.
         var top = above is { } a0 ? a0.Depth + (a0.Row.IsFolder ? 1 : 0) : 0;
         var low = Math.Min(below?.Depth ?? 0, top);
+        var way = new List<string>(); // the folders down to A, outermost first
+        if (above is { } a1)
+        {
+            way = PathOf(a1.Row);
+            if (a1.Row.IsFolder) way.Add(a1.Row.Folder!);
+        }
+        if (top > 0 && top <= way.Count && IsRouters(way[top - 1])) // Rule 7.
+        {
+            if (low == top) return null;
+            top--;
+        }
         // Rules 3 and 4.
         int depth;
         var zoneStart = above?.MidY ?? boxes[0].MinY;
@@ -288,12 +312,6 @@ public sealed class PolicyTree
         }
         else depth = Part(y, zoneStart, zoneEnd, top, low);
         // Rule 6.
-        var way = new List<string>();
-        if (above is { } a1)
-        {
-            way = PathOf(a1.Row);
-            if (a1.Row.IsFolder) way.Add(a1.Row.Folder!);
-        }
         var folder = depth == 0 || depth > way.Count ? null : way[depth - 1];
         var siblings = Rows(folder).Where(r => r != item).ToList();
         var index = below is { } b1 && siblings.IndexOf(b1.Row) is var bi and >= 0 ? bi : siblings.Count;
@@ -349,9 +367,11 @@ public static class PolicyList
     ///   closed folder with all in it);
     /// - into the open folder next to it (at its near end);
     /// - out of its folder at the folder's edge (just past the folder).
+    /// The folder of a router's policies is passed in one step, and they
+    /// stay in it.
     private static (string? folder, int index)? StepTo(PolicyTree t, ListRow row, int by, Func<string, bool>? closed)
     {
-        if (!t.Has(row)) return null;
+        if (!t.Has(row) || t.Stays(row)) return null;
         var parent = t.ParentOf(row);
         var siblings = t.Rows(parent);
         var i = siblings.IndexOf(row);
@@ -364,7 +384,7 @@ public static class PolicyList
             return (outer, by < 0 ? at : at + 1);
         }
         var next = siblings[j];
-        if (next.IsFolder && closed?.Invoke(next.Folder!) != true)
+        if (next.IsFolder && !t.IsRouters(next.Folder) && closed?.Invoke(next.Folder!) != true)
             return (next.Folder, by > 0 ? 0 : int.MaxValue);
         // Past the neighbour; index among the siblings without the row.
         return (parent, by < 0 ? j : j);
@@ -397,10 +417,11 @@ public static class PolicyList
         return true;
     }
 
-    /// Folders a folder can be put in: all but itself and those inside it.
+    /// Folders a folder can be put in: all but itself, those inside it and
+    /// those of routers.
     public static List<string> ParentChoices(this ClientConfig c, string? name)
     {
         var t = new PolicyTree(c);
-        return t.Shown().Where(r => r.Row.IsFolder && (name is null || (r.Row.Folder != name && !t.IsInside(r.Row, name)))).Select(r => r.Row.Folder!).ToList();
+        return t.Shown().Where(r => r.Row.IsFolder && !t.IsRouters(r.Row.Folder) && (name is null || (r.Row.Folder != name && !t.IsInside(r.Row, name)))).Select(r => r.Row.Folder!).ToList();
     }
 }

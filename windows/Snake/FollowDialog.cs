@@ -63,7 +63,7 @@ public sealed class FollowDialog
         f = State is { } f ? new { f.State, f.Profile, f.Problem, f.MayEdit, f.Changed, seen = f.Checked is not null } : null, info, refused = problem, model.Problem, model.Config.DefaultProfile, running = model.Status?.Profile?.Id, model.ConfigRead,
         knows = model.Status?.Knows("follow_router"), t = model.Config.Tunnels.Select(t => new { t.Id, t.Label }),
         profiles = model.Config.Profiles.Select(p => new { p.Id, p.Name }), p = model.Config.PoliciesFrom(key).Select(p => new { p.Id, p.Name }),
-        through = model.Config.Routers.Find(r => r.Key == key)?.Tunnel,
+        off = model.Config.Folders.Find(f => f.From?.Router == key)?.Off, through = model.Config.Routers.Find(r => r.Key == key)?.Tunnel,
     });
 
     private void Update()
@@ -91,8 +91,8 @@ public sealed class FollowDialog
     }
 
     /// Sends a change; the dialog, or a message once it is closed, says why
-    /// it was refused.
-    private async Task Send(Task<string?> change)
+    /// it was refused, after undo.
+    private async Task Send(Task<string?> change, Action? undo = null)
     {
         waiting++;
         problem = null;
@@ -101,6 +101,7 @@ public sealed class FollowDialog
         waiting--;
         // Read again, whatever became of it.
         readFor = null;
+        if (why is not null) undo?.Invoke();
         if (why is not null && why != AppModel.UndoneWithEarlier)
         {
             problem = why;
@@ -125,6 +126,7 @@ public sealed class FollowDialog
         {
             if (info?.Of(key) is { Tunnels.Count: > 0 } detail) Tunnels(detail);
             Policies(info?.Of(key));
+            MadeOwn(info?.Of(key)?.Own ?? []);
         }
         var stop = Ui.Button(f.Profile is null ? Tr.T("Stop asking") : Tr.T("Stop following…"), null, () =>
         {
@@ -268,6 +270,19 @@ public sealed class FollowDialog
     {
         body.Children.Add(Ui.Heading(Tr.T("Its policies")));
         var policies = model.Config.PoliciesFrom(key);
+        if (model.Config.Folders.Find(f => f.From?.Router == key) is { } folder)
+        {
+            var on = new ToggleSwitch { Header = Tr.T("Policies in this folder"), IsOn = folder.Off != true, OnContent = Tr.T("Work as each one is set"), OffContent = Tr.T("All turned off") };
+            on.Toggled += (_, _) =>
+            {
+                bool? off = on.IsOn ? null : true;
+                _ = Send(model.Save(c =>
+                {
+                    foreach (var f in c.Folders.Where(f => f.From?.Router == key)) f.Off = off;
+                }));
+            };
+            body.Children.Add(on);
+        }
         if (policies.Count == 0) body.Children.Add(Ui.Note(Tr.T("The router has no policy for this device.")));
         foreach (var p in policies)
         {
@@ -276,5 +291,27 @@ public sealed class FollowDialog
         }
         if (detail?.Others is { } n and > 0)
             body.Children.Add(Ui.Note(n == 1 ? Tr.T("1 more policy of the router is for other devices, so it is not here.") : Tr.F($"{n} more policies of the router are for other devices, so they are not here.")));
+    }
+
+    /// The router's policies that the person made their own here.
+    private void MadeOwn(List<FollowDetail.OwnPolicy> own)
+    {
+        if (own.Count == 0) return;
+        void Show(List<FollowDetail.OwnPolicy> now)
+        {
+            if (info?.Of(key) is { } detail) detail.Own = now;
+        }
+        body.Children.Add(Ui.Heading(Tr.T("Made your own")));
+        foreach (var p in own)
+        {
+            var back = Ui.Button(Tr.T("Bring back"), null, () =>
+            {
+                Show(own.FindAll(x => x.Id != p.Id));
+                _ = Send(model.BringBack(key, p.Id), () => Show(own));
+            });
+            back.IsEnabled = model.ConfigRead;
+            body.Children.Add(Ui.Row(Ui.Text(p.Name), back));
+        }
+        body.Children.Add(Ui.Note(Tr.T("Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own.")));
     }
 }

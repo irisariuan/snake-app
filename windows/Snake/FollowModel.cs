@@ -25,6 +25,11 @@ public sealed partial class AppModel
     /// Changes a followed policy, which its router does. was: as it was read here.
     public Task<string?> EditFollowed(Policy was, Policy policy) => Called(null, c => c.PutFollowed(policy), () => Helper.EditFollowedAsync(was, policy));
 
+    /// Makes a followed policy the person's own, instead of the router's or (keep) beside it.
+    public Task<string?> MakeOwn(int id, bool keep) => Called(null, c => c.MakeOwn(id, keep), () => Helper.MakeOwnAsync(id, keep));
+
+    public Task<string?> BringBack(string router, int id) => Called(null, null, () => Helper.BringBackAsync(router, id));
+
     /// guess and change make what is shown of it at once.
     private async Task<string?> Called(Action<HelperStatus>? guess, Action<ClientConfig>? change, Func<Task<HelperStatus>> send)
     {
