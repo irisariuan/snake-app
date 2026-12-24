@@ -8,9 +8,6 @@
 # command line tool found next to it). Without it the app still runs, and shows
 # sample data when started with SNAKE_DEMO=1.
 #
-# ARCHS=arm64 builds the unsigned app for these processors alone. Without it
-# Xcode compiles everything twice, for Apple silicon and for Intel.
-#
 # The app is signed ad hoc ("-"): it runs on the Mac that built it. A
 # copy downloaded from elsewhere is stopped by Gatekeeper, which needs
 # a Developer ID signature from the paid Apple developer program.
@@ -96,7 +93,7 @@ elif [ -z "${SWIFT_BUILD:-}" ] && xcodebuild -version >/dev/null 2>&1; then
 	mkdir -p "$out"
 	if xcodebuild -project Xcode/Snake.xcodeproj -scheme Snake -configuration Release \
 		-destination "generic/platform=macOS" -derivedDataPath "$dd" -skipPackagePluginValidation \
-		${ARCHS:+"ARCHS=$ARCHS"} CODE_SIGNING_ALLOWED=NO build > "$out/xcodebuild.log" 2>&1; then
+		CODE_SIGNING_ALLOWED=NO build > "$out/xcodebuild.log" 2>&1; then
 		built="$dd/Build/Products/Release/Snake.app"
 		cp "$built/Contents/MacOS/Snake" "$app/Contents/MacOS/Snake"
 		if [ -d "$built/Contents/Resources/Metadata.appintents" ]; then

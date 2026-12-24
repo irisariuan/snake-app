@@ -181,9 +181,9 @@ jobs:
           path: android/shots/*.png
           if-no-files-found: ignore
 
-  mac:
-    # Builds and tests the Mac app, checks the bundle and hands it to the
-    # two jobs below (mac-checks, mac-pictures), which run side by side.
+  mac-tests:
+    # Apart from the bundle below: one after the other took over 7 minutes
+    # on a slow runner.
     needs: changes
     if: needs.changes.outputs.mac == 'true'
     runs-on: macos-26
@@ -196,12 +196,24 @@ jobs:
       - run: sw_vers && xcodebuild -version && swift --version
       - run: swift build
       - run: swift test
-      # For the runner's processor alone: for both it took over 4 minutes.
-      - run: ARCHS=arm64 sh scripts/bundle.sh build
+
+  mac:
+    # Builds the Mac app, checks the bundle and hands it to the two jobs
+    # below (mac-checks, mac-pictures), which run side by side.
+    needs: changes
+    if: needs.changes.outputs.mac == 'true'
+    runs-on: macos-26
+    timeout-minutes: 7
+    defaults:
+      run:
+        working-directory: mac
+    steps:
+      - uses: actions/checkout@v7
+      - run: sw_vers && xcodebuild -version && swift --version
+      - run: sh scripts/bundle.sh build
       - name: check the bundle
         run: |
           codesign --verify --deep --strict build/Snake.app
-          test "$(lipo -archs build/Snake.app/Contents/MacOS/Snake)" = arm64
           plutil -lint build/Snake.app/Contents/Info.plist
           test "$(defaults read "$PWD/build/Snake.app/Contents/Info" CFBundleIdentifier)" = com.ariuan.snake
           test "$(plutil -extract SnakeCommit raw build/Snake.app/Contents/Info.plist)" = "$(git rev-parse HEAD)"
