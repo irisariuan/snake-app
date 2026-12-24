@@ -1,7 +1,7 @@
 import Foundation
 
-/// The tunnels with their keys and sign-ins, for the devices on which the
-/// person switched that on. It lies in the document sealed (SyncSafe), also
+/// The tunnels that the person saves in iCloud, with their keys and sign-ins,
+/// for the devices on which that is switched on. It lies in the document sealed (SyncSafe), also
 /// in what a device keeps on disk; a device without the switch hands it on
 /// as it is.
 struct SyncVault: Codable, Equatable, Sendable {
@@ -10,8 +10,12 @@ struct SyncVault: Codable, Equatable, Sendable {
     var id = ""
     /// By the document's id of the tunnel.
     var tunnels: [String: SyncFields] = [:]
-    /// Tunnels deleted on a device: the others keep theirs, each for itself.
+    /// Tunnels deleted on a device, or taken out of iCloud: the others keep
+    /// theirs, each for itself.
     var gone: Set<String> = []
+    /// Made after the person took all tunnels out of iCloud: a device that
+    /// slept through that puts none of them back.
+    var renewed: Bool?
 
     static func read(_ data: Data) throws -> SyncVault {
         do { return try JSONDecoder().decode(SyncVault.self, from: data) } catch { throw SyncError.unreadable }
@@ -59,25 +63,40 @@ struct VaultRound {
     var pulled = VaultState()
     var done = VaultState()
     private(set) var notices: [SyncNotice] = []
+    /// This device's tunnels that are in iCloud now.
+    private(set) var saved: Set<String>
 
     /// - Parameters:
+    ///   - saved: this device's tunnels that belong in iCloud; no other goes
+    ///     there.
+    ///   - wished: those of them that the person switched on since the last
+    ///     round.
+    ///   - renewed: the tunnels were taken out of iCloud before.
     ///   - last: the vault after the last round.
     ///   - theirs: the one in iCloud; nil: none.
-    init(_ tunnels: [Tunnel], links: [String: String], picked: [String: String] = [:], state: VaultState, last: SyncVault?, theirs: SyncVault?,
-         newID: () -> String) throws {
+    init(_ tunnels: [Tunnel], links: [String: String], picked: [String: String] = [:], saved: Set<String>, wished: Set<String> = [],
+         state: VaultState, last: SyncVault?, theirs: SyncVault?, renewed: Bool = false, newID: () -> String) throws {
         self.tunnels = tunnels
         self.links = links
-        vault = theirs ?? SyncVault(id: newID())
+        vault = theirs ?? SyncVault(id: newID(), renewed: renewed ? true : nil)
         done.vault = vault.id
         let same = theirs?.id == state.vault, last = same ? last : nil
         let shared = same ? state.shared : [:]
         done.own = same ? state.own : [:]
+        // Switched on again here, and the one in iCloud was removed since:
+        // what was chosen for that one does not go back by itself.
+        self.saved = (state.fresh || vault.renewed == true) && !state.vault.isEmpty && !same ? saved.intersection(wished) : saved
         var deleted = Set<String>(), taken = Set<String>()
 
         func at(_ id: String?) -> Int? { id.flatMap { id in self.tunnels.firstIndex { $0.id == id } } }
 
-        // Deleted elsewhere.
-        for (ref, id) in shared where vault.gone.contains(ref) { done.own[ref] = id }
+        // Deleted or taken out elsewhere.
+        for (ref, id) in shared where vault.gone.contains(ref) {
+            done.own[ref] = id
+            if !wished.contains(id) { self.saved.remove(id) }
+        }
+        // One that stands for a tunnel there is not another one's too.
+        for (ref, id) in shared where vault.tunnels[ref] != nil && links[ref] == id && self.saved.contains(id) { taken.insert(id) }
         // Those with a link first: the others may look the same.
         let refs = vault.tunnels.keys.sorted { (at(links[$0]) == nil ? 1 : 0, $0) < (at(links[$1]) == nil ? 1 : 0, $1) }
         for ref in refs {
@@ -89,6 +108,14 @@ struct VaultRound {
                     vault.tunnels[ref] = nil
                     vault.gone.insert(ref)
                     deleted.insert(ref)
+                    continue
+                }
+                // Taken out of iCloud here.
+                guard self.saved.contains(id) else {
+                    vault.tunnels[ref] = nil
+                    vault.gone.insert(ref)
+                    deleted.insert(ref)
+                    done.own[ref] = id
                     continue
                 }
                 taken.insert(self.tunnels[i].id)
@@ -106,9 +133,14 @@ struct VaultRound {
                     if self.tunnels[i].opensTheSame(there), !taken.contains(id) {
                         merge(ref, i, was: nil, there: there)
                         done.shared[ref] = id
+                        self.saved.insert(id)
                     } else {
                         done.own[ref] = id
-                        notices.append(.tunnelApart(name: self.tunnels[i].name))
+                        // Chosen just now, it goes there as one more.
+                        if !wished.contains(id), !taken.contains(id) {
+                            self.saved.remove(id)
+                            notices.append(.tunnelApart(name: self.tunnels[i].name))
+                        }
                     }
                     taken.insert(id)
                 } else {
@@ -120,14 +152,16 @@ struct VaultRound {
                     taken.insert(new.id)
                     if new.name != there.name { put(new, since: there, at: ref) }
                     done.shared[ref] = new.id
+                    self.saved.insert(new.id)
                 }
             }
         }
-        for t in self.tunnels where !taken.contains(t.id) {
+        self.saved.formIntersection(self.tunnels.map(\.id))
+        let there = Set(done.shared.values)
+        for t in self.tunnels where self.saved.contains(t.id) && !there.contains(t.id) {
             let known = self.links.filter { $0.value == t.id }.keys.sorted()
-            if known.contains(where: { done.own[$0] == t.id }) { continue }
             let ref = known.first { r in
-                vault.tunnels[r] == nil && !vault.gone.contains(r) && (picked[r] != t.id || shared[r] == t.id)
+                vault.tunnels[r] == nil && !vault.gone.contains(r) && done.own[r] != t.id && (picked[r] != t.id || shared[r] == t.id)
             } ?? newID()
             self.links[ref] = t.id
             vault.tunnels[ref] = t.shared
