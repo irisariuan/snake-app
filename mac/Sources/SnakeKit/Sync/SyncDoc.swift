@@ -196,7 +196,8 @@ struct FromRouters {
     let policies: Set<Int>
     let profiles: Set<Int>
     let lists: Set<String>
-    /// Folders with policies in them, all of a router.
+    /// The folders of routers' policies, and (an older helper's) those with
+    /// policies in them that are all of a router.
     let folders: Set<String>
 
     init(_ c: ClientConfig) {
@@ -210,11 +211,23 @@ struct FromRouters {
                 if brought.contains(p.id) { with.insert(f.name) } else { own.insert(f.name) }
             }
         }
-        folders = with.subtracting(own)
+        folders = with.subtracting(own).union(c.folders.filter { $0.from != nil }.map(\.name))
     }
 }
 
 extension ClientConfig {
+    /// Makes room for folders of these names from other devices: a router's
+    /// folder, which is only on this one, gets another name.
+    mutating func renameRoutersFolders(but names: Set<String>) {
+        for i in folders.indices where folders[i].from != nil && names.contains(folders[i].name) {
+            let old = folders[i].name
+            var n = 2
+            while names.contains("\(old) \(n)") || folders.contains(where: { $0.name == "\(old) \(n)" }) { n += 1 }
+            folders[i].name = "\(old) \(n)"
+            for j in policies.indices where policies[j].folder == old && policies[j].from != nil { policies[j].folder = folders[i].name }
+        }
+    }
+
     /// Gives every policy and profile that has none its uid. The second of
     /// two with the same one is a copy, so a new one.
     public mutating func fillUIDs(_ new: () -> String = { UUID().uuidString.lowercased() }) {

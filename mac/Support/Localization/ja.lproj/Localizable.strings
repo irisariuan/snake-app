@@ -111,6 +111,7 @@
 "Blocked" = "ブロック";
 "Blocked Connections Are" = "ブロックした接続の扱い";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that covers the app. A choice made in a policy or folder wins over these." = "ブロックすると、アプリは通常の DNS に切り替わり、Snake がその名前のポリシーで選ばれたトンネルを通して応答します。「各ポリシーで設定」では、そのアプリを対象とするポリシーの漏洩防止設定を使います。ポリシーやフォルダでの選択は、これらより優先されます。";
+"Bring Back" = "元に戻す";
 "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "iCloud に保存したトンネルを、鍵、ユーザ名、パスワードと一緒にこのデバイスに取り込みます。iCloud では、あなたのデバイスだけが iCloud キーチェーンに持つ鍵でロックされます。多くのサーバーでは、1 つの鍵を同時に使えるデバイスは 1 台だけです。2 台が同じトンネルを同時に使うと、互いに接続が切れることがあります。同じ名前のトンネルをすでに持っているデバイスでは、そのトンネルが残ります。";
 "Build Snake again from the newest code to get them." = "これらを取り込むには、最新のコードから Snake をもう一度ビルドしてください。";
 "Built from %@" = "ビルド元：%1$@";
@@ -287,6 +288,7 @@
 "Its rules only block sites or leave them out." = "このポリシーのルールは、サイトのブロックまたは除外にだけ使われます。";
 "Keep %@ Awake" = "%1$@をスリープさせない";
 "Keep %lld Awake" = "%1$lldをスリープさせない";
+"Keep Both" = "両方を残す";
 "Keep Headers and Bodies" = "ヘッダと本文を残す";
 "Keep Its Policies as My Own" = "ポリシーを自分のものとして残す";
 "Keep in iCloud" = "iCloud に残す";
@@ -318,9 +320,13 @@
 "Look Up a Name" = "名前を検索";
 "Look for a Newer Snake Every Day" = "新しい Snake を毎日確認";
 "Look for a text in what apps send and sites answer, and record, block or replace it." = "アプリが送る内容とサイトの応答からテキストを探し、記録、ブロック、または置き換えます。";
+"Made Your Own" = "自分のものにしたポリシー";
+"Make It Your Own…" = "自分のものにする…";
 "Make a New Certificate" = "新しい証明書を作成";
 "Make a new certificate?" = "新しい証明書を作成しますか？";
 "Make a policy on the Policies page first." = "先に「ポリシー」ページでポリシーを作ってください。";
+"Make “%@” your own?" = "「%1$@」を自分のポリシーにしますか？";
+"Make “%lld” your own?" = "「%1$lld」を自分のポリシーにしますか？";
 "Mamba Key" = "Mamba の鍵";
 "Mamba Port (UDP)" = "Mamba ポート（UDP）";
 "Manage Snake on another Mac, a Windows PC or a Linux computer on the same network, as you manage a router. Control-click a computer to change or remove it." = "ルーターと同じように、同じネットワーク上の別の Mac、Windows PC、Linux コンピュータの Snake を管理します。コンピュータを Control キーを押しながらクリックすると、変更や削除ができます。";
@@ -477,6 +483,7 @@
 "Remove “%lld”?" = "「%1$lld」を削除しますか？";
 "Remove…" = "削除…";
 "Replace With" = "置き換え後";
+"Replace the Router's Here" = "ここではルーターのものを置き換える";
 "Request" = "リクエスト";
 "Requests" = "リクエスト";
 "Restart" = "再起動";
@@ -513,6 +520,7 @@
 "Save" = "保存";
 "Save This Router…" = "このルーターを保存…";
 "Save in iCloud" = "iCloud に保存";
+"Save or cancel your changes first." = "先に変更を保存するかキャンセルしてください。";
 "Saved As" = "保存名";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "Snake がオンか一時停止中か、どのプロファイルが実行中かを伝えます。同じ内容をテキストで返します。";
 "Section" = "セクション";
@@ -726,6 +734,8 @@
 "With the menu bar item shown, closing the window takes Snake out of the Dock and leaves it in the menu bar. Without it, closing the window quits Snake. Quitting Snake stops routing until Snake is opened again." = "メニューバー項目を表示している場合、ウインドウを閉じると Snake は Dock から消え、メニューバーに残ります。表示していない場合、ウインドウを閉じると Snake は終了します。Snake を終了すると、再び開くまでルーティングが停止します。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "この順番で、色も合わせて入力します。正しいアイコンを入力したデバイスだけが追加されます。間違えると待機が終わり、新しいアイコンが必要になります。";
 "Works For" = "代理元";
+"You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy." = "自分のポリシーは編集や移動ができ、ルーターの変更は反映されなくなります。ルーターのものを置き換えた場合は、ルーターのフォルダの設定で元に戻せます。両方を残した場合、ルーターのものはここではオフになります。ルーター自身のネットワークでは、ポリシーで変更するまで引き続きルーターが決めます。";
+"Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own." = "これらの代わりに自分のポリシーが使われます。元に戻すと、自分のポリシーとは別に、再びルーターをフォローします。";
 "Your policies use these tunnels, which are saved in iCloud. Choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、iCloud に保存したこれらのトンネルを使っています。代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "ポリシーが、iCloud に保存したこれらのトンネルを使っています。「iCloud に保存したトンネルを同期」をオンにしてここに取り込むか、代わりに使うこのデバイスのトンネルを選んでください。それまでは、ほかにトンネルのない通信はブロックされ、直接出ていくことはありません。";
 "connected over %@" = "接続済み（%1$@）";

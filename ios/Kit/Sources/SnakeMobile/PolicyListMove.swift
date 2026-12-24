@@ -39,11 +39,11 @@ extension ClientConfig {
     }
 
     /// Folders a row can be moved into: every folder, except a folder
-    /// itself and the folders inside it.
+    /// itself, the folders inside it and those of routers' policies.
     public func folders(for row: PolicyListRow) -> [String] {
         let tree = PolicyTree(self)
         return tree.shown().compactMap { s -> String? in
-            guard case .folder(let name) = s.row else { return nil }
+            guard case .folder(let name) = s.row, !tree.closed.contains(name) else { return nil }
             if case .folder(let me) = row, name == me || tree.isInside(.folder(name), folder: me) { return nil }
             return name
         }

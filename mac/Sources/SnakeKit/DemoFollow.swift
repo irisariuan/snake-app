@@ -7,6 +7,8 @@ extension DemoHelper {
         var name = "MacBook"
         var profile: Int?
         var choices: [String: String] = [:]
+        /// The router's policies that the person made their own, by its numbers.
+        var own: [Int: Policy] = [:]
     }
 
     private static let theirs = [("wgc1", "Tokyo"), ("wgc2", "Company")]
@@ -53,6 +55,7 @@ extension DemoHelper {
                 prof.policies.append(p.id)
             }
             if !cfg.folders.contains(where: { $0.name == "Flat" }) { cfg.folders.append(Folder(name: "Flat")) }
+            for i in cfg.folders.indices where cfg.folders[i].name == "Flat" { cfg.folders[i].from = Origin(router: key) }
             if let i = cfg.profiles.firstIndex(where: { $0.id == prof.id }) { cfg.profiles[i] = prof }
             cfg.groupFolders()
             sampleFollows[key]?.profile = prof.id
@@ -74,6 +77,7 @@ extension DemoHelper {
     public func followCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
         struct Question: Decodable {
             var router: String?, name: String?, remove: Bool?, tunnels: [String: String]?, base: Policy?, policy: Policy?
+            var id: Int?, keep: Bool?
         }
         let q = try body.map { try JSONDecoder().decode(Question.self, from: $0) }
         let key = q?.router ?? ""
@@ -88,7 +92,8 @@ extension DemoHelper {
                 let notes = cfg.policies(from: key).filter { $0.tunnels.isEmpty }.map { p -> [String: Any] in
                     ["id": p.id, "notes": ["None of its tunnels is on this device: away from the router, its connections go through the router."]]
                 }
-                return ["router": key, "others": 2, "tunnels": f.profile == nil ? [] : tunnels, "policies": notes]
+                let own = f.own.sorted { $0.key < $1.key }.map { ["id": $0.key, "name": $0.value.name] as [String: Any] }
+                return ["router": key, "others": 2, "tunnels": f.profile == nil ? [] : tunnels, "policies": notes, "own": own]
             }
             return try JSONSerialization.data(withJSONObject: ["name": sampleFollows.values.first?.name ?? "MacBook", "code": "4F7K-92QD", "follows": list])
         case "/v1/follow":
@@ -99,6 +104,21 @@ extension DemoHelper {
             revision += 1
         case "/v1/follow/tunnels":
             sampleFollows[key]?.choices = q?.tunnels ?? [:]
+        case "/v1/follow/own":
+            guard let p = cfg.policies.first(where: { $0.id == q?.id }), let from = p.from, let id = from.id else {
+                throw HelperError.refused("this device does not follow that router")
+            }
+            cfg.makeOwn(p.id, keep: q?.keep ?? false)
+            if q?.keep != true { sampleFollows[from.router]?.own[id] = p }
+            revision += 1
+        case "/v1/follow/back":
+            if var p = sampleFollows[key]?.own.removeValue(forKey: q?.id ?? 0) {
+                p.id = cfg.nextPolicyID
+                cfg.policies.append(p)
+                if let i = cfg.profiles.firstIndex(where: { $0.id == sampleFollows[key]?.profile }) { cfg.profiles[i].policies.append(p.id) }
+                cfg.groupFolders()
+            }
+            revision += 1
         case "/v1/follow/edit":
             guard let new = q?.policy, let i = cfg.policies.firstIndex(where: { $0.id == new.id && $0.from != nil }) else {
                 throw HelperError.refused("the router does not have this policy any more")
