@@ -301,6 +301,7 @@
 "One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.": "每行一个网站。域名也包含其子域名，* 表示所有网站，!域名 表示无论列出什么都不处理该网站。请只列出你想查看的网站：Snake 能读取发送给它们的所有内容，包括密码。",
 "Only Sites Whose Name Can Be Hidden": "仅限可隐藏域名的网站",
 "Only the router can change this policy. Its switches are yours.": "只有路由器能更改此策略。它的开关由你决定。",
+"Only the start is kept, and it cannot be shown. Save it to open it with another app.": "仅保留了开头部分，且无法显示。请存储后用其他应用打开。",
 "Only the start is kept.": "只保留了开头部分。",
 "Only the start is shown. Save it to see all of it.": "仅显示开头部分。存储后可查看全部内容。",
 "Opened by Snake": "由 Snake 打开",

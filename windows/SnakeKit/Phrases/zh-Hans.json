@@ -564,6 +564,7 @@
 "Only sites whose name can be hidden": "仅限可隐藏域名的网站",
 "Only some sites of a program: app[tag=web;route=false]:C:\\Program Files\\App\\app.exe gives the program a name, and lines such as app[tag=web]:example.com under Sites say what is routed for it. Without route=false the program is covered as usual. Programs with the same tag are a group.": "只针对程序的某些网站：app[tag=web;route=false]:C:\\Program Files\\App\\app.exe 给该程序起一个名称，“网站”下的 app[tag=web]:example.com 等行指明为它路由哪些内容。如果没有 route=false，则照常覆盖该程序。标签相同的程序是一组。",
 "Only the router can change this policy. Its switches are yours.": "只有路由器能更改此策略。它的开关由你决定。",
+"Only the start is kept, and it cannot be shown. Save it to open it with another app.": "仅保留了开头部分，且无法显示。请存储后用其他应用打开。",
 "Only the start is kept.": "只保留了开头部分。",
 "Only the start is shown. Save it to see all of it.": "仅显示开头部分。存储后可查看全部内容。",
 "Open": "打开",

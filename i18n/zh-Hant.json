@@ -2828,7 +2828,8 @@
   "Changing how much is kept": "更改保留的大小",
   "The body was saved.": "本文已儲存。",
   "No app here can save a file.": "此處沒有可以儲存檔案的 App。",
-  "File": "檔案"
+  "File": "檔案",
+  "Only the start is kept, and it cannot be shown. Save it to open it with another app.": "只保留了開頭部分，且無法顯示。請儲存後用其他 App 開啟。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

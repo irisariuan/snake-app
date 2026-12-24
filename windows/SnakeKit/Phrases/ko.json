@@ -564,6 +564,7 @@
 "Only sites whose name can be hidden": "이름을 숨길 수 있는 사이트만",
 "Only some sites of a program: app[tag=web;route=false]:C:\\Program Files\\App\\app.exe gives the program a name, and lines such as app[tag=web]:example.com under Sites say what is routed for it. Without route=false the program is covered as usual. Programs with the same tag are a group.": "프로그램의 일부 사이트만: app[tag=web;route=false]:C:\\Program Files\\App\\app.exe는 프로그램에 이름을 지정하고, 사이트 아래의 app[tag=web]:example.com 같은 줄이 무엇을 라우팅할지 지정합니다. route=false가 없으면 프로그램 전체에 평소처럼 적용됩니다. 태그가 같은 프로그램은 하나의 그룹입니다.",
 "Only the router can change this policy. Its switches are yours.": "이 정책은 라우터에서만 변경할 수 있습니다. 스위치는 직접 정할 수 있습니다.",
+"Only the start is kept, and it cannot be shown. Save it to open it with another app.": "앞부분만 보관되어 있으며 표시할 수 없습니다. 저장한 후 다른 앱으로 여십시오.",
 "Only the start is kept.": "앞부분만 보관됩니다.",
 "Only the start is shown. Save it to see all of it.": "앞부분만 표시됩니다. 전체를 보려면 저장하십시오.",
 "Open": "열기",

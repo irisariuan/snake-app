@@ -530,6 +530,7 @@
 "Only name lookups so far. Turn on DNS to see them.": "目前只有名稱查詢。開啟「DNS」即可檢視。",
 "Only sites whose name can be hidden": "僅限可隱藏網域名稱的網站",
 "Only the router can change this policy. Its switches are yours.": "只有路由器能更改此策略。它的開關由你決定。",
+"Only the start is kept, and it cannot be shown. Save it to open it with another app.": "只保留了開頭部分，且無法顯示。請儲存後用其他 App 開啟。",
 "Only the start is kept.": "只保留了開頭部分。",
 "Only the start is shown. Save it to see all of it.": "只顯示開頭部分。儲存後可查看全部內容。",
 "Open Android's VPN settings": "打開 Android 的 VPN 設定",

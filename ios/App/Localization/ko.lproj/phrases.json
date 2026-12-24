@@ -282,6 +282,7 @@
 "Only Sites Whose Name Can Be Hidden": "이름을 숨길 수 있는 사이트만",
 "Only needed when the server asks for them.": "서버가 요구할 때만 필요합니다.",
 "Only the router can change this policy. Its switches are yours.": "이 정책은 라우터에서만 변경할 수 있습니다. 스위치는 직접 정할 수 있습니다.",
+"Only the start is kept, and it cannot be shown. Save it to open it with another app.": "앞부분만 보관되어 있으며 표시할 수 없습니다. 저장한 후 다른 앱으로 여십시오.",
 "Only the start is kept.": "앞부분만 보관됩니다.",
 "Only the start is shown. Save it to see all of it.": "앞부분만 표시됩니다. 전체를 보려면 저장하십시오.",
 "Open {0}": "{0} 열기",

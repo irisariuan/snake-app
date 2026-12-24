@@ -530,6 +530,7 @@
 "Only name lookups so far. Turn on DNS to see them.": "今のところ名前の検索だけです。「DNS」をオンにすると表示されます。",
 "Only sites whose name can be hidden": "名前を隠せるサイトのみ",
 "Only the router can change this policy. Its switches are yours.": "このポリシーを変更できるのはルーターだけです。オン／オフは自分で決められます。",
+"Only the start is kept, and it cannot be shown. Save it to open it with another app.": "先頭だけを保持しており、表示できません。保存してほかのアプリで開いてください。",
 "Only the start is kept.": "先頭部分だけが保持されています。",
 "Only the start is shown. Save it to see all of it.": "先頭だけを表示しています。すべてを見るには保存してください。",
 "Open Android's VPN settings": "Android の VPN 設定を開く",

@@ -2828,7 +2828,8 @@
   "Changing how much is kept": "保持量の変更",
   "The body was saved.": "本文を保存しました。",
   "No app here can save a file.": "ファイルを保存できるアプリがありません。",
-  "File": "ファイル"
+  "File": "ファイル",
+  "Only the start is kept, and it cannot be shown. Save it to open it with another app.": "先頭だけを保持しており、表示できません。保存してほかのアプリで開いてください。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",

@@ -40,7 +40,7 @@ import Testing
     @Test func fileNames() throws {
         func name(_ path: String, _ type: String = "", sent: Bool = false) throws -> String {
             let headers = type.isEmpty ? "[]" : "[\"Content-Type: \(type)\"]"
-            return try GoTime.decoder().decode(Exchange.self, from: Data(#"{"id":1,"time":"2026-12-24T10:00:00Z","path":"\#(path)","req_headers":\#(headers),"resp_headers":\#(headers)}"#.utf8)).fileName(sent: sent)
+            return try GoTime.decoder().decode(Exchange.self, from: Data(#"{"id":1,"time":"2026-12-24T10:00:00Z","app":{"path":"/x"},"path":"\#(path)","req_headers":\#(headers),"resp_headers":\#(headers)}"#.utf8)).fileName(sent: sent)
         }
         #expect(try name("/a/movie.mp4?x=/y.exe") == "movie.mp4")
         #expect(try name("/a/list", "application/json; charset=utf-8") == "list.json")

@@ -282,6 +282,7 @@
 "Only Sites Whose Name Can Be Hidden": "僅限可隱藏網域名稱的網站",
 "Only needed when the server asks for them.": "僅在伺服器要求時才需要填寫。",
 "Only the router can change this policy. Its switches are yours.": "只有路由器能更改此策略。它的開關由你決定。",
+"Only the start is kept, and it cannot be shown. Save it to open it with another app.": "只保留了開頭部分，且無法顯示。請儲存後用其他 App 開啟。",
 "Only the start is kept.": "只保留了開頭部分。",
 "Only the start is shown. Save it to see all of it.": "只顯示開頭部分。儲存後可查看全部內容。",
 "Open {0}": "展開{0}",

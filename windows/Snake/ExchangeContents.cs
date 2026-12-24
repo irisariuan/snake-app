@@ -116,8 +116,17 @@ public sealed partial class ExchangeContents : StackPanel
                 picker.FileTypeChoices.Add(Tr.T("File"), new List<string> { System.IO.Path.GetExtension(name) });
                 if (await picker.PickSaveFileAsync() is { } picked)
                 {
-                    await using var to = File.Create(picked.Path);
-                    await model.Helper.SaveBodyAsync(exchange.Id, sent, to);
+                    try
+                    {
+                        await using var to = File.Create(picked.Path);
+                        await model.Helper.SaveBodyAsync(exchange.Id, sent, to);
+                    }
+                    catch
+                    {
+                        // Half a body is not left behind as if it were whole.
+                        File.Delete(picked.Path);
+                        throw;
+                    }
                 }
             }
             catch (Exception x)
@@ -133,9 +142,9 @@ public sealed partial class ExchangeContents : StackPanel
     /// What of a body is not there.
     private void Note(ParsedExchange.Body body, Exchange.Whole? whole)
     {
-        var all = whole is { Cut: false };
-        if (all && body.Kind == ParsedExchange.Body.LeftOut) shown.Children.Add(Ui.Note(Tr.T("This is not a text or picture that can be shown. Save it to open it with another app.")));
-        else if (all && body.Cut) shown.Children.Add(Ui.Note(Tr.T("Only the start is shown. Save it to see all of it.")));
+        if (whole is not null && body.Kind == ParsedExchange.Body.LeftOut)
+            shown.Children.Add(Ui.Note(whole.Cut ? Tr.T("Only the start is kept, and it cannot be shown. Save it to open it with another app.") : Tr.T("This is not a text or picture that can be shown. Save it to open it with another app.")));
+        else if (whole is { Cut: false } && body.Cut) shown.Children.Add(Ui.Note(Tr.T("Only the start is shown. Save it to see all of it.")));
         else if (body.Kind == ParsedExchange.Body.LeftOut) shown.Children.Add(Ui.Note(Tr.T("Not kept. Snake keeps only texts, and a few pictures that are not too large.")));
         else if (body.Cut) shown.Children.Add(Ui.Note(Tr.T("Only the start is kept.")));
     }

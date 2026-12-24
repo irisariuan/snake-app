@@ -2828,7 +2828,8 @@
   "Changing how much is kept": "보관량 변경",
   "The body was saved.": "본문을 저장했습니다.",
   "No app here can save a file.": "파일을 저장할 수 있는 앱이 없습니다.",
-  "File": "파일"
+  "File": "파일",
+  "Only the start is kept, and it cannot be shown. Save it to open it with another app.": "앞부분만 보관되어 있으며 표시할 수 없습니다. 저장한 후 다른 앱으로 여십시오."
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "!와 drop:은 함께 쓸 수 없습니다. drop 규칙에서 이름을 제외하려면 !이름으로 쓰십시오",

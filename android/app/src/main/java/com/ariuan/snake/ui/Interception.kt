@@ -209,9 +209,9 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
                 if (knowsKept) tr("How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.") else tr("The Snake that runs the policies is older and would not keep this. Update it first."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Choice(m.keptChoices, m.keepBodies ?: 0, enabled = knowsKept) { most -> change { it.copy(keepBodies = most) } }
+            Choice(m.keptChoices, m.keepBodies ?: 0L, enabled = knowsKept) { most -> change { it.copy(keepBodies = most) } }
         }
-        if ((m.keepBodies ?: 0) != 0L) Note(tr("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free."))
+        if ((m.keepBodies ?: 0L) != 0L) Note(tr("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free."))
         Note(tr("The requests to these sites are in Activity, with Live traffic switched on there."))
 
         val list = state.status?.list.orEmpty()

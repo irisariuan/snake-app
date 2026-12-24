@@ -64,9 +64,9 @@ struct ExchangeContents: View {
 
     /// What of a body is not there.
     private func note(_ body: ParsedExchange.Body, _ whole: Exchange.Whole?) -> String? {
-        if let whole, whole.cut != true {
-            if body.kind == "left_out" { return tr("This is not a text or picture that can be shown. Save it to open it with another app.") }
-            if body.cut == true { return tr("Only the start is shown. Save it to see all of it.") }
+        if let whole {
+            if body.kind == "left_out" { return whole.cut == true ? tr("Only the start is kept, and it cannot be shown. Save it to open it with another app.") : tr("This is not a text or picture that can be shown. Save it to open it with another app.") }
+            if body.cut == true, whole.cut != true { return tr("Only the start is shown. Save it to see all of it.") }
         }
         if body.kind == "left_out" { return tr("Not kept. Snake keeps only texts, and a few pictures that are not too large.") }
         return body.cut == true ? tr("Only the start is kept.") : nil
@@ -103,16 +103,20 @@ struct ExchangeContents: View {
     }
 }
 
-/// Saves a whole body where the person chooses. It is read to a file of our
-/// own first, as it can be far too large for memory.
-private struct SaveBody: View {
+/// Saves a whole body where the person chooses. An iPhone moves a finished file
+/// there, so it is read to one of our own first: it can be far too large for
+/// memory.
+struct SaveBody: View {
     let exchange: Exchange
     let whole: Exchange.Whole
     let sent: Bool
     let helper: any HelperAPI
     @State private var work: Task<Void, Never>?
+    #if os(iOS)
     @State private var folder: URL?
     @State private var file: URL?
+    @State private var asks = false
+    #endif
     @State private var problem: String?
 
     var body: some View {
@@ -124,7 +128,8 @@ private struct SaveBody: View {
                 Button("Cancel") { work?.cancel() }
             }
         }
-        .fileMover(isPresented: Binding(get: { file != nil }, set: { if !$0 { file = nil } }), file: file) { done in
+        #if os(iOS)
+        .fileMover(isPresented: $asks, file: file) { done in
             if case .failure(let error) = done { problem = error.localizedDescription }
             tidy()
         } onCancellation: {
@@ -132,22 +137,43 @@ private struct SaveBody: View {
         }
         .onDisappear {
             work?.cancel()
-            if file == nil { tidy() }
+            if !asks { tidy() }
         }
+        #endif
         Complaint(problem.map { said($0) })
     }
 
+    #if os(macOS)
+    private func read() {
+        problem = nil
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = exchange.fileName(sent: sent)
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let to = panel.url else { return }
+        work = Task {
+            defer { work = nil }
+            do {
+                try await helper.saveBody(exchange.id, sent: sent, to: to)
+            } catch {
+                // Half a body is not left behind as if it were whole.
+                try? FileManager.default.removeItem(at: to)
+                if !Task.isCancelled { problem = error.localizedDescription }
+            }
+        }
+    }
+    #else
     private func read() {
         problem = nil
         work = Task {
             defer { work = nil }
             do {
-                let folder = FileManager.default.temporaryDirectory.appending(path: "body-" + UUID().uuidString)
+                let folder = FileManager.default.temporaryDirectory.appending(path: Self.name + UUID().uuidString)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
                 self.folder = folder
                 let to = folder.appending(path: exchange.fileName(sent: sent))
                 try await helper.saveBody(exchange.id, sent: sent, to: to)
                 file = to
+                asks = true
             } catch {
                 if !Task.isCancelled { problem = error.localizedDescription }
                 tidy()
@@ -157,9 +183,25 @@ private struct SaveBody: View {
 
     private func tidy() {
         if let folder { try? FileManager.default.removeItem(at: folder) }
-        folder = nil
+        (folder, file) = (nil, nil)
     }
+
+    private static let name = "body-"
+
+    /// Deletes what is left when the app was ended during a save.
+    static func tidyUp() {
+        let all = FileManager.default.temporaryDirectory
+        for f in (try? FileManager.default.contentsOfDirectory(at: all, includingPropertiesForKeys: nil)) ?? [] where f.lastPathComponent.hasPrefix(name) {
+            try? FileManager.default.removeItem(at: f)
+        }
+    }
+    #endif
 }
+
+#if os(iOS)
+/// Called when the app starts.
+public func deleteLeftBodies() { SaveBody.tidyUp() }
+#endif
 
 /// The title of a body, with a button that copies all of it: a selection
 /// ends with its block.

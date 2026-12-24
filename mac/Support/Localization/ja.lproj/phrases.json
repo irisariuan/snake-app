@@ -301,6 +301,7 @@
 "One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.": "1 行に 1 つのサイト。名前はサブドメインも含みます。* はすべてのサイト、!名前 はほかに何が書かれていてもそのサイトに触れません。中を見たいサイトだけを書いてください。Snake は、パスワードを含め、そのサイトに送られるすべての内容を読めます。",
 "Only Sites Whose Name Can Be Hidden": "名前を隠せるサイトのみ",
 "Only the router can change this policy. Its switches are yours.": "このポリシーを変更できるのはルーターだけです。オン／オフは自分で決められます。",
+"Only the start is kept, and it cannot be shown. Save it to open it with another app.": "先頭だけを保持しており、表示できません。保存してほかのアプリで開いてください。",
 "Only the start is kept.": "先頭部分だけが保持されています。",
 "Only the start is shown. Save it to see all of it.": "先頭だけを表示しています。すべてを見るには保存してください。",
 "Opened by Snake": "Snake が開きました",

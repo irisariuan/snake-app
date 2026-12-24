@@ -564,6 +564,7 @@
 "Only sites whose name can be hidden": "名前を隠せるサイトのみ",
 "Only some sites of a program: app[tag=web;route=false]:C:\\Program Files\\App\\app.exe gives the program a name, and lines such as app[tag=web]:example.com under Sites say what is routed for it. Without route=false the program is covered as usual. Programs with the same tag are a group.": "プログラムの一部のサイトだけ：app[tag=web;route=false]:C:\\Program Files\\App\\app.exe でプログラムに名前を付け、「サイト」の app[tag=web]:example.com のような行で、何をルーティングするかを指定します。route=false がなければ、プログラムは通常どおり対象になります。同じタグのプログラムは 1 つのグループです。",
 "Only the router can change this policy. Its switches are yours.": "このポリシーを変更できるのはルーターだけです。オン／オフは自分で決められます。",
+"Only the start is kept, and it cannot be shown. Save it to open it with another app.": "先頭だけを保持しており、表示できません。保存してほかのアプリで開いてください。",
 "Only the start is kept.": "先頭部分だけが保持されています。",
 "Only the start is shown. Save it to see all of it.": "先頭だけを表示しています。すべてを見るには保存してください。",
 "Open": "開く",
