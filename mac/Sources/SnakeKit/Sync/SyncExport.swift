@@ -51,10 +51,13 @@ struct SyncExport {
             guard let uid = d.policies[i].text("uid"), let on = apart[uid] else { continue }
             d.policies[i][OwnTunnels.apart] = on ? .bool(true) : nil
             // Shared again: this device's choice is everyone's, and the
-            // others say anew what they have besides.
-            if !on {
+            // others say anew what they have besides. While this one waits
+            // for a tunnel, so do they.
+            if !on, theirs.apart.contains(uid) || base.apart.contains(uid) {
                 let waits = now.policies.contains { $0.text("uid") == uid && $0.waits }
-                d.policies[i].set(OwnTunnels.field, d.policies[i].texts(OwnTunnels.field).filter { $0 == own.device || waits && $0 == OwnTunnels.someone })
+                var left = d.policies[i].texts(OwnTunnels.field).filter { $0 == own.device }
+                if left.isEmpty, waits, d.policies[i].texts("tunnels").isEmpty { left = [OwnTunnels.someone] }
+                d.policies[i].set(OwnTunnels.field, left)
             }
         }
         d.profiles = items(now.profiles, before.profiles, base.profiles, theirs.profiles, there.profiles, key: "uid")

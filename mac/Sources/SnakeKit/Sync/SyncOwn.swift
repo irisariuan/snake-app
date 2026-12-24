@@ -22,6 +22,7 @@ struct OwnTunnels {
     /// Nothing was synced here before.
     let first: Bool
     private let shared: Set<String>
+    private let known: Bool
     private let links: [String: String]
     private var refs: [Item: Set<String>] = [:]
     private let before: [Item: Set<String>]
@@ -40,6 +41,7 @@ struct OwnTunnels {
     init(device: String, shared: Set<String>, links: [String: String], before: [Item: Set<String>], theirs: SyncDoc, base: SyncDoc?, known: Bool,
          apart: Set<Item> = [], joined: Set<Item> = []) {
         self.before = before
+        self.known = known
         self.apart = apart
         self.joined = joined
         self.device = device
@@ -63,7 +65,7 @@ struct OwnTunnels {
         guard !shared.contains(tunnel) else { return false }
         // Shared again: what stands for one in iCloud is no own one there,
         // also while this device cannot look into iCloud's tunnels.
-        if items.contains(where: joined.contains), links.values.contains(tunnel) { return false }
+        if !known, items.contains(where: joined.contains), links.values.contains(tunnel) { return false }
         // Another device that adds one it can stand for does not change that.
         return items.contains { before[$0]?.contains(tunnel) ?? false }
             || !items.contains { refs[$0]?.contains { links[$0] == tunnel } ?? false }
