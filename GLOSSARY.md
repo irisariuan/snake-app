@@ -32,7 +32,9 @@ and routes its own apps.
 | iPhone, Android | yes | no, they only manage one on a computer |
 | Router | yes, for its network: it connects through its tunnels | yes |
 
-"Mode" is used for these two and nothing else.
+In the apps, "mode" alone means one of these two. "Gateway mode" (a part of
+the Snake Server, for devices without an app) and the command `snake mode`
+keep their names.
 
 ## Snakey
 

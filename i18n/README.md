@@ -41,8 +41,13 @@ in `phrases.py`.
 
 | English | 简体中文 | 繁體中文 | 日本語 | 한국어 |
 |---|---|---|---|---|
+| Snake App | Snake App | Snake App | Snake アプリ | Snake 앱 |
 | Snake Client | Snake 客户端 | Snake 用戶端 | Snake クライアント | Snake 클라이언트 |
 | Snake Server | Snake 服务器 | Snake 伺服器 | Snake サーバー | Snake 서버 |
+| Snake router | Snake 路由器 | Snake 路由器 | Snake ルーター | Snake 라우터 |
+| saved router | 已保存的路由器 | 已儲存的路由器 | 保存したルーター | 저장된 라우터 |
+| Alone | 单独 | 單獨 | 単独 | 단독 |
+| With My Router | 与我的路由器协作 | 與我的路由器協作 | 自分のルーターと連携 | 내 라우터와 함께 |
 | device (not "client") | 设备 | 裝置 | デバイス | 기기 |
 | policy | 策略 | 策略 | ポリシー | 정책 |
 | tunnel | 隧道 | 通道 | トンネル | 터널 |

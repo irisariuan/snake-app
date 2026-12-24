@@ -88,7 +88,7 @@ traffic and the Mac only tells it which of the router's offered policies
 a connection follows; away from home the Mac uses its own tunnels. The
 router never gives its tunnel keys to the Mac. Pairing is one click: the
 page shows the key fingerprint of the Snake router it found, and
-"Use This Router as Home" saves that key.
+"Save This Router…" saves that key.
 
 ## Rules that depend on what is open
 
@@ -330,7 +330,7 @@ routing core is the same Go code as on the Mac, built as a library
   those start. Every program in between is a step, a shell too. Phones
   cannot see which program started another. Needs snake-core PR 214.
 - "Copy this router's policies" (Router page, on a saved router's
-  network) needs a router whose snake version offers its policies to
+  network) needs a router whose Snake version offers its policies to
   the app.
 - Android itself owns the whole-device kill switch: Settings > Network >
   VPN > snake > "Always-on VPN" and "Block connections without VPN". The
@@ -340,7 +340,7 @@ routing core is the same Go code as on the Mac, built as a library
   the core; `build-android.sh` builds what it needs (OpenSSL, LZ4) for
   Android the first time, which takes a few minutes.
 - Snakey tunnels come from a server's invite (Tunnels > Add tunnel >
-  From a snakey invite). The tunnel's page shows the pin and the Mamba
+  From a Snakey invite). The tunnel's page shows the pin and the Mamba
   key to give the server's owner, and lets you pick the protocol
   (Automatic, Mamba, Viper or Boa) and, for Mamba, kernel UDP offload
   (on by default; off writes `"no_offload": true`, needs snake-core

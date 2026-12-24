@@ -129,7 +129,7 @@ public static class ServerDialogs
                 form.Children.Add(Ui.Note(Tr.T("The port is written into each device's profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices.")));
         }
 
-        var dialog = Editors.Dialog(root, model.Computer is null ? Tr.T("Server settings") : Tr.F($"Snake Server settings of {model.Here}"), form);
+        var dialog = Editors.Dialog(root, model.Computer is null ? Tr.T("Server settings") : Tr.F($"Server settings of {model.Here}"), form);
         // What is wrong stays in sight above the long form.
         var scroll = (UIElement)dialog.Content;
         dialog.Content = null;
