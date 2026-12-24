@@ -127,7 +127,7 @@ struct PoliciesPage: View {
                 path = ShownPath(first)
             }
             // SNAKE_TEST_EDIT=policy opens the first policy's editor, on the
-            // tab SNAKE_TEST_TAB names (away, routers, leak), for
+            // tab SNAKE_TEST_TAB names (away, routers, leak, mitm), for
             // pictures.
             let env = ProcessInfo.processInfo.environment
             if env["SNAKE_TEST_EDIT"] == "policy", editing == nil, !shownForTest,
@@ -140,7 +140,7 @@ struct PoliciesPage: View {
                     first.domains = ["**.video.example # streaming", "=example.org", "exa mple.com", "!ads.example.org"]
                     first.cidrs = ["203.0.113.0/24"]
                 }
-                let tabs: [String: PolicyEditor.Tab] = ["away": .away, "routers": .routers, "leak": .leak]
+                let tabs: [String: PolicyEditor.Tab] = ["away": .away, "routers": .routers, "leak": .leak, "mitm": .mitm]
                 editing = Draft(policy: first, isNew: false, tab: tabs[env["SNAKE_TEST_TAB"] ?? ""] ?? .rules)
             }
         }

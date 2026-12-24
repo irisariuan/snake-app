@@ -5,9 +5,11 @@
 	<!-- The countdown while Snake is paused (Shared/PauseAttributes.swift), and the background start that takes it away after the pause (App/PauseCountdown.swift). -->
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<!-- One list only: of two keys with the same name just one counts. fetch: the background start above. remote-notification: iCloud's silent notices that the policies changed. -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
+		<string>remote-notification</string>
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
@@ -19,13 +21,11 @@
 		<string>_snakey-pair._tcp</string>
 		<string>_snake-control._tcp</string>
 	</array>
-	<!-- iCloud's silent notices that the policies changed. -->
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>remote-notification</string>
-	</array>
 	<!-- The iCloud container. Empty in the Simulator, whose builds are not signed: CloudKit ends an app without the entitlement. -->
 	<key>SnakeICloud</key>
 	<string>$(SNAKE_ICLOUD)</string>
+	<!-- The owner's answer to Apple's encryption question (2026-12-24): Snake brings published standard encryption, for which App Store Connect wants no documents unless the app is on the App Store in France. See ios/README.md. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

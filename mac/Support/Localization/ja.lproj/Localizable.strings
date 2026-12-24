@@ -207,6 +207,7 @@
 "Double-click a profile to choose its policies and routers. A policy can be in several profiles." = "プロファイルをダブルクリックすると、ポリシーとルーターを選べます。1 つのポリシーを複数のプロファイルに入れられます。";
 "Download" = "ダウンロード";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "各ポリシーのオン／オフはプロファイルごとに保存されます。プロファイルを切り替えると、ポリシーも切り替わります。ポリシー一覧のスイッチは、今実行中のプロファイルを変更します。";
+"Earlier List" = "以前のリスト";
 "Edit Again" = "もう一度編集";
 "Edit Computer" = "コンピュータを編集";
 "Edit…" = "編集…";
@@ -262,6 +263,7 @@
 "Getting ready…" = "準備中…";
 "Group" = "グループ";
 "HTTPS" = "HTTPS";
+"HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception." = "HTTPS の傍受がオフなので、これらのルールはまだ使われていません。「HTTPS の傍受」でオンにしてください。";
 "Headers" = "ヘッダ";
 "Helper" = "ヘルパー";
 "Helper Not Running" = "ヘルパーが動作していません";
@@ -330,6 +332,7 @@
 "Look Up a Name" = "名前を検索";
 "Look for a Newer Snake Every Day" = "新しい Snake を毎日確認";
 "Look for a text in what apps send and sites answer, and record, block or replace it." = "アプリが送る内容とサイトの応答からテキストを探し、記録、ブロック、または置き換えます。";
+"MITM" = "MITM";
 "Made Your Own" = "自分のものにしたポリシー";
 "Make It Your Own…" = "自分のものにする…";
 "Make a New Certificate" = "新しい証明書を作成";
@@ -346,6 +349,7 @@
 "More" = "その他";
 "Move Down" = "下へ移動";
 "Move Up" = "上へ移動";
+"Move into Policies" = "ポリシーに移す";
 "Must Come Out In" = "出口の国";
 "My Routers" = "自分のルーター";
 "My Tunnels" = "自分のトンネル";
@@ -412,9 +416,9 @@
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "1 行に 1 つ。example.com/shop のようにパスも付けられます。空の場合：傍受されるすべてのサイト。ルールによって傍受されるサイトが増えることはありません。";
 "One per line, as Name: value. Snake adds the site and the length of the body." = "1 行に 1 つ、Name: value の形で書きます。サイトと本文の長さは Snake が追加します。";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "ポリシーと同じく、1 行に 1 ルールです。example.com はサイトとそのサブドメイン、asn:13335 はネットワーク、cidr:203.0.113.0/24 またはアドレスだけならアドレス範囲、# はコメントです。";
-"Only Sites Whose Name Can Be Hidden" = "名前を隠せるサイトのみ";
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "ここでペアリングしたデバイスだけが、同じネットワーク上でのみ管理できます。ここでできることのほとんどができます。アクティビティやトンネルの鍵を見たり、すべての設定を変更したりできます。ヘルパーを停止したり、この Mac を管理できる相手を選んだりすることはできません。デバイスを Control キーを押しながらクリックすると削除できます。";
 "Only on This Device" = "このデバイスにのみあるもの";
+"Open All Listed Sites" = "リストのすべてのサイトを開く";
 "Open Snake" = "Snake を開く";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "デバイスの %1$@ アプリでこのファイルを開いてください。デバイスの鍵が入っているため、非公開で移し、その後は削除してください。Snake は控えを残しません。今すぐ保存してください。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "デバイスの %1$lld アプリでこのファイルを開いてください。デバイスの鍵が入っているため、非公開で移し、その後は削除してください。Snake は控えを残しません。今すぐ保存してください。";
@@ -462,6 +466,7 @@
 "Policies of %@" = "%1$@のポリシー";
 "Policies of %lld" = "%1$lldのポリシー";
 "Policies that name these follow their kill switch here: blocked when it is on, sent out without a tunnel when it is off." = "これらを指定しているポリシーは、ここでは自身のキルスイッチに従います。オンならブロックし、オフならトンネルを使わずに送ります。";
+"Policies with Rules" = "ルールのあるポリシー";
 "Policy" = "ポリシー";
 "Port" = "ポート";
 "Port (UDP)" = "ポート（UDP）";
@@ -573,6 +578,7 @@
 "Site" = "サイト";
 "Sites" = "サイト";
 "Sites and Addresses" = "サイトとアドレス";
+"Sites to Intercept" = "傍受するサイト";
 "Sites to Pause" = "一時停止するサイト";
 "Snake Client" = "Snake クライアント";
 "Snake Is Off" = "Snake はオフです";
@@ -580,7 +586,7 @@
 "Snake Version" = "Snake のバージョン";
 "Snake asks GitHub which code is the newest. GitHub sees your address and the version you have. Nothing is downloaded or installed." = "Snake は最新のコードを GitHub に問い合わせます。GitHub にはあなたのアドレスと使用中のバージョンが見えます。ダウンロードやインストールは行いません。";
 "Snake follows your policies again." = "Snake は再びポリシーに従います。";
-"Snake hides the site’s name from the network (ECH) where the site can do that. Other sites are then left alone." = "サイトが対応していれば、Snake はサイトの名前をネットワークから隠します（ECH）。オンにすると、ほかのサイトには触れません。";
+"Snake hides the site’s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened." = "サイトが対応していれば、アプリが隠さない場合も、Snake はサイトの名前をネットワークから隠します（ECH）。オフにすると、名前はアプリが送ったとおりに送られます。開くサイトは変わりません。";
 "Snake is already off." = "Snake はすでにオフです。";
 "Snake is already on." = "Snake はすでにオンです。";
 "Snake is off, so no device can manage this Mac." = "Snake がオフのため、どのデバイスもこの Mac を管理できません。";
@@ -619,6 +625,7 @@
 "Test a Connection" = "接続をテスト";
 "Text to Look For" = "探すテキスト";
 "The Fastest" = "最も速いもの";
+"The MITM tab of a policy says which sites are opened." = "どのサイトを開くかは、ポリシーの MITM タブで決めます。";
 "The Router's Tunnels Here" = "ここでのルーターのトンネル";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "ポリシーを実行している Snake が古いため、この設定は保存されません。先にアップデートしてください。";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "ポリシーを実行している Snake が古いため、これをオンにしてもプライベートネットワークはトンネルを通らず、保存されたルールも引き続き働きます。変えるにはアップデートしてください。";
@@ -667,6 +674,8 @@
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %@." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$@に残ります。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file. It holds this tunnel’s keys, which stay on %lld." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。このトンネルの鍵が含まれ、鍵は%1$lldに残ります。";
 "These cover this policy's apps (every app when the policy names none) while its traffic goes through a tunnel, like the router's leak protection covers a policy's devices. Inherit: as the folder, else the Default page says." = "通信がトンネルを通っている間、このポリシーのアプリ（指定がなければすべてのアプリ）を保護します。ルーターの漏洩防止がポリシーのデバイスを保護するのと同じです。継承：フォルダの設定、なければ「デフォルト」ページに従います。";
+"These rules can be changed only on %@ itself." = "これらのルールは%1$@本体でのみ変更できます。";
+"These rules can be changed only on %lld itself." = "これらのルールは%1$lld本体でのみ変更できます。";
 "They Differ" = "違う";
 "They Match" = "一致する";
 "They match here. Waiting for the %@’s side…" = "こちらは一致しています。%1$@側を待っています…";
@@ -731,9 +740,11 @@
 "Update Helper…" = "ヘルパーをアップデート…";
 "Update Snake there to change its policies and tunnels and see its activity from this Mac." = "相手の Snake をアップデートすると、この Mac からポリシーとトンネルを変更したりアクティビティを見たりできます。";
 "Updates" = "アップデート";
+"Upgrade Connections to ECH" = "接続を ECH にアップグレード";
 "Use First" = "最初に使うトンネル";
 "Use My Tunnels Below" = "下の「自分のトンネル」を使う";
 "Use Now" = "今すぐ使う";
+"Use These Rules Here" = "ここでこのルールを使う";
 "Use an invite line instead" = "代わりに招待を使う";
 "Use in a Policy" = "ポリシーで使用";
 "Use macOS’s Network Extension" = "macOS のネットワーク機能拡張を使う";

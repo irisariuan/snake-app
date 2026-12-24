@@ -39,7 +39,7 @@ private class DemoCore : CoreApi {
           {"id":"office","name":"Office","type":"wireguard","enabled":true,"conf":"[Interface]\nPrivateKey = (sample)\nAddress = 10.20.0.7/32\n[Peer]\nPublicKey = (sample)\nAllowedIPs = 10.20.0.0/16\nEndpoint = vpn.example.com:51820\n"},
           {"id":"home-vps","name":"Home VPS","type":"snakey","enabled":true,"conf":"__SNAKEY__"}],
          "policies":[
-          {"id":1,"name":"Browsers","enabled":true,"tunnels":["tokyo","office"],"kill_switch":true,"apps":["id:com.android.chrome","id:org.mozilla.firefox"],"exclude_apps":["id:com.android.vending"],"domains":["example.jp"],"asns":[13335],
+          {"id":1,"name":"Browsers","enabled":true,"tunnels":["tokyo","office"],"kill_switch":true,"apps":["id:com.android.chrome","id:org.mozilla.firefox"],"exclude_apps":["id:com.android.vending"],"domains":["example.jp"],"asns":[13335],"mitm":["example.com","!bank.example.com","news.example","drop:news.example/ads"],
            "at_routers":{"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=":{"action":"router_policy","router_policy":"Tokyo apps"}},"leak":{"block_quic":true,"ipv6":"block"}},
           {"id":2,"name":"Work","enabled":true,"folder":"Office","domains":["corp.example.com","*.internal.example.com"],"cidrs":["10.20.0.0/16"]},
           {"id":3,"name":"Work chat","enabled":true,"folder":"Chat","apps":["id:com.example.chat"],"action":"via","via":"O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=","via_fallback":"block"},
@@ -277,7 +277,7 @@ private class DemoCore : CoreApi {
             .also { o -> if (changes > 0) o.put("config_revision", "demo-$changes") }
             .put("follows", follow.status())
             .put("version", "demo").put("running", on).put("mode", cfg.optString("mode")).put("interface", if (on) "tun0" else "")
-            .put("features", JSONArray(listOf("country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "all_private", "path")))
+            .put("features", JSONArray(listOf("country", "selection", "dns_protocol", "own_dns", "sniff_sni", "drop_mode", "webrtc", "mitm", "mitm_rules", "mitm_activity", "policy_mitm", "mitm_move", "mitm_ech", "all_private", "path")))
             .put("tunnels", tunnels).put("home", home).put("openvpn", false).put("snakey", true)
             .put("policies", demoWays(parsed, running?.first?.id, connected && on))
             .put(

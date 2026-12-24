@@ -192,6 +192,7 @@
 "Download" = "다운로드";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "프로필마다 각 정책의 켬/끔을 따로 저장합니다. 프로필을 전환하면 아래 정책도 전환됩니다. 번호는 모든 프로필에서 동일한 순서입니다.";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "프로필마다 각 정책의 켬/끔을 따로 저장합니다. 프로필을 전환하면 정책도 전환됩니다. 정책 목록의 스위치는 지금 실행 중인 프로필을 변경합니다.";
+"Earlier List" = "이전 목록";
 "Edit" = "편집";
 "Edit Again" = "다시 편집";
 "Edit Computer" = "컴퓨터 편집";
@@ -243,6 +244,7 @@
 "Group" = "그룹";
 "HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS 가로채기";
+"HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception." = "HTTPS 가로채기가 꺼져 있어 이 규칙은 아직 사용되지 않습니다. ‘HTTPS 가로채기’에서 켜세요.";
 "Headers" = "헤더";
 "Hidden" = "가려짐";
 "If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "Safari가 아닌 다른 브라우저가 열리면 대신 프로파일을 이메일로 자신에게 공유한 다음 Mail에서 여십시오.";
@@ -305,6 +307,7 @@
 "Look for a text in what apps send and sites answer, and record, block or replace it." = "앱이 보내는 내용과 사이트의 응답에서 텍스트를 찾아 기록하거나 차단하거나 바꿉니다.";
 "Look up a name in DNS, and read what Snake did lately." = "DNS에서 이름을 조회하고 Snake가 최근에 한 일을 봅니다.";
 "Looking on this network…" = "이 네트워크에서 찾는 중…";
+"MITM" = "MITM";
 "Made Your Own" = "내 것으로 만든 정책";
 "Make It Your Own…" = "내 것으로 만들기…";
 "Make a New Certificate" = "새 인증서 만들기";
@@ -319,6 +322,7 @@
 "Move Down" = "아래로 이동";
 "Move To" = "이동";
 "Move Up" = "위로 이동";
+"Move into Policies" = "정책으로 옮기기";
 "Must Come Out In" = "출구 국가";
 "My Routers" = "내 라우터";
 "My Tunnels" = "내 터널";
@@ -385,8 +389,8 @@
 "One per line, also with a path: example.com/shop. Empty: every site that is intercepted. A rule does not add a site to those." = "한 줄에 하나씩, example.com/shop처럼 경로도 적을 수 있습니다. 비워 두면 가로채는 모든 사이트입니다. 규칙이 가로챌 사이트를 추가하지는 않습니다.";
 "One per line, as Name: value. Snake adds the site and the length of the body." = "한 줄에 하나씩 Name: value 형식으로 씁니다. 사이트와 본문 길이는 Snake가 추가합니다.";
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "정책과 마찬가지로 한 줄에 규칙 하나입니다. example.com은 사이트와 그 하위 도메인, asn:13335는 네트워크, cidr:203.0.113.0/24 또는 주소만 쓰면 주소 범위, #은 주석입니다.";
-"Only Sites Whose Name Can Be Hidden" = "이름을 숨길 수 있는 사이트만";
 "Only on This Device" = "이 기기에만 있음";
+"Open All Listed Sites" = "목록의 모든 사이트 열기";
 "Open Snake to do this." = "Snake를 열어 이 작업을 하십시오.";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "기기의 %1$@ 앱에서 파일을 여십시오. 기기의 키가 들어 있으니 비공개로 옮기고 이후 삭제하십시오. Snake는 사본을 보관하지 않으니 지금 저장하십시오.";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "기기의 %1$lld 앱에서 파일을 여십시오. 기기의 키가 들어 있으니 비공개로 옮기고 이후 삭제하십시오. Snake는 사본을 보관하지 않으니 지금 저장하십시오.";
@@ -429,6 +433,7 @@
 "Policies of %@" = "%1$@의 정책";
 "Policies of %lld" = "%1$lld의 정책";
 "Policies that name these follow their kill switch at home: blocked when it is on, sent out without a tunnel when it is off." = "이를 지정한 정책은 집에서 자체 킬 스위치를 따릅니다. 켜져 있으면 차단하고, 꺼져 있으면 터널 없이 보냅니다.";
+"Policies with Rules" = "규칙이 있는 정책";
 "Policy" = "정책";
 "Policy's Tunnels" = "정책의 터널";
 "Port" = "포트";
@@ -530,6 +535,7 @@
 "Site" = "사이트";
 "Site, address, policy or DNS" = "사이트, 주소, 정책 또는 DNS";
 "Sites" = "사이트";
+"Sites to Intercept" = "가로챌 사이트";
 "Sites to Pause" = "일시 정지할 사이트";
 "Snake Client" = "Snake 클라이언트";
 "Snake Is Not Answering" = "Snake가 응답하지 않음";
@@ -544,7 +550,7 @@
 "Snake did not stay off." = "Snake가 꺼진 상태로 유지되지 않았습니다.";
 "Snake did not stay on." = "Snake가 켜진 상태로 유지되지 않았습니다.";
 "Snake follows your policies again." = "Snake가 다시 정책을 따릅니다.";
-"Snake hides the site’s name from the network (ECH) where the site can do that. Other sites are then left alone." = "사이트가 지원하면 Snake가 사이트 이름을 네트워크로부터 숨깁니다(ECH). 켜면 다른 사이트는 건드리지 않습니다.";
+"Snake hides the site’s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened." = "사이트가 지원하면 앱이 숨기지 않더라도 Snake가 사이트 이름을 네트워크로부터 숨깁니다(ECH). 끄면 이름은 앱이 보낸 그대로 전달됩니다. 어떤 사이트를 열지는 바뀌지 않습니다.";
 "Snake is already off." = "Snake가 이미 꺼져 있습니다.";
 "Snake is already on." = "Snake가 이미 켜져 있습니다.";
 "Snake is off." = "Snake가 꺼져 있습니다.";
@@ -591,6 +597,7 @@
 "Test a Connection" = "연결 테스트";
 "Text to Look For" = "찾을 텍스트";
 "The Fastest" = "가장 빠른 터널";
+"The MITM tab of a policy says which sites are opened." = "어떤 사이트를 열지는 정책의 MITM 탭에서 정합니다.";
 "The Router's Tunnels Here" = "여기에서의 라우터 터널";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "정책을 실행하는 Snake가 오래되어 이 설정을 저장하지 않습니다. 먼저 업데이트하십시오.";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "정책을 실행하는 Snake가 오래되었습니다. 이 항목을 켜도 사설 네트워크는 터널 밖에 있고 저장된 규칙도 계속 적용됩니다. 바꾸려면 업데이트하십시오.";
@@ -632,6 +639,8 @@
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 또는 OpenVPN .ovpn 파일의 텍스트.";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "가져온 그대로의 터널 구성입니다. 이 터널의 키가 들어 있습니다. 저장할 때 코어가 확인합니다.";
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "이 정책의 트래픽이 터널을 통과하는 동안 적용되며, 라우터의 유출 방지와 같습니다. 상속: 폴더 설정을, 없으면 “기본값” 페이지를 따릅니다.";
+"These rules can be changed only on %@ itself." = "이 규칙은 %1$@ 자체에서만 변경할 수 있습니다.";
+"These rules can be changed only on %lld itself." = "이 규칙은 %1$lld 자체에서만 변경할 수 있습니다.";
 "They Differ" = "다름";
 "They Match" = "일치함";
 "They match here. Waiting for the %@’s side…" = "여기에서는 일치합니다. %1$@ 쪽을 기다리는 중…";
@@ -686,9 +695,11 @@
 "Unencrypted" = "암호화 안 함";
 "Until I Resume" = "재개할 때까지";
 "Until Resumed" = "재개할 때까지";
+"Upgrade Connections to ECH" = "연결을 ECH로 업그레이드";
 "Use First" = "먼저 사용할 터널";
 "Use My Tunnels Below" = "아래의 내 터널 사용";
 "Use Now" = "지금 사용";
+"Use These Rules Here" = "여기서 이 규칙 사용";
 "Use in a Policy" = "정책에서 사용";
 "Used by" = "사용하는 정책";
 "Used by policies that choose no tunnels of their own." = "자체 터널을 선택하지 않은 정책에 사용됩니다.";

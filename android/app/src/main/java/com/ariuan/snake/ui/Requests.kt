@@ -1,12 +1,7 @@
 package com.ariuan.snake.ui
 
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipDescription
-import android.content.ClipboardManager
 import android.content.Context
-import android.os.Build
-import android.os.PersistableBundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -276,13 +271,4 @@ internal fun SavesHAR(model: AppModel, asking: Boolean, id: Long, onDone: () -> 
             }
         },
     )
-}
-
-/** Copies a text that can hold passwords: Android does not show it. */
-private fun copySecret(context: Context, label: String, text: String) {
-    val clip = ClipData.newPlainText(label, text)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
-    }
-    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
 }

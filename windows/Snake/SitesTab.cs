@@ -1,0 +1,80 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using SnakeKit;
+
+namespace Snake;
+
+/// The MITM tab of a policy: what is opened of the connections it takes.
+internal sealed class SitesTab
+{
+    private readonly Policy opened;
+    private readonly RuleEditor? sites;
+    private readonly TextBlock about = Ui.Note("");
+    private readonly Func<bool> takesNothing;
+    /// The text of a box that was never on the screen is not read back.
+    private bool seen;
+    private bool held;
+
+    public StackPanel View { get; }
+
+    /// takesNothing: the policy's other tabs name no traffic.
+    public SitesTab(AppModel model, Policy p, Func<bool> takesNothing)
+    {
+        this.takesNothing = takesNothing;
+        opened = p.Copy();
+        held = p.MitmHeld == true;
+        var known = model.Status?.Knows("policy_mitm") ?? true;
+        // Another computer takes this only from itself.
+        var here = model.Computer is null;
+        if (known && here) sites = new RuleEditor(model.Helper, RulesText.ModeIntercept, Tr.T("Sites to intercept"), string.Join("\n", p.Mitm), "example.com");
+        View = Ui.Stack(12);
+        if (held)
+        {
+            var waits = Ui.Stack(8, Ui.Info(InfoBarSeverity.Warning, "", Tr.T("These rules came from elsewhere, such as another of your devices. They are not used here until you say so.")));
+            var use = Ui.Button(Tr.T("Use these rules here"), null, () =>
+            {
+                held = false;
+                waits.Visibility = Visibility.Collapsed;
+            });
+            use.IsEnabled = here;
+            waits.Children.Add(use);
+            View.Children.Add(waits);
+        }
+        if (!known) View.Children.Add(Editors.Older(false));
+        else if (!here) View.Children.Add(Ui.Note(Tr.F($"These rules can be changed only on {model.Computer!.Name} itself.")));
+        else if (model.Config.Mitm?.On != true) View.Children.Add(Ui.Note(Tr.T("HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS interception.")));
+        View.Children.Add(Ui.Heading(Tr.T("Sites to intercept")));
+        View.Children.Add(sites?.View ?? Editors.RulesToRead(string.Join("\n", p.Mitm)));
+        View.Children.Add(about);
+        View.Children.Add(Ui.Note(Tr.T("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too.")));
+        View.Children.Add(Ui.Note(Tr.T("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, and remove: takes a text out. * behind a command is every site that other lines open.")));
+    }
+
+    /// The tab is on the screen now.
+    public void Shown()
+    {
+        seen = true;
+        about.Text = takesNothing()
+            ? Tr.T("This policy names no traffic, so these rules count for the connections that no other policy takes.")
+            : Tr.T("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself.");
+    }
+
+    public async Task<string?> Problem() => sites is not null && seen ? await sites.Problem() : null;
+
+    /// Puts what the tab says into the policy.
+    public void Apply(Policy p)
+    {
+        (p.Mitm, p.MitmHeld) = ([.. opened.Mitm], held ? true : null);
+        if (sites is not null && seen) p.SetSites(sites.Text());
+    }
+
+    public bool Edited
+    {
+        get
+        {
+            var p = opened.Copy();
+            Apply(p);
+            return !p.SameSites(opened);
+        }
+    }
+}

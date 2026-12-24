@@ -92,7 +92,7 @@ struct FollowTests {
         var a = Policy(id: 1, name: "P", enabled: true)
         a.folder = "F"
         var b = a
-        (b.enabled, b.folder) = (false, nil)
+        (b.enabled, b.folder, b.mitm) = (false, nil, ["a.example"])
         #expect(a.sameOnRouter(as: b))
         b.domains = ["a.example"]
         #expect(!a.sameOnRouter(as: b))
@@ -111,10 +111,10 @@ struct FollowTests {
         let gone = were.first!
         c.setProfiles(were.subtracting([gone]), for: opened.id)
         var typed = opened
-        typed.folder = "Mine"
+        (typed.folder, typed.mitm) = ("Mine", ["a.example"])
         c.saveOwn(typed, opened: opened, profiles: were.union([profile]), were: were)
         let saved = c.policies.first { $0.id == opened.id }!
-        #expect(saved.domains.last == "new.example" && saved.enabled == now.enabled && saved.folder == "Mine")
+        #expect(saved.domains.last == "new.example" && saved.enabled == now.enabled && saved.folder == "Mine" && saved.mitm == ["a.example"])
         #expect(c.profiles(using: opened.id) == were.subtracting([gone]).union([profile]))
         // Opened again after a refusal, the folder can go back to what it was.
         let again = before.withOwn(of: opened.id, from: c)

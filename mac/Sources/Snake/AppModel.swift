@@ -201,7 +201,7 @@ final class AppModel {
             settings: .init(
                 ready: { [weak self] in
                     guard let s = self?.status else { return .notYet }
-                    return s.knows("missing") ? .yes : .no(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+                    return s.knows("missing") && s.knows("policy_mitm") ? .yes : .no(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
                 },
                 read: { [saves] in try await saves.settled() },
                 change: { [weak self, saves] in
@@ -1131,13 +1131,11 @@ enum EditDraft {
     case server(ServerSettings)
     case list(RuleListDraft)
     case contentRule(ContentRuleDraft)
-    /// The text of the sites that are intercepted.
-    case interceptedSites(String)
 
     var page: Page {
         switch self {
         case .list: return .lists
-        case .contentRule, .interceptedSites: return .interception
+        case .contentRule: return .interception
         case .policy, .settings: return .policies
         case .tunnel: return .tunnels
         case .router: return .router

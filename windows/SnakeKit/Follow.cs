@@ -225,7 +225,7 @@ public static class Following
         var at = c.Policies.FindIndex(p => p.Id == changed.Id);
         if (at < 0) return;
         var p = changed.Copy();
-        (p.Enabled, p.Folder) = (c.Policies[at].Enabled, c.Policies[at].Folder);
+        (p.Enabled, p.Folder, p.Mitm, p.MitmHeld) = (c.Policies[at].Enabled, c.Policies[at].Folder, c.Policies[at].Mitm, c.Policies[at].MitmHeld);
         c.Policies[at] = p;
     }
 
@@ -238,16 +238,17 @@ public static class Following
         if (c.Policies.Find(x => x.Id == own.Id)?.Copy() is not { } p) return;
         if (own.Enabled != opened.Enabled) p.Enabled = own.Enabled;
         if (own.Folder != opened.Folder) p.Folder = own.Folder;
+        if (!own.SameSites(opened)) (p.Mitm, p.MitmHeld) = ([.. own.Mitm], own.MitmHeld);
         c.Put(p);
         var now = c.Profiles.Where(x => x.Policies.Contains(own.Id)).Select(x => x.Id);
         c.SetProfilesOf(own.Id, now.Union(profiles.Except(were)).Except(were.Except(profiles)).ToList());
     }
 
-    /// All but what is the person's (the switch and the folder) is the same.
+    /// All but what is the person's (the switch, the folder and the MITM tab) is the same.
     public static bool SameOnRouter(this Policy a, Policy b)
     {
         var x = a.Copy();
-        (x.Enabled, x.Folder) = (b.Enabled, b.Folder);
+        (x.Enabled, x.Folder, x.Mitm, x.MitmHeld) = (b.Enabled, b.Folder, b.Mitm, b.MitmHeld);
         return Json.Write(x) == Json.Write(b);
     }
 
