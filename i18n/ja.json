@@ -2778,6 +2778,7 @@
   "What you change here is saved on the router, for every device that uses this policy. Its switches are only yours.": "ここでの変更はルーターに保存され、このポリシーを使うすべてのデバイスに適用されます。オン／オフは自分だけのものです。",
   "Only the router can change this policy. Its switches are yours.": "このポリシーを変更できるのはルーターだけです。オン／オフは自分で決められます。",
   "Save or cancel your changes first.": "先に変更を保存するかキャンセルしてください。",
+  "Replace the router's here": "ここではルーターのものを置き換える",
   "Keep both": "両方を残す",
   "Bring back": "元に戻す",
   "Made your own": "自分のものにしたポリシー",

@@ -20,6 +20,9 @@ fun Config.parentOf(row: PolicyRow): String? = when (row) {
     is PolicyRow.FolderRow -> folder(row.name)?.parent?.takeIf { it.isNotEmpty() && it != row.name && folder(it) != null }
 }
 
+/** Whether a row stays where it is: a policy that follows a router, in that router's folder. */
+fun Config.stays(row: PolicyRow): Boolean = parentOf(row)?.let { folder(it)?.from } != null
+
 /** How deep a row sits (0: the top level), for indenting it. */
 fun Config.depthOf(row: PolicyRow): Int = parentOf(row)?.let { folderChain(it).size } ?: 0
 
@@ -138,7 +141,9 @@ fun Config.dropRows(rows: List<PolicyRow>, item: PolicyRow): List<PolicyRow> =
 /**
  * The levels a row put in the gap in front of `d[gap]` (d from dropRows)
  * can take: from the level of the row below (that row stays where it is)
- * to the level of the row above, one more under a folder's header.
+ * to the level of the row above, one more under a folder's header. Nothing
+ * goes in the folder of a router's policies, so not to its level; between two
+ * of its rows there is none.
  */
 fun Config.dropLevels(d: List<PolicyRow>, gap: Int): IntRange {
     val above = if (gap in 1..d.size) d[gap - 1] else null
@@ -149,6 +154,8 @@ fun Config.dropLevels(d: List<PolicyRow>, gap: Int): IntRange {
         if (above is PolicyRow.FolderRow) top += 1 // under a folder's header: into it too
     }
     val low = minOf(below?.let { depthOf(it) } ?: 0, top)
+    val deepest = if (above is PolicyRow.FolderRow) above.name else above?.let { parentOf(it) }
+    if (deepest != null && folder(deepest)?.from != null) top--
     return low..top
 }
 
@@ -160,8 +167,9 @@ fun Config.dropLevels(d: List<PolicyRow>, gap: Int): IntRange {
  */
 fun Config.dropAt(item: PolicyRow, rows: List<PolicyRow>, gap: Int, level: Int): Config {
     val d = dropRows(rows, item)
-    if (gap !in 0..d.size || item !in rows) return this
+    if (gap !in 0..d.size || item !in rows || stays(item)) return this
     val levels = dropLevels(d, gap)
+    if (levels.isEmpty()) return this
     val lv = level.coerceIn(levels.first, levels.last)
     val above = if (gap > 0) d[gap - 1] else null
     val below = d.getOrNull(gap)
@@ -199,6 +207,7 @@ fun Config.dropAt(item: PolicyRow, rows: List<PolicyRow>, gap: Int, level: Int):
  */
 fun Config.stepRow(rows: List<PolicyRow>, i: Int, up: Boolean): Config {
     val item = rows.getOrNull(i) ?: return this
+    if (stays(item)) return this
     val d = dropRows(rows, item)
     val places = ArrayList<Pair<Int, Int>>()
     for (gap in 0..d.size) for (lv in dropLevels(d, gap).reversed()) places += gap to lv
@@ -217,7 +226,7 @@ fun Config.stepRow(rows: List<PolicyRow>, i: Int, up: Boolean): Config {
 
 /** Puts a folder in another one (null: the top level), as its last item. */
 fun Config.setParent(name: String, parent: String?): Config {
-    if (folder(name) == null || folderIsIn(parent, name)) return this
+    if (folder(name) == null || folderIsIn(parent, name) || parent?.let { folder(it)?.from } != null) return this
     val rows = treeSequence()
     val c = copy(folders = folders.map { if (it.name == name) it.copy(parent = parent ?: "") else it })
     val rest = rows.toMutableList()

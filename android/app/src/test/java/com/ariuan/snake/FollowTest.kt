@@ -53,6 +53,76 @@ class FollowTest {
         assertNull(again.policies[1].from)
     }
 
+    /** The router's folder holds its policies and nothing else, and moves as a whole. */
+    @Test
+    fun theFolderIsTheRouters() {
+        val c = Config.parse(
+            """{"version":1,"mode":"isolated","routers":[{"key":"k","name":"Flat"}],
+                "folders":[{"name":"Flat","from":{"router":"k"}},{"name":"Mine"}],
+                "policies":[{"id":1,"name":"A","folder":"Flat","from":{"router":"k","id":7}},{"id":2,"name":"B","folder":"Flat","from":{"router":"k","id":8}},{"id":3,"name":"C"}]}""",
+        )
+        assertEquals("k", c.folders[0].from!!.router)
+        assertEquals(c.folders, Config.parse(c.toJson().toString()).folders)
+        assertEquals("k", c.followedRouter("Flat")!!.key)
+        assertNull(c.followedRouter("Mine"))
+        val rows = c.policyRows()
+        val b = rows.indexOf(PolicyRow.PolicyItem(2))
+        assertTrue(c.stays(rows[b]) && !c.stays(PolicyRow.FolderRow("Flat")) && !c.stays(PolicyRow.PolicyItem(3)))
+        // They have no arrow that does anything.
+        assertEquals(c, c.stepRow(rows, b, true))
+        assertEquals(c, c.stepRow(rows, b, false))
+        // One up goes from behind the folder to in front of it.
+        val up = c.stepRow(rows, rows.indexOf(PolicyRow.PolicyItem(3)), true)
+        assertEquals(listOf(3, 1, 2), up.policies.map { it.id })
+        assertEquals("", up.policies[0].folder)
+        val back = up.stepRow(up.policyRows(), 0, false)
+        assertEquals(listOf(1, 2, 3), back.policies.map { it.id })
+        assertEquals("", back.policies[2].folder)
+        assertEquals(c, c.setParent("Mine", "Flat"))
+        assertEquals("Mine", c.setParent("Flat", "Mine").folder("Flat")!!.parent)
+        assertNull(c.stopFollowing("k", remove = false).folder("Flat")!!.from)
+        assertNull(c.stopFollowing("k", remove = true).folder("Flat"))
+    }
+
+    @Test
+    fun aPolicyBecomesTheirOwn() {
+        val c = Config.parse(
+            """{"version":1,"mode":"isolated","routers":[{"key":"k","name":"Flat"}],"profile_switches":true,
+                "folders":[{"name":"Flat","parent":"Out","from":{"router":"k"}},{"name":"Out"}],
+                "rule_lists":[{"name":"L","domains":["v.example"],"from":{"router":"k","name":"V"}}],
+                "policies":[{"id":9,"name":"Mine"},{"id":1,"name":"A","folder":"Flat","from":{"router":"k","id":7}},
+                            {"id":2,"name":"B","folder":"Flat","lists":["L"],"from":{"router":"k","id":8}},{"id":3,"name":"C","folder":"Flat","from":{"router":"k","id":9}}],
+                "profiles":[{"id":1,"name":"Flat","policies":[1,2,3],"from":{"router":"k"}}]}""",
+        )
+        fun ids(c: Config) = c.policies.map { it.id }
+        val one = c.makeOwn(2, keep = false)
+        assertEquals(listOf(9, 2, 1, 3), ids(one))
+        assertEquals("Out", one.policies[1].folder)
+        assertNull(one.policies[1].from)
+        assertEquals(listOf("L 2"), one.policies[1].lists)
+        assertEquals(listOf("L 2"), one.ruleLists.map { it.name })
+        assertEquals(listOf(1, 2, 3), one.profiles[0].policies)
+        assertEquals(listOf(9, 1, 2, 3), ids(c.makeOwn(1, keep = false)))
+        assertEquals(listOf(9, 1, 2, 3), ids(c.makeOwn(3, keep = false)))
+        val two = c.makeOwn(2, keep = true)
+        assertEquals(listOf(9, 10, 1, 2, 3), ids(two))
+        assertEquals(listOf(1, 10, 3), two.profiles[0].policies)
+        assertEquals(listOf("L", "L 2"), two.ruleLists.map { it.name })
+        assertFalse(two.policies.first { it.id == 2 }.enabled)
+        // One for all traffic goes behind them, but the first stays the first.
+        val all = c.copy(policies = c.policies.map { it.copy(allTraffic = true) })
+        assertEquals(listOf(9, 1, 3, 2), ids(all.makeOwn(2, keep = false)))
+        assertEquals(listOf(9, 1, 2, 3), ids(all.makeOwn(1, keep = false)))
+        // The router's list that one of theirs uses too stays, as theirs.
+        val shared = c.copy(policies = c.policies.map { if (it.id == 9) it.copy(lists = listOf("L")) else it }).makeOwn(2, keep = false)
+        assertEquals(listOf("L" to null, "L 2" to null), shared.ruleLists.map { it.name to it.from })
+        // From a folder that is off nothing comes on.
+        val off = c.copy(folders = c.folders.map { if (it.from != null) it.copy(off = true) else it }).makeOwn(1, keep = false)
+        assertEquals(listOf(2, 3), off.profiles[0].policies)
+        assertFalse(off.policies.first { it.id == 1 }.enabled)
+        assertEquals(c, c.makeOwn(9, keep = false))
+    }
+
     @Test
     fun askingShowsAtOnce() {
         val s = Status().asking("k")

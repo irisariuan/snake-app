@@ -2778,6 +2778,7 @@
   "What you change here is saved on the router, for every device that uses this policy. Its switches are only yours.": "你在这里所做的更改会保存到路由器，对使用此策略的所有设备生效。它的开关只属于你。",
   "Only the router can change this policy. Its switches are yours.": "只有路由器能更改此策略。它的开关由你决定。",
   "Save or cancel your changes first.": "请先保存或取消你的更改。",
+  "Replace the router's here": "在此替换路由器的策略",
   "Keep both": "两个都保留",
   "Bring back": "恢复",
   "Made your own": "已变为你自己的",

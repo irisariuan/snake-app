@@ -290,7 +290,7 @@ fun FolderEditor(model: AppModel, config: Config, editing: Editing.OfFolder, sna
 
         // The folder it is in: any folder but itself and those inside it.
         val inside = original?.let { config.folderAndInside(it.name) } ?: emptySet()
-        val parents = config.treeSequence().mapNotNull { (it as? PolicyRow.FolderRow)?.name }.filter { it !in inside && it != f.name.trim() }
+        val parents = config.treeSequence().mapNotNull { (it as? PolicyRow.FolderRow)?.name }.filter { it !in inside && it != f.name.trim() && config.folder(it)?.from == null }
         if (parents.isNotEmpty() || f.parent.isNotEmpty()) {
             SectionTitle(tr("Inside"))
             Choice(listOf("" to tr("No folder")) + parents.map { it to config.folderPath(it) }, f.parent) { f = f.copy(parent = it) }
