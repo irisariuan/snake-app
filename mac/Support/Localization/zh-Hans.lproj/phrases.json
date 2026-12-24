@@ -531,6 +531,7 @@
 "This is not the text of a WireGuard or OpenVPN file: it has neither an [Interface] section nor a remote line.": "这不是 WireGuard 或 OpenVPN 文件的文本：其中既没有 [Interface] 部分，也没有 remote 行。",
 "This may not have been saved. ": "此项可能未保存。",
 "This message cannot be shown.": "无法显示此消息。",
+"This policy also leads sites elsewhere. Where the rules here open the old site, Snake shows the other one under its name, with Snake’s own certificate.": "此策略还会把网站指向别处。如果这里的规则打开了旧网站，Snake 会以它的名称显示另一个网站，并使用 Snake 自己的证书。",
 "This policy names no traffic, so these rules count for the connections that no other policy takes.": "此策略没有指定任何流量，因此这些规则对其他策略都不接管的连接有效。",
 "This profile does not ask for a user name and password, so these can stay empty. ": "此配置文件不要求用户名和密码，因此可以留空。",
 "This router is not saved, so {0} works alone here. ": "此路由器未保存，因此{0}在这里单独工作。",
