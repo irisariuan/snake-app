@@ -1350,8 +1350,6 @@ final class OneShotServer: @unchecked Sendable {
         #expect(PolicyTree(nested()).path(of: .policy(4)) == ["A", "B", "C"])
     }
 
-    /// The tunnel picked in a router's policy: written and read as the core
-    /// does, dropped with its policy, and looked up only at that router.
     @Test func routerTunnelsShowTheirType() {
         for (id, type) in [("wgc1", "WireGuard"), ("wgx12", "WireGuard"), ("ovpnc5", "OpenVPN"), ("ovx1", "OpenVPN"), ("skx2", "Snakey")] {
             #expect(Tunnel.routerLabel(id: id, name: "Osaka") == "Osaka (\(type))")
@@ -1361,6 +1359,8 @@ final class OneShotServer: @unchecked Sendable {
         #expect(Tunnel.routerLabel(id: "new1", name: "Osaka") == "Osaka" && Tunnel.routerLabel(id: "") == "")
     }
 
+    /// The tunnel picked in a router's policy: written and read as the core
+    /// does, dropped with its policy, and looked up only at that router.
     @Test func pickedRouterTunnel() throws {
         var pl = Place(action: .routerPolicy, routerPolicy: "Tokyo", routerTunnel: "wgc3")
         let json = String(decoding: try JSONEncoder().encode(pl), as: UTF8.self)
