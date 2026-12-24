@@ -188,6 +188,7 @@
 "Download" = "下载";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "每个方案都单独记录各策略的开关：切换方案也会切换下面的策略。所有方案的编号顺序相同。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "每个方案都单独记录各策略的开关：切换方案也会切换策略。策略列表中的开关更改的是当前运行的方案。";
+"Earlier List" = "以前的列表";
 "Edit" = "编辑";
 "Edit Again" = "再次编辑";
 "Edit Computer" = "编辑电脑";
@@ -239,6 +240,7 @@
 "Group" = "分组";
 "HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS 拦截";
+"HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception." = "HTTPS 拦截已关闭，因此这些规则尚未生效。请在“HTTPS 拦截”中打开它。";
 "Hidden" = "已隐藏";
 "If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "如果打开的不是 Safari 而是其他浏览器，请改为通过电子邮件将描述文件共享给自己，然后在“邮件”中打开它。";
 "Import a File" = "导入文件";
@@ -300,6 +302,7 @@
 "Look for a text in what apps send and sites answer, and record, block or replace it." = "在 App 发送和网站应答的内容中查找文本，并将其记录、阻止或替换。";
 "Look up a name in DNS, and read what Snake did lately." = "在 DNS 中查询域名，并查看 Snake 最近做了什么。";
 "Looking on this network…" = "正在此网络中查找…";
+"MITM" = "MITM";
 "Made Your Own" = "已变为你自己的";
 "Make It Your Own…" = "变为我自己的…";
 "Make a New Certificate" = "生成新证书";
@@ -314,6 +317,7 @@
 "Move Down" = "下移";
 "Move To" = "移到";
 "Move Up" = "上移";
+"Move into Policies" = "移入策略";
 "Must Come Out In" = "出口必须在";
 "My Routers" = "我的路由器";
 "My Tunnels" = "我的隧道";
@@ -421,6 +425,7 @@
 "Policies of %@" = "%1$@的策略";
 "Policies of %lld" = "%1$lld的策略";
 "Policies that name these follow their kill switch at home: blocked when it is on, sent out without a tunnel when it is off." = "使用这些名称的策略在家时遵循各自的断网保护：开启时拦截，关闭时不经隧道发出。";
+"Policies with Rules" = "有规则的策略";
 "Policy" = "策略";
 "Policy's Tunnels" = "策略的隧道";
 "Port" = "端口";
@@ -514,6 +519,7 @@
 "Site" = "网站";
 "Site, address, policy or DNS" = "网站、地址、策略或 DNS";
 "Sites" = "网站";
+"Sites to Intercept" = "要拦截的网站";
 "Snake Client" = "Snake 客户端";
 "Snake Is Not Answering" = "Snake 没有应答";
 "Snake Is Off" = "Snake 已关闭";
@@ -572,6 +578,7 @@
 "Test a Connection" = "测试连接";
 "Text to Look For" = "要查找的文本";
 "The Fastest" = "最快的隧道";
+"The MITM tab of a policy says which sites are opened." = "策略的 MITM 标签页决定打开哪些网站。";
 "The Router's Tunnels Here" = "路由器的隧道在这里对应";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "运行策略的 Snake 版本较旧，不会保留此设置。请先更新它。";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "运行策略的 Snake 版本较旧：开启此项后，专用网络仍在隧道之外，已保存的规则也仍然生效。更新它即可改变这一点。";
@@ -613,6 +620,8 @@
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 或 OpenVPN .ovpn 文件的文本。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "导入时的隧道配置。它包含此隧道的密钥。保存时核心会检查它。";
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "此策略的流量通过隧道时，这些设置会生效，与路由器的防泄漏相同。继承：遵循文件夹设置，否则遵循“默认”页面。";
+"These rules can be changed only on %@ itself." = "这些规则只能在%1$@本机上更改。";
+"These rules can be changed only on %lld itself." = "这些规则只能在%1$lld本机上更改。";
 "They Differ" = "不一致";
 "They Match" = "一致";
 "They match here. Waiting for the %@’s side…" = "这边一致。正在等待%1$@那边…";
@@ -670,6 +679,7 @@
 "Use First" = "优先使用";
 "Use My Tunnels Below" = "使用下面的“我的隧道”";
 "Use Now" = "立即使用";
+"Use These Rules Here" = "在此使用这些规则";
 "Use in a Policy" = "在策略中使用";
 "Used by" = "使用者";
 "Used by policies that choose no tunnels of their own." = "用于没有自行选择隧道的策略。";

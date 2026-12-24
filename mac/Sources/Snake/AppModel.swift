@@ -1131,13 +1131,11 @@ enum EditDraft {
     case server(ServerSettings)
     case list(RuleListDraft)
     case contentRule(ContentRuleDraft)
-    /// The text of the sites that are intercepted.
-    case interceptedSites(String)
 
     var page: Page {
         switch self {
         case .list: return .lists
-        case .contentRule, .interceptedSites: return .interception
+        case .contentRule: return .interception
         case .policy, .settings: return .policies
         case .tunnel: return .tunnels
         case .router: return .router

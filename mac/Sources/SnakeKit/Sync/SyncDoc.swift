@@ -2,7 +2,8 @@ import Foundation
 
 /// What the person's devices share through iCloud: policies, folders, rule
 /// lists, profiles and the settings policies inherit. A tunnel's keys and
-/// sign-in only in `vault`, sealed and by the person's choice. Never a saved router's key exchange or HTTPS interception.
+/// sign-in only in `vault`, sealed and by the person's choice. Never a saved router's key exchange, nor of HTTPS interception more than
+/// the rules of each policy, which wait on a device that has it on (Policy.mitmHeld).
 ///
 /// Things have a name that every device understands: policies and profiles
 /// their `uid`, folders and lists their name, routers their public key, and
@@ -152,7 +153,7 @@ struct SyncLocal: Codable, Equatable, Sendable {
 
     init(_ c: ClientConfig, but brought: FromRouters) {
         let own = c.policies.filter { !brought.policies.contains($0.id) }
-        policies = own.map { SyncFields(of: $0).without(["id"]) }
+        policies = own.map { SyncFields(of: $0).without(["id", "mitm_held"]) }
         folders = c.folders.filter { !brought.folders.contains($0.name) }.map(SyncFields.init(of:))
         lists = c.ruleLists.filter { !brought.lists.contains($0.name) }.map(SyncFields.init(of:))
         global = c.global.map(SyncFields.init(of:)) ?? [:]

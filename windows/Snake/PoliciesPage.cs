@@ -491,8 +491,13 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         // Leak protection
         var (leak, readLeak) = Editors.LeakEditor(c, Model.Status, p.Leak, inherited.leak, top: false);
 
+        // What it opens
+        var rulesSeen = false;
+        var mitm = new SitesTab(Model, p, () => !rulesSeen ? p.TakesNothing()
+            : all.IsChecked != true && string.IsNullOrWhiteSpace(apps.Text() + SitesText()) && !listBoxes.Any(x => x.box.IsChecked == true));
+
         var tabs = new SelectorBar();
-        (string, UIElement)[] panes = [(Tr.T("Rules"), rulesTab), (Tr.T("Away"), awayTab), (Tr.T("Routers"), routersTab), (Tr.T("Leak protection"), leak)];
+        (string, UIElement)[] panes = [(Tr.T("Rules"), rulesTab), (Tr.T("Away"), awayTab), (Tr.T("Routers"), routersTab), (Tr.T("Leak protection"), leak), (Tr.T("MITM"), mitm.View)];
         var body = new Grid();
         foreach (var (text, pane) in panes)
         {
@@ -503,6 +508,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             var at = Math.Max(0, tabs.Items.IndexOf(tabs.SelectedItem));
             for (var i = 0; i < panes.Length; i++) panes[i].Item2.Visibility = i == at ? Visibility.Visible : Visibility.Collapsed;
+            rulesSeen |= at == 0;
+            if (at == panes.Length - 1) mitm.Shown();
         }
         tabs.SelectionChanged += (_, _) => ShowTab();
         tabs.SelectedItem = tabs.Items[Math.Clamp(tab, 0, tabs.Items.Count - 1)];
@@ -545,6 +552,8 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             if (bad is not null) return bad;
             var (l, leakProblem) = readLeak();
             if (leakProblem is not null) return leakProblem + Tr.T(" (Leak protection)");
+            if (await mitm.Problem() is { } mitmBad) return mitmBad;
+            mitm.Apply(p);
             p.Name = name.Text.Trim();
             p.Folder = inFolder;
             p.AllTraffic = all.IsChecked == true;
@@ -609,7 +618,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var changed = Model.Watch(x =>
         {
             if (x.Policies.Find(y => y.Id == id)?.Copy() is not { } q) return null;
-            (q.Enabled, q.Folder) = (true, null);
+            (q.Enabled, q.Folder, q.Mitm, q.MitmHeld) = (true, null, [], null);
             return q;
         });
 
@@ -695,14 +704,18 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         var tabs = new SelectorBar();
         tabs.Items.Add(new SelectorBarItem { Text = Tr.T("Rules") });
         tabs.Items.Add(new SelectorBarItem { Text = Tr.T("Leak protection") });
+        tabs.Items.Add(new SelectorBarItem { Text = Tr.T("MITM") });
+        var mitm = new SitesTab(Model, p, p.TakesNothing);
         void ShowTab()
         {
             var at = tabs.Items.IndexOf(tabs.SelectedItem);
-            rulesTab.Visibility = at != 1 ? Visibility.Visible : Visibility.Collapsed;
+            rulesTab.Visibility = at < 1 ? Visibility.Visible : Visibility.Collapsed;
+            mitm.View.Visibility = at == 2 ? Visibility.Visible : Visibility.Collapsed;
+            if (at == 2) mitm.Shown();
             optionsTab.Visibility = at == 1 ? Visibility.Visible : Visibility.Collapsed;
         }
         tabs.SelectionChanged += (_, _) => ShowTab();
-        tabs.SelectedItem = tabs.Items[tab > 0 ? 1 : 0];
+        tabs.SelectedItem = tabs.Items[Math.Clamp(tab, 0, 2)];
         ShowTab();
 
         async Task ReadNotes()
@@ -746,7 +759,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         }
 
         var problem = Editors.Problem();
-        var dialog = Editors.Dialog(Root, Tr.T("Edit policy"), Ui.Stack(14, problem, tabs, rulesTab, optionsTab), 640);
+        var dialog = Editors.Dialog(Root, Tr.T("Edit policy"), Ui.Stack(14, problem, tabs, rulesTab, optionsTab, mitm.View), 640);
         Editors.OnSave(dialog, problem, async () =>
         {
             if (Model.Config.Policies.Find(x => x.Id == id) is not { From: not null } has) return Tr.T("This was changed or removed while it was open here. Save again to replace that change, or cancel to keep it.");
@@ -758,6 +771,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 if (typed is null) return wrong;
                 if (typed.SameOnRouter(opened)) typed = null;
             }
+            if (await mitm.Problem() is { } mitmBad) return mitmBad;
             // Only a change of the router's part can replace a newer one.
             if (typed is not null && changed() is { } elsewhere) return elsewhere;
             var to = folderFixed ? opened.Folder ?? "" : folder.SelectedIndex > 0 ? folders[folder.SelectedIndex - 1] : "";
@@ -765,8 +779,9 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
             var kept = opened.Copy();
             if (to != (opened.Folder ?? "")) kept.Folder = to.Length > 0 ? to : null;
             if (profileBoxes.Count > 0) kept.Enabled = ownSwitch.IsChecked == true;
+            mitm.Apply(kept);
             Task<string?>? mine = null, theirs = null;
-            if (kept.Folder != opened.Folder || kept.Enabled != opened.Enabled || !inProfiles.SetEquals(were))
+            if (kept.Folder != opened.Folder || kept.Enabled != opened.Enabled || !kept.SameSites(opened) || !inProfiles.SetEquals(were))
                 mine = Model.Save(cfg => cfg.SaveOwn(kept, opened, inProfiles, were));
             if (typed is not null) theirs = Model.EditFollowed(has, typed);
             if (mine is null && theirs is null) return (string?)null;
@@ -783,7 +798,7 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
         {
             var inProfiles = profileBoxes.Where(b => b.box.IsChecked == true).Select(b => b.Id);
             var to = folderFixed ? opened.Folder ?? "" : folder.SelectedIndex > 0 ? folders[folder.SelectedIndex - 1] : "";
-            var edited = !were.SetEquals(inProfiles) || (profileBoxes.Count > 0 && ownSwitch.IsChecked != opened.Enabled) || to != (opened.Folder ?? "")
+            var edited = !were.SetEquals(inProfiles) || (profileBoxes.Count > 0 && ownSwitch.IsChecked != opened.Enabled) || to != (opened.Folder ?? "") || mitm.Edited
                 || (may && (await Typed()).policy?.SameOnRouter(opened) != true);
             unsaved.Visibility = edited ? Visibility.Visible : Visibility.Collapsed;
             if (edited) return;

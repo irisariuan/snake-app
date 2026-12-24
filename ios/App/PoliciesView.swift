@@ -163,7 +163,7 @@ struct PoliciesView: View {
             Button("Add") { addFolder() }
         }
         .task {
-            // SNAKE_OPEN=policy or routers opens the first policy (for pictures).
+            // SNAKE_OPEN=policy, routers or mitm opens the first policy (for pictures).
             let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"]
             if open == "profiles" || open == "profile" {
                 try? await Task.sleep(for: .seconds(1.5))
@@ -193,10 +193,10 @@ struct PoliciesView: View {
                 model.apply(c)
                 return
             }
-            guard open == "policy" || open == "routers" else { return }
+            guard open == "policy" || open == "routers" || open == "mitm" else { return }
             try? await Task.sleep(for: .seconds(1.5))
             if let first = model.config.policies.first {
-                editing = Draft(policy: first, isNew: false, tab: open == "routers" ? .routers : .rules)
+                editing = Draft(policy: first, isNew: false, tab: open == "routers" ? .routers : open == "mitm" ? .mitm : .rules)
             }
         }
     }

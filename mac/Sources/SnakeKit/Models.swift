@@ -131,6 +131,11 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
     /// What it uses on another device and this one lacks: its traffic is
     /// refused rather than sent out directly.
     public var missing: [Missing]?
+    /// The rules of its MITM tab: what Snake opens of the connections it
+    /// takes while HTTPS interception is on.
+    @NullAsEmpty public var mitm: [String] = []
+    /// Those came from another device: not used until the person says so.
+    public var mitmHeld: Bool?
 
     /// Blocked connections stay silent (dropMode).
     public var pretends: Bool {
@@ -160,7 +165,8 @@ public struct Policy: Codable, Equatable, Identifiable, Sendable {
         case from, folder
         case country = "expected_country"
         case dropMode = "drop_mode"
-        case uid, missing
+        case uid, missing, mitm
+        case mitmHeld = "mitm_held"
     }
 
     public init(id: Int, name: String, enabled: Bool = true) {

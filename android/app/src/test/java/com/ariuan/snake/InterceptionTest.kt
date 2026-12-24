@@ -31,26 +31,33 @@ class InterceptionTest {
     }
 
     @Test
-    fun sitesOfAText() {
-        val m = Interception(domains = listOf("old.example")).withList("  a.example \n\n# why\ndrop:b.example/ads\n")
-        assertEquals(listOf("a.example", "# why", "drop:b.example/ads"), m.list)
-        assertTrue(m.domains.isEmpty())
-        assertEquals("2 rules", m.sitesText)
-        assertEquals(m, Interception.from(m.toJson()))
-        // Plain names go where the core saves them.
-        val names = m.withList("Example.com\n!b.example.com\nexample.com")
-        assertEquals(listOf("example.com", "!b.example.com"), names.domains)
-        assertEquals(emptyList<String>(), names.siteRules)
-        assertTrue(Config().intercepting(names.copy(siteRules = null)).holds(Config().intercepting(names)))
-        for (refused in listOf("1.2.3.4", "!1.2.3.4", "a".repeat(64) + ".example")) {
-            assertEquals(listOf("a.example", refused), m.withList("a.example\n$refused").siteRules) // the core says why
-        }
-        // An empty list is sent: without the field the core keeps the old one.
-        assertEquals(0, m.withList("").toJson().getJSONArray("site_rules").length())
-        assertNull(Interception.from(JSONObject("{}")).siteRules)
+    fun rulesOfAPolicy() {
+        val p = Policy(id = 1, name = "P").withSites("  a.example \n\n# why\ndrop:b.example/ads\ndrop:b.example/ads\n")
+        assertEquals(listOf("a.example", "# why", "drop:b.example/ads", "drop:b.example/ads"), p.mitm)
+        assertTrue(p.hasSites && p.takesNothing)
+        // Sent also when it is empty: without the field the core keeps the rules.
+        assertEquals(0, p.withSites("").toJson().getJSONArray("mitm").length())
+        // From elsewhere they wait, until they are changed or agreed to.
+        val held = p.copy(mitmHeld = true)
+        assertEquals(held, Policy.from(held.toJson()))
+        assertTrue(held.withSites(held.mitm.joinToString("\n")).mitmHeld)
+        assertTrue(!held.withSites("a.example").mitmHeld)
+        assertTrue(!Policy(id = 1, name = "P", mitm = listOf("# why"), domains = listOf("x.example")).run { hasSites || takesNothing })
+        // They are this device's, also of a router's policy.
+        assertTrue(p.sameOnRouter(p.withSites("")))
+        assertEquals(p.mitm, Config(policies = listOf(p.withSites(""))).savingOwn(p, p.withSites(""), emptySet(), emptySet()).policies[0].mitm)
         assertEquals(RuleText.Kind.Site, RuleText.parse("app:x", RULES_INTERCEPT).single().kind)
+    }
+
+    @Test
+    fun earlierList() {
+        assertNull(Interception.from(JSONObject("{}")).siteRules)
         assertEquals("1 site", Interception(domains = listOf("a.example", "!b.a.example")).sitesText)
         assertEquals("Every site", Interception(domains = listOf("*")).sitesText)
+        assertEquals("2 rules", Interception(siteRules = listOf("a.example", "# why", "drop:b.example/ads")).sitesText)
+        val moved = MovedSites.parse("""{"policies":["A","B"],"added":"New","left":["192.0.2.1"]}""")
+        assertTrue(moved.text.contains("A, B") && moved.text.contains("New") && moved.text.contains("192.0.2.1"))
+        assertEquals("There was nothing to move.", MovedSites().text)
     }
 
     @Test

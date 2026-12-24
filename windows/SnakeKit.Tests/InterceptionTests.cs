@@ -23,30 +23,48 @@ public class InterceptionTests
     }
 
     [Fact]
-    public void SitesOfAText()
+    public void RulesOfAPolicy()
     {
-        var m = new Interception { Domains = ["old.example"] };
-        m.SetList("  a.example \r\r# why\ndrop:b.example/ads\r\n");
-        Assert.Equal(["a.example", "# why", "drop:b.example/ads"], m.Entries);
-        Assert.Empty(m.Domains);
-        Assert.Equal("2 rules", m.SitesText);
-        // Plain names go where the helper saves them.
-        m.SetList("Example.com\r!b.example.com\rexample.com");
-        Assert.Equal(["example.com", "!b.example.com"], m.Domains);
-        Assert.Empty(m.SiteRules!);
-        Assert.True(new ClientConfig { Mitm = new Interception { Domains = m.Domains } }.Holds(new ClientConfig { Mitm = m }));
-        foreach (var refused in new[] { "1.2.3.4", "!1.2.3.4", new string('a', 64) + ".example" })
-        {
-            m.SetList("a.example\n" + refused); // the helper says why
-            Assert.Equal(["a.example", refused], m.SiteRules!);
-        }
-        // An empty list is sent: without the field the helper keeps the old one.
-        m.SetList("");
-        Assert.False(m.IsEmpty);
-        Assert.Contains("\"site_rules\":[]", Json.Write(m));
+        var p = new Policy { Id = 1, Name = "P" };
+        // Sent also when it is empty: without the field the helper keeps the rules.
+        Assert.Contains("\"mitm\":[]", Json.Write(p));
+        p.SetSites("  a.example \r\r# why\ndrop:b.example/ads\r\ndrop:b.example/ads");
+        Assert.Equal(["a.example", "# why", "drop:b.example/ads", "drop:b.example/ads"], p.Mitm);
+        Assert.True(p.HasSites() && p.TakesNothing());
+        // From elsewhere they wait, until they are changed or agreed to.
+        p.MitmHeld = true;
+        Assert.True(p.Copy().MitmHeld);
+        p.SetSites(string.Join("\r", p.Mitm));
+        Assert.True(p.MitmHeld);
+        var was = p.Copy();
+        p.SetSites("a.example");
+        Assert.Null(p.MitmHeld);
+        Assert.False(new Policy { Mitm = ["# why"] }.HasSites());
+        Assert.False(new Policy { Lists = ["L"] }.TakesNothing());
+        // They are this computer's, also of a router's policy.
+        Assert.True(p.SameOnRouter(was));
+        var c = new ClientConfig { Policies = [was] };
+        c.SaveOwn(p, was, [], []);
+        Assert.Equal(["a.example"], c.Policies[0].Mitm);
+    }
+
+    [Fact]
+    public async Task EarlierList()
+    {
         Assert.DoesNotContain("site_rules", Json.Write(new Interception()));
         Assert.Equal("1 site", new Interception { Domains = ["a.example", "!b.a.example"] }.SitesText);
         Assert.Equal("Every site", new Interception { Domains = ["*"] }.SitesText);
+        Assert.Equal("2 rules", new Interception { SiteRules = ["a.example", "# why", "drop:b.example/ads"] }.SitesText);
+        var demo = new DemoHelper();
+        var c = await demo.ConfigAsync();
+        c.Intercept(m => m.Domains = ["a.example"]);
+        await demo.SetConfigAsync(c);
+        var moved = await demo.MoveSitesAsync("New");
+        var now = await demo.ConfigAsync();
+        Assert.Empty(now.Mitm!.Entries);
+        Assert.Equal(["a.example"], now.Policies[^1].Mitm);
+        Assert.Contains("New", moved.Text);
+        Assert.Equal("There was nothing to move.", new MovedSites().Text);
     }
 
     [Fact]

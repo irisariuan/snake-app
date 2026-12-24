@@ -351,7 +351,7 @@ struct PolicyEditor: View {
     @Environment(\.dismiss) private var dismiss
 
     enum Tab: String, Hashable, CaseIterable {
-        case rules, away, routers, leak
+        case rules, away, routers, leak, mitm
 
         var title: LocalizedStringKey {
             switch self {
@@ -359,6 +359,7 @@ struct PolicyEditor: View {
             case .away: "Away"
             case .routers: "Routers"
             case .leak: "Leak Protection"
+            case .mitm: "MITM"
             }
         }
     }
@@ -366,6 +367,8 @@ struct PolicyEditor: View {
     @State private var policy: Policy
     /// Sites, networks and addresses.
     @State private var rules: String
+    /// The MITM tab.
+    @State private var sites: String
     /// app: and !app: lines.
     @State private var apps: String
     @State private var leak: Leak
@@ -400,6 +403,7 @@ struct PolicyEditor: View {
     init(policy: Policy, isNew: Bool, tab: Tab = .rules, refused: Bool = false) {
         _showsRules = State(initialValue: refused)
         self.isNew = isNew
+        _sites = State(initialValue: policy.sitesText)
         _policy = State(initialValue: policy)
         _apps = State(initialValue: PolicyRules.appsText(of: policy))
         _rules = State(initialValue: PolicyRules.sitesText(of: policy))
@@ -429,11 +433,11 @@ struct PolicyEditor: View {
 
     /// A router's policy (SnakeKit Follow.swift): where it goes is chosen
     /// there, and its rules and options are changed there too.
-    private var tabs: [Tab] { policy.from == nil ? Tab.allCases : [.rules, .leak] }
+    private var tabs: [Tab] { policy.from == nil ? Tab.allCases : [.rules, .leak, .mitm] }
     /// Something of a router's policy was changed and not saved.
     private var edited: Bool {
         guard let was = opened?.policies.first(where: { $0.id == policy.id }) else { return false }
-        return policy != was || rules != PolicyRules.sitesText(of: was) || leak != oldLeak || dnsDraft.shown(leak).missing != nil
+        return policy != was || rules != PolicyRules.sitesText(of: was) || leak != oldLeak || dnsDraft.shown(leak).missing != nil || sites != was.sitesText
             || inProfiles != opened?.profiles(using: policy.id)
     }
     private var locked: Bool { policy.from != nil && model.status?.mayEdit(policy) != true }
@@ -472,6 +476,7 @@ struct PolicyEditor: View {
                     case .away: awayTab
                     case .routers: routersTab
                     case .leak: leakTab
+                    case .mitm: mitmTab
                     }
                 }
                 .formStyle(.grouped)
@@ -804,6 +809,15 @@ struct PolicyEditor: View {
                 set: { var map = policy.atRouters ?? [:]; map[key] = $0; policy.atRouters = map })
     }
 
+    // MARK: MITM: what is opened of the connections it takes
+
+    private var mitmTab: some View {
+        let named = policy.allTraffic == true || !policy.lists.isEmpty || !(rules + apps).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return PolicySitesTab(host: model, policy: $policy, takesNothing: !named, elsewhere: model.computer != nil) {
+            RuleEditor(text: $sites, mode: .intercept, label: tr("Sites to Intercept"), placeholder: "example.com")
+        }
+    }
+
     // MARK: Leak protection, as on the router
 
     @ViewBuilder private var leakTab: some View {
@@ -840,6 +854,7 @@ struct PolicyEditor: View {
             return
         }
         if policy.from == nil || leak != oldLeak { p.leak = leak.isEmpty ? nil : leak }
+        p.setSites(sites)
         let was = opened?.policies.first { $0.id == p.id }
         // Of a router's policy, only a change of the router's part can
         // replace a newer one. No longer allowed, the router refuses it, and
@@ -893,7 +908,8 @@ struct PolicyEditor: View {
         dismiss()
     }
 
-    /// The switches and the folder are saved here, the rest on the router.
+    /// The switches, the folder and the MITM tab are saved here, the rest on
+    /// the router.
     private func saveFollowed(_ p: Policy, was: Policy, changesRouter: Bool) {
         var c = model.config
         c.saveOwn(p, opened: was, profiles: inProfiles, were: opened?.profiles(using: p.id) ?? inProfiles)

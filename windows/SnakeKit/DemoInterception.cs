@@ -9,7 +9,6 @@ public sealed partial class DemoHelper
     private static Interception SampleInterception() => new()
     {
         On = true,
-        Domains = ["example.com", "news.example", "!bank.example.com"],
         Rules =
         [
             new ContentRule { Name = "No ads", Sites = ["news.example/api"], Pattern = "\"ads\":true", Action = ContentRule.Replace, Replacement = "\"ads\":false" },
@@ -30,6 +29,17 @@ public sealed partial class DemoHelper
             new() { App = new AppInfo { Path = @"C:\Program Files\Bank\Bank.exe" }, Name = "api.example.com", Reason = "the app does not accept Snake's certificate", Blocked = cfg.Mitm?.BlockRefused },
         ],
     });
+
+    /// Not as fine as the helper, which looks at what each policy can take.
+    public Task<MovedSites> MoveSitesAsync(string name, CancellationToken ct = default)
+    {
+        var list = cfg.Mitm?.Entries.ToList() ?? [];
+        foreach (var p in cfg.Policies) p.Mitm = [.. list.Except(p.Mitm), .. p.Mitm];
+        var moved = new MovedSites { Policies = [.. cfg.Policies.Select(p => p.Name)], Added = name };
+        cfg.Policies.Add(new Policy { Id = cfg.NextPolicyId(), Name = name, Kind = PolicyKind.Direct, Mitm = list });
+        cfg.Intercept(m => (m.Domains, m.SiteRules) = ([], []));
+        return Task.FromResult(moved);
+    }
 
     public Task<Authority> AuthorityAsync(CancellationToken ct = default) => Task.FromResult(new Authority { Info = SampleInfo() });
 

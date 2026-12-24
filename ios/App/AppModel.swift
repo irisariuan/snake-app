@@ -945,14 +945,12 @@ enum EditDraft {
     case server(ComputerModel, ServerSettings)
     case list(RuleListDraft)
     case contentRule(ContentRuleDraft)
-    /// The text of the sites that are intercepted.
-    case interceptedSites(String)
 
     @MainActor var tab: AppTab {
         switch self {
         case .policy, .folder, .profile, .list: return .policies
         case .tunnel: return .tunnels
-        case .server, .router, .contentRule, .interceptedSites: return .settings
+        case .server, .router, .contentRule: return .settings
         }
     }
 }

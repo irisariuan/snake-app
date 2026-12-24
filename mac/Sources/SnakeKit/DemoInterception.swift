@@ -5,7 +5,6 @@ extension DemoHelper {
     static func sampleInterception() -> Interception {
         var m = Interception()
         m.isOn = true
-        m.domains = ["example.com", "news.example", "!bank.example.com"]
         var ads = ContentRule(direction: .download, place: .body, pattern: "\"ads\":true", action: .replace)
         ads.name = "No Ads"
         ads.replace = "\"ads\":false"
@@ -31,6 +30,18 @@ extension DemoHelper {
                 {"app":{"path":"/Applications/Bank.app/Contents/MacOS/Bank"},"name":"api.example.com","until":"\(until)","reason":"the app does not accept Snake's certificate"\(cfg.intercepts.blocksRefused ? ",\"blocked\":true" : "")}
                 """ : ""
             json = "{\"on\":\(cfg.intercepts.isOn),\"ca\":\(info),\"intercepted\":128,\"hidden\":41,\"list\":[\(passed)]}"
+        case ("POST", "/v1/mitm/move"):
+            // Not as fine as the helper, which looks at what each can take.
+            var new = Policy(id: cfg.nextPolicyID, name: body.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }?["name"] ?? "")
+            new.awayAction = .direct
+            new.mitm = cfg.intercepts.list
+            for i in cfg.policies.indices { cfg.policies[i].mitm += new.mitm.filter { !cfg.policies[i].mitm.contains($0) } }
+            let said = MovedSites(policies: cfg.policies.map(\.name), added: new.name)
+            cfg.policies.append(new)
+            for i in cfg.profiles.indices { cfg.profiles[i].policies.append(new.id) }
+            (cfg.intercepts.domains, cfg.intercepts.siteRules) = ([], [])
+            revision += 1
+            return try JSONEncoder().encode(said)
         case (_, "/v1/mitm/ca"):
             json = "{\"info\":\(info),\"der\":\"c2FtcGxl\",\"profile\":\"\",\"probe\":\"c2FtcGxl\",\"probe_name\":\"snake-check.invalid\"}"
         case ("GET", "/v1/mitm/live"), ("PUT", "/v1/mitm/live"), ("DELETE", "/v1/mitm/live"):

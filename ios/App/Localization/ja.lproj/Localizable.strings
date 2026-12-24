@@ -188,6 +188,7 @@
 "Download" = "ダウンロード";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies below. The numbers stay the order for all profiles." = "各ポリシーのオン／オフはプロファイルごとに保存されます。プロファイルを切り替えると、下のポリシーも切り替わります。番号の順序はすべてのプロファイルで共通です。";
 "Each profile keeps its own on and off for every policy: switching profile switches the policies too. The switch in the policy list changes the profile running now." = "各ポリシーのオン／オフはプロファイルごとに保存されます。プロファイルを切り替えると、ポリシーも切り替わります。ポリシー一覧のスイッチは、今実行中のプロファイルを変更します。";
+"Earlier List" = "以前のリスト";
 "Edit" = "編集";
 "Edit Again" = "もう一度編集";
 "Edit Computer" = "コンピュータを編集";
@@ -239,6 +240,7 @@
 "Group" = "グループ";
 "HTTPS" = "HTTPS";
 "HTTPS Interception" = "HTTPS の傍受";
+"HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception." = "HTTPS の傍受がオフなので、これらのルールはまだ使われていません。「HTTPS の傍受」でオンにしてください。";
 "Hidden" = "非表示";
 "If another browser opens than Safari, share the profile to yourself by email instead, and open it in Mail." = "Safari 以外のブラウザが開いた場合は、代わりにプロファイルをメールで自分に共有し、「メール」で開いてください。";
 "Import a File" = "ファイルを読み込む";
@@ -300,6 +302,7 @@
 "Look for a text in what apps send and sites answer, and record, block or replace it." = "アプリが送る内容とサイトの応答からテキストを探し、記録、ブロック、または置き換えます。";
 "Look up a name in DNS, and read what Snake did lately." = "DNS で名前を検索したり、Snake の最近の動作を確認したりできます。";
 "Looking on this network…" = "このネットワークで探しています…";
+"MITM" = "MITM";
 "Made Your Own" = "自分のものにしたポリシー";
 "Make It Your Own…" = "自分のものにする…";
 "Make a New Certificate" = "新しい証明書を作成";
@@ -314,6 +317,7 @@
 "Move Down" = "下へ移動";
 "Move To" = "移動";
 "Move Up" = "上へ移動";
+"Move into Policies" = "ポリシーに移す";
 "Must Come Out In" = "出口の国";
 "My Routers" = "自分のルーター";
 "My Tunnels" = "自分のトンネル";
@@ -421,6 +425,7 @@
 "Policies of %@" = "%1$@のポリシー";
 "Policies of %lld" = "%1$lldのポリシー";
 "Policies that name these follow their kill switch at home: blocked when it is on, sent out without a tunnel when it is off." = "これらを指定しているポリシーは、自宅では自身のキルスイッチに従います。オンならブロックし、オフならトンネルを使わずに送ります。";
+"Policies with Rules" = "ルールのあるポリシー";
 "Policy" = "ポリシー";
 "Policy's Tunnels" = "ポリシーのトンネル";
 "Port" = "ポート";
@@ -514,6 +519,7 @@
 "Site" = "サイト";
 "Site, address, policy or DNS" = "サイト、アドレス、ポリシー、DNS";
 "Sites" = "サイト";
+"Sites to Intercept" = "傍受するサイト";
 "Snake Client" = "Snake クライアント";
 "Snake Is Not Answering" = "Snake が応答しません";
 "Snake Is Off" = "Snake はオフです";
@@ -572,6 +578,7 @@
 "Test a Connection" = "接続をテスト";
 "Text to Look For" = "探すテキスト";
 "The Fastest" = "最も速いもの";
+"The MITM tab of a policy says which sites are opened." = "どのサイトを開くかは、ポリシーの MITM タブで決めます。";
 "The Router's Tunnels Here" = "ここでのルーターのトンネル";
 "The Snake that runs the policies is older and would not keep this. Update it first." = "ポリシーを実行している Snake が古いため、この設定は保存されません。先にアップデートしてください。";
 "The Snake that runs the policies is older: with this on, private networks still stay outside the tunnel and saved rules still count. Update it to change that." = "ポリシーを実行している Snake が古いため、これをオンにしてもプライベートネットワークはトンネルを通らず、保存されたルールも引き続き働きます。変えるにはアップデートしてください。";
@@ -613,6 +620,8 @@
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf または OpenVPN .ovpn ファイルのテキスト。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "読み込んだときのトンネル設定です。このトンネルの鍵が含まれます。保存時にコアが確認します。";
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "このポリシーの通信がトンネルを通っている間に適用されます。ルーターの漏洩防止と同じです。継承：フォルダの設定、なければ「デフォルト」ページに従います。";
+"These rules can be changed only on %@ itself." = "これらのルールは%1$@本体でのみ変更できます。";
+"These rules can be changed only on %lld itself." = "これらのルールは%1$lld本体でのみ変更できます。";
 "They Differ" = "違う";
 "They Match" = "一致する";
 "They match here. Waiting for the %@’s side…" = "こちらは一致しています。%1$@側を待っています…";
@@ -670,6 +679,7 @@
 "Use First" = "最初に使うトンネル";
 "Use My Tunnels Below" = "下の「自分のトンネル」を使う";
 "Use Now" = "今すぐ使う";
+"Use These Rules Here" = "ここでこのルールを使う";
 "Use in a Policy" = "ポリシーで使用";
 "Used by" = "使用元";
 "Used by policies that choose no tunnels of their own." = "独自のトンネルを選んでいないポリシーで使われます。";
