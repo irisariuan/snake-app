@@ -23,6 +23,9 @@ public struct Interception: Codable, Equatable, Sendable {
     /// The site's name goes on as the app sent it.
     public var echAsSent: Bool?
     public var blockRefused: Bool?
+    /// How much of one body live traffic keeps, in bytes: `KeptBodies`.
+    /// Sent also as 0: without the field the helper keeps the one it has.
+    public var keepBodies: Int64?
     @NullAsEmpty public var rules: [ContentRule] = []
 
     enum CodingKeys: String, CodingKey {
@@ -31,6 +34,7 @@ public struct Interception: Codable, Equatable, Sendable {
         case echOnly = "ech_only"
         case echAsSent = "ech_as_sent"
         case blockRefused = "block_refused"
+        case keepBodies = "keep_bodies"
     }
 
     public init() {}
@@ -54,6 +58,17 @@ public struct Interception: Codable, Equatable, Sendable {
     public var blocksRefused: Bool {
         get { blockRefused ?? false }
         set { blockRefused = newValue ? true : nil }
+    }
+
+    public var kept: Int64 {
+        get { keepBodies ?? 0 }
+        set { keepBodies = newValue }
+    }
+
+    /// The choices for `kept`, and one that is none of them.
+    var keptChoices: [(value: Int64, name: String)] {
+        let all: [(value: Int64, name: String)] = [(0, tr("The start (64 KB)")), (1 << 20, "1 MB"), (10 << 20, "10 MB"), (100 << 20, "100 MB"), (1 << 30, "1 GB"), (-1, tr("Unlimited"))]
+        return all.contains { $0.value == kept } ? all : all + [(kept, Exchange.size(kept))]
     }
 
     /// The list for all connections, from before each policy had its own
@@ -360,6 +375,15 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var answerBody: String?
     /// What to draw of the above; an older helper does not say.
     public var parsed: ParsedExchange?
+    /// The whole bodies, if more than the start is kept (`saveBody`).
+    public var wholeRequest: Whole?
+    public var wholeAnswer: Whole?
+
+    public struct Whole: Codable, Equatable, Sendable {
+        public var size: Int64
+        /// It was longer.
+        public var cut: Bool?
+    }
 
     enum CodingKeys: String, CodingKey {
         case id, time, conn, app, host, method, path, status, sent, received, ms, done, blocked, edited, faked, matches, error, parsed
@@ -368,6 +392,21 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
         case answerHeaders = "resp_headers"
         case requestBody = "req_body"
         case answerBody = "resp_body"
+        case wholeRequest = "req_whole"
+        case wholeAnswer = "resp_whole"
+    }
+
+    /// A name for a file with a body. It is made of what comes from outside.
+    func fileName(sent: Bool) -> String {
+        let headers = sent ? requestHeaders : answerHeaders
+        let type = headers.first { $0.lowercased().hasPrefix("content-type:") }?.lowercased() ?? ""
+        let last = path.prefix { $0 != "?" }.split(separator: "/").last ?? ""
+        let plain = String(last.unicodeScalars.map { $0.isASCII && ($0.properties.isAlphabetic || $0.properties.numericType != nil || "._-".unicodeScalars.contains($0)) ? Character($0) : "_" })
+        let name = String(plain.drop { $0 == "." }.suffix(80).drop { $0 == "." })
+        if !sent, name.contains(".") { return name }
+        let ends = [("json", "json"), ("html", "html"), ("javascript", "js"), ("css", "css"), ("svg", "svg"), ("xml", "xml"), ("png", "png"), ("jpeg", "jpg"), ("gif", "gif"),
+                    ("webp", "webp"), ("mp4", "mp4"), ("pdf", "pdf"), ("zip", "zip"), ("text/", "txt")]
+        return (sent ? "request" : name.isEmpty ? "answer" : name) + "." + (ends.first { type.contains($0.0) }?.1 ?? "bin")
     }
 
     /// How it went: "200", "Blocked", "Failed".
@@ -407,6 +446,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
 
     mutating func dropContents() {
         (requestHeaders, answerHeaders, requestBody, answerBody, parsed) = ([], [], nil, nil, nil)
+        (wholeRequest, wholeAnswer) = (nil, nil)
     }
 
     /// "Safari · 1.2 KB · changed by a rule".
@@ -461,6 +501,12 @@ public struct LiveTraffic: Codable, Equatable, Sendable {
     }
 }
 
+private struct BodyPiece: Decodable {
+    var data: Data
+    /// Where the next one begins (nil: this is the last).
+    var next: Int64?
+}
+
 extension HelperAPI {
     static var noInterception: String { tr("The Snake that runs the policies is older and cannot intercept HTTPS. Update it first.") }
 
@@ -488,6 +534,20 @@ extension HelperAPI {
     public func liveTraffic(after seq: UInt64) async throws -> LiveTraffic { try await ask("GET", "/live?quiet=1&after=\(seq)") }
     public func exchange(_ id: UInt64) async throws -> Exchange { try await ask("GET", "/live/\(id)?parsed=1") }
     public func keepContent(_ on: Bool) async throws -> LiveTraffic { try await ask("PUT", "/live?quiet=1", JSONEncoder().encode(["content": on])) }
+    /// Writes all that is kept of a body to a file.
+    func saveBody(_ id: UInt64, sent: Bool, to file: URL) async throws {
+        guard FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { throw CocoaError(.fileWriteUnknown) }
+        let out = try FileHandle(forWritingTo: file)
+        defer { try? out.close() }
+        var from: Int64 = 0
+        repeat {
+            try Task.checkCancellation()
+            let piece: BodyPiece = try await ask("GET", "/live/\(id)/body?of=\(sent ? "request" : "answer")&from=\(from)")
+            try out.write(contentsOf: piece.data)
+            from = piece.next ?? 0
+        } while from > 0
+    }
+
     public func clearLive() async throws -> LiveTraffic { try await ask("DELETE", "/live?quiet=1") }
 
     public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {

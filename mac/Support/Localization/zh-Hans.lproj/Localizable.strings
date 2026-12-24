@@ -306,6 +306,7 @@
 "Keep Its Policies as My Own" = "保留其策略作为我自己的";
 "Keep Only on This Device" = "仅保留在此设备上";
 "Keep in iCloud" = "保留在 iCloud 中";
+"Keep of Each Body" = "每个正文保留";
 "Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "让策略、文件夹、规则列表和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已打开。使用哪个方案由每台设备自行决定。已保存的路由器留在此设备上。针对应用的规则仅在 Mac 上有效。";
 "Key Fingerprint" = "密钥指纹";
 "Kill Switch" = "断网保护";
@@ -313,6 +314,7 @@
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上开放端口。会合点是互联网上的一台小型服务器，用来让设备找到%1$@；它不传输流量，也无法读取任何流量。有些移动网络不允许直接的路径：那里的设备会使用其他协议。";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上开放端口。会合点是互联网上的一台小型服务器，用来让设备找到%1$lld；它不传输流量，也无法读取任何流量。有些移动网络不允许直接的路径：那里的设备会使用其他协议。";
 "Labels, separated by commas, for finding routers with the search field. They do not change where traffic goes." = "以逗号分隔的标签，便于用搜索栏查找路由器。它们不会改变流量的去向。";
+"Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free." = "较大的正文会存入此设备上的文件，其他用户和应用无法读取。当你清除请求、关闭实时流量，或 Snake 停止时，这些文件会被删除。Snake 会保留 1 GB 的可用存储空间。";
 "Last Change" = "上次更改";
 "Last Checked" = "上次检查";
 "Last Sync" = "上次同步";
@@ -540,6 +542,7 @@
 "Same as This App's" = "与此 App 的相同";
 "Sample data is shown. No helper is in use." = "当前显示的是示例数据。未使用辅助程序。";
 "Save" = "保存";
+"Save Body…" = "存储正文…";
 "Save This Router…" = "保存此路由器…";
 "Save in iCloud" = "保存到 iCloud";
 "Save in iCloud…" = "保存到 iCloud…";

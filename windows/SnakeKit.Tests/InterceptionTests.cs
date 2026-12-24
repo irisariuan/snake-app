@@ -23,6 +23,31 @@ public class InterceptionTests
     }
 
     [Fact]
+    public void KeptBodies()
+    {
+        var m = new Interception { Domains = ["a.example"] };
+        Assert.Equal(6, m.KeptChoices.Count);
+        m.KeepBodies = 5 << 20;
+        Assert.Equal(5 << 20, m.KeptChoices[^1].Value);
+        // Back to the start only: the helper has to be told, and answers without it.
+        m.KeepBodies = 0;
+        Assert.Contains("\"keep_bodies\":0", Json.Write(m));
+        Assert.True(new ClientConfig { Mitm = new Interception { Domains = m.Domains } }.Holds(new ClientConfig { Mitm = m }));
+    }
+
+    [Theory]
+    [InlineData("/a/movie.mp4?x=/y.exe", "", false, "movie.mp4")]
+    [InlineData("/a/list", "application/json; charset=utf-8", false, "list.json")]
+    [InlineData("/", "image/png", false, "answer.png")]
+    [InlineData("/up.php", "text/plain", true, "request.txt")]
+    [InlineData("/a:b\\c", "", false, "a_b_c.bin")]
+    public void FileNames(string path, string type, bool sent, string name)
+    {
+        List<string> headers = ["Content-Type: " + type];
+        Assert.Equal(name, new Exchange { Path = path, RequestHeaders = headers, AnswerHeaders = headers }.FileName(sent));
+    }
+
+    [Fact]
     public void RulesOfAPolicy()
     {
         var p = new Policy { Id = 1, Name = "P" };

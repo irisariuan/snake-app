@@ -29,9 +29,25 @@ public sealed class Interception
     /// certificate, instead of leaving them alone.
     [JsonPropertyName("block_refused")] public bool? BlockRefused { get; set; }
     [JsonPropertyName("rules")] public List<ContentRule> Rules { get; set => field = value ?? []; } = [];
+    /// How much of one body live traffic keeps, in bytes: 0 the start, below
+    /// 0 all. Sent also as 0: without the field the helper keeps the one it has.
+    [JsonPropertyName("keep_bodies")] public long? KeepBodies { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
-    [JsonIgnore] public bool IsEmpty => On != true && EchOnly != true && EchAsSent != true && BlockRefused != true && Domains.Count == 0 && SiteRules is null && Rules.Count == 0 && Extra is not { Count: > 0 };
+    /// The choices for KeepBodies, and one that is none of them.
+    [JsonIgnore]
+    public List<(long Value, string Name)> KeptChoices
+    {
+        get
+        {
+            List<(long Value, string Name)> all = [(0, Tr.T("The start (64 KB)")), (1L << 20, "1 MB"), (10L << 20, "10 MB"), (100L << 20, "100 MB"), (1L << 30, "1 GB"), (-1, Tr.T("Unlimited"))];
+            var now = KeepBodies ?? 0;
+            if (all.All(x => x.Value != now)) all.Add((now, Exchange.Size(now)));
+            return all;
+        }
+    }
+
+    [JsonIgnore] public bool IsEmpty => KeepBodies is null && On != true && EchOnly != true && EchAsSent != true && BlockRefused != true && Domains.Count == 0 && SiteRules is null && Rules.Count == 0 && Extra is not { Count: > 0 };
 
     /// The list for all connections, from before each policy had its own
     /// (Policy.Mitm). It counts until it is moved there.
@@ -298,6 +314,29 @@ public sealed class Exchange
     [JsonPropertyName("resp_body")] public string? AnswerBody { get; set; }
     /// What to draw of the above; an older helper does not say.
     [JsonPropertyName("parsed")] public ParsedExchange? Parsed { get; set; }
+    /// The whole bodies, if more than the start is kept (SaveBodyAsync).
+    [JsonPropertyName("req_whole")] public Whole? WholeRequest { get; set; }
+    [JsonPropertyName("resp_whole")] public Whole? WholeAnswer { get; set; }
+
+    public sealed class Whole
+    {
+        [JsonPropertyName("size")] public long Size { get; set; }
+        /// It was longer.
+        [JsonPropertyName("cut")] public bool Cut { get; set; }
+    }
+
+    private static readonly (string In, string End)[] Ends = [("json", ".json"), ("html", ".html"), ("javascript", ".js"), ("css", ".css"), ("svg", ".svg"), ("xml", ".xml"), ("png", ".png"),
+        ("jpeg", ".jpg"), ("gif", ".gif"), ("webp", ".webp"), ("mp4", ".mp4"), ("pdf", ".pdf"), ("zip", ".zip"), ("text/", ".txt")];
+
+    /// A name for a file with a body. It is made of what comes from outside.
+    public string FileName(bool sent)
+    {
+        var type = (sent ? RequestHeaders : AnswerHeaders).FirstOrDefault(h => h.StartsWith("content-type:", StringComparison.OrdinalIgnoreCase))?.ToLowerInvariant() ?? "";
+        var name = string.Concat(Path.Split('?')[0].Split('/')[^1].Select(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-' ? c : '_')).Trim('.');
+        if (name.Length > 80) name = name[^80..].TrimStart('.');
+        if (!sent && name.Contains('.')) return name;
+        return (sent ? "request" : name.Length == 0 ? "answer" : name) + (Ends.FirstOrDefault(e => type.Contains(e.In)).End ?? ".bin");
+    }
 
     // The names come from outside.
     [JsonIgnore] public string ShownMethod => Method.ControlsShown();
@@ -427,6 +466,8 @@ public partial interface IHelperApi
     /// Looks at the requests and keeps their contents, or not.
     Task<LiveTraffic> KeepContentAsync(bool on, CancellationToken ct = default);
     Task<LiveTraffic> ClearLiveAsync(CancellationToken ct = default);
+    /// Writes all that is kept of a body.
+    Task SaveBodyAsync(long id, bool sent, Stream to, CancellationToken ct = default);
 }
 
 public sealed partial class HelperClient
@@ -457,4 +498,21 @@ public sealed partial class HelperClient
         Mitm<LiveTraffic>(HttpMethod.Put, "/live?quiet=1", Json.Write(new Dictionary<string, bool> { ["content"] = on }), ct);
 
     public Task<LiveTraffic> ClearLiveAsync(CancellationToken ct = default) => Mitm<LiveTraffic>(HttpMethod.Delete, "/live?quiet=1", null, ct);
+
+    private sealed class BodyPiece
+    {
+        [JsonPropertyName("data")] public byte[] Data { get; set => field = value ?? []; } = [];
+        /// Where the next one begins (0: this is the last).
+        [JsonPropertyName("next")] public long Next { get; set; }
+    }
+
+    public async Task SaveBodyAsync(long id, bool sent, Stream to, CancellationToken ct = default)
+    {
+        for (var from = 0L; ;)
+        {
+            var piece = await Mitm<BodyPiece>(HttpMethod.Get, $"/live/{id}/body?of={(sent ? "request" : "answer")}&from={from}", null, ct);
+            await to.WriteAsync(piece.Data, ct);
+            if ((from = piece.Next) <= 0) return;
+        }
+    }
 }

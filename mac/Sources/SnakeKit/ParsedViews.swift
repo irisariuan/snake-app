@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 /// came: sections of a form.
 struct ExchangeContents: View {
     let exchange: Exchange
+    let helper: any HelperAPI
     @AppStorage("liveTrafficRaw") private var raw = false
 
     var body: some View {
@@ -19,15 +20,15 @@ struct ExchangeContents: View {
             }
             if raw {
                 rawText(tr("Request Headers"), lines(exchange.requestHeaders))
-                rawBody(tr("Request Body"), parsed.requestBody)
+                rawBody(tr("Request Body"), parsed.requestBody, exchange.wholeRequest, sent: true)
                 rawText(tr("Answer Headers"), lines(exchange.answerHeaders))
-                rawBody(tr("Answer Body"), parsed.answerBody)
+                rawBody(tr("Answer Body"), parsed.answerBody, exchange.wholeAnswer, sent: false)
             } else {
                 fields(tr("Parameters in the Address"), parsed.query)
                 fields(tr("Request Headers"), parsed.requestHeaders)
-                parsedBody(tr("Request Body"), parsed.requestBody)
+                parsedBody(tr("Request Body"), parsed.requestBody, exchange.wholeRequest, sent: true)
                 fields(tr("Answer Headers"), parsed.answerHeaders)
-                parsedBody(tr("Answer Body"), parsed.answerBody)
+                parsedBody(tr("Answer Body"), parsed.answerBody, exchange.wholeAnswer, sent: false)
             }
         } else {
             // The list has no contents, and an older helper does not parse.
@@ -54,14 +55,25 @@ struct ExchangeContents: View {
         }
     }
 
-    @ViewBuilder private func rawBody(_ title: String, _ body: ParsedExchange.Body?) -> some View {
-        if let body { rawText(title, body.raw, note: note(body), copy: !body.raw.isEmpty) }
+    @ViewBuilder private func rawBody(_ title: String, _ body: ParsedExchange.Body?, _ whole: Exchange.Whole?, sent: Bool) -> some View {
+        if let body {
+            rawText(title, body.raw, note: note(body, whole), copy: !body.raw.isEmpty)
+            save(whole, sent)
+        }
     }
 
     /// What of a body is not there.
-    private func note(_ body: ParsedExchange.Body) -> String? {
+    private func note(_ body: ParsedExchange.Body, _ whole: Exchange.Whole?) -> String? {
+        if let whole {
+            if body.kind == "left_out" { return whole.cut == true ? tr("Only the start is kept, and it cannot be shown. Save it to open it with another app.") : tr("This is not a text or picture that can be shown. Save it to open it with another app.") }
+            if body.cut == true, whole.cut != true { return tr("Only the start is shown. Save it to see all of it.") }
+        }
         if body.kind == "left_out" { return tr("Not kept. Snake keeps only texts, and a few pictures that are not too large.") }
         return body.cut == true ? tr("Only the start is kept.") : nil
+    }
+
+    @ViewBuilder private func save(_ whole: Exchange.Whole?, _ sent: Bool) -> some View {
+        if let whole { Section { SaveBody(exchange: exchange, whole: whole, sent: sent, helper: helper) } }
     }
 
     @ViewBuilder private func fields(_ title: String, _ list: [ParsedExchange.Field]) -> some View {
@@ -70,7 +82,7 @@ struct ExchangeContents: View {
         }
     }
 
-    @ViewBuilder private func parsedBody(_ title: String, _ body: ParsedExchange.Body?) -> some View {
+    @ViewBuilder private func parsedBody(_ title: String, _ body: ParsedExchange.Body?, _ whole: Exchange.Whole?, sent: Bool) -> some View {
         if let body {
             Section {
                 switch body.kind {
@@ -84,11 +96,120 @@ struct ExchangeContents: View {
                 BodyHeader(title: body.format.map { title + " · " + $0 } ?? title,
                            text: body.kind == "text" ? { body.blocks.joined().map(\.text).joined() } : nil)
             } footer: {
-                if let note = note(body) { Text(note) }
+                if let note = note(body, whole) { Text(note) }
             }
+            save(whole, sent)
         }
     }
 }
+
+/// Saves a whole body where the person chooses. An iPhone moves a finished file
+/// there, so it is read to one of our own first: it can be far too large for
+/// memory.
+struct SaveBody: View {
+    let exchange: Exchange
+    let whole: Exchange.Whole
+    let sent: Bool
+    let helper: any HelperAPI
+    @State private var work: Task<Void, Never>?
+    #if os(iOS)
+    @State private var folder: URL?
+    @State private var file: URL?
+    @State private var asks = false
+    #endif
+    @State private var problem: String?
+
+    var body: some View {
+        LabeledContent(Exchange.size(whole.size)) {
+            if work == nil {
+                Button("Save Body…", action: read)
+            } else {
+                ProgressView().controlSize(.small)
+                Button("Cancel") { work?.cancel() }
+            }
+        }
+        #if os(iOS)
+        .fileMover(isPresented: $asks, file: file) { done in
+            if case .failure(let error) = done { problem = error.localizedDescription }
+            tidy()
+        } onCancellation: {
+            tidy()
+        }
+        .onDisappear {
+            work?.cancel()
+            if !asks { tidy() }
+        }
+        #endif
+        Complaint(problem.map { said($0) })
+    }
+
+    #if os(macOS)
+    private func read() {
+        problem = nil
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = exchange.fileName(sent: sent)
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let to = panel.url else { return }
+        work = Task {
+            defer { work = nil }
+            let files = FileManager.default
+            do {
+                // Beside it first: half a body never takes the place of a file.
+                let folder = try files.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: to, create: true)
+                defer { try? files.removeItem(at: folder) }
+                let new = folder.appending(path: to.lastPathComponent)
+                try await helper.saveBody(exchange.id, sent: sent, to: new)
+                if files.fileExists(atPath: to.path) {
+                    _ = try files.replaceItemAt(to, withItemAt: new)
+                } else {
+                    try files.moveItem(at: new, to: to)
+                }
+            } catch {
+                if !Task.isCancelled { problem = error.localizedDescription }
+            }
+        }
+    }
+    #else
+    private func read() {
+        problem = nil
+        work = Task {
+            defer { work = nil }
+            do {
+                let folder = FileManager.default.temporaryDirectory.appending(path: Self.name + UUID().uuidString)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+                self.folder = folder
+                let to = folder.appending(path: exchange.fileName(sent: sent))
+                try await helper.saveBody(exchange.id, sent: sent, to: to)
+                file = to
+                asks = true
+            } catch {
+                if !Task.isCancelled { problem = error.localizedDescription }
+                tidy()
+            }
+        }
+    }
+
+    private func tidy() {
+        if let folder { try? FileManager.default.removeItem(at: folder) }
+        (folder, file) = (nil, nil)
+    }
+
+    private static let name = "body-"
+
+    /// Deletes what is left when the app was ended during a save.
+    static func tidyUp() {
+        let all = FileManager.default.temporaryDirectory
+        for f in (try? FileManager.default.contentsOfDirectory(at: all, includingPropertiesForKeys: nil)) ?? [] where f.lastPathComponent.hasPrefix(name) {
+            try? FileManager.default.removeItem(at: f)
+        }
+    }
+    #endif
+}
+
+#if os(iOS)
+/// Called when the app starts.
+@MainActor public func deleteLeftBodies() { SaveBody.tidyUp() }
+#endif
 
 /// The title of a body, with a button that copies all of it: a selection
 /// ends with its block.
