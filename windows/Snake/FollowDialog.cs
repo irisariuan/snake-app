@@ -245,7 +245,7 @@ public sealed class FollowDialog
             if (through || t.Choice == FollowDetail.Via) options.Add((FollowDetail.Via, Tr.T("Through the router")));
             options.Add((FollowDetail.Block, Tr.T("Blocked")));
             if (options.All(o => o.id != t.Choice)) options.Add((t.Choice, Called(t.Choice)));
-            var box = new ComboBox { Header = t.Name, HorizontalAlignment = HorizontalAlignment.Stretch };
+            var box = new ComboBox { Header = TunnelType.RouterLabel(t.Id, t.Name), HorizontalAlignment = HorizontalAlignment.Stretch };
             foreach (var (_, text) in options) box.Items.Add(text);
             box.SelectedIndex = options.FindIndex(o => o.id == t.Choice);
             box.SelectionChanged += (_, _) =>

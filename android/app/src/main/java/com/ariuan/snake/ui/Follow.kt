@@ -46,6 +46,7 @@ import com.ariuan.snake.notFollowing
 import com.ariuan.snake.policiesFrom
 import com.ariuan.snake.profile
 import com.ariuan.snake.routerName
+import com.ariuan.snake.routerTunnelLabel
 import com.ariuan.snake.said
 import com.ariuan.snake.stopFollowing
 import com.ariuan.snake.tr
@@ -246,7 +247,7 @@ private fun TunnelsHere(model: AppModel, config: Config, detail: FollowDetail, t
     }
     SectionTitle(tr("The router's tunnels here"))
     detail.tunnels.forEach { t ->
-        Text(t.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+        Text(routerTunnelLabel(t.id, t.name), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
         val options = buildList {
             add("" to tr("Automatic: {0}", called(t.now)))
             config.tunnels.forEach { add(it.id to config.tunnelName(it.id)) }

@@ -264,7 +264,7 @@ public struct FollowSheet: View {
                         }
                         Text("Blocked").tag(FollowDetail.Tunnel.block)
                     } label: {
-                        Text(verbatim: t.name)
+                        Text(verbatim: t.label)
                     }
                 }
             } header: {
