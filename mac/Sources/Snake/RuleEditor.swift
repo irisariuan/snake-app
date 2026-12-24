@@ -20,18 +20,23 @@ import SwiftUI
 ///   Mac saw lately.
 struct RuleEditor: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     @Binding var text: String
     let mode: RuleCheck.Mode
     /// The Apps box's text, for the Sites box: its lines use the tags.
     var apps: String?
     let label: String
     let placeholder: String
+    /// Only to look at. Not .disabled(true) around it: SwiftUI then sends
+    /// the wheel and the clicks past the text view, so a long list of
+    /// rules could not be scrolled or copied from.
+    var locked = false
     @State private var check = RuleCheck()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            RuleTextViewRepresentable(text: $text, check: $check, mode: mode, apps: apps, label: label, placeholder: placeholder,
-                                      helper: model.helper, filesHere: model.computer == nil)
+            RuleTextViewRepresentable(text: $text, check: $check, mode: mode, apps: apps, label: label, placeholder: placeholder, locked: locked,
+                                      helper: model.helper, filesHere: model.computer == nil, leave: { dismiss() })
                 .frame(minHeight: 140)
             RuleProblems(check: check)
         }
@@ -91,9 +96,12 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
     let apps: String?
     let label: String
     let placeholder: String
+    let locked: Bool
     let helper: any HelperAPI
     /// The rules are for this Mac, so its files are offered.
     let filesHere: Bool
+    /// Closes the sheet.
+    let leave: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -113,6 +121,8 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
         scroll.documentView = tv
+        tv.isEditable = !locked
+        tv.isSelectable = true
         tv.isRichText = false
         tv.importsGraphics = false
         tv.allowsUndo = true
@@ -140,6 +150,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
             guard let tv else { return }
             coordinator.recheck(cursor: tv.selectedRange().location, asked: true)
         }
+        tv.leave = { [weak coordinator = context.coordinator] in coordinator?.parent.leave() }
         context.coordinator.recheck(cursor: nil)
         // SNAKE_TEST_COMPLETE=1: types the start of an app rule into the
         // Apps editor and asks for suggestions, for a picture. Other text
@@ -177,6 +188,11 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
         let tagsMayDiffer = context.coordinator.parent.apps != apps
         context.coordinator.parent = self
         guard let tv = context.coordinator.view else { return }
+        if tv.isEditable == locked {
+            tv.isEditable = !locked
+            tv.isSelectable = true
+            if locked { tv.suggestions.hide() }
+        }
         if tv.string != text {
             // Changed from outside (Add App…, the children toggle).
             tv.string = text
@@ -227,7 +243,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
                 guard let result = try? await helper.checkRules(text, mode: mode, apps: apps, cursor: cursor) else { return }
                 guard !Task.isCancelled, let self, let tv = self.view, tv.string == text else { return }
                 self.apply(result, to: tv)
-                if let cursor, tv.selectedRange() == NSRange(location: cursor, length: 0) {
+                if let cursor, tv.isEditable, tv.selectedRange() == NSRange(location: cursor, length: 0) {
                     self.offer(result.completion, in: tv, cursor: cursor, asked: asked)
                 } else {
                     tv.suggestions.hide()
@@ -352,8 +368,11 @@ final class RuleTextView: NSTextView {
     let suggestions = RuleSuggestions()
     /// Asks for suggestions at the cursor (Esc, or Edit > Complete).
     var ask: (() -> Void)?
+    /// Closes the sheet: Esc in rules that are only to look at.
+    var leave: (() -> Void)?
 
     override func complete(_ sender: Any?) {
+        guard isEditable else { return }
         if suggestions.isShown { suggestions.hide() } else { ask?() }
     }
 
@@ -365,6 +384,10 @@ final class RuleTextView: NSTextView {
     /// While the list is open, the arrows, Return and Tab work in it and
     /// Esc closes it, as in Xcode.
     override func doCommand(by selector: Selector) {
+        if !isEditable, selector == #selector(cancelOperation(_:)) {
+            leave?()
+            return
+        }
         if suggestions.isShown {
             switch selector {
             case #selector(moveUp(_:)): suggestions.move(-1); return
