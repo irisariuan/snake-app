@@ -240,8 +240,12 @@ private struct ComputerView: View {
                         }
                         LabeledContent("Version", value: s.version)
                     } footer: {
-                        Text(s.isRouter ? (s.stopped == true ? tr("Snake is off on \(model.here).") : tr("This is a router. Everything else is set on its own page.")) : tr("Snake Server: the devices that connect through \(model.here).")
-                            + (model.pages.fullAccess || s.stopped == true ? "" : tr(" Update Snake there to change its policies and tunnels and see its activity from this \(deviceName).")))
+                        if s.isRouter {
+                            Text(s.stopped == true ? tr("Snake is off on \(model.here).") : tr("This is a router. Everything else is set on its own page."))
+                        } else {
+                            Text(tr("Snake Server: the devices that connect through \(model.here).")
+                                + (model.pages.fullAccess || s.stopped == true ? "" : tr(" Update Snake there to change its policies and tunnels and see its activity from this \(deviceName).")))
+                        }
                     }
                     if !model.pages.fullAccess && s.stopped != true {
                         Section("Policies") {

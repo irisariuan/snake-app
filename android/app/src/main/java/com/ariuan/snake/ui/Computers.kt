@@ -305,7 +305,7 @@ private fun OverviewThere(computers: ComputersModel, there: ComputerModel, snack
                 SectionTitle(tr("Tunnels"))
                 Group {
                     s.tunnels.forEachIndexed { i, t ->
-                        val state = t.stateText(t.id in restarting)
+                        val state = if (s.router && !s.running) tr("Off") else t.stateText(t.id in restarting)
                         GroupItem(
                             index = i, count = s.tunnels.size, title = t.label,
                             supporting = listOfNotNull(state, t.healthText(t.id in checking)).joinToString("\n"),
