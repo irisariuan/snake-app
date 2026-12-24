@@ -96,6 +96,10 @@ public struct PolicySitesTab<Editor: View, Apps: View>: View {
                     : tr("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself."))
                 Text(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
                 Text(tr("A command in front says what to do with a site’s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, remove: takes a text out, and fake: has Snake answer instead of the site. * behind a command is every site that other lines open."))
+                if known, host.status?.knows("mitm_edit") ?? true {
+                    Text(tr("Such lines can also change more: append:example.com;body:text adds to the end of what the site sends, header:example.com;set:\"User-Agent: Test\" changes a header of what you send (add: and delete: work too), and slow[delay=2s;speed=50KB]:example.com slows a site down. In JSON, replace:example.com;field:user.name;to:Bob changes one field. method=POST or status=404 in the brackets limits a line to such requests or answers."))
+                }
+                Text(tr("A value with a space, a colon, a semicolon or a quotation mark in it goes in quotation marks, as in replace:example.com;text:old;to:\"new text\". A backslash takes away the meaning of the character behind it: write \\\" for a quotation mark and \\\\ for a backslash."))
             }
         }
         FakeResponsesSection(host: host, text: $sites, known: known && host.status?.knows("fake") ?? true, apps: apps)
@@ -477,6 +481,8 @@ public struct InterceptionSettings: View {
 
     private var waiting: [String] { host.config.policies.filter { $0.hasSites && $0.mitmHeld == true }.map(\.name) }
     private var knowsECH: Bool { host.status?.knows("mitm_ech") ?? true }
+    private var knowsOpenECH: Bool { host.status?.knows("open_ech") ?? true }
+    private var knowsKept: Bool { host.status?.knows("keep_bodies") ?? true }
     private var names: [String] { host.config.policies.filter(\.hasSites).map(\.name) }
 
     /// The list for all connections, from before.
@@ -534,6 +540,17 @@ public struct InterceptionSettings: View {
                 if !knowsECH { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
             }
             .disabled(!knowsECH || config.hiddenOnly)
+            Toggle(isOn: toggle(tr("Open Sites That Apps Hide"), \.opensECH)) {
+                Text("Open Sites That Apps Hide (Experimental)")
+                Text("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes.")
+                #if os(iOS)
+                Text("On iPhone and iPad this does not work in a browser that uses its own encrypted DNS.")
+                #else
+                Text("A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts.")
+                #endif
+                if !knowsOpenECH { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
+            }
+            .disabled(!knowsOpenECH)
             Toggle(isOn: toggle(tr("Block Apps That Refuse the Certificate"), \.blocksRefused)) {
                 Text("Block Apps That Refuse the Certificate")
                 Text("Off: their connections to the site go on unopened.")
@@ -569,9 +586,22 @@ public struct InterceptionSettings: View {
         } header: {
             Text("Content Rules")
         } footer: {
+            Text("Look for a text in what apps send and sites answer, and record, block or replace it.")
+        }
+        Section {
+            Picker(selection: Binding(get: { config.kept }, set: { most in change(tr("Changing how much is kept")) { $0.kept = most } })) {
+                ForEach(config.keptChoices, id: \.value) { Text(verbatim: $0.name).tag($0.value) }
+            } label: {
+                Text("Keep of Each Body")
+                Text(verbatim: knowsKept ? tr("How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.") : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+            }
+            .disabled(!knowsKept)
+        } header: {
+            Text("Live Traffic")
+        } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Look for a text in what apps send and sites answer, and record, block or replace it.")
                 Text("The requests to these sites are in Activity, with Live Traffic switched on there.")
+                if config.kept != 0 { Text("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free.") }
             }
         }
     }

@@ -73,6 +73,7 @@ extension ClientConfig {
         c.defaultProfile = c.defaultProfile.flatMap { profiles.contains($0) ? $0 : nil }
         c.profilePick = c.profilePick.flatMap { profiles.contains($0) ? $0 : nil }
         c.profileSwitches = true
+        if c.mitm?.keepBodies == 0 { c.mitm?.keepBodies = nil }
         guard let json = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(c)) else { return nil }
         return try? JSONSerialization.data(withJSONObject: Self.filled(json), options: .sortedKeys)
     }

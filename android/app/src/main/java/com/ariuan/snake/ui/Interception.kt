@@ -7,6 +7,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -210,6 +211,7 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
             OutlinedButton(onClick = { change { it.copy(echOnly = false) } }) { Text(tr("Open all listed sites")) }
         }
         SwitchRow(tr("Upgrade connections to ECH"), tr("Snake hides the site\u2019s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened."), !m.echAsSent, enabled = !m.echOnly) { on -> change { it.copy(echAsSent = !on) } }
+        SwitchRow(tr("Open sites that apps hide (experimental)"), tr("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes.") + " " + tr("A browser that uses its own encrypted DNS must first have accepted Snake\u2019s certificate at another of these sites, each time Snake starts."), m.openEch) { on -> change { it.copy(openEch = on) } }
         SwitchRow(tr("Block apps that refuse the certificate"), tr("Off: their connections to the site go on unopened."), m.blockRefused) { on -> change { it.copy(blockRefused = on) } }
 
         SectionTitle(tr("Content rules"))
@@ -224,6 +226,18 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
             GroupItem(index = m.rules.size, count = m.rules.size + 1, title = tr("Add a content rule"), onClick = { open(Editing.OfContentRule(null)) })
         }
         Note(tr("Look for a text in what apps send and sites answer, and record, block or replace it."))
+
+        SectionTitle(tr("Live traffic"))
+        val knowsKept = knows(model, "keep_bodies")
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Text(tr("Keep of each body"), style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (knowsKept) tr("How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.") else tr("The Snake that runs the policies is older and would not keep this. Update it first."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Choice(m.keptChoices, m.keepBodies ?: 0L, enabled = knowsKept) { most -> change { it.copy(keepBodies = most) } }
+        }
+        if ((m.keepBodies ?: 0L) != 0L) Note(tr("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free."))
         Note(tr("The requests to these sites are in Activity, with Live traffic switched on there."))
 
         val list = state.status?.list.orEmpty()

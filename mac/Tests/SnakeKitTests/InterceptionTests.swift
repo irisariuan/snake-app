@@ -18,11 +18,45 @@ import Testing
         #expect(try String(decoding: JSONEncoder().encode(c.intercepts), as: UTF8.self).contains(#""ech_as_sent":true"#))
         c.intercepts.upgradesECH = true
         #expect(c.intercepts.echAsSent == nil)
+        c.intercepts.opensECH = true
+        #expect(try String(decoding: JSONEncoder().encode(c.intercepts), as: UTF8.self).contains(#""open_ech":true"#))
+        #expect(try ClientConfig.answer(JSONEncoder().encode(c)) == c)
+        c.intercepts.opensECH = false
         c.intercepts.blocksRefused = false
         c.intercepts.domains = []
         c.intercepts.rules = []
         #expect(c.mitm == nil)
         #expect(try !String(decoding: JSONEncoder().encode(c), as: UTF8.self).contains("mitm"))
+    }
+
+    @Test func keptBodies() throws {
+        var m = Interception()
+        #expect(m.keptChoices.count == 6 && m.kept == 0)
+        m.kept = -1
+        #expect(m.keptChoices.count == 6 && m.keptChoices.contains { $0.value == -1 })
+        m.kept = 5 << 20
+        #expect(m.keptChoices.last?.value == 5 << 20 && m.keptChoices.count == 7)
+        // Back to the start only: the helper has to be told, and answers without it.
+        m.kept = 0
+        #expect(try String(decoding: JSONEncoder().encode(m), as: UTF8.self).contains(#""keep_bodies":0"#))
+        var sent = ClientConfig(), has = ClientConfig()
+        m.domains = ["a.example"]
+        sent.mitm = m
+        m.keepBodies = nil
+        has.mitm = m
+        #expect(has.holds(sent))
+    }
+
+    @Test func fileNames() throws {
+        func name(_ path: String, _ type: String = "", sent: Bool = false) throws -> String {
+            let headers = type.isEmpty ? "[]" : "[\"Content-Type: \(type)\"]"
+            return try GoTime.decoder().decode(Exchange.self, from: Data(#"{"id":1,"time":"2026-12-24T10:00:00Z","app":{"path":"/x"},"host":"a.example","method":"GET","sent":0,"received":0,"ms":1,"done":true,"path":"\#(path)","req_headers":\#(headers),"resp_headers":\#(headers)}"#.utf8)).fileName(sent: sent)
+        }
+        #expect(try name("/a/movie.mp4?x=/y.exe") == "movie.mp4")
+        #expect(try name("/a/list", "application/json; charset=utf-8") == "list.json")
+        #expect(try name("/", "image/png") == "answer.png")
+        #expect(try name("/up.php", "text/plain", sent: true) == "request.txt")
+        #expect(try name("/" + String(repeating: "a", count: 300) + ".zip").count == 80)
     }
 
     @Test func aPolicysRules() throws {
@@ -67,6 +101,8 @@ import Testing
         #expect(r.lines.map(\.kind) == ["site", "site", "site"] && r.errors == 1)
         #expect(RuleCheck.local("dr", mode: .intercept, cursor: 2).completion?.items.map(\.text) == ["drop:"])
         #expect(RuleCheck.local("drop[in=u", mode: .intercept, cursor: 9).completion?.items.map(\.text) == ["upload"])
+        #expect(RuleCheck.local("sl", mode: .intercept, cursor: 2).completion?.items.map(\.text) == ["slow:"])
+        #expect(RuleCheck.local("slow[", mode: .intercept, cursor: 5).completion?.items.map(\.text) == ["delay=", "speed=", "method=", "status="])
     }
 
     @Test func rules() {
@@ -94,24 +130,39 @@ import Testing
         _ = try await demo.keepContent(true)
         var l = LiveTraffic()
         l.add(try await demo.liveTraffic(after: 0), after: 0)
-        #expect(l.events.map(\.id) == [1, 2, 3] && l.seq == 4 && l.events[2].outcome == "Blocked" && l.events[0].outcome == "200")
+        #expect(l.events.map(\.id) == [1, 2, 3, 4] && l.seq == 5 && l.events[3].outcome == "Connected" && l.events[3].detail == "Safari · 4 messages" && l.events[2].outcome == "Blocked" && l.events[0].outcome == "200")
         // One that changed, and an answer that came too late.
         var more = LiveTraffic()
         more.events = [l.events[0]]
         more.events[0].status = 500
-        more.seq = 5
+        more.seq = 6
         more.content = true
-        l.add(more, after: 4)
-        #expect(l.events.count == 3 && l.events[0].status == 500)
-        l.add(more, after: 4)
-        #expect(l.seq == 5)
+        l.add(more, after: 5)
+        #expect(l.events.count == 4 && l.events[0].status == 500)
+        l.add(more, after: 5)
+        #expect(l.seq == 6)
         // The helper started again.
         more.seq = 1
-        l.add(more, after: 5)
+        l.add(more, after: 6)
         #expect(l.events.count == 1 && l.seq == 1)
         more.events = (0..<250).map { var e = more.events[0]; e.id = UInt64($0); return e }
         l.add(more, after: 1)
         #expect(l.events.count == LiveTraffic.most && l.events.last?.id == 249)
+        // A WebSocket that goes on stays, but the list is not only for those.
+        more.events[0].webSocket = true
+        more.events[0].done = false
+        var sockets = LiveTraffic()
+        sockets.add(more, after: 0)
+        #expect(sockets.events.count == LiveTraffic.most && sockets.events.first?.id == 0 && sockets.events[1].id == 51)
+        for i in 0..<120 { (more.events[i].webSocket, more.events[i].done) = (true, false) }
+        sockets = LiveTraffic()
+        sockets.add(more, after: 0)
+        #expect(sockets.events.count == LiveTraffic.most && sockets.events.filter(\.isOpenSocket).count == 100 && sockets.events.last?.id == 249)
+        var talk = try await demo.exchange(4)
+        #expect(talk.messages.map(\.sent) == [true, nil, true, nil] && talk.messages[2].detail == "17 bytes · Blocked" && talk.messages[3].line == "Binary data")
+        #expect(try await demo.message(1, of: 4).parsed?.format == "JSON")
+        talk.dropContents()
+        #expect(talk.messages.isEmpty)
         let news = try await demo.exchange(1), logo = try await demo.exchange(2)
         #expect(news.answerHeaders.count == 2 && news.parsed?.query.map(\.name) == ["page", "lang"])
         #expect(news.parsed?.requestHeaders[1].parts.map(\.value) == ["7f3a", "dark"])
@@ -214,7 +265,7 @@ import Testing
         #expect(s.isOn && s.live.content)
         #expect(await s.clear(demo) == nil)
         await s.read(demo)
-        #expect(s.live.events.isEmpty && s.live.seq == 4 && s.isOn)
+        #expect(s.live.events.isEmpty && s.live.seq == 5 && s.isOn)
         // One without interception.
         let old = LiveTrafficState()
         await old.read(Older())
@@ -230,12 +281,12 @@ import Testing
         let rows = ActivityRow.rows(for: try await demo.records())
         var all = try await demo.liveTraffic(after: 0).events
         let on = try #require(rows.first { $0.record.conn == 1 })
-        #expect(ActivityItem.requests(on: on.record, in: all).map(\.id) == [1, 2] && ActivityItem.requests(on: rows[0].record, in: all).isEmpty)
+        #expect(ActivityItem.requests(on: on.record, in: all).map(\.id) == [1, 2, 4] && ActivityItem.requests(on: rows[0].record, in: all).isEmpty)
         #expect(ActivityItem.row(of: all[0], in: rows) == on && ActivityItem.row(of: all[2], in: rows) == nil)
         // Newest first; one from before every connection comes last.
         for i in all.indices { all[i].time = rows[0].record.time.addingTimeInterval(i == 0 ? -5 : 5) }
         let ids = ActivityItem.list(rows, all).map(\.id)
-        #expect(ids == ["request|3", "request|2"] + rows.map(\.id) + ["request|1"])
+        #expect(ids == ["request|4", "request|3", "request|2"] + rows.map(\.id) + ["request|1"])
         #expect(ActivityItem.found(all[1], "logo") && ActivityItem.found(all[2], "blocked") && !ActivityItem.found(all[0], "logo"))
     }
 
@@ -263,6 +314,8 @@ import Testing
         let text = #"{"id":1,"time":"2026-12-24T10:00:00Z","app":{},"host":"a.example","method":"GET","path":"/\u202ea","sent":0,"received":0,"ms":0,"done":true}"#
         let e = try GoTime.decoder().decode(Exchange.self, from: Data(text.utf8))
         #expect(e.place == "a.example/\\u{202e}a" && e.address.hasSuffix("/\\u{202e}a"))
+        let said = try GoTime.decoder().decode(SocketMessage.self, from: Data(#"{"n":9,"time":"2026-12-24T10:00:00Z","kind":"close","size":4,"text":"\u202eb","code":1000}"#.utf8))
+        #expect(said.line == "Closed the connection · 1000 · \\u{202e}b" && !said.opens)
     }
 
     @Test func fakeLines() {

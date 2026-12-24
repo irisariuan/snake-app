@@ -26,11 +26,26 @@ data class Interception(
     val echOnly: Boolean = false,
     /** The site's name goes on as the app sent it, instead of hidden (ECH) where the site can do that. */
     val echAsSent: Boolean = false,
+    /** Listed sites are opened also where the app hides their name (ECH). */
+    val openEch: Boolean = false,
     /** Refuse the connections of apps that do not accept the certificate, instead of leaving them alone. */
     val blockRefused: Boolean = false,
     val rules: List<ContentRule> = emptyList(),
+    /**
+     * How much of one body live traffic keeps, in bytes: 0 the start, below 0 all.
+     * Sent also as 0: without the field the core keeps the one it has.
+     */
+    val keepBodies: Long? = null,
     val rest: Map<String, String> = emptyMap(),
 ) {
+    /** The choices for keepBodies, and one that is none of them. */
+    val keptChoices: List<Pair<Long, String>>
+        get() {
+            val all = listOf(0L to tr("The start (64 KB)"), (1L shl 20) to "1 MB", (10L shl 20) to "10 MB", (100L shl 20) to "100 MB", (1L shl 30) to "1 GB", -1L to tr("Unlimited"))
+            val now = keepBodies ?: 0
+            return if (all.any { it.first == now }) all else all + (now to bytesText(now))
+        }
+
     /**
      * The list for all connections, from before each policy had its own
      * (Policy.mitm). It counts until it is moved there.
@@ -60,12 +75,14 @@ data class Interception(
         siteRules?.let { put("site_rules", JSONArray(it)) }
         if (echOnly) put("ech_only", true)
         if (echAsSent) put("ech_as_sent", true)
+        if (openEch) put("open_ech", true)
         if (blockRefused) put("block_refused", true)
+        keepBodies?.let { put("keep_bodies", it) }
         if (rules.isNotEmpty()) put("rules", JSONArray().also { a -> rules.forEach { a.put(it.toJson()) } })
     }
 
     companion object {
-        private val known = setOf("on", "domains", "site_rules", "ech_only", "ech_as_sent", "block_refused", "rules")
+        private val known = setOf("on", "domains", "site_rules", "ech_only", "ech_as_sent", "open_ech", "block_refused", "rules", "keep_bodies")
 
         fun from(o: JSONObject) = Interception(
             on = o.optBoolean("on"),
@@ -73,8 +90,10 @@ data class Interception(
             siteRules = if (o.has("site_rules") && !o.isNull("site_rules")) o.strings("site_rules") else null,
             echOnly = o.optBoolean("ech_only"),
             echAsSent = o.optBoolean("ech_as_sent"),
+            openEch = o.optBoolean("open_ech"),
             blockRefused = o.optBoolean("block_refused"),
             rules = o.objects("rules").map(ContentRule::from),
+            keepBodies = if (o.has("keep_bodies")) o.optLong("keep_bodies") else null,
             rest = o.rest(known),
         )
     }
@@ -319,8 +338,32 @@ data class Exchange(
     val again: Boolean = false,
     /** It waited for a person: "waiting", "sent", "changed" or "stopped" ("": it did not). */
     val held: String = "",
+    /** It became a WebSocket, which is done when its connection ends. */
+    val webSocket: Boolean = false,
+    /** Of a WebSocket, both ways. */
+    val messageCount: Int = 0,
+    /** The beginnings of the newest ones, the oldest first. A list has none. */
+    val messages: List<SocketMessage> = emptyList(),
+    /** The whole bodies, if more than the start is kept (AppModel.saveBody). */
+    val wholeRequest: Whole? = null,
+    val wholeAnswer: Whole? = null,
 ) {
     data class Match(val rule: String, val count: Int)
+
+    /** cut: it was longer. */
+    data class Whole(val size: Long, val cut: Boolean)
+
+    /** A name for a file with a body. It is made of what comes from outside. */
+    fun fileName(sent: Boolean): String {
+        val type = (if (sent) requestHeaders else answerHeaders).firstOrNull { it.startsWith("content-type:", ignoreCase = true) }.orEmpty().lowercase()
+        val name = path.substringBefore('?').substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.').takeLast(80).trimStart('.')
+        if (!sent && '.' in name) return name
+        val ends = listOf(
+            "json" to "json", "html" to "html", "javascript" to "js", "css" to "css", "svg" to "svg", "xml" to "xml", "png" to "png", "jpeg" to "jpg", "gif" to "gif",
+            "webp" to "webp", "mp4" to "mp4", "pdf" to "pdf", "zip" to "zip", "text/" to "txt",
+        )
+        return (if (sent) "request" else name.ifEmpty { "answer" }) + "." + (ends.firstOrNull { it.first in type }?.second ?: "bin")
+    }
 
     val address: String get() = "https://$host$path"
 
@@ -330,6 +373,9 @@ data class Exchange(
             if (held == "stopped") tr("You stopped this request, so there is no answer from the site.") else if (blocked == "upload") tr("Snake blocked this request, so there is no answer from the site.") else null,
             if (done && requestHeaders.isEmpty() && answerHeaders.isEmpty()) tr("Its headers and bodies were not kept. Switch live traffic on before the request is made.") else null,
         )
+
+    /** A WebSocket that goes on, maybe for hours. */
+    val openSocket: Boolean get() = webSocket && !done
     val failed: Boolean get() = blocked.isNotEmpty() || error.isNotEmpty()
 
     /** It waits for the person. */
@@ -342,6 +388,7 @@ data class Exchange(
             held == "stopped" -> tr("Stopped")
             blocked.isNotEmpty() -> tr("Blocked")
             error.isNotEmpty() -> tr("Failed")
+            openSocket -> tr("Connected")
             status != 0 -> status.toString()
             done -> tr("No answer")
             else -> tr("Waiting\u2026")
@@ -351,6 +398,7 @@ data class Exchange(
     fun detail(app: String): String = listOfNotNull(
         outcome,
         app.ifEmpty { null },
+        if (!webSocket) null else if (messageCount == 1) tr("1 message") else tr("{0} messages", messageCount),
         if (done) bytesText(received) else null,
         if (again) tr("sent by you") else null,
         if (held == "changed") tr("changed by you") else if (edited) tr("changed by a rule") else null,
@@ -384,7 +432,68 @@ data class Exchange(
             conn = o.optLong("conn"),
             again = o.optBoolean("again"),
             held = o.optString("held"),
+            webSocket = o.optBoolean("websocket"),
+            messageCount = o.optInt("msgs_sent") + o.optInt("msgs_received"),
+            messages = o.objects("messages").map(SocketMessage::from),
+            wholeRequest = whole(o, "req_whole"),
+            wholeAnswer = whole(o, "resp_whole"),
         )
+
+        private fun whole(o: JSONObject, name: String) = o.optJSONObject(name)?.let { Whole(it.optLong("size"), it.optBoolean("cut")) }
+    }
+}
+
+/** A message of a WebSocket (inspect.Message), of which a list has the start. n counts them. */
+data class SocketMessage(
+    val n: Long,
+    val time: Instant? = null,
+    /** By the app; otherwise by the site. */
+    val sent: Boolean = false,
+    /** "text", "binary" or "close", the goodbye of a side. */
+    val kind: String = "",
+    val size: Long = 0,
+    val text: String = "",
+    val code: Int = 0,
+    val blocked: Boolean = false,
+    val edited: Boolean = false,
+) {
+    /** There is more to see than its line. */
+    val opens: Boolean get() = kind != "close" && size > 0
+
+    /** What a list shows of it. */
+    val line: String
+        get() {
+            val shown = text.controlsShown()
+            return when (kind) {
+                "close" -> listOf(tr("Closed the connection"), if (code == 0) "" else code.toString(), shown).filter { it.isNotEmpty() }.joinToString(" \u00b7 ")
+                "binary" -> tr("Binary data")
+                else -> if (size == 0L) tr("Empty message") else shown
+            }
+        }
+
+    /** "2 KB · Blocked". */
+    val detail: String
+        get() = listOfNotNull(
+            bytesText(size),
+            if (blocked) tr("Blocked") else null,
+            if (edited) tr("changed by a rule") else null,
+        ).joinToString(" \u00b7 ")
+
+    companion object {
+        fun from(o: JSONObject) = SocketMessage(
+            n = o.optLong("n"),
+            time = time(o.optString("time")),
+            sent = o.optBoolean("sent"),
+            kind = o.optString("kind"),
+            size = o.optLong("size"),
+            text = o.optString("text"),
+            code = o.optInt("code"),
+            blocked = o.optBoolean("blocked"),
+            edited = o.optBoolean("edited"),
+        )
+
+        /** The answer about one message: what to draw of all that is kept of it. */
+        fun whole(text: String): ParsedExchange.Body? = JSONObject(text).optJSONObject("parsed")?.let(ParsedExchange.Body::from)
     }
 }
 
@@ -430,8 +539,18 @@ data class LiveTraffic(
         val byId = LinkedHashMap<Long, Exchange>()
         if (new.seq >= after) events.forEach { byId[it.id] = it }
         new.events.forEach { byId[it.id] = it }
-        val all = if (byId.size > MOST) byId.values.sortedBy { it.id }.takeLast(MOST) else byId.values.toList()
+        val all = if (byId.size > MOST) newest(byId.values.sortedBy { it.id }) else byId.values.toList()
         return LiveTraffic(all, new.seq, hold = new.hold).switched(new.content)
+    }
+
+    /**
+     * As the core does: a WebSocket that goes on stays, but not more than half
+     * of the list is for those.
+     */
+    private fun newest(all: List<Exchange>): List<Exchange> {
+        val open = all.filter { it.openSocket }.takeLast(MOST / 2)
+        val stay = (open + all.filter { !it.openSocket }.takeLast(MOST - open.size)).mapTo(HashSet()) { it.id }
+        return all.filter { it.id in stay }
     }
 
     /** Without the switch only what a content rule was for stays, as in the core. */

@@ -24,6 +24,7 @@
 "30 Minutes" = "30 分鐘";
 "5 Minutes" = "5 分鐘";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "被阻擋網站的網域仍會被查詢。要同時拒絕查詢，請寫 drop[blockDNS=true]:ads.example.com。";
+"A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts." = "使用自帶加密 DNS 的瀏覽器，每次 Snake 啟動後都要先在另一個這樣的網站接受過 Snake 的憑證。";
 "A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台裝置從 %1$@ 連線，但無法輸入這些圖示，很可能是舊版本。你可以改為比對它自己的圖示。";
 "A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台裝置從 %1$lld 連線，但無法輸入這些圖示，很可能是舊版本。你可以改為比對它自己的圖示。";
 "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "一台使用舊版本的裝置已連線，它要求輸入 7 個圖示。請更新該裝置，或在裝置上停止並重新連線：之後就可以與它比對圖示。";
@@ -309,6 +310,7 @@
 "Keep Its Policies as My Own" = "保留其策略作為我自己的";
 "Keep Only on This Device" = "僅保留在此裝置上";
 "Keep in iCloud" = "保留在 iCloud";
+"Keep of Each Body" = "每個本文保留";
 "Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "讓策略、資料夾、規則清單和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已開啟。使用哪個方案由每部裝置自行決定。已儲存的路由器留在此裝置上。針對 App 的規則只在 Mac 上有效。";
 "Key Fingerprint" = "金鑰指紋";
 "Kill Switch" = "斷網保護";
@@ -316,6 +318,7 @@
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上開放連接埠。會合點是網際網路上的一台小型伺服器，用來讓裝置找到%1$@；它不傳輸流量，也無法讀取任何流量。有些行動網路不允許直接的路徑：那裡的裝置會使用其他通訊協定。";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait 不需要在路由器上開放連接埠。會合點是網際網路上的一台小型伺服器，用來讓裝置找到%1$lld；它不傳輸流量，也無法讀取任何流量。有些行動網路不允許直接的路徑：那裡的裝置會使用其他通訊協定。";
 "Labels, separated by commas, for finding routers with the search field. They do not change where traffic goes." = "以逗號分隔的標籤，便於用搜索欄尋找路由器。它們不會改變流量的去向。";
+"Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free." = "較大的本文會存入此裝置上的檔案，其他使用者和 App 無法讀取。當你清除請求、關閉即時流量，或 Snake 停止時，這些檔案會被刪除。Snake 會保留 1 GB 的可用儲存空間。";
 "Last Change" = "上次更改";
 "Last Checked" = "上次檢查";
 "Last Sync" = "上次同步";
@@ -350,6 +353,7 @@
 "Manage Snake on another Mac, a Windows PC or a Linux computer on the same network, as you manage a router. Control-click a computer to change or remove it." = "像管理路由器一樣，管理同一網路中另一台 Mac、Windows PC 或 Linux 電腦上的 Snake。按住 Control 鍵點一下電腦即可更改或移除。";
 "Matched Rule" = "符合的規則";
 "Meeting Point" = "會合點";
+"Messages" = "訊息";
 "Method" = "方法";
 "More" = "更多";
 "Move Down" = "下移";
@@ -376,6 +380,7 @@
 "New connections from %@ appear here." = "來自%1$@的新連線會顯示在這裡。";
 "New connections from %lld appear here." = "來自%1$lld的新連線會顯示在這裡。";
 "New requests to these sites wait until you send, change or stop them." = "送往這些網站的新請求會等待，直到您傳送、更改或停止它們。";
+"Newest first. Choose a message to see all of it." = "最新的在最前面。選擇一則訊息可查看其全部內容。";
 "No Connections Yet" = "暫無連線";
 "No Policies" = "沒有策略";
 "No Rule Lists" = "沒有規則列表";
@@ -413,6 +418,7 @@
 "On This Router's Network" = "在此路由器的網路中";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %@ to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "在不屬於任何已儲存路由器的網路中。經由路由器：流量透過%1$@到該路由器的通道，由路由器自己當前的策略決定去向；這些策略不會拷貝到這裡。";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "在不屬於任何已儲存路由器的網路中。經由路由器：流量透過%1$lld到該路由器的通道，由路由器自己當前的策略決定去向；這些策略不會拷貝到這裡。";
+"On iPhone and iPad this does not work in a browser that uses its own encrypted DNS." = "在 iPhone 和 iPad 上，這對使用自帶加密 DNS 的瀏覽器無效。";
 "On or Off" = "開或關";
 "On this network it finds %@ by itself. A phone can scan the code too." = "在此網路中，裝置會自動找到%1$@。手機也可以掃描 QR Code。";
 "On this network it finds %lld by itself. A phone can scan the code too." = "在此網路中，裝置會自動找到%1$lld。手機也可以掃描 QR Code。";
@@ -425,6 +431,7 @@
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "僅限你在這裡配對的裝置，且僅限同一網路。它們幾乎可以做你在這裡能做的一切：檢視你的活動和通道金鑰，並更改所有設定。它們不能停止輔助程式，也不能選擇誰來管理這台 Mac。按住 Control 鍵點一下裝置即可移除。";
 "Only on This Device" = "僅在此裝置上";
 "Open All Listed Sites" = "開啟所有列出的網站";
+"Open Sites That Apps Hide (Experimental)" = "開啟 App 隱藏的網站（實驗性）";
 "Open Snake" = "打開 Snake";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "請在裝置的 %1$@ App 中打開該檔案。它包含裝置的金鑰，請私下傳送，用完後刪除。Snake 不保留副本，請立即儲存。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "請在裝置的 %1$lld App 中打開該檔案。它包含裝置的金鑰，請私下傳送，用完後刪除。Snake 不保留副本，請立即儲存。";
@@ -546,6 +553,7 @@
 "Same as This App's" = "與此 App 的相同";
 "Sample data is shown. No helper is in use." = "當前顯示的是範例資料。未使用輔助程式。";
 "Save" = "儲存";
+"Save Body…" = "儲存本文…";
 "Save This Router…" = "儲存此路由器…";
 "Save With Cookies and Logins" = "連同 Cookie 和登入資訊儲存";
 "Save Without Logins" = "不含登入資訊儲存";
@@ -576,6 +584,7 @@
 "Show Contents" = "內容的顯示方式";
 "Show DNS Lookups" = "顯示 DNS 查詢";
 "Show Details" = "顯示詳細資訊";
+"Show Older Messages" = "顯示更早的訊息";
 "Show Path…" = "顯示路徑…";
 "Show QR Code" = "顯示 QR Code";
 "Show Snake in the Menu Bar" = "在選單欄中顯示 Snake";
@@ -607,6 +616,7 @@
 "Snakey Server" = "Snakey 伺服器";
 "Snakey Traffic" = "Snakey 流量";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "有些 App 只接受自己網站的憑證，因此無法開啟它們的連線。Snake 過一段時間會再次嘗試。";
+"Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes." = "有些瀏覽器會隱藏所連線的網站（ECH），Snake 不會干預這些連線。開啟此選項後，策略的 MITM 分頁中的網站在這種情況下也會開啟，並由 Snake 對網路隱藏它們的網域名稱。Snake 不會查看其他網站的內容，它們的網域名稱仍然隱藏。偶爾某個網站可能會有幾分鐘無法載入。";
 "Start Again" = "重新開始";
 "Start Routing" = "開始路由";
 "Starts routing, so this Mac's traffic follows your policies." = "開始路由，讓這台 Mac 的流量遵循你的策略。";

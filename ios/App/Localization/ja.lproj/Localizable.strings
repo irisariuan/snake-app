@@ -20,6 +20,7 @@
 "30 Minutes" = "30 分";
 "5 Minutes" = "5 分";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "ブロックしたサイトの名前も検索は行われます。検索も拒否するには drop[blockDNS=true]:ads.example.com と書きます。";
+"A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts." = "独自の暗号化 DNS を使うブラウザは、Snake が起動するたびに、まずこれらのうち別のサイトで Snake の証明書を受け付けている必要があります。";
 "A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$@ から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。";
 "A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$lld から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。";
 "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "古いバージョンのデバイスが接続し、7 つのアイコンを求めています。デバイスをアップデートするか、デバイス側で中止してもう一度接続してください。そうすればアイコンを照合できます。";
@@ -286,6 +287,7 @@
 "Keep Only on This Device" = "このデバイスにのみ残す";
 "Keep Snake On" = "Snake をオンのままにする";
 "Keep in iCloud" = "iCloud に残す";
+"Keep of Each Body" = "各本文の保持量";
 "Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "ポリシー、フォルダ、ルールリスト、プロファイルを Mac、iPhone、iPad で同じに保ちます。どのポリシーがオンかも同じになります。どのプロファイルを使うかはデバイスごとに決まります。保存したルーターはこのデバイスに残ります。アプリに対するルールは Mac でのみ機能します。";
 "Key Fingerprint" = "鍵のフィンガープリント";
 "Kill Switch" = "キルスイッチ";
@@ -293,6 +295,7 @@
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait ではルーターのポートを開く必要はありません。待ち合わせポイントは、デバイスに%1$@を引き合わせるインターネット上の小さなサーバーです。通信を運ばず、読むこともできません。モバイルネットワークによっては直接の経路が使えず、その場合デバイスはほかのプロトコルを使います。";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait ではルーターのポートを開く必要はありません。待ち合わせポイントは、デバイスに%1$lldを引き合わせるインターネット上の小さなサーバーです。通信を運ばず、読むこともできません。モバイルネットワークによっては直接の経路が使えず、その場合デバイスはほかのプロトコルを使います。";
 "Labels, separated by commas, to find routers with the search field. They do not change where traffic goes." = "検索フィールドでルーターを見つけるためのラベル。コンマ（,）で区切ります。通信の経路は変わりません。";
+"Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free." = "大きな本文は、ほかのユーザーやアプリが読めないこのデバイス上のファイルに保存されます。リクエストを消去したとき、ライブトラフィックをオフにしたとき、Snake が停止したときに削除されます。ストレージの空きは 1 GB 残します。";
 "Last Change" = "最終変更";
 "Last Checked" = "最終確認";
 "Last Sync" = "前回の同期";
@@ -322,6 +325,7 @@
 "Mamba Key" = "Mamba の鍵";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router." = "ルーターと同じように、同じネットワーク上の Mac、Windows PC、Linux コンピュータの Snake を管理します。";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it." = "ルーターと同じように、同じネットワーク上の Mac、Windows PC、Linux コンピュータの Snake を管理します。まずコンピュータの Snake で「コンピュータ」を開き、ほかのデバイスによる管理の許可をオンにしてください。";
+"Messages" = "メッセージ";
 "Method" = "メソッド";
 "More" = "その他";
 "Move Down" = "下へ移動";
@@ -346,6 +350,7 @@
 "New List" = "新規リスト";
 "New Profile" = "新規プロファイル";
 "New requests to these sites wait until you send, change or stop them." = "これらのサイトへの新しいリクエストは、送信、変更、または停止するまで待機します。";
+"Newest first. Choose a message to see all of it." = "新しい順です。メッセージを選ぶと全体が表示されます。";
 "No %@ is waiting on this network." = "このネットワークで待機中の%1$@はありません。";
 "No %lld is waiting on this network." = "このネットワークで待機中の%1$lldはありません。";
 "No Connections Yet" = "接続はまだありません";
@@ -384,6 +389,7 @@
 "On In" = "オンにするプロファイル";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %@ to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "保存したルーター以外のネットワークで使います。「ルーター経由」では、通信は%1$@からそのルーターへのトンネルを通り、ルーター自身の現在のポリシーが行き先を決めます。ここには何もコピーされません。";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "保存したルーター以外のネットワークで使います。「ルーター経由」では、通信は%1$lldからそのルーターへのトンネルを通り、ルーター自身の現在のポリシーが行き先を決めます。ここには何もコピーされません。";
+"On iPhone and iPad this does not work in a browser that uses its own encrypted DNS." = "iPhone と iPad では、独自の暗号化 DNS を使うブラウザには効きません。";
 "On or Off" = "オンまたはオフ";
 "On the network of a saved router that has no answer of its own here. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "ここで個別に設定していない、保存済みルーターのネットワークで使います。ルーターが決める：通信はそのまま送られ、ルーター自身のルールが経路を決めます。ルーターのポリシーの 1 つ：どのルーターでも、その名前のポリシーを使います。";
 "One of the Router's Policies" = "ルーターのポリシーの 1 つ";
@@ -397,6 +403,7 @@
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "ポリシーと同じく、1 行に 1 ルールです。example.com はサイトとそのサブドメイン、asn:13335 はネットワーク、cidr:203.0.113.0/24 またはアドレスだけならアドレス範囲、# はコメントです。";
 "Only on This Device" = "このデバイスにのみあるもの";
 "Open All Listed Sites" = "リストのすべてのサイトを開く";
+"Open Sites That Apps Hide (Experimental)" = "アプリが隠すサイトを開く（試験的）";
 "Open Snake to do this." = "Snake を開いて操作してください。";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "デバイスの %1$@ アプリでこのファイルを開いてください。デバイスの鍵が入っているため、非公開で移し、その後は削除してください。Snake は控えを残しません。今すぐ保存してください。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "デバイスの %1$lld アプリでこのファイルを開いてください。デバイスの鍵が入っているため、非公開で移し、その後は削除してください。Snake は控えを残しません。今すぐ保存してください。";
@@ -504,6 +511,7 @@
 "Runs on These Routers' Networks" = "これらのルーターのネットワークで実行";
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "1 つのプロファイルをどこでも使うか、「自動」で、今いる場所のルーターに関連付けたプロファイル（なければデフォルト）を使います。";
 "Save" = "保存";
+"Save Body…" = "本文を保存…";
 "Save This Router as One of Mine" = "このルーターを自分のルーターとして保存";
 "Save With Cookies and Logins" = "Cookie とログイン情報を含めて保存";
 "Save Without Logins" = "ログイン情報を除いて保存";
@@ -533,6 +541,7 @@
 "Share the Profile" = "プロファイルを共有";
 "Show Contents" = "内容の表示方法";
 "Show DNS Lookups" = "DNS 検索を表示";
+"Show Older Messages" = "以前のメッセージを表示";
 "Show Path" = "経路を表示";
 "Show QR Code" = "QR コードを表示";
 "Show the Connection" = "接続を表示";
@@ -574,6 +583,7 @@
 "Snakey Server" = "Snakey サーバー";
 "Snakey Traffic" = "Snakey の通信";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "自分のサイトの証明書しか受け付けないアプリがあり、その接続は開けません。Snake はしばらくしてからもう一度試します。";
+"Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes." = "接続先のサイトを隠すブラウザがあり（ECH）、Snake はその接続に手を加えません。オンにすると、その場合もポリシーの MITM タブにあるサイトを開き、サイトの名前は Snake がネットワークから隠します。ほかのサイトの中身を Snake が見ることはなく、名前も隠されたままです。まれに、サイトが数分間読み込めないことがあります。";
 "Spare Resolvers" = "予備のリゾルバ";
 "Start Again" = "もう一度始める";
 "State" = "状態";

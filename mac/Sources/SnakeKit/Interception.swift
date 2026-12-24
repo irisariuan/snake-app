@@ -22,7 +22,12 @@ public struct Interception: Codable, Equatable, Sendable {
     public var echOnly: Bool?
     /// The site's name goes on as the app sent it.
     public var echAsSent: Bool?
+    /// Listed sites are opened also where the app hides their name (ECH).
+    public var openECH: Bool?
     public var blockRefused: Bool?
+    /// How much of one body live traffic keeps, in bytes: `KeptBodies`.
+    /// Sent also as 0: without the field the helper keeps the one it has.
+    public var keepBodies: Int64?
     @NullAsEmpty public var rules: [ContentRule] = []
 
     enum CodingKeys: String, CodingKey {
@@ -30,7 +35,9 @@ public struct Interception: Codable, Equatable, Sendable {
         case siteRules = "site_rules"
         case echOnly = "ech_only"
         case echAsSent = "ech_as_sent"
+        case openECH = "open_ech"
         case blockRefused = "block_refused"
+        case keepBodies = "keep_bodies"
     }
 
     public init() {}
@@ -51,9 +58,25 @@ public struct Interception: Codable, Equatable, Sendable {
         set { echAsSent = newValue ? nil : true }
     }
 
+    public var opensECH: Bool {
+        get { openECH ?? false }
+        set { openECH = newValue ? true : nil }
+    }
+
     public var blocksRefused: Bool {
         get { blockRefused ?? false }
         set { blockRefused = newValue ? true : nil }
+    }
+
+    public var kept: Int64 {
+        get { keepBodies ?? 0 }
+        set { keepBodies = newValue }
+    }
+
+    /// The choices for `kept`, and one that is none of them.
+    var keptChoices: [(value: Int64, name: String)] {
+        let all: [(value: Int64, name: String)] = [(0, tr("The start (64 KB)")), (1 << 20, "1 MB"), (10 << 20, "10 MB"), (100 << 20, "100 MB"), (1 << 30, "1 GB"), (-1, tr("Unlimited"))]
+        return all.contains { $0.value == kept } ? all : all + [(kept, Exchange.size(kept))]
     }
 
     /// The list for all connections, from before each policy had its own
@@ -364,14 +387,48 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
     public var answerBody: String?
     /// What to draw of the above; an older helper does not say.
     public var parsed: ParsedExchange?
+    /// It became a WebSocket, which is done when its connection ends.
+    public var webSocket: Bool?
+    public var messagesSent: Int?
+    public var messagesReceived: Int?
+    /// The beginnings of the newest ones, the oldest first. A list has none.
+    @NullAsEmpty public var messages: [SocketMessage] = []
+
+    /// The whole bodies, if more than the start is kept (`saveBody`).
+    public var wholeRequest: Whole?
+    public var wholeAnswer: Whole?
+
+    public struct Whole: Codable, Equatable, Sendable {
+        public var size: Int64
+        /// It was longer.
+        public var cut: Bool?
+    }
 
     enum CodingKeys: String, CodingKey {
-        case id, time, conn, app, host, method, path, status, sent, received, ms, done, blocked, edited, faked, matches, error, again, held, parsed
+        case id, time, conn, app, host, method, path, status, sent, received, ms, done, blocked, edited, faked, matches, error, again, held, parsed, messages
+        case webSocket = "websocket"
+        case messagesSent = "msgs_sent"
+        case messagesReceived = "msgs_received"
         case hasContent = "has_content"
         case requestHeaders = "req_headers"
         case answerHeaders = "resp_headers"
         case requestBody = "req_body"
         case answerBody = "resp_body"
+        case wholeRequest = "req_whole"
+        case wholeAnswer = "resp_whole"
+    }
+
+    /// A name for a file with a body. It is made of what comes from outside.
+    func fileName(sent: Bool) -> String {
+        let headers = sent ? requestHeaders : answerHeaders
+        let type = headers.first { $0.lowercased().hasPrefix("content-type:") }?.lowercased() ?? ""
+        let last = path.prefix { $0 != "?" }.split(separator: "/").last ?? ""
+        let plain = String(last.unicodeScalars.map { $0.isASCII && ($0.properties.isAlphabetic || $0.properties.numericType != nil || "._-".unicodeScalars.contains($0)) ? Character($0) : "_" })
+        let name = String(plain.drop { $0 == "." }.suffix(80).drop { $0 == "." })
+        if !sent, name.contains(".") { return name }
+        let ends = [("json", "json"), ("html", "html"), ("javascript", "js"), ("css", "css"), ("svg", "svg"), ("xml", "xml"), ("png", "png"), ("jpeg", "jpg"), ("gif", "gif"),
+                    ("webp", "webp"), ("mp4", "mp4"), ("pdf", "pdf"), ("zip", "zip"), ("text/", "txt")]
+        return (sent ? "request" : name.isEmpty ? "answer" : name) + "." + (ends.first { type.contains($0.0) }?.1 ?? "bin")
     }
 
     /// How it went: "200", "Blocked", "Failed".
@@ -380,9 +437,14 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
         if held == "stopped" { return tr("Stopped") }
         if blocked != nil { return tr("Blocked") }
         if error != nil { return tr("Failed") }
+        if isOpenSocket { return tr("Connected") }
         if let status { return String(status) }
         return done ? tr("No answer") : tr("Waiting…")
     }
+
+    /// A WebSocket that goes on, maybe for hours.
+    var isOpenSocket: Bool { webSocket == true && !done }
+    var messageCount: Int { (messagesSent ?? 0) + (messagesReceived ?? 0) }
 
     public var failed: Bool { blocked != nil || error != nil }
 
@@ -393,6 +455,7 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
         if isWaiting { return "pause.circle" }
         if blocked != nil { return "nosign" }
         if error != nil { return "exclamationmark.triangle" }
+        if webSocket == true { return "arrow.up.arrow.down" }
         return done ? "arrow.down" : "hourglass"
     }
 
@@ -420,17 +483,63 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
 
     mutating func dropContents() {
         (requestHeaders, answerHeaders, requestBody, answerBody, parsed) = ([], [], nil, nil, nil)
+        messages = []
+        (wholeRequest, wholeAnswer) = (nil, nil)
     }
 
     /// "Safari · 1.2 KB · changed by a rule".
     public var detail: String {
         var parts = [String]()
         if !app.shownName.isEmpty { parts.append(app.shownName) }
+        if webSocket == true { parts.append(messageCount == 1 ? tr("1 message") : tr("\(messageCount) messages")) }
         if done { parts.append(Self.size(received)) }
         if again == true { parts.append(tr("sent by you")) }
         if held == "changed" { parts.append(tr("changed by you")) } else if edited == true { parts.append(tr("changed by a rule")) }
         if faked == true { parts.append(tr("a fake response")) }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// A message of a WebSocket (inspect.Message), of which a list has the start.
+public struct SocketMessage: Codable, Equatable, Identifiable, Sendable {
+    /// Counts the messages of the connection.
+    public var n: UInt64
+    public var time: Date
+    /// By the app; otherwise by the site.
+    public var sent: Bool?
+    /// "text", "binary" or "close", the goodbye of a side.
+    public var kind: String
+    public var size: Int64
+    public var text: String?
+    public var code: Int?
+    public var blocked: Bool?
+    public var edited: Bool?
+
+    public var id: UInt64 { n }
+    /// There is more to see than its line.
+    var opens: Bool { kind != "close" && size > 0 }
+
+    /// What a list shows of it.
+    var line: String {
+        let text = (text ?? "").escapingControls
+        switch kind {
+        case "close": return [tr("Closed the connection"), code.map(String.init) ?? "", text].filter { !$0.isEmpty }.joined(separator: " · ")
+        case "binary": return tr("Binary data")
+        default: return size == 0 ? tr("Empty message") : text
+        }
+    }
+
+    /// "2 KB · Blocked".
+    var detail: String {
+        var parts = [Exchange.size(size)]
+        if blocked == true { parts.append(tr("Blocked")) }
+        if edited == true { parts.append(tr("changed by a rule")) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// One message with what to draw of it.
+    public struct Whole: Codable, Sendable {
+        public var parsed: ParsedExchange.Body?
     }
 }
 
@@ -464,7 +573,11 @@ public struct LiveTraffic: Codable, Equatable, Sendable {
         }
         if events.count > Self.most {
             events.sort { $0.id < $1.id }
-            events.removeFirst(events.count - Self.most)
+            // As the helper does: a WebSocket that goes on stays, but not
+            // more than half of the list is for those.
+            let open = events.filter(\.isOpenSocket).suffix(Self.most / 2)
+            let stay = Set((open + events.filter { !$0.isOpenSocket }.suffix(Self.most - open.count)).map(\.id))
+            events.removeAll { !stay.contains($0.id) }
         }
         seq = new.seq
         hold = new.hold
@@ -538,6 +651,12 @@ public struct CurlCommand: Codable, Equatable, Sendable {
 /// The helper's answer to a request sent again: the number of the new one.
 private struct SentRequest: Decodable { var id: UInt64 }
 
+private struct BodyPiece: Decodable {
+    var data: Data
+    /// Where the next one begins (nil: this is the last).
+    var next: Int64?
+}
+
 extension HelperAPI {
     static var noInterception: String { tr("The Snake that runs the policies is older and cannot intercept HTTPS. Update it first.") }
 
@@ -564,6 +683,8 @@ extension HelperAPI {
     // contents, so that opening the Activity page alone starts nothing.
     public func liveTraffic(after seq: UInt64) async throws -> LiveTraffic { try await ask("GET", "/live?quiet=1&after=\(seq)") }
     public func exchange(_ id: UInt64) async throws -> Exchange { try await ask("GET", "/live/\(id)?parsed=1") }
+    /// All that is kept of a message.
+    public func message(_ n: UInt64, of id: UInt64) async throws -> SocketMessage.Whole { try await ask("GET", "/live/\(id)/messages/\(n)") }
     public func keepContent(_ on: Bool) async throws -> LiveTraffic { try await ask("PUT", "/live?quiet=1", JSONEncoder().encode(["content": on])) }
     public func requestDraft(_ id: UInt64) async throws -> RequestDraft { try await ask("GET", "/live/\(id)/request") }
     /// Sends it the way that the app's own would go. The answer is in the list.
@@ -595,6 +716,20 @@ extension HelperAPI {
         let choice = [ids.isEmpty ? nil : "id=" + ids.map(String.init).joined(separator: ","), logins ? "logins=1" : nil].compactMap { $0 }
         return try await interceptionCall("GET", "/v1/mitm/har" + (choice.isEmpty ? "" : "?" + choice.joined(separator: "&")), body: nil)
     }
+    /// Writes all that is kept of a body to a file.
+    func saveBody(_ id: UInt64, sent: Bool, to file: URL) async throws {
+        guard FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { throw CocoaError(.fileWriteUnknown) }
+        let out = try FileHandle(forWritingTo: file)
+        defer { try? out.close() }
+        var from: Int64 = 0
+        repeat {
+            try Task.checkCancellation()
+            let piece: BodyPiece = try await ask("GET", "/live/\(id)/body?of=\(sent ? "request" : "answer")&from=\(from)")
+            try out.write(contentsOf: piece.data)
+            from = piece.next ?? 0
+        } while from > 0
+    }
+
     public func clearLive() async throws -> LiveTraffic { try await ask("DELETE", "/live?quiet=1") }
 
     public func interceptionCall(_ method: String, _ path: String, body: Data?) async throws -> Data {
@@ -794,13 +929,13 @@ public final class LiveTrafficState {
     }
 
     /// For the automatic pictures: SNAKE_TEST_EDIT or SNAKE_OPEN is
-    /// activity-live, activity-request, activity-picture or activity-paused.
-    /// The switch goes on, and the request to open is given back.
+    /// activity-live, activity-request, activity-picture, activity-blocked,
+    /// activity-messages or activity-paused. The switch goes on, and the request to open is given back.
     public func openForTest(_ helper: any HelperAPI) async -> Exchange? {
         let env = ProcessInfo.processInfo.environment
-        guard let i = ["activity-live", "activity-request", "activity-picture", "-", "activity-paused"].firstIndex(of: env["SNAKE_TEST_EDIT"] ?? env["SNAKE_OPEN"] ?? "") else { return nil }
+        guard let i = ["activity-live", "activity-request", "activity-picture", "activity-blocked", "activity-messages", "activity-paused"].firstIndex(of: env["SNAKE_TEST_EDIT"] ?? env["SNAKE_OPEN"] ?? "") else { return nil }
         _ = await keepContent(true, helper)
-        if i == 4 { _ = await hold(["example.com"], helper) }
+        if i == 5 { _ = await hold(["example.com"], helper) }
         await read(helper)
         return i == 0 ? nil : live.events.first { $0.id == i }
     }

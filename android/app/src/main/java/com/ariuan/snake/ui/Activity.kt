@@ -181,7 +181,7 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, tes
 }
 
 /** The pictures of CI: the switch on, and the request with this number open. */
-private val TRAFFIC_TESTS = listOf("activity-live", "activity-request", "activity-picture", "-", "activity-paused")
+private val TRAFFIC_TESTS = listOf("activity-live", "activity-request", "activity-picture", "activity-blocked", "activity-messages", "activity-paused")
 
 private fun matches(e: Exchange, q: String, model: AppModel): Boolean =
     listOf(e.method, e.address, e.app, if (e.app.isNotEmpty()) model.label(e.app) else "", e.outcome).any { it.lowercase().contains(q) }

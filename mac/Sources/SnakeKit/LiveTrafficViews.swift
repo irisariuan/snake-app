@@ -63,7 +63,7 @@ public struct LiveTrafficBar: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Live Traffic").fontWeight(.medium)
-                Text(unable ?? tr("Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords."))
+                Text(unable ?? tr("Shows the requests in connections that Snake opens from now on, with their contents, while this page is open. They stay on this device until you switch this off, and can hold passwords."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if unable == nil, let problem = state.problem {
@@ -174,7 +174,7 @@ public struct ExchangeForm<Connection: View>: View {
             if read, !exchange.missing.isEmpty {
                 Section { ForEach(exchange.missing, id: \.self) { Text($0).foregroundStyle(.secondary) } }
             }
-            ExchangeContents(exchange: exchange)
+            ExchangeContents(helper: helper, exchange: exchange, read: read)
             Complaint(problem.map { said($0) })
             connection
         }
@@ -190,7 +190,8 @@ public struct ExchangeForm<Connection: View>: View {
                     guard !Task.isCancelled else { return }
                     problem = error.localizedDescription
                     if !kept { exchange.dropContents() }
-                    return
+                    // A WebSocket stays open for long: one failure does not end it.
+                    guard exchange.webSocket == true else { return }
                 }
                 if !exchange.done { try? await Task.sleep(for: .seconds(1)) }
             } while !exchange.done && !Task.isCancelled

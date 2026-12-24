@@ -10,9 +10,10 @@ public class InterceptionTests
     [Fact]
     public void SettingsKeepWhatTheyDoNotKnow()
     {
-        const string text = """{"on":true,"domains":["example.com"],"rules":[{"sites":[],"apps":[],"direction":"upload","where":"url","pattern":"/track","action":"block","new":[2]}],"later":{"a":1}}""";
+        const string text = """{"on":true,"domains":["example.com"],"open_ech":true,"rules":[{"sites":[],"apps":[],"direction":"upload","where":"url","pattern":"/track","action":"block","new":[2]}],"later":{"a":1}}""";
         var c = Json.Read<ClientConfig>("{\"mitm\":" + text + "}");
         Assert.Null(c.Extra);
+        Assert.True(c.Mitm!.OpenEch);
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(text), JsonNode.Parse(Json.Write(c))!["mitm"]));
         // Not kept once the person emptied them.
         var empty = new ClientConfig();
@@ -20,6 +21,31 @@ public class InterceptionTests
         Assert.NotNull(empty.Mitm);
         empty.Intercept(m => m.On = null);
         Assert.Null(empty.Mitm);
+    }
+
+    [Fact]
+    public void KeptBodies()
+    {
+        var m = new Interception { Domains = ["a.example"] };
+        Assert.Equal(6, m.KeptChoices.Count);
+        m.KeepBodies = 5 << 20;
+        Assert.Equal(5 << 20, m.KeptChoices[^1].Value);
+        // Back to the start only: the helper has to be told, and answers without it.
+        m.KeepBodies = 0;
+        Assert.Contains("\"keep_bodies\":0", Json.Write(m));
+        Assert.True(new ClientConfig { Mitm = new Interception { Domains = m.Domains } }.Holds(new ClientConfig { Mitm = m }));
+    }
+
+    [Theory]
+    [InlineData("/a/movie.mp4?x=/y.exe", "", false, "movie.mp4")]
+    [InlineData("/a/list", "application/json; charset=utf-8", false, "list.json")]
+    [InlineData("/", "image/png", false, "answer.png")]
+    [InlineData("/up.php", "text/plain", true, "request.txt")]
+    [InlineData("/a:b\\c", "", false, "a_b_c.bin")]
+    public void FileNames(string path, string type, bool sent, string name)
+    {
+        List<string> headers = ["Content-Type: " + type];
+        Assert.Equal(name, new Exchange { Path = path, RequestHeaders = headers, AnswerHeaders = headers }.FileName(sent));
     }
 
     [Fact]
@@ -81,6 +107,7 @@ public class InterceptionTests
         Assert.Equal(["site", "site", "site"], r.Lines.Select(l => l.Kind));
         Assert.Equal(1, r.Errors);
         Assert.Equal(["drop:"], RulesText.Local("dr", RulesText.ModeIntercept, 2).Completion!.Items.Select(i => i.Text));
+        Assert.Equal(["slow:"], RulesText.Local("sl", RulesText.ModeIntercept, 2).Completion!.Items.Select(i => i.Text));
     }
 
     [Fact]
@@ -130,6 +157,17 @@ public class InterceptionTests
         Assert.Single(l.Events);
         l.Add(new() { Events = [.. Enumerable.Range(1, 300).Select(n => E(n))], Seq = 300, Content = true }, 1);
         Assert.Equal((LiveTraffic.Most, 101), (l.Events.Count, l.Events[0].Id));
+        // A WebSocket that goes on stays, but the list is not only for those.
+        List<Exchange> Sockets(int open)
+        {
+            var many = Enumerable.Range(1, 300).Select(n => E(n)).ToList();
+            foreach (var e in many) e.WebSocket = e.Id <= open;
+            var with = new LiveTraffic();
+            with.Add(new() { Events = many, Seq = 300, Content = true }, 0);
+            return with.Events;
+        }
+        Assert.Equal((200, 1L, 102L), (Sockets(1).Count, Sockets(1)[0].Id, Sockets(1)[1].Id));
+        Assert.Equal((200, 100), (Sockets(150).Count, Sockets(150).Count(e => e.IsOpenSocket)));
         // Why contents are missing is only said where it holds.
         Assert.Empty(new Exchange { Done = true, RequestHeaders = ["a: b"] }.Missing);
         Assert.Single(new Exchange { Done = true, RequestHeaders = ["a: b"], Blocked = "upload" }.Missing);
@@ -165,10 +203,10 @@ public class InterceptionTests
         var demo = new DemoHelper();
         await demo.KeepContentAsync(true);
         await demo.HoldAsync(["example.com"]);
-        Assert.True((await demo.ExchangeAsync(4)).IsWaiting);
-        await demo.LetGoAsync(4, new HeldAnswer { Stop = true });
-        Assert.Equal("Stopped", (await demo.ExchangeAsync(4)).Outcome);
-        await Assert.ThrowsAsync<HelperException>(() => demo.LetGoAsync(4, new HeldAnswer()));
+        Assert.True((await demo.ExchangeAsync(5)).IsWaiting);
+        await demo.LetGoAsync(5, new HeldAnswer { Stop = true });
+        Assert.Equal("Stopped", (await demo.ExchangeAsync(5)).Outcome);
+        await Assert.ThrowsAsync<HelperException>(() => demo.LetGoAsync(5, new HeldAnswer()));
     }
 
     /// Requests are rows of the Activity list, by time; one from before every connection comes last.
@@ -182,8 +220,22 @@ public class InterceptionTests
         var records = await demo.RecordsAsync();
         var rows = Enumerable.Reverse(records.Zip(FlowRecord.RowKeys(records))).ToList();
         Assert.Equal("news.example", Assert.Single(records, r => r.Conn == requests[0].Conn).Name);
-        for (var i = 0; i < 3; i++) requests[i].Time = i == 0 ? rows[^1].First.Time.AddSeconds(-5) : rows[0].First.Time.AddSeconds(5);
-        Assert.Equal(["request|3", "request|2", .. rows.Select(r => r.Second), "request|1"], LiveTraffic.Among(rows, requests).Select(x => x.Key));
+        for (var i = 0; i < 4; i++) requests[i].Time = i == 0 ? rows[^1].First.Time.AddSeconds(-5) : rows[0].First.Time.AddSeconds(5);
+        Assert.Equal(["request|4", "request|3", "request|2", .. rows.Select(r => r.Second), "request|1"], LiveTraffic.Among(rows, requests).Select(x => x.Key));
+    }
+
+    [Fact]
+    public async Task ReadsMessages()
+    {
+        var e = Json.Read<Exchange>("""{"id":1,"time":"2026-12-24T10:00:00Z","status":101,"websocket":true,"msgs_sent":1,"msgs_received":2,"messages":[{"n":7,"time":"2026-12-24T10:00:00Z","sent":true,"kind":"text","size":17,"text":"a\u202eb","blocked":true},{"n":8,"time":"2026-12-24T10:00:00Z","kind":"binary","size":3},{"n":9,"time":"2026-12-24T10:00:00Z","kind":"close","size":5,"code":1000,"text":"bye"}]}""");
+        Assert.Equal("Connected \u00b7 3 messages", e.Detail);
+        Assert.Equal(["a\\u{202e}b", "Binary data", "Closed the connection \u00b7 1000 \u00b7 bye"], e.Messages.Select(m => m.Line));
+        Assert.Equal([true, true, false], e.Messages.Select(m => m.Opens));
+        Assert.EndsWith("\u00b7 Blocked", e.Messages[0].Detail);
+        var demo = new DemoHelper();
+        await demo.KeepContentAsync(true);
+        Assert.Equal(4, (await demo.ExchangeAsync(4)).Messages.Count);
+        Assert.Equal("JSON", (await demo.MessageAsync(4, 1)).Parsed?.Format);
     }
 
     [Fact]

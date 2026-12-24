@@ -20,6 +20,7 @@
 "30 Minutes" = "30분";
 "5 Minutes" = "5분";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "차단된 사이트의 이름도 조회는 됩니다. 조회까지 거부하려면 drop[blockDNS=true]:ads.example.com이라고 쓰십시오.";
+"A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another of these sites, each time Snake starts." = "자체 암호화된 DNS를 사용하는 브라우저는 Snake가 시작될 때마다 먼저 이 중 다른 사이트에서 Snake의 인증서를 받아들인 적이 있어야 합니다.";
 "A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$@에서 연결한 기기는 이 아이콘을 입력할 수 없습니다. 이전 버전일 가능성이 큽니다. 대신 기기 자체의 아이콘과 비교할 수 있습니다.";
 "A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$lld에서 연결한 기기는 이 아이콘을 입력할 수 없습니다. 이전 버전일 가능성이 큽니다. 대신 기기 자체의 아이콘과 비교할 수 있습니다.";
 "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "이전 버전을 사용하는 기기가 연결했으며 아이콘 7개를 요구합니다. 기기를 업데이트하거나, 기기에서 중지하고 다시 연결하십시오. 그러면 아이콘을 비교할 수 있습니다.";
@@ -286,6 +287,7 @@
 "Keep Only on This Device" = "이 기기에만 유지";
 "Keep Snake On" = "Snake를 켜진 상태로 유지";
 "Keep in iCloud" = "iCloud에 유지";
+"Keep of Each Body" = "각 본문 보관량";
 "Keeps policies, folders, rule lists and profiles the same on your Mac, iPhone and iPad, also which policies are on. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only." = "정책, 폴더, 규칙 목록, 프로필을 Mac, iPhone, iPad에서 똑같이 유지하며 어떤 정책이 켜져 있는지도 포함됩니다. 어떤 프로필을 쓸지는 기기마다 정합니다. 저장한 라우터는 이 기기에 남습니다. 앱에 대한 규칙은 Mac에서만 작동합니다.";
 "Key Fingerprint" = "키 지문";
 "Kill Switch" = "킬 스위치";
@@ -293,6 +295,7 @@
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %@; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait는 라우터에서 포트를 열 필요가 없습니다. 만남 지점은 기기에 %1$@을(를) 소개하는 인터넷상의 작은 서버입니다. 트래픽을 전달하지 않으며 읽을 수도 없습니다. 일부 모바일 네트워크는 직접 경로를 허용하지 않으며, 그곳의 기기는 다른 프로토콜을 사용합니다.";
 "Krait needs no port open on your router. The meeting point is a small server on the internet that introduces devices to %lld; it carries no traffic and cannot read any. Some mobile networks allow no direct path: a device there uses the other protocols." = "Krait는 라우터에서 포트를 열 필요가 없습니다. 만남 지점은 기기에 %1$lld을(를) 소개하는 인터넷상의 작은 서버입니다. 트래픽을 전달하지 않으며 읽을 수도 없습니다. 일부 모바일 네트워크는 직접 경로를 허용하지 않으며, 그곳의 기기는 다른 프로토콜을 사용합니다.";
 "Labels, separated by commas, to find routers with the search field. They do not change where traffic goes." = "검색 필드에서 라우터를 찾기 위한 레이블이며, 쉼표(,)로 구분합니다. 트래픽의 경로는 바뀌지 않습니다.";
+"Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free." = "큰 본문은 다른 사용자와 앱이 읽을 수 없는 이 기기의 파일에 저장됩니다. 요청을 지우거나 실시간 트래픽을 끄거나 Snake가 중지되면 삭제됩니다. 저장 공간 1 GB는 항상 비워 둡니다.";
 "Last Change" = "마지막 변경";
 "Last Checked" = "마지막 확인";
 "Last Sync" = "마지막 동기화";
@@ -322,6 +325,7 @@
 "Mamba Key" = "Mamba 키";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router." = "라우터를 관리하듯이 같은 네트워크에 있는 Mac, Windows PC 또는 Linux 컴퓨터의 Snake를 관리합니다.";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it." = "라우터를 관리하듯이 같은 네트워크에 있는 Mac, Windows PC 또는 Linux 컴퓨터의 Snake를 관리합니다. 먼저 컴퓨터의 Snake에서 “컴퓨터”를 열고 다른 기기의 관리 허용을 켜십시오.";
+"Messages" = "메시지";
 "Method" = "메서드";
 "More" = "더 보기";
 "Move Down" = "아래로 이동";
@@ -346,6 +350,7 @@
 "New List" = "새 목록";
 "New Profile" = "새로운 프로필";
 "New requests to these sites wait until you send, change or stop them." = "이 사이트로 가는 새 요청은 보내거나 변경하거나 중지할 때까지 기다립니다.";
+"Newest first. Choose a message to see all of it." = "최신순입니다. 메시지를 선택하면 전체 내용을 볼 수 있습니다.";
 "No %@ is waiting on this network." = "이 네트워크에 대기 중인 %1$@이(가) 없습니다.";
 "No %lld is waiting on this network." = "이 네트워크에 대기 중인 %1$lld이(가) 없습니다.";
 "No Connections Yet" = "아직 연결 없음";
@@ -384,6 +389,7 @@
 "On In" = "켜지는 프로필";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %@ to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "저장된 라우터의 네트워크가 아닌 모든 네트워크에 적용됩니다. 라우터 경유: 트래픽이 %1$@의 터널을 통해 해당 라우터로 가고, 라우터의 현재 정책이 목적지를 결정합니다. 여기에는 아무것도 복사되지 않습니다.";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "저장된 라우터의 네트워크가 아닌 모든 네트워크에 적용됩니다. 라우터 경유: 트래픽이 %1$lld의 터널을 통해 해당 라우터로 가고, 라우터의 현재 정책이 목적지를 결정합니다. 여기에는 아무것도 복사되지 않습니다.";
+"On iPhone and iPad this does not work in a browser that uses its own encrypted DNS." = "iPhone과 iPad에서는 자체 암호화된 DNS를 사용하는 브라우저에 적용되지 않습니다.";
 "On or Off" = "켬 또는 끔";
 "On the network of a saved router that has no answer of its own here. Router Decides: the traffic goes out as it is and that router's own rules route it. One of the Router's Policies: the policy with that name on whichever router it is." = "여기에서 따로 설정하지 않은 저장된 라우터의 네트워크에서 적용됩니다. 라우터가 결정: 트래픽이 그대로 나가고 해당 라우터의 규칙이 라우팅합니다. 라우터의 정책 중 하나: 어떤 라우터든 해당 이름의 정책을 사용합니다.";
 "One of the Router's Policies" = "라우터의 정책 중 하나";
@@ -397,6 +403,7 @@
 "One rule per line, as in a policy: example.com a site and its subdomains, asn:13335 a network, cidr:203.0.113.0/24 or a bare address a range, # a comment." = "정책과 마찬가지로 한 줄에 규칙 하나입니다. example.com은 사이트와 그 하위 도메인, asn:13335는 네트워크, cidr:203.0.113.0/24 또는 주소만 쓰면 주소 범위, #은 주석입니다.";
 "Only on This Device" = "이 기기에만 있음";
 "Open All Listed Sites" = "목록의 모든 사이트 열기";
+"Open Sites That Apps Hide (Experimental)" = "앱이 숨기는 사이트 열기(실험적)";
 "Open Snake to do this." = "Snake를 열어 이 작업을 하십시오.";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "기기의 %1$@ 앱에서 파일을 여십시오. 기기의 키가 들어 있으니 비공개로 옮기고 이후 삭제하십시오. Snake는 사본을 보관하지 않으니 지금 저장하십시오.";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "기기의 %1$lld 앱에서 파일을 여십시오. 기기의 키가 들어 있으니 비공개로 옮기고 이후 삭제하십시오. Snake는 사본을 보관하지 않으니 지금 저장하십시오.";
@@ -504,6 +511,7 @@
 "Runs on These Routers' Networks" = "이 라우터의 네트워크에서 실행";
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "하나의 프로필을 어디서나 실행하거나, 자동으로 현재 라우터에 연결된 프로필을, 없으면 기본 프로필을 실행합니다.";
 "Save" = "저장";
+"Save Body…" = "본문 저장…";
 "Save This Router as One of Mine" = "이 라우터를 내 라우터로 저장";
 "Save With Cookies and Logins" = "쿠키와 로그인 정보를 포함하여 저장";
 "Save Without Logins" = "로그인 정보 없이 저장";
@@ -533,6 +541,7 @@
 "Share the Profile" = "프로파일 공유";
 "Show Contents" = "내용 표시 방식";
 "Show DNS Lookups" = "DNS 조회 보기";
+"Show Older Messages" = "이전 메시지 보기";
 "Show Path" = "경로 보기";
 "Show QR Code" = "QR 코드 보기";
 "Show the Connection" = "연결 보기";
@@ -574,6 +583,7 @@
 "Snakey Server" = "Snakey 서버";
 "Snakey Traffic" = "Snakey 트래픽";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "일부 앱은 자기 사이트의 인증서만 받아들이므로 그 연결은 열 수 없습니다. Snake는 잠시 후 다시 시도합니다.";
+"Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes." = "일부 브라우저는 연결하는 사이트를 숨기며(ECH), Snake는 그런 연결을 그대로 둡니다. 켜면 이 경우에도 정책의 MITM 탭에 있는 사이트를 열고, 사이트 이름은 Snake가 네트워크로부터 숨깁니다. Snake는 다른 사이트의 내용을 들여다보지 않으며 그 이름도 계속 숨겨집니다. 가끔 사이트를 몇 분 동안 불러오지 못할 수 있습니다.";
 "Spare Resolvers" = "예비 리졸버";
 "Start Again" = "다시 시작";
 "State" = "상태";

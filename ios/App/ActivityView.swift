@@ -79,7 +79,7 @@ struct ActivityView: View {
             case .connection(let row):
                 DetailSheet { RecordForm(record: row.record, went: went(row.record)) { requests(on: row.record) } }
             case .request(let e):
-                DetailSheet { form(e) { connection(of: e) } }
+                DetailSheet(large: e.webSocket == true) { form(e) { connection(of: e) } }
             }
         }
         .followsLiveTraffic(traffic, model.helper, when: showsTraffic && unable == nil && model.status != nil)
@@ -251,7 +251,14 @@ struct ActivityView: View {
 /// The sheet about a request or a connection.
 private struct DetailSheet<Content: View>: View {
     @Environment(\.dismiss) private var dismiss
-    @ViewBuilder let content: Content
+    @State private var size: PresentationDetent
+    private let content: Content
+
+    /// large: there is much to see, and more comes.
+    init(large: Bool = false, @ViewBuilder content: () -> Content) {
+        _size = State(initialValue: large ? .large : .medium)
+        self.content = content()
+    }
 
     var body: some View {
         NavigationStack {
@@ -259,7 +266,7 @@ private struct DetailSheet<Content: View>: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium, .large], selection: $size)
         .holdsNotices()
     }
 }

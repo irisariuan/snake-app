@@ -38,11 +38,13 @@ public sealed class InterceptionPage : LivePage
     private bool Known => Model.Status?.Knows("mitm") ?? true;
     private bool KnowsMove => Model.Status?.Knows("mitm_move") ?? true;
     private bool KnowsEch => Model.Status?.Knows("mitm_ech") ?? true;
+    private bool KnowsOpenEch => Model.Status?.Knows("open_ech") ?? true;
+    private bool KnowsKept => Model.Status?.Knows("keep_bodies") ?? true;
     private List<string> Named => [.. Model.Config.Policies.Where(p => p.HasSites()).Select(p => p.Name)];
     private List<string> Held => [.. Model.Config.Policies.Where(p => p.HasSites() && p.MitmHeld == true).Select(p => p.Name)];
     private Interception Settings => Model.Config.Mitm ?? new();
 
-    protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsMove, KnowsEch, Named, Held, Model.Config.Mitm, status, moving, moved, moveRefused, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
+    protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsMove, KnowsEch, KnowsOpenEch, KnowsKept, Named, Held, Model.Config.Mitm, status, moving, moved, moveRefused, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
 
     /// For screenshots (SNAKE_OPEN): rule.
     protected override void Open(string[] what)
@@ -81,6 +83,7 @@ public sealed class InterceptionPage : LivePage
             Ui.Label(Tr.T("Policies with rules"), Named is { Count: > 0 } names ? string.Join(", ", names) : Tr.T("None")),
             Ui.Note(Tr.T("The MITM tab of a policy says which sites are opened.") + (Held is { Count: > 0 } held ? " " + Tr.F($"These wait for your yes in that tab: {string.Join(", ", held)}.") : "")),
             Upgrade(m),
+            OpenHidden(m),
             Switch(Tr.T("Block apps that refuse the certificate"), Tr.T("Off: their connections to the site go on unopened."), m.BlockRefused == true, on => Change(x => x.BlockRefused = on ? true : null))));
 
         page.Children.Add(Ui.Row(Ui.Heading(Tr.T("Content rules")), Editing(Ui.Button(Tr.T("New rule"), Ui.Glyph.Add, () => _ = Edit(null)))));
@@ -98,6 +101,19 @@ public sealed class InterceptionPage : LivePage
             page.Children.Add(Ui.Card(Ui.Row(Ui.Label(r.Title, r.Detail), Ui.Across(8, toggle,
                 Editing(Ui.Button(Tr.T("Edit"), Ui.Glyph.Edit, () => _ = Edit(r))), Editors.Remove(() => _ = Delete(r))))));
         }
+
+        page.Children.Add(Ui.Heading(Tr.T("Live traffic")));
+        var choices = m.KeptChoices;
+        var kept = new ComboBox { MinWidth = 160, IsEnabled = KnowsKept };
+        AutomationProperties.SetName(kept, Tr.T("Keep of each body"));
+        foreach (var (_, name) in choices) kept.Items.Add(name);
+        kept.SelectedIndex = choices.FindIndex(x => x.Value == (m.KeepBodies ?? 0));
+        kept.SelectionChanged += (_, _) =>
+        {
+            if (kept.SelectedIndex >= 0) Change(x => x.KeepBodies = choices[kept.SelectedIndex].Value);
+        };
+        page.Children.Add(Ui.Card(Ui.Row(Ui.Label(Tr.T("Keep of each body"), Tr.T("How much of each request and answer is kept while live traffic is on. Small pictures are kept whole.")), kept), Editors.Older(KnowsKept)));
+        if (m.KeepBodies is not (null or 0)) page.Children.Add(Ui.Note(Tr.T("Larger bodies go to files on this device that other users and apps cannot read. Snake deletes them when you clear the requests or switch live traffic off, and when it stops. It leaves 1 GB of the storage free.")));
         page.Children.Add(Ui.Note(Tr.T("The requests to these sites are in Activity, with Live traffic switched on there.")));
 
         if (status?.List is not { Count: > 0 } list) return;
@@ -149,6 +165,15 @@ public sealed class InterceptionPage : LivePage
         }
         all.Children.Add(row);
         if (!KnowsEch) all.Children.Add(Editors.Older(false));
+        return all;
+    }
+
+    /// The switch for sites whose name programs hide themselves.
+    private StackPanel OpenHidden(Interception m)
+    {
+        var all = Ui.Stack(12);
+        all.Children.Add(Switch(Tr.T("Open sites that apps hide (experimental)"), Tr.T("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes.") + " " + Tr.T("A browser that uses its own encrypted DNS must first have accepted Snake\u2019s certificate at another of these sites, each time Snake starts."), m.OpenEch == true, on => Change(x => x.OpenEch = on ? true : null), KnowsOpenEch));
+        if (!KnowsOpenEch) all.Children.Add(Editors.Older(false));
         return all;
     }
 

@@ -22,6 +22,7 @@ struct SnakeApp: App {
         WidgetActions.profile = { try await m.runProfileFromControl($0) }
         WidgetActions.askOff = { m.askOff() }
         m.alerts.start(m)
+        deleteLeftBodies()
     }
 
     var body: some Scene {
