@@ -158,7 +158,7 @@ public sealed class InterceptionPage : LivePage
     private StackPanel OpenHidden(Interception m)
     {
         var all = Ui.Stack(12);
-        all.Children.Add(Switch(Tr.T("Open sites that apps hide (experimental)"), Tr.T("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Other sites stay closed and hidden."), m.OpenEch == true, on => Change(x => x.OpenEch = on ? true : null), KnowsOpenEch));
+        all.Children.Add(Switch(Tr.T("Open sites that apps hide (experimental)"), Tr.T("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes.") + " " + Tr.T("A browser that uses its own encrypted DNS must first have accepted Snake\u2019s certificate at another site, each time Snake starts."), m.OpenEch == true, on => Change(x => x.OpenEch = on ? true : null), KnowsOpenEch));
         if (!KnowsOpenEch) all.Children.Add(Editors.Older(false));
         return all;
     }

@@ -20,6 +20,7 @@
 "30 Minutes" = "30 分鐘";
 "5 Minutes" = "5 分鐘";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "被阻擋網站的網域仍會被查詢。要同時拒絕查詢，請寫 drop[blockDNS=true]:ads.example.com。";
+"A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another site, each time Snake starts." = "使用自帶加密 DNS 的瀏覽器，每次 Snake 啟動後都要先在另一個網站接受過 Snake 的憑證。";
 "A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台裝置從 %1$@ 連線，但無法輸入這些圖示，很可能是舊版本。你可以改為比對它自己的圖示。";
 "A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "一台裝置從 %1$lld 連線，但無法輸入這些圖示，很可能是舊版本。你可以改為比對它自己的圖示。";
 "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "一台使用舊版本的裝置已連線，它要求輸入 7 個圖示。請更新該裝置，或在裝置上停止並重新連線：之後就可以與它比對圖示。";
@@ -554,7 +555,7 @@
 "Snakey Server" = "Snakey 伺服器";
 "Snakey Traffic" = "Snakey 流量";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "有些 App 只接受自己網站的憑證，因此無法開啟它們的連線。Snake 過一段時間會再次嘗試。";
-"Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Other sites stay closed and hidden." = "有些瀏覽器會隱藏所連線的網站（ECH），Snake 不會開啟這些連線。開啟此選項後，策略的 MITM 分頁中的網站在這種情況下也會開啟，並由 Snake 對網路隱藏它們的網域名稱。其他網站不會開啟，網域名稱仍然隱藏。";
+"Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes." = "有些瀏覽器會隱藏所連線的網站（ECH），Snake 不會干預這些連線。開啟此選項後，策略的 MITM 分頁中的網站在這種情況下也會開啟，並由 Snake 對網路隱藏它們的網域名稱。Snake 不會查看其他網站的內容，它們的網域名稱仍然隱藏。偶爾某個網站可能會有幾分鐘無法載入。";
 "Spare Resolvers" = "備用解析器";
 "Start Again" = "重新開始";
 "State" = "狀態";

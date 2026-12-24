@@ -20,6 +20,7 @@
 "30 Minutes" = "30 分";
 "5 Minutes" = "5 分";
 "A blocked site’s name is still looked up. To refuse the lookup too, write drop[blockDNS=true]:ads.example.com." = "ブロックしたサイトの名前も検索は行われます。検索も拒否するには drop[blockDNS=true]:ads.example.com と書きます。";
+"A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another site, each time Snake starts." = "独自の暗号化 DNS を使うブラウザは、Snake が起動するたびに、まず別のサイトで Snake の証明書を受け付けている必要があります。";
 "A device connected from %@ that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$@ から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。";
 "A device connected from %lld that cannot take these icons, most likely an older version. You can compare its own icons instead." = "%1$lld から接続したデバイスは、このアイコンを入力できません。おそらく古いバージョンです。代わりに相手側のアイコンと照合できます。";
 "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it." = "古いバージョンのデバイスが接続し、7 つのアイコンを求めています。デバイスをアップデートするか、デバイス側で中止してもう一度接続してください。そうすればアイコンを照合できます。";
@@ -554,7 +555,7 @@
 "Snakey Server" = "Snakey サーバー";
 "Snakey Traffic" = "Snakey の通信";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "自分のサイトの証明書しか受け付けないアプリがあり、その接続は開けません。Snake はしばらくしてからもう一度試します。";
-"Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Other sites stay closed and hidden." = "接続先のサイトを隠すブラウザがあり（ECH）、Snake はその接続に手を加えません。オンにすると、その場合もポリシーの MITM タブにあるサイトを開き、サイトの名前は Snake がネットワークから隠します。ほかのサイトは開かれず、隠されたままです。";
+"Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes." = "接続先のサイトを隠すブラウザがあり（ECH）、Snake はその接続に手を加えません。オンにすると、その場合もポリシーの MITM タブにあるサイトを開き、サイトの名前は Snake がネットワークから隠します。ほかのサイトの中身を Snake が見ることはなく、名前も隠されたままです。まれに、サイトが数分間読み込めないことがあります。";
 "Spare Resolvers" = "予備のリゾルバ";
 "Start Again" = "もう一度始める";
 "State" = "状態";

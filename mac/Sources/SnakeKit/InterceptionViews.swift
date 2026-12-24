@@ -304,9 +304,11 @@ public struct InterceptionSettings: View {
             .disabled(!knowsECH || config.hiddenOnly)
             Toggle(isOn: toggle(tr("Open Sites That Apps Hide"), \.opensECH)) {
                 Text("Open Sites That Apps Hide (Experimental)")
-                Text("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Other sites stay closed and hidden.")
+                Text("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Snake does not look into other sites, and their names stay hidden. Now and then a site may not load for a few minutes.")
                 #if os(iOS)
                 Text("On iPhone and iPad this does not work in a browser that uses its own encrypted DNS.")
+                #else
+                Text("A browser that uses its own encrypted DNS must first have accepted Snake’s certificate at another site, each time Snake starts.")
                 #endif
                 if !knowsOpenECH { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
             }
