@@ -200,7 +200,7 @@ struct SaveBody: View {
 
 #if os(iOS)
 /// Called when the app starts.
-public func deleteLeftBodies() { SaveBody.tidyUp() }
+@MainActor public func deleteLeftBodies() { SaveBody.tidyUp() }
 #endif
 
 /// The title of a body, with a button that copies all of it: a selection

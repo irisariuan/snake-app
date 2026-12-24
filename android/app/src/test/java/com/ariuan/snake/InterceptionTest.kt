@@ -38,6 +38,8 @@ class InterceptionTest {
         val m = Interception(keepBodies = 0)
         assertTrue(m.toJson().has("keep_bodies"))
         assertEquals(m, Interception.from(m.toJson()))
+        val on = Interception(on = true)
+        assertTrue(Config(mitm = on).holds(Config(mitm = on.copy(keepBodies = 0))))
     }
 
     @Test
