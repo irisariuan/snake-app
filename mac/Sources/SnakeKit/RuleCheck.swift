@@ -189,7 +189,7 @@ extension RuleCheck {
                 out.completion = RuleCompletion(start: c - rawRest.utf16.count, end: c, items: items)
             } else if !typed.contains(":") {
                 var words = ["app:", "!app:"]
-                if mode == .intercept { words = ["drop:", "record:", "replace:", "remove:"] } else if mode != .apps { words += ["asn:", "cidr:", "drop:", "drop[", "route:", "route["] }
+                if mode == .intercept { words = ["drop:", "record:", "replace:", "remove:", "append:", "header:", "slow:", "fake:"] } else if mode != .apps { words += ["asn:", "cidr:", "drop:", "drop[", "route:", "route["] }
                 let items = words.filter { $0.hasPrefix(typed) && $0 != typed }.map { RuleItem(text: $0, kind: "keyword") }
                 out.completion = RuleCompletion(start: c - raw.utf16.count, end: c, items: items)
             }
@@ -204,7 +204,13 @@ extension RuleCheck {
     ]
 
     private static let looking = [(name: "in", values: ["upload", "download"]), (name: "part", values: ["url", "headers", "body"]), (name: "regex", values: ["true"])]
-    private static let interceptOptions = ["drop": looking, "record": looking, "replace": looking, "remove": looking]
+    private static let which = [(name: "method", values: ["GET", "POST"]), (name: "status", values: ["4xx", "5xx", "404"])]
+    private static let interceptOptions = [
+        "drop": looking + which, "record": looking + which, "replace": looking + which, "remove": looking + which,
+        "append": [looking[0]] + which,
+        "header": [looking[0]] + which,
+        "slow": [(name: "delay", values: ["2s"]), (name: "speed", values: ["50KB", "1Mbit"])] + which,
+    ]
 
     /// A few of the core's checks, for lines PolicyRules lets through.
     static func localProblem(_ l: PolicyRules.Line) -> String? {

@@ -31,9 +31,25 @@ public sealed class Interception
     /// certificate, instead of leaving them alone.
     [JsonPropertyName("block_refused")] public bool? BlockRefused { get; set; }
     [JsonPropertyName("rules")] public List<ContentRule> Rules { get; set => field = value ?? []; } = [];
+    /// How much of one body live traffic keeps, in bytes: 0 the start, below
+    /// 0 all. Sent also as 0: without the field the helper keeps the one it has.
+    [JsonPropertyName("keep_bodies")] public long? KeepBodies { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
-    [JsonIgnore] public bool IsEmpty => On != true && EchOnly != true && EchAsSent != true && OpenEch != true && BlockRefused != true && Domains.Count == 0 && SiteRules is null && Rules.Count == 0 && Extra is not { Count: > 0 };
+    /// The choices for KeepBodies, and one that is none of them.
+    [JsonIgnore]
+    public List<(long Value, string Name)> KeptChoices
+    {
+        get
+        {
+            List<(long Value, string Name)> all = [(0, Tr.T("The start (64 KB)")), (1L << 20, "1 MB"), (10L << 20, "10 MB"), (100L << 20, "100 MB"), (1L << 30, "1 GB"), (-1, Tr.T("Unlimited"))];
+            var now = KeepBodies ?? 0;
+            if (all.All(x => x.Value != now)) all.Add((now, Exchange.Size(now)));
+            return all;
+        }
+    }
+
+    [JsonIgnore] public bool IsEmpty => KeepBodies is null && On != true && EchOnly != true && EchAsSent != true && OpenEch != true && BlockRefused != true && Domains.Count == 0 && SiteRules is null && Rules.Count == 0 && Extra is not { Count: > 0 };
 
     /// The list for all connections, from before each policy had its own
     /// (Policy.Mitm). It counts until it is moved there.
@@ -300,6 +316,40 @@ public sealed class Exchange
     [JsonPropertyName("resp_body")] public string? AnswerBody { get; set; }
     /// What to draw of the above; an older helper does not say.
     [JsonPropertyName("parsed")] public ParsedExchange? Parsed { get; set; }
+    /// It became a WebSocket, which is done when its connection ends.
+    [JsonPropertyName("websocket")] public bool WebSocket { get; set; }
+    [JsonPropertyName("msgs_sent")] public int MessagesSent { get; set; }
+    [JsonPropertyName("msgs_received")] public int MessagesReceived { get; set; }
+    /// The beginnings of the newest ones, the oldest first. A list has none.
+    [JsonPropertyName("messages")] public List<SocketMessage> Messages { get; set => field = value ?? []; } = [];
+
+    /// A WebSocket that goes on, maybe for hours.
+    [JsonIgnore] public bool IsOpenSocket => WebSocket && !Done;
+    [JsonIgnore] public int MessageCount => MessagesSent + MessagesReceived;
+
+    /// The whole bodies, if more than the start is kept (SaveBodyAsync).
+    [JsonPropertyName("req_whole")] public Whole? WholeRequest { get; set; }
+    [JsonPropertyName("resp_whole")] public Whole? WholeAnswer { get; set; }
+
+    public sealed class Whole
+    {
+        [JsonPropertyName("size")] public long Size { get; set; }
+        /// It was longer.
+        [JsonPropertyName("cut")] public bool Cut { get; set; }
+    }
+
+    private static readonly (string In, string End)[] Ends = [("json", ".json"), ("html", ".html"), ("javascript", ".js"), ("css", ".css"), ("svg", ".svg"), ("xml", ".xml"), ("png", ".png"),
+        ("jpeg", ".jpg"), ("gif", ".gif"), ("webp", ".webp"), ("mp4", ".mp4"), ("pdf", ".pdf"), ("zip", ".zip"), ("text/", ".txt")];
+
+    /// A name for a file with a body. It is made of what comes from outside.
+    public string FileName(bool sent)
+    {
+        var type = (sent ? RequestHeaders : AnswerHeaders).FirstOrDefault(h => h.StartsWith("content-type:", StringComparison.OrdinalIgnoreCase))?.ToLowerInvariant() ?? "";
+        var name = string.Concat(Path.Split('?')[0].Split('/')[^1].Select(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-' ? c : '_')).Trim('.');
+        if (name.Length > 80) name = name[^80..].TrimStart('.');
+        if (!sent && name.Contains('.')) return name;
+        return (sent ? "request" : name.Length == 0 ? "answer" : name) + (Ends.FirstOrDefault(e => type.Contains(e.In)).End ?? ".bin");
+    }
 
     // The names come from outside.
     [JsonIgnore] public string ShownMethod => Method.ControlsShown();
@@ -329,6 +379,7 @@ public sealed class Exchange
     public string Outcome =>
         !string.IsNullOrEmpty(Blocked) ? Tr.T("Blocked")
         : !string.IsNullOrEmpty(Error) ? Tr.T("Failed")
+        : IsOpenSocket ? Tr.T("Connected")
         : Status is > 0 and var s ? s.ToString(System.Globalization.CultureInfo.InvariantCulture)
         : Done ? Tr.T("No answer") : Tr.T("Waiting\u2026");
 
@@ -341,11 +392,67 @@ public sealed class Exchange
         get
         {
             var parts = new List<string> { Outcome };
+            if (WebSocket) parts.Add(MessageCount == 1 ? Tr.T("1 message") : Tr.F($"{MessageCount} messages"));
             if (Done) parts.Add(Size(Received));
             if (Edited == true) parts.Add(Tr.T("changed by a rule"));
             if (Faked == true) parts.Add(Tr.T("a fake response"));
             return string.Join(" \u00b7 ", parts);
         }
+    }
+}
+
+/// A message of a WebSocket (inspect.Message), of which a list has the start.
+public sealed class SocketMessage
+{
+    /// Counts the messages of the connection.
+    [JsonPropertyName("n")] public long N { get; set; }
+    [JsonPropertyName("time")] public DateTimeOffset Time { get; set; }
+    /// By the app; otherwise by the site.
+    [JsonPropertyName("sent")] public bool Sent { get; set; }
+    /// "text", "binary" or "close", the goodbye of a side.
+    [JsonPropertyName("kind")] public string Kind { get; set; } = "";
+    [JsonPropertyName("size")] public long Size { get; set; }
+    [JsonPropertyName("text")] public string? Text { get; set; }
+    [JsonPropertyName("code")] public int Code { get; set; }
+    [JsonPropertyName("blocked")] public bool Blocked { get; set; }
+    [JsonPropertyName("edited")] public bool Edited { get; set; }
+
+    /// There is more to see than its line.
+    [JsonIgnore] public bool Opens => Kind != "close" && Size > 0;
+
+    /// What a list shows of it.
+    [JsonIgnore]
+    public string Line
+    {
+        get
+        {
+            var text = (Text ?? "").ControlsShown();
+            return Kind switch
+            {
+                "close" => string.Join(" \u00b7 ", new[] { Tr.T("Closed the connection"), Code == 0 ? "" : $"{Code}", text }.Where(x => x.Length > 0)),
+                "binary" => Tr.T("Binary data"),
+                _ => Size == 0 ? Tr.T("Empty message") : text,
+            };
+        }
+    }
+
+    /// "2 KB · Blocked".
+    [JsonIgnore]
+    public string Detail
+    {
+        get
+        {
+            var parts = new List<string> { Exchange.Size(Size) };
+            if (Blocked) parts.Add(Tr.T("Blocked"));
+            if (Edited) parts.Add(Tr.T("changed by a rule"));
+            return string.Join(" \u00b7 ", parts);
+        }
+    }
+
+    /// One message with what to draw of it.
+    public sealed class Whole
+    {
+        [JsonPropertyName("parsed")] public ParsedExchange.Body? Parsed { get; set; }
     }
 }
 
@@ -378,7 +485,15 @@ public sealed class LiveTraffic
                 Events.Add(e);
             }
         }
-        if (Events.Count > Most) Events = Events.OrderBy(e => e.Id).TakeLast(Most).ToList();
+        if (Events.Count > Most)
+        {
+            // As the helper does: a WebSocket that goes on stays, but not
+            // more than half of the list is for those.
+            var all = Events.OrderBy(e => e.Id).ToList();
+            var open = all.Where(e => e.IsOpenSocket).TakeLast(Most / 2).ToList();
+            var stay = open.Concat(all.Where(e => !e.IsOpenSocket).TakeLast(Most - open.Count)).Select(e => e.Id).ToHashSet();
+            Events = all.Where(e => stay.Contains(e.Id)).ToList();
+        }
         Seq = more.Seq;
         Switched(more.Content);
         return true;
@@ -426,9 +541,13 @@ public partial interface IHelperApi
     /// contents (quiet), so that opening the Activity page alone starts nothing.
     Task<LiveTraffic> LiveAsync(long after, CancellationToken ct = default);
     Task<Exchange> ExchangeAsync(long id, CancellationToken ct = default);
+    /// All that is kept of a WebSocket's message.
+    Task<SocketMessage.Whole> MessageAsync(long id, long n, CancellationToken ct = default);
     /// Looks at the requests and keeps their contents, or not.
     Task<LiveTraffic> KeepContentAsync(bool on, CancellationToken ct = default);
     Task<LiveTraffic> ClearLiveAsync(CancellationToken ct = default);
+    /// Writes all that is kept of a body.
+    Task SaveBodyAsync(long id, bool sent, Stream to, CancellationToken ct = default);
 }
 
 public sealed partial class HelperClient
@@ -455,8 +574,27 @@ public sealed partial class HelperClient
 
     public Task<Exchange> ExchangeAsync(long id, CancellationToken ct = default) => Mitm<Exchange>(HttpMethod.Get, $"/live/{id}?parsed=1", null, ct);
 
+    public Task<SocketMessage.Whole> MessageAsync(long id, long n, CancellationToken ct = default) => Mitm<SocketMessage.Whole>(HttpMethod.Get, $"/live/{id}/messages/{n}", null, ct);
+
     public Task<LiveTraffic> KeepContentAsync(bool on, CancellationToken ct = default) =>
         Mitm<LiveTraffic>(HttpMethod.Put, "/live?quiet=1", Json.Write(new Dictionary<string, bool> { ["content"] = on }), ct);
 
     public Task<LiveTraffic> ClearLiveAsync(CancellationToken ct = default) => Mitm<LiveTraffic>(HttpMethod.Delete, "/live?quiet=1", null, ct);
+
+    private sealed class BodyPiece
+    {
+        [JsonPropertyName("data")] public byte[] Data { get; set => field = value ?? []; } = [];
+        /// Where the next one begins (0: this is the last).
+        [JsonPropertyName("next")] public long Next { get; set; }
+    }
+
+    public async Task SaveBodyAsync(long id, bool sent, Stream to, CancellationToken ct = default)
+    {
+        for (var from = 0L; ;)
+        {
+            var piece = await Mitm<BodyPiece>(HttpMethod.Get, $"/live/{id}/body?of={(sent ? "request" : "answer")}&from={from}", null, ct);
+            await to.WriteAsync(piece.Data, ct);
+            if ((from = piece.Next) <= 0) return;
+        }
+    }
 }

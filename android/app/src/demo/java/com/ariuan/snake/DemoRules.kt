@@ -26,8 +26,12 @@ object DemoRules {
         "record:" to "mark a site's requests in the live traffic",
         "replace:" to "put another text in place of one",
         "remove:" to "take a text out",
+        "append:" to "add a text at the end of what a site sends",
+        "header:" to "set, add or delete a header",
+        "slow:" to "delay a site or slow it down",
+        "fake:" to "answer a site's requests yourself",
     )
-    private val command = Regex("^(drop|record|replace|remove)(\\[[^\\]]*])?:", RegexOption.IGNORE_CASE)
+    private val command = Regex("^(drop|record|replace|remove|append|header|slow|fake)(\\[[^\\]]*])?:", RegexOption.IGNORE_CASE)
 
     fun check(body: String): String {
         val q = JSONObject(body)

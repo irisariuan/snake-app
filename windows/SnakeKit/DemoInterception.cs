@@ -73,15 +73,19 @@ public sealed partial class DemoHelper
     }
 
     // Without the switch only what a rule recorded is there.
-    private long LiveSeq => seen ? 4 : 3;
+    private long LiveSeq => seen ? 5 : 3;
 
     public Task<LiveTraffic> LiveAsync(long after, CancellationToken ct = default) => Task.FromResult(new LiveTraffic
     {
         Seq = LiveSeq, Content = keepsContent,
-        Events = cleared || after == LiveSeq ? [] : seen ? [Sample(1, false), Sample(2, false), Sample(3, false)] : [Sample(1, false), Sample(3, false)],
+        Events = cleared || after == LiveSeq ? [] : seen ? [Sample(1, false), Sample(2, false), Sample(3, false), Sample(4, false)] : [Sample(1, false), Sample(3, false)],
     });
 
     public Task<Exchange> ExchangeAsync(long id, CancellationToken ct = default) => Task.FromResult(Sample(id, keepsContent));
+
+    public Task<SocketMessage.Whole> MessageAsync(long id, long n, CancellationToken ct = default) =>
+        Task.FromResult(Json.Read<SocketMessage.Whole>(SampleMessages[Math.Clamp(n, 1, 4) - 1]));
+    public Task SaveBodyAsync(long id, bool sent, Stream to, CancellationToken ct = default) => to.WriteAsync("sample"u8.ToArray(), ct).AsTask();
 
     public Task<LiveTraffic> KeepContentAsync(bool on, CancellationToken ct = default)
     {
@@ -108,6 +112,10 @@ public sealed partial class DemoHelper
             case 2:
                 (e.Host, e.Path, e.Status, e.Received) = ("news.example", "/logo.png", 200, 473);
                 break;
+            case 4:
+                (e.Host, e.Path, e.Status, e.Received, e.Done) = ("chat.example", "/live", 101, 1108, false);
+                (e.WebSocket, e.MessagesSent, e.MessagesReceived) = (true, 2, 2);
+                break;
             default:
                 (e.Method, e.Path, e.Blocked) = ("POST", "/track?id=7", ContentRule.Upload);
                 e.Matches = [new() { Rule = "No tracking", Count = 1 }];
@@ -115,14 +123,31 @@ public sealed partial class DemoHelper
         }
         if (content)
         {
-            var more = Json.Read<Exchange>(id switch { 1 => SampleNews, 2 => SamplePicture, _ => SampleBlocked });
-            (e.RequestHeaders, e.RequestBody, e.AnswerHeaders, e.AnswerBody, e.Parsed) = (more.RequestHeaders, more.RequestBody, more.AnswerHeaders, more.AnswerBody, more.Parsed);
+            var more = Json.Read<Exchange>(id switch { 1 => SampleNews, 2 => SamplePicture, 4 => SampleTalk, _ => SampleBlocked });
+            (e.RequestHeaders, e.RequestBody, e.AnswerHeaders, e.AnswerBody, e.Parsed, e.Messages) = (more.RequestHeaders, more.RequestBody, more.AnswerHeaders, more.AnswerBody, more.Parsed, more.Messages);
+            (e.WholeRequest, e.WholeAnswer) = (more.WholeRequest, more.WholeAnswer);
         }
         return e;
     }
 
+    // A WebSocket's messages.
+    private const string SampleTalk = """
+        {"req_headers":["upgrade: websocket"],"resp_headers":["upgrade: websocket"],"parsed":{"req_headers":[{"name":"Upgrade","value":"websocket"}],"resp_headers":[{"name":"Upgrade","value":"websocket"}]},"messages":[
+        {"n":1,"time":"2026-12-24T10:00:00Z","sent":true,"kind":"text","size":25,"text":"{\"type\":\"hello\",\"user\":7}"},
+        {"n":2,"time":"2026-12-24T10:00:01Z","kind":"text","size":36,"text":"{\"type\":\"text\",\"text\":\"Hi Ada!\"}","edited":true},
+        {"n":3,"time":"2026-12-24T10:00:04Z","sent":true,"kind":"text","size":17,"text":"{\"type\":\"typing\"}","blocked":true},
+        {"n":4,"time":"2026-12-24T10:00:09Z","kind":"binary","size":1072}]}
+        """;
+    private static readonly string[] SampleMessages =
+    [
+        """{"parsed":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"type\""},{"text":": "},{"kind":"string","text":"\"hello\""},{"text":",\n  "},{"kind":"key","text":"\"user\""},{"text":": "},{"kind":"number","text":"7\n"},{"text":"}"}]],"raw":["{\"type\":\"hello\",\"user\":7}"]}}""",
+        """{"parsed":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"type\""},{"text":": "},{"kind":"string","text":"\"text\""},{"text":",\n  "},{"kind":"key","text":"\"text\""},{"text":": "},{"kind":"string","text":"\"Hi Ada!\"\n"},{"text":"}"}]],"raw":["{\"type\":\"text\",\"text\":\"Hi Ada!\"}"]}}""",
+        """{"parsed":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"type\""},{"text":": "},{"kind":"string","text":"\"typing\"\n"},{"text":"}"}]],"raw":["{\"type\":\"typing\"}"]}}""",
+        """{"parsed":{"kind":"text","blocks":[[{"text":"00000000  0a 05 53 6e 61 6b 65 10  2a 1a 03 01 02 03 00 ff  |..Snake.*.......|\n"}]],"raw":["00000000  0a 05 53 6e 61 6b 65 10  2a 1a 03 01 02 03 00 ff  |..Snake.*.......|\n"],"cut":true}}""",
+    ];
+
     // Two answers as the helper gives them.
-    private const string SampleNews = """{"req_headers":["accept: application/json","cookie: session=7f3a; theme=dark"],"resp_headers":["cache-control: private, max-age=60","content-type: application/json"],"resp_body":"{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}","parsed":{"query":[{"name":"page","value":"1"},{"name":"lang","value":"en"}],"req_headers":[{"name":"Accept","value":"application/json"},{"name":"Cookie","value":"session=7f3a; theme=dark","parts":[{"name":"session","value":"7f3a"},{"name":"theme","value":"dark"}]}],"resp_headers":[{"name":"Cache-Control","value":"private, max-age=60","parts":[{"name":"private"},{"name":"max-age","value":"60"}]},{"name":"Content-Type","value":"application/json"}],"resp_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"title\""},{"text":": "},{"kind":"string","text":"\"Hello\""},{"text":",\n  "},{"kind":"key","text":"\"ads\""},{"text":": "},{"kind":"word","text":"false"},{"text":",\n  "},{"kind":"key","text":"\"stories\""},{"text":": [\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"1"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"number","text":"4.5"},{"text":",\n      "},{"kind":"key","text":"\"by\""},{"text":": "},{"kind":"string","text":"\"Ada\"\n    "},{"text":"},\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"2"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"word","text":"null\n    "},{"text":"}\n  ]\n}"}]],"raw":["{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}"]}}}""";
+    private const string SampleNews = """{"req_headers":["accept: application/json","cookie: session=7f3a; theme=dark"],"resp_headers":["cache-control: private, max-age=60","content-type: application/json"],"resp_whole":{"size":2411724},"resp_body":"{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}","parsed":{"query":[{"name":"page","value":"1"},{"name":"lang","value":"en"}],"req_headers":[{"name":"Accept","value":"application/json"},{"name":"Cookie","value":"session=7f3a; theme=dark","parts":[{"name":"session","value":"7f3a"},{"name":"theme","value":"dark"}]}],"resp_headers":[{"name":"Cache-Control","value":"private, max-age=60","parts":[{"name":"private"},{"name":"max-age","value":"60"}]},{"name":"Content-Type","value":"application/json"}],"resp_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"title\""},{"text":": "},{"kind":"string","text":"\"Hello\""},{"text":",\n  "},{"kind":"key","text":"\"ads\""},{"text":": "},{"kind":"word","text":"false"},{"text":",\n  "},{"kind":"key","text":"\"stories\""},{"text":": [\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"1"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"number","text":"4.5"},{"text":",\n      "},{"kind":"key","text":"\"by\""},{"text":": "},{"kind":"string","text":"\"Ada\"\n    "},{"text":"},\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"2"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"word","text":"null\n    "},{"text":"}\n  ]\n}"}]],"raw":["{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}"]}}}""";
     private const string SampleBlocked = """{"req_headers":["content-type: application/json"],"req_body":"{\"page\":\"front\",\"seconds\":42}","parsed":{"query":[{"name":"id","value":"7"}],"req_headers":[{"name":"Content-Type","value":"application/json"}],"req_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"page\""},{"text":": "},{"kind":"string","text":"\"front\""},{"text":",\n  "},{"kind":"key","text":"\"seconds\""},{"text":": "},{"kind":"number","text":"42\n"},{"text":"}"}]],"raw":["{\"page\":\"front\",\"seconds\":42}"]}}}""";
     private const string SamplePicture = """{"req_headers":["accept: image/*"],"resp_headers":["content-type: image/png"],"parsed":{"req_headers":[{"name":"Accept","value":"image/*"}],"resp_headers":[{"name":"Content-Type","value":"image/png"}],"resp_body":{"kind":"image","format":"PNG","data":"iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAAADFBMVEUAAAAufTKBx4T///+bL6pVAAAAAXRSTlMAQObYZgAAAXtJREFUeNp0lCFy60AMhpXM5IE8HNIbNKS8oMkRAvwHBBX7PuYlnrF/gxzBOY9RsIHV2ZVsx97pgszkm9W32pVk+WPtgMvq/5IAALDa8LoFWG7xDfOWAwAAQLaKGGM2mNZ5qRglk2KUAEvJi8IkrriydImDnLUDd5IszHrwCLI0AADAjYwxE8gn4Key0Z7x3I0rWh2C9eyn3qiqXQlcRtCoal/PIL+r6sAZsJ3Auzl14F1ZIJOjKzo2wZrJsTAFybavAygB8D6Q4SeAOqbVk2yURSafjGl1BspMvlggb5S14UxOtOjCAis5ddHPeNYQQNDFa4RsAhhoKcV8u0o+lJZ0BH0l/7VjO3C84o/s1V/CbvCUfetvZdan7MPTsPSX1adsG7XnNclDtlQrAOKtHyJstasxlktEaFX1aojI0eoOALhWIvJGEuMK4J9VGQCAbxHZzQrgIiKbfFJ4567bMm3cpLWT5k/GIx2gZMSSIUzHNBnkdNSTj8HL+h0AAS9v7U8slUAAAAAASUVORK5CYII=","raw":["00000000  89 50 4e 47 0d 0a 1a 0a  00 00 00 0d 49 48 44 52  |.PNG........IHDR|\n00000010  00 00 00 40 00 00 00 40  02 03 00 00 00 d7 07 99  |...@...@........|\n00000020  4d 00 00 00 0c 50 4c 54  45 00 00 00 2e 7d 32 81  |M....PLTE....}2.|\n00000030  c7 84 ff ff ff 9b 2f aa  55 00 00 00 01 74 52 4e  |....../.U....tRN|\n00000040  53 00 40 e6 d8 66 00 00  01 7b 49 44 41 54 78 da  |S.@..f...{IDATx.|\n00000050  74 94 21 72 eb 40 0c 86  95 cc e4 81 3c 1c d2 1b  |t.!r.@......<...|\n"]}}}""";
 }
