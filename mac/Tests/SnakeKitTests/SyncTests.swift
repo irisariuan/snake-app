@@ -872,6 +872,16 @@ import Testing
         try a.sync(&cloud)
         try b.sync(&cloud)
         #expect(b.config.extensions[0].code.utf8.count == 2)
+        // A name that did not come from this app's editor.
+        (a, b, cloud) = try pair()
+        a.config.extensions = [ExtensionCode(name: "\u{e9}", code: "")]
+        b.config.extensions = [ExtensionCode(name: "e\u{301}", code: "")]
+        for _ in 0..<2 {
+            try a.sync(&cloud)
+            try b.sync(&cloud)
+        }
+        let end = try b.round(cloud)
+        #expect(!end.uploads && b.config.extensions[0].name.utf8.count == 2)
     }
 
     /// The core refuses two names that differ only by case.

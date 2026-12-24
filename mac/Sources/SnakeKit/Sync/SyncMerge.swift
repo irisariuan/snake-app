@@ -73,7 +73,7 @@ struct SyncMerge {
             Dictionary(d.extensions.keys("name").map { ($0.extensionKey, $0) }, uniquingKeysWith: { a, _ in a })
         }
         let was = names(base), now = names(mine)
-        let use = now.merging(names(theirs)) { m, t in t == was[t.extensionKey] ? m : t }
+        let use = now.merging(names(theirs)) { m, t in was[t.extensionKey].map { $0.utf8.elementsEqual(t.utf8) } == true ? m : t }
         func spell(_ d: inout SyncDoc) {
             for i in d.extensions.indices {
                 if let n = d.extensions[i].text("name"), let new = use[n.extensionKey] { d.extensions[i]["name"] = .string(new) }

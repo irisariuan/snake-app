@@ -22,7 +22,7 @@ public struct ExtensionCode: Codable, Equatable, Sendable {
     /// By its bytes, as the permission for it goes by them: a string is also
     /// the same as one that writes its é another way.
     public static func == (a: ExtensionCode, b: ExtensionCode) -> Bool {
-        a.name == b.name && a.code.utf8.elementsEqual(b.code.utf8)
+        a.name.utf8.elementsEqual(b.name.utf8) && a.code.utf8.elementsEqual(b.code.utf8)
     }
 }
 

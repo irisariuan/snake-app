@@ -170,7 +170,7 @@ public struct ExtensionsForm: View {
 
     private func delete(_ name: String) {
         host.change(tr("Deleting the extension “\(name)”")) { c in
-            c.extensions.removeAll { $0.name.lowercased() == name.lowercased() }
+            c.extensions.removeAll { $0.name.extensionKey == name.extensionKey }
         }
     }
 }
