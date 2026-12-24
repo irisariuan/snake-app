@@ -84,10 +84,15 @@ Outside testers need Apple's review, and
 [guideline 5.4](https://developer.apple.com/app-store/review/guidelines/#vpn-apps)
 allows VPN apps only from developers enrolled as an organization.
 
-App Store Connect asks about encryption for each build. Snake brings its
-own (OpenSSL, WireGuard, snakey), so "none" is not the answer;
-`ITSAppUsesNonExemptEncryption` is left out of the Info.plist until the
-account's owner has settled it.
+Encryption: `ITSAppUsesNonExemptEncryption` is `NO` in
+Support/App-Info.plist, the account owner's answer (2026-12-24), so App
+Store Connect does not ask for each build. Snake does bring its own
+(OpenSSL, WireGuard, snakey), all published standard methods. For those
+Apple wants
+[only a French declaration](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/),
+and only for the App Store in France. The owner has to answer again
+before a release there, or when Snake gets encryption that is not a
+published standard.
 
 ## Not possible or not there yet
 

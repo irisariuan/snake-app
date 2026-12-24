@@ -291,6 +291,21 @@ public sealed class Exchange
     [JsonIgnore] public string Place => (Host + Path).ControlsShown();
     [JsonIgnore] public bool IsFailed => !string.IsNullOrEmpty(Blocked) || !string.IsNullOrEmpty(Error);
 
+    /// Why there is less to see than one may expect. Not for one of the list,
+    /// which has no contents.
+    [JsonIgnore]
+    public List<string> Missing
+    {
+        get
+        {
+            List<string> why = [];
+            if (Blocked == "upload") why.Add(Tr.T("Snake blocked this request, so there is no answer from the site."));
+            if (Done && RequestHeaders.Count == 0 && AnswerHeaders.Count == 0)
+                why.Add(Tr.T("Its headers and bodies were not kept. Switch live traffic on before the request is made."));
+            return why;
+        }
+    }
+
     /// Its row in the Activity list.
     [JsonIgnore] public string RowKey => $"request|{Id}";
 
