@@ -24,45 +24,53 @@ extension View {
     }
 }
 
-/// The rules for which sites are opened. `editor` is the app's box for the
-/// rules of a policy.
-public struct InterceptedSitesEditor<Editor: View>: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var text: String
-    @State private var complaint: String?
-    private let editor: (Binding<String>) -> Editor
-    /// Returns why it cannot be saved.
-    private let save: (String) -> String?
+/// The MITM tab of a policy: what is opened of the connections it takes.
+/// `editor` is the app's box for the rules of a policy.
+public struct PolicySitesTab<Editor: View>: View {
+    private let host: any FollowHost
+    @Binding private var policy: Policy
+    /// The policy's other tabs name no traffic.
+    private let takesNothing: Bool
+    /// This is about another computer, which takes this only from itself.
+    private let elsewhere: Bool
+    private let editor: () -> Editor
 
-    public init(text: String, @ViewBuilder editor: @escaping (Binding<String>) -> Editor, save: @escaping (String) -> String?) {
-        _text = State(initialValue: text)
+    public init(host: any FollowHost, policy: Binding<Policy>, takesNothing: Bool, elsewhere: Bool, @ViewBuilder editor: @escaping () -> Editor) {
+        self.host = host
+        _policy = policy
+        self.takesNothing = takesNothing
+        self.elsewhere = elsewhere
         self.editor = editor
-        self.save = save
     }
 
+    private var known: Bool { host.status?.knows("policy_mitm") ?? true }
+
     public var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    editor($text)
-                } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
-                        Text(tr("A command in front says what to do with a site’s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, and remove: takes a text out. * behind a command is every site that other lines open."))
-                    }
-                }
-                Complaint(complaint)
+        if policy.mitmHeld == true {
+            Section {
+                Label(tr("These rules came from elsewhere, such as another of your devices. They are not used here until you say so."), systemImage: "hand.raised")
+                Button("Use These Rules Here") { policy.mitmHeld = nil }
+                    .disabled(elsewhere)
             }
-            .navigationTitle("Sites")
-            .asSheet()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        complaint = save(text)
-                        if complaint == nil { dismiss() }
-                    }
+        }
+        Section {
+            editor().disabled(!known || elsewhere)
+        } header: {
+            Text("Sites to Intercept")
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                if !known {
+                    Text(verbatim: tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+                } else if elsewhere {
+                    Text("These rules can be changed only on \(host.here) itself.")
+                } else if !host.config.intercepts.isOn {
+                    Text("HTTPS interception is off, so these rules are not used yet. Switch it on under HTTPS Interception.")
                 }
+                Text(takesNothing
+                    ? tr("This policy names no traffic, so these rules count for the connections that no other policy takes.")
+                    : tr("These rules count only for connections that this policy takes. A site in its other rules is not opened by itself."))
+                Text(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
+                Text(tr("A command in front says what to do with a site’s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, and remove: takes a text out. * behind a command is every site that other lines open."))
             }
         }
     }
@@ -216,20 +224,17 @@ public struct InterceptionSettings: View {
     let config: Interception
     /// Changes the settings; what: for the alert when it is refused.
     let change: (_ what: String, _ edit: (inout Interception) -> Void) -> Void
-    let editSites: () -> Void
-    /// The helper keeps rules for the sites.
-    let knowsRules: Bool
-    /// And how much of a body live traffic keeps.
-    let knowsKept: Bool
+    let host: any FollowHost
     let editRule: (ContentRuleDraft) -> Void
+    @State private var moved: MovedSites?
+    @State private var refused: String?
+    @State private var moving = false
 
-    public init(config: Interception, knowsRules: Bool, knowsKept: Bool, change: @escaping (String, (inout Interception) -> Void) -> Void, editSites: @escaping () -> Void,
+    public init(config: Interception, host: any FollowHost, change: @escaping (String, (inout Interception) -> Void) -> Void,
                 editRule: @escaping (ContentRuleDraft) -> Void) {
         self.config = config
         self.change = change
-        self.editSites = editSites
-        self.knowsRules = knowsRules
-        self.knowsKept = knowsKept
+        self.host = host
         self.editRule = editRule
     }
 
@@ -237,19 +242,66 @@ public struct InterceptionSettings: View {
         Binding(get: { config[keyPath: path] }, set: { on in change(what) { $0[keyPath: path] = on } })
     }
 
+    private var waiting: [String] { host.config.policies.filter { $0.hasSites && $0.mitmHeld == true }.map(\.name) }
+    private var knowsECH: Bool { host.status?.knows("mitm_ech") ?? true }
+    private var knowsKept: Bool { host.status?.knows("keep_bodies") ?? true }
+    private var names: [String] { host.config.policies.filter(\.hasSites).map(\.name) }
+
+    /// The list for all connections, from before.
+    private var earlier: some View {
+        let known = host.status?.knows("mitm_move") ?? true
+        return LabeledContent {
+            Button("Move into Policies", action: move).disabled(!known || moving)
+        } label: {
+            Text("Earlier List")
+            Text(verbatim: config.sitesText + ": " + config.list.joined(separator: ", ")).lineLimit(6)
+            Text(known ? tr("From before each policy had its own rules. It still counts for every connection. Moving it opens no other site and does not change where anything goes.")
+                : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+        }
+    }
+
+    private func move() {
+        let host = host, helper = host.helper, name = tr("Intercepted Sites"), result = Answer()
+        (moving, refused) = (true, nil)
+        Task {
+            refused = await host.follow({ _ in }, { ($0.intercepts.domains, $0.intercepts.siteRules) = ([], []) }) {
+                await result.set(try await helper.moveSites(name: name))
+                return try await helper.status()
+            }
+            moved = await result.value
+            moving = false
+        }
+    }
+
+    private actor Answer {
+        var value: MovedSites?
+        func set(_ v: MovedSites) { value = v }
+    }
+
     public var body: some View {
         Section {
             LabeledContent {
-                Button("Edit…", action: editSites).disabled(!knowsRules)
+                Text(verbatim: names.isEmpty ? tr("None") : names.joined(separator: ", ")).multilineTextAlignment(.trailing)
             } label: {
-                Text("Sites")
-                Text(config.sitesText)
-                if !knowsRules { Text(verbatim: tr("The Snake that runs the policies is older and would not keep this. Update it first.")) }
+                Text("Policies with Rules")
+                Text("The MITM tab of a policy says which sites are opened.")
             }
-            Toggle(isOn: toggle(tr("Only Sites Whose Name Can Be Hidden"), \.hiddenOnly)) {
-                Text("Only Sites Whose Name Can Be Hidden")
-                Text("Snake hides the site’s name from the network (ECH) where the site can do that. Other sites are then left alone.")
+            if !waiting.isEmpty {
+                Label(tr("These wait for your yes in that tab: \(waiting.joined(separator: ", "))."), systemImage: "hand.raised")
             }
+            if !config.list.isEmpty { earlier }
+            if let moved { Text(verbatim: moved.text).foregroundStyle(.secondary) }
+            if let refused { Label(said(refused), systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+            if config.hiddenOnly {
+                Label(tr("Snake opens only sites whose name can be hidden, because of an earlier setting. All listed sites can be opened now."), systemImage: "info.circle")
+                Button("Open All Listed Sites") { change(tr("Opening all listed sites")) { $0.hiddenOnly = false } }
+            }
+            Toggle(isOn: toggle(tr("Upgrade Connections to ECH"), \.upgradesECH)) {
+                Text("Upgrade Connections to ECH")
+                Text("Snake hides the site’s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened.")
+                if !knowsECH { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
+            }
+            .disabled(!knowsECH || config.hiddenOnly)
             Toggle(isOn: toggle(tr("Block Apps That Refuse the Certificate"), \.blocksRefused)) {
                 Text("Block Apps That Refuse the Certificate")
                 Text("Off: their connections to the site go on unopened.")

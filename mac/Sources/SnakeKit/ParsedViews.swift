@@ -152,11 +152,19 @@ struct SaveBody: View {
         guard panel.runModal() == .OK, let to = panel.url else { return }
         work = Task {
             defer { work = nil }
+            let files = FileManager.default
             do {
-                try await helper.saveBody(exchange.id, sent: sent, to: to)
+                // Beside it first: half a body never takes the place of a file.
+                let folder = try files.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: to, create: true)
+                defer { try? files.removeItem(at: folder) }
+                let new = folder.appending(path: to.lastPathComponent)
+                try await helper.saveBody(exchange.id, sent: sent, to: new)
+                if files.fileExists(atPath: to.path) {
+                    _ = try files.replaceItemAt(to, withItemAt: new)
+                } else {
+                    try files.moveItem(at: new, to: to)
+                }
             } catch {
-                // Half a body is not left behind as if it were whole.
-                try? FileManager.default.removeItem(at: to)
                 if !Task.isCancelled { problem = error.localizedDescription }
             }
         }

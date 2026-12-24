@@ -45,9 +45,10 @@ import com.ariuan.snake.ContentRule
 import com.ariuan.snake.Editing
 import com.ariuan.snake.Interception
 import com.ariuan.snake.InterceptionStatus
+import com.ariuan.snake.MovedSites
 import com.ariuan.snake.RULES_APPS
-import com.ariuan.snake.RULES_INTERCEPT
 import com.ariuan.snake.RuleCheck
+import com.ariuan.snake.hasSites
 import com.ariuan.snake.intercepting
 import com.ariuan.snake.intercepts
 import com.ariuan.snake.outcomeOf
@@ -159,13 +160,16 @@ private class InterceptionState(private val model: AppModel) {
     }
 }
 
-/** HTTPS interception on this phone: the sites, the certificate and the content rules. */
+/** HTTPS interception on this phone: the certificate and the content rules. Which sites are opened is in the policies. */
 @Composable
 internal fun InterceptionPage(model: AppModel, config: Config, snackbar: SnackbarHostState, open: (Editing) -> Unit, onDone: () -> Unit) {
     val state = remember { InterceptionState(model) }
     val scope = rememberCoroutineScope()
     val m = config.intercepts
     var renewing by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
+    var moved by remember { mutableStateOf<MovedSites?>(null) }
+    var moveRefused by remember { mutableStateOf<String?>(null) }
     Polling(2000) { state.read() }
 
     // Shown at once; a refusal undoes it with a message (AppModel.save).
@@ -175,17 +179,38 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
     }
 
     EditorPage(tr("HTTPS interception"), snackbar, canSave = false, onSave = null, onBack = onDone) {
-        SwitchRow(tr("Intercept HTTPS"), tr("Snake opens the secure connections to the sites you list, so that you can look into them and change them."), m.on) { on -> change { it.copy(on = on) } }
+        SwitchRow(tr("Intercept HTTPS"), tr("Snake opens the secure connections to the sites in the MITM tabs of your policies, so that you can look into them and change them."), m.on) { on -> change { it.copy(on = on) } }
         (state.status?.problem?.ifEmpty { null } ?: state.problem)?.let { WarningLine(it) }
         Note(tr("Between the app and Snake the connection is secured with a certificate that only this phone has, and between Snake and the site with the site\u2019s own. Snake checks that one against the certificates that Android trusts, and does not look up whether it was revoked."))
 
         state.authority?.let { a -> Certificate(model, a, state.installed, state.renewing) { renewing = true } }
 
         SectionTitle(tr("What is opened"))
-        val knowsRules = knows(model, "mitm_rules")
-        Group { GroupItem(index = 0, count = 1, title = tr("Sites"), supporting = m.sitesText, onClick = if (knowsRules) ({ open(Editing.OfInterceptedSites) }) else null) }
-        if (!knowsRules) Note(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
-        SwitchRow(tr("Only sites whose name can be hidden"), tr("Snake hides the site\u2019s name from the network (ECH) where the site can do that. Other sites are then left alone."), m.echOnly) { on -> change { it.copy(echOnly = on) } }
+        val names = config.policies.filter { it.hasSites }.map { it.name }
+        Group { GroupItem(index = 0, count = 1, title = tr("Policies with rules"), supporting = names.joinToString().ifEmpty { tr("None") }) }
+        Note(tr("The MITM tab of a policy says which sites are opened."))
+        val waiting = config.policies.filter { it.hasSites && it.mitmHeld }.map { it.name }
+        if (waiting.isNotEmpty()) WarningLine(tr("These wait for your yes in that tab: {0}.", waiting.joinToString()))
+        if (m.list.isNotEmpty()) {
+            Group { GroupItem(index = 0, count = 1, title = tr("Earlier list"), supporting = m.sitesText + ": " + m.list.joinToString()) }
+            Note(tr("From before each policy had its own rules. It still counts for every connection. Moving it opens no other site and does not change where anything goes."))
+            OutlinedButton(enabled = !moving, onClick = {
+                moving = true
+                moveRefused = null
+                model.moveSites { to, why ->
+                    moving = false
+                    moved = to
+                    moveRefused = why
+                }
+            }) { Text(tr("Move into policies")) }
+        }
+        moved?.let { Note(it.text) }
+        moveRefused?.let { WarningLine(it) }
+        if (m.echOnly) {
+            Note(tr("Snake opens only sites whose name can be hidden, because of an earlier setting. All listed sites can be opened now."))
+            OutlinedButton(onClick = { change { it.copy(echOnly = false) } }) { Text(tr("Open all listed sites")) }
+        }
+        SwitchRow(tr("Upgrade connections to ECH"), tr("Snake hides the site\u2019s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened."), !m.echAsSent, enabled = !m.echOnly) { on -> change { it.copy(echAsSent = !on) } }
         SwitchRow(tr("Block apps that refuse the certificate"), tr("Off: their connections to the site go on unopened."), m.blockRefused) { on -> change { it.copy(blockRefused = on) } }
 
         SectionTitle(tr("Content rules"))
@@ -317,29 +342,6 @@ private fun TypedField(label: String, value: String, placeholder: String = "", l
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii.takeIf { lines > 1 } ?: KeyboardType.Text),
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
     )
-}
-
-/** The rules for which sites are opened, and what is done with their traffic. */
-@Composable
-internal fun InterceptedSitesEditor(model: AppModel, config: Config, snackbar: SnackbarHostState, onDone: () -> Unit) {
-    val base = rememberDraft(model.drafts, "intercepted.base") { config.intercepts.list }
-    var text by rememberDraft(model.drafts, "intercepted") { config.intercepts.list.joinToString("\n") }
-    var check by remember { mutableStateOf<RuleCheck?>(null) }
-    var complaint by remember { mutableStateOf<String?>(null) }
-    val save: () -> Unit = save@{
-        complaint = rulesProblem(tr("Sites"), RULES_INTERCEPT, text, check)
-        if (complaint != null) return@save
-        val c = model.config.value
-        if (!model.unchanged(base, c.intercepts.list)) return@save
-        model.save(c.intercepting(c.intercepts.withList(text)), edit = Editing.OfInterceptedSites)
-        onDone()
-    }
-    EditorPage(tr("Sites"), snackbar, canSave = true, onSave = save, onBack = onDone) {
-        complaint?.let { WarningLine(it) }
-        RuleEditor(model = model, text = text, onChange = { text = it }, mode = RULES_INTERCEPT, label = tr("Sites"), placeholder = "example.com", onCheck = { check = it })
-        Note(tr("One site per line. A name covers its subdomains too, * is every site, and !name leaves a site alone whatever else is listed. List only the sites you want to look into: Snake can read everything sent to them, passwords too."))
-        Note(tr("A command in front says what to do with a site\u2019s traffic: drop:example.com/ads blocks what is below a path, drop:example.com;text:secret what contains a text, record: marks it in the live traffic, replace:example.com;text:old;to:new changes what the site sends, and remove: takes a text out. * behind a command is every site that other lines open."))
-    }
 }
 
 /** A content rule. index null: a new one. */

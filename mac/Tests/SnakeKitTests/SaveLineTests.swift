@@ -150,11 +150,11 @@ final class FarEnd {
         far.has = ["a", "followed"]
         far.screen = far.has
         far.holdSaves = true
+        far.held = { $0 == $1 }
         far.queue.add(["a", "followed", "b"])
         async let end = far.queue.run({ $0.removeAll { $0 == "followed" } }) { @MainActor _ in
             #expect(far.sent.count == 1 && far.has.contains("b"))
             far.has.removeAll { $0 == "followed" }
-            far.has.append("by helper")
         }
         await far.until { far.waitingCalls == 1 && !far.screen.contains("followed") }
         #expect(far.screen == ["a", "b"] && far.queue.waiting == 2)
@@ -179,6 +179,14 @@ final class FarEnd {
         far.held = { asked.append($0); return $0 == $1 }
         #expect(await far.queue.run(nil) { _ in far.has.append("profile") } == .made(note: nil))
         #expect(asked == [["a", "profile"]] && far.screen == ["a", "profile"])
+        // One made while the helper did it knew nothing of that: undone, and said.
+        let end = await far.queue.run({ $0.removeAll { $0 == "a" } }) { @MainActor _ in
+            far.queue.add(far.screen + ["switch"])
+            far.has = ["moved"]
+        }
+        #expect(end == .made(note: SaveLine.alsoUndone(1).trimmingCharacters(in: .whitespaces)))
+        await far.queue.last?.value
+        #expect(far.screen == ["moved"] && far.has == ["moved"] && far.queue.waiting == 0)
     }
 
     /// Refused: the screen goes back, with what was changed since. One that

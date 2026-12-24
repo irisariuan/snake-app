@@ -116,16 +116,16 @@ public sealed partial class ExchangeContents : StackPanel
                 picker.FileTypeChoices.Add(Tr.T("File"), new List<string> { System.IO.Path.GetExtension(name) });
                 if (await picker.PickSaveFileAsync() is { } picked)
                 {
+                    // Beside it first: half a body never takes the place of a file.
+                    var part = picked.Path + "." + Guid.NewGuid().ToString("N")[..8] + ".part";
                     try
                     {
-                        await using var to = File.Create(picked.Path);
-                        await model.Helper.SaveBodyAsync(exchange.Id, sent, to);
+                        await using (var to = File.Create(part)) await model.Helper.SaveBodyAsync(exchange.Id, sent, to);
+                        File.Move(part, picked.Path, true);
                     }
-                    catch
+                    finally
                     {
-                        // Half a body is not left behind as if it were whole.
-                        File.Delete(picked.Path);
-                        throw;
+                        File.Delete(part); // there only if it failed
                     }
                 }
             }

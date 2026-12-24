@@ -277,7 +277,7 @@ extension ClientConfig {
         var part = ClientConfig()
         part.policies = policies.filter { $0.id == id }.map {
             var p = $0
-            (p.enabled, p.folder) = (true, nil)
+            (p.enabled, p.folder, p.mitm, p.mitmHeld) = (true, nil, [], nil)
             return p
         }
         return part
@@ -289,18 +289,18 @@ extension ClientConfig {
     public func withOwn(of id: Int, from now: ClientConfig) -> ClientConfig {
         guard var was = policies.first(where: { $0.id == id }), let p = now.policies.first(where: { $0.id == id }) else { return self }
         var c = self
-        (was.enabled, was.folder) = (p.enabled, p.folder)
+        (was.enabled, was.folder, was.mitm, was.mitmHeld) = (p.enabled, p.folder, p.mitm, p.mitmHeld)
         c.replace(was)
         c.profiles = now.profiles
         return c
     }
 
-    /// Shows a followed policy as changed here; its switch and its folder
-    /// stay as they are.
+    /// Shows a followed policy as changed here; its switch, its folder
+    /// and its MITM tab stay as they are.
     public mutating func putFollowed(_ changed: Policy) {
         guard let now = policies.first(where: { $0.id == changed.id }) else { return }
         var p = changed
-        (p.enabled, p.folder) = (now.enabled, now.folder)
+        (p.enabled, p.folder, p.mitm, p.mitmHeld) = (now.enabled, now.folder, now.mitm, now.mitmHeld)
         replace(p)
     }
 
@@ -343,22 +343,23 @@ extension SaveQueue.RunEnd {
 
 extension Policy {
     /// What an editor changes on the router: all but what is the person's
-    /// (the switches and the folder).
+    /// (the switches, the folder and what is intercepted here).
     public func sameOnRouter(as other: Policy) -> Bool {
         var a = self
-        (a.enabled, a.folder) = (other.enabled, other.folder)
+        (a.enabled, a.folder, a.mitm, a.mitmHeld) = (other.enabled, other.folder, other.mitm, other.mitmHeld)
         return a == other
     }
 }
 
 extension ClientConfig {
     /// What this device keeps itself of a followed policy: its switch, its
-    /// folder and its profiles. Only what the editor changed since it was
+    /// folder, its profiles and the rules of its MITM tab. Only what the editor changed since it was
     /// `opened` is taken from it, so nothing older than what is here is saved.
     public mutating func saveOwn(_ p: Policy, opened: Policy, profiles new: Set<Int>, were: Set<Int>) {
         guard var own = policies.first(where: { $0.id == p.id }) else { return }
         if p.enabled != opened.enabled { own.enabled = p.enabled }
         if p.folder != opened.folder { own.folder = p.folder }
+        if (p.mitm, p.mitmHeld) != (opened.mitm, opened.mitmHeld) { (own.mitm, own.mitmHeld) = (p.mitm, p.mitmHeld) }
         replace(own)
         setProfiles(profiles(using: p.id).union(new.subtracting(were)).subtracting(were.subtracting(new)), for: p.id)
         groupFolders()

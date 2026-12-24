@@ -38,9 +38,6 @@ sealed interface Editing {
     /** HTTPS interception, on this phone only: the switches and what is left alone. */
     data object OfInterception : Editing
 
-    /** The sites it opens. */
-    data object OfInterceptedSites : Editing
-
     /** A content rule, by its place in the list (null: a new one). */
     data class OfContentRule(val index: Int?) : Editing
 
@@ -53,7 +50,7 @@ fun Editing.existsIn(config: Config): Boolean = when (this) {
     is Editing.OfPolicy -> id == null || config.policies.any { it.id == id }
     is Editing.OfTunnel -> id == null || config.tunnel(id) != null
     Editing.OfSettings, Editing.OfProfiles, Editing.OfLists, Editing.OfDiagnostics, Editing.OfComputers,
-    Editing.OfInterception, Editing.OfInterceptedSites -> true
+    Editing.OfInterception -> true
     is Editing.OfContentRule -> index == null || index in config.intercepts.rules.indices
     is Editing.OfFolder -> name == null || config.folder(name) != null
     is Editing.OfRouter -> config.savedRouter(key) != null

@@ -1,22 +1,18 @@
 import SnakeKit
 import SwiftUI
 
-/// HTTPS interception on this Mac: the sites, the certificate and the content
-/// rules. What goes through is on the Activity page.
+/// HTTPS interception on this Mac: the certificate and the content rules.
+/// Which sites are opened is in the policies, and what goes through on the
+/// Activity page.
 struct InterceptionPage: View {
     @Environment(AppModel.self) private var model
     @State private var state = InterceptionState()
     @State private var editingRule: ContentRuleDraft?
-    @State private var editingSites: SitesDraft?
     @State private var renewing = false
     /// macOS is asking for the password.
     @State private var asking = false
     @State private var shownForTest = false
 
-    private struct SitesDraft: Identifiable {
-        let id = UUID()
-        let text: String
-    }
 
     private var known: Bool { model.status?.knows("mitm") ?? true }
     private var settings: Interception { model.config.intercepts }
@@ -37,7 +33,6 @@ struct InterceptionPage: View {
             }
         }
         .sheet(item: $editingRule) { ContentRuleSheet(draft: $0) }
-        .sheet(item: $editingSites) { InterceptedSitesSheet(text: $0.text) }
         .confirmationDialog("Make a new certificate?", isPresented: $renewing) {
             Button("Make a New Certificate") { renew() }
         } message: {
@@ -47,7 +42,6 @@ struct InterceptionPage: View {
             // "Edit Again" after a refused save.
             switch model.reopen?.draft {
             case .contentRule(let draft)?: editingRule = draft
-            case .interceptedSites(let text)?: editingSites = SitesDraft(text: text)
             default: return
             }
             model.reopen = nil
@@ -57,7 +51,6 @@ struct InterceptionPage: View {
             guard !shownForTest, let rule = settings.rules.first else { return }
             switch ProcessInfo.processInfo.environment["SNAKE_TEST_EDIT"] {
             case "interception-rule": editingRule = ContentRuleDraft(rule, old: rule)
-            case "interception-sites": editSites()
             default: return
             }
             shownForTest = true
@@ -69,7 +62,7 @@ struct InterceptionPage: View {
             Section {
                 Toggle(isOn: Binding(get: { settings.isOn }, set: { on in change(tr("Switching HTTPS interception")) { $0.isOn = on } })) {
                     Text("Intercept HTTPS")
-                    Text(known ? tr("Snake opens the secure connections to the sites you list, so that you can look into them and change them.")
+                    Text(known ? tr("Snake opens the secure connections to the sites in the MITM tabs of your policies, so that you can look into them and change them.")
                          : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
                 }
                 if let problem = state.status?.problem ?? state.problem, known {
@@ -79,7 +72,7 @@ struct InterceptionPage: View {
                 Text("Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked.")
             }
             if let a = state.authority { certificate(a) }
-            InterceptionSettings(config: settings, knowsRules: model.status?.knows("mitm_rules") ?? true, knowsKept: model.status?.knows("keep_bodies") ?? true, change: change, editSites: editSites, editRule: { editingRule = $0 })
+            InterceptionSettings(config: settings, host: model, change: change, editRule: { editingRule = $0 })
             LeftAloneSection(state: state) {
                 Task { if let why = await state.askAgain(model.helper) { model.tell(why) } }
             }
@@ -121,8 +114,6 @@ struct InterceptionPage: View {
         edit(&c.intercepts)
         model.apply(c, what: what)
     }
-
-    private func editSites() { editingSites = SitesDraft(text: settings.list.joined(separator: "\n")) }
 
     private func trust(_ a: Authority) {
         asking = true
@@ -189,31 +180,6 @@ private struct ContentRuleSheet: View {
             var c = model.config
             c.intercepts.save(typed.rule, replacing: draft.old)
             model.apply(c, what: tr("Saving “\(typed.rule.title)”"), draft: .contentRule(typed), base: base)
-            return nil
-        }
-        .onAppear { if base == nil { base = model.editorBase() } }
-    }
-}
-
-private struct InterceptedSitesSheet: View {
-    @Environment(AppModel.self) private var model
-    let text: String
-    @State private var base: ClientConfig?
-
-    var body: some View {
-        InterceptedSitesEditor(text: text) { rules in
-            RuleEditor(text: rules, mode: .intercept, label: tr("Sites"), placeholder: "example.com")
-        } save: { typed in
-            if let changed = model.changedElsewhere(&base, { c in
-                var part = ClientConfig()
-                part.intercepts.domains = c.intercepts.list
-                return part
-            }) {
-                return changed
-            }
-            var c = model.config
-            c.intercepts.setList(typed)
-            model.apply(c, what: tr("Saving the intercepted sites"), draft: .interceptedSites(typed), base: base)
             return nil
         }
         .onAppear { if base == nil { base = model.editorBase() } }
