@@ -9,19 +9,21 @@ public sealed partial class DemoHelper
         public DateTimeOffset Asked { get; } = asked;
         public int? Profile { get; set; }
         public Dictionary<string, string> Choices { get; set; } = [];
+        /// The router's policies that the person made their own, by its numbers.
+        public SortedDictionary<int, Policy> Own { get; } = [];
     }
 
     private readonly Dictionary<string, Followed> follows = [];
     private bool sampled;
 
-    /// For pictures: SNAKE_OPEN=follow-on and followed have the first router
-    /// followed from the start, =follow-waiting only asked it.
+    /// For pictures: SNAKE_OPEN=follow-on, followed, followed-list and
+    /// followed-own have the first router followed from the start, =follow-waiting only asked it.
     private void SampleFollow()
     {
         if (sampled) return;
         sampled = true;
         var open = Environment.GetEnvironmentVariable("SNAKE_OPEN")?.Split(':')[0];
-        if (open is "follow-on" or "follow-waiting" or "followed")
+        if (open is "follow-on" or "follow-waiting" or "followed" or "followed-list" or "followed-own")
             follows[RouterKey] = new Followed("LAPTOP", open == "follow-waiting" ? DateTimeOffset.MaxValue : DateTimeOffset.MinValue);
     }
 
@@ -58,7 +60,8 @@ public sealed partial class DemoHelper
         var work = New(6, "Work");
         (work.Domains, work.Kind, work.Via, work.ViaFallback) = (["intranet.example"], PolicyKind.Via, key, Words.FallbackBlock);
         cfg.Policies.Add(work);
-        if (cfg.Folders.All(x => x.Name != "Flat")) cfg.Folders.Add(new Folder { Name = "Flat" });
+        cfg.Folders.RemoveAll(x => x.Name == "Flat");
+        cfg.Folders.Add(new Folder { Name = "Flat", From = new Origin { Router = key } });
         f.Profile = cfg.NextProfileId();
         cfg.Profiles.Add(new Profile { Id = f.Profile.Value, Name = cfg.RouterName(key), Policies = [tokyo.Id, work.Id], From = new Origin { Router = key } });
         revision++;
@@ -82,6 +85,7 @@ public sealed partial class DemoHelper
                 {
                     Id = p.Id, KillForced = true, Notes = ["None of its tunnels is on this device: away from the router, its connections go through the router."],
                 }).ToList(),
+                Own = e.Value.Own.Select(o => new FollowDetail.OwnPolicy { Id = o.Key, Name = o.Value.Name }).ToList(),
             }).ToList(),
         });
     }
@@ -103,6 +107,27 @@ public sealed partial class DemoHelper
     public Task<HelperStatus> FollowTunnelsAsync(string router, Dictionary<string, string> tunnels, CancellationToken ct = default)
     {
         if (follows.GetValueOrDefault(router) is { } f) f.Choices = tunnels;
+        return StatusAsync(ct);
+    }
+
+    public Task<HelperStatus> MakeOwnAsync(int id, bool keep, CancellationToken ct = default)
+    {
+        if (cfg.Policies.Find(p => p.Id == id) is not { From: { } from } p) throw new HelperException("this device does not follow that router");
+        if (!keep && follows.GetValueOrDefault(from.Router) is { } f) f.Own[from.Id ?? 0] = p.Copy();
+        cfg.MakeOwn(id, keep);
+        revision++;
+        return StatusAsync(ct);
+    }
+
+    public Task<HelperStatus> BringBackAsync(string router, int id, CancellationToken ct = default)
+    {
+        if (follows.GetValueOrDefault(router) is { } f && f.Own.Remove(id, out var p))
+        {
+            p.Id = cfg.NextPolicyId();
+            cfg.Policies.Add(p);
+            cfg.Profiles.Find(x => x.Id == f.Profile)?.Policies.Add(p.Id);
+            revision++;
+        }
         return StatusAsync(ct);
     }
 

@@ -171,6 +171,10 @@ public static class Editing
     public static List<string> FolderNames(this ClientConfig c) =>
         c.Folders.Select(f => f.Name).Concat(c.Policies.Select(p => p.Folder ?? "")).Where(n => n.Length > 0).Distinct().ToList();
 
+    /// The folders a policy can be put in: all but those of routers.
+    public static List<string> OpenFolders(this ClientConfig c) =>
+        c.FolderNames().Where(n => c.Folders.All(f => f.Name != n || f.From is null)).ToList();
+
     /// Puts a policy in the list. The list order decides (first match
     /// wins), and what is in a folder stays together: a policy that
     /// enters a folder goes after the last thing in that folder. A folder
