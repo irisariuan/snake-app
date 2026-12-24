@@ -71,7 +71,8 @@ data class Interception(
     }
 
     companion object {
-        private val plainName = Regex("!?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+")
+        /** A name as the core keeps it in domains; an address is refused as a rule. */
+        private val plainName = Regex("!?(?![0-9.]+\$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+")
         private val known = setOf("on", "domains", "site_rules", "ech_only", "block_refused", "rules")
 
         fun from(o: JSONObject) = Interception(

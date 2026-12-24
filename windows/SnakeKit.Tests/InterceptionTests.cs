@@ -35,6 +35,11 @@ public class InterceptionTests
         Assert.Equal(["example.com", "!b.example.com"], m.Domains);
         Assert.Empty(m.SiteRules!);
         Assert.True(new ClientConfig { Mitm = new Interception { Domains = m.Domains } }.Holds(new ClientConfig { Mitm = m }));
+        foreach (var refused in new[] { "1.2.3.4", "!1.2.3.4", new string('a', 64) + ".example" })
+        {
+            m.SetList("a.example\n" + refused); // the helper says why
+            Assert.Equal(["a.example", refused], m.SiteRules!);
+        }
         // An empty list is sent: without the field the helper keeps the old one.
         m.SetList("");
         Assert.False(m.IsEmpty);

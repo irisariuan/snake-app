@@ -242,6 +242,9 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
                 guard !Task.isCancelled else { return }
                 guard let result = try? await helper.checkRules(text, mode: mode, apps: apps, cursor: cursor) else { return }
                 guard !Task.isCancelled, let self, let tv = self.view, tv.string == text else { return }
+                // Colours would end what an input method is composing; its
+                // end is a change of the text, checked again.
+                guard !tv.hasMarkedText() else { return }
                 self.apply(result, to: tv)
                 if let cursor, tv.isEditable, tv.selectedRange() == NSRange(location: cursor, length: 0) {
                     self.offer(result.completion, in: tv, cursor: cursor, asked: asked)

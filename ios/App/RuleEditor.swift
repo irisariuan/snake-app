@@ -236,6 +236,9 @@ struct RuleTextViewRepresentable: UIViewRepresentable {
                 guard !Task.isCancelled else { return }
                 guard let result else { self?.show(nil); return }
                 guard let self, let tv = self.view, tv.text == text else { return }
+                // Colours would end what an input method is composing; its
+                // end is a change of the text, checked again.
+                guard tv.markedTextRange == nil else { return }
                 self.apply(result, to: tv)
                 if let cursor, tv.isFirstResponder, tv.selectedRange == NSRange(location: cursor, length: 0) {
                     var c = result.completion

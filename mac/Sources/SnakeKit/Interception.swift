@@ -48,7 +48,8 @@ public struct Interception: Codable, Equatable, Sendable {
     /// The list as the editor shows it, a rule per line.
     public var list: [String] { domains + (siteRules ?? []) }
 
-    private static let name = #"^!?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"#
+    /// A name as the helper keeps it there; an address is refused as a rule.
+    private static let name = #"^!?(?![0-9.]+$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"#
 
     /// Takes the editor's text, as the helper saves it: it keeps a list of plain names in
     /// `domains`, where older versions find it.

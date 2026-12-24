@@ -42,6 +42,9 @@ class InterceptionTest {
         assertEquals(listOf("example.com", "!b.example.com"), names.domains)
         assertEquals(emptyList<String>(), names.siteRules)
         assertTrue(Config().intercepting(names.copy(siteRules = null)).holds(Config().intercepting(names)))
+        for (refused in listOf("1.2.3.4", "!1.2.3.4", "a".repeat(64) + ".example")) {
+            assertEquals(listOf("a.example", refused), m.withList("a.example\n$refused").siteRules) // the core says why
+        }
         // An empty list is sent: without the field the core keeps the old one.
         assertEquals(0, m.withList("").toJson().getJSONArray("site_rules").length())
         assertNull(Interception.from(JSONObject("{}")).siteRules)

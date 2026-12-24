@@ -36,6 +36,10 @@ import Testing
         m.siteRules = nil
         has.mitm = m
         #expect(has.holds(sent))
+        for refused in ["1.2.3.4", "!1.2.3.4", String(repeating: "a", count: 64) + ".example"] {
+            m.setList("a.example\n" + refused) // the helper says why
+            #expect(m.domains.isEmpty && m.siteRules == ["a.example", refused])
+        }
         // An empty list is sent: without the field the helper keeps the old one.
         m.setList("")
         #expect(try String(decoding: JSONEncoder().encode(m), as: UTF8.self).contains(#""site_rules":[]"#))

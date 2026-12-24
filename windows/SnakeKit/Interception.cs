@@ -31,7 +31,8 @@ public sealed class Interception
     /// The list as the editor shows it, a rule per line.
     [JsonIgnore] public IEnumerable<string> Entries => Domains.Concat(SiteRules ?? []);
 
-    private static readonly System.Text.RegularExpressions.Regex PlainName = new(@"^!?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+\z");
+    /// A name as the helper keeps it there; an address is refused as a rule.
+    private static readonly System.Text.RegularExpressions.Regex PlainName = new(@"^!?(?![0-9.]+$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+\z");
 
     /// Takes the editor's text, as the helper saves it: it keeps a list of plain names in
     /// Domains, where older versions find it.
@@ -41,7 +42,9 @@ public sealed class Interception
         var names = lines.ConvertAll(l => l.ToLowerInvariant());
         // SiteRules is sent also when it is empty: without the field the
         // helper keeps the list.
-        (Domains, SiteRules) = names.TrueForAll(n => n == "*" || PlainName.IsMatch(n)) ? (names.Distinct().ToList(), []) : ([], lines);
+        var plain = names.TrueForAll(n => n == "*" || PlainName.IsMatch(n));
+        Domains = plain ? names.Distinct().ToList() : [];
+        SiteRules = plain ? [] : lines;
     }
 
     /// "3 sites", "4 rules", "Every site".
