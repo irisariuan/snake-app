@@ -205,6 +205,10 @@ public static class RulesText
         new() { Text = "record:", Detail = Tr.T("mark a site's requests in the live traffic") },
         new() { Text = "replace:", Detail = Tr.T("put another text in place of one") },
         new() { Text = "remove:", Detail = Tr.T("take a text out") },
+        new() { Text = "append:", Detail = Tr.T("add a text at the end of what a site sends") },
+        new() { Text = "header:", Detail = Tr.T("set, add or delete a header") },
+        new() { Text = "slow:", Detail = Tr.T("delay a site or slow it down") },
+        new() { Text = "fake:", Detail = Tr.T("answer a site's requests yourself") },
     ];
 
     /// A small check for when the helper cannot be asked (sample data,

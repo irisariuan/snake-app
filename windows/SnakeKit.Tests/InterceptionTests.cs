@@ -77,6 +77,7 @@ public class InterceptionTests
         Assert.Equal(["site", "site", "site"], r.Lines.Select(l => l.Kind));
         Assert.Equal(1, r.Errors);
         Assert.Equal(["drop:"], RulesText.Local("dr", RulesText.ModeIntercept, 2).Completion!.Items.Select(i => i.Text));
+        Assert.Equal(["slow:"], RulesText.Local("sl", RulesText.ModeIntercept, 2).Completion!.Items.Select(i => i.Text));
     }
 
     [Fact]
