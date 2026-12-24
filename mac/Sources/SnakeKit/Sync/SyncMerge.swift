@@ -75,7 +75,11 @@ struct SyncMerge {
                 out[u] = free.remove(at: i).text("uid")
             }
         }
-        pair(mine.policies, theirs.policies, base?.policies ?? []) { $0.without(["uid", OwnTunnels.field]) == $1.without(["uid", OwnTunnels.field]) }
+        pair(mine.policies, theirs.policies, base?.policies ?? []) { m, t in
+            let apart = t[OwnTunnels.apart] != nil
+            let but = Set(["uid", OwnTunnels.field] + (apart ? [OwnTunnels.apart, "tunnels"] : []))
+            return m.without(but) == t.without(but)
+        }
         pair(mine.profiles, theirs.profiles, base?.profiles ?? []) { nameKey($0) == nameKey($1) }
         return out
     }

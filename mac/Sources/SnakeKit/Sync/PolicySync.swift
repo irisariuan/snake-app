@@ -46,6 +46,8 @@ public final class PolicySync {
     public private(set) var withTunnels: Bool
     /// The tunnels of this device that are, or will be with the next round.
     private var saved: Set<String>
+    /// The policies (uids) whose tunnels each device chooses for itself.
+    private var apart: Set<String>
     /// Why they did not, while the rest did.
     public private(set) var tunnelProblem: String?
     /// A round is under way.
@@ -73,6 +75,16 @@ public final class PolicySync {
         /// Tunnels switched on (or off) for iCloud that no round has taken in
         /// yet.
         var wishes: [String: Bool]? = nil
+        /// Policies (uids) switched the same way: true: each device chooses
+        /// the tunnels.
+        var apart: [String: Bool]? = nil
+
+        /// The policies whose tunnels each device chooses, as of now.
+        var allApart: Set<String> {
+            var all = state.base?.apart ?? []
+            for (uid, on) in apart ?? [:] { if on { all.insert(uid) } else { all.remove(uid) } }
+            return all
+        }
     }
 
     private struct Moved: Error {}
@@ -126,6 +138,7 @@ public final class PolicySync {
         // The app before shared them all: what is in iCloud stays there.
         let was = k.state.vault ?? k.paused
         saved = k.state.saved ?? Set((was.map { [$0] + $0.sent } ?? []).flatMap(\.shared.values))
+        apart = k.allApart
         isOn = k.on
         withTunnels = k.state.vault != nil
         last = k.last
@@ -259,6 +272,21 @@ public final class PolicySync {
         await sync()
     }
 
+    /// Whether the devices share which tunnels a policy (its uid) uses.
+    /// Otherwise each device chooses its own.
+    public func sharesTunnels(of policy: String) -> Bool { !apart.contains(policy) }
+
+    /// Every device keeps the tunnels it has there. Shared again, the others
+    /// take over what this device has. No key goes to iCloud by this.
+    public func setSharesTunnels(of policy: String, _ on: Bool) async {
+        guard isOn, on != sharesTunnels(of: policy) else { return }
+        kept.apart = (kept.apart ?? [:]).merging([policy: !on]) { _, new in new }
+        apart = kept.allApart
+        settled = nil
+        save()
+        await sync()
+    }
+
     private func startTunnels() {
         withTunnels = true
         tunnelProblem = nil
@@ -331,7 +359,7 @@ public final class PolicySync {
             }
             let config = try await settings.read()
             if let settled, kept.removeTunnels != true, copy != nil, copy?.tag == kept.tag, config.same(as: settled) { return await watch() }
-            let state = kept.state, data = copy?.data, picked = picks, wished = wishes, remove = kept.removeTunnels == true
+            let state = kept.state, data = copy?.data, picked = picks, wished = wishes, switched = kept.apart, remove = kept.removeTunnels == true
             let (round, new, removed) = try await Task.detached { [safe, erased] in
                 var theirs = try data.map(SyncDoc.read), state = state
                 let had = theirs?.vault.map { $0 != .removed } ?? false
@@ -339,7 +367,7 @@ public final class PolicySync {
                 let removed = state.vault?.seen == true && state.vault?.fresh == false && theirs?.vault == .removed
                 if removed { state.vault = nil }
                 if remove, had { theirs?.vault = .removed }
-                let r = try SyncRound(config, state: state, cloud: theirs, wished: Set(wished.filter(\.value).keys), safe: safe)
+                let r = try SyncRound(config, state: state, cloud: theirs, wished: Set(wished.filter(\.value).keys), apart: switched ?? [:], safe: safe)
                 var doc = r.doc
                 // For the devices that did not hear of it.
                 if erased { doc.vault = .removed }
@@ -347,7 +375,7 @@ public final class PolicySync {
             }.value
             // Switched off meanwhile.
             guard isOn else { return }
-            guard withTunnels == (state.vault != nil), remove == (kept.removeTunnels == true), wished == wishes else { continue }
+            guard withTunnels == (state.vault != nil), remove == (kept.removeTunnels == true), wished == wishes, switched == kept.apart else { continue }
             if !round.config.same(as: config) {
                 if let refused, refused.tag == copy?.tag, refused.config.same(as: config), Date() < refused.until { throw refused.why }
                 do {
@@ -381,7 +409,8 @@ public final class PolicySync {
             // On disk before iCloud has it.
             await writing?.value
             guard isOn else { return }
-            guard withTunnels == (state.vault != nil && !removed), remove == (kept.removeTunnels == true), removed || wished == wishes else { continue }
+            guard withTunnels == (state.vault != nil && !removed), remove == (kept.removeTunnels == true), removed || wished == wishes,
+                  switched == kept.apart else { continue }
             if new != nil && (copy != nil || !round.doc.isEmpty) || erased {
                 do {
                     kept.tag = try await cloud.write(new ?? round.doc.data(), over: copy?.tag)
@@ -391,12 +420,14 @@ public final class PolicySync {
                 // A new copy may be in a new zone, which nobody watches yet.
                 if copy == nil { watching = false }
             }
+            for (uid, on) in switched ?? [:] where kept.apart?[uid] == on { kept.apart?[uid] = nil }
+            if kept.apart?.isEmpty == true { kept.apart = nil }
             keep(round.done)
             if remove { kept.removeTunnels = nil }
             for (ref, t) in picked where picks[ref] == t { picks[ref] = nil }
             if round.vaultProblem == nil { for (id, on) in wished where wishes[id] == on { wishes[id] = nil } }
             // Its key may come at any time.
-            let same = withTunnels == (state.vault != nil && !removed) && kept.removeTunnels != true && wishes.isEmpty
+            let same = withTunnels == (state.vault != nil && !removed) && kept.removeTunnels != true && wishes.isEmpty && kept.apart == nil
             settled = round.vaultProblem == nil && same ? round.config : nil
             return await watch()
         }
@@ -416,6 +447,7 @@ public final class PolicySync {
             if now != saved { saved = now }
         }
         kept.state.saved = saved
+        if kept.allApart != apart { apart = kept.allApart }
         kept.state.links.merge(picks) { _, new in new }
         kept.state.picked.merge(picks) { _, new in new }
     }
@@ -440,6 +472,7 @@ public final class PolicySync {
         kept.removeTunnels = nil
         kept.state = SyncState()
         kept.state.saved = []
+        (kept.apart, apart) = (nil, [])
         picks = [:]
         kept.tag = nil
         settled = nil

@@ -2745,6 +2745,8 @@
   "A device connected from {0} that cannot take these icons, most likely an older version. You can compare its own icons instead.": "一台裝置從 {0} 連線，但無法輸入這些圖示，很可能是舊版本。你可以改為比對它自己的圖示。",
   "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it.": "一台使用舊版本的裝置已連線，它要求輸入 7 個圖示。請更新該裝置，或在裝置上停止並重新連線：之後就可以與它比對圖示。",
   "A tunnel that is not saved in iCloud stays on this device, and your other devices do not see it in your policies. One that you switch off is taken out of iCloud, and every device keeps what it has.": "未儲存到 iCloud 的通道只留在此裝置上，你的其他裝置不會在策略中看到它。關閉某條通道的開關後，它會從 iCloud 中移除，各裝置保留已有的通道。",
+  "Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. Switched on, your other devices take over the tunnels of this device that are saved in iCloud.": "立即生效。每部裝置在此處自行選擇通道，策略的其餘部分會同步。開啟後，你的其他裝置會改用此裝置在此處選擇的、儲存在 iCloud 中的通道。",
+  "Applies at once. Your devices use the same tunnels here, of those saved in iCloud. Switched off, each device chooses its own and keeps what it has.": "立即生效。你的各裝置在此處使用相同的通道（僅限儲存在 iCloud 中的通道）。關閉後，每部裝置自行選擇通道，並保留現有的選擇。",
   "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud.": "立即生效。你的其他裝置可以取得這條通道及其金鑰、使用者名稱和密碼，此裝置也會取得儲存在 iCloud 中的通道。",
   "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has.": "立即生效。你的其他裝置會取得這條通道及其金鑰、使用者名稱和密碼。關閉後，它會從 iCloud 中移除，各裝置保留已有的通道。",
   "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it.": "將儲存在 iCloud 中的通道連同其金鑰、使用者名稱和密碼同步到此裝置。它們在 iCloud 中用只有你的裝置才擁有的金鑰（儲存在 iCloud 鑰匙圈中）鎖定。大多數伺服器只允許一個金鑰同時由一部裝置使用：兩部裝置同時使用同一通道時，可能會互相斷線。如果某部裝置已有自己的同名通道，則會保留自己的通道。",
@@ -2782,7 +2784,8 @@
   "Keep both": "兩個都保留",
   "Bring back": "恢復",
   "Made your own": "已變為你自己的",
-  "Make it your own…": "變為我自己的…"
+  "Make it your own…": "變為我自己的…",
+  "Sync This Policy’s Tunnels": "同步此策略的通道"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",

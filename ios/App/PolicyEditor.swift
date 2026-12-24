@@ -348,6 +348,7 @@ struct PolicyEditor: View {
                 ? tr("Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page.")
                 : tr("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page."))
         }
+        if !isNew, let sync = model.sync, let uid = policy.uid { PolicyTunnelsSection(sync: sync, policy: uid) }
         Section {
             Picker("Use First", selection: $policy.fastest) {
                 Text("The Top One").tag(false)

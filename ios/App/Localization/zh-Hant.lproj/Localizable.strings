@@ -78,6 +78,8 @@
 "App" = "App";
 "App rules never match on %@." = "App 規則在%1$@上永遠不會符合。";
 "App rules never match on %lld." = "App 規則在%1$lld上永遠不會符合。";
+"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. Switched on, your other devices take over the tunnels of this device that are saved in iCloud." = "立即生效。每部裝置在此處自行選擇通道，策略的其餘部分會同步。開啟後，你的其他裝置會改用此裝置在此處選擇的、儲存在 iCloud 中的通道。";
+"Applies at once. Your devices use the same tunnels here, of those saved in iCloud. Switched off, each device chooses its own and keeps what it has." = "立即生效。你的各裝置在此處使用相同的通道（僅限儲存在 iCloud 中的通道）。關閉後，每部裝置自行選擇通道，並保留現有的選擇。";
 "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "立即生效。你的其他裝置可以取得這條通道及其金鑰、使用者名稱和密碼，此裝置也會取得儲存在 iCloud 中的通道。";
 "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "立即生效。你的其他裝置會取得這條通道及其金鑰、使用者名稱和密碼。關閉後，它會從 iCloud 中移除，各裝置保留已有的通道。";
 "Apps" = "App";
@@ -552,6 +554,7 @@
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "在目前執行的方案中開關一個策略。策略關閉期間，它的流量可能不經通道直接連線。傳回該策略是否開啟。";
 "Sync Now" = "立即同步";
 "Sync Policies with iCloud" = "透過 iCloud 同步策略";
+"Sync This Policy’s Tunnels" = "同步此策略的通道";
 "Sync Tunnels Saved in iCloud" = "同步儲存在 iCloud 中的通道";
 "Tags" = "標籤";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "將 Snake 從「設定」>「VPN」中移除。策略和通道保留在 App 中。";

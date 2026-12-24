@@ -528,6 +528,76 @@ import Testing
         #expect(try await inICloud(cloud) == ["A"] && again.sync.isSaved("A-here") && !again.sync.isSaved("B-here"))
     }
 
+    /// A Mac and a phone that share Home and Work, with the policy One.
+    private func sharing(_ cloud: MemoryCloud) async -> (mac: Device, phone: Device) {
+        let safe = MemorySafe(), mac = Device(cloud, tunnels: ["Home", "Work"], safe: safe), phone = Device(cloud, tunnels: ["Home", "Work"], safe: safe)
+        for d in [mac, phone] { d.saved.tunnels[1].conf = "work" }
+        mac.add("One")
+        _ = await mac.sync.turnOn()
+        await mac.share()
+        _ = await phone.sync.turnOn()
+        await phone.sync.addTunnels()
+        return (mac, phone)
+    }
+
+    @Test func eachDeviceChoosesTheTunnelsOfAPolicy() async throws {
+        let cloud = MemoryCloud(), (mac, phone) = await sharing(cloud), uid = try #require(mac.saved.policies[0].uid)
+        #expect(phone.saved.policies[0].tunnels == ["Home-here"])
+        await mac.sync.setSharesTunnels(of: uid, false)
+        await phone.sync.sync()
+        #expect(!mac.sync.sharesTunnels(of: uid) && !phone.sync.sharesTunnels(of: uid))
+        // Each keeps what it has, and none hears of the other's choice.
+        #expect([mac, phone].allSatisfy { $0.saved.policies[0].tunnels == ["Home-here"] && $0.saved.policies[0].missing == nil })
+        phone.saved.policies[0].tunnels = ["Work-here"]
+        phone.saved.policies[0].domains = ["a.example"]
+        await phone.sync.sync()
+        await mac.sync.sync()
+        #expect(mac.saved.policies[0].tunnels == ["Home-here"] && mac.saved.policies[0].domains == ["a.example"])
+        let doc = try #require(await cloud.read()).data
+        #expect(try SyncDoc.read(doc).policies[0].texts("tunnels").isEmpty)
+        // A device that has none yet is blocked until one is chosen.
+        let pad = Device(cloud, tunnels: [])
+        _ = await pad.sync.turnOn()
+        #expect(pad.saved.policies[0].missing == [.elsewhere] && !pad.sync.sharesTunnels(of: uid))
+        // Together again: the others take over this one's.
+        await phone.sync.setSharesTunnels(of: uid, true)
+        await mac.sync.sync()
+        #expect(mac.sync.sharesTunnels(of: uid) && mac.saved.policies.map(\.tunnels) == [["Work-here"]])
+        let writes = await cloud.written
+        for d in [phone, mac, phone] { await d.sync.sync() }
+        #expect(await cloud.written == writes)
+        #expect(phone.saved.policies.map(\.tunnels) == [["Work-here"]] && mac.sync.notes.isEmpty && phone.sync.notes.isEmpty)
+    }
+
+    @Test func aPolicySwitchedOffline() async throws {
+        let cloud = MemoryCloud(), (mac, phone) = await sharing(cloud), uid = try #require(mac.saved.policies[0].uid)
+        phone.ready = .no("offline")
+        await phone.sync.setSharesTunnels(of: uid, false)
+        #expect(!phone.sync.sharesTunnels(of: uid))
+        // Meanwhile the other one chooses another tunnel for all.
+        mac.saved.policies[0].tunnels = ["Work-here"]
+        await mac.sync.sync()
+        phone.ready = .yes
+        await phone.sync.sync()
+        await mac.sync.sync()
+        #expect(phone.saved.policies.map(\.tunnels) == [["Home-here"]] && mac.saved.policies.map(\.tunnels) == [["Work-here"]])
+        #expect(!mac.sync.sharesTunnels(of: uid) && !phone.sync.sharesTunnels(of: uid))
+    }
+
+    /// The one that shares again has only a tunnel that stays on it.
+    @Test func sharedAgainWithNoneInICloud() async throws {
+        let cloud = MemoryCloud(), (mac, phone) = await sharing(cloud), uid = try #require(mac.saved.policies[0].uid)
+        await mac.sync.setSharesTunnels(of: uid, false)
+        await phone.sync.sync()
+        mac.saved.tunnels.append(Tunnel(id: "own", name: "Own", type: TunnelType.wireGuard, conf: "own"))
+        mac.saved.policies[0].tunnels = ["own"]
+        await mac.sync.sync()
+        await mac.sync.setSharesTunnels(of: uid, true)
+        for d in [phone, mac, phone, mac] { await d.sync.sync() }
+        #expect(phone.saved.policies.map(\.tunnels) == [["Home-here"]] && mac.saved.policies[0].tunnels.contains("own"))
+        #expect(try await inICloud(cloud) == ["Home", "Work"])
+    }
+
     @Test func anEditThatLeavesNoWayStaysBlocked() throws {
         var old = ClientConfig()
         old.profileSwitches = true

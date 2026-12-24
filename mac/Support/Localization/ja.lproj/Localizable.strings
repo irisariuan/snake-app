@@ -85,6 +85,8 @@
 "App" = "アプリ";
 "App Path" = "アプリのパス";
 "App, PID, site, policy or DNS" = "アプリ、PID、サイト、ポリシー、DNS";
+"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. Switched on, your other devices take over the tunnels of this device that are saved in iCloud." = "すぐに反映されます。ここではデバイスごとにトンネルを選び、ポリシーのほかの部分は同期されます。オンにすると、このデバイスがここで使っているトンネルのうち iCloud に保存したものを、ほかのデバイスも使うようになります。";
+"Applies at once. Your devices use the same tunnels here, of those saved in iCloud. Switched off, each device chooses its own and keeps what it has." = "すぐに反映されます。iCloud に保存したトンネルについて、どのデバイスもここで同じものを使います。オフにすると、デバイスごとにトンネルを選び、今の選択はそのまま残ります。";
 "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "すぐに反映されます。ほかのデバイスは、このトンネルを鍵、ユーザ名、パスワードと一緒に受け取れるようになり、このデバイスは iCloud に保存したトンネルを受け取ります。";
 "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "すぐに反映されます。ほかのデバイスは、このトンネルを鍵、ユーザ名、パスワードと一緒に受け取ります。オフにすると iCloud から取り除かれますが、各デバイスにあるものはそのまま残ります。";
 "Apps" = "アプリ";
@@ -581,6 +583,7 @@
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "現在実行中のプロファイルでポリシーを切り替えます。ポリシーがオフの間、その通信はトンネルを通らずに直接出ていくことがあります。オンかどうかを返します。";
 "Sync Now" = "今すぐ同期";
 "Sync Policies with iCloud" = "iCloud でポリシーを同期";
+"Sync This Policy’s Tunnels" = "このポリシーのトンネルを同期";
 "Sync Tunnels Saved in iCloud" = "iCloud に保存したトンネルを同期";
 "Tablet" = "タブレット";
 "Tags" = "タグ";

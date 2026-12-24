@@ -2745,6 +2745,8 @@
   "A device connected from {0} that cannot take these icons, most likely an older version. You can compare its own icons instead.": "一台设备从 {0} 连接，但无法输入这些图标，很可能是旧版本。你可以改为比对它自己的图标。",
   "A device with an older version connected, which asks for 7 icons. Update it, or stop there and connect again: then you can compare icons with it.": "一台使用旧版本的设备已连接，它要求输入 7 个图标。请更新该设备，或在设备上停止并重新连接：之后就可以与它比对图标。",
   "A tunnel that is not saved in iCloud stays on this device, and your other devices do not see it in your policies. One that you switch off is taken out of iCloud, and every device keeps what it has.": "未保存到 iCloud 的隧道只留在此设备上，你的其他设备不会在策略中看到它。关闭某条隧道的开关后，它会从 iCloud 中移除，各设备保留已有的隧道。",
+  "Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. Switched on, your other devices take over the tunnels of this device that are saved in iCloud.": "立即生效。每台设备在此处自行选择隧道，策略的其余部分会同步。打开后，你的其他设备会改用此设备在此处选择的、保存在 iCloud 中的隧道。",
+  "Applies at once. Your devices use the same tunnels here, of those saved in iCloud. Switched off, each device chooses its own and keeps what it has.": "立即生效。你的各设备在此处使用相同的隧道（仅限保存在 iCloud 中的隧道）。关闭后，每台设备自行选择隧道，并保留现有的选择。",
   "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud.": "立即生效。你的其他设备可以获得这条隧道及其密钥、用户名和密码，此设备也会获得保存在 iCloud 中的隧道。",
   "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has.": "立即生效。你的其他设备会获得这条隧道及其密钥、用户名和密码。关闭后，它会从 iCloud 中移除，各设备保留已有的隧道。",
   "Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it.": "将保存在 iCloud 中的隧道连同其密钥、用户名和密码同步到此设备。它们在 iCloud 中用只有你的设备才拥有的密钥（保存在 iCloud 钥匙串中）锁定。大多数服务器只允许一个密钥同时由一台设备使用：两台设备同时使用同一隧道时，可能会互相断开。如果某台设备已有自己的同名隧道，则会保留自己的隧道。",
@@ -2782,7 +2784,8 @@
   "Keep both": "两个都保留",
   "Bring back": "恢复",
   "Made your own": "已变为你自己的",
-  "Make it your own…": "变为我自己的…"
+  "Make it your own…": "变为我自己的…",
+  "Sync This Policy’s Tunnels": "同步此策略的隧道"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要让某个名称不受 drop 规则影响，请写 !名称",

@@ -11,8 +11,9 @@ import Foundation
 public struct SyncDoc: Codable, Equatable, Sendable {
     /// Raised when an older app would misread the document; such an app
     /// leaves it alone.
-    /// 2: tunnels that are not saved in iCloud are not named.
-    public static let format = 2
+    /// 2: tunnels that are not saved in iCloud are not named. 3: for some
+    /// policies each device chooses the tunnels (`OwnTunnels.apart`).
+    public static let format = 3
 
     /// A tunnel as far as the others need to know it.
     public struct TunnelName: Codable, Equatable, Sendable {

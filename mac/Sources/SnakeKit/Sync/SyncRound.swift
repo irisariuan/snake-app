@@ -21,10 +21,13 @@ public struct SyncRound: Sendable {
     ///   - cloud: what iCloud holds; nil: nothing.
     ///   - wished: the tunnels that the person chose to save in iCloud since
     ///     the last round.
+    ///   - apart: policies (uids) that the person switched since then: true:
+    ///     each device chooses the tunnels.
     ///   - safe: opens the tunnels in iCloud; nil: this device does not share
     ///     them (as without `state.vault`), and leaves what is there.
     /// Throws when `cloud` cannot be used here (SyncError).
-    public init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, wished: Set<String> = [], safe: (any SyncSafe)? = nil,
+    public init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, wished: Set<String> = [], apart: [String: Bool] = [:],
+                safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
         var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: String?
         if let safe, var kept = state.vault {
@@ -66,11 +69,23 @@ public struct SyncRound: Sendable {
             theirs = theirs?.only(open)
             state.base = state.base?.only(open)
         }
+        // Policies for which each device chooses the tunnels, here and there.
+        let (was, there) = (state.base?.apart ?? [], theirs?.apart ?? []), known = Set(theirs?.policies.keys("uid") ?? [])
+        let alone = was.union(there).union(apart.keys).filter { u in
+            let mine = apart[u] ?? was.contains(u)
+            return mine == was.contains(u) && known.contains(u) ? there.contains(u) : mine
+        }
+        theirs = theirs?.without(tunnelsOf: alone)
+        state.base = state.base?.without(tunnelsOf: alone)
+        let joined = was.subtracting(alone).subtracting(there).filter { u in
+            theirs?.policies.contains { $0.text("uid") == u && !$0.texts("tunnels").isEmpty } ?? false
+        }
         let device = state.device ?? newID()
         state.device = device
         let links = Self.linked(state.links, theirs ?? SyncDoc(), c)
         var own = OwnTunnels(device: device, shared: Set((vault?.done.shared ?? [:]).values), links: links, before: state.own,
-                             theirs: theirs ?? SyncDoc(), base: state.base, known: open != nil)
+                             theirs: theirs ?? SyncDoc(), base: state.base, known: open != nil,
+                             apart: Set(alone.map { .policy($0) }), joined: Set(joined.map { .policy($0) }))
         /// The folders that got another name in `doc`.
         func names(_ doc: SyncDoc, since old: SyncDoc?) -> [OwnTunnels.Item: OwnTunnels.Item] {
             guard let old else { return [:] }
@@ -79,7 +94,7 @@ public struct SyncRound: Sendable {
 
         func export() throws -> (SyncDoc, [String: String]) {
             let there = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: links, own: own, names: names($0, since: state.base))) } ?? SyncLocal()
-            var e = SyncExport(c, state: state, links: links, theirs: theirs ?? SyncDoc(), there: there, own: own, newID: newID)
+            var e = SyncExport(c, state: state, links: links, theirs: theirs ?? SyncDoc(), there: there, own: own, apart: apart, newID: newID)
             let d = e.doc()
             own = e.own
             return (d, e.links)

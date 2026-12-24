@@ -8,6 +8,8 @@ import Testing
     struct Device {
         var config = ClientConfig()
         var state = SyncState()
+        /// Policies switched since the last round (OwnTunnels.apart).
+        var apart: [String: Bool] = [:]
         private static let safe = MemorySafe()
 
         /// Saves its tunnels in iCloud; other devices leave those there.
@@ -16,7 +18,7 @@ import Testing
             state.saved = Set(config.tunnels.map(\.id))
         }
 
-        func round(_ cloud: SyncDoc?) throws -> SyncRound { try SyncRound(config, state: state, cloud: cloud, safe: Self.safe) }
+        func round(_ cloud: SyncDoc?) throws -> SyncRound { try SyncRound(config, state: state, cloud: cloud, apart: apart, safe: Self.safe) }
 
         init(tunnels: [String], routers: [String] = [], mode: String = Mode.isolated) {
             for t in tunnels { config.tunnels.append(Tunnel(id: "\(t)-here", name: t, type: TunnelType.wireGuard, conf: "secret \(t)")) }
@@ -29,7 +31,7 @@ import Testing
         @discardableResult
         mutating func sync(_ cloud: inout SyncDoc?) throws -> [SyncNotice] {
             let r = try round(cloud)
-            (config, state) = (r.config, r.done)
+            (config, state, apart) = (r.config, r.done, [:])
             if r.uploads { cloud = try SyncDoc.read(r.doc.data()) }
             return r.notices
         }
@@ -316,7 +318,7 @@ import Testing
         try a.sync(&cloud)
         #expect(cloud?.policies[0]["future"] == .string("x"))
         #expect(cloud?.policies[0]["leak"] == .object(["later": .bool(true), "block_quic": .bool(true)]))
-        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":3,"policies":7}"#.utf8)) }
+        #expect(throws: SyncError.newerApp) { try SyncDoc.read(Data(#"{"format":4,"policies":7}"#.utf8)) }
     }
 
     @Test func whatItCannotReadStopsTheRound() throws {
@@ -744,7 +746,7 @@ import Testing
                 let d = devices[i].config
                 let n = d.policies.isEmpty ? 0 : Int.random(in: 0..<d.policies.count, using: &rng)
                 let tunnel = d.tunnels.randomElement(using: &rng)
-                let kind = d.policies.isEmpty ? 0 : Int.random(in: 0..<18, using: &rng)
+                let kind = d.policies.isEmpty ? 0 : Int.random(in: 0..<20, using: &rng)
                 switch kind {
                 case 0, 1:
                     made += 1
@@ -772,6 +774,7 @@ import Testing
                     if let t = tunnel, devices[i].state.vault != nil {
                         devices[i].state.saved = (devices[i].state.saved ?? []).symmetricDifference([t.id])
                     }
+                case 18: if let u = d.policies[n].uid { devices[i].apart[u] = Bool.random(using: &rng) }
                 default: if let t = tunnel, Int.random(in: 0..<4, using: &rng) == 0 { devices[i].config.removeTunnel(id: t.id) }
                 }
                 devices[i].config.groupFolders()
@@ -809,8 +812,11 @@ import Testing
     func keepsItsOwn(_ old: Device, _ new: Device) {
         let shared = Set((old.state.vault?.shared ?? [:]).values).union((new.state.vault?.shared ?? [:]).values).union(old.state.links.values).union(new.state.links.values)
         let now = Dictionary(new.config.policies.map { ($0.uid ?? "", $0.tunnels) }, uniquingKeysWith: { a, _ in a })
+        // Where each device chooses, not even one in iCloud goes.
+        let apart = new.state.base?.apart ?? []
         for p in old.config.policies {
             guard let u = p.uid, let t = now[u] else { continue }
+            if apart.contains(u) { #expect(Set(p.tunnels).isSubset(of: t)) }
             #expect(Set(p.tunnels).subtracting(shared).isSubset(of: t))
         }
     }

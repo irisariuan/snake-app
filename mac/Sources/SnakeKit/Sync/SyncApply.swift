@@ -38,7 +38,7 @@ extension SyncRound {
                now.map({ !$0.tunnels.isEmpty || $0.missing.contains { $0.kind == Missing.tunnel } }) ?? true {
                 missing.append(.elsewhere)
             }
-            f[OwnTunnels.field] = nil
+            (f[OwnTunnels.field], f[OwnTunnels.apart]) = (nil, nil)
             f.set("tunnels", own)
             if var places = f["at_routers"]?.fields {
                 places = places.filter { routers.contains($0.key) }
