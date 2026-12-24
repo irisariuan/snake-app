@@ -17,11 +17,14 @@ namespace Snake;
 public sealed partial class ExchangeContents : StackPanel
 {
     private const string RawKey = "live_traffic_raw";
-    private readonly Exchange exchange;
-    private readonly AppModel model;
+    private readonly Exchange exchange = new();
+    private readonly AppModel? model;
+    /// Only this, in place of an exchange.
+    private readonly (string Title, ParsedExchange.Body Body)? message;
     private readonly StackPanel shown = Ui.Stack(8);
 
-    public ExchangeContents(Exchange e, AppModel model)
+    /// chosen is called when the choice between parsed and raw changes.
+    public ExchangeContents(Exchange e, AppModel model, Action? chosen = null)
     {
         (exchange, this.model) = (e, model);
         Spacing = 8;
@@ -36,6 +39,7 @@ public sealed partial class ExchangeContents : StackPanel
             {
                 Prefs.Set(RawKey, how.SelectedItem == how.Items[1]);
                 Fill();
+                chosen?.Invoke();
             };
             Children.Add(how);
         }
@@ -44,9 +48,24 @@ public sealed partial class ExchangeContents : StackPanel
         Fill();
     }
 
-    private void Fill()
+    /// A message of a WebSocket, shown as was chosen for all contents.
+    public ExchangeContents(string title, ParsedExchange.Body body)
+    {
+        message = (title, body);
+        Children.Add(shown);
+        ActualThemeChanged += (_, _) => Fill();
+        Fill();
+    }
+
+    public void Fill()
     {
         shown.Children.Clear();
+        if (message is { } m)
+        {
+            if (Prefs.Get(RawKey, false)) RawBody(m.Title, m.Body, null, true);
+            else Parsed(m.Title, m.Body, null, true);
+            return;
+        }
         var (sent, answered) = (Lines(exchange.RequestHeaders), Lines(exchange.AnswerHeaders));
         if (exchange.Parsed is not { } p)
         {
@@ -101,7 +120,7 @@ public sealed partial class ExchangeContents : StackPanel
     /// Saves a whole body where the person chooses.
     private void Save(Exchange.Whole? whole, bool sent)
     {
-        if (whole is null) return;
+        if (whole is null || model is null) return;
         var problem = Ui.Note("");
         problem.Visibility = Visibility.Collapsed;
         var save = new Button { Content = Tr.T("Save body…") };

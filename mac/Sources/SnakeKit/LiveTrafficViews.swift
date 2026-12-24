@@ -121,7 +121,7 @@ public struct ExchangeForm<Connection: View>: View {
             if read, !exchange.missing.isEmpty {
                 Section { ForEach(exchange.missing, id: \.self) { Text($0).foregroundStyle(.secondary) } }
             }
-            ExchangeContents(exchange: exchange, helper: helper)
+            ExchangeContents(helper: helper, exchange: exchange, read: read)
             Complaint(problem.map { said($0) })
             connection
         }
@@ -132,11 +132,13 @@ public struct ExchangeForm<Connection: View>: View {
                 do {
                     exchange = try await helper.exchange(exchange.id)
                     read = true
+                    problem = nil
                 } catch {
                     guard !Task.isCancelled else { return }
                     problem = error.localizedDescription
                     if !kept { exchange.dropContents() }
-                    return
+                    // A WebSocket stays open for long: one failure does not end it.
+                    guard exchange.webSocket == true else { return }
                 }
                 if !exchange.done { try? await Task.sleep(for: .seconds(1)) }
             } while !exchange.done && !Task.isCancelled

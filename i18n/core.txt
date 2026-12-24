@@ -849,6 +849,11 @@ nothing goes behind the value: options go in brackets behind the command, and a 
 {0}= stands there twice
 in must be upload or download, not "{0}"
 part must be url, headers or body, not "{0}"
+part must be url, headers, body or message, not "{0}"
+part must be body or message here
+fake: answers a request, not a message of a WebSocket: part must be url, headers or body
+part=message is for WebSockets, whose status is always 101: leave status= out
+regex= does not go with a field
 regex must be true or false, not "{0}"
 {0} must be true or false, not "{1}"
 more than {0} rules that do something with the traffic
@@ -858,6 +863,7 @@ take a text out
 the text to put there instead
 which way: upload or download
 where to look: url, headers or body
+where to look: url, headers, body or message
 Answered by Snake: a fake response
 answer a site's requests yourself
 what is answered
@@ -897,5 +903,6 @@ what the site answers
 the address of the request
 the headers, as name: value
 the contents, if they are text
+the messages of a WebSocket, if they are text
 HTTPS interception: "{0}": {1}
 HTTPS interception: {0}
