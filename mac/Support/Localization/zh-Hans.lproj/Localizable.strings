@@ -402,6 +402,7 @@
 "On This Router's Network" = "在此路由器的网络中";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %@ to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "在不属于任何已保存路由器的网络中。经由路由器：流量通过%1$@到该路由器的隧道，由路由器自己当前的策略决定去向；这些策略不会拷贝到这里。";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "在不属于任何已保存路由器的网络中。经由路由器：流量通过%1$lld到该路由器的隧道，由路由器自己当前的策略决定去向；这些策略不会拷贝到这里。";
+"On iPhone and iPad this does not work in a browser that uses its own encrypted DNS." = "在 iPhone 和 iPad 上，这对使用自带加密 DNS 的浏览器无效。";
 "On or Off" = "开或关";
 "On this network it finds %@ by itself. A phone can scan the code too." = "在此网络中，设备会自动找到%1$@。手机也可以扫描二维码。";
 "On this network it finds %lld by itself. A phone can scan the code too." = "在此网络中，设备会自动找到%1$lld。手机也可以扫描二维码。";
@@ -412,6 +413,7 @@
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "仅限你在这里配对的设备，且仅限同一网络。它们几乎可以做你在这里能做的一切：查看你的活动和隧道密钥，并更改所有设置。它们不能停止辅助程序，也不能选择谁来管理这台 Mac。按住 Control 键点按设备即可移除。";
 "Only on This Device" = "仅在此设备上";
 "Open All Listed Sites" = "打开所有列出的网站";
+"Open Sites That Apps Hide (Experimental)" = "打开 App 隐藏的网站（实验性）";
 "Open Snake" = "打开 Snake";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "请在设备的 %1$@ App 中打开该文件。它包含设备的密钥，请私下传送，用完后删除。Snake 不保留副本，请立即保存。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "请在设备的 %1$lld App 中打开该文件。它包含设备的密钥，请私下传送，用完后删除。Snake 不保留副本，请立即保存。";
@@ -585,6 +587,7 @@
 "Snakey Server" = "Snakey 服务器";
 "Snakey Traffic" = "Snakey 流量";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "有些 App 只接受自己网站的证书，因此无法打开它们的连接。Snake 过一段时间会再次尝试。";
+"Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Other sites stay closed and hidden." = "有些浏览器会隐藏所连接的网站（ECH），Snake 不会打开这些连接。开启后，策略的 MITM 标签页中的网站在这种情况下也会打开，并由 Snake 对网络隐藏它们的域名。其他网站不会打开，域名仍然隐藏。";
 "Start Again" = "重新开始";
 "Start Routing" = "开始路由";
 "Starts routing, so this Mac's traffic follows your policies." = "开始路由，让这台 Mac 的流量遵循你的策略。";

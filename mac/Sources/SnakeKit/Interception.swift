@@ -22,6 +22,8 @@ public struct Interception: Codable, Equatable, Sendable {
     public var echOnly: Bool?
     /// The site's name goes on as the app sent it.
     public var echAsSent: Bool?
+    /// Listed sites are opened also where the app hides their name (ECH).
+    public var openECH: Bool?
     public var blockRefused: Bool?
     @NullAsEmpty public var rules: [ContentRule] = []
 
@@ -30,6 +32,7 @@ public struct Interception: Codable, Equatable, Sendable {
         case siteRules = "site_rules"
         case echOnly = "ech_only"
         case echAsSent = "ech_as_sent"
+        case openECH = "open_ech"
         case blockRefused = "block_refused"
     }
 
@@ -49,6 +52,11 @@ public struct Interception: Codable, Equatable, Sendable {
     public var upgradesECH: Bool {
         get { echAsSent != true }
         set { echAsSent = newValue ? nil : true }
+    }
+
+    public var opensECH: Bool {
+        get { openECH ?? false }
+        set { openECH = newValue ? true : nil }
     }
 
     public var blocksRefused: Bool {

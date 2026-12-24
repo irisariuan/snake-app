@@ -244,6 +244,7 @@ public struct InterceptionSettings: View {
 
     private var waiting: [String] { host.config.policies.filter { $0.hasSites && $0.mitmHeld == true }.map(\.name) }
     private var knowsECH: Bool { host.status?.knows("mitm_ech") ?? true }
+    private var knowsOpenECH: Bool { host.status?.knows("open_ech") ?? true }
     private var names: [String] { host.config.policies.filter(\.hasSites).map(\.name) }
 
     /// The list for all connections, from before.
@@ -301,6 +302,15 @@ public struct InterceptionSettings: View {
                 if !knowsECH { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
             }
             .disabled(!knowsECH || config.hiddenOnly)
+            Toggle(isOn: toggle(tr("Open Sites That Apps Hide"), \.opensECH)) {
+                Text("Open Sites That Apps Hide (Experimental)")
+                Text("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Other sites stay closed and hidden.")
+                #if os(iOS)
+                Text("On iPhone and iPad this does not work in a browser that uses its own encrypted DNS.")
+                #endif
+                if !knowsOpenECH { Text("The Snake that runs the policies is older and would not keep this. Update it first.") }
+            }
+            .disabled(!knowsOpenECH)
             Toggle(isOn: toggle(tr("Block Apps That Refuse the Certificate"), \.blocksRefused)) {
                 Text("Block Apps That Refuse the Certificate")
                 Text("Off: their connections to the site go on unopened.")

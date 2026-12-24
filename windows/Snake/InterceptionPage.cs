@@ -38,11 +38,12 @@ public sealed class InterceptionPage : LivePage
     private bool Known => Model.Status?.Knows("mitm") ?? true;
     private bool KnowsMove => Model.Status?.Knows("mitm_move") ?? true;
     private bool KnowsEch => Model.Status?.Knows("mitm_ech") ?? true;
+    private bool KnowsOpenEch => Model.Status?.Knows("open_ech") ?? true;
     private List<string> Named => [.. Model.Config.Policies.Where(p => p.HasSites()).Select(p => p.Name)];
     private List<string> Held => [.. Model.Config.Policies.Where(p => p.HasSites() && p.MitmHeld == true).Select(p => p.Name)];
     private Interception Settings => Model.Config.Mitm ?? new();
 
-    protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsMove, KnowsEch, Named, Held, Model.Config.Mitm, status, moving, moved, moveRefused, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
+    protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsMove, KnowsEch, KnowsOpenEch, Named, Held, Model.Config.Mitm, status, moving, moved, moveRefused, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
 
     /// For screenshots (SNAKE_OPEN): rule.
     protected override void Open(string[] what)
@@ -81,6 +82,7 @@ public sealed class InterceptionPage : LivePage
             Ui.Label(Tr.T("Policies with rules"), Named is { Count: > 0 } names ? string.Join(", ", names) : Tr.T("None")),
             Ui.Note(Tr.T("The MITM tab of a policy says which sites are opened.") + (Held is { Count: > 0 } held ? " " + Tr.F($"These wait for your yes in that tab: {string.Join(", ", held)}.") : "")),
             Upgrade(m),
+            OpenHidden(m),
             Switch(Tr.T("Block apps that refuse the certificate"), Tr.T("Off: their connections to the site go on unopened."), m.BlockRefused == true, on => Change(x => x.BlockRefused = on ? true : null))));
 
         page.Children.Add(Ui.Row(Ui.Heading(Tr.T("Content rules")), Editing(Ui.Button(Tr.T("New rule"), Ui.Glyph.Add, () => _ = Edit(null)))));
@@ -149,6 +151,15 @@ public sealed class InterceptionPage : LivePage
         }
         all.Children.Add(row);
         if (!KnowsEch) all.Children.Add(Editors.Older(false));
+        return all;
+    }
+
+    /// The switch for sites whose name programs hide themselves.
+    private StackPanel OpenHidden(Interception m)
+    {
+        var all = Ui.Stack(12);
+        all.Children.Add(Switch(Tr.T("Open sites that apps hide (experimental)"), Tr.T("Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Other sites stay closed and hidden."), m.OpenEch == true, on => Change(x => x.OpenEch = on ? true : null), KnowsOpenEch));
+        if (!KnowsOpenEch) all.Children.Add(Editors.Older(false));
         return all;
     }
 

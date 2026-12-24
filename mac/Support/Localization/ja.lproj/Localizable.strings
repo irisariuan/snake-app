@@ -402,6 +402,7 @@
 "On This Router's Network" = "このルーターのネットワーク上";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %@ to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "保存したルーター以外のネットワークで使います。「ルーター経由」では、通信は%1$@からそのルーターへのトンネルを通り、ルーター自身の現在のポリシーが行き先を決めます。ここには何もコピーされません。";
 "On any network that is not one of your saved routers'. Via a router: the traffic goes through the tunnel of %lld to that router, and the router's own, current policies decide where it goes; nothing of them is copied here." = "保存したルーター以外のネットワークで使います。「ルーター経由」では、通信は%1$lldからそのルーターへのトンネルを通り、ルーター自身の現在のポリシーが行き先を決めます。ここには何もコピーされません。";
+"On iPhone and iPad this does not work in a browser that uses its own encrypted DNS." = "iPhone と iPad では、独自の暗号化 DNS を使うブラウザには効きません。";
 "On or Off" = "オンまたはオフ";
 "On this network it finds %@ by itself. A phone can scan the code too." = "このネットワークでは、%1$@が自動的に見つかります。スマートフォンならコードを読み取ることもできます。";
 "On this network it finds %lld by itself. A phone can scan the code too." = "このネットワークでは、%1$lldが自動的に見つかります。スマートフォンならコードを読み取ることもできます。";
@@ -412,6 +413,7 @@
 "Only devices you pair here, and only on the same network. They can do almost everything you can do here: see your activity and your tunnels’ keys, and change every setting. They cannot stop the helper or choose who manages this Mac. Control-click a device to remove it." = "ここでペアリングしたデバイスだけが、同じネットワーク上でのみ管理できます。ここでできることのほとんどができます。アクティビティやトンネルの鍵を見たり、すべての設定を変更したりできます。ヘルパーを停止したり、この Mac を管理できる相手を選んだりすることはできません。デバイスを Control キーを押しながらクリックすると削除できます。";
 "Only on This Device" = "このデバイスにのみあるもの";
 "Open All Listed Sites" = "リストのすべてのサイトを開く";
+"Open Sites That Apps Hide (Experimental)" = "アプリが隠すサイトを開く（試験的）";
 "Open Snake" = "Snake を開く";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "デバイスの %1$@ アプリでこのファイルを開いてください。デバイスの鍵が入っているため、非公開で移し、その後は削除してください。Snake は控えを残しません。今すぐ保存してください。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "デバイスの %1$lld アプリでこのファイルを開いてください。デバイスの鍵が入っているため、非公開で移し、その後は削除してください。Snake は控えを残しません。今すぐ保存してください。";
@@ -585,6 +587,7 @@
 "Snakey Server" = "Snakey サーバー";
 "Snakey Traffic" = "Snakey の通信";
 "Some apps accept only their own site’s certificate, so nothing can open their connections. Snake tries again after a while." = "自分のサイトの証明書しか受け付けないアプリがあり、その接続は開けません。Snake はしばらくしてからもう一度試します。";
+"Some browsers hide which site they connect to (ECH), and Snake leaves those connections alone. On: the sites in the MITM tabs of your policies are opened then too, and Snake itself hides their name from the network. Other sites stay closed and hidden." = "接続先のサイトを隠すブラウザがあり（ECH）、Snake はその接続に手を加えません。オンにすると、その場合もポリシーの MITM タブにあるサイトを開き、サイトの名前は Snake がネットワークから隠します。ほかのサイトは開かれず、隠されたままです。";
 "Start Again" = "もう一度始める";
 "Start Routing" = "ルーティングを開始";
 "Starts routing, so this Mac's traffic follows your policies." = "ルーティングを開始し、この Mac の通信をポリシーに従わせます。";

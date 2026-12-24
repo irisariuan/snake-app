@@ -10,9 +10,10 @@ public class InterceptionTests
     [Fact]
     public void SettingsKeepWhatTheyDoNotKnow()
     {
-        const string text = """{"on":true,"domains":["example.com"],"rules":[{"sites":[],"apps":[],"direction":"upload","where":"url","pattern":"/track","action":"block","new":[2]}],"later":{"a":1}}""";
+        const string text = """{"on":true,"domains":["example.com"],"open_ech":true,"rules":[{"sites":[],"apps":[],"direction":"upload","where":"url","pattern":"/track","action":"block","new":[2]}],"later":{"a":1}}""";
         var c = Json.Read<ClientConfig>("{\"mitm\":" + text + "}");
         Assert.Null(c.Extra);
+        Assert.True(c.Mitm!.OpenEch);
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(text), JsonNode.Parse(Json.Write(c))!["mitm"]));
         // Not kept once the person emptied them.
         var empty = new ClientConfig();
