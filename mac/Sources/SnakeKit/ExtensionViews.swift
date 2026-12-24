@@ -255,12 +255,14 @@ struct ExtensionQuestion: View {
             .navigationTitle(tr("Allow “\(name)”?"))
             .asSheet()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Not Now") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Not Now") { dismiss() }.disabled(asking) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Allow") { allow() }.disabled(shown == nil || asking)
                 }
             }
         }
+        // Nobody would see why it was refused.
+        .interactiveDismissDisabled(asking)
         .task(id: turn) { await read() }
     }
 
