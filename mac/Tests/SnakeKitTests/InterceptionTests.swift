@@ -229,7 +229,7 @@ import Testing
     }
 
     @Test func fakeForm() throws {
-        let json = #"{"fake":{"site":"a.example/x","methods":["GET"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["name:curl"]}}"#
+        let json = #"{"fake":{"site":"a.example/x","methods":["GET"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["name:curl"],"comment":"why"}}"#
         let fake = try #require(JSONDecoder().decode(FakeLine.self, from: Data(json.utf8)).fake)
         var form = FakeDraft(fake)
         #expect(form.delay == "1.5" && form.headers == "Location: https://b.example/" && form.apps == "app:name:curl")

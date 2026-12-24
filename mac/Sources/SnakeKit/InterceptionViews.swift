@@ -90,37 +90,57 @@ struct FakeResponsesSection<Apps: View>: View {
     @Binding var text: String
     let known: Bool
     let apps: (Binding<String>) -> Apps
-    @State private var draft: FakeDraft?
-    @State private var problem: String?
 
     var body: some View {
         Section {
             ForEach(FakeLines.all(in: text)) { e in
-                Button { open(e) } label: {
-                    HStack {
-                        Text(verbatim: e.line.escapingControls)
-                            .font(.callout.monospaced()).lineLimit(2).truncationMode(.tail)
-                        Spacer()
-                        Image(systemName: "chevron.forward").foregroundStyle(.tertiary)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(!known)
+                FakeOpener(host: host, text: $text, entry: e, apps: apps).disabled(!known)
             }
-            Button("Add Fake Response…") { draft = FakeDraft() }
-                .disabled(!known)
-                .sheet(item: $draft) { d in
-                    FakeResponseEditor(helper: host.helper, draft: d, apps: apps) { line in
-                        text = FakeLines.putting(line, for: d.old, in: text)
-                    }
-                }
-            if let problem { Label(said(problem), systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+            FakeOpener(host: host, text: $text, entry: nil, apps: apps).disabled(!known)
         } header: {
             Text("Fake Responses")
         } footer: {
             Text(known ? tr("Snake answers these requests itself, also when the site is down or does not exist. Only secure pages (https) can be answered.")
                 : tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+        }
+    }
+}
+
+/// Opens the form for a line, or for a new one (nil). Each has its own sheet:
+/// a row that is scrolled away cannot show one for the others.
+private struct FakeOpener<Apps: View>: View {
+    let host: any FollowHost
+    @Binding var text: String
+    let entry: FakeLines.Entry?
+    let apps: (Binding<String>) -> Apps
+    @State private var draft: FakeDraft?
+    @State private var problem: String?
+
+    var body: some View {
+        Group {
+            if let entry {
+                Button { open(entry) } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            // The start of it: a body can be long.
+                            Text(verbatim: String(entry.line.prefix(200)).escapingControls)
+                                .font(.callout.monospaced()).lineLimit(2).truncationMode(.tail)
+                            Spacer()
+                            Image(systemName: "chevron.forward").foregroundStyle(.tertiary)
+                        }
+                        if let problem { Label(said(problem), systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button("Add Fake Response…") { draft = FakeDraft() }
+            }
+        }
+        .sheet(item: $draft) { d in
+            FakeResponseEditor(helper: host.helper, draft: d, apps: apps) { line in
+                text = FakeLines.putting(line, for: d.old, in: text)
+            }
         }
     }
 
@@ -144,6 +164,8 @@ struct FakeResponseEditor<Apps: View>: View {
     @State private var draft: FakeDraft
     @State private var complaint: String?
     @State private var asking = false
+    /// Cancelled: an answer that still comes changes nothing.
+    @State private var left = false
     private let helper: any HelperAPI
     private let apps: (Binding<String>) -> Apps
     private let save: (String) -> Void
@@ -192,7 +214,14 @@ struct FakeResponseEditor<Apps: View>: View {
                 } header: {
                     Text("Which Requests")
                 } footer: {
-                    Text("With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("With a path, only the addresses below it. Methods are such as GET, POST. With a text, only the requests that contain it.")
+                        if draft.fake.text?.isEmpty == false {
+                            Text(draft.fake.regex == true
+                                ? tr("As in Go (RE2). (?i) at the start ignores upper and lower case.")
+                                : tr("Upper and lower case count the same."))
+                        }
+                    }
                 }
                 Section {
                     field(tr("Status"), $draft.status, "200")
@@ -227,12 +256,18 @@ struct FakeResponseEditor<Apps: View>: View {
             .navigationTitle(draft.old == nil ? tr("New Fake Response") : tr("Fake Response"))
             .asSheet()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        left = true
+                        dismiss()
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { finish() }.disabled(asking || draft.fake.site.isEmpty)
                 }
             }
         }
+        .onDisappear { left = true }
     }
 
     private func finish() {
@@ -243,7 +278,9 @@ struct FakeResponseEditor<Apps: View>: View {
         Task {
             defer { asking = false }
             do {
-                save(try await helper.line(of: fake))
+                let line = try await helper.line(of: fake)
+                guard !left else { return }
+                save(line)
                 dismiss()
             } catch {
                 complaint = said(error.localizedDescription)

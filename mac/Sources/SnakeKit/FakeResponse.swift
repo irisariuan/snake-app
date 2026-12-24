@@ -29,9 +29,11 @@ public struct FakeResponse: Codable, Equatable, Sendable {
     public var binary: Bool?
     public var vars: Bool?
     public var delayMS: Int64?
+    /// What stands behind # in the line.
+    public var comment: String?
 
     enum CodingKeys: String, CodingKey {
-        case site, methods, text, part, regex, apps, status, type, headers, body, binary, vars
+        case site, methods, text, part, regex, apps, status, type, headers, body, binary, vars, comment
         case delayMS = "delay_ms"
     }
 

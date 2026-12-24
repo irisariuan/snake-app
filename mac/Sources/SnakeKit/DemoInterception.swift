@@ -49,7 +49,7 @@ extension DemoHelper {
                 if f.site.isEmpty { said.error = "write one site, with a path if you like, as in example.com/api" }
                 else { said.line = "fake" + (f.status == 200 ? "" : "[status=\(f.status)]") + ":" + f.site + (f.body.map { ";body:" + $0 } ?? "") }
             } else if let line = body.flatMap({ try? JSONDecoder().decode([String: String].self, from: $0) })?["line"],
-                      let m = line.wholeMatch(of: /fake(?:\[status=(\d+)\])?:([^;]+)(?:;body:(.*))?/) {
+                      let m = line.wholeMatch(of: #/fake(?:\[status=(\d+)\])?:([^;]+)(?:;body:(.*))?/#) {
                 var f = FakeResponse()
                 (f.site, f.status, f.body) = (String(m.2), m.1.flatMap { Int($0) } ?? 200, m.3.map(String.init))
                 said.fake = f

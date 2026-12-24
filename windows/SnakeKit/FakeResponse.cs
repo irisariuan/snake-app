@@ -30,10 +30,23 @@ public sealed class FakeResponse
     [JsonPropertyName("binary")] public bool? Binary { get; set; }
     [JsonPropertyName("vars")] public bool? Vars { get; set; }
     [JsonPropertyName("delay_ms")] public long? DelayMs { get; set; }
+    /// What stands behind # in the line.
+    [JsonPropertyName("comment")] public string? Comment { get; set; }
 
     [JsonIgnore] public string HeadersText => string.Join("\n", Headers.Select(h => $"{h.Name}: {h.Value}"));
     [JsonIgnore] public string DelayText => DelayMs is > 0 and var ms ? (ms / 1000m).ToString("0.###", CultureInfo.InvariantCulture) : "";
     [JsonIgnore] public string AppsText => RulesText.Apps(new Policy { Apps = Apps });
+
+    /// The body for a text box, which has \r for a new line.
+    [JsonIgnore] public string BodyText => Body?.Replace("\r\n", "\r").Replace('\n', '\r') ?? "";
+
+    /// What the text box now has becomes the body; the new lines of one that
+    /// nobody changed stay as they were.
+    public void TakeBody(string typed)
+    {
+        typed = typed.Replace("\r\n", "\r").Replace('\n', '\r');
+        if (typed != BodyText) Body = typed.Replace('\r', '\n');
+    }
 
     /// Takes the texts of the form. Returns what is wrong with them.
     public string? Take(string status, string methods, string headers, string delay, string apps)
@@ -55,8 +68,7 @@ public sealed class FakeResponse
         if (string.IsNullOrEmpty(Text)) (Text, Part, Regex) = (null, null, null);
         if (string.IsNullOrEmpty(Part)) Part = null;
         if (string.IsNullOrWhiteSpace(Type)) Type = null;
-        // A text box gives \r for a new line.
-        Body = string.IsNullOrEmpty(Body) ? null : Body.Replace("\r\n", "\n").Replace('\r', '\n');
+        if (string.IsNullOrEmpty(Body)) Body = null;
         if (Binary == true) Body = Body is null ? null : string.Concat(Body.Where(c => !char.IsWhiteSpace(c)));
         return null;
     }

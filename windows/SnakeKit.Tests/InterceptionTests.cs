@@ -207,16 +207,21 @@ public class InterceptionTests
     [Fact]
     public void FormOfAFake()
     {
-        const string text = """{"site":"a.example/x","methods":["GET"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["name:curl"]}""";
+        const string text = """{"site":"a.example/x","methods":["GET"],"text":"t","part":"url","status":302,"headers":[{"name":"Location","value":"https://b.example/"}],"body":"a\nb","vars":true,"delay_ms":1500,"apps":["name:curl"],"comment":"why"}""";
         var f = Json.Read<FakeResponse>(text);
         Assert.Equal(("1.5", "Location: https://b.example/", "app:name:curl"), (f.DelayText, f.HeadersText, f.AppsText));
         Assert.Null(f.Take("302", "GET", f.HeadersText, f.DelayText, f.AppsText));
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(text), JsonNode.Parse(Json.Write(f))));
         f.Text = "";
-        f.Body = "a\r\nb\rc";
+        f.TakeBody("a\r\nb\rc");
         Assert.Null(f.Take(" 200 ", "get,  post", "X-A: 1\rX-B: 2", "0,25", ""));
         Assert.Equal(["GET", "POST"], f.Methods);
         Assert.True(f.Part is null && f.DelayMs == 250 && f.Body == "a\nb\nc" && f.Headers.Count == 2);
+        // A body that nobody changed keeps its new lines.
+        f.Body = "a\r\nb";
+        Assert.Equal("a\rb", f.BodyText);
+        f.TakeBody("a\rb");
+        Assert.Equal("a\r\nb", f.Body);
         foreach (var bad in new[] { "", "0", "x" }) Assert.NotNull(f.Take(bad, "", "", "", ""));
         foreach (var bad in new[] { "61", "-1", "x" }) Assert.NotNull(f.Take("200", "", "", bad, ""));
         Assert.NotNull(f.Take("200", "", "no colon", "", ""));
