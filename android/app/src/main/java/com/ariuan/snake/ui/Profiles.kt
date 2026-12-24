@@ -61,9 +61,9 @@ private fun RouterLink.title(): String = name.ifEmpty { key.take(12) }
  * opens them (onDefault).
  */
 @Composable
-fun ProfileRow(config: Config, status: Status, onOpen: () -> Unit, onLists: () -> Unit, onDefault: (() -> Unit)? = null) {
+fun ProfileRow(config: Config, status: Status, onOpen: () -> Unit, onLists: () -> Unit, onDefault: (() -> Unit)? = null, onExtensions: (() -> Unit)? = null) {
     Group {
-        val count = if (onDefault == null) 2 else 3
+        val count = 2 + listOfNotNull(onDefault, onExtensions).size
         GroupItem(
             index = 0,
             count = count,
@@ -79,7 +79,17 @@ fun ProfileRow(config: Config, status: Status, onOpen: () -> Unit, onLists: () -
             supporting = if (lists == 0) tr("Lists of sites that policies share") else if (lists == 1) tr("1 rule list") else tr("{0} rule lists", lists),
             onClick = onLists,
         )
-        if (onDefault != null) GroupItem(index = 2, count = count, title = tr("Default"), supporting = tr("Settings for every policy, and the folders"), onClick = onDefault)
+        if (onExtensions != null) {
+            val n = config.extensions.size
+            GroupItem(
+                index = 2,
+                count = count,
+                title = tr("Extensions"),
+                supporting = if (n == 0) tr("Scripts of your own that rules can ask") else if (n == 1) tr("1 extension") else tr("{0} extensions", n),
+                onClick = onExtensions,
+            )
+        }
+        if (onDefault != null) GroupItem(index = count - 1, count = count, title = tr("Default"), supporting = tr("Settings for every policy, and the folders"), onClick = onDefault)
     }
 }
 

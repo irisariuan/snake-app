@@ -1,0 +1,85 @@
+package com.ariuan.snake
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.URLDecoder
+
+/** /v1/extensions of the demo core: nothing runs, the answers are samples. */
+internal class DemoExtensions {
+    /** What was allowed: the second sample has changed since. */
+    private val allowed = hashMapOf("work-hours" to WORK_HOURS, "clean-up" to CLEAN_UP.replace("  if (r.url.includes(\"/ads\")) return \"block\";\n", ""))
+    private var cleared = false
+
+    @Synchronized
+    fun call(method: String, path: String, body: JSONObject, saved: List<ExtensionCode>): ApiResult {
+        val parts = path.split('/').filter { it.isNotEmpty() }
+        val what = parts.lastOrNull().orEmpty()
+        val name = URLDecoder.decode(parts.firstOrNull().orEmpty(), "UTF-8").lowercase()
+        val code = body.optString("code")
+        val asked = saved.firstOrNull { it.name.lowercase() == name }
+        when ("$method $what") {
+            "POST check" -> return ok(JSONObject().put("info", JSONObject().put("functions", JSONArray(listOf("connection", "request", "answer").filter { "function $it(" in code }))))
+            "POST try" -> return ok(trial(body.optJSONObject("record")))
+            "GET lines" -> return ok(JSONObject().put("code", asked?.code.orEmpty()).put("lines", lines(asked?.code.orEmpty(), allowed[name])))
+            "POST allow" -> {
+                if (asked?.code != code) return ApiResult(409, JSONObject().put("error", "the code of the extension changed meanwhile: look at it again").toString())
+                allowed[name] = code
+            }
+            "DELETE allow" -> allowed.remove(name)
+            "GET log" -> return ApiResult(200, if (cleared || name != "work-hours") "[]" else """[{"time":"2026-12-12T09:40:08Z","text":"It is 10 o\u2019clock."}]""")
+            "DELETE log" -> cleared = true
+        }
+        return ApiResult(200, JSONArray(saved.map { x ->
+            val was = allowed[x.name.lowercase()]
+            JSONObject().put("name", x.name).put("allowed", was == x.code).put("code", x.code).also { if (was != null && was != x.code) it.put("before", was) }
+        }).toString())
+    }
+
+    private fun ok(o: JSONObject) = ApiResult(200, o.toString())
+
+    private fun line(number: Int, text: String, kind: String = "") = JSONObject().put("text", text).also {
+        if (number > 0) it.put("number", number)
+        if (kind.isNotEmpty()) it.put("kind", kind)
+    }
+
+    private fun trial(record: JSONObject?): JSONObject {
+        if (record != null) {
+            val told = listOf("{", "  \"names\": [", "    \"${record.optString("name")}\"", "  ],", "  \"port\": 443,", "  \"hour\": 10,", "  \"weekday\": 4", "}")
+            return JSONObject().put("verdict", JSONObject().put("yes", true)).put("lines", JSONArray(told.mapIndexed { i, t -> line(i + 1, t) }))
+        }
+        val message = listOf(line(1, "GET https://news.example/api/front?page=1&lang=en"), line(2, "accept: application/json"), line(0, "x-tracking: 7f3a", "-"))
+        return JSONObject().put("change", JSONObject()).put("lines", JSONArray(message))
+    }
+
+    /** Not as good as the core: all between the first and the last change. */
+    private fun lines(code: String, before: String?): JSONArray {
+        val now = code.split('\n')
+        val was = before?.split('\n') ?: now
+        val start = now.zip(was).takeWhile { (a, b) -> a == b }.size
+        val end = now.reversed().zip(was.reversed()).takeWhile { (a, b) -> a == b }.size.coerceAtMost(minOf(now.size, was.size) - start)
+        val out = JSONArray()
+        for (i in 0 until start) out.put(line(i + 1, now[i]))
+        for (i in start until was.size - end) out.put(line(0, was[i], "-"))
+        for (i in start until now.size) out.put(line(i + 1, now[i], if (i < now.size - end) "+" else ""))
+        return out
+    }
+
+    companion object {
+        private val WORK_HOURS = """
+            // Rule: extension:work-hours
+            function connection(c) {
+              return c.weekday > 0 && c.weekday < 6 && c.hour >= 9 && c.hour < 17;
+            }
+
+        """.trimIndent()
+        private val CLEAN_UP = """
+            // MITM rule: extension:news.example;run:clean-up
+            function request(r) {
+              delete r.headers["x-tracking"];
+              if (r.url.includes("/ads")) return "block";
+            }
+
+        """.trimIndent()
+        val SAMPLES: String = JSONArray(listOf(ExtensionCode("work-hours", WORK_HOURS), ExtensionCode("clean-up", CLEAN_UP)).map { it.toJson() }).toString()
+    }
+}
