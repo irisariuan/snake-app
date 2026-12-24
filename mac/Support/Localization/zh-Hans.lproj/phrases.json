@@ -929,6 +929,7 @@
 "It does not offer the policy “{0}”.": "它不提供策略“{0}”。",
 "It passes traffic on, but it has no connection to the next server.": "它会转交流量，但与下一台服务器没有连接。",
 "It passes traffic on, but the next server does not say who it is. It may be an older version.": "它会转交流量，但下一台服务器没有说明自己是谁。它可能是较旧的版本。",
+"Its extensions ask for the name of the device, which they are told on the router only: they can answer differently here.": "它的扩展会用到设备的名称，而只有在路由器上才会得知该名称：在此处的回答可能不同。",
 "Its rules ask extensions of the router: {0}. Each runs on this device only after you have allowed its code here.": "它的规则会询问路由器的扩展：{0}。每个扩展都要在你于此处允许其代码之后，才会在此设备上运行。",
 "Its rules for the contents of pages work on the router only.": "它针对网页内容的规则只在路由器上有效。",
 "Krait needs a meeting point: enter its address (https://…)": "Krait 需要一个会合点：请填写它的地址（https://…）",

@@ -239,7 +239,7 @@ private const val NAME_ENDS = """(?![\p{L}\p{M}\p{N}_.-])"""
 
 /** A rule of a policy that names an extension; its first group is what is in front of the name. */
 private fun ruleAsking(name: String) =
-    Regex("""((?<![\p{L}\p{M}\p{N}_.-])extension(?:\[[^\]]*\])?:\s*)${Regex.escape(name)}$NAME_ENDS""", RegexOption.IGNORE_CASE)
+    Regex("""((?<![\p{L}\p{M}\p{N}_.-])extension\s*(?:\[[^\]]*\])?\s*:\s*)${Regex.escape(name)}$NAME_ENDS""", RegexOption.IGNORE_CASE)
 
 /** The rules with another name for an extension. */
 internal fun List<String>.asking(old: String, now: String): List<String> = ruleAsking(old).let { r -> map { line -> r.replace(line) { it.groupValues[1] + now } } }

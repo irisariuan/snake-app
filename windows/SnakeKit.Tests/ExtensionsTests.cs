@@ -15,6 +15,8 @@ public class ExtensionsTests
     [InlineData("extension:work", 1)]
     [InlineData("extension[onfail=block]:Work;is:late", 1)]
     [InlineData("if:extension:WORK", 1)]
+    [InlineData("extension : work", 1)]
+    [InlineData("extension [onfail=block] : work", 1)]
     [InlineData("extension:work2", 0)]
     [InlineData("extension:my-work", 0)]
     [InlineData("work", 0)]

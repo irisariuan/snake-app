@@ -1463,6 +1463,7 @@
 "It does not offer the policy “{0}”.": "它不提供策略「{0}」。",
 "It passes traffic on, but it has no connection to the next server.": "它會轉交流量，但與下一台伺服器沒有連線。",
 "It passes traffic on, but the next server does not say who it is. It may be an older version.": "它會轉交流量，但下一台伺服器沒有說明自己是誰。它可能是較舊的版本。",
+"Its extensions ask for the name of the device, which they are told on the router only: they can answer differently here.": "它的擴充功能會用到裝置的名稱，而只有在路由器上才會得知該名稱：在此處的回答可能不同。",
 "Its rules ask extensions of the router: {0}. Each runs on this device only after you have allowed its code here.": "它的規則會詢問路由器的擴充功能：{0}。每個擴充功能都要在你於此處允許其程式碼之後，才會在此裝置上執行。",
 "Its rules for the contents of pages work on the router only.": "它針對網頁內容的規則只在路由器上有效。",
 "Krait needs a meeting point: enter its address (https://…)": "Krait 需要一個會合點：請填寫它的位址（https://…）",

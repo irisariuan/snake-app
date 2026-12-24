@@ -3106,6 +3106,7 @@
   "IPv6 connections cannot be registered with the router": "IPv6 接続はルーターに登録できません",
   "Its rules for the contents of pages work on the router only.": "ページの内容に関するルールは、ルーターでのみ機能します。",
   "Its rules ask extensions of the router: {0}. Each runs on this device only after you have allowed its code here.": "このポリシーのルールはルーターの拡張機能に尋ねます：{0}。それぞれ、ここでコードを許可するまで、このデバイスでは動作しません。",
+  "Its extensions ask for the name of the device, which they are told on the router only: they can answer differently here.": "このポリシーの拡張機能はデバイスの名前を使います。名前が伝わるのはルーター上だけなので、ここでは答えが異なることがあります。",
   "Krait needs a meeting point: enter its address (https://…)": "Krait には待ち合わせポイントが必要です。アドレスを入力してください（https://…）",
   "None of its tunnels is on this device: away from the router, its connections are blocked.": "このポリシーのトンネルはどれもこのデバイスにありません。ルーターから離れているとき、接続はブロックされます。",
   "None of its tunnels is on this device: away from the router, its connections go through the router.": "このポリシーのトンネルはどれもこのデバイスにありません。ルーターから離れているとき、接続はルーターを経由します。",

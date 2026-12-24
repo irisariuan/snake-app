@@ -329,7 +329,7 @@ extension ClientConfig {
     /// A rule of a policy that names an extension; its first group is what
     /// is in front of the name.
     private static func rule(asking name: String) -> NSRegularExpression? {
-        try? NSRegularExpression(pattern: #"((?<![\w.-])extension(?:\[[^\]]*\])?:)"# + NSRegularExpression.escapedPattern(for: name) + #"(?![\w.-])"#,
+        try? NSRegularExpression(pattern: #"((?<![\w.-])extension\s*(?:\[[^\]]*\])?\s*:\s*)"# + NSRegularExpression.escapedPattern(for: name) + #"(?![\w.-])"#,
                                  options: .caseInsensitive)
     }
 

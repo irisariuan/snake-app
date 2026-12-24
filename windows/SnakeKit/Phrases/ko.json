@@ -1463,6 +1463,7 @@
 "It does not offer the policy “{0}”.": "정책 “{0}”을(를) 제공하지 않습니다.",
 "It passes traffic on, but it has no connection to the next server.": "트래픽을 전달하지만 다음 서버와 연결되어 있지 않습니다.",
 "It passes traffic on, but the next server does not say who it is. It may be an older version.": "트래픽을 전달하지만 다음 서버가 자신이 누구인지 알려 주지 않습니다. 이전 버전일 수 있습니다.",
+"Its extensions ask for the name of the device, which they are told on the router only: they can answer differently here.": "이 정책의 확장 기능은 기기 이름을 사용합니다. 이름은 라우터에서만 전달되므로 여기서는 답이 다를 수 있습니다.",
 "Its rules ask extensions of the router: {0}. Each runs on this device only after you have allowed its code here.": "이 정책의 규칙은 라우터의 확장 기능에 묻습니다: {0}. 각 확장 기능은 여기서 코드를 허용한 후에만 이 기기에서 실행됩니다.",
 "Its rules for the contents of pages work on the router only.": "페이지 내용에 대한 규칙은 라우터에서만 작동합니다.",
 "Krait needs a meeting point: enter its address (https://…)": "Krait에는 만남 지점이 필요함: 주소를 입력하십시오(https://…)",

@@ -19,7 +19,7 @@ class ExtensionsTest {
 
     @Test
     fun `finds the policies that ask`() {
-        for (d in listOf("extension:work", "extension[onfail=block]:Work;is:late", "if:extension:WORK", "extension: work")) {
+        for (d in listOf("extension:work", "extension[onfail=block]:Work;is:late", "if:extension:WORK", "extension: work", "extension : work", "extension [onfail=block] : work")) {
             assertEquals(d, 1, rule(domains = listOf(d)).policiesAsking("Work").size)
         }
         for (d in listOf("extension:work2", "extension:my-work", "work", "noextension:work", "extension:workй")) {
