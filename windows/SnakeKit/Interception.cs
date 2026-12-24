@@ -288,6 +288,8 @@ public sealed class Exchange
     /// The direction a content rule blocked (null: none).
     [JsonPropertyName("blocked")] public string? Blocked { get; set; }
     [JsonPropertyName("edited")] public bool? Edited { get; set; }
+    /// Snake answered it, not the site.
+    [JsonPropertyName("faked")] public bool? Faked { get; set; }
     [JsonPropertyName("matches")] public List<Match> Matches { get; set => field = value ?? []; } = [];
     [JsonPropertyName("error")] public string? Error { get; set; }
     [JsonPropertyName("req_headers")] public List<string> RequestHeaders { get; set => field = value ?? []; } = [];
@@ -351,6 +353,7 @@ public sealed class Exchange
             if (WebSocket) parts.Add(MessageCount == 1 ? Tr.T("1 message") : Tr.F($"{MessageCount} messages"));
             if (Done) parts.Add(Size(Received));
             if (Edited == true) parts.Add(Tr.T("changed by a rule"));
+            if (Faked == true) parts.Add(Tr.T("a fake response"));
             return string.Join(" \u00b7 ", parts);
         }
     }
@@ -483,6 +486,10 @@ public partial interface IHelperApi
     /// policy, when one is needed.
     Task<MovedSites> MoveSitesAsync(string name, CancellationToken ct = default);
     Task<InterceptionStatus> InterceptionAsync(CancellationToken ct = default);
+    /// The parts of a fake: line (Fake is null: it cannot be read).
+    Task<FakeLine> ReadFakeAsync(string line, CancellationToken ct = default);
+    /// The line of a fake response, or in Error what is wrong with it.
+    Task<FakeLine> WriteFakeAsync(FakeResponse fake, CancellationToken ct = default);
     /// The authority; it is made when interception is first switched on.
     Task<Authority> AuthorityAsync(CancellationToken ct = default);
     Task<Authority> NewAuthorityAsync(CancellationToken ct = default);
@@ -508,6 +515,10 @@ public sealed partial class HelperClient
         Known(Call<MovedSites>(HttpMethod.Post, "/v1/mitm/move", Json.Write(new { name }), 90, ct), Tr.T("The Snake that runs the policies is older and would not keep this. Update it first."));
 
     public Task<InterceptionStatus> InterceptionAsync(CancellationToken ct = default) => Mitm<InterceptionStatus>(HttpMethod.Get, "", null, ct);
+
+    public Task<FakeLine> ReadFakeAsync(string line, CancellationToken ct = default) => Mitm<FakeLine>(HttpMethod.Post, "/fake", Json.Write(new { line }), ct);
+
+    public Task<FakeLine> WriteFakeAsync(FakeResponse fake, CancellationToken ct = default) => Mitm<FakeLine>(HttpMethod.Post, "/fake", Json.Write(new { fake }), ct);
 
     public Task<Authority> AuthorityAsync(CancellationToken ct = default) => Mitm<Authority>(HttpMethod.Get, "/ca", null, ct);
 

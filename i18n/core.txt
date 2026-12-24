@@ -29,7 +29,6 @@ no tunnel is up
 no tunnel was up
 tunnel “{0}” is not on this device
 router “{0}” is not saved on this device
-The browser was sent to {0}
 
 # snake-core rules/rules
 an app this policy covers
@@ -144,14 +143,12 @@ to: takes one name or one address, without a port or path, not "{0}"
 the redirect leads to where it starts
 redirect: takes one site or address; write a line for each
 redirect: must be followed by a site or an address
-send the browser to another site instead
-what redirect: does
 connect to the other server, unseen by the app (the default)
-tell the browser to go there
 redirect: takes the option mode= only, not "{0}"
-mode must be connect or browser, not "{0}"
+mode must be connect, not "{0}"
+write the option as in redirect[mode=connect]:old.example.com;to:new.example.com
+the browser mode is gone, and this line now blocks the site: delete it, or answer for the site with a fake: line under MITM
 mode= stands there twice
-write the option as in redirect[mode=browser]:old.example.com;to:new.example.com
 
 # snake-core decide/decide
 {0}: {1}: not applied until the address list is downloaded
@@ -395,8 +392,6 @@ the resolver could not answer
 {0} is refused ({1})
 {0} has no address
 the connection names another site than the one looked up at this address
-this device has not been given Snake's certificate: only http:// pages can be sent on
-HTTPS interception is paused: without it only http:// pages can be sent on
 the app did not take Snake's certificate: {0}
 
 # snake-core gateway
@@ -721,8 +716,6 @@ the regular expression: {0}
 the regular expression matches the empty text
 the replacement is longer than 64 KB
 the address belongs to what the app sends, not to the answer
-HTTPS interception is off: without it only http:// pages can be sent on
-this site is not among those of HTTPS interception: without it only http:// pages can be sent on
 
 # snake-core daemon/follow.go, daemon/followfit.go, router/follow.go, shared/follow
 the kill switch is always on here while one of the policy's tunnels is not on this device: change it on the router's page
@@ -816,7 +809,7 @@ block every request to a site, or what contains a text
 mark a site's requests in the live traffic
 only what contains this text
 every site that other lines open
-rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace: and remove:
+rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove: and fake:
 write a name behind the *, as in *.example.com
 write options as in drop[in=upload;part=body]:example.com;text:secret
 write ! in front of the line, as in !example.com
@@ -826,7 +819,7 @@ say what to put in its place, as in replace:example.com;text:old;to:new, or use 
 behind the site goes ;text: with the text to look for, as in drop:example.com;text:secret
 behind the site goes ;text: and then ;to:, as in replace:example.com;text:old;to:new
 say in front what to do, as in drop:example.com;text:secret
-a site stands alone, or behind drop:, record:, replace: or remove:, as in drop:example.com
+a site stands alone, or behind drop:, record:, replace:, remove: or fake:, as in drop:example.com
 this is not a whole site name: write one such as block.example, or =block for a device with that name
 a path ends before ? and #: to look for what is behind them, write drop[part=url]:example.com;text:id=1
 in=, part= and regex= need a text to look for, as in drop[in=upload]:example.com;text:secret
@@ -856,6 +849,7 @@ fake: answers a request, not a message of a WebSocket: part must be url, headers
 part=message is for WebSockets, whose status is always 101: leave status= out
 regex= does not go with a field
 regex must be true or false, not "{0}"
+{0} must be true or false, not "{1}"
 more than {0} rules that do something with the traffic
 more than {0} rules with a pattern
 put another text in place of one
@@ -864,6 +858,38 @@ the text to put there instead
 which way: upload or download
 where to look: url, headers or body
 where to look: url, headers, body or message
+Answered by Snake: a fake response
+answer a site's requests yourself
+what is answered
+the status, such as 404
+what the body is, such as application/json
+a header of the answer, as in "X-Test: 1"
+only for this kind of request
+how long to wait first, such as 2s
+{path} and others stand for the request's own
+how the body is written
+for pictures and other files
+behind the site goes ;text: and then ;body:, as in fake[status=404]:example.com/api;body:"not here"
+a fake response is for what the device asks: leave in= out
+status must be a number from 200 to 599
+delay must be a time such as 500ms or 2s, one minute at most
+method must be one such as GET or POST
+write a header as in header="X-Test: 1"
+the Content-Type stands there twice
+as must be text or base64
+the body is not base64
+an answer with this status has no body
+a regular expression goes on one line: \n stands for a new line
+write one site, with a path if you like, as in example.com/api
+apps that do not accept the certificate still get the site's own answer
+a redirect needs to say where to: add header="Location: https://example.org/"
+the body is not valid JSON
+Snake sets the header {0} itself
+the body is sent as it is written: leave Content-Encoding out
+"{0}" is not the name of a header
+the header {0} has a character that is not allowed
+unknown option "{0}" (status, type, header, method, delay, vars, as, part, regex, app)
+no connection to the site
 the text is a regular expression
 only for this app
 what the device sends

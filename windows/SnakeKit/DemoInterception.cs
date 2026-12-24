@@ -41,6 +41,23 @@ public sealed partial class DemoHelper
         return Task.FromResult(moved);
     }
 
+    // The marks of JSON are among those that values of lines have.
+    private static readonly System.Text.Json.JsonSerializerOptions Plain = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    // Only the site, status and body.
+    public Task<FakeLine> ReadFakeAsync(string line, CancellationToken ct = default)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(line, @"^fake(?:\[status=(\d+)\])?:([^;]+)(?:;body:("".*""))?$");
+        return Task.FromResult(!m.Success ? new FakeLine() : new FakeLine
+        {
+            Fake = new() { Site = m.Groups[2].Value, Status = m.Groups[1].Success ? int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 200, Body = m.Groups[3].Success ? System.Text.Json.JsonSerializer.Deserialize<string>(m.Groups[3].Value) : null },
+        });
+    }
+
+    public Task<FakeLine> WriteFakeAsync(FakeResponse fake, CancellationToken ct = default) => Task.FromResult(fake.Site.Length == 0
+        ? new FakeLine { Error = "write one site, with a path if you like, as in example.com/api" }
+        : new FakeLine { Line = "fake" + (fake.Status == 200 ? "" : $"[status={fake.Status}]") + ":" + fake.Site + (fake.Body is { } b ? ";body:" + System.Text.Json.JsonSerializer.Serialize(b, Plain) : "") });
+
     public Task<Authority> AuthorityAsync(CancellationToken ct = default) => Task.FromResult(new Authority { Info = SampleInfo() });
 
     public Task<Authority> NewAuthorityAsync(CancellationToken ct = default)
@@ -114,7 +131,7 @@ public sealed partial class DemoHelper
     // A WebSocket's messages.
     private const string SampleTalk = """
         {"req_headers":["upgrade: websocket"],"resp_headers":["upgrade: websocket"],"parsed":{"req_headers":[{"name":"Upgrade","value":"websocket"}],"resp_headers":[{"name":"Upgrade","value":"websocket"}]},"messages":[
-        {"n":1,"time":"2026-12-24T10:00:00Z","sent":true,"kind":"text","size":27,"text":"{\"type\":\"hello\",\"user\":7}"},
+        {"n":1,"time":"2026-12-24T10:00:00Z","sent":true,"kind":"text","size":25,"text":"{\"type\":\"hello\",\"user\":7}"},
         {"n":2,"time":"2026-12-24T10:00:01Z","kind":"text","size":36,"text":"{\"type\":\"text\",\"text\":\"Hi Ada!\"}","edited":true},
         {"n":3,"time":"2026-12-24T10:00:04Z","sent":true,"kind":"text","size":17,"text":"{\"type\":\"typing\"}","blocked":true},
         {"n":4,"time":"2026-12-24T10:00:09Z","kind":"binary","size":1072}]}

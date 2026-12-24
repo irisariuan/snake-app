@@ -37,9 +37,28 @@ class DemoInterception {
                 JSONObject().put("events", JSONArray(events)).put("seq", seq).put("content", content)
             }
             "/messages/" in what -> JSONObject(MESSAGES[(what.substringAfterLast('/').toIntOrNull() ?: 1).coerceIn(1, 4) - 1])
+            what == "/fake" -> fake(body)
             else -> exchange(what.substringAfterLast('/').toIntOrNull() ?: 1, content)
         }
         return ApiResult(200, out.toString())
+    }
+
+    // Only the site, status and body. The marks of JSON are among those that values of lines have.
+    private fun fake(body: JSONObject): JSONObject {
+        val said = JSONObject()
+        body.optJSONObject("fake")?.let(FakeResponse::from)?.let { f ->
+            return if (f.site.isEmpty()) {
+                said.put("error", "write one site, with a path if you like, as in example.com/api")
+            } else {
+                said.put("line", "fake" + (if (f.status == 200) "" else "[status=${f.status}]") + ":" + f.site + if (f.body.isEmpty()) "" else ";body:" + JSONObject.quote(f.body))
+            }
+        }
+        val m = Regex("""fake(?:\[status=(\d+)\])?:([^;]+)(?:;body:(".*"))?""").matchEntire(body.optString("line")) ?: return said
+        val (status, site, quoted) = m.destructured
+        return said.put(
+            "fake",
+            JSONObject().put("site", site).put("status", status.toIntOrNull() ?: 200).put("body", if (quoted.isEmpty()) "" else JSONArray("[$quoted]").getString(0)),
+        )
     }
 
     private fun exchange(id: Int, content: Boolean): JSONObject {
@@ -58,7 +77,7 @@ class DemoInterception {
     companion object {
         // A WebSocket's messages.
         private const val TALK = """{"req_headers":["upgrade: websocket"],"resp_headers":["upgrade: websocket"],"parsed":{"req_headers":[{"name":"Upgrade","value":"websocket"}],"resp_headers":[{"name":"Upgrade","value":"websocket"}]},"messages":[
-          {"n":1,"time":"2026-12-24T10:00:00Z","sent":true,"kind":"text","size":27,"text":"{\"type\":\"hello\",\"user\":7}"},
+          {"n":1,"time":"2026-12-24T10:00:00Z","sent":true,"kind":"text","size":25,"text":"{\"type\":\"hello\",\"user\":7}"},
           {"n":2,"time":"2026-12-24T10:00:01Z","kind":"text","size":36,"text":"{\"type\":\"text\",\"text\":\"Hi Ada!\"}","edited":true},
           {"n":3,"time":"2026-12-24T10:00:04Z","sent":true,"kind":"text","size":17,"text":"{\"type\":\"typing\"}","blocked":true},
           {"n":4,"time":"2026-12-24T10:00:09Z","kind":"binary","size":1072}]}"""
