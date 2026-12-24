@@ -2834,6 +2834,8 @@
   "The requests to these sites are in Activity, with Live traffic switched on there.": "これらのサイトへのリクエストは「アクティビティ」にあります。そこで「ライブトラフィック」をオンにしてください。",
   "Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords.": "このページを開いている間、これから Snake が開く接続内のリクエストと、各本文の先頭を表示します。メモリにだけ保持され、パスワードを含むことがあります。",
   "The Snake that runs the policies is older and cannot show requests here. Update it first.": "ポリシーを実行している Snake が古いため、ここにリクエストを表示できません。先にアップデートしてください。",
+  "Snake blocked this request, so there is no answer from the site.": "Snake がこのリクエストをブロックしたため、サイトからの応答はありません。",
+  "Its headers and bodies were not kept. Switch live traffic on before the request is made.": "ヘッダと本文は保存されていません。リクエストが行われる前にライブトラフィックをオンにしてください。",
   "Requests can be seen while Snake is on.": "リクエストは Snake がオンの間に見られます。",
   "Clear the requests": "リクエストを消去",
   "“{0}” is new at the end of the policies. It is for connections that no other policy takes, and does not change where anything goes.": "「{0}」をポリシーの最後に追加しました。ほかのどのポリシーも扱わない接続のためのもので、通信の行き先は変わりません。"

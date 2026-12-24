@@ -313,6 +313,13 @@ data class Exchange(
     data class Match(val rule: String, val count: Int)
 
     val address: String get() = "https://$host$path"
+
+    /** Why there is less to see than one may expect. Not for one of the list, which has no contents. */
+    val missing: List<String>
+        get() = listOfNotNull(
+            if (blocked == "upload") tr("Snake blocked this request, so there is no answer from the site.") else null,
+            if (done && requestHeaders.isEmpty() && answerHeaders.isEmpty()) tr("Its headers and bodies were not kept. Switch live traffic on before the request is made.") else null,
+        )
     val failed: Boolean get() = blocked.isNotEmpty() || error.isNotEmpty()
 
     /** How it went: "200", "Blocked", "Failed". */

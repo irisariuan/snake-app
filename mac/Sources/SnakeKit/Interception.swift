@@ -381,6 +381,17 @@ public struct Exchange: Codable, Equatable, Identifiable, Sendable {
 
     static func size(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
 
+    /// Why there is less to see than one may expect. Not for one of the list,
+    /// which has no contents.
+    var missing: [String] {
+        var why: [String] = []
+        if blocked == "upload" { why.append(tr("Snake blocked this request, so there is no answer from the site.")) }
+        if done, requestHeaders.isEmpty, answerHeaders.isEmpty {
+            why.append(tr("Its headers and bodies were not kept. Switch live traffic on before the request is made."))
+        }
+        return why
+    }
+
     mutating func dropContents() {
         (requestHeaders, answerHeaders, requestBody, answerBody, parsed) = ([], [], nil, nil, nil)
     }
