@@ -469,7 +469,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
         followThen(
             "/mitm/move", JSONObject().put("name", tr("Intercepted sites")), { it },
             { it.intercepting(it.intercepts.copy(domains = emptyList(), siteRules = emptyList())) },
-            read = { moved = MovedSites.parse(it); null },
+            read = { moved = MovedSites.parse(it); null }, older = tr("The Snake that runs the policies is older and would not keep this. Update it first."),
         ) { end -> ended(moved, complaint(end)) }
     }
 
@@ -479,7 +479,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
     /** read: the status in the answer, when it has one. */
     private fun followThen(
         path: String, body: JSONObject, expected: (Status) -> Status, change: ((Config) -> Config)?,
-        read: (String) -> Status? = Status::parse, ended: (SaveQueue.CallEnd) -> Unit,
+        read: (String) -> Status? = Status::parse, older: String = NO_FOLLOWING, ended: (SaveQueue.CallEnd) -> Unit,
     ) {
         val mark = statusLine.begin(expected)
         val call = saves.addCall(change)
@@ -498,7 +498,7 @@ class AppModel(app: Application, val there: ComputerModel?) : AndroidViewModel(a
                                     null
                                 }
                                 // A plain "404 page not found": the route does not exist there.
-                                r.status == 404 && !r.body.trimStart().startsWith("{") -> NO_FOLLOWING
+                                r.status == 404 && !r.body.trimStart().startsWith("{") -> older
                                 else -> apiError(r.body)
                             }
                         } catch (e: Throwable) {

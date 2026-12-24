@@ -26,12 +26,14 @@ import Testing
         #expect(try String(decoding: JSONEncoder().encode(p), as: UTF8.self).contains(#""mitm":[]"#))
         p.setSites(" a.example \n\n# why\ndrop:b.example/ads\ndrop:b.example/ads")
         #expect(p.mitm == ["a.example", "# why", "drop:b.example/ads", "drop:b.example/ads"] && p.hasSites)
-        // From another device they wait, until they are changed or agreed to.
+        // From another device they wait until they are agreed to.
         p.mitmHeld = true
         #expect(try JSONDecoder().decode(Policy.self, from: JSONEncoder().encode(p)) == p)
         p.setSites(p.sitesText)
         #expect(p.mitmHeld == true)
         p.setSites("a.example")
+        #expect(p.mitmHeld == true)
+        p.setSites("")
         #expect(p.mitmHeld == nil)
         p.mitm = ["# why"]
         #expect(!p.hasSites)

@@ -37,11 +37,12 @@ class InterceptionTest {
         assertTrue(p.hasSites && p.takesNothing)
         // Sent also when it is empty: without the field the core keeps the rules.
         assertEquals(0, p.withSites("").toJson().getJSONArray("mitm").length())
-        // From elsewhere they wait, until they are changed or agreed to.
+        // From elsewhere they wait until they are agreed to.
         val held = p.copy(mitmHeld = true)
         assertEquals(held, Policy.from(held.toJson()))
         assertTrue(held.withSites(held.mitm.joinToString("\n")).mitmHeld)
-        assertTrue(!held.withSites("a.example").mitmHeld)
+        assertTrue(held.withSites("a.example").mitmHeld)
+        assertTrue(!Policy.from(held.withSites("").toJson()).mitmHeld)
         assertTrue(!Policy(id = 1, name = "P", mitm = listOf("# why"), domains = listOf("x.example")).run { hasSites || takesNothing })
         // They are this device's, also of a router's policy.
         assertTrue(p.sameOnRouter(p.withSites("")))
@@ -55,8 +56,8 @@ class InterceptionTest {
         assertEquals("1 site", Interception(domains = listOf("a.example", "!b.a.example")).sitesText)
         assertEquals("Every site", Interception(domains = listOf("*")).sitesText)
         assertEquals("2 rules", Interception(siteRules = listOf("a.example", "# why", "drop:b.example/ads")).sitesText)
-        val moved = MovedSites.parse("""{"policies":["A","B"],"added":"New","left":["192.0.2.1"]}""")
-        assertTrue(moved.text.contains("A, B") && moved.text.contains("New") && moved.text.contains("192.0.2.1"))
+        val moved = MovedSites.parse("""{"policies":["A","B"],"added":"New"}""")
+        assertTrue(moved.text.contains("A, B") && moved.text.contains("New"))
         assertEquals("There was nothing to move.", MovedSites().text)
     }
 

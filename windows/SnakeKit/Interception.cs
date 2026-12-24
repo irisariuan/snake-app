@@ -145,11 +145,11 @@ public sealed class ContentRule
 /// The MITM tab of a policy.
 public static class PolicySites
 {
-    /// Takes the editor's text. What was changed here is used here.
+    /// Takes the editor's text. Rules that wait go on waiting: only the
+    /// button in the tab is a yes.
     public static void SetSites(this Policy p, string text)
     {
-        var lines = Interception.Lines(text);
-        if (!lines.SequenceEqual(p.Mitm)) (p.Mitm, p.MitmHeld) = (lines, null);
+        p.Mitm = Interception.Lines(text);
         if (p.Mitm.Count == 0) p.MitmHeld = null;
     }
 
@@ -170,8 +170,6 @@ public sealed class MovedSites
     [JsonPropertyName("added")] public string? Added { get; set; }
     /// Those of Policies whose rules wait (Policy.MitmHeld).
     [JsonPropertyName("waiting")] public List<string> Waiting { get; set => field = value ?? []; } = [];
-    /// Addresses, which are never the name of a site.
-    [JsonPropertyName("left")] public List<string> Left { get; set => field = value ?? []; } = [];
 
     [JsonIgnore]
     public string Text
@@ -182,7 +180,6 @@ public sealed class MovedSites
             if (Policies.Count > 0) said.Add(Tr.F($"The rules are now in the MITM tab of: {string.Join(", ", Policies)}."));
             if (!string.IsNullOrEmpty(Added)) said.Add(Tr.F($"\u201c{Added}\u201d is new at the end of the policies. It is for connections that no other policy takes, and does not change where anything goes."));
             if (Waiting.Count > 0) said.Add(Tr.F($"These wait for your yes in that tab: {string.Join(", ", Waiting)}."));
-            if (Left.Count > 0) said.Add(Tr.F($"Not moved, as an address is never the name of a site: {string.Join(", ", Left)}."));
             return said.Count == 0 ? Tr.T("There was nothing to move.") : string.Join(" ", said);
         }
     }

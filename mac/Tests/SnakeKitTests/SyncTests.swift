@@ -81,11 +81,10 @@ import Testing
         #expect(mac.config.effective(mac["Mine"]).killSwitch == true)
     }
 
-    /// The rules of the MITM tab come along, but open nothing on a device
-    /// that intercepts already before its person agrees.
+    /// The rules of the MITM tab come along, but open nothing on another
+    /// device before its person agrees, also when it is switched on later.
     @Test func interceptionRulesWait() throws {
         var (a, b, cloud) = try pair()
-        b.config.intercepts.isOn = true
         a["One"].mitm = ["one.example"]
         try a.sync(&cloud)
         try b.sync(&cloud)
@@ -107,7 +106,17 @@ import Testing
         b["Uno"].setSites("two.example")
         try b.sync(&cloud)
         try a.sync(&cloud)
-        #expect(b["Uno"].mitmHeld == nil && a["Uno"].mitm == ["two.example"] && a["Uno"].mitmHeld == nil)
+        #expect(b["Uno"].mitmHeld == nil && a["Uno"].mitm == ["two.example"] && a["Uno"].mitmHeld == true)
+        // Every site of a policy means others once the policy takes others.
+        a["Uno"].mitmHeld = nil
+        a["Uno"].mitm = ["*"]
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        b["Uno"].mitmHeld = nil
+        a["Uno"].domains = []
+        try a.sync(&cloud)
+        try b.sync(&cloud)
+        #expect(b["Uno"].mitm == ["*"] && b["Uno"].mitmHeld == true)
     }
 
     /// Two devices with "Home" and "Work", in step.

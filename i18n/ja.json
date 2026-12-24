@@ -486,7 +486,6 @@
   "MITM": "MITM",
   "Move into Policies": "ポリシーに移す",
   "Move into policies": "ポリシーに移す",
-  "Not moved, as an address is never the name of a site: {0}.": "アドレスはサイト名にならないため、移していません: {0}。",
   "Policies with Rules": "ルールのあるポリシー",
   "Policies with rules": "ルールのあるポリシー",
   "Sites to Intercept": "傍受するサイト",

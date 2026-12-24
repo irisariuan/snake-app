@@ -391,6 +391,7 @@ public struct InterceptionSettings: View {
         Binding(get: { config[keyPath: path] }, set: { on in change(what) { $0[keyPath: path] = on } })
     }
 
+    private var waiting: [String] { host.config.policies.filter { $0.hasSites && $0.mitmHeld == true }.map(\.name) }
     private var names: [String] { host.config.policies.filter(\.hasSites).map(\.name) }
 
     /// The list for all connections, from before.
@@ -431,6 +432,9 @@ public struct InterceptionSettings: View {
             } label: {
                 Text("Policies with Rules")
                 Text("The MITM tab of a policy says which sites are opened.")
+            }
+            if !waiting.isEmpty {
+                Label(tr("These wait for your yes in that tab: \(waiting.joined(separator: ", "))."), systemImage: "hand.raised")
             }
             if !config.list.isEmpty { earlier }
             if let moved { Text(verbatim: moved.text).foregroundStyle(.secondary) }

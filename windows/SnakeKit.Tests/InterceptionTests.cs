@@ -31,14 +31,17 @@ public class InterceptionTests
         p.SetSites("  a.example \r\r# why\ndrop:b.example/ads\r\ndrop:b.example/ads");
         Assert.Equal(["a.example", "# why", "drop:b.example/ads", "drop:b.example/ads"], p.Mitm);
         Assert.True(p.HasSites() && p.TakesNothing());
-        // From elsewhere they wait, until they are changed or agreed to.
+        // From elsewhere they wait until they are agreed to.
         p.MitmHeld = true;
         Assert.True(p.Copy().MitmHeld);
         p.SetSites(string.Join("\r", p.Mitm));
         Assert.True(p.MitmHeld);
         var was = p.Copy();
         p.SetSites("a.example");
+        Assert.True(p.MitmHeld);
+        p.SetSites("");
         Assert.Null(p.MitmHeld);
+        p.SetSites("a.example");
         Assert.False(new Policy { Mitm = ["# why"] }.HasSites());
         Assert.False(new Policy { Lists = ["L"] }.TakesNothing());
         // They are this computer's, also of a router's policy.

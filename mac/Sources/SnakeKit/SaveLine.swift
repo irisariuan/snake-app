@@ -1,3 +1,5 @@
+import Foundation
+
 /// The order of the changes an app shows at once and saves behind the
 /// scenes (the rule for every client: an action shows its result
 /// instantly, and a refusal puts it back with the reason).
@@ -53,6 +55,14 @@ public struct SaveLine: Sendable {
     public mutating func refuse(_ ticket: Ticket) -> Int {
         rounds += 1
         return shown - ticket.number
+    }
+
+    /// The helper made a change in its own way: what was shown after the first
+    /// `count` was not made on that, and is undone. Call it in the same step
+    /// that shows the helper's configuration. Answers how many those are.
+    public mutating func undo(after count: Int) -> Int {
+        rounds += 1
+        return shown - count
     }
 
     /// What a complaint starts with when nothing told whether the save was made.
@@ -222,8 +232,8 @@ public final class SaveQueue<Config, Answer> {
     ///
     /// The saves in line behind it were not made on what the helper itself
     /// put in (a profile): only when the helper has just what the screen
-    /// showed does `holds` hear of it, and they go on. Otherwise they are
-    /// refused, as after a change from elsewhere.
+    /// showed do they go on. Otherwise they are undone: they would take away
+    /// what it put in.
     public func run(_ change: ((inout Config) -> Void)?, _ call: @escaping (Config) async throws -> Void) async -> RunEnd {
         guard read else {
             await last?.value
@@ -254,8 +264,14 @@ public final class SaveQueue<Config, Answer> {
                 // The helper changed the configuration in its own way.
                 let has = try? await saved()
                 if let has {
-                    _ = holds(has, built)
-                    if line.count == shownNow { show(has) }
+                    let same = holds(has, built)
+                    if line.count == shownNow {
+                        show(has)
+                    } else if !same {
+                        let later = line.undo(after: shownNow)
+                        show(has)
+                        return .made(note: SaveLine.alsoUndone(later).trimmingCharacters(in: .whitespaces))
+                    }
                 }
                 if has == nil { unsure() }
                 return .made(note: nil)

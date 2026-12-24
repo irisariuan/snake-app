@@ -486,7 +486,6 @@
   "MITM": "MITM",
   "Move into Policies": "정책으로 옮기기",
   "Move into policies": "정책으로 옮기기",
-  "Not moved, as an address is never the name of a site: {0}.": "주소는 사이트 이름이 될 수 없어 옮기지 않음: {0}.",
   "Policies with Rules": "규칙이 있는 정책",
   "Policies with rules": "규칙이 있는 정책",
   "Sites to Intercept": "가로챌 사이트",

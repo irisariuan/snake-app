@@ -913,7 +913,7 @@ struct PolicyEditor: View {
     private func saveFollowed(_ p: Policy, was: Policy, changesRouter: Bool) {
         var c = model.config
         c.saveOwn(p, opened: was, profiles: inProfiles, were: opened?.profiles(using: p.id) ?? inProfiles)
-        if !c.same(as: model.config) { model.apply(c, what: tr("Saving “\(p.name)”")) }
+        if !c.same(as: model.config) { model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: false), base: base) }
         if changesRouter { model.editFollowed(p, base: base, opened: opened) }
         dismiss()
     }

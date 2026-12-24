@@ -201,12 +201,30 @@ class SaveQueueTest {
         assertEquals(SaveQueue.Outcome.Saved, queue.run(first))
         val end = queue.runCall(call) { built ->
             assertEquals(listOf("a", "b"), built)
-            has = has - "followed" + "by core"
+            has = has - "followed"
             null
         }
         assertEquals(SaveQueue.CallEnd.Made(), end)
         assertEquals(listOf("a", "b", "c"), screen)
         assertEquals(SaveQueue.Outcome.Saved, queue.run(last))
+        assertFalse(queue.busy)
+    }
+
+    /** A change made while the core did something of its own would take that away: undone, and said. */
+    @Test
+    fun whatTheCorePutsInIsNotSavedOver() {
+        has = listOf("a")
+        screen = has
+        val call = queue.addCall { emptyList() }
+        val later = queue.add(listOf("switch"))
+        val end = queue.runCall(call) {
+            has = listOf("moved")
+            null
+        }
+        assertEquals(SaveQueue.CallEnd.Made(SaveQueue.alsoUndone(1).trim()), end)
+        assertEquals(SaveQueue.Outcome.Undone, queue.run(later))
+        assertEquals(listOf("moved"), screen)
+        assertEquals(listOf("moved"), has)
         assertFalse(queue.busy)
     }
 

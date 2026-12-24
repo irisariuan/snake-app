@@ -39,9 +39,10 @@ public sealed class InterceptionPage : LivePage
     private bool Known => Model.Status?.Knows("mitm") ?? true;
     private bool KnowsMove => Model.Status?.Knows("mitm_move") ?? true;
     private List<string> Named => [.. Model.Config.Policies.Where(p => p.HasSites()).Select(p => p.Name)];
+    private List<string> Held => [.. Model.Config.Policies.Where(p => p.HasSites() && p.MitmHeld == true).Select(p => p.Name)];
     private Interception Settings => Model.Config.Mitm ?? new();
 
-    protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsMove, Named, Model.Config.Mitm, status, moving, moved, moveRefused, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
+    protected override string Key() => Json.Write(new { Model.Problem, Known, KnowsMove, Named, Held, Model.Config.Mitm, status, moving, moved, moveRefused, f = authority?.Info.Fingerprint, trusted, why = problem, busy });
 
     /// For screenshots (SNAKE_OPEN): rule, live, and request or
     /// picture, which the live view opens (LiveTrafficPage.ForTest).
@@ -80,7 +81,7 @@ public sealed class InterceptionPage : LivePage
         else if (moved is not null) page.Children.Add(Ui.Info(InfoBarSeverity.Success, "", moved.Text));
         page.Children.Add(Ui.Card(
             Ui.Label(Tr.T("Policies with rules"), Named is { Count: > 0 } names ? string.Join(", ", names) : Tr.T("None")),
-            Ui.Note(Tr.T("The MITM tab of a policy says which sites are opened.")),
+            Ui.Note(Tr.T("The MITM tab of a policy says which sites are opened.") + (Held is { Count: > 0 } held ? " " + Tr.F($"These wait for your yes in that tab: {string.Join(", ", held)}.") : "")),
             Switch(Tr.T("Only sites whose name can be hidden"), Tr.T("Snake hides the site\u2019s name from the network (ECH) where the site can do that. Other sites are then left alone."), m.EchOnly == true, on => Change(x => x.EchOnly = on ? true : null)),
             Switch(Tr.T("Block apps that refuse the certificate"), Tr.T("Off: their connections to the site go on unopened."), m.BlockRefused == true, on => Change(x => x.BlockRefused = on ? true : null))));
 

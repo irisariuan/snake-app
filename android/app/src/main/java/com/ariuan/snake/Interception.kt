@@ -76,11 +76,8 @@ data class Interception(
     }
 }
 
-/** With the text of its MITM tab. What was changed here is used here. */
-fun Policy.withSites(text: String): Policy {
-    val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
-    return copy(mitm = lines, mitmHeld = mitmHeld && lines == mitm)
-}
+/** With the text of its MITM tab. Rules that wait go on waiting: only the button in the tab is a yes. */
+fun Policy.withSites(text: String): Policy = copy(mitm = text.lines().map { it.trim() }.filter { it.isNotEmpty() })
 
 /** The MITM tab says something. */
 val Policy.hasSites: Boolean get() = mitm.any { !it.startsWith("#") }
@@ -95,19 +92,16 @@ data class MovedSites(
     val added: String = "",
     /** Those of policies whose rules wait (Policy.mitmHeld). */
     val waiting: List<String> = emptyList(),
-    /** Addresses, which are never the name of a site. */
-    val left: List<String> = emptyList(),
 ) {
     val text: String
         get() = listOfNotNull(
             if (policies.isEmpty()) null else tr("The rules are now in the MITM tab of: {0}.", policies.joinToString()),
             if (added.isEmpty()) null else tr("\u201c{0}\u201d is new at the end of the policies. It is for connections that no other policy takes, and does not change where anything goes.", added),
             if (waiting.isEmpty()) null else tr("These wait for your yes in that tab: {0}.", waiting.joinToString()),
-            if (left.isEmpty()) null else tr("Not moved, as an address is never the name of a site: {0}.", left.joinToString()),
         ).joinToString(" ").ifEmpty { tr("There was nothing to move.") }
 
     companion object {
-        fun parse(json: String): MovedSites = JSONObject(json).let { MovedSites(it.strings("policies"), it.optString("added"), it.strings("waiting"), it.strings("left")) }
+        fun parse(json: String): MovedSites = JSONObject(json).let { MovedSites(it.strings("policies"), it.optString("added"), it.strings("waiting")) }
     }
 }
 

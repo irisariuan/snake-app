@@ -398,7 +398,7 @@ data class Policy(
         from?.let { put("from", it.toJson()) }
         // Also when it is empty: without the field the core keeps the rules.
         put("mitm", JSONArray(mitm))
-        if (mitmHeld) put("mitm_held", true)
+        if (mitmHeld && mitm.isNotEmpty()) put("mitm_held", true)
     }
 
     companion object {

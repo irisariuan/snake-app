@@ -69,11 +69,21 @@ extension Policy {
     /// The rules of the MITM tab as its editor shows them, one per line.
     public var sitesText: String { mitm.joined(separator: "\n") }
 
-    /// Takes the editor's text. What was changed here is used here.
+    /// Takes the editor's text. Rules that wait go on waiting: only the
+    /// button in the tab is a yes.
     public mutating func setSites(_ text: String) {
-        let lines = Lines.split(text)
-        if lines != mitm { (mitm, mitmHeld) = (lines, nil) }
+        mitm = Lines.split(text)
         if mitm.isEmpty { mitmHeld = nil }
+    }
+
+    /// It may open something that `old`, the same policy, did not: it has
+    /// other rules, or it is for other traffic and they are not only names.
+    func opensMore(than old: Policy) -> Bool {
+        if mitm != old.mitm { return true }
+        let same = allTraffic == old.allTraffic && apps == old.apps && excludeApps == old.excludeApps
+            && domains == old.domains && asns == old.asns && cidrs == old.cidrs && lists == old.lists
+        let nothing = allTraffic != true && apps.isEmpty && excludeApps.isEmpty && domains.isEmpty && asns.isEmpty && cidrs.isEmpty && lists.isEmpty
+        return !same && (nothing || mitm.contains { $0 == "*" || $0 == "**" })
     }
 
     public var hasSites: Bool { mitm.contains { !$0.hasPrefix("#") } }
@@ -86,15 +96,12 @@ public struct MovedSites: Codable, Equatable, Sendable {
     public var added: String?
     /// Those of `policies` whose rules wait (Policy.mitmHeld).
     public var waiting: [String]?
-    /// Addresses, which are never the name of a site.
-    public var left: [String]?
 
     public var text: String {
         var said: [String] = []
         if !policies.isEmpty { said.append(tr("The rules are now in the MITM tab of: \(policies.joined(separator: ", ")).")) }
         if let added { said.append(tr("“\(added)” is new at the end of the policies. It is for connections that no other policy takes, and does not change where anything goes.")) }
         if let waiting, !waiting.isEmpty { said.append(tr("These wait for your yes in that tab: \(waiting.joined(separator: ", ")).")) }
-        if let left, !left.isEmpty { said.append(tr("Not moved, as an address is never the name of a site: \(left.joined(separator: ", ")).")) }
         return said.isEmpty ? tr("There was nothing to move.") : said.joined(separator: " ")
     }
 }

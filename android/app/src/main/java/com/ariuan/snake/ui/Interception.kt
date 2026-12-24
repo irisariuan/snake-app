@@ -214,6 +214,8 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
         val names = config.policies.filter { it.hasSites }.map { it.name }
         Group { GroupItem(index = 0, count = 1, title = tr("Policies with rules"), supporting = names.joinToString().ifEmpty { tr("None") }) }
         Note(tr("The MITM tab of a policy says which sites are opened."))
+        val waiting = config.policies.filter { it.hasSites && it.mitmHeld }.map { it.name }
+        if (waiting.isNotEmpty()) WarningLine(tr("These wait for your yes in that tab: {0}.", waiting.joinToString()))
         if (m.list.isNotEmpty()) {
             Group { GroupItem(index = 0, count = 1, title = tr("Earlier list"), supporting = m.sitesText + ": " + m.list.joinToString()) }
             Note(tr("From before each policy had its own rules. It still counts for every connection. Moving it opens no other site and does not change where anything goes."))

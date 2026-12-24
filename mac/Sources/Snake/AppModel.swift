@@ -201,7 +201,7 @@ final class AppModel {
             settings: .init(
                 ready: { [weak self] in
                     guard let s = self?.status else { return .notYet }
-                    return s.knows("missing") ? .yes : .no(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
+                    return s.knows("missing") && s.knows("policy_mitm") ? .yes : .no(tr("The Snake that runs the policies is older and would not keep this. Update it first."))
                 },
                 read: { [saves] in try await saves.settled() },
                 change: { [weak self, saves] in

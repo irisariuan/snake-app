@@ -486,7 +486,6 @@
   "MITM": "MITM",
   "Move into Policies": "移入策略",
   "Move into policies": "移入策略",
-  "Not moved, as an address is never the name of a site: {0}.": "未移动，因为地址不会是网站的名称：{0}。",
   "Policies with Rules": "有规则的策略",
   "Policies with rules": "有规则的策略",
   "Sites to Intercept": "要拦截的网站",
