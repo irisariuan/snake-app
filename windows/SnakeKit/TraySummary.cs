@@ -60,6 +60,7 @@ public sealed class TraySummary
         {
             State.Trouble => Tr.T("A tunnel is not working"),
             State.Connecting => Tr.T("Connecting"),
+            State.AtHome or State.Routing when status.ExtensionPaused => Tr.T("An extension is paused"),
             State.AtHome => status.ModeText,
             _ => Tr.T("Routing"),
         };

@@ -52,6 +52,7 @@ public sealed class MainWindow : Window
             ["diagnostics"] = () => new DiagnosticsPage(model),
             // On this computer only: its helper takes no such change from elsewhere.
             ["interception"] = () => new InterceptionPage(model),
+            ["extensions"] = () => new ExtensionsPage(model, this),
             ["helper"] = () => new HelperPage(model),
         };
         nav = new NavigationView
@@ -74,6 +75,7 @@ public sealed class MainWindow : Window
         nav.MenuItems.Add(Item(Tr.T("Default"), "settings", "\uE713"));
         nav.MenuItems.Add(Item(Tr.T("Diagnostics"), "diagnostics", Ui.Glyph.Diagnostic));
         nav.MenuItems.Add(Item(Tr.T("HTTPS interception"), "interception", Ui.Glyph.Lock));
+        nav.MenuItems.Add(Item(Tr.T("Extensions"), "extensions", Ui.Glyph.Code));
         helperItem = Item(Tr.T("Helper"), "helper", Ui.Glyph.Repair);
         nav.FooterMenuItems.Add(helperItem);
         // Closing the window keeps routing (the helper is a service of its

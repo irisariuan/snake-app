@@ -3061,6 +3061,8 @@
   "The code": "代码",
   "Could not allow the extension “{0}”": "无法允许扩展“{0}”",
   "This is too long to edit here. Open it as a file.": "内容过长，无法在此编辑。请将它作为文件打开。",
+  "Not now": "暂不",
+  "Open a file…": "打开文件…",
   "Keeps policies, folders, rule lists, extensions and profiles the same on your Mac, iPhone and iPad, also which policies are on. Each device asks before it runs an extension. Which profile runs is up to each device. Saved routers stay on this device. Rules for apps work on the Mac only.": "让策略、文件夹、规则列表、扩展和方案在你的 Mac、iPhone 和 iPad 上保持一致，包括哪些策略已打开。每台设备在运行扩展之前都会先询问。使用哪个方案由每台设备自行决定。已保存的路由器留在此设备上。针对应用的规则仅在 Mac 上有效。",
   "The policies, rule lists and extensions are too large for iCloud. Remove what you do not need, or use an address for a long list.": "策略、规则列表和扩展对 iCloud 来说太大。请移除不需要的内容，或为较长的列表改用网址。",
   "The extension “{0}” was changed on two devices at the same time. The version from iCloud is used, and the version of this device is kept as “{1}”.": "扩展“{0}”在两台设备上同时被更改。现在使用 iCloud 中的版本，此设备的版本已保留为“{1}”。",
