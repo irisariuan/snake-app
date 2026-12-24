@@ -306,7 +306,7 @@
 "Fast Hop: the Snake that runs this tunnel is older and would not keep this. Update it first.": "高速ホップ：このトンネルを動かしている Snake は古いため、この設定を保存できません。先に更新してください。",
 "Finding the path…": "経路を調べています…",
 "Firefox and iCloud Private Relay. For the names this policy takes, or its apps look up, with or without a tunnel.": "Firefox と iCloud プライベートリレーが対象です。このポリシーが扱う名前、またはそのアプリが検索する名前に適用されます。トンネルを使うかどうかは問いません。",
-"Firefox needs one more step. In its settings, open “About Firefox”, tap the logo five times and go back. Then open “Secret Settings”, turn on “Use third party CA certificates” and restart Firefox.": "Firefox ではもう 1 つ手順が必要です。Firefox の設定で「Firefox について」を開き、ロゴを 5 回タップして戻ります。次に「Secret Settings」を開き、「Use third party CA certificates」をオンにして Firefox を再起動します。",
+"Firefox needs one more step. In its settings, open “About Firefox”, tap the logo five times and go back. Then open “Secret Settings”, turn on “Use third party CA certificates” and restart Firefox. If it is listed below as left alone, choose “Ask again”.": "Firefox ではもう 1 つ手順が必要です。Firefox の設定で「Firefox について」を開き、ロゴを 5 回タップして戻ります。次に「Secret Settings」を開き、「Use third party CA certificates」をオンにして Firefox を再起動します。下の一覧に「そのまま」と表示されている場合は、「もう一度試す」を選んでください。",
 "Folder": "フォルダ",
 "Folders": "フォルダ",
 "Follow a router": "ルーターをフォロー",
