@@ -959,7 +959,7 @@
 "Yes, for HTTPS interception": "是，用于 HTTPS 拦截",
 "You can edit and move your own policy, and it no longer changes with the router. If it replaces the router's, you can bring that one back in the settings of the router's folder. If you keep both, the router's is switched off here. On the router's own network the router still decides, until you change that in the policy.": "你可以编辑和移动自己的策略，它不再随路由器变化。如果用它替换路由器的策略，之后可以在路由器文件夹的设置中恢复那一个。如果两个都保留，路由器的那一个会在此关闭。在路由器自己的网络上，仍由路由器决定，直到你在策略中更改这一点。",
 "You can edit the router's policies here. A change is saved on the router and then applies to every device there.": "你可以在这里编辑路由器的策略。更改会保存到路由器，然后对那里的所有设备生效。",
-"Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own.": "以下每个策略都由你自己的策略代替。恢复后，它会重新跟随路由器，与你自己的策略并存。",
+"Your own policy is used instead of each of these. If you bring one back, it follows the router again, beside your own.": "这些策略分别由你自己的策略代替。恢复后，它会重新跟随路由器，与你自己的策略并存。",
 "Your rules are saved but not used while this is on: {0}. This includes drop: lines, so the sites they block open again. Turn this off to see and use them.": "此项开启时，你的规则会保留但不使用：{0}。这也包括 drop: 开头的行，因此它们拦截的网站会恢复访问。关闭此项即可查看并使用这些规则。",
 "a WireGuard": "WireGuard",
 "a direct path to a server with no open port, as WebRTC finds it": "以 WebRTC 的方式找到直接路径，连接没有开放端口的服务器",
