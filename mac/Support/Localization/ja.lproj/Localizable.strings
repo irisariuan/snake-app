@@ -349,6 +349,7 @@
 "Manage Snake on another Mac, a Windows PC or a Linux computer on the same network, as you manage a router. Control-click a computer to change or remove it." = "ルーターと同じように、同じネットワーク上の別の Mac、Windows PC、Linux コンピュータの Snake を管理します。コンピュータを Control キーを押しながらクリックすると、変更や削除ができます。";
 "Matched Rule" = "一致したルール";
 "Meeting Point" = "待ち合わせポイント";
+"Messages" = "メッセージ";
 "Method" = "メソッド";
 "More" = "その他";
 "Move Down" = "下へ移動";
@@ -374,6 +375,7 @@
 "New Profile" = "新規プロファイル";
 "New connections from %@ appear here." = "%1$@からの新しい接続がここに表示されます。";
 "New connections from %lld appear here." = "%1$lldからの新しい接続がここに表示されます。";
+"Newest first. Choose a message to see all of it." = "新しい順です。メッセージを選ぶと全体が表示されます。";
 "No Connections Yet" = "接続はまだありません";
 "No Policies" = "ポリシーなし";
 "No Rule Lists" = "ルールリストなし";
@@ -566,6 +568,7 @@
 "Show Contents" = "内容の表示方法";
 "Show DNS Lookups" = "DNS 検索を表示";
 "Show Details" = "詳細を表示";
+"Show Older Messages" = "以前のメッセージを表示";
 "Show Path…" = "経路を表示…";
 "Show QR Code" = "QR コードを表示";
 "Show Snake in the Menu Bar" = "メニューバーに Snake を表示";

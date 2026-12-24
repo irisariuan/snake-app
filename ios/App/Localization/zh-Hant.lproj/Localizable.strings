@@ -321,6 +321,7 @@
 "Mamba Key" = "Mamba 金鑰";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router." = "像管理路由器一樣，管理同一網路中的 Mac、Windows PC 或 Linux 電腦上的 Snake。";
 "Manage Snake on a Mac, a Windows PC or a Linux computer on the same network, as you manage a router. On the computer, open Computers in Snake first and switch on that other devices may manage it." = "像管理路由器一樣，管理同一網路中的 Mac、Windows PC 或 Linux 電腦上的 Snake。請先在電腦的 Snake 中打開「電腦」，允許其他裝置管理它。";
+"Messages" = "訊息";
 "Method" = "方法";
 "More" = "更多";
 "Move Down" = "下移";
@@ -344,6 +345,7 @@
 "New Folder…" = "新建資料夾…";
 "New List" = "新建列表";
 "New Profile" = "新建方案";
+"Newest first. Choose a message to see all of it." = "最新的在最前面。選擇一則訊息可查看其全部內容。";
 "No %@ is waiting on this network." = "此網路中沒有等待配對的%1$@。";
 "No %lld is waiting on this network." = "此網路中沒有等待配對的%1$lld。";
 "No Connections Yet" = "暫無連線";
@@ -523,6 +525,7 @@
 "Share the Profile" = "分享描述檔";
 "Show Contents" = "內容的顯示方式";
 "Show DNS Lookups" = "顯示 DNS 查詢";
+"Show Older Messages" = "顯示更早的訊息";
 "Show Path" = "顯示路徑";
 "Show QR Code" = "顯示 QR Code";
 "Show the Connection" = "顯示連線";

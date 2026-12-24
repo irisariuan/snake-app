@@ -32,10 +32,11 @@ class DemoInterception {
                 if (method == "DELETE") cleared = true
                 if (content) seen = true
                 // Without the switch only what a rule recorded is there.
-                val seq = if (seen) 4 else 3
-                val events = if (cleared || path.endsWith("after=$seq")) emptyList() else (if (seen) listOf(1, 2, 3) else listOf(1, 3)).map { exchange(it, false) }
+                val seq = if (seen) 5 else 3
+                val events = if (cleared || path.endsWith("after=$seq")) emptyList() else (if (seen) listOf(1, 2, 3, 4) else listOf(1, 3)).map { exchange(it, false) }
                 JSONObject().put("events", JSONArray(events)).put("seq", seq).put("content", content)
             }
+            "/messages/" in what -> JSONObject(MESSAGES[(what.substringAfterLast('/').toIntOrNull() ?: 1).coerceIn(1, 4) - 1])
             what.endsWith("/body") -> JSONObject().put("data", "c2FtcGxl").put("size", 6)
             what == "/fake" -> fake(body)
             else -> exchange(what.substringAfterLast('/').toIntOrNull() ?: 1, content)
@@ -62,18 +63,32 @@ class DemoInterception {
     }
 
     private fun exchange(id: Int, content: Boolean): JSONObject {
-        val e = JSONObject().put("id", id).put("time", Instant.now().toString()).put("conn", if (id == 3) 2 else 1).put("app", JSONObject().put("id", "com.android.chrome")).put("sent", 0).put("done", true)
+        val e = JSONObject().put("id", id).put("time", Instant.now().toString()).put("conn", if (id == 3) 2 else 1).put("app", JSONObject().put("id", "com.android.chrome")).put("sent", 0).put("done", id != 4)
         fun matched(rule: String, count: Int) = e.put("matches", JSONArray().put(JSONObject().put("rule", rule).put("count", count)))
         when (id) {
             1 -> matched("No ads", 2).put("host", "news.example").put("method", "GET").put("path", "/api/front?page=1&lang=en").put("status", 200).put("received", 95).put("edited", true)
             2 -> e.put("host", "news.example").put("method", "GET").put("path", "/logo.png").put("status", 200).put("received", 473)
+            4 -> e.put("host", "chat.example").put("method", "GET").put("path", "/live").put("status", 101).put("received", 1108).put("websocket", true).put("msgs_sent", 2).put("msgs_received", 2).put("msgs_blocked", 1)
             else -> matched("No tracking", 1).put("host", "example.com").put("method", "POST").put("path", "/track?id=7").put("blocked", "upload")
         }
-        if (content) JSONObject(listOf(NEWS, PICTURE, BLOCKED)[id.coerceIn(1, 3) - 1]).let { more -> more.keys().forEach { e.put(it, more.get(it)) } }
+        if (content) JSONObject(listOf(NEWS, PICTURE, BLOCKED, TALK)[id.coerceIn(1, 4) - 1]).let { more -> more.keys().forEach { e.put(it, more.get(it)) } }
         return e
     }
 
     companion object {
+        // A WebSocket's messages.
+        private const val TALK = """{"req_headers":["upgrade: websocket"],"resp_headers":["upgrade: websocket"],"parsed":{"req_headers":[{"name":"Upgrade","value":"websocket"}],"resp_headers":[{"name":"Upgrade","value":"websocket"}]},"messages":[
+          {"n":1,"time":"2026-12-24T10:00:00Z","sent":true,"kind":"text","size":25,"text":"{\"type\":\"hello\",\"user\":7}"},
+          {"n":2,"time":"2026-12-24T10:00:01Z","kind":"text","size":36,"text":"{\"type\":\"text\",\"text\":\"Hi Ada!\"}","edited":true},
+          {"n":3,"time":"2026-12-24T10:00:04Z","sent":true,"kind":"text","size":17,"text":"{\"type\":\"typing\"}","blocked":true},
+          {"n":4,"time":"2026-12-24T10:00:09Z","kind":"binary","size":1072}]}"""
+        private val MESSAGES = listOf(
+            """{"parsed":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"type\""},{"text":": "},{"kind":"string","text":"\"hello\""},{"text":",\n  "},{"kind":"key","text":"\"user\""},{"text":": "},{"kind":"number","text":"7\n"},{"text":"}"}]],"raw":["{\"type\":\"hello\",\"user\":7}"]}}""",
+            """{"parsed":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"type\""},{"text":": "},{"kind":"string","text":"\"text\""},{"text":",\n  "},{"kind":"key","text":"\"text\""},{"text":": "},{"kind":"string","text":"\"Hi Ada!\"\n"},{"text":"}"}]],"raw":["{\"type\":\"text\",\"text\":\"Hi Ada!\"}"]}}""",
+            """{"parsed":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"type\""},{"text":": "},{"kind":"string","text":"\"typing\"\n"},{"text":"}"}]],"raw":["{\"type\":\"typing\"}"]}}""",
+            """{"parsed":{"kind":"text","blocks":[[{"text":"00000000  0a 05 53 6e 61 6b 65 10  2a 1a 03 01 02 03 00 ff  |..Snake.*.......|\n"}]],"raw":["00000000  0a 05 53 6e 61 6b 65 10  2a 1a 03 01 02 03 00 ff  |..Snake.*.......|\n"],"cut":true}}""",
+        )
+
         // Two answers as the core gives them.
         private const val NEWS = """{"req_headers":["accept: application/json","cookie: session=7f3a; theme=dark"],"resp_headers":["cache-control: private, max-age=60","content-type: application/json"],"resp_whole":{"size":2411724},"resp_body":"{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}","parsed":{"query":[{"name":"page","value":"1"},{"name":"lang","value":"en"}],"req_headers":[{"name":"Accept","value":"application/json"},{"name":"Cookie","value":"session=7f3a; theme=dark","parts":[{"name":"session","value":"7f3a"},{"name":"theme","value":"dark"}]}],"resp_headers":[{"name":"Cache-Control","value":"private, max-age=60","parts":[{"name":"private"},{"name":"max-age","value":"60"}]},{"name":"Content-Type","value":"application/json"}],"resp_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"title\""},{"text":": "},{"kind":"string","text":"\"Hello\""},{"text":",\n  "},{"kind":"key","text":"\"ads\""},{"text":": "},{"kind":"word","text":"false"},{"text":",\n  "},{"kind":"key","text":"\"stories\""},{"text":": [\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"1"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"number","text":"4.5"},{"text":",\n      "},{"kind":"key","text":"\"by\""},{"text":": "},{"kind":"string","text":"\"Ada\"\n    "},{"text":"},\n    {\n      "},{"kind":"key","text":"\"id\""},{"text":": "},{"kind":"number","text":"2"},{"text":",\n      "},{"kind":"key","text":"\"score\""},{"text":": "},{"kind":"word","text":"null\n    "},{"text":"}\n  ]\n}"}]],"raw":["{\"title\":\"Hello\",\"ads\":false,\"stories\":[{\"id\":1,\"score\":4.5,\"by\":\"Ada\"},{\"id\":2,\"score\":null}]}"]}}}"""
         private const val BLOCKED = """{"req_headers":["content-type: application/json"],"req_body":"{\"page\":\"front\",\"seconds\":42}","parsed":{"query":[{"name":"id","value":"7"}],"req_headers":[{"name":"Content-Type","value":"application/json"}],"req_body":{"kind":"text","format":"JSON","blocks":[[{"text":"{\n  "},{"kind":"key","text":"\"page\""},{"text":": "},{"kind":"string","text":"\"front\""},{"text":",\n  "},{"kind":"key","text":"\"seconds\""},{"text":": "},{"kind":"number","text":"42\n"},{"text":"}"}]],"raw":["{\"page\":\"front\",\"seconds\":42}"]}}}"""

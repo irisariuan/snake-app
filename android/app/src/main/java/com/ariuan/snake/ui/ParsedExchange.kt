@@ -8,10 +8,13 @@ import android.graphics.ImageDecoder
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,23 +26,34 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.ariuan.snake.AppModel
 import com.ariuan.snake.Exchange
 import com.ariuan.snake.ParsedExchange
+import com.ariuan.snake.SocketMessage
 import com.ariuan.snake.bytesText
 import com.ariuan.snake.controlsShown
 import com.ariuan.snake.tr
@@ -48,11 +62,12 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /** The headers and bodies of a request and its answer, parsed or as they came. */
-internal fun LazyListScope.exchangeContents(e: Exchange, model: AppModel, dark: Boolean, raw: Boolean, onRaw: (Boolean) -> Unit) {
+internal fun LazyListScope.exchangeContents(e: Exchange, model: AppModel, read: Boolean, dark: Boolean, raw: Boolean, messages: MessagesShown, onRaw: (Boolean) -> Unit) {
     val requestHeaders = listOf(e.requestHeaders.joinToString("\n") { it.controlsShown() })
     val answerHeaders = listOf(e.answerHeaders.joinToString("\n") { it.controlsShown() })
     val parsed = e.parsed
     if (parsed == null) {
+        socketMessages(e, read, dark, raw, messages)
         // The list has no contents, and an older core does not parse.
         rawText(tr("Request headers"), requestHeaders)
         rawText(tr("Request body"), listOf(e.requestBody))
@@ -67,6 +82,11 @@ internal fun LazyListScope.exchangeContents(e: Exchange, model: AppModel, dark: 
             }
         }
     }
+    socketMessages(e, read, dark, raw, messages)
+    Keyed(this, "contents").contents(e, model, parsed, requestHeaders, answerHeaders, dark, raw)
+}
+
+private fun LazyListScope.contents(e: Exchange, model: AppModel, parsed: ParsedExchange, requestHeaders: List<String>, answerHeaders: List<String>, dark: Boolean, raw: Boolean) {
     if (raw) {
         rawText(tr("Request headers"), requestHeaders)
         rawBody(tr("Request body"), parsed.requestBody, e.wholeRequest)
@@ -82,6 +102,100 @@ internal fun LazyListScope.exchangeContents(e: Exchange, model: AppModel, dark: 
         fields(tr("Answer headers"), parsed.answerHeaders)
         parsedBody(tr("Answer body"), parsed.answerBody, dark, e.wholeAnswer)
         saveBody(e, e.wholeAnswer, false, model)
+    }
+}
+
+/** Which of a WebSocket's messages are shown, and what of the one that is open. */
+internal class MessagesShown {
+    var most by mutableIntStateOf(100)
+
+    /** The number of the open one (0: none). */
+    var open by mutableLongStateOf(0)
+    var whole by mutableStateOf<ParsedExchange.Body?>(null)
+    var problem by mutableStateOf<String?>(null)
+
+    fun toggle(n: Long) {
+        open = if (open == n) 0 else n
+        whole = null
+        problem = null
+    }
+}
+
+/**
+ * Gives the items keys that begin with name. By their place alone, what is on
+ * the screen would move with each message that comes in above it.
+ */
+private class Keyed(private val to: LazyListScope, private val name: String) : LazyListScope {
+    private var count = 0
+
+    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) =
+        to.item(key ?: "$name part ${count++}", contentType, content)
+
+    override fun items(count: Int, key: ((index: Int) -> Any)?, contentType: (index: Int) -> Any?, itemContent: @Composable LazyItemScope.(index: Int) -> Unit) {
+        val from = this.count
+        this.count += count
+        to.items(count, key ?: { "$name part ${from + it}" }, contentType, itemContent)
+    }
+}
+
+/** What a WebSocket says, the newest first. */
+private fun LazyListScope.socketMessages(e: Exchange, read: Boolean, dark: Boolean, raw: Boolean, shown: MessagesShown) {
+    if (!e.webSocket) return
+    title(tr("Messages"))
+    item {
+        AboutPicture(
+            when {
+                e.messages.isNotEmpty() -> tr("Newest first. Choose a message to see all of it.")
+                e.messageCount == 0 -> if (e.done) tr("There were no messages.") else tr("No messages yet.")
+                !read -> "" // the list has only their number
+                e.done -> tr("Its messages were not kept.")
+                else -> tr("Its messages so far were not kept. While live traffic is on, new ones show here.")
+            },
+        )
+    }
+    // The open one stays while newer ones come.
+    e.messages.asReversed().filterIndexed { i, m -> i < shown.most || m.n == shown.open }.forEach { m ->
+        item(key = "message ${m.n}") { MessageRow(m, open = shown.open == m.n) { shown.toggle(m.n) } }
+        if (shown.open != m.n) return@forEach
+        val whole = shown.whole
+        with(Keyed(this, "message ${m.n}")) {
+            when {
+                whole != null -> if (raw) rawBody(tr("Message"), whole, null) else parsedBody(tr("Message"), whole, dark, null)
+                shown.problem != null -> item { WarningLine(shown.problem.orEmpty()) }
+                else -> item { AboutPicture(tr("Waiting\u2026")) }
+            }
+        }
+    }
+    if (e.messages.size > shown.most) item(key = "older") { TextButton(onClick = { shown.most += 100 }) { Text(tr("Show older messages")) } }
+}
+
+@Composable
+private fun MessageRow(m: SocketMessage, open: Boolean, onClick: () -> Unit) {
+    val way = if (m.sent) tr("Sent") else tr("Received")
+    val press = {
+        onClick()
+        true
+    }
+    val says = if (!m.opens) Modifier else Modifier.semantics { if (open) collapse(action = press) else expand(action = press) }
+    Row(Modifier.fillMaxWidth().clickable(enabled = m.opens, onClick = onClick).then(says).padding(vertical = 6.dp)) {
+        Text(
+            if (m.sent) "\u2191" else "\u2193",
+            color = if (m.sent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+            modifier = Modifier.padding(end = 8.dp).semantics { contentDescription = way },
+        )
+        Column {
+            Text(
+                m.line,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontWeight = if (open) FontWeight.Bold else null),
+            )
+            Text(
+                listOfNotNull(m.time?.clock(), m.detail).joinToString(" \u00b7 "),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (m.blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
