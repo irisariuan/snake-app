@@ -310,6 +310,10 @@ public sealed class Exchange
     [JsonPropertyName("faked")] public bool? Faked { get; set; }
     [JsonPropertyName("matches")] public List<Match> Matches { get; set => field = value ?? []; } = [];
     [JsonPropertyName("error")] public string? Error { get; set; }
+    /// A person sent it, not the program.
+    [JsonPropertyName("again")] public bool? Again { get; set; }
+    /// It waited for a person: "waiting", "sent", "changed" or "stopped".
+    [JsonPropertyName("held")] public string? Held { get; set; }
     [JsonPropertyName("req_headers")] public List<string> RequestHeaders { get; set => field = value ?? []; } = [];
     [JsonPropertyName("resp_headers")] public List<string> AnswerHeaders { get; set => field = value ?? []; } = [];
     [JsonPropertyName("req_body")] public string? RequestBody { get; set; }
@@ -356,6 +360,9 @@ public sealed class Exchange
     [JsonIgnore] public string Place => (Host + Path).ControlsShown();
     [JsonIgnore] public bool IsFailed => !string.IsNullOrEmpty(Blocked) || !string.IsNullOrEmpty(Error);
 
+    /// It waits for the person.
+    [JsonIgnore] public bool IsWaiting => Held == "waiting" && !Done;
+
     /// Why there is less to see than one may expect. Not for one of the list,
     /// which has no contents.
     [JsonIgnore]
@@ -364,7 +371,8 @@ public sealed class Exchange
         get
         {
             List<string> why = [];
-            if (Blocked == "upload") why.Add(Tr.T("Snake blocked this request, so there is no answer from the site."));
+            if (Held == "stopped") why.Add(Tr.T("You stopped this request, so there is no answer from the site."));
+            else if (Blocked == "upload") why.Add(Tr.T("Snake blocked this request, so there is no answer from the site."));
             if (Done && RequestHeaders.Count == 0 && AnswerHeaders.Count == 0)
                 why.Add(Tr.T("Its headers and bodies were not kept. Switch live traffic on before the request is made."));
             return why;
@@ -377,7 +385,9 @@ public sealed class Exchange
     /// How it went: "200", "Blocked", "Failed".
     [JsonIgnore]
     public string Outcome =>
-        !string.IsNullOrEmpty(Blocked) ? Tr.T("Blocked")
+        IsWaiting ? Tr.T("Paused")
+        : Held == "stopped" ? Tr.T("Stopped")
+        : !string.IsNullOrEmpty(Blocked) ? Tr.T("Blocked")
         : !string.IsNullOrEmpty(Error) ? Tr.T("Failed")
         : IsOpenSocket ? Tr.T("Connected")
         : Status is > 0 and var s ? s.ToString(System.Globalization.CultureInfo.InvariantCulture)
@@ -394,7 +404,9 @@ public sealed class Exchange
             var parts = new List<string> { Outcome };
             if (WebSocket) parts.Add(MessageCount == 1 ? Tr.T("1 message") : Tr.F($"{MessageCount} messages"));
             if (Done) parts.Add(Size(Received));
-            if (Edited == true) parts.Add(Tr.T("changed by a rule"));
+            if (Again == true) parts.Add(Tr.T("sent by you"));
+            if (Held == "changed") parts.Add(Tr.T("changed by you"));
+            else if (Edited == true) parts.Add(Tr.T("changed by a rule"));
             if (Faked == true) parts.Add(Tr.T("a fake response"));
             return string.Join(" \u00b7 ", parts);
         }
@@ -463,6 +475,13 @@ public sealed class LiveTraffic
     [JsonPropertyName("events")] public List<Exchange> Events { get; set => field = value ?? []; } = [];
     [JsonPropertyName("seq")] public long Seq { get; set; }
     [JsonPropertyName("content")] public bool Content { get; set; }
+    /// The sites whose requests wait for the person.
+    [JsonPropertyName("hold")] public List<string> Hold { get; set => field = value ?? []; } = [];
+
+    [JsonIgnore] public int Waiting => Events.Count(e => e.IsWaiting);
+
+    /// The person's text as sites: "example.com, *.example.org".
+    public static List<string> Sites(string text) => [.. text.Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)];
 
     /// The most the helper keeps too.
     public const int Most = 200;
@@ -471,7 +490,7 @@ public sealed class LiveTraffic
     /// meanwhile. True when there was something new.
     public bool Add(LiveTraffic more, long after)
     {
-        if (after != Seq || (more.Events.Count == 0 && more.Seq == Seq && more.Content == Content)) return false;
+        if (after != Seq || (more.Events.Count == 0 && more.Seq == Seq && more.Content == Content && more.Hold.SequenceEqual(Hold))) return false;
         // A helper that started again counts from the beginning.
         if (more.Seq < after) Events = [];
         var at = new Dictionary<long, int>();
@@ -495,6 +514,7 @@ public sealed class LiveTraffic
             Events = all.Where(e => stay.Contains(e.Id)).ToList();
         }
         Seq = more.Seq;
+        Hold = more.Hold;
         Switched(more.Content);
         return true;
     }
@@ -503,7 +523,9 @@ public sealed class LiveTraffic
     public void Switched(bool on)
     {
         Content = on;
-        if (!on) Events = Events.Where(e => e.Matches.Count > 0).ToList();
+        if (on) return;
+        Hold = [];
+        Events = Events.Where(e => e.Matches.Count > 0).ToList();
     }
 
     /// The Activity list: connections (newest first) and requests (oldest
@@ -522,8 +544,72 @@ public sealed class LiveTraffic
     }
 }
 
+/// A request as the person edits it (inspect.Draft).
+public sealed class RequestDraft
+{
+    [JsonPropertyName("method")] public string Method { get; set; } = "";
+    [JsonPropertyName("url")] public string Url { get; set; } = "";
+    [JsonPropertyName("headers")] public List<string> Headers { get; set => field = value ?? []; } = [];
+    [JsonPropertyName("body")] public string Body { get; set; } = "";
+    /// What Body is, unless it is all of it: "cut", "missing", "other" or "fixed".
+    [JsonPropertyName("body_state")] public string? BodyState { get; set; }
+    /// The request it was made from.
+    [JsonPropertyName("from")] public long From { get; set; }
+
+    /// The body goes as it is.
+    [JsonIgnore] public bool IsBodyFixed => BodyState == "fixed";
+
+    [JsonIgnore]
+    public string? BodyNote => BodyState switch
+    {
+        null or "" => null,
+        "cut" => Tr.T("Only the start of the body was kept. What you send is what is written here."),
+        "missing" => Tr.T("The body was not kept. What you send is what is written here."),
+        "other" => Tr.T("The body is not plain text, so some of it may not be as it was."),
+        _ => Tr.T("The body goes as it is. It cannot be changed because it is long, compressed or not plain text."),
+    };
+
+    /// With what was typed, a header a line. A text box ends each line with
+    /// "\r": a body that was not changed stays exactly as it was.
+    public RequestDraft Typed(string method, string url, string headers, string body)
+    {
+        static string Lines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
+        var same = Lines(body) == Lines(Body);
+        return new RequestDraft
+        {
+            Method = method, Url = url, Headers = [.. Lines(headers).Split('\n', StringSplitOptions.RemoveEmptyEntries)],
+            Body = same ? Body : Body.Contains("\r\n") ? Lines(body).Replace("\n", "\r\n") : Lines(body),
+            BodyState = BodyState, From = From,
+        };
+    }
+}
+
+/// What becomes of a request that waits (inspect.Answer).
+public sealed class HeldAnswer
+{
+    [JsonPropertyName("stop")] public bool Stop { get; set; }
+    /// null: it goes as it is.
+    [JsonPropertyName("draft")] public RequestDraft? Draft { get; set; }
+}
+
+/// A command that sends a request once more. Loses: it is not all of it.
+public sealed class CurlCommand
+{
+    [JsonPropertyName("text")] public string Text { get; set; } = "";
+    [JsonPropertyName("loses")] public bool? Loses { get; set; }
+}
+
 public partial interface IHelperApi
 {
+    Task<RequestDraft> RequestDraftAsync(long id, CancellationToken ct = default);
+    /// Sends it the way that this computer's own would go. The answer is in the list.
+    Task SendAgainAsync(RequestDraft draft, CancellationToken ct = default);
+    /// Has requests to these sites wait, in place of those before. None: nothing waits.
+    Task<LiveTraffic> HoldAsync(List<string> sites, CancellationToken ct = default);
+    Task<LiveTraffic> LetGoAsync(long id, HeldAnswer answer, CancellationToken ct = default);
+    Task<CurlCommand> CurlAsync(long id, CancellationToken ct = default);
+    /// A HAR file of this request (null: of all).
+    Task<string> HarAsync(long? id, bool logins, CancellationToken ct = default);
     /// Puts the list for all connections into the policies. name: of a new
     /// policy, when one is needed.
     Task<MovedSites> MoveSitesAsync(string name, CancellationToken ct = default);
@@ -578,6 +664,23 @@ public sealed partial class HelperClient
 
     public Task<LiveTraffic> KeepContentAsync(bool on, CancellationToken ct = default) =>
         Mitm<LiveTraffic>(HttpMethod.Put, "/live?quiet=1", Json.Write(new Dictionary<string, bool> { ["content"] = on }), ct);
+
+    public Task<RequestDraft> RequestDraftAsync(long id, CancellationToken ct = default) => Mitm<RequestDraft>(HttpMethod.Get, $"/live/{id}/request", null, ct);
+
+    public Task SendAgainAsync(RequestDraft draft, CancellationToken ct = default) => Mitm<Dictionary<string, long>>(HttpMethod.Post, "/send", Json.Write(draft), ct);
+
+    public Task<LiveTraffic> HoldAsync(List<string> sites, CancellationToken ct = default) =>
+        Mitm<LiveTraffic>(HttpMethod.Put, "/hold?quiet=1", Json.Write(new Dictionary<string, List<string>> { ["sites"] = sites }), ct);
+
+    public Task<LiveTraffic> LetGoAsync(long id, HeldAnswer answer, CancellationToken ct = default) =>
+        Mitm<LiveTraffic>(HttpMethod.Post, $"/live/{id}/go?quiet=1", Json.Write(answer), ct);
+
+    // cmd: the way that Windows' own command line reads it.
+    public Task<CurlCommand> CurlAsync(long id, CancellationToken ct = default) => Mitm<CurlCommand>(HttpMethod.Get, $"/live/{id}/curl?shell=cmd", null, ct);
+
+    public Task<string> HarAsync(long? id, bool logins, CancellationToken ct = default) =>
+        Known(Send(HttpMethod.Get, "/v1/mitm/har?" + string.Join("&", new[] { id is null ? null : $"id={id}", logins ? "logins=1" : null }.OfType<string>()), null, 60, ct),
+            Tr.T("the running helper is older and cannot intercept HTTPS; update Snake there"));
 
     public Task<LiveTraffic> ClearLiveAsync(CancellationToken ct = default) => Mitm<LiveTraffic>(HttpMethod.Delete, "/live?quiet=1", null, ct);
 

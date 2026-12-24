@@ -151,6 +151,25 @@ class InterceptionTest {
         assertNull(SocketMessage.whole("""{"message":{}}"""))
     }
 
+    @Test
+    fun pausedRequests() {
+        val on = LiveTraffic.parse("""{"events":[{"id":1,"host":"a.example","held":"waiting"}],"seq":2,"content":true,"hold":["a.example"]}""")
+        assertTrue(on.events[0].isWaiting)
+        assertEquals("Paused", on.events[0].outcome)
+        // Only the sites changed.
+        assertEquals(emptyList<String>(), on.adding(on.copy(events = emptyList(), hold = emptyList()), 2).hold)
+        assertTrue(on.switched(false).hold.isEmpty())
+        assertEquals("Stopped", Exchange(1, held = "stopped", blocked = "upload", done = true).outcome)
+        assertEquals("200 \u00b7 0 B \u00b7 sent by you", Exchange(1, status = 200, done = true, again = true).detail(""))
+        assertEquals(listOf("a.example", "*.b.example"), LiveTraffic.sites(" a.example, *.b.example\n"))
+        val d = RequestDraft.parse("""{"method":"PUT","url":"https://a.example/","headers":["A: 1","B: 2"],"body":"x","body_state":"cut","from":7}""")
+        assertEquals("A: 1\nB: 2", d.headerText)
+        assertEquals(d, RequestDraft.parse(d.toJson().toString()))
+        assertEquals(listOf("C: 3"), d.withHeaders("C: 3\n\n").headers)
+        assertNotNull(d.bodyNote)
+        assertTrue(d.copy(bodyState = "fixed").isBodyFixed)
+    }
+
     /** Requests are rows of the Activity list, by time; one from before every connection comes last. */
     @Test
     fun requestsInActivity() {

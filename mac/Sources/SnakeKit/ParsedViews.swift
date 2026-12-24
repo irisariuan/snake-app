@@ -345,21 +345,22 @@ private struct BodyHeader: View {
             Text(verbatim: title)
             if let text {
                 Spacer()
-                Button("Copy") { copy(text()) }
+                Button("Copy") { copyHere(text()) }
             }
         }
     }
 
-    /// It can hold passwords, so it stays on this device where the system
-    /// can be told so.
-    private func copy(_ text: String) {
-        #if os(iOS)
-        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text]], options: [.localOnly: true])
-        #elseif os(macOS)
-        NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
-        NSPasteboard.general.setString(text, forType: .string)
-        #endif
-    }
+}
+
+/// Copies what can hold passwords: it stays on this device where the system
+/// can be told so.
+@MainActor func copyHere(_ text: String) {
+    #if os(iOS)
+    UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text]], options: [.localOnly: true])
+    #elseif os(macOS)
+    NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
+    NSPasteboard.general.setString(text, forType: .string)
+    #endif
 }
 
 /// A long text in pieces, one below the other.

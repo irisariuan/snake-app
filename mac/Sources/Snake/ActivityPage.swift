@@ -50,6 +50,8 @@ struct ActivityPage: View {
         LiveTrafficBar.unable(known: model.status?.knows("mitm_activity") ?? true, running: model.status?.stopped != true)
     }
 
+    private var again: Bool { model.status?.canSendAgain ?? true }
+
     private var items: [ActivityItem] {
         let needle = search.lowercased()
         return ActivityItem.list(rows, requests.filter { ActivityItem.found($0, needle) })
@@ -77,7 +79,7 @@ struct ActivityPage: View {
                 // detail line), while a list row grows to fit.
                 List(selection: $selected) {
                     if showsTraffic {
-                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable) { model.tell($0) }
+                        LiveTrafficBar(state: traffic, helper: model.helper, unable: unable, again: again) { model.tell($0) }
                             .selectionDisabled()
                     }
                     ForEach(items) { item in
@@ -136,7 +138,7 @@ struct ActivityPage: View {
                             ActivityDetail(record: r, went: went(r), symbol: symbol(r), tunnels: r.verdict.tunnels.map(model.tunnelName),
                                            requests: ActivityItem.requests(on: r, in: requests), open: { open(.request($0)) })
                         case .request(let e)?:
-                            ExchangeForm(helper: model.helper, exchange: e, kept: traffic.live.content) { connection(of: e) }
+                            ExchangeForm(helper: model.helper, exchange: e, kept: traffic.live.content, again: again) { connection(of: e) }
                                 .id(e.id)
                         case nil:
                             EmptyView()
