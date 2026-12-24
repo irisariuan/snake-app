@@ -43,6 +43,9 @@ import Testing
         }
 
         var names: [String] { saved.policies.map(\.name) }
+
+        /// Saves every tunnel in iCloud.
+        func share() async { await sync.share(saved) }
     }
 
     @Test func turningItOnSharesThePolicies() async throws {
@@ -51,6 +54,7 @@ import Testing
         mac.add("One")
         #expect(await mac.sync.turnOn() == nil)
         #expect(mac.sync.isOn && mac.sync.last != nil && mac.sync.problem == nil)
+        await mac.share()
         #expect(await phone.sync.turnOn() == nil)
         #expect(phone.names == ["One"])
         #expect(phone.saved.missingTunnels.map(\.name) == ["Home"])
@@ -222,6 +226,7 @@ import Testing
         mac.add("Two")
         mac.saved.global = { var g = PolicySettings(); g.tunnels = ["Home-here"]; return g }()
         _ = await mac.sync.turnOn()
+        await mac.share()
         _ = await phone.sync.turnOn()
         let home = phone.saved.tunnels[0]
         phone.sync.delete(home, from: &phone.saved)
@@ -241,6 +246,7 @@ import Testing
         let mac = Device(cloud, tunnels: ["A", "B", "C"]), phone = Device(cloud, tunnels: ["A", "C"])
         mac.add("One", tunnels: ["B-here", "A-here", "C-here"])
         _ = await mac.sync.turnOn()
+        await mac.share()
         _ = await phone.sync.turnOn()
         phone.saved = phone.sync.use("C-here", for: try #require(phone.saved.missingTunnels.first), in: phone.saved)
         #expect(phone.saved.policies[0].tunnels == ["C-here", "A-here"])
@@ -267,6 +273,39 @@ import Testing
         new.tidyMissing(since: old)
         #expect(new.policies[0].missing == nil)
         #expect(new.policies[1].missing?.map(\.kind) == [Missing.tunnel])
+    }
+
+    /// In the place of another device's own tunnel: one chosen here settles
+    /// it at once, and none on purpose is not asked for again.
+    @Test func aTunnelInsteadOfTheOthersOwn() async throws {
+        let cloud = MemoryCloud()
+        let mac = Device(cloud), phone = Device(cloud, tunnels: ["Phone"])
+        mac.add("One")
+        mac.add("Two")
+        mac.saved.policies[1].folder = "F"
+        mac.saved.folders = [Folder(name: "F")]
+        _ = await mac.sync.turnOn()
+        _ = await phone.sync.turnOn()
+        #expect(phone.saved.policies.map(\.missing) == [[.elsewhere], [.elsewhere]] && phone.saved.missingTunnels.isEmpty)
+        let old = phone.saved
+        phone.saved.policies[0].tunnels = ["Phone-here"]
+        phone.saved.policies[1].missing = nil
+        phone.saved.folders[0].tunnels = ["Phone-here"]
+        phone.saved.tidyMissing(since: old)
+        #expect(phone.saved.policies.map(\.missing) == [nil, nil])
+        let chosen = phone.saved
+        await phone.sync.sync()
+        mac.saved.policies[1].domains = ["a.example"]
+        await mac.sync.sync()
+        await phone.sync.sync()
+        #expect(phone.saved.policies.map(\.tunnels) == chosen.policies.map(\.tunnels) && phone.saved.policies.map(\.missing) == [nil, nil])
+        #expect(phone.saved.policies[1].domains == ["a.example"])
+        #expect(mac.saved.policies.map(\.tunnels) == [["Home-here"], ["Home-here"]] && mac.saved.folders[0].tunnels == nil)
+        // Deleted here, the policy is blocked again.
+        phone.sync.delete(phone.saved.tunnels[0], from: &phone.saved)
+        #expect(phone.saved.policies[0].missing == [.elsewhere])
+        await phone.sync.sync()
+        #expect(phone.saved.policies[0].missing == [.elsewhere])
     }
 
     @Test func anEditThatLeavesNoWayStaysBlocked() throws {
@@ -301,6 +340,7 @@ import Testing
         let mac = Device(cloud, tunnels: ["A", "B", "C"]), phone = Device(cloud, tunnels: ["A", "C", "X"])
         mac.add("One", tunnels: ["A-here", "B-here", "C-here"])
         _ = await mac.sync.turnOn()
+        await mac.share()
         _ = await phone.sync.turnOn()
         let lacks = try #require(phone.saved.missingTunnels.first)
         mac.add("Two", tunnels: ["B-here"])
@@ -313,5 +353,12 @@ import Testing
         let written = await cloud.written
         await phone.sync.sync()
         #expect(await cloud.written == written)
+    }
+}
+
+extension PolicySync {
+    func share(_ c: ClientConfig) async {
+        await addTunnels()
+        for t in c.tunnels where !isSaved(t.id) { await setSaved(t.id, true) }
     }
 }

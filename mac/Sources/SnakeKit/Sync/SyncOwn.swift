@@ -1,0 +1,107 @@
+import Foundation
+
+/// A policy, folder or the Default page can use tunnels that are not saved in
+/// iCloud. Those stay on their device: the document says only which devices
+/// have such a tunnel there (`own_tunnels`), so that a device without one
+/// blocks the traffic and does not send it another way.
+struct OwnTunnels {
+    static let field = "own_tunnels"
+    /// In the place of a device that is not known.
+    static let someone = "?"
+
+    /// The one name of a policy, folder or the global settings here.
+    enum Item: Hashable {
+        case policy(String), folder(String), global
+    }
+
+    /// This device, as the document names it.
+    let device: String
+    /// Nothing was synced here before.
+    let first: Bool
+    private let shared: Set<String>
+    private let links: [String: String]
+    private var refs: [Item: Set<String>] = [:]
+
+    /// - Parameters:
+    ///   - shared: this device's tunnels that are in iCloud.
+    ///   - known: false: nobody could look which ones are in iCloud.
+    init(device: String, shared: Set<String>, links: [String: String], theirs: SyncDoc, base: SyncDoc?, known: Bool) {
+        self.device = device
+        self.shared = shared
+        self.links = links
+        first = base == nil
+        let there = theirs.items
+        for (item, f) in there { refs[item] = Set(f.texts("tunnels")) }
+        // One that is no longer named there was taken out of the policy, or
+        // out of iCloud: then its device says so.
+        for (item, f) in base?.items ?? [:] where known || (there[item]?.texts(Self.field) ?? []).isEmpty {
+            refs[item, default: []].formUnion(f.texts("tunnels"))
+        }
+    }
+
+    /// Whether the item uses the tunnel for itself, and not as one in iCloud.
+    func has(_ tunnel: String, in items: Item...) -> Bool {
+        !shared.contains(tunnel) && !items.contains { refs[$0]?.contains { links[$0] == tunnel } ?? false }
+    }
+
+    /// `list` from the document with this device's own ones of `now` in it,
+    /// each behind what it follows.
+    func joined(_ list: [String], _ now: [String], own: (String) -> Bool) -> [String] {
+        var out = list
+        for (i, t) in now.enumerated() where own(t) && !out.contains(t) {
+            let ahead = now[..<i].last(where: out.contains).flatMap(out.firstIndex)
+            out.insert(t, at: ahead.map { $0 + 1 } ?? 0)
+        }
+        return out
+    }
+
+    /// Says in the document whether this device has its own tunnel there.
+    func marked(_ f: SyncFields, has: Bool, waiting: Bool) -> SyncFields {
+        var f = f, devices = Set(f.texts(Self.field))
+        if has {
+            devices.remove(Self.someone)
+            devices.insert(device)
+        } else if !waiting {
+            devices.remove(device)
+        }
+        f.set(Self.field, devices.sorted())
+        return f
+    }
+}
+
+extension Missing {
+    private static let own = "own"
+
+    /// Another device uses its own tunnel here, and this one has none.
+    static var elsewhere: Missing { Missing(kind: tunnel, id: own, name: tr("a tunnel of another device"), type: own) }
+
+    public var isElsewhere: Bool { kind == Self.tunnel && type == Self.own }
+}
+
+extension SyncDoc {
+    var items: [OwnTunnels.Item: SyncFields] {
+        var out: [OwnTunnels.Item: SyncFields] = [.global: global]
+        for p in policies { if let u = p.text("uid") { out[.policy(u)] = p } }
+        for f in folders { if let n = f.text("name") { out[.folder(n)] = f } }
+        return out
+    }
+
+    /// Without tunnels that are not saved in iCloud: an older app put their
+    /// names here, or they were taken out since.
+    func only(_ saved: Set<String>) -> SyncDoc {
+        func only(_ f: SyncFields) -> SyncFields {
+            let all = f.texts("tunnels"), left = all.filter(saved.contains)
+            guard left != all else { return f }
+            var f = f
+            f.set("tunnels", left)
+            if f.texts(OwnTunnels.field).isEmpty { f.set(OwnTunnels.field, [OwnTunnels.someone]) }
+            return f
+        }
+        var d = self
+        d.policies = policies.map(only)
+        d.folders = folders.map(only)
+        d.global = only(global)
+        d.tunnels = tunnels.filter { saved.contains($0.key) }
+        return d
+    }
+}

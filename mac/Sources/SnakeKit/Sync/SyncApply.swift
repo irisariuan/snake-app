@@ -1,15 +1,25 @@
 import Foundation
 
 extension SyncRound {
-    /// The document as this device's settings: its own tunnels in place of
-    /// the document's, and what it lacks said in `missing`.
-    static func applied(_ doc: SyncDoc, to config: ClientConfig, links: [String: String]) throws -> ClientConfig {
+    /// The document as this device's settings: its tunnels in place of the
+    /// document's, with those that only this device has, and what it lacks
+    /// said in `missing`.
+    /// - Parameter names: what an item is called in `config`, when that is
+    ///   something else.
+    static func applied(_ doc: SyncDoc, to config: ClientConfig, links: [String: String], own mine: OwnTunnels,
+                        names: [OwnTunnels.Item: OwnTunnels.Item] = [:]) throws -> ClientConfig {
         var c = config
         let brought = FromRouters(c)
         let tunnels = Set(c.tunnels.map(\.id)), routers = Set(c.routers.map(\.key))
 
+        /// What each uses here now.
+        var uses: [OwnTunnels.Item: (tunnels: [String], missing: [Missing])] = [:]
+        for p in c.policies { if let u = p.uid { uses[.policy(u)] = (p.tunnels, p.missing ?? []) } }
+        for f in c.folders { uses[.folder(f.name)] = (f.tunnels ?? [], f.missing ?? []) }
+        if c.global != nil || !mine.first { uses[.global] = (c.global?.tunnels ?? [], c.global?.missing ?? []) }
+
         /// A policy, folder or the global settings in this device's words.
-        func here(_ fields: SyncFields) -> SyncFields {
+        func here(_ fields: SyncFields, _ item: OwnTunnels.Item) -> SyncFields {
             var f = fields, own: [String] = [], missing: [Missing] = []
             for ref in fields.texts("tunnels") {
                 if let id = links[ref], tunnels.contains(id) {
@@ -19,6 +29,15 @@ extension SyncRound {
                     missing.append(Missing(kind: Missing.tunnel, id: ref, name: t?.name.isEmpty == false ? t?.name : ref, type: t?.type))
                 }
             }
+            let old = names[item] ?? item, now = uses[old]
+            own = mine.joined(own, now?.tunnels ?? []) { tunnels.contains($0) && mine.has($0, in: item, old) }
+            // Others use their own there. Without any here it is blocked,
+            // unless this device had none on purpose.
+            if own.isEmpty, missing.isEmpty, !fields.texts(OwnTunnels.field).isEmpty,
+               now.map({ !$0.tunnels.isEmpty || $0.missing.contains { $0.kind == Missing.tunnel } }) ?? true {
+                missing.append(.elsewhere)
+            }
+            f[OwnTunnels.field] = nil
             f.set("tunnels", own)
             if var places = f["at_routers"]?.fields {
                 places = places.filter { routers.contains($0.key) }
@@ -37,11 +56,11 @@ extension SyncRound {
             do { return try f.decoded(type) } catch { throw SyncError.unreadable }
         }
 
-        let global = try read(here(doc.global), PolicySettings.self)
+        let global = try read(here(doc.global, .global), PolicySettings.self)
         c.global = global.isEmpty ? nil : global
 
         // Folders and lists: what a router brought stays.
-        var folders = try doc.folders.map { try read(here($0), Folder.self) }
+        var folders = try doc.folders.map { try read(here($0, .folder($0.text("name") ?? "")), Folder.self) }
         let names = Set(folders.map(\.name))
         folders += c.folders.filter { !names.contains($0.name) && brought.folders.contains($0.name) }
         c.ruleLists = try doc.lists.map { try read($0, RuleList.self) }.filter { !brought.lists.contains($0.name) }
@@ -52,7 +71,7 @@ extension SyncRound {
         let ids = Dictionary(c.policies.compactMap { p in p.uid.map { ($0, p.id) } }, uniquingKeysWith: { a, _ in a })
         var next = c.nextPolicyID
         var list = try doc.policies.map { f -> Policy in
-            var f = here(f)
+            var f = here(f, .policy(f.text("uid") ?? ""))
             let id = f.text("uid").flatMap { ids[$0] } ?? next
             f["id"] = .int(Int64(id))
             if f["enabled"] == nil { f["enabled"] = .bool(false) }

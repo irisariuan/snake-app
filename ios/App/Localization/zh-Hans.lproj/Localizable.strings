@@ -39,6 +39,7 @@
 "A tunnel connects when a policy that is switched on uses it and Snake is on." = "Snake 开启且有已开启的策略使用隧道时，隧道就会连接。";
 "A tunnel not on %@" = "%1$@上没有的隧道";
 "A tunnel not on %lld" = "%1$lld上没有的隧道";
+"A tunnel that is not saved in iCloud stays on this device, and your other devices do not see it in your policies. One that you switch off is taken out of iCloud, and every device keeps what it has." = "未保存到 iCloud 的隧道只留在此设备上，你的其他设备不会在策略中看到它。关闭某条隧道的开关后，它会从 iCloud 中移除，各设备保留已有的隧道。";
 "About" = "关于";
 "Activity" = "活动";
 "Add" = "添加";
@@ -65,11 +66,12 @@
 "Alone: this %@ uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %lld tells it which policy each connection follows; away from home it uses its own tunnels." = "单独：这台%1$@在任何地方都使用自己的隧道。与我的路由器协作：在家时由路由器承载流量，这台%2$lld告诉它每个连接遵循哪个策略；外出时使用自己的隧道。";
 "Alone: this %lld uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %@ tells it which policy each connection follows; away from home it uses its own tunnels." = "单独：这台%1$lld在任何地方都使用自己的隧道。与我的路由器协作：在家时由路由器承载流量，这台%2$@告诉它每个连接遵循哪个策略；外出时使用自己的隧道。";
 "Alone: this %lld uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %lld tells it which policy each connection follows; away from home it uses its own tunnels." = "单独：这台%1$lld在任何地方都使用自己的隧道。与我的路由器协作：在家时由路由器承载流量，这台%2$lld告诉它每个连接遵循哪个策略；外出时使用自己的隧道。";
-"Also Sync Tunnels and Their Keys" = "同时同步隧道及其密钥";
 "Another %@ tunnel is already called “%@”. Choose another name." = "已有另一个名为“%2$@”的 %1$@ 隧道。请换一个名称。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "已有另一个名为“%2$lld”的 %1$@ 隧道。请换一个名称。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "已有另一个名为“%2$@”的 %1$lld 隧道。请换一个名称。";
 "Another %lld tunnel is already called “%lld”. Choose another name." = "已有另一个名为“%2$lld”的 %1$lld 隧道。请换一个名称。";
+"Another device uses its own tunnel here. Choose one for %@. Until then the traffic is blocked." = "另一台设备在此处使用它自己的隧道。请为%1$@选择一条隧道，在此之前流量会被阻止。";
+"Another device uses its own tunnel here. Choose one for %lld. Until then the traffic is blocked." = "另一台设备在此处使用它自己的隧道。请为%1$lld选择一条隧道，在此之前流量会被阻止。";
 "Answer" = "应答";
 "Answered In" = "应答用时";
 "Answers %@ with \"no such name\"." = "对%1$@应答“没有这个名称”。";
@@ -78,6 +80,8 @@
 "App" = "App";
 "App rules never match on %@." = "App 规则在%1$@上永远不会匹配。";
 "App rules never match on %lld." = "App 规则在%1$lld上永远不会匹配。";
+"Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "立即生效。你的其他设备可以获得这条隧道及其密钥、用户名和密码，此设备也会获得保存在 iCloud 中的隧道。";
+"Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "立即生效。你的其他设备会获得这条隧道及其密钥、用户名和密码。关闭后，它会从 iCloud 中移除，各设备保留已有的隧道。";
 "Apps" = "App";
 "Apps refuse intercepted sites until iOS trusts the certificate. Its key never leaves this %@. To stop trusting it, remove the profile in Settings > General > VPN & Device Management." = "在 iOS 信任此证书之前，App 会拒绝被拦截的网站。它的密钥绝不会离开这台%1$@。要停止信任它，请在“设置”>“通用”>“VPN 与设备管理”中移除描述文件。";
 "Apps refuse intercepted sites until iOS trusts the certificate. Its key never leaves this %lld. To stop trusting it, remove the profile in Settings > General > VPN & Device Management." = "在 iOS 信任此证书之前，App 会拒绝被拦截的网站。它的密钥绝不会离开这台%1$lld。要停止信任它，请在“设置”>“通用”>“VPN 与设备管理”中移除描述文件。";
@@ -101,6 +105,7 @@
 "Blocked" = "已拦截";
 "Blocked Connections Are" = "被拦截的连接";
 "Blocked, apps fall back to plain DNS, which Snake answers itself through the tunnel a name's policy picks. Set by Each Policy uses the leak protection of the policy that matches. A choice made in a policy or folder wins over these." = "拦截后，App 会退回普通 DNS，由 Snake 通过该名称对应策略选择的隧道自行应答。“由各策略决定”会使用匹配策略的防泄漏设置。在策略或文件夹中作出的选择优先于这些设置。";
+"Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "将保存在 iCloud 中的隧道连同其密钥、用户名和密码同步到此设备。它们在 iCloud 中用只有你的设备才拥有的密钥（保存在 iCloud 钥匙串中）锁定。大多数服务器只允许一个密钥同时由一台设备使用：两台设备同时使用同一隧道时，可能会互相断开。如果某台设备已有自己的同名隧道，则会保留自己的隧道。";
 "Camera Not Allowed" = "未允许使用相机";
 "Cancel" = "取消";
 "Cannot Reach %@" = "无法连接到%1$@";
@@ -412,7 +417,6 @@
 "Profiles" = "方案";
 "Program" = "程序";
 "Protocol" = "协议";
-"Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it." = "将隧道连同其密钥、用户名和密码存放到 iCloud，并用只有你的设备才拥有的密钥（保存在 iCloud 钥匙串中）锁定。大多数服务器只允许一个密钥同时由一台设备使用：两台设备同时使用同一隧道时，可能会互相断开。如果某台设备已有自己的同名隧道，则会保留自己的隧道。";
 "Reading %@…" = "正在读取 %1$@…";
 "Reading %lld…" = "正在读取 %1$lld…";
 "Received" = "已接收";
@@ -467,6 +471,7 @@
 "Runs one profile everywhere, or Automatically: the profile linked to the router you are at, else the default one." = "在所有网络运行某一个方案，或选择“自动”：运行与当前路由器关联的方案，否则运行默认方案。";
 "Save" = "保存";
 "Save This Router as One of Mine" = "将此路由器保存为我的路由器";
+"Save in iCloud" = "保存到 iCloud";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "告诉你 Snake 是开启还是暂停，以及正在运行哪个方案。同时以文本形式返回。";
 "Scan the %@’s QR Code" = "扫描%1$@的二维码";
 "Scan the %lld’s QR Code" = "扫描%1$lld的二维码";
@@ -540,6 +545,7 @@
 "Switches a policy in the profile that runs now. While a policy is off, its traffic may go out directly, without a tunnel. Returns whether it is on." = "在当前运行的方案中开关一个策略。策略关闭期间，它的流量可能不经隧道直连。返回该策略是否开启。";
 "Sync Now" = "立即同步";
 "Sync Policies with iCloud" = "通过 iCloud 同步策略";
+"Sync Tunnels Saved in iCloud" = "同步保存在 iCloud 中的隧道";
 "Tags" = "标签";
 "Takes Snake out of Settings > VPN. Policies and tunnels stay in the app." = "将 Snake 从“设置”>“VPN”中移除。策略和隧道保留在 App 中。";
 "Tap a profile to choose its policies and routers. A policy can be in several profiles." = "轻点方案即可选择其策略和路由器。一个策略可以属于多个方案。";
@@ -675,7 +681,7 @@
 "With My Router" = "与我的路由器协作";
 "With a web address, Refresh downloads the list again and replaces the rules below." = "填写网址后，“刷新”会重新下载列表并替换下面的规则。";
 "With their colors, in this order. Only a device with the right icons is added; wrong ones end the wait, and new icons are needed." = "按此顺序，颜色也要相同。只有输入正确图标的设备才会被添加；输错会结束等待，并需要新的图标。";
-"Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了其他设备上的这些隧道。请在此处添加同名的隧道，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
+"Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly." = "你的策略使用了这些保存在 iCloud 中的隧道。请打开“同步保存在 iCloud 中的隧道”将其同步到此处，或选择此设备上的一条隧道来代替。在此之前，没有其他隧道可用的流量会被阻止，绝不会直连。";
 "iOS does not let an app close and reopen itself. This stops Snake's routing and starts it again, then reads everything afresh. For that moment apps connect directly." = "iOS 不允许 App 自行关闭并重新打开。此操作会停止 Snake 的路由并重新启动，然后重新读取所有内容。在此期间，App 会直接连接。";
 "iOS does not tell which app made a connection, so none is shown." = "iOS 不会告知连接来自哪个 App，因此这里不显示。";
 "iOS does not trust the certificate yet" = "iOS 尚未信任此证书";

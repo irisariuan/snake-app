@@ -15,15 +15,19 @@ struct SyncExport {
     private let newID: () -> String
     /// Routers that were saved here at the last round and were forgotten since.
     private let forgotten: Set<String>
+    private let own: OwnTunnels
+    private let mine: Set<String>
 
     init(_ config: ClientConfig, state: SyncState, links: [String: String], theirs: SyncDoc, there: SyncLocal,
-         newID: @escaping () -> String) {
+         own: OwnTunnels, newID: @escaping () -> String) {
         self.config = config
         self.state = state
         self.links = links
         self.theirs = theirs
         self.there = there
         self.newID = newID
+        self.own = own
+        mine = Set(config.tunnels.map(\.id))
         tunnels = theirs.tunnels.merging(state.base?.tunnels ?? [:]) { a, _ in a }
         brought = FromRouters(config)
         now = SyncLocal(config, but: brought)
@@ -42,7 +46,7 @@ struct SyncExport {
         d.profiles = ordered(d.profiles, now: now.profiles, before: before.profiles, base: base.profiles, key: "uid")
         d.folders = items(now.folders, before.folders, base.folders, theirs.folders, there.folders, key: "name", hidden: brought.folders)
         d.lists = items(now.lists, before.lists, base.lists, theirs.lists, there.lists, key: "name", hidden: brought.lists)
-        d.global = now.global == there.global ? theirs.global : item(now.global, before.global, base.global)
+        d.global = marked(now.global == there.global ? theirs.global : item(now.global, before.global, base.global, .global), now.global, .global)
         d.defaultProfile = now.defaultProfile == before.defaultProfile || isRoutersDefault ? base.defaultProfile : now.defaultProfile
         var names = base.routers
         for r in config.routers where names[r.key] == nil { names[r.key] = r.name ?? "" }
@@ -64,17 +68,21 @@ struct SyncExport {
         /// Just as iCloud has it, also after a round that this device could
         /// not write down.
         func same(_ k: String) -> SyncFields? { here[k] == seen[k] ? cloud[k] : nil }
+        func at(_ k: String) -> OwnTunnels.Item { key == "uid" ? .policy(k) : .folder(k) }
+        // Only policies and folders have tunnels.
+        let uses = [now, base, theirs].joined().contains { $0["tunnels"] != nil || $0[OwnTunnels.field] != nil }
+        func marked(_ f: SyncFields, _ n: SyncFields, _ k: String) -> SyncFields { uses ? self.marked(f, n, at(k)) : f }
         var out: [SyncFields] = []
         for b in base {
             guard let k = b.text(key) else { continue }
             if let n = here[k] {
-                out.append(same(k) ?? item(n, was[k] ?? [:], b))
+                out.append(marked(same(k) ?? item(n, was[k] ?? [:], b, at(k)), n, k))
             } else if hidden.contains(k) {
                 out.append(b)
             }
         }
         for n in now {
-            if let k = n.text(key), doc[k] == nil { out.append(same(k) ?? item(n, [:], [:])) }
+            if let k = n.text(key), doc[k] == nil { out.append(marked(same(k) ?? item(n, [:], [:], at(k)), n, k)) }
         }
         return out
     }
@@ -86,8 +94,13 @@ struct SyncExport {
         return list.sorted { rank[$0.text(key) ?? ""] ?? .max < rank[$1.text(key) ?? ""] ?? .max }
     }
 
+    /// With word of whether this device has its own tunnel there.
+    private func marked(_ f: SyncFields, _ now: SyncFields, _ item: OwnTunnels.Item) -> SyncFields {
+        own.marked(f, has: now.texts("tunnels").contains { mine.contains($0) && own.has($0, in: item) }, waiting: now.waits)
+    }
+
     /// Part by part: what is as it was stays as the document has it.
-    private mutating func item(_ now: SyncFields, _ was: SyncFields, _ base: SyncFields) -> SyncFields {
+    private mutating func item(_ now: SyncFields, _ was: SyncFields, _ base: SyncFields, _ item: OwnTunnels.Item) -> SyncFields {
         let n = SyncUnits(now), w = SyncUnits(was), b = SyncUnits(base)
         var out = b
         for k in Set(n.parts.keys).union(w.parts.keys) where !["tunnels", "missing"].contains(k) {
@@ -102,16 +115,18 @@ struct SyncExport {
                 out[k] = n[k]
             }
         }
-        out["tunnels"] = refs(now, was, base)
+        out["tunnels"] = refs(now, was, base, item)
         return out.fields
     }
 
-    /// The tunnels of a policy, folder or the global settings.
-    private mutating func refs(_ now: SyncFields, _ was: SyncFields, _ base: SyncFields) -> SyncValue? {
-        let mine = Set(config.tunnels.map(\.id)), old = base.texts("tunnels")
-        let here = now.texts("tunnels").filter(mine.contains)
+    /// The tunnels of a policy, folder or the global settings that are saved
+    /// in iCloud.
+    private mutating func refs(_ now: SyncFields, _ was: SyncFields, _ base: SyncFields, _ item: OwnTunnels.Item) -> SyncValue? {
+        let old = base.texts("tunnels"), named = Set(old.compactMap { links[$0] })
+        let here = now.texts("tunnels").filter { mine.contains($0) && !own.has($0, in: item) }
         let lacks = now.missingTunnels
-        if here == was.texts("tunnels").filter(mine.contains), lacks == was.missingTunnels { return base["tunnels"] }
+        // One saved in iCloud since was there, but not for the others.
+        if here == was.texts("tunnels").filter({ mine.contains($0) && named.contains($0) && !own.has($0, in: item) }), lacks == was.missingTunnels { return base["tunnels"] }
         var out: [String] = []
         for id in here {
             // Several of the document's tunnels can be the same one here.

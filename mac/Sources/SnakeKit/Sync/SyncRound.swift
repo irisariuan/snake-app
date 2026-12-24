@@ -19,10 +19,12 @@ public struct SyncRound: Sendable {
     ///   - config: this device's settings now.
     ///   - state: what the last round kept.
     ///   - cloud: what iCloud holds; nil: nothing.
+    ///   - wished: the tunnels that the person chose to save in iCloud since
+    ///     the last round.
     ///   - safe: opens the tunnels in iCloud; nil: this device does not share
     ///     them (as without `state.vault`), and leaves what is there.
     /// Throws when `cloud` cannot be used here (SyncError).
-    public init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, safe: (any SyncSafe)? = nil,
+    public init(_ config: ClientConfig, state: SyncState, cloud: SyncDoc?, wished: Set<String> = [], safe: (any SyncSafe)? = nil,
                 newID: @escaping () -> String = { UUID().uuidString.lowercased() }) throws {
         var c = config, state = state, sealed = cloud?.vault, vault: VaultRound?, problem: String?
         if let safe, var kept = state.vault {
@@ -32,14 +34,15 @@ public struct SyncRound: Sendable {
                 let there = try old.map { try SyncVault.read(safe.open($0)) }
                 // One that cannot be opened any more says nothing.
                 let last = kept.last.flatMap { try? SyncVault.read(safe.open($0)) }
-                var v = try VaultRound(c.tunnels, links: state.links, picked: state.picked, state: kept, last: last, theirs: there, newID: newID)
+                var v = try VaultRound(c.tunnels, links: state.links, picked: state.picked, saved: state.saved ?? [], wished: wished, state: kept, last: last, theirs: there, newID: newID)
                 if v.vault != there, there != nil || !v.vault.tunnels.isEmpty { sealed = try safe.seal(v.vault.data(), with: old?.key) }
                 (v.pulled.last, v.done.last) = (old, sealed == .removed ? nil : sealed)
-                v.pulled.seen = kept.seen || old != nil
+                // Removed before it was switched on here: not again.
+                v.pulled.seen = kept.seen && !kept.fresh || old != nil
                 v.done.seen = v.pulled.seen || v.done.last != nil
                 v.pulled.fresh = kept.fresh && old == nil
                 if v.done.last != old { v.pulled.sent = [v.done] }
-                (c.tunnels, state.links, state.vault, vault) = (v.tunnels, v.links, v.done, v)
+                (c.tunnels, state.links, state.vault, state.saved, vault) = (v.tunnels, v.links, v.done, v.saved, v)
             } catch {
                 // The policies do not wait for it, and nothing is noted but
                 // that it is there.
@@ -55,16 +58,32 @@ public struct SyncRound: Sendable {
         c.fillUIDs(newID)
         // Nothing there though something was: iCloud was emptied, which is
         // no word about the policies. This device's go there again.
-        let theirs = cloud ?? state.base
+        var theirs = cloud ?? state.base
+        // Which tunnels are saved in iCloud, unless they are closed here.
+        let open = vault.map { Set($0.vault.tunnels.keys) } ?? (theirs?.vault.map { $0 == .removed } ?? true ? [] : nil)
+        if let open {
+            theirs = theirs?.only(open)
+            state.base = state.base?.only(open)
+        }
+        let device = state.device ?? newID()
+        state.device = device
         let links = Self.linked(state.links, theirs ?? SyncDoc(), c)
+        let own = OwnTunnels(device: device, shared: Set((state.vault?.shared ?? [:]).values), links: links,
+                             theirs: theirs ?? SyncDoc(), base: state.base, known: open != nil)
+        /// The folders that got another name in `doc`.
+        func names(_ doc: SyncDoc, since old: SyncDoc?) -> [OwnTunnels.Item: OwnTunnels.Item] {
+            guard let old else { return [:] }
+            return Dictionary(doc.renamed(\.folders, since: old).map { (.folder($1), .folder($0)) }, uniquingKeysWith: { a, _ in a })
+        }
 
         func export() throws -> (SyncDoc, [String: String]) {
-            let there = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: links)) } ?? SyncLocal()
-            var e = SyncExport(c, state: state, links: links, theirs: theirs ?? SyncDoc(), there: there, newID: newID)
+            let there = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: links, own: own, names: names($0, since: state.base))) } ?? SyncLocal()
+            var e = SyncExport(c, state: state, links: links, theirs: theirs ?? SyncDoc(), there: there, own: own, newID: newID)
             let d = e.doc()
             return (d, e.links)
         }
         var (mine, all) = try export()
+        var copies: [String: String] = [:]
         if let theirs {
             let twins = SyncMerge.twins(base: state.base, mine: mine, theirs: theirs)
             if !twins.isEmpty {
@@ -76,6 +95,7 @@ public struct SyncRound: Sendable {
             var d = m.doc()
             d.vault = sealed
             doc = d
+            copies = m.copies
             notices = m.notices + (vault?.notices ?? [])
         } else {
             mine.vault = sealed
@@ -83,14 +103,18 @@ public struct SyncRound: Sendable {
             notices = vault?.notices ?? []
         }
         uploads = cloud != doc
-        self.config = try Self.applied(doc, to: c, links: all)
+        var before = names(doc, since: mine)
+        for (copy, of) in copies { before[.policy(copy)] = .policy(of) }
+        self.config = try Self.applied(doc, to: c, links: all, own: own, names: before)
 
         var s = SyncState()
         s.links = all
         s.picked = state.picked.filter { all[$0.key] == $0.value }
         s.vault = vault?.pulled ?? state.vault
+        s.saved = state.saved
+        s.device = device
         s.base = theirs
-        s.local = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: all)) } ?? SyncLocal()
+        s.local = try theirs.map { SyncLocal(try Self.applied($0, to: c, links: all, own: own, names: names($0, since: state.base))) } ?? SyncLocal()
         pulled = s
         s.base = doc
         s.local = SyncLocal(self.config)

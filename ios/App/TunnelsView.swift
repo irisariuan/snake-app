@@ -151,11 +151,11 @@ struct TunnelsView: View {
             let via = model.synced ? kept.filter { !through.contains($0) } : []
             if !via.isEmpty {
                 let blocked = tr("Traffic of \(via.map { "“\($0)”" }.formatted(.list(type: .and))) via a saved router is blocked on \(model.here) until you choose another way.")
-                Text((users.isEmpty ? tr("Its keys are removed from \(model.here).") : stillUsed(by: users)) + " " + blocked)
+                Text((users.isEmpty ? tr("Its keys are removed from \(model.here).") : stillUsed(tunnel, by: users)) + " " + blocked)
             } else if users.isEmpty {
                 Text("Its keys are removed from \(model.here).")
             } else if model.synced {
-                Text(stillUsed(by: users))
+                Text(stillUsed(tunnel, by: users))
             } else {
                 let names = users.map { "“\($0)”" }.formatted(.list(type: .and))
                 let which = users.count == 1 ? tr("that policy") : tr("those policies")
@@ -168,9 +168,13 @@ struct TunnelsView: View {
         }
     }
 
-    /// Of a tunnel deleted here that the other devices keep.
-    private func stillUsed(by users: [String]) -> String {
-        tr("Its keys are removed from \(model.here). \(users.map { "“\($0)”" }.formatted(.list(type: .and))) will still use it on your other devices. On \(model.here), their traffic is blocked when they have no other tunnel.")
+    /// Of a tunnel deleted here that policies use.
+    private func stillUsed(_ tunnel: Tunnel, by users: [String]) -> String {
+        let names = users.map { "“\($0)”" }.formatted(.list(type: .and))
+        guard model.sync?.isSaved(tunnel.id) == true else {
+            return tr("Its keys are removed from \(model.here). There, the traffic of \(names) is blocked when they have no other tunnel.")
+        }
+        return tr("Its keys are removed from \(model.here). \(names) will still use it on your other devices. On \(model.here), their traffic is blocked when they have no other tunnel.")
     }
 
     private var deletingTitle: String {
@@ -318,6 +322,7 @@ struct TunnelEditor: View {
                             .foregroundStyle(.red)
                     }
                 }
+                if let sync = model.sync { TunnelSyncSection(sync: sync, tunnel: tunnel.id) }
                 if let device = tunnel.snakeyDevice {
                     Section {
                         if !device.name.isEmpty {

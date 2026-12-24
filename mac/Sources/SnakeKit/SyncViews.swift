@@ -46,7 +46,7 @@ public struct PolicySyncSections: View {
         }
         if sync.isOn {
             Section {
-                Toggle("Also Sync Tunnels and Their Keys", isOn: Binding(
+                Toggle("Sync Tunnels Saved in iCloud", isOn: Binding(
                     get: { sync.withTunnels },
                     set: { on in
                         if on { Task { await sync.addTunnels() } } else { leaving = true }
@@ -63,7 +63,16 @@ public struct PolicySyncSections: View {
                         .foregroundStyle(.orange)
                 }
             } footer: {
-                Text("Puts the tunnels with their keys, user names and passwords in iCloud, locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it.")
+                Text("Brings the tunnels that are saved in iCloud to this device, with their keys, user names and passwords. In iCloud they are locked with a key that only your devices have, in iCloud Keychain. Most servers let a key be used by one device at a time: two devices that use the same tunnel at once can cut each other off. A device that has its own tunnel of the same name keeps it.")
+            }
+            if sync.withTunnels, !config.tunnels.isEmpty {
+                Section {
+                    ForEach(config.tunnels) { t in SavedToggle(sync: sync, tunnel: t.id, title: t.label) }
+                } header: {
+                    Text("Save in iCloud")
+                } footer: {
+                    Text("A tunnel that is not saved in iCloud stays on this device, and your other devices do not see it in your policies. One that you switch off is taken out of iCloud, and every device keeps what it has.")
+                }
             }
         }
         let missing = config.missingTunnels
@@ -83,7 +92,7 @@ public struct PolicySyncSections: View {
             } header: {
                 Text("Tunnels Not on This Device")
             } footer: {
-                Text("Your policies use these tunnels of your other devices. Add a tunnel with the same name here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly.")
+                Text("Your policies use these tunnels, which are saved in iCloud. Switch on “Sync Tunnels Saved in iCloud” to bring them here, or choose one of this device to use in its place. Until then, traffic with no other tunnel is blocked and never goes out directly.")
             }
         }
         if !sync.notes.isEmpty {
@@ -104,19 +113,64 @@ public struct PolicySyncSections: View {
     }
 }
 
+private struct SavedToggle: View {
+    let sync: PolicySync
+    let tunnel: String
+    let title: String
+
+    var body: some View {
+        Toggle(title, isOn: Binding(
+            get: { sync.isSaved(tunnel) },
+            set: { on in Task { await sync.setSaved(tunnel, on) } }))
+    }
+}
+
+/// On a tunnel's page: whether it is saved in iCloud.
+public struct TunnelSyncSection: View {
+    private let sync: PolicySync
+    private let tunnel: String
+
+    public init(sync: PolicySync, tunnel: String) {
+        self.sync = sync
+        self.tunnel = tunnel
+    }
+
+    public var body: some View {
+        if sync.isOn {
+            Section {
+                SavedToggle(sync: sync, tunnel: tunnel, title: tr("Save in iCloud"))
+                if sync.isSaved(tunnel), let problem = sync.tunnelProblem {
+                    Label(problem, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                }
+            } footer: {
+                if sync.withTunnels {
+                    Text("Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has.")
+                } else {
+                    Text("Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud.")
+                }
+            }
+        }
+    }
+}
+
 /// What a policy, folder or the Default page names and this device lacks.
 public struct MissingRows: View {
     @Binding private var missing: [Missing]?
     private let here: String
+    private let chosen: Bool
 
-    /// - Parameter here: the device inside a sentence ("this Mac").
-    public init(_ missing: Binding<[Missing]?>, here: String) {
+    /// - Parameters:
+    ///   - here: the device inside a sentence ("this Mac").
+    ///   - chosen: a tunnel of this device is there.
+    public init(_ missing: Binding<[Missing]?>, here: String, chosen: Bool) {
         _missing = missing
         self.here = here
+        self.chosen = chosen
     }
 
     public var body: some View {
-        ForEach(missing ?? [], id: \.self) { m in
+        ForEach((missing ?? []).filter { !chosen || !$0.isElsewhere }, id: \.self) { m in
             HStack {
                 Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
                 switch m.kind {
@@ -128,9 +182,13 @@ public struct MissingRows: View {
                         Text("A router not saved on \(here)").font(.caption).foregroundStyle(.secondary)
                     }
                 default:
-                    VStack(alignment: .leading) {
-                        Text(m.name ?? "")
-                        Text("A tunnel not on \(here)").font(.caption).foregroundStyle(.secondary)
+                    if m.isElsewhere {
+                        Text("Another device uses its own tunnel here. Choose one for \(here). Until then the traffic is blocked.")
+                    } else {
+                        VStack(alignment: .leading) {
+                            Text(m.name ?? "")
+                            Text("A tunnel not on \(here)").font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     Spacer()
                     Button("Remove", systemImage: "minus.circle", role: .destructive) {

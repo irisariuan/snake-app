@@ -41,8 +41,11 @@ public final class PolicySync {
     }
 
     public private(set) var isOn: Bool
-    /// The tunnels with their keys and sign-ins go along.
+    /// This device shares tunnels, with their keys and sign-ins: those that
+    /// are saved in iCloud.
     public private(set) var withTunnels: Bool
+    /// The tunnels of this device that are, or will be with the next round.
+    private var saved: Set<String>
     /// Why they did not, while the rest did.
     public private(set) var tunnelProblem: String?
     /// A round is under way.
@@ -90,6 +93,8 @@ public final class PolicySync {
     @ObservationIgnored private var refused: (tag: CloudTag?, config: ClientConfig, why: Refused, until: Date)?
     /// Tunnels chosen by the person that no round has taken in yet.
     @ObservationIgnored private var picks: [String: String] = [:]
+    /// Tunnels switched on (or off) for iCloud that no round has taken in yet.
+    @ObservationIgnored private var wishes: [String: Bool] = [:]
     @ObservationIgnored private var watching = false
     /// The state on disk, once `writing` is through.
     @ObservationIgnored private var written: Kept
@@ -113,10 +118,14 @@ public final class PolicySync {
         self.listen = listen
         let k = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Kept.self, from: $0) } ?? Kept()
         (kept, written) = (k, k)
+        // The app before shared them all: what is in iCloud stays there.
+        let was = k.state.vault ?? k.paused
+        saved = k.state.saved ?? Set((was.map { [$0] + $0.sent } ?? []).flatMap(\.shared.values))
         isOn = k.on
         withTunnels = k.state.vault != nil
         last = k.last
         notes = k.notes ?? []
+        kept.state.saved = saved
     }
 
     // MARK: When
@@ -220,9 +229,32 @@ public final class PolicySync {
         save()
     }
 
-    /// Shares the tunnels too, with their keys and sign-ins.
+    /// The tunnels saved in iCloud come to this device. None of its own goes
+    /// there before the person says so (`setSaved`).
     public func addTunnels() async {
         guard isOn, !withTunnels else { return }
+        startTunnels()
+        save()
+        await sync()
+    }
+
+    /// Whether this tunnel of the device is saved in iCloud.
+    public func isSaved(_ tunnel: String) -> Bool { withTunnels && saved.contains(tunnel) }
+
+    /// Saves a tunnel in iCloud with its key and sign-in, or takes it out;
+    /// every device keeps the tunnels it has.
+    public func setSaved(_ tunnel: String, _ on: Bool) async {
+        guard isOn, on != isSaved(tunnel) else { return }
+        if !withTunnels { startTunnels() }
+        wishes[tunnel] = on
+        if on { saved.insert(tunnel) } else { saved.remove(tunnel) }
+        kept.state.saved = saved
+        settled = nil
+        save()
+        await sync()
+    }
+
+    private func startTunnels() {
         withTunnels = true
         tunnelProblem = nil
         kept.state.vault = kept.paused ?? VaultState()
@@ -230,8 +262,6 @@ public final class PolicySync {
         kept.paused = nil
         kept.removeTunnels = nil
         settled = nil
-        save()
-        await sync()
     }
 
     /// The tunnels stay here, and on the other devices.
@@ -239,9 +269,14 @@ public final class PolicySync {
     ///   other devices as well.
     public func leaveTunnels(removing: Bool) async {
         guard withTunnels else { return }
-        let was = kept.state.vault
+        let was = kept.state.vault, chosen = saved
         noTunnels()
-        if removing { kept.removeTunnels = true } else { kept.paused = was }
+        if removing {
+            kept.removeTunnels = true
+        } else {
+            kept.paused = was
+            (saved, kept.state.saved) = (chosen, chosen)
+        }
         settled = nil
         save()
         if removing { await sync() }
@@ -252,6 +287,7 @@ public final class PolicySync {
         tunnelProblem = nil
         kept.state.vault = nil
         kept.paused = nil
+        (saved, kept.state.saved, wishes) = ([], [], [:])
     }
 
     private func failed(_ error: Error) {
@@ -290,7 +326,7 @@ public final class PolicySync {
             }
             let config = try await settings.read()
             if let settled, kept.removeTunnels != true, copy != nil, copy?.tag == kept.tag, config.same(as: settled) { return await watch() }
-            let state = kept.state, data = copy?.data, picked = picks, remove = kept.removeTunnels == true
+            let state = kept.state, data = copy?.data, picked = picks, wished = wishes, remove = kept.removeTunnels == true
             let (round, new, removed) = try await Task.detached { [safe, erased] in
                 var theirs = try data.map(SyncDoc.read), state = state
                 let had = theirs?.vault.map { $0 != .removed } ?? false
@@ -298,7 +334,7 @@ public final class PolicySync {
                 let removed = state.vault?.seen == true && state.vault?.fresh == false && theirs?.vault == .removed
                 if removed { state.vault = nil }
                 if remove, had { theirs?.vault = .removed }
-                let r = try SyncRound(config, state: state, cloud: theirs, safe: safe)
+                let r = try SyncRound(config, state: state, cloud: theirs, wished: Set(wished.filter(\.value).keys), safe: safe)
                 var doc = r.doc
                 // For the devices that did not hear of it.
                 if erased { doc.vault = .removed }
@@ -306,7 +342,7 @@ public final class PolicySync {
             }.value
             // Switched off meanwhile.
             guard isOn else { return }
-            guard withTunnels == (state.vault != nil), remove == (kept.removeTunnels == true) else { continue }
+            guard withTunnels == (state.vault != nil), remove == (kept.removeTunnels == true), wished == wishes else { continue }
             if !round.config.same(as: config) {
                 if let refused, refused.tag == copy?.tag, refused.config.same(as: config), Date() < refused.until { throw refused.why }
                 do {
@@ -340,7 +376,7 @@ public final class PolicySync {
             // On disk before iCloud has it.
             await writing?.value
             guard isOn else { return }
-            guard withTunnels == (state.vault != nil && !removed), remove == (kept.removeTunnels == true) else { continue }
+            guard withTunnels == (state.vault != nil && !removed), remove == (kept.removeTunnels == true), removed || wished == wishes else { continue }
             if new != nil && (copy != nil || !round.doc.isEmpty) || erased {
                 do {
                     kept.tag = try await cloud.write(new ?? round.doc.data(), over: copy?.tag)
@@ -353,8 +389,9 @@ public final class PolicySync {
             keep(round.done)
             if remove { kept.removeTunnels = nil }
             for (ref, t) in picked where picks[ref] == t { picks[ref] = nil }
+            if round.vaultProblem == nil { for (id, on) in wished where wishes[id] == on { wishes[id] = nil } }
             // Its key may come at any time.
-            let same = withTunnels == (state.vault != nil && !removed) && kept.removeTunnels != true
+            let same = withTunnels == (state.vault != nil && !removed) && kept.removeTunnels != true && wishes.isEmpty
             settled = round.vaultProblem == nil && same ? round.config : nil
             return await watch()
         }
@@ -365,8 +402,15 @@ public final class PolicySync {
     private func keep(_ state: SyncState) {
         let vault = kept.state.vault
         kept.state = state
-        // The switch may have been used since.
-        if withTunnels != (state.vault != nil) { kept.state.vault = vault }
+        // The switches may have been used since.
+        if withTunnels != (state.vault != nil) {
+            kept.state.vault = vault
+        } else if withTunnels {
+            var now = state.saved ?? []
+            for (id, on) in wishes { if on { now.insert(id) } else { now.remove(id) } }
+            if now != saved { saved = now }
+        }
+        kept.state.saved = saved
         kept.state.links.merge(picks) { _, new in new }
         kept.state.picked.merge(picks) { _, new in new }
     }
@@ -390,6 +434,7 @@ public final class PolicySync {
         noTunnels()
         kept.removeTunnels = nil
         kept.state = SyncState()
+        kept.state.saved = []
         picks = [:]
         kept.tag = nil
         settled = nil
@@ -475,11 +520,11 @@ public final class PolicySync {
     }
 
     /// Deletes a tunnel here. The policies on the other devices keep theirs;
-    /// here they say that it is missing.
+    /// here they say that one is missing.
     public func delete(_ tunnel: Tunnel, from config: inout ClientConfig) {
         let refs = kept.state.links.filter { $0.value == tunnel.id }.keys.sorted()
-        let ref = refs.first { kept.state.base?.tunnels[$0] != nil } ?? refs.first ?? tunnel.id
-        config.removeTunnel(id: tunnel.id, leaving: Missing(kind: Missing.tunnel, id: ref, name: tunnel.name, type: tunnel.type))
+        let ref = refs.first { kept.state.base?.tunnels[$0] != nil }
+        config.removeTunnel(id: tunnel.id, leaving: ref.map { Missing(kind: Missing.tunnel, id: $0, name: tunnel.name, type: tunnel.type) } ?? .elsewhere)
     }
 
     /// Away from the main thread, one after another: long rule lists make it large.
@@ -518,7 +563,7 @@ extension PolicySync {
         #endif
     }
 
-    /// Sample data: a policy of another device, with a tunnel this one lacks.
+    /// Sample data: a policy of another device, with a tunnel of its own.
     private static var sample: Data? {
         var c = ClientConfig()
         c.tunnels = [Tunnel(id: "office", name: "Office", type: TunnelType.wireGuard, conf: "")]

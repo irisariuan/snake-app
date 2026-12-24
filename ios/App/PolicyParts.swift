@@ -79,7 +79,7 @@ struct TunnelListEditor: View {
             LabeledContent("Inherited", value: names.joined(separator: tr(", then ")))
                 .foregroundStyle(.secondary)
         }
-        MissingRows($missing, here: model.here)
+        MissingRows($missing, here: model.here, chosen: !tunnels.isEmpty)
         ForEach(Array(tunnels.enumerated()), id: \.element) { index, id in
             HStack {
                 Text(verbatim: "\(index + 1).")

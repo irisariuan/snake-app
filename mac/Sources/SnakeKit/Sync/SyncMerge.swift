@@ -47,6 +47,8 @@ struct SyncMerge {
     private(set) var theirs: SyncDoc
     let newID: () -> String
     private(set) var notices: [SyncNotice] = []
+    /// The uids of policies that were made as another version, and of which.
+    private(set) var copies: [String: String] = [:]
 
     init(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc, newID: @escaping () -> String) {
         self.base = base ?? SyncDoc()
@@ -73,7 +75,7 @@ struct SyncMerge {
                 out[u] = free.remove(at: i).text("uid")
             }
         }
-        pair(mine.policies, theirs.policies, base?.policies ?? []) { $0.without(["uid"]) == $1.without(["uid"]) }
+        pair(mine.policies, theirs.policies, base?.policies ?? []) { $0.without(["uid", OwnTunnels.field]) == $1.without(["uid", OwnTunnels.field]) }
         pair(mine.profiles, theirs.profiles, base?.profiles ?? []) { nameKey($0) == nameKey($1) }
         return out
     }
@@ -119,7 +121,13 @@ struct SyncMerge {
         let b = SyncUnits(base), m = SyncUnits(mine), t = SyncUnits(theirs)
         var out = SyncUnits([:]), own = SyncUnits([:]), clash = false
         for k in Set(b.parts.keys).union(m.parts.keys).union(t.parts.keys) {
-            if m[k] == t[k] || m[k] == b[k] {
+            if k == OwnTunnels.field {
+                // Each device speaks for itself.
+                let was = b[k]?.strings ?? [], now = m[k]?.strings ?? []
+                let all = Set(t[k]?.strings ?? []).union(now.filter { !was.contains($0) }).subtracting(was.filter { !now.contains($0) })
+                out[k] = all.isEmpty ? nil : .array(all.sorted().map(SyncValue.string))
+                own[k] = out[k]
+            } else if m[k] == t[k] || m[k] == b[k] {
                 out[k] = t[k]
                 own[k] = t[k]
             } else if t[k] == b[k] {
@@ -158,7 +166,7 @@ struct SyncMerge {
                 let r = item(b[k] ?? [:], m, t)
                 if r.clash { clash(r.fields, r.mine) }
                 return r.fields
-            case (let one?, nil), (nil, let one?): return b[k] == one ? nil : one
+            case (let one?, nil), (nil, let one?): return b[k]?.without([OwnTunnels.field]) == one.without([OwnTunnels.field]) ? nil : one
             case (nil, nil): return nil
             }
         }
@@ -178,6 +186,7 @@ struct SyncMerge {
             copies[used.text("uid") ?? ""] = copy
             found.append(.policyTwice(name: name, copy: other))
         }
+        self.copies = Dictionary(copies.map { ($1.text("uid") ?? "", $0) }, uniquingKeysWith: { a, _ in a })
         for (uid, copy) in copies {
             if let i = out.firstIndex(where: { $0.text("uid") == uid }) { out.insert(copy, at: i + 1) }
         }
