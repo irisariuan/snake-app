@@ -281,9 +281,7 @@
   "App, PID, site, policy or DNS": "App、PID、網站、策略或 DNS",
   "App: {0}": "應用：{0}",
   "Apps": "App",
-  "Apps refuse intercepted sites until Windows trusts the certificate. Windows may ask you to confirm. It is trusted for your user account only, and its key never leaves this computer. Stop trusting it when you no longer use interception. Firefox may keep its own list of certificates.": "在 Windows 信任此憑證之前，App 會拒絕被攔截的網站。Windows 可能會要求你確認。它僅對你的使用者帳戶受信任，其金鑰絕不會離開這台電腦。不再使用攔截時，請停止信任它。Firefox 可能使用自己的憑證列表。",
   "Apps refuse intercepted sites until iOS trusts the certificate. Its key never leaves this {0}. To stop trusting it, remove the profile in Settings > General > VPN & Device Management.": "在 iOS 信任此憑證之前，App 會拒絕被攔截的網站。它的金鑰絕不會離開這台{0}。若要停止信任它，請在「設定」>「一般」>「VPN 與裝置管理」中移除描述檔。",
-  "Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox may keep its own list of certificates.": "在 macOS 信任此憑證之前，App 會拒絕被攔截的網站。它的金鑰絕不會離開這台 Mac。不再使用攔截時，請停止信任它。Firefox 可能使用自己的憑證列表。",
   "Apps, ": "App，",
   "Are blocked": "被阻擋",
   "As \"Other routers\" says": "按「其他路由器」的設定",
@@ -2783,7 +2781,10 @@
   "Bring back": "恢復",
   "Made your own": "已變為你自己的",
   "Make it your own…": "變為我自己的…",
-  "Sync This Policy’s Tunnels": "同步此策略的通道"
+  "Sync This Policy’s Tunnels": "同步此策略的通道",
+  "Apps refuse intercepted sites until Windows trusts the certificate. Windows may ask you to confirm. It is trusted for your user account only, and its key never leaves this computer. Stop trusting it when you no longer use interception. Firefox reads what Windows trusts only when it starts: close it and open it again. If it still refuses, choose “Ask again”.": "在 Windows 信任此憑證之前，App 會拒絕被攔截的網站。Windows 可能會要求你確認。它僅對你的使用者帳戶受信任，其金鑰絕不會離開這台電腦。不再使用攔截時，請停止信任它。Firefox 只在啟動時讀取 Windows 信任的憑證：請關閉並重新開啟它。如果它仍然拒絕，請選擇「重新嘗試」。",
+  "Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox reads what macOS trusts only when it starts: quit it and open it again. If it still refuses, choose Ask Again.": "在 macOS 信任此憑證之前，App 會拒絕被攔截的網站。它的金鑰絕不會離開這台 Mac。不再使用攔截時，請停止信任它。Firefox 只在啟動時讀取 macOS 信任的憑證：請結束並重新開啟它。如果它仍然拒絕，請選擇「重新嘗試」。",
+  "Firefox needs one more step. In its settings, open “About Firefox”, tap the logo five times and go back. Then open “Secret Settings”, turn on “Use third party CA certificates” and restart Firefox.": "Firefox 還需要一個步驟。在其設定中打開「關於 Firefox」，點按標誌五次，然後返回。接著打開「Secret Settings」，開啟「Use third party CA certificates」，再重新啟動 Firefox。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! 和 drop: 不能一起使用；要讓某個名稱不受 drop 規則影響，請寫 !名稱",
@@ -3531,6 +3532,7 @@
   "children: has no option \"{0}\"; there is depth=": "children: 沒有「{0}」選項；可用的是 depth=",
   "depth= is written twice": "depth= 寫了兩次",
   "depth is a whole number from 1; for no limit write children: alone": "depth 是從 1 開始的整數；不限層數時只寫 children:",
-  "write depth= and a number between [ and ], such as children[depth=3]:": "請在 [ 和 ] 之間寫 depth= 和一個數字，例如 children[depth=3]:"
+  "write depth= and a number between [ and ], such as children[depth=3]:": "請在 [ 和 ] 之間寫 depth= 和一個數字，例如 children[depth=3]:",
+  "the app does not know Snake's certificate": "App 不認識 Snake 的憑證"
  }
 }

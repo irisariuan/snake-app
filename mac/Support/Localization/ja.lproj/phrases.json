@@ -1192,6 +1192,7 @@
 "the app did not take Snake's certificate: {0}": "アプリが Snake の証明書を受け付けませんでした：{0}",
 "the app does not accept Snake's certificate": "アプリが Snake の証明書を受け付けません",
 "the app does not accept Snake's certificate, and its connections to this site are blocked": "アプリが Snake の証明書を受け付けないため、このサイトへの接続はブロックされています",
+"the app does not know Snake's certificate": "アプリが Snake の証明書を認識していません",
 "the app hung up several times: it seems not to accept Snake's certificate": "アプリが何度も接続を切りました。Snake の証明書を受け付けないようです",
 "the app's bundle or package id": "アプリのバンドル ID またはパッケージ ID",
 "the certificate authority has expired: make a new one": "証明書の有効期限が切れています。新しい証明書を作成してください",

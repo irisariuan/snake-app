@@ -90,7 +90,7 @@
 "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "立即生效。你的其他裝置可以取得這條通道及其金鑰、使用者名稱和密碼，此裝置也會取得儲存在 iCloud 中的通道。";
 "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "立即生效。你的其他裝置會取得這條通道及其金鑰、使用者名稱和密碼。關閉後，它會從 iCloud 中移除，各裝置保留已有的通道。";
 "Apps" = "App";
-"Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox may keep its own list of certificates." = "在 macOS 信任此憑證之前，App 會拒絕被攔截的網站。它的金鑰絕不會離開這台 Mac。不再使用攔截時，請停止信任它。Firefox 可能使用自己的憑證列表。";
+"Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox reads what macOS trusts only when it starts: quit it and open it again. If it still refuses, choose Ask Again." = "在 macOS 信任此憑證之前，App 會拒絕被攔截的網站。它的金鑰絕不會離開這台 Mac。不再使用攔截時，請停止信任它。Firefox 只在啟動時讀取 macOS 信任的憑證：請結束並重新開啟它。如果它仍然拒絕，請選擇「重新嘗試」。";
 "Ask Again" = "重新嘗試";
 "Ask Before Quitting" = "結束前詢問";
 "Ask Firefox and iCloud Private Relay to Use Plain DNS" = "要求 Firefox 和 iCloud 專用代理使用普通 DNS";

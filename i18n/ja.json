@@ -281,9 +281,7 @@
   "App, PID, site, policy or DNS": "アプリ、PID、サイト、ポリシー、DNS",
   "App: {0}": "アプリ：{0}",
   "Apps": "アプリ",
-  "Apps refuse intercepted sites until Windows trusts the certificate. Windows may ask you to confirm. It is trusted for your user account only, and its key never leaves this computer. Stop trusting it when you no longer use interception. Firefox may keep its own list of certificates.": "Windows がこの証明書を信頼するまで、アプリは傍受されたサイトを拒否します。Windows が確認を求めることがあります。信頼されるのはあなたのユーザーアカウントだけで、証明書の鍵がこのコンピュータの外に出ることはありません。傍受を使わなくなったら、信頼をやめてください。Firefox は独自の証明書リストを使うことがあります。",
   "Apps refuse intercepted sites until iOS trusts the certificate. Its key never leaves this {0}. To stop trusting it, remove the profile in Settings > General > VPN & Device Management.": "iOS がこの証明書を信頼するまで、アプリは傍受されたサイトを拒否します。証明書の鍵がこの {0} の外に出ることはありません。信頼をやめるには、「設定」>「一般」>「VPN とデバイス管理」でプロファイルを削除してください。",
-  "Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox may keep its own list of certificates.": "macOS がこの証明書を信頼するまで、アプリは傍受されたサイトを拒否します。証明書の鍵がこの Mac の外に出ることはありません。傍受を使わなくなったら、信頼をやめてください。Firefox は独自の証明書リストを使うことがあります。",
   "Apps, ": "アプリ、",
   "Are blocked": "ブロックされる",
   "As \"Other routers\" says": "「ほかのルーター」の設定に従う",
@@ -2783,7 +2781,10 @@
   "Bring back": "元に戻す",
   "Made your own": "自分のものにしたポリシー",
   "Make it your own…": "自分のものにする…",
-  "Sync This Policy’s Tunnels": "このポリシーのトンネルを同期"
+  "Sync This Policy’s Tunnels": "このポリシーのトンネルを同期",
+  "Apps refuse intercepted sites until Windows trusts the certificate. Windows may ask you to confirm. It is trusted for your user account only, and its key never leaves this computer. Stop trusting it when you no longer use interception. Firefox reads what Windows trusts only when it starts: close it and open it again. If it still refuses, choose “Ask again”.": "Windows がこの証明書を信頼するまで、アプリは傍受されたサイトを拒否します。Windows が確認を求めることがあります。信頼されるのはあなたのユーザーアカウントだけで、証明書の鍵がこのコンピュータの外に出ることはありません。傍受を使わなくなったら、信頼をやめてください。Firefox は Windows が信頼する証明書を起動時にだけ読み込みます。いったん閉じて開き直してください。それでも拒否される場合は「もう一度試す」を選んでください。",
+  "Apps refuse intercepted sites until macOS trusts the certificate. Its key never leaves this Mac. Stop trusting it when you no longer use interception. Firefox reads what macOS trusts only when it starts: quit it and open it again. If it still refuses, choose Ask Again.": "macOS がこの証明書を信頼するまで、アプリは傍受されたサイトを拒否します。証明書の鍵がこの Mac の外に出ることはありません。傍受を使わなくなったら、信頼をやめてください。Firefox は macOS が信頼する証明書を起動時にだけ読み込みます。いったん終了して開き直してください。それでも拒否される場合は「もう一度試す」を選んでください。",
+  "Firefox needs one more step. In its settings, open “About Firefox”, tap the logo five times and go back. Then open “Secret Settings”, turn on “Use third party CA certificates” and restart Firefox.": "Firefox ではもう 1 つ手順が必要です。Firefox の設定で「Firefox について」を開き、ロゴを 5 回タップして戻ります。次に「Secret Settings」を開き、「Use third party CA certificates」をオンにして Firefox を再起動します。"
  },
  "core": {
   "! and drop: cannot be combined; write !name to exempt a name from drop rules": "! と drop: は一緒に使えません。drop ルールから除く名前は !名前 と書きます",
@@ -3531,6 +3532,7 @@
   "children: has no option \"{0}\"; there is depth=": "children: に「{0}」というオプションはありません。使えるのは depth= です",
   "depth= is written twice": "depth= が 2 回書かれています",
   "depth is a whole number from 1; for no limit write children: alone": "depth は 1 以上の整数です。制限しない場合は children: とだけ書いてください",
-  "write depth= and a number between [ and ], such as children[depth=3]:": "[ と ] の間に depth= と数字を書いてください（例：children[depth=3]:）"
+  "write depth= and a number between [ and ], such as children[depth=3]:": "[ と ] の間に depth= と数字を書いてください（例：children[depth=3]:）",
+  "the app does not know Snake's certificate": "アプリが Snake の証明書を認識していません"
  }
 }

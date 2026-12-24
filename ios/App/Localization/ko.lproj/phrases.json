@@ -1148,6 +1148,7 @@
 "the app did not take Snake's certificate: {0}": "앱이 Snake의 인증서를 받아들이지 않았습니다: {0}",
 "the app does not accept Snake's certificate": "앱이 Snake의 인증서를 받아들이지 않습니다",
 "the app does not accept Snake's certificate, and its connections to this site are blocked": "앱이 Snake의 인증서를 받아들이지 않아 이 사이트로의 연결이 차단되었습니다",
+"the app does not know Snake's certificate": "앱이 Snake의 인증서를 알지 못합니다",
 "the app hung up several times: it seems not to accept Snake's certificate": "앱이 여러 번 연결을 끊었습니다. Snake의 인증서를 받아들이지 않는 것 같습니다",
 "the app's bundle or package id": "앱의 번들 ID 또는 패키지 ID",
 "the certificate authority has expired: make a new one": "인증서가 만료되었습니다. 새 인증서를 만드십시오",
