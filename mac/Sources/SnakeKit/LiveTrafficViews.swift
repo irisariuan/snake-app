@@ -27,6 +27,17 @@ public struct LiveTrafficBar: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             switches
+            if !state.live.events.isEmpty {
+                HStack(spacing: 16) {
+                    Button("Clear") { Task { if let why = await state.clear(helper) { tell(why) } } }
+                        .accessibilityLabel(tr("Clear the requests"))
+                    if again {
+                        Button("Save as HAR…") { saving = true }
+                            .accessibilityLabel(tr("Save the requests as a HAR file"))
+                    }
+                }
+                .buttonStyle(.borderless)
+            }
             if unable == nil, state.isOn {
                 if again {
                     PauseControl(state: state, helper: helper, tell: tell)
@@ -52,16 +63,6 @@ public struct LiveTrafficBar: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            if !state.live.events.isEmpty {
-                if again {
-                    Button("Save as HAR…") { saving = true }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel(tr("Save the requests as a HAR file"))
-                }
-                Button("Clear") { Task { if let why = await state.clear(helper) { tell(why) } } }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(tr("Clear the requests"))
-            }
             Toggle("Live Traffic", isOn: Binding(get: { state.isOn }, set: { on in Task { if let why = await state.keepContent(on, helper) { tell(why) } } }))
                 .labelsHidden()
                 .toggleStyle(.switch)
@@ -115,6 +116,8 @@ public struct ExchangeForm<Connection: View>: View {
     /// The helper can send requests again.
     private let again: Bool
     private let connection: Connection
+    /// It waited when it was opened: what to do with it comes first, and stays there.
+    @State private var waited: Bool
 
     /// Another exchange needs another `id` of the view.
     public init(helper: any HelperAPI, exchange: Exchange, kept: Bool, again: Bool, @ViewBuilder connection: () -> Connection) {
@@ -122,7 +125,13 @@ public struct ExchangeForm<Connection: View>: View {
         self.kept = kept
         self.again = again
         _exchange = State(initialValue: exchange)
+        _waited = State(initialValue: exchange.isWaiting)
         self.connection = connection()
+    }
+
+    private var actions: some View {
+        RequestActions(exchange: exchange, helper: helper,
+                       unable: !again ? RequestActions.older : kept ? nil : tr("Switch live traffic on to use this request.")) { turn += 1 }
     }
 
     private struct Reading: Equatable {
@@ -132,6 +141,7 @@ public struct ExchangeForm<Connection: View>: View {
 
     public var body: some View {
         Form {
+            if waited { actions }
             Section("Request") {
                 LabeledContent("Address") { Text(verbatim: exchange.address).textSelection(.enabled) }
                 LabeledContent("Method", value: exchange.shownMethod)
@@ -144,8 +154,7 @@ public struct ExchangeForm<Connection: View>: View {
                 LabeledContent("Received", value: Exchange.size(exchange.received))
                 if let error = exchange.error { LabeledContent("Problem", value: said(error).escapingControls) }
             }
-            RequestActions(exchange: exchange, helper: helper,
-                           unable: !again ? RequestActions.older : kept ? nil : tr("Switch live traffic on to use this request.")) { turn += 1 }
+            if !waited { actions }
             if !exchange.matches.isEmpty {
                 Section("Content Rules") {
                     ForEach(Array(exchange.matches.enumerated()), id: \.offset) { _, m in

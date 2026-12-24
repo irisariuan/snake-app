@@ -484,6 +484,9 @@ public struct CurlCommand: Codable, Equatable, Sendable {
     public var loses: Bool?
 }
 
+/// The helper's answer to a request sent again: the number of the new one.
+private struct SentRequest: Decodable { var id: UInt64 }
+
 extension HelperAPI {
     static var noInterception: String { tr("The Snake that runs the policies is older and cannot intercept HTTPS. Update it first.") }
 
@@ -510,8 +513,7 @@ extension HelperAPI {
     public func requestDraft(_ id: UInt64) async throws -> RequestDraft { try await ask("GET", "/live/\(id)/request") }
     /// Sends it the way that the app's own would go. The answer is in the list.
     public func sendAgain(_ draft: RequestDraft) async throws {
-        struct Sent: Decodable { var id: UInt64 }
-        let _: Sent = try await ask("POST", "/send", JSONEncoder().encode(draft))
+        let _: SentRequest = try await ask("POST", "/send", JSONEncoder().encode(draft))
     }
     /// Has requests to these sites wait, in place of those before. None: nothing waits.
     public func hold(_ sites: [String]) async throws -> LiveTraffic { try await ask("PUT", "/hold?quiet=1", JSONEncoder().encode(["sites": sites])) }

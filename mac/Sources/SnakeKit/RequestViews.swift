@@ -102,8 +102,23 @@ struct RequestActions: View {
             } else {
                 Button("Send Again…", systemImage: "arrow.clockwise") { edit(held: false) }
             }
+            // On one row that is always there: on the section, every row
+            // would open its own.
             Button("Copy as cURL", systemImage: "doc.on.doc", action: copy)
+                .sheet(item: $editing) { e in
+                    RequestEditor(draft: e.draft, held: e.held) { draft in
+                        if e.held {
+                            _ = try await helper.letGo(exchange.id, HeldAnswer(draft: draft))
+                            answered = true
+                        } else {
+                            try await helper.sendAgain(draft)
+                            note = tr("It was sent. The answer is at the top of the list.")
+                        }
+                        done()
+                    }
+                }
             Button("Save as HAR…", systemImage: "square.and.arrow.down") { saving = true }
+                .savesHAR($saving, of: [exchange.id], helper) { problem = $0 }
             if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
             if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
         } header: {
@@ -112,19 +127,6 @@ struct RequestActions: View {
             if let unable { Text(unable) }
         }
         .disabled(unable != nil)
-        .sheet(item: $editing) { e in
-            RequestEditor(draft: e.draft, held: e.held) { draft in
-                if e.held {
-                    _ = try await helper.letGo(exchange.id, HeldAnswer(draft: draft))
-                    answered = true
-                } else {
-                    try await helper.sendAgain(draft)
-                    note = tr("It was sent. The answer is at the top of the list.")
-                }
-                done()
-            }
-        }
-        .savesHAR($saving, of: [exchange.id], helper) { problem = $0 }
     }
 
     private func answer(_ a: HeldAnswer) {

@@ -142,7 +142,8 @@ import Testing
         try await demo.sendAgain(try await demo.requestDraft(1))
         await s.read(demo)
         #expect(s.live.events.last?.again == true && s.live.events.last?.detail.contains("sent by you") == true)
-        #expect(try await demo.curl(1).text.hasPrefix("curl ") && !(try await demo.har([], logins: false)).isEmpty)
+        #expect(try await demo.curl(1).text.hasPrefix("curl "))
+        #expect(try await !demo.har([], logins: false).isEmpty)
         // Refused: the choice is undone.
         #expect(await s.hold([], Older()) != nil && s.holding == ["example.com"])
         #expect(await s.hold([], demo) == nil && s.holding.isEmpty)
