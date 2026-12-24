@@ -528,6 +528,12 @@ public sealed class PoliciesPage(AppModel model, Window window) : LivePage(model
                 tabs.SelectedItem = tabs.Items[0];
                 return Tr.T("Give the folder a name.");
             }
+            // Typed: nothing goes in the folder of a router's policies.
+            if (Model.Config.Folders.Any(f => f.Name == inFolder && f.From is not null))
+            {
+                tabs.SelectedItem = tabs.Items[0];
+                return Tr.F($"There is a folder \"{inFolder}\" already.");
+            }
             if (await apps.Problem() is { } appsBad) return appsBad;
             if (await sites.Problem() is { } sitesBad)
             {
