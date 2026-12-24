@@ -18,15 +18,19 @@ public sealed class Interception
     /// and what is done with a site's traffic (shared/sitelist in the core).
     /// Null: the helper has none, or does not know the field.
     [JsonPropertyName("site_rules")] public List<string>? SiteRules { get; set; }
-    /// Only sites whose name can be hidden (ECH).
+    /// Only sites whose name can be hidden (ECH) are opened: an earlier
+    /// setting, which can only be taken back.
     [JsonPropertyName("ech_only")] public bool? EchOnly { get; set; }
+    /// The site's name goes on as the program sent it, instead of hidden
+    /// (ECH) where the site can do that.
+    [JsonPropertyName("ech_as_sent")] public bool? EchAsSent { get; set; }
     /// Refuse the connections of programs that do not accept the
     /// certificate, instead of leaving them alone.
     [JsonPropertyName("block_refused")] public bool? BlockRefused { get; set; }
     [JsonPropertyName("rules")] public List<ContentRule> Rules { get; set => field = value ?? []; } = [];
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
-    [JsonIgnore] public bool IsEmpty => On != true && EchOnly != true && BlockRefused != true && Domains.Count == 0 && SiteRules is null && Rules.Count == 0 && Extra is not { Count: > 0 };
+    [JsonIgnore] public bool IsEmpty => On != true && EchOnly != true && EchAsSent != true && BlockRefused != true && Domains.Count == 0 && SiteRules is null && Rules.Count == 0 && Extra is not { Count: > 0 };
 
     /// The list for all connections, from before each policy had its own
     /// (Policy.Mitm). It counts until it is moved there.

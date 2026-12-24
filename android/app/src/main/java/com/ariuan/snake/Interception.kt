@@ -22,8 +22,10 @@ data class Interception(
      * null: the core has none, or does not know the field.
      */
     val siteRules: List<String>? = null,
-    /** Only sites whose name can be hidden (ECH). */
+    /** Only sites whose name can be hidden (ECH) are opened: an earlier setting, which can only be taken back. */
     val echOnly: Boolean = false,
+    /** The site's name goes on as the app sent it, instead of hidden (ECH) where the site can do that. */
+    val echAsSent: Boolean = false,
     /** Refuse the connections of apps that do not accept the certificate, instead of leaving them alone. */
     val blockRefused: Boolean = false,
     val rules: List<ContentRule> = emptyList(),
@@ -57,18 +59,20 @@ data class Interception(
         if (domains.isNotEmpty()) put("domains", JSONArray(domains))
         siteRules?.let { put("site_rules", JSONArray(it)) }
         if (echOnly) put("ech_only", true)
+        if (echAsSent) put("ech_as_sent", true)
         if (blockRefused) put("block_refused", true)
         if (rules.isNotEmpty()) put("rules", JSONArray().also { a -> rules.forEach { a.put(it.toJson()) } })
     }
 
     companion object {
-        private val known = setOf("on", "domains", "site_rules", "ech_only", "block_refused", "rules")
+        private val known = setOf("on", "domains", "site_rules", "ech_only", "ech_as_sent", "block_refused", "rules")
 
         fun from(o: JSONObject) = Interception(
             on = o.optBoolean("on"),
             domains = o.strings("domains"),
             siteRules = if (o.has("site_rules") && !o.isNull("site_rules")) o.strings("site_rules") else null,
             echOnly = o.optBoolean("ech_only"),
+            echAsSent = o.optBoolean("ech_as_sent"),
             blockRefused = o.optBoolean("block_refused"),
             rules = o.objects("rules").map(ContentRule::from),
             rest = o.rest(known),
