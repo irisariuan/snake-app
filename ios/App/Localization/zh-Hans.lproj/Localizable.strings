@@ -508,6 +508,7 @@
 "Scan the QR Code" = "扫描二维码";
 "Send" = "发送";
 "Send Again…" = "再次发送…";
+"Send As It Is" = "原样发送";
 "Send It" = "发送方式";
 "Send it privately: whoever has it can see that a server answers there, but only a device you add below can connect." = "请私下发送：拿到它的人能看出那里有服务器应答，但只有你在下面添加的设备才能连接。";
 "Sent" = "已发送";

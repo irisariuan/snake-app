@@ -550,6 +550,7 @@
 "See What Changed" = "変更内容を見る";
 "Send" = "送信";
 "Send Again…" = "再送信…";
+"Send As It Is" = "そのまま送信";
 "Send It" = "送信方法";
 "Send it privately: whoever has it can see that a server answers here, but only a device you add below can connect." = "非公開で送ってください。これを持つ人にはここにサーバーがあることがわかりますが、接続できるのは下で追加したデバイスだけです。";
 "Sent" = "送信";

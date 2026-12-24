@@ -144,7 +144,7 @@ internal fun RequestActions(model: AppModel, e: Exchange, kept: Boolean, done: (
         )
         FlowRow {
             if (waits) {
-                TextButton(onClick = { answer(stop = false) }, enabled = kept) { Text(tr("Send It")) }
+                TextButton(onClick = { answer(stop = false) }, enabled = kept) { Text(tr("Send As It Is")) }
                 TextButton(onClick = { edit(held = true) }, enabled = kept) { Text(tr("Change and Send\u2026")) }
                 TextButton(onClick = { answer(stop = true) }, enabled = kept) { Text(tr("Stop It")) }
             } else {

@@ -96,7 +96,7 @@ struct RequestActions: View {
     var body: some View {
         Section {
             if exchange.isWaiting && !answered {
-                Button("Send It", systemImage: "play") { answer(.go) }
+                Button("Send As It Is", systemImage: "play") { answer(.go) }
                 Button("Change and Send…", systemImage: "square.and.pencil") { edit(held: true) }
                 Button("Stop It", systemImage: "xmark.circle", role: .destructive) { answer(.stop) }
             } else {

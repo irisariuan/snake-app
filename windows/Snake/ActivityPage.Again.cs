@@ -182,7 +182,7 @@ public sealed partial class ActivityPage
             buttons.Children.Clear();
             buttons.Children.Add(Ui.Heading(waits ? Tr.T("This Request Waits for You") : Tr.T("Use This Request")));
             Button[] first = waits
-                ? [Ui.Button(Tr.T("Send It"), Ui.Glyph.Play, () => _ = Answer(false), accent: true), Ui.Button(Tr.T("Change and Send\u2026"), Ui.Glyph.Edit, () => _ = Change(true)), Ui.Button(Tr.T("Stop It"), Ui.Glyph.Blocked, () => _ = Answer(true))]
+                ? [Ui.Button(Tr.T("Send As It Is"), Ui.Glyph.Play, () => _ = Answer(false), accent: true), Ui.Button(Tr.T("Change and Send\u2026"), Ui.Glyph.Edit, () => _ = Change(true)), Ui.Button(Tr.T("Stop It"), Ui.Glyph.Blocked, () => _ = Answer(true))]
                 : [Ui.Button(Tr.T("Send Again\u2026"), Ui.Glyph.Refresh, () => _ = Change(false))];
             Button[] second = [Ui.Button(Tr.T("Copy as cURL"), null, () => _ = Copy()), Ui.Button(Tr.T("Save as HAR\u2026"), Ui.Glyph.Save, () => _ = page.SaveHar(id))];
             foreach (var b in first.Concat(second)) b.IsEnabled = unable is null;
