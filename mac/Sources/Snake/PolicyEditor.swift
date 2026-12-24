@@ -382,6 +382,8 @@ struct PolicyEditor: View {
     @State private var choosingFolder = false
     @State private var saving = false
     @State private var complaint: String?
+    /// Tunnels added here to a policy that shares its whole list.
+    @State private var asking: [Tunnel] = []
     /// The profiles this policy is in (ids); read from the configuration on appear.
     @State private var inProfiles: Set<Int> = []
     @State private var profilesRead = false
@@ -491,6 +493,7 @@ struct PolicyEditor: View {
             }
         }
         .frame(minWidth: 660, minHeight: 640)
+        .asksToSave($asking, sync: model.sync) { save(saving: $0) }
         .onAppear {
             ruleCounts = model.config.ruleCounts
             guard !profilesRead else { return }
@@ -710,7 +713,10 @@ struct PolicyEditor: View {
                 ? tr("Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page.")
                 : tr("Tried from the top: the next one is used when the one above does not work. Kill switch on: when no tunnel works, this traffic is blocked, IPv6 and name lookups included; off: it goes out directly. Also used at routers where this policy says My Tunnels. Empty: the tunnels of the folder, or of the Default page."))
         }
-        if !isNew, let sync = model.sync, let uid = policy.uid { PolicyTunnelsSection(sync: sync, policy: uid) }
+        if !isNew, let sync = model.sync, let uid = policy.uid {
+            let used = model.config.policies.first { $0.uid == uid }?.tunnels ?? []
+            PolicyTunnelsSection(sync: sync, policy: uid, tunnels: model.config.tunnels.filter { used.contains($0.id) })
+        }
         Section {
             Picker("Use First", selection: $policy.fastest) {
                 Text("The Top One").tag(false)
@@ -810,7 +816,9 @@ struct PolicyEditor: View {
         }
     }
 
-    private func save() {
+    /// - Parameter saving: the answer about tunnels added here: those to save
+    ///   in iCloud. nil: not asked yet.
+    private func save(saving: Set<String>? = nil) {
         var p = policy
         p.name = p.name.trimmingCharacters(in: .whitespaces)
         if let problem = PolicyRules.problems(appLines).first {
@@ -861,6 +869,10 @@ struct PolicyEditor: View {
             complaint = tr("“\(p.name)” is on the list already. Save again to add another one, or cancel to keep that one.")
             return
         }
+        if saving == nil, let new = model.sync?.toAsk(p, since: was, in: model.config), !new.isEmpty {
+            asking = new
+            return
+        }
         var c = model.config
         // The number may have been taken meanwhile, by another app.
         if isNew { p.id = c.nextPolicyID }
@@ -875,7 +887,9 @@ struct PolicyEditor: View {
         c.setProfiles(inProfiles, for: p.id)
         c.groupFolders()
         // Shown at once; a refusal is undone with an alert (AppModel.apply).
-        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew), base: base)
+        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew), base: base, onSaved: { [sync = model.sync] in
+            if let saving, let sync { Task { await sync.saveInICloud(saving) } }
+        })
         dismiss()
     }
 

@@ -1,13 +1,23 @@
 import Foundation
 
+/// Which tunnels of a policy the person's devices share.
+public enum PolicyTunnels: String, Codable, CaseIterable, Sendable {
+    /// None: each device chooses for itself.
+    case own
+    /// Those that are saved in iCloud. A device's others stay unnamed.
+    case saved
+    /// The whole list, by name also what is not saved in iCloud.
+    case all
+}
+
 /// A policy, folder or the Default page can use tunnels that are not saved in
 /// iCloud. Those stay on their device: the document says only which devices
 /// have such a tunnel there (`own_tunnels`), so that a device without one
 /// blocks the traffic and does not send it another way.
 struct OwnTunnels {
     static let field = "own_tunnels"
-    /// Says of a policy that each device chooses the tunnels for itself: the
-    /// document names none, also not those that are saved in iCloud.
+    /// Says of a policy which tunnels it shares (PolicyTunnels): true: none,
+    /// so the document names none; false: all; not there: the saved ones.
     static let apart = "tunnels_apart"
     /// In the place of a device that is not known.
     static let someone = "?"
@@ -29,20 +39,26 @@ struct OwnTunnels {
     /// The folders renamed on this device since the last round: their old
     /// names.
     var were: [Item: Item] = [:]
-    /// Where each device has its own choice (OwnTunnels.apart).
+    /// Where each device has its own choice (PolicyTunnels.own).
     let apart: Set<Item>
-    /// Where that ended on another device: its choice is everyone's now.
+    /// Where the devices share the whole list (PolicyTunnels.all).
+    let whole: Set<Item>
+    /// Where another device began to share more: its list is everyone's now.
     let joined: Set<Item>
+    /// The document's tunnels that are saved in iCloud; nil: nobody could look.
+    private let saved: Set<String>?
 
     /// - Parameters:
     ///   - shared: this device's tunnels that are in iCloud.
     ///   - before: what each used for itself after the last round.
-    ///   - known: false: nobody could look which ones are in iCloud.
-    init(device: String, shared: Set<String>, links: [String: String], before: [Item: Set<String>], theirs: SyncDoc, base: SyncDoc?, known: Bool,
-         apart: Set<Item> = [], joined: Set<Item> = []) {
+    ///   - saved: the document's tunnels in iCloud; nil: nobody could look.
+    init(device: String, shared: Set<String>, links: [String: String], before: [Item: Set<String>], theirs: SyncDoc, base: SyncDoc?, saved: Set<String>?,
+         apart: Set<Item> = [], whole: Set<Item> = [], joined: Set<Item> = []) {
         self.before = before
-        self.known = known
+        self.saved = saved
+        known = saved != nil
         self.apart = apart
+        self.whole = whole
         self.joined = joined
         self.device = device
         self.shared = shared
@@ -53,6 +69,8 @@ struct OwnTunnels {
         // One that is no longer named there was taken out of the policy, or
         // out of iCloud: then its device says so.
         for (item, f) in base?.items ?? [:] where known || (there[item]?.texts(Self.field) ?? []).isEmpty {
+            // Of a list that had them all, no word about iCloud.
+            if !known, f.tunnelsShared == .all, !whole.contains(item) { continue }
             refs[item, default: []].formUnion(f.texts("tunnels"))
         }
     }
@@ -61,6 +79,7 @@ struct OwnTunnels {
     /// - Parameter was: the item's name before another device renamed it.
     func has(_ tunnel: String, in item: Item, was: Item? = nil) -> Bool {
         let names = [item, was].compactMap { $0 }, items = names + names.compactMap { were[$0] }
+        if items.contains(where: whole.contains) { return false }
         if items.contains(where: apart.contains) { return true }
         guard !shared.contains(tunnel) else { return false }
         // Shared again: what stands for one in iCloud is no own one there,
@@ -70,6 +89,9 @@ struct OwnTunnels {
         return items.contains { before[$0]?.contains(tunnel) ?? false }
             || !items.contains { refs[$0]?.contains { links[$0] == tunnel } ?? false }
     }
+
+    /// Whether the document may name this tunnel (its id there) in the item.
+    func names(_ ref: String, in item: Item) -> Bool { whole.contains(item) || saved?.contains(ref) ?? true }
 
     /// What each item of `c` uses for itself.
     /// - Parameter names: what it was called before.
@@ -98,8 +120,14 @@ struct OwnTunnels {
     }
 
     /// Says in the document whether this device has its own tunnel there.
-    func marked(_ f: SyncFields, has: Bool, waiting: Bool) -> SyncFields {
+    func marked(_ f: SyncFields, in item: Item, has: Bool, waiting: Bool) -> SyncFields {
         var f = f, devices = Set(f.texts(Self.field))
+        if whole.contains(item) {
+            // Nobody has one besides the list.
+            let open = f.texts("tunnels").isEmpty && (waiting || devices.contains(Self.someone))
+            f.set(Self.field, open ? [Self.someone] : [])
+            return f
+        }
         if has {
             devices.remove(Self.someone)
             devices.insert(device)
@@ -133,17 +161,23 @@ extension SyncDoc {
 
     /// Without tunnels that are not saved in iCloud: an older app put their
     /// names here, or they were taken out since.
-    func only(_ saved: Set<String>) -> SyncDoc {
+    /// - Parameter whole: policies (uids) that share the whole list.
+    func only(_ saved: Set<String>, but whole: Set<String>) -> SyncDoc {
         var d = self
-        d.policies = policies.map { $0.only(saved) }
+        d.policies = policies.map { whole.contains($0.text("uid") ?? "") ? $0 : $0.only(saved) }
         d.folders = folders.map { $0.only(saved) }
         d.global = global.only(saved)
-        d.tunnels = tunnels.filter { saved.contains($0.key) }
+        let used = d.usedTunnels
+        d.tunnels = tunnels.filter { saved.contains($0.key) || used.contains($0.key) }
         return d
     }
 
-    /// The policies whose tunnels each device chooses for itself.
-    var apart: Set<String> { Set(policies.filter { $0[OwnTunnels.apart] == .bool(true) }.keys("uid")) }
+    /// What the policies (their uids) share, where it is not the usual.
+    var shares: [String: PolicyTunnels] {
+        policies.reduce(into: [:]) { all, p in
+            if let u = p.text("uid"), p.tunnelsShared != .saved { all[u] = p.tunnelsShared }
+        }
+    }
 
     /// Without the tunnels of these policies.
     func without(tunnelsOf apart: Set<String>) -> SyncDoc {
@@ -155,6 +189,23 @@ extension SyncDoc {
 }
 
 extension SyncFields {
+    /// Which tunnels of the policy the devices share.
+    var tunnelsShared: PolicyTunnels {
+        get {
+            switch self[OwnTunnels.apart] {
+            case .bool(let own)?: own ? .own : .all
+            default: .saved
+            }
+        }
+        set { self[OwnTunnels.apart] = newValue == .saved ? nil : .bool(newValue == .own) }
+    }
+
+    /// The choice went to this from `old`, and the list of the device where
+    /// that was made became everyone's.
+    func sharesMore(than old: SyncFields) -> Bool {
+        tunnelsShared != old.tunnelsShared && (tunnelsShared == .all || old.tunnelsShared == .own)
+    }
+
     /// Without the tunnels that are not in `saved`; a device used them.
     fileprivate func only(_ saved: Set<String>) -> SyncFields {
         let all = texts("tunnels"), left = all.filter(saved.contains)
