@@ -205,7 +205,11 @@ internal fun InterceptionPage(model: AppModel, config: Config, snackbar: Snackba
         }
         moved?.let { Note(it.text) }
         moveRefused?.let { WarningLine(it) }
-        SwitchRow(tr("Only sites whose name can be hidden"), tr("Snake hides the site\u2019s name from the network (ECH) where the site can do that. Other sites are then left alone."), m.echOnly) { on -> change { it.copy(echOnly = on) } }
+        if (m.echOnly) {
+            Note(tr("Snake opens only sites whose name can be hidden, because of an earlier setting. All listed sites can be opened now."))
+            OutlinedButton(onClick = { change { it.copy(echOnly = false) } }) { Text(tr("Open all listed sites")) }
+        }
+        SwitchRow(tr("Upgrade connections to ECH"), tr("Snake hides the site\u2019s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened."), !m.echAsSent, enabled = !m.echOnly) { on -> change { it.copy(echAsSent = !on) } }
         SwitchRow(tr("Block apps that refuse the certificate"), tr("Off: their connections to the site go on unopened."), m.blockRefused) { on -> change { it.copy(blockRefused = on) } }
 
         SectionTitle(tr("Content rules"))
