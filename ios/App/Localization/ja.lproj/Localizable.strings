@@ -57,9 +57,11 @@
 "Address" = "アドレス";
 "Address for Devices" = "デバイス用のアドレス";
 "All Tunnels" = "すべてのトンネル";
+"Allow" = "許可";
 "Allow Notifications in Settings" = "「設定」で通知を許可";
 "Allow for All Apps" = "すべてのアプリで許可";
 "Allow the camera for Snake in Settings > Apps > Snake, or enter the address." = "「設定」>「アプリ」>「Snake」で Snake にカメラを許可するか、アドレスを入力してください。";
+"Allow…" = "許可…";
 "Alone" = "単独";
 "Alone: %@ uses its own tunnels everywhere. With my router: at home the router carries the traffic and %@ tells it which policy each connection follows; elsewhere it uses its own tunnels." = "単独：%1$@はどこでも自分のトンネルを使います。自分のルーターと連携：自宅ではルーターが通信を運び、%2$@は各接続がどのポリシーに従うかを伝えます。それ以外では自分のトンネルを使います。";
 "Alone: %@ uses its own tunnels everywhere. With my router: at home the router carries the traffic and %lld tells it which policy each connection follows; elsewhere it uses its own tunnels." = "単独：%1$@はどこでも自分のトンネルを使います。自分のルーターと連携：自宅ではルーターが通信を運び、%2$lldは各接続がどのポリシーに従うかを伝えます。それ以外では自分のトンネルを使います。";
@@ -69,6 +71,7 @@
 "Alone: this %@ uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %lld tells it which policy each connection follows; away from home it uses its own tunnels." = "単独：この%1$@はどこでも自分のトンネルを使います。自分のルーターと連携：自宅ではルーターが通信を運び、この%2$lldは各接続がどのポリシーに従うかを伝えます。外出先では自分のトンネルを使います。";
 "Alone: this %lld uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %@ tells it which policy each connection follows; away from home it uses its own tunnels." = "単独：この%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：自宅ではルーターが通信を運び、この%2$@は各接続がどのポリシーに従うかを伝えます。外出先では自分のトンネルを使います。";
 "Alone: this %lld uses its own tunnels everywhere. With my router: at home the router carries the traffic and this %lld tells it which policy each connection follows; away from home it uses its own tunnels." = "単独：この%1$lldはどこでも自分のトンネルを使います。自分のルーターと連携：自宅ではルーターが通信を運び、この%2$lldは各接続がどのポリシーに従うかを伝えます。外出先では自分のトンネルを使います。";
+"An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site." = "拡張機能は、JavaScript で自分で書く小さなスクリプトです。ルールは、ポリシーが接続を引き受けるかどうかを拡張機能に尋ねたり、サイトのリクエストと応答を変更させたりできます。";
 "Another %@ tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "「%2$lld」という %1$@ トンネルがすでにあります。別の名前を選んでください。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "「%2$@」という %1$lld トンネルがすでにあります。別の名前を選んでください。";
@@ -102,6 +105,7 @@
 "Away" = "外出先";
 "Away from My Routers" = "自分のルーターから離れているとき";
 "Be the Router for Devices Without an App" = "アプリのないデバイスのルーターになる";
+"Begin With" = "ひな形";
 "Between the app and Snake the connection is secured with a certificate that only this %@ has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that iOS trusts, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections." = "アプリと Snake の間の接続は、この %1$@ だけが持つ証明書で保護され、Snake とサイトの間はサイト自身の証明書で保護されます。Snake はサイトの証明書を iOS が信頼する証明書で確認しますが、Safari ほどは確認しません。失効しているかどうかは調べません。iCloud プライベートリレーがオンの場合、Snake には Safari の接続が見えません。";
 "Between the app and Snake the connection is secured with a certificate that only this %lld has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that iOS trusts, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections." = "アプリと Snake の間の接続は、この %1$lld だけが持つ証明書で保護され、Snake とサイトの間はサイト自身の証明書で保護されます。Snake はサイトの証明書を iOS が信頼する証明書で確認しますが、Safari ほどは確認しません。失効しているかどうかは調べません。iCloud プライベートリレーがオンの場合、Snake には Safari の接続が見えません。";
 "Block" = "ブロック";
@@ -124,8 +128,10 @@
 "Changed on Two Devices" = "2 台のデバイスで変更";
 "Changes from Here" = "ここからの変更";
 "Changes on the router no longer arrive here." = "ルーターでの変更は、ここに届かなくなります。";
+"Changing Requests and Answers" = "リクエストと応答を変更";
 "Check Now" = "今すぐ確認";
 "Checked from the top: the first policy that matches a connection decides it. Tap Edit to move policies and folders; a folder moves with all in it. Dropped among a folder's rows, a row goes into that folder. To put one at the end of a folder, touch and hold it and choose Move To." = "上から順に確認し、接続に最初に一致したポリシーが使われます。「編集」をタップするとポリシーとフォルダを移動できます。フォルダは中身ごと移動します。フォルダの行の間にドロップすると、そのフォルダに入ります。フォルダの最後に入れるには、長押しして「移動」を選んでください。";
+"Checking the code…" = "コードを確認中…";
 "Choose Profile" = "プロファイルを選択";
 "Choose a Tunnel" = "トンネルを選択";
 "Choose a router to give it its own answer. Routers without one follow All Other Routers." = "ルーターを選んで個別に設定します。個別に設定していないルーターは「ほかのすべてのルーター」に従います。";
@@ -135,6 +141,7 @@
 "Choose what %@ uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "ルーターの各トンネルの代わりに%1$@が使うものを選びます。自動：同じ名前のトンネルを使い、なければルーターへのトンネルがある場合はルーターを経由し、それもなければ通信をブロックします。ルーターのネットワークでは、ルーターが通信を運びます。";
 "Choose what %lld uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "ルーターの各トンネルの代わりに%1$lldが使うものを選びます。自動：同じ名前のトンネルを使い、なければルーターへのトンネルがある場合はルーターを経由し、それもなければ通信をブロックします。ルーターのネットワークでは、ルーターが通信を運びます。";
 "Choose…" = "選択…";
+"Choosing Connections" = "接続を選ぶ";
 "Chosen Here but Not Offered" = "ここで選択したが公開されていないもの";
 "Clear" = "消去";
 "Close" = "閉じる";
@@ -149,6 +156,7 @@
 "Connecting to %@…" = "%1$@に接続中…";
 "Connecting to %lld…" = "%1$lldに接続中…";
 "Connection" = "接続";
+"Connections" = "接続";
 "Connections Are Handed Over" = "接続の引き渡し方法";
 "Connects Over" = "接続に使う方式";
 "Content Rules" = "コンテンツルール";
@@ -177,10 +185,13 @@
 "Delete Folder" = "フォルダを削除";
 "Delete Policy" = "ポリシーを削除";
 "Delete Profile" = "プロファイルを削除";
+"Delete the extension “%@”?" = "拡張機能「%1$@」を削除しますか？";
+"Delete the extension “%lld”?" = "拡張機能「%1$lld」を削除しますか？";
 "Delete the profile “%@”?" = "プロファイル「%1$@」を削除しますか？";
 "Delete the profile “%lld”?" = "プロファイル「%1$lld」を削除しますか？";
 "Delete the rule list “%@”?" = "ルールリスト「%1$@」を削除しますか？";
 "Delete the rule list “%lld”?" = "ルールリスト「%1$lld」を削除しますか？";
+"Delete…" = "削除…";
 "Device Code" = "デバイスコード";
 "Device Name" = "デバイス名";
 "Devices" = "デバイス";
@@ -188,6 +199,7 @@
 "Devices cannot reach a computer that sleeps. The display still turns off, and closing the lid can still put %lld to sleep." = "スリープ中のコンピュータにはデバイスから接続できません。ディスプレイは通常どおりオフになり、ふたを閉じると%1$lldはスリープすることがあります。";
 "Diagnostics" = "診断";
 "Directly" = "直接";
+"Do Not Allow Any More" = "許可を取り消す";
 "Do These Match the %@’s Icons?" = "これらは%1$@のアイコンと一致しますか？";
 "Do These Match the %lld’s Icons?" = "これらは%1$lldのアイコンと一致しますか？";
 "Do These Match the Device’s Icons?" = "これらはデバイスのアイコンと一致しますか？";
@@ -218,6 +230,7 @@
 "Everything goes out directly for a while, kill switches too. Tunnels stay connected, so resuming is instant." = "しばらくの間、すべてが直接通信します。キルスイッチも働きません。トンネルは接続されたままなので、すぐに再開できます。";
 "Everything goes out directly, kill switches too." = "すべてが直接通信します。キルスイッチも働きません。";
 "Export" = "書き出す";
+"Extensions" = "拡張機能";
 "Failed" = "失敗";
 "Fake Responses" = "偽の応答";
 "Fast Hop" = "高速ホップ";
@@ -308,10 +321,12 @@
 "Let Devices Connect to %lld" = "デバイスから%1$lldへの接続を許可";
 "Live Traffic" = "ライブトラフィック";
 "Log" = "ログ";
+"Log…" = "ログ…";
 "Look Again" = "もう一度探す";
 "Look At" = "対象";
 "Look Up" = "検索";
 "Look Up a Name" = "名前を検索";
+"Look at the Code and Allow It…" = "コードを確認して許可…";
 "Look for a text in what apps send and sites answer, and record, block or replace it." = "アプリが送る内容とサイトの応答からテキストを探し、記録、ブロック、または置き換えます。";
 "Look up a name in DNS, and read what Snake did lately." = "DNS で名前を検索したり、Snake の最近の動作を確認したりできます。";
 "Looking on this network…" = "このネットワークで探しています…";
@@ -345,6 +360,7 @@
 "Name, group or tag" = "名前、グループ、タグ";
 "Never" = "なし";
 "New Certificate…" = "新しい証明書…";
+"New Extension…" = "新規拡張機能…";
 "New Folder" = "新規フォルダ";
 "New Folder…" = "新規フォルダ…";
 "New List" = "新規リスト";
@@ -357,10 +373,12 @@
 "No Folder" = "フォルダなし";
 "No Tunnels" = "トンネルなし";
 "No computer yet." = "コンピュータはまだありません。";
+"No connections yet. Open a site, then come back." = "まだ接続がありません。サイトを開いてから戻ってください。";
 "No device yet." = "デバイスはまだありません。";
 "No policies yet." = "ポリシーはまだありません。";
 "No policies." = "ポリシーはありません。";
 "No profiles yet: every policy runs. Add a profile to run only some policies, for example one set at home and another away." = "プロファイルはまだありません。すべてのポリシーが動作します。プロファイルを追加すると、一部のポリシーだけを動かせます。たとえば、自宅用と外出用に分けられます。";
+"No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back." = "保持されているリクエストがありません。「アクティビティ」ページでライブトラフィックをオンにし、傍受されるサイトを開いてから戻ってください。";
 "No rule lists yet. A rule list is a set of sites and addresses that several policies can use, such as a block list from the web." = "ルールリストはまだありません。ルールリストは、複数のポリシーで使えるサイトとアドレスの集まりです。たとえば、ウェブで公開されているブロックリストなどです。";
 "No saved routers yet. Save one under %@Routers while %@ is on its network." = "保存したルーターはまだありません。%2$@がルーターのネットワークにあるときに、%1$@「ルーター」で保存してください。";
 "No saved routers yet. Save one under %@Routers while %lld is on its network." = "保存したルーターはまだありません。%2$lldがルーターのネットワークにあるときに、%1$@「ルーター」で保存してください。";
@@ -374,8 +392,10 @@
 "None" = "なし";
 "None (Every Policy)" = "なし（すべてのポリシー）";
 "Not Intercepted" = "傍受していないもの";
+"Not Now" = "今はしない";
 "Not on the List Any More" = "リストにもうありません";
 "Nothing yet." = "まだ何もありません。";
+"Nothing yet. A script writes here with log(\"text\"). What it writes is not saved." = "まだ何もありません。スクリプトは log(\"text\") でここに書き込みます。書き込まれた内容は保存されません。";
 "Notifications" = "通知";
 "Notify About Problems" = "問題が起きたら通知";
 "Now linked to %@" = "現在の関連付け：%1$@";
@@ -405,6 +425,7 @@
 "Open All Listed Sites" = "リストのすべてのサイトを開く";
 "Open Sites That Apps Hide (Experimental)" = "アプリが隠すサイトを開く（試験的）";
 "Open Snake to do this." = "Snake を開いて操作してください。";
+"Open a File…" = "ファイルを開く…";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "デバイスの %1$@ アプリでこのファイルを開いてください。デバイスの鍵が入っているため、非公開で移し、その後は削除してください。Snake は控えを残しません。今すぐ保存してください。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "デバイスの %1$lld アプリでこのファイルを開いてください。デバイスの鍵が入っているため、非公開で移し、その後は削除してください。Snake は控えを残しません。今すぐ保存してください。";
 "Open the router's Snake page, go to Policies and allow “%@” if it shows the same code." = "ルーターの Snake ページで「ポリシー」を開き、同じコードが表示されていれば「%1$@」を許可してください。";
@@ -542,6 +563,7 @@
 "Show Contents" = "内容の表示方法";
 "Show DNS Lookups" = "DNS 検索を表示";
 "Show Older Messages" = "以前のメッセージを表示";
+"Show Only What Changed" = "変更箇所だけを表示";
 "Show Path" = "経路を表示";
 "Show QR Code" = "QR コードを表示";
 "Show the Connection" = "接続を表示";
@@ -565,6 +587,7 @@
 "Snake did not stay off." = "Snake はオフのままになりませんでした。";
 "Snake did not stay on." = "Snake はオンのままになりませんでした。";
 "Snake follows your policies again." = "Snake は再びポリシーに従います。";
+"Snake had already changed this message before it was kept, maybe with this extension." = "このメッセージは、保持される前に Snake がすでに変更しています。この拡張機能による変更かもしれません。";
 "Snake hides the site’s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened." = "サイトが対応していれば、アプリが隠さない場合も、Snake はサイトの名前をネットワークから隠します（ECH）。オフにすると、名前はアプリが送ったとおりに送られます。開くサイトは変わりません。";
 "Snake is already off." = "Snake はすでにオフです。";
 "Snake is already on." = "Snake はすでにオンです。";
@@ -622,6 +645,10 @@
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules ファイル、または AdBlock・hosts・dnsmasq 形式のブロックリストのアドレスです。";
 "The address the device has on that network; its network settings show it. Rules and the Activity page then use the name." = "そのネットワークでのデバイスのアドレス。デバイスのネットワーク設定で確認できます。以後、ルールと「アクティビティ」ページでこの名前を使います。";
 "The answer has more than this." = "回答にはこれ以外の内容もあります。";
+"The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "コードに、目に見えない文字や、ほかの文字の見え方を変える文字が含まれています。下では \\u{…} と表示されます。なぜあるのか分かる場合にだけ許可してください。";
+"The code runs, but it has none of the functions connection, request and answer." = "コードは動作しますが、connection、request、answer のどの関数もありません。";
+"The code runs. It has: %@." = "コードは動作します。含まれる関数：%1$@。";
+"The code runs. It has: %lld." = "コードは動作します。含まれる関数：%1$lld。";
 "The default profile runs away from the routers linked to a profile." = "プロファイルを関連付けたルーターから離れると、デフォルトのプロファイルが動作します。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "デバイスは招待を受け取ると、コードまたはピン（sha256:…）を表示します。ピンだけでは Mamba、Krait、Cobra を使えません。";
 "The icons show up here in a moment." = "まもなくここにアイコンが表示されます。";
@@ -638,6 +665,8 @@
 "The policies keep the order of the %@: the first that matches a connection decides." = "ポリシーの順番は%1$@と同じです。接続に最初に一致したものが使われます。";
 "The policies keep the order of the %lld: the first that matches a connection decides." = "ポリシーの順番は%1$lldと同じです。接続に最初に一致したものが使われます。";
 "The policies stay as they were last, and get no more changes from the router." = "ポリシーは最後の状態のまま残り、ルーターからの変更は届きません。";
+"The policy “%@” asks it. Its rule then gets no answer." = "ポリシー「%1$@」がこれに尋ねています。削除すると、そのルールは答えを得られなくなります。";
+"The policy “%lld” asks it. Its rule then gets no answer." = "ポリシー「%1$lld」がこれに尋ねています。削除すると、そのルールは答えを得られなくなります。";
 "The port and UDP or TCP are written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "ポートと UDP／TCP の別は、各デバイスのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのデバイスを削除して追加し直してください。ネットワークを変更できるのは、デバイスがないときだけです。";
 "The port is written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "ポートは各デバイスのプロファイルに書き込まれます。ここを変更すると、以前に渡したプロファイルは使えなくなります。それらのデバイスを削除して追加し直してください。ネットワークを変更できるのは、デバイスがないときだけです。";
 "The request is marked in the live traffic. Nothing is changed." = "リクエストはライブトラフィックで印が付きます。何も変更されません。";
@@ -692,6 +721,11 @@
 "To choose what one device does, add its name to a policy’s apps, such as “device:%lld”. Swipe a device to remove it." = "1 台のデバイスの動作を決めるには、「device:%1$lld」のように、その名前をポリシーのアプリに追加します。デバイスをスワイプすると削除できます。";
 "To connect to another server in place of a site’s own, write redirect:old.example.com;to:new.example.com. An address works on either side. The app keeps the old name, so a secure site needs a certificate for that name, or the old site in the MITM tab with HTTPS interception on: then Snake gives its own." = "サイト本来のサーバーの代わりに別のサーバーに接続するには、redirect:old.example.com;to:new.example.com と書きます。どちらの側にもアドレスを書けます。アプリは元の名前を使い続けるため、安全なサイトにはその名前の証明書が必要です。または、元のサイトを「MITM」タブに書いて HTTPS の傍受をオンにすると、Snake が自分の証明書を使います。";
 "Try Again" = "再試行";
+"Try It" = "試す";
+"Try It asks the code about a connection or request that was there. That changes no real traffic." = "「試す」は、過去にあった接続やリクエストについてコードに尋ねます。実際の通信は変わりません。";
+"Try It…" = "試す…";
+"Try the answer" = "応答で試す";
+"Try the request" = "リクエストで試す";
 "Tunnel" = "トンネル";
 "Tunnel Name" = "トンネル名";
 "Tunnel to This Router" = "このルーターへのトンネル";
@@ -717,6 +751,7 @@
 "Use Now" = "今すぐ使う";
 "Use These Rules Here" = "ここでこのルールを使う";
 "Use in a Policy" = "ポリシーで使用";
+"Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files or the network. It runs only after you have allowed its code on this device, and again after each change." = "ポリシーでは extension:NAME、ポリシーの MITM タブでは extension:example.com;run:NAME というルールで使います。拡張機能はファイルにもネットワークにもアクセスできません。このデバイスでコードを許可した後にだけ動作し、コードを変更するたびに再び許可が必要です。";
 "Used by" = "使用元";
 "Used by policies that choose no tunnels of their own." = "独自のトンネルを選んでいないポリシーで使われます。";
 "User Name" = "ユーザー名";

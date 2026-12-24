@@ -945,10 +945,11 @@ enum EditDraft {
     case server(ComputerModel, ServerSettings)
     case list(RuleListDraft)
     case contentRule(ContentRuleDraft)
+    case `extension`(ExtensionDraft)
 
     @MainActor var tab: AppTab {
         switch self {
-        case .policy, .folder, .profile, .list: return .policies
+        case .policy, .folder, .profile, .list, .extension: return .policies
         case .tunnel: return .tunnels
         case .server, .router, .contentRule: return .settings
         }
@@ -978,4 +979,10 @@ extension AppModel: FollowHost {
         apply(c, what: what)
     }
     func followRefused(_ why: String) { say(tr("Could Not Change What Is Followed"), why.sentence) }
+}
+
+extension AppModel: ExtensionHost {
+    func save(_ new: ClientConfig, extension draft: ExtensionDraft, base: ClientConfig?) {
+        apply(new, what: tr("Saving the extension “\(draft.it.name)”"), draft: .extension(draft), base: base)
+    }
 }

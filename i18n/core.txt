@@ -812,7 +812,7 @@ block every request to a site, or what contains a text
 mark a site's requests in the live traffic
 only what contains this text
 every site that other lines open
-rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove:, append:, header:, slow: and fake:
+rules that redirect, remember or depend on other sites go in a policy: here go sites, and drop:, record:, replace:, remove:, append:, header:, slow:, extension: and fake:
 write a name behind the *, as in *.example.com
 write options as in drop[in=upload;part=body]:example.com;text:secret
 write ! in front of the line, as in !example.com
@@ -822,7 +822,7 @@ say what to put in its place, as in replace:example.com;text:old;to:new, or use 
 behind the site goes ;text: with the text to look for, as in drop:example.com;text:secret
 behind the site goes ;text: and then ;to:, as in replace:example.com;text:old;to:new
 say in front what to do, as in drop:example.com;text:secret
-a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, slow: or fake:, as in drop:example.com
+a site stands alone, or behind drop:, record:, replace:, remove:, append:, header:, slow:, extension: or fake:, as in drop:example.com
 this is not a whole site name: write one such as block.example, or =block for a device with that name
 a path ends before ? and #: to look for what is behind them, write drop[part=url]:example.com;text:id=1
 in=, part= and regex= need a text to look for, as in drop[in=upload]:example.com;text:secret
@@ -978,3 +978,67 @@ this address is Snake's own
 the connection was refused
 the policy "{0}" blocks this site
 this site is blocked
+# snake-core shared/extension, shared/match, config and daemon: extensions
+the message has too many headers for an extension
+it is not allowed on this device yet
+it is paused, as it failed several times
+the word it answered with is too long or has signs that no rule can have
+the method is not allowed
+an extension can change the path of an address, not its site
+the name of a header is not allowed: {0}
+a header is there twice, in small and in capital letters: {0}
+a header has a line break or another sign that is not allowed: {0}
+an extension cannot change this header: {0}
+it is still busy with earlier questions
+there is no such extension
+the code is too long
+the code is not text
+the code has no function {0}
+the code has neither a function request nor a function answer
+the answer is too long
+the answer cannot be read
+this body cannot be changed: it is too long or not text
+the new body is too long
+it took longer than {0} ms
+it used more memory than it may
+it took too long
+the engine stopped
+async functions cannot be used
+connection must return true, false, "block" or a word
+{0} must return the message, "block" or nothing
+reply can only be used for a request
+headers must be an object
+body must be text; JSON.stringify makes text of an object
+routing is starting: try it again
+the code of the extension changed meanwhile: look at it again
+could not save which extensions may run: {0}
+this request is no longer kept
+there is no answer to this request
+the address of the connection cannot be read
+there are {0} extensions: {1} are the most
+there are two extensions with the name "{0}"
+the code of the extension "{0}" is too long: {1} KB are the most
+the code of the extension "{0}" has too many lines: {1} are the most
+the code of the extension "{0}" is not text
+the code of all extensions together is too long: {0} KB are the most
+an extension needs a name
+the name of an extension is too long
+the name of an extension has only letters, digits, dots, - and _
+write the option as in extension[onfail=block]:NAME
+extension: takes the option onfail=block only, not "{0}"
+onfail must be block, not "{0}"
+onfail= stands there twice
+name the extension, as in extension:NAME or extension:NAME;is:WORD
+after the name only ;is: can stand, as in extension:NAME or extension:NAME;is:WORD, not "{0}"
+write the word after is:, as in extension:NAME or extension:NAME;is:WORD
+is: is for a word of the extension's own, not "{0}": write extension:{1} for its yes, and its answer "block" always blocks
+the word after is: has only letters, digits, dots, - and _
+there is no extension "{0}": until there is one, the rule counts as an extension that gives no answer
+! and extension: cannot be combined; write !name to exempt a name
+drop: and extension: cannot be combined; the extension blocks by its answer "block"
+behind the site goes ;run: with the name of an extension, as in extension:example.com;run:NAME
+ask an extension, a script of your own
+the name of an extension
+what happens when the extension gives no answer
+an extension of yours
+line {0}: {1}

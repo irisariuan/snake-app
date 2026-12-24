@@ -56,9 +56,9 @@ public struct ProblemReports {
     }
 
     /// Every set of problems the extension can meet.
-    static let sets: [Set<ProblemWatch.Kind>] = [
-        [.direct], [.blocked], [.backup], [.direct, .blocked], [.direct, .backup], [.blocked, .backup], [.direct, .blocked, .backup],
-    ]
+    static let sets: [Set<ProblemWatch.Kind>] = [ProblemWatch.Kind.direct, .blocked, .backup, .extension]
+        .reduce([[]]) { all, kind in all + all.map { $0.union([kind]) } }
+        .filter { !$0.isEmpty }
 
     static func name(_ kinds: Set<ProblemWatch.Kind>) -> String { kinds.map(\.rawValue).sorted().joined(separator: "+") }
 }

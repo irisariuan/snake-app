@@ -31,6 +31,7 @@ struct ContentView: View {
             case .server: ServerPage().pageMinimum()
             case .computers: ComputersPage().pageMinimum()
             case .interception: InterceptionPage().pageMinimum()
+            case .extensions: ExtensionsPage().pageMinimum()
             case .activity: ActivityPage()
             case .diagnostics: DiagnosticsPage().pageMinimum()
             case .helper: HelperPage().pageMinimum()

@@ -433,7 +433,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p shots
-          for page in overview policies lists profiles allApps tunnels router server computers interception activity diagnostics helper; do
+          for page in overview policies lists profiles allApps tunnels router server computers interception extensions activity diagnostics helper; do
             SNAKE_DEMO=1 SNAKE_PAGE=$page build/Snake.app/Contents/MacOS/Snake &
             pid=$!
             sleep 6
@@ -457,7 +457,7 @@ jobs:
             wait $pid 2>/dev/null || true
           done
           # The sheets of the Server and the Computers page.
-          for sheet in policies-path lists-edit interception-rule activity-live server-settings server-pair server-icons server-invite server-client server-wireguard \
+          for sheet in policies-path lists-edit interception-rule extensions-allow extensions-edit extensions-try activity-live server-settings server-pair server-icons server-invite server-client server-wireguard \
             computers-computer computers-server computers-policies computers-tunnels computers-activity \
             computers-allApps computers-router computers-add computers-pair; do
             SNAKE_DEMO=1 SNAKE_PAGE=${sheet%%-*} SNAKE_TEST_EDIT=$sheet build/Snake.app/Contents/MacOS/Snake &

@@ -26,6 +26,9 @@ public struct ProblemWords: Codable, Equatable, Sendable {
         } else if kinds.contains(.blocked) {
             self.init(title: tr("Traffic Does Not Get Through"),
                       text: tr("Some policies cannot use their tunnel or router. Until it works again, their traffic is stopped."))
+        } else if kinds.contains(.extension) {
+            self.init(title: tr("An Extension Is Paused"),
+                      text: tr("It failed three times in a row. Snake tries it again after a minute. The Extensions page says why."))
         } else {
             self.init(title: tr("A Tunnel Is Down"), text: tr("Another tunnel carries its traffic for now."))
         }

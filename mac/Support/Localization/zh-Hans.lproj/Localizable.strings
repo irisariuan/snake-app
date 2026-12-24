@@ -66,7 +66,9 @@
 "Address for Devices" = "供设备使用的地址";
 "Address, Protocols and Ports" = "地址、协议和端口";
 "All Tunnels" = "所有隧道";
+"Allow" = "允许";
 "Allow for All Apps" = "对所有 App 允许";
+"Allow…" = "允许…";
 "Alone" = "单独";
 "Alone: %@ uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %@ tells it which policy each connection follows; elsewhere %@ uses its own tunnels." = "单独：%1$@在任何地方都使用自己的隧道。与我的路由器协作：在已保存路由器的网络中，由该路由器承载流量，%2$@告诉它每个连接遵循哪个策略；在其他地方，%3$@使用自己的隧道。";
 "Alone: %@ uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %@ tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "单独：%1$@在任何地方都使用自己的隧道。与我的路由器协作：在已保存路由器的网络中，由该路由器承载流量，%2$@告诉它每个连接遵循哪个策略；在其他地方，%3$lld使用自己的隧道。";
@@ -76,6 +78,7 @@
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %@ tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "单独：%1$lld在任何地方都使用自己的隧道。与我的路由器协作：在已保存路由器的网络中，由该路由器承载流量，%2$@告诉它每个连接遵循哪个策略；在其他地方，%3$lld使用自己的隧道。";
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %@ uses its own tunnels." = "单独：%1$lld在任何地方都使用自己的隧道。与我的路由器协作：在已保存路由器的网络中，由该路由器承载流量，%2$lld告诉它每个连接遵循哪个策略；在其他地方，%3$@使用自己的隧道。";
 "Alone: %lld uses its own tunnels everywhere. With my router: on the network of a saved router, that router carries the traffic and %lld tells it which policy each connection follows; elsewhere %lld uses its own tunnels." = "单独：%1$lld在任何地方都使用自己的隧道。与我的路由器协作：在已保存路由器的网络中，由该路由器承载流量，%2$lld告诉它每个连接遵循哪个策略；在其他地方，%3$lld使用自己的隧道。";
+"An extension is a small script in JavaScript that you write. A rule asks it whether a policy takes a connection, or lets it change the requests and answers of a site." = "扩展是你用 JavaScript 编写的小脚本。规则可以询问它某个策略是否接管一个连接，或让它更改某个网站的请求和响应。";
 "Another %@ tunnel is already called “%@”. Choose another name." = "已有另一个名为“%2$@”的 %1$@ 隧道。请换一个名称。";
 "Another %@ tunnel is already called “%lld”. Choose another name." = "已有另一个名为“%2$lld”的 %1$@ 隧道。请换一个名称。";
 "Another %lld tunnel is already called “%@”. Choose another name." = "已有另一个名为“%2$@”的 %1$lld 隧道。请换一个名称。";
@@ -111,6 +114,7 @@
 "Away from This Router" = "不在此路由器的网络时";
 "Be the Router for Devices Without an App" = "为没有 App 的设备充当路由器";
 "Before you remove it, stop trusting its certificate on the HTTPS Interception page." = "移除之前，请先在“HTTPS 拦截”页面停止信任它的证书。";
+"Begin With" = "起始代码";
 "Between the app and Snake the connection is secured with a certificate that only this Mac has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that macOS trusts, and does less than a browser: it does not look up whether it was revoked." = "App 与 Snake 之间的连接由只有这台 Mac 拥有的证书保护，Snake 与网站之间的连接由网站自己的证书保护。Snake 会用 macOS 信任的证书检查网站的证书，但检查比浏览器少：不会查询它是否已被吊销。";
 "Block" = "拦截";
 "Block Apps That Refuse the Certificate" = "阻止拒绝证书的 App";
@@ -136,8 +140,10 @@
 "Changed on Two Devices" = "在两台设备上都有更改";
 "Changes from Here" = "从这里更改";
 "Changes on the router no longer arrive here." = "路由器上的更改将不再同步到这里。";
+"Changing Requests and Answers" = "更改请求和响应";
 "Check Now" = "立即检查";
 "Check for Updates…" = "检查更新…";
+"Checking the code…" = "正在检查代码…";
 "Choose Profile" = "选取方案";
 "Choose a Tunnel" = "选择隧道";
 "Choose one of these in a policy on the Policies page. The traffic of that policy then follows it on this router's network." = "在“策略”页面的策略中选择其中一个。这样，该策略的流量在此路由器的网络中就会遵循它。";
@@ -145,6 +151,7 @@
 "Choose what %@ uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "选择%1$@用什么来代替路由器的每条隧道。自动：使用同名隧道；没有时，如果有通往路由器的隧道就经由路由器；否则拦截流量。在路由器自己的网络中，由路由器承载流量。";
 "Choose what %lld uses for each tunnel of the router. Automatic: its tunnel of the same name, else through the router when it has a tunnel to it, else the traffic is blocked. On the router's own network, the router carries the traffic." = "选择%1$lld用什么来代替路由器的每条隧道。自动：使用同名隧道；没有时，如果有通往路由器的隧道就经由路由器；否则拦截流量。在路由器自己的网络中，由路由器承载流量。";
 "Choose…" = "选取…";
+"Choosing Connections" = "选择连接";
 "Chosen Here but Not Offered" = "已在此选择但未提供";
 "Clear" = "清除";
 "Close" = "关闭";
@@ -162,6 +169,7 @@
 "Connecting to %@…" = "正在连接到%1$@…";
 "Connecting to %lld…" = "正在连接到%1$lld…";
 "Connection" = "连接";
+"Connections" = "连接";
 "Connections Are Handed Over" = "连接的移交方式";
 "Connections Since Start" = "启动以来的连接数";
 "Connections Through It" = "经过它的连接数";
@@ -190,6 +198,8 @@
 "Delete" = "删除";
 "Delete Folder" = "删除文件夹";
 "Delete Profile…" = "删除方案…";
+"Delete the extension “%@”?" = "要删除扩展“%1$@”吗？";
+"Delete the extension “%lld”?" = "要删除扩展“%1$lld”吗？";
 "Delete the profile “%@”?" = "要删除方案“%1$@”吗？";
 "Delete the profile “%lld”?" = "要删除方案“%1$lld”吗？";
 "Delete the rule list “%@”?" = "要删除规则列表“%1$@”吗？";
@@ -203,6 +213,7 @@
 "Devices’ Network" = "设备网络";
 "Direct" = "直连";
 "Directly" = "直连";
+"Do Not Allow Any More" = "不再允许";
 "Do these match the %@’s icons?" = "这些与%1$@的图标一致吗？";
 "Do these match the %lld’s icons?" = "这些与%1$lld的图标一致吗？";
 "Do these match the device’s icons?" = "这些与设备的图标一致吗？";
@@ -334,10 +345,12 @@
 "Live Traffic" = "实时流量";
 "Living Room TV" = "客厅电视";
 "Log" = "日志";
+"Log…" = "日志…";
 "Look Again" = "重新查找";
 "Look At" = "查看";
 "Look Up" = "查询";
 "Look Up a Name" = "查询域名";
+"Look at the Code and Allow It…" = "查看代码并允许…";
 "Look for a Newer Snake Every Day" = "每天检查是否有新版 Snake";
 "Look for a text in what apps send and sites answer, and record, block or replace it." = "在 App 发送和网站应答的内容中查找文本，并将其记录、阻止或替换。";
 "MITM" = "MITM";
@@ -373,6 +386,7 @@
 "Networks" = "网络";
 "Never" = "从未";
 "New Certificate…" = "新证书…";
+"New Extension…" = "新建扩展…";
 "New Folder" = "新建文件夹";
 "New List" = "新建列表";
 "New List…" = "新建列表…";
@@ -386,11 +400,13 @@
 "No Rule Lists" = "没有规则列表";
 "No Tunnels" = "没有隧道";
 "No computer yet." = "还没有电脑。";
+"No connections yet. Open a site, then come back." = "尚无连接。请打开一个网站，然后返回。";
 "No device yet." = "还没有设备。";
 "No policies yet." = "还没有策略。";
 "No policies." = "没有策略。";
 "No profiles yet: every policy runs." = "还没有方案：所有策略都会运行。";
 "No profiles yet: every policy runs. Add a profile to run only some policies, for example one set at home and another away." = "还没有方案：所有策略都会运行。添加方案可以只运行部分策略，例如在家一套、外出另一套。";
+"No requests are kept. Switch on Live Traffic on the Activity page and open an intercepted site, then come back." = "没有保留的请求。请在“活动”页面开启实时流量并打开一个被拦截的网站，然后返回。";
 "No router saved yet. On the network of a Snake router, compare its fingerprint and choose Save This Router." = "还没有保存路由器。在 Snake 路由器的网络中，核对其指纹，然后选择“保存此路由器”。";
 "No saved router matches “%@”." = "没有与“%1$@”匹配的已保存路由器。";
 "No saved router matches “%lld”." = "没有与“%1$lld”匹配的已保存路由器。";
@@ -403,7 +419,9 @@
 "None" = "无";
 "None (Every Policy)" = "无（所有策略）";
 "Not Intercepted" = "未拦截";
+"Not Now" = "暂不";
 "Nothing yet." = "暂无内容。";
+"Nothing yet. A script writes here with log(\"text\"). What it writes is not saved." = "尚无内容。脚本用 log(\"text\") 在此处写入。写入的内容不会保存。";
 "Notify About Problems" = "出现问题时通知";
 "Now linked to %@" = "当前关联到%1$@";
 "Now linked to %lld" = "当前关联到%1$lld";
@@ -433,6 +451,7 @@
 "Open All Listed Sites" = "打开所有列出的网站";
 "Open Sites That Apps Hide (Experimental)" = "打开 App 隐藏的网站（实验性）";
 "Open Snake" = "打开 Snake";
+"Open a File…" = "打开文件…";
 "Open the file in the device’s %@ app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "请在设备的 %1$@ App 中打开该文件。它包含设备的密钥，请私下传送，用完后删除。Snake 不保留副本，请立即保存。";
 "Open the file in the device’s %lld app. It holds the device’s key, so move it privately and delete it afterwards. Snake does not keep a copy: save it now." = "请在设备的 %1$lld App 中打开该文件。它包含设备的密钥，请私下传送，用完后删除。Snake 不保留副本，请立即保存。";
 "Open the router's Snake page, go to Policies and allow “%@” if it shows the same code." = "打开路由器的 Snake 页面，进入“策略”，如果显示的代码相同，就允许“%1$@”。";
@@ -585,6 +604,7 @@
 "Show DNS Lookups" = "显示 DNS 查询";
 "Show Details" = "显示详细信息";
 "Show Older Messages" = "显示更早的消息";
+"Show Only What Changed" = "仅显示更改的内容";
 "Show Path…" = "显示路径…";
 "Show QR Code" = "显示二维码";
 "Show Snake in the Menu Bar" = "在菜单栏中显示 Snake";
@@ -601,6 +621,7 @@
 "Snake Version" = "Snake 版本";
 "Snake asks GitHub which code is the newest. GitHub sees your address and the version you have. Nothing is downloaded or installed." = "Snake 会向 GitHub 询问最新的代码。GitHub 会看到你的地址和你所用的版本。不会下载或安装任何内容。";
 "Snake follows your policies again." = "Snake 重新遵循你的策略。";
+"Snake had already changed this message before it was kept, maybe with this extension." = "保留此消息之前，Snake 已经更改过它，可能就是用此扩展更改的。";
 "Snake hides the site’s name from the network (ECH) where the site can do that, also when the app does not. Off: the name goes on as the app sent it. This never changes which sites are opened." = "在网站支持的情况下，Snake 会对网络隐藏网站的域名（ECH），即使应用没有这样做。关闭后，域名按应用发送的原样传送。这不会改变打开哪些网站。";
 "Snake is already off." = "Snake 已经关闭。";
 "Snake is already on." = "Snake 已经开启。";
@@ -650,6 +671,10 @@
 "The address of a .rules file, or of a block list in the AdBlock, hosts or dnsmasq format." = ".rules 文件的网址，或者 AdBlock、hosts、dnsmasq 格式的拦截列表的网址。";
 "The address the device has on this network; its network settings show it. Rules and the Activity page then use the name." = "设备在此网络中的地址，可在设备的网络设置中查看。之后规则和“活动”页面会使用该名称。";
 "The answer has more than this." = "应答中还有更多内容。";
+"The code has characters that cannot be seen, or that change how others look. They are written as \\u{…} below. Allow it only if you know why they are there." = "代码中有看不见的字符，或会改变其他字符外观的字符。它们在下方写作 \\u{…}。只有在你知道它们为何存在时才允许。";
+"The code runs, but it has none of the functions connection, request and answer." = "代码可以运行，但没有 connection、request 和 answer 中的任何一个函数。";
+"The code runs. It has: %@." = "代码可以运行。包含：%1$@。";
+"The code runs. It has: %lld." = "代码可以运行。包含：%1$lld。";
 "The default profile runs away from the routers linked to a profile." = "不在关联了方案的路由器网络中时，运行默认方案。";
 "The device shows its code, or its pin (sha256:…), after it took the invite. With a pin alone it cannot use Mamba, Krait or Cobra." = "设备接受邀请后，会显示它的代码或指纹（sha256:…）。只有指纹时，它无法使用 Mamba、Krait 或 Cobra。";
 "The helper makes a new key for this device. The key stays on %@; the %@ gets only its public part, once the icons are right." = "辅助程序会为此设备生成新密钥。密钥留在%1$@上；图标正确后，%2$@只会得到公钥部分。";
@@ -673,6 +698,8 @@
 "The one there is stops working at once. macOS has to trust the new one before sites open again." = "现有证书会立即失效。macOS 信任新证书后，网站才能重新打开。";
 "The policies keep the order of the Policies page: the first that matches a connection decides." = "策略保持“策略”页面中的顺序：第一个匹配连接的策略说了算。";
 "The policies stay as they were last, and get no more changes from the router." = "策略保持最后的状态，不再接收路由器的更改。";
+"The policy “%@” asks it. Its rule then gets no answer." = "策略“%1$@”会询问它。删除后，该策略的规则将得不到回答。";
+"The policy “%lld” asks it. Its rule then gets no answer." = "策略“%1$lld”会询问它。删除后，该策略的规则将得不到回答。";
 "The port and UDP or TCP are written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "端口以及 UDP 或 TCP 会写入每个设备的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些设备并重新添加。只有在没有设备时才能更改网络。";
 "The port is written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "端口会写入每个设备的配置文件。在这里更改后，之前分发的配置文件将失效：请移除这些设备并重新添加。只有在没有设备时才能更改网络。";
 "The request is marked in the live traffic. Nothing is changed." = "该请求会在实时流量中标出。不会更改任何内容。";
@@ -732,6 +759,11 @@
 "Trackers" = "跟踪器";
 "Trust…" = "信任…";
 "Try Again" = "重试";
+"Try It" = "试一试";
+"Try It asks the code about a connection or request that was there. That changes no real traffic." = "“试一试”会用曾经出现过的连接或请求来询问代码。这不会更改任何真实流量。";
+"Try It…" = "试一试…";
+"Try the answer" = "试用响应";
+"Try the request" = "试用请求";
 "Tunnel" = "隧道";
 "Tunnel Name" = "隧道名称";
 "Tunnel Network" = "隧道网络";
@@ -764,6 +796,7 @@
 "Use an invite line instead" = "改用邀请";
 "Use in a Policy" = "在策略中使用";
 "Use macOS’s Network Extension" = "使用 macOS 的网络扩展";
+"Use one with the rule extension:NAME in a policy, or with extension:example.com;run:NAME in its MITM tab. An extension has no access to files or the network. It runs only after you have allowed its code on this device, and again after each change." = "在策略中用规则 extension:NAME 来使用扩展，或在策略的 MITM 标签页中用 extension:example.com;run:NAME。扩展无法访问文件或网络。只有在你于此设备上允许其代码之后，它才会运行；每次更改代码后都需要重新允许。";
 "Use the Other Routers Setting Here" = "这里使用“其他路由器”设置";
 "Used by policies that choose no tunnels of their own." = "用于没有自行选择隧道的策略。";
 "User Name" = "用户名";
