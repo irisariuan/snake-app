@@ -1,0 +1,209 @@
+package com.ariuan.snake.ui
+
+import android.content.Context
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import com.ariuan.snake.AppModel
+import com.ariuan.snake.Exchange
+import com.ariuan.snake.LiveTraffic
+import com.ariuan.snake.bytesText
+import com.ariuan.snake.controlsShown
+import com.ariuan.snake.outcomeOf
+import com.ariuan.snake.reason
+import com.ariuan.snake.sentence
+import com.ariuan.snake.tr
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+/** The requests in intercepted connections, for the Activity page. They are read while it is open. Main thread only. */
+internal class LiveState(private val model: AppModel) {
+    var live by mutableStateOf(LiveTraffic())
+        private set
+    var problem by mutableStateOf<String?>(null)
+        private set
+
+    /** What the person chose and the core has not answered yet. */
+    private var wanted by mutableStateOf<Boolean?>(null)
+    private var sending = false
+
+    /** Counts what the person did: an answer asked for before is dropped. */
+    private var turn = 0
+
+    /** The requests are looked at, and kept with their contents. */
+    val on: Boolean get() = wanted ?: live.content
+
+    // quiet: the requests are looked at only while they are kept with their
+    // contents, so that opening the Activity page alone starts nothing.
+    suspend fun read() {
+        val mine = turn
+        val after = live.seq
+        outcomeOf { withContext(Dispatchers.Default) { LiveTraffic.parse(model.mitm("GET", "/live?quiet=1&after=$after")) } }
+            .onSuccess {
+                if (mine == turn) {
+                    live = live.adding(it, after)
+                    problem = null
+                }
+            }
+            .onFailure { if (mine == turn) problem = it.reason }
+    }
+
+    /** Empties the list at once; it comes back with a message when the core refuses. */
+    suspend fun clear() {
+        turn++
+        val was = live
+        live = was.copy(events = emptyList())
+        outcomeOf { LiveTraffic.parse(model.mitm("DELETE", "/live?quiet=1")) }
+            .onSuccess { live = live.copy(seq = maxOf(live.seq, it.seq)) }
+            .onFailure {
+                live = live.copy(events = was.events)
+                model.message.value = it.reason
+            }
+        turn++
+    }
+
+    /** Of several quick choices the last counts. */
+    suspend fun keepContent(on: Boolean) {
+        wanted = on
+        if (sending) return
+        sending = true
+        try {
+            while (true) {
+                val w = wanted ?: break
+                val got = outcomeOf { LiveTraffic.parse(model.mitm("PUT", "/live?quiet=1", JSONObject().put("content", w))) }
+                turn++
+                got.onSuccess { live = live.switched(it.content) }.onFailure { model.message.value = it.reason }
+                if (got.isFailure || wanted == w) break
+            }
+        } finally {
+            wanted = null
+            sending = false
+        }
+    }
+}
+
+/**
+ * The switch above the Activity list. Without it only what a content rule
+ * recorded is there. scope is the page's: the bar comes and goes with the list.
+ */
+@Composable
+internal fun LiveTrafficBar(state: LiveState, routing: Boolean, scope: CoroutineScope) {
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        SwitchRow(
+            tr("Live traffic"),
+            if (!routing) tr("Requests can be seen while Snake is on.")
+            else tr("Shows the requests in connections that Snake opens from now on, with the start of each body, while this page is open. They stay in memory only, and can hold passwords."),
+            state.on,
+            enabled = routing || state.on, // what is kept can always be dropped
+        ) { on -> scope.launch { state.keepContent(on) } }
+        if (routing) state.problem?.let { WarningLine(it) }
+        if (state.live.events.isNotEmpty()) TextButton(onClick = { scope.launch { state.clear() } }) { Text(tr("Clear the requests")) }
+    }
+}
+
+/** A request in the Activity list. */
+@Composable
+internal fun RequestRow(e: Exchange, model: AppModel, onClick: () -> Unit) {
+    val label = if (e.app.isEmpty()) tr("Unknown app") else model.label(e.app)
+    ListItem(
+        headlineContent = { Text("${e.host}${e.path}".controlsShown().take(300), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingContent = { AppIcon(if (e.app.isEmpty()) null else model.icon(e.app), label) },
+        overlineContent = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingContent = {
+            Text(
+                listOfNotNull(e.method.controlsShown(), e.detail(""), e.time?.clock()).joinToString(" \u00b7 "),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = if (e.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
+
+private const val LIVE_PREFS = "live"
+private const val SHOW_RAW = "raw"
+
+/**
+ * One request and its answer. connection is where the connection it came on
+ * went, when that is still in the list, and onConnection opens it.
+ */
+@Composable
+internal fun ExchangeDetails(model: AppModel, from: Exchange, connection: String?, onConnection: () -> Unit, onClose: () -> Unit) {
+    var e by remember(from.id) { mutableStateOf(from) }
+    var problem by remember(from.id) { mutableStateOf<String?>(null) }
+    // The list has no headers and bodies; and it may not be over.
+    LaunchedEffect(from.id) {
+        do {
+            outcomeOf { withContext(Dispatchers.Default) { Exchange.parse(model.mitm("GET", "/live/${from.id}?parsed=1")) } }
+                .onSuccess { e = it }
+                .onFailure {
+                    problem = it.reason
+                    return@LaunchedEffect
+                }
+            if (!e.done) delay(1000)
+        } while (!e.done)
+    }
+    val rows = buildList {
+        add(tr("Address") to "${e.method} ${e.address}".controlsShown())
+        if (e.app.isNotEmpty()) add(tr("App") to model.label(e.app))
+        e.time?.let { add(tr("Time") to it.clock()) }
+        add(tr("Answer") to e.outcome)
+        if (e.error.isNotEmpty()) add(tr("Problem") to sentence(e.error).controlsShown())
+        add(tr("Sent") to bytesText(e.sent))
+        add(tr("Received") to bytesText(e.received))
+        if (e.matches.isNotEmpty()) add(tr("Content rules") to e.matches.joinToString("\n") { it.rule + " \u00b7 " + if (it.count == 1) tr("1 match") else tr("{0} matches", it.count) })
+        add(tr("Connection") to (connection ?: tr("It is no longer in the list.")))
+    }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences(LIVE_PREFS, Context.MODE_PRIVATE) }
+    var raw by remember { mutableStateOf(prefs.getBoolean(SHOW_RAW, false)) }
+    val dark = isSystemInDarkTheme()
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { TextButton(onClick = onClose) { Text(tr("Close")) } },
+        dismissButton = if (connection == null) null else ({ TextButton(onClick = onConnection) { Text(tr("Show the connection")) } }),
+        title = { Text(e.host.controlsShown(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = {
+            SelectionContainer {
+                // Lazy: a body can have thousands of lines.
+                LazyColumn(Modifier.fillMaxWidth()) {
+                    problem?.let { item { WarningLine(it) } }
+                    items(rows) { (title, value) -> NamedText(title) { Text(value, style = MaterialTheme.typography.bodyMedium) } }
+                    exchangeContents(e, dark, raw) {
+                        raw = it
+                        prefs.edit { putBoolean(SHOW_RAW, it) }
+                    }
+                }
+            }
+        },
+    )
+}

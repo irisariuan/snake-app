@@ -4,15 +4,14 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// HTTPS interception on this device: the sites, the certificate, the
-/// content rules and the live traffic.
+/// HTTPS interception on this device: the sites, the certificate and the
+/// content rules. What goes through is on the Activity tab.
 struct InterceptionView: View {
     @Environment(AppModel.self) private var model
     @State private var state = InterceptionState()
     @State private var editingRule: ContentRuleDraft?
     @State private var editingSites: SitesDraft?
     @State private var renewing = false
-    @State private var showLive = false
     @State private var shownForTest = false
     /// Hands the certificate to Safari.
     @State private var handover: ProfileHandover?
@@ -40,8 +39,7 @@ struct InterceptionView: View {
                 Text("Between the app and Snake the connection is secured with a certificate that only this \(deviceName) has, and between Snake and the site with the site’s own. Snake checks that one against the certificates that iOS trusts, and does less than Safari: it does not look up whether it was revoked. With iCloud Private Relay on, Snake does not see Safari’s connections.")
             }
             if let a = state.authority { certificate(a) }
-            InterceptionSettings(config: settings, knowsRules: model.status?.knows("mitm_rules") ?? true, change: change, editSites: editSites, editRule: { editingRule = $0 },
-                                 live: Button("Live Traffic") { showLive = true })
+            InterceptionSettings(config: settings, knowsRules: model.status?.knows("mitm_rules") ?? true, change: change, editSites: editSites, editRule: { editingRule = $0 })
             LeftAloneSection(state: state) {
                 Task { if let why = await state.askAgain(model.helper) { model.alert = why.sentence } }
             }
@@ -49,11 +47,6 @@ struct InterceptionView: View {
         .disabled(!known)
         .navigationTitle("HTTPS Interception")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $showLive) {
-            LiveTrafficView(helper: model.helper, nothing: settings.isOn ? nil : tr("HTTPS interception is off.")) { AnyView($0.holdsNotices()) }
-                .navigationTitle("Live Traffic")
-                .navigationBarTitleDisplayMode(.inline)
-        }
         .polling { if known, model.status != nil { await state.read(model.helper, here: !model.demo) } }
         .sheet(item: $editingRule) { ContentRuleSheet(draft: $0) }
         .sheet(item: $editingSites) { InterceptedSitesSheet(text: $0.text) }
@@ -65,7 +58,7 @@ struct InterceptionView: View {
             Text("The one there is stops working at once: remove its profile in Settings, then install the new one.")
         }
         .task {
-            // SNAKE_OPEN=interception-… opens a sheet or the live view (for pictures).
+            // SNAKE_OPEN=interception-… opens a sheet (for pictures).
             guard !shownForTest, let rule = settings.rules.first else { return }
             shownForTest = true
             let open = ProcessInfo.processInfo.environment["SNAKE_OPEN"]
@@ -74,7 +67,7 @@ struct InterceptionView: View {
             switch open {
             case "interception-rule": editingRule = ContentRuleDraft(rule, old: rule)
             case "interception-sites": editSites()
-            default: showLive = true
+            default: break
             }
         }
     }

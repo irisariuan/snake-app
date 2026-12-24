@@ -91,7 +91,7 @@ public class InterceptionTests
     {
         static Exchange E(long id, int? status = null) => new() { Id = id, Status = status };
         var l = new LiveTraffic();
-        Assert.True(l.Add(new() { Events = [E(1), E(2)], Seq = 2 }, 0));
+        Assert.True(l.Add(new() { Events = [E(1), E(2)], Seq = 2, Content = true }, 0));
         // The first one got its answer.
         Assert.True(l.Add(new() { Events = [E(1, 200), E(3)], Seq = 4, Content = true }, 2));
         Assert.Equal([1, 2, 3], l.Events.Select(e => e.Id));
@@ -101,10 +101,29 @@ public class InterceptionTests
         Assert.False(l.Add(new() { Events = [E(9)], Seq = 9 }, 2));
         Assert.False(l.Add(new() { Seq = 4, Content = true }, 4));
         // The helper started again.
-        Assert.True(l.Add(new() { Events = [E(1)], Seq = 1 }, 4));
+        Assert.True(l.Add(new() { Events = [E(1)], Seq = 1, Content = true }, 4));
         Assert.Single(l.Events);
-        l.Add(new() { Events = [.. Enumerable.Range(1, 300).Select(n => E(n))], Seq = 300 }, 1);
+        l.Add(new() { Events = [.. Enumerable.Range(1, 300).Select(n => E(n))], Seq = 300, Content = true }, 1);
         Assert.Equal((LiveTraffic.Most, 101), (l.Events.Count, l.Events[0].Id));
+        // Switched off: only what a rule was for stays.
+        l.Events[5].Matches = [new() { Rule = "r", Count = 1 }];
+        l.Switched(false);
+        Assert.Equal(106, Assert.Single(l.Events).Id);
+    }
+
+    /// Requests are rows of the Activity list, by time; one from before every connection comes last.
+    [Fact]
+    public async Task RequestsInActivity()
+    {
+        var demo = new DemoHelper();
+        Assert.Equal([1, 3], (await demo.LiveAsync(0)).Events.Select(e => e.Id));
+        await demo.KeepContentAsync(true);
+        var requests = (await demo.LiveAsync(0)).Events;
+        var records = await demo.RecordsAsync();
+        var rows = Enumerable.Reverse(records.Zip(FlowRecord.RowKeys(records))).ToList();
+        Assert.Equal("news.example", Assert.Single(records, r => r.Conn == requests[0].Conn).Name);
+        for (var i = 0; i < 3; i++) requests[i].Time = i == 0 ? rows[^1].First.Time.AddSeconds(-5) : rows[0].First.Time.AddSeconds(5);
+        Assert.Equal(["request|3", "request|2", .. rows.Select(r => r.Second), "request|1"], LiveTraffic.Among(rows, requests).Select(x => x.Key));
     }
 
     [Fact]
@@ -114,7 +133,7 @@ public class InterceptionTests
         Assert.Equal("b.exe", s.List[0].App.DisplayName);
         Assert.Empty(Json.Read<InterceptionStatus>("""{"on":false,"list":null}""").List);
         var e = Json.Read<Exchange>("""{"id":3,"time":"2026-12-24T10:00:00.5+01:00","app":{"path":"C:\\a\\b.exe"},"host":"a.example","method":"GET","path":"/","status":200,"received":2048,"done":true,"edited":true,"matches":[{"rule":"r","action":"replace","count":2}]}""");
-        Assert.Equal("200 \u00b7 b.exe \u00b7 2 KB \u00b7 changed by a rule", e.Detail);
+        Assert.Equal("200 \u00b7 2 KB \u00b7 changed by a rule", e.Detail);
         e.Blocked = "upload";
         Assert.Equal("Blocked", e.Outcome);
     }

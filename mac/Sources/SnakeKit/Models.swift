@@ -918,9 +918,11 @@ public struct FlowRecord: Codable, Equatable, Sendable {
     public var straight: Bool?
     /// Snake opened the connection up on the way (HTTPS interception).
     public var intercepted: Bool?
+    /// What the requests in an opened connection name it by (Exchange.conn).
+    public var conn: UInt64?
 
     enum CodingKeys: String, CodingKey {
-        case time, network, app, dst, name, verdict, via, error, lookup, answers, abandoned, way, straight, intercepted
+        case time, network, app, dst, name, verdict, via, error, lookup, answers, abandoned, way, straight, intercepted, conn
         case tookMs = "took_ms"
         case noAnswer = "no_answer"
         case reverseName = "reverse_name"

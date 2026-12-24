@@ -32,9 +32,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,8 +46,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import com.ariuan.snake.ActivityItem
 import com.ariuan.snake.AppModel
+import com.ariuan.snake.Exchange
 import com.ariuan.snake.Record
+import com.ariuan.snake.controlsShown
+import com.ariuan.snake.intercepts
 import com.ariuan.snake.tr
 import com.ariuan.snake.said
 import com.ariuan.snake.capital
@@ -54,7 +60,7 @@ private const val PREFS = "activity"
 private const val SHOW_LOOKUPS = "show_lookups"
 
 @Composable
-fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
+fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel, test: String = "") {
     val config by model.config.collectAsStateWithLifecycle()
     val read by model.recordsRead.collectAsStateWithLifecycle()
     val problem by model.activityProblem.collectAsStateWithLifecycle()
@@ -64,13 +70,43 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
     var lookups by remember { mutableStateOf(prefs.getBoolean(SHOW_LOOKUPS, true)) }
     var query by rememberSaveable { mutableStateOf("") }
     var shown by remember { mutableStateOf<Record?>(null) }
-    shown?.let { r -> RecordDetails(r, model, config) { shown = null } }
+    var request by remember { mutableStateOf<Exchange?>(null) }
+    // Requests are only this phone's own.
+    val own = model.there == null
+    val traffic = remember { LiveState(model) }
+    val scope = rememberCoroutineScope()
+    val requests = if (own) traffic.live.events else emptyList()
+    val showsTraffic = own && (config.intercepts.on || requests.isNotEmpty())
+    if (showsTraffic && routing) Polling(1000) { traffic.read() }
+    if (test in TRAFFIC_TESTS) {
+        LaunchedEffect(Unit) {
+            traffic.keepContent(true)
+            traffic.read()
+            request = traffic.live.events.firstOrNull { it.id == TRAFFIC_TESTS.indexOf(test).toLong() }
+        }
+    }
+    shown?.let { r ->
+        RecordDetails(r, model, config, requests.filter { r.conn != 0L && it.conn == r.conn }, onRequest = {
+            shown = null
+            request = it
+        }) { shown = null }
+    }
+    request?.let { e ->
+        val on = records.firstOrNull { e.conn != 0L && it.conn == e.conn }
+        ExchangeDetails(model, e, on?.let { wentText(it, config) }, onConnection = {
+            request = null
+            shown = on
+        }) { request = null }
+    }
 
     val q = query.trim().lowercase()
     // Keys from the whole list: a search or the DNS switch does not change them.
     val keyed = remember(records) { Record.rowKeys(records).zip(records) }
-    val rows = remember(keyed, lookups, q, config) {
-        keyed.filter { (_, r) -> (lookups || !r.lookup) && (q.isEmpty() || matches(r, q, model, config)) }
+    val rows = remember(keyed, requests, lookups, q, config) {
+        ActivityItem.list(
+            keyed.filter { (_, r) -> (lookups || !r.lookup) && (q.isEmpty() || matches(r, q, model, config)) }.map { (key, r) -> ActivityItem.Connection(key, r) },
+            requests.filter { q.isEmpty() || matches(it, q, model) },
+        )
     }
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -90,27 +126,15 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
+        if (showsTraffic && rows.isEmpty()) LiveTrafficBar(traffic, routing, scope)
         when {
-            records.isEmpty() && problem != null -> Note(problem.orEmpty(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-
-            records.isEmpty() -> if (read) Note(
-                if (routing) tr("Nothing yet. Each new connection and name lookup shows here with the app that made it and where it went.")
-                else tr("Connections show here while Snake is on."),
-                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-
-            rows.isEmpty() -> Note(
-                if (q.isNotEmpty()) tr("No results") else tr("Only name lookups so far. Turn on DNS to see them."),
-                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-
-            else -> {
+            rows.isNotEmpty() -> {
                 // The keys hold the rows in place while the person reads
                 // further down. At the top the list stays at the top, so
                 // the newest rows show (without this, the keys would hold
                 // the row that was first).
                 val list = rememberLazyListState()
-                DisposableEffect(rows.first().first) {
+                DisposableEffect(rows.first().key, showsTraffic) {
                     if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0 && !list.isScrollInProgress) {
                         list.requestScrollToItem(0)
                     }
@@ -121,12 +145,37 @@ fun ActivityScreen(records: List<Record>, routing: Boolean, model: AppModel) {
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
-                    items(rows, key = { it.first }) { (_, r) -> RecordRow(r, model, config) { shown = r } }
+                    if (showsTraffic) item(key = "live") { LiveTrafficBar(traffic, routing, scope) }
+                    items(rows, key = { it.key }) {
+                        when (it) {
+                            is ActivityItem.Connection -> RecordRow(it.record, model, config) { shown = it.record }
+                            is ActivityItem.Request -> RequestRow(it.exchange, model) { request = it.exchange }
+                        }
+                    }
                 }
             }
+
+            records.isEmpty() && problem != null -> Note(problem.orEmpty(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+
+            records.isEmpty() -> if (read) Note(
+                if (routing) tr("Nothing yet. Each new connection and name lookup shows here with the app that made it and where it went.")
+                else tr("Connections show here while Snake is on."),
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+
+            else -> Note(
+                if (q.isNotEmpty()) tr("No results") else tr("Only name lookups so far. Turn on DNS to see them."),
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
         }
     }
 }
+
+/** The pictures of CI: the switch on, and the request with this number open. */
+private val TRAFFIC_TESTS = listOf("activity-live", "activity-request", "activity-picture")
+
+private fun matches(e: Exchange, q: String, model: AppModel): Boolean =
+    listOf(e.method, e.address, e.app, if (e.app.isNotEmpty()) model.label(e.app) else "", e.outcome).any { it.lowercase().contains(q) }
 
 /** Search: the app, name, address, policy, where it went; "dns" finds the lookups. */
 private fun matches(r: Record, q: String, model: AppModel, config: Config): Boolean {
@@ -212,7 +261,7 @@ private fun RecordRow(r: Record, model: AppModel, config: Config, onClick: () ->
 
 /** Everything the core recorded about one connection or lookup. */
 @Composable
-private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: () -> Unit) {
+private fun RecordDetails(r: Record, model: AppModel, config: Config, requests: List<Exchange>, onRequest: (Exchange) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val rows = buildList {
         add(
@@ -252,7 +301,7 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: (
         if (r.intercepted) add(tr("Opened by Snake") to tr("Yes, for HTTPS interception"))
         add(tr("Policy") to r.policyName.ifEmpty { tr("None matched") })
         if (r.rule.isNotEmpty()) add(tr("Matched by") to r.rule)
-        if (!r.lookup) add(tr("Went") to if (r.abandoned) tr("Not used: the app connected another way") else said(r.went).ifEmpty { config.viaName(r.via).ifEmpty { tr("nowhere") } })
+        if (!r.lookup) add(tr("Went") to wentText(r, config))
         if (r.error.isNotEmpty() && !r.abandoned) add(tr("Problem") to capital(r.error))
         if (r.noAnswer && r.error.isEmpty() && !r.abandoned) add(tr("Problem") to tr("No answer: it connected, but nothing came back"))
     }
@@ -266,6 +315,15 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: (
                     Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 10.dp))
                 }
+                if (requests.isNotEmpty()) {
+                    Text(tr("Requests"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    requests.forEach { e ->
+                        Column(Modifier.fillMaxWidth().clickable { onRequest(e) }.padding(vertical = 6.dp)) {
+                            Text("${e.method} ${e.path}".controlsShown().take(300), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(e.detail(""), style = MaterialTheme.typography.bodySmall, color = if (e.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
                 val rules = r.rules(model.label(r))
                 if (rules.isNotEmpty()) {
                     Text(tr("Use in a policy"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -278,6 +336,9 @@ private fun RecordDetails(r: Record, model: AppModel, config: Config, onClose: (
         },
     )
 }
+
+private fun wentText(r: Record, config: Config): String =
+    if (r.abandoned) tr("Not used: the app connected another way") else said(r.went).ifEmpty { config.viaName(r.via).ifEmpty { tr("nowhere") } }
 
 @Composable
 private fun via(r: Record, config: Config): Pair<String, Color> = when {

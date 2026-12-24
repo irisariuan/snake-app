@@ -260,6 +260,7 @@
 "Is Tunnel Connected" = "通道是否已連線";
 "It is disconnected and can no longer connect to %@, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$@。";
 "It is disconnected and can no longer connect to %lld, until you pair it again." = "它會斷開連線，重新配對之前無法再連線到%1$lld。";
+"It is no longer in the list." = "它已不在列表中。";
 "Its Policies" = "它的策略";
 "Its policies stay on the %@." = "其中的策略仍保留在%1$@中。";
 "Its policies stay on the %lld." = "其中的策略仍保留在%1$lld中。";
@@ -269,7 +270,6 @@
 "Keep %@ Awake" = "保持%1$@喚醒";
 "Keep %lld Awake" = "保持%1$lld喚醒";
 "Keep Both" = "兩個都保留";
-"Keep Headers and Bodies" = "保留標頭和本文";
 "Keep Its Policies as My Own" = "保留其策略作為我自己的";
 "Keep Only on This Device" = "僅保留在此裝置上";
 "Keep Snake On" = "讓 Snake 保持開啟";
@@ -509,6 +509,7 @@
 "Show DNS Lookups" = "顯示 DNS 查詢";
 "Show Path" = "顯示路徑";
 "Show QR Code" = "顯示 QR Code";
+"Show the Connection" = "顯示連線";
 "Sign-In" = "登入";
 "Since Snake Was Switched On" = "Snake 開啟以來";
 "Site" = "網站";
@@ -599,6 +600,7 @@
 "The port is written into each device’s profile. After a change here, the profiles handed out before stop working: remove those devices and add them again. The network can change only while there are no devices." = "連接埠會寫入每個裝置的設定檔。在這裡更改後，之前分發的設定檔將失效：請移除這些裝置並重新加入。只有在沒有裝置時才能更改網路。";
 "The request is marked in the live traffic. Nothing is changed." = "該請求會在即時流量中標示。不會更改任何內容。";
 "The request is stopped, and the app gets an answer that says so." = "該請求會被阻擋，App 會收到說明此事的回應。";
+"The requests to these sites are in Activity, with Live Traffic switched on there." = "傳送到這些網站的請求顯示在「活動」中，請在那裡開啟「即時流量」。";
 "The router has no policy for this device." = "路由器沒有適用於此裝置的策略。";
 "The router offers no policy yet. On the router's Snake page, edit a policy and turn on \"Offer to the Snake App on devices\"." = "路由器尚未提供策略。在路由器的 Snake 頁面編輯策略，並開啟「Offer to the Snake App on devices」。";
 "The router “%@” is then not followed any more, and its policies go with the profile." = "之後將不再跟隨路由器「%1$@」，它的策略會隨此方案一起刪除。";
@@ -609,7 +611,6 @@
 "The rules of a list count as if they stood in this policy. Change the lists themselves under Rule Lists." = "列表中的規則就像寫在此策略裡一樣生效。要更改列表本身，請前往「規則列表」。";
 "The server lets in only devices its owner allowed, so give the owner this device code. On a server with the snakey program, they run “snakey device add” and paste the code when it asks. On a Snake router, or a computer with Snake, they add the device by its code. Until then this tunnel keeps trying by itself." = "伺服器只接受其所有者允許的裝置，所以請把此裝置代碼交給所有者。如果伺服器使用 snakey 程式，所有者執行「snakey device add」，並在提示時貼上代碼。如果是 Snake 路由器或裝有 Snake 的電腦，所有者用代碼加入此裝置。在此之前，通道會自動不斷重試。";
 "The servers your connections pass, in order. With fast hop, Snake connects straight to the last one it can and skips those before it." = "您的連線依序經過的伺服器。啟用快速直達後，Snake 會直接連線到能連上的最後一台，並略過它前面的伺服器。";
-"The start of each body, in memory only. They can hold passwords." = "每個本文的開頭部分，僅保留在記憶體中。其中可能包含密碼。";
 "The text of a WireGuard .conf or an OpenVPN .ovpn file." = "WireGuard .conf 或 OpenVPN .ovpn 檔案的文字。";
 "The tunnel's configuration as imported. It holds this tunnel's keys. The core checks it when you save." = "匯入時的通道設定。它包含此通道的金鑰。儲存時核心會檢查它。";
 "These apply while this policy's traffic goes through a tunnel, like the router's leak protection. Inherit: as the folder, else the Default page says." = "此策略的流量透過通道時，這些設定會生效，與路由器的防洩漏相同。繼承：遵循資料夾設定，否則遵循「預設」頁面。";

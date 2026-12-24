@@ -37,6 +37,55 @@ public struct ActivityRow: Identifiable, Equatable, Sendable {
     }
 }
 
+/// What the Activity list shows: a connection or lookup, or a request in a
+/// connection that Snake opened.
+public enum ActivityItem: Identifiable, Equatable, Sendable {
+    case connection(ActivityRow)
+    case request(Exchange)
+
+    public var id: String {
+        switch self {
+        case .connection(let row): row.id
+        case .request(let e): Self.id(of: e)
+        }
+    }
+
+    public static func id(of request: Exchange) -> String { "request|\(request.id)" }
+
+    /// The requests on a connection, oldest first.
+    public static func requests(on record: FlowRecord, in all: [Exchange]) -> [Exchange] {
+        guard let conn = record.conn else { return [] }
+        return all.filter { $0.conn == conn }
+    }
+
+    /// The connection a request came on, if it is still in the list.
+    public static func row(of request: Exchange, in rows: [ActivityRow]) -> ActivityRow? {
+        guard let conn = request.conn else { return nil }
+        return rows.first { $0.record.conn == conn }
+    }
+
+    /// One list, newest first. Both keep their own order: the helper's.
+    public static func list(_ rows: [ActivityRow], _ requests: [Exchange]) -> [ActivityItem] {
+        guard !requests.isEmpty else { return rows.map(Self.connection) }
+        var out: [ActivityItem] = []
+        out.reserveCapacity(rows.count + requests.count)
+        var newest = Array(requests.reversed())[...]
+        for row in rows {
+            while let e = newest.first, e.time >= row.record.time {
+                out.append(.request(e))
+                newest.removeFirst()
+            }
+            out.append(.connection(row))
+        }
+        return out + newest.map(Self.request)
+    }
+
+    /// Whether a search finds a request.
+    public static func found(_ e: Exchange, _ needle: String) -> Bool {
+        needle.isEmpty || [e.shownMethod, e.address, e.app.shownName, e.app.path ?? "", e.outcome].joined(separator: " ").lowercased().contains(needle)
+    }
+}
+
 /// A rule for a policy, made from a connection: to copy.
 public struct RecordRule: Identifiable, Equatable, Sendable {
     /// What it is about: "Safari", "github.com", "140.82.112.3".
