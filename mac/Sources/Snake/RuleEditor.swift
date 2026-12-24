@@ -20,6 +20,7 @@ import SwiftUI
 ///   Mac saw lately.
 struct RuleEditor: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     @Binding var text: String
     let mode: RuleCheck.Mode
     /// The Apps box's text, for the Sites box: its lines use the tags.
@@ -35,7 +36,7 @@ struct RuleEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             RuleTextViewRepresentable(text: $text, check: $check, mode: mode, apps: apps, label: label, placeholder: placeholder, locked: locked,
-                                      helper: model.helper, filesHere: model.computer == nil)
+                                      helper: model.helper, filesHere: model.computer == nil, leave: { dismiss() })
                 .frame(minHeight: 140)
             RuleProblems(check: check)
         }
@@ -99,6 +100,8 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
     let helper: any HelperAPI
     /// The rules are for this Mac, so its files are offered.
     let filesHere: Bool
+    /// Closes the sheet.
+    let leave: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -147,6 +150,7 @@ struct RuleTextViewRepresentable: NSViewRepresentable {
             guard let tv else { return }
             coordinator.recheck(cursor: tv.selectedRange().location, asked: true)
         }
+        tv.leave = { [weak coordinator = context.coordinator] in coordinator?.parent.leave() }
         context.coordinator.recheck(cursor: nil)
         // SNAKE_TEST_COMPLETE=1: types the start of an app rule into the
         // Apps editor and asks for suggestions, for a picture. Other text
@@ -364,6 +368,8 @@ final class RuleTextView: NSTextView {
     let suggestions = RuleSuggestions()
     /// Asks for suggestions at the cursor (Esc, or Edit > Complete).
     var ask: (() -> Void)?
+    /// Closes the sheet: Esc in rules that are only to look at.
+    var leave: (() -> Void)?
 
     override func complete(_ sender: Any?) {
         guard isEditable else { return }
@@ -378,6 +384,10 @@ final class RuleTextView: NSTextView {
     /// While the list is open, the arrows, Return and Tab work in it and
     /// Esc closes it, as in Xcode.
     override func doCommand(by selector: Selector) {
+        if !isEditable, selector == #selector(cancelOperation(_:)) {
+            leave?()
+            return
+        }
         if suggestions.isShown {
             switch selector {
             case #selector(moveUp(_:)): suggestions.move(-1); return
