@@ -64,7 +64,9 @@ struct SyncMerge {
 
     /// Policies and profiles of this device that are the same as ones in
     /// iCloud, though each device made its own: their uids here and there.
-    static func twins(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc) -> [String: String] {
+    /// - Parameter sameList: whether this device's policy (its uid) uses just
+    ///   these tunnels of the document.
+    static func twins(base: SyncDoc?, mine: SyncDoc, theirs: SyncDoc, sameList: (_ policy: String, _ tunnels: [String]) -> Bool) -> [String: String] {
         var out: [String: String] = [:]
         func pair(_ m: [SyncFields], _ t: [SyncFields], _ b: [SyncFields], same: (SyncFields, SyncFields) -> Bool) {
             let known = Set(b.keys("uid"))
@@ -76,11 +78,11 @@ struct SyncMerge {
             }
         }
         pair(mine.policies, theirs.policies, base?.policies ?? []) { m, t in
-            // Not where the tunnels are each device's own, or more of them
-            // are named than usual.
-            let other = m.tunnelsShared != .saved || t.tunnelsShared != .saved
-            let but = Set(["uid", OwnTunnels.field] + (other ? [OwnTunnels.apart, "tunnels"] : []))
-            return m.without(but) == t.without(but)
+            let shares = [m.tunnelsShared, t.tunnelsShared], usual = shares == [.saved, .saved]
+            let but = Set(["uid", OwnTunnels.field] + (usual ? [] : [OwnTunnels.apart, "tunnels"]))
+            guard m.without(but) == t.without(but) else { return false }
+            // Where each device chooses, the tunnels are no difference.
+            return usual || shares.contains(.own) || sameList(m.text("uid") ?? "", t.texts("tunnels"))
         }
         pair(mine.profiles, theirs.profiles, base?.profiles ?? []) { nameKey($0) == nameKey($1) }
         return out

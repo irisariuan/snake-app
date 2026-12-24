@@ -887,8 +887,9 @@ struct PolicyEditor: View {
         c.setProfiles(inProfiles, for: p.id)
         c.groupFolders()
         // Shown at once; a refusal is undone with an alert (AppModel.apply).
-        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew), base: base)
-        if let saving, let sync = model.sync { Task { await sync.saveInICloud(saving) } }
+        model.apply(c, what: tr("Saving “\(p.name)”"), draft: .policy(p, isNew: isNew), base: base, onSaved: { [sync = model.sync] in
+            if let saving, let sync { Task { await sync.saveInICloud(saving) } }
+        })
         dismiss()
     }
 

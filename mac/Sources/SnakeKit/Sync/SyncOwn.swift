@@ -69,6 +69,8 @@ struct OwnTunnels {
         // One that is no longer named there was taken out of the policy, or
         // out of iCloud: then its device says so.
         for (item, f) in base?.items ?? [:] where known || (there[item]?.texts(Self.field) ?? []).isEmpty {
+            // Of a list that had them all, no word about iCloud.
+            if !known, f.tunnelsShared == .all, !whole.contains(item) { continue }
             refs[item, default: []].formUnion(f.texts("tunnels"))
         }
     }

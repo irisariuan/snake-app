@@ -86,7 +86,7 @@
 "App" = "App";
 "App Path" = "App 路径";
 "App, PID, site, policy or DNS" = "App、PID、网站、策略或 DNS";
-"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device." = "立即生效。每台设备在此处自行选择隧道，策略的其余部分会同步。选择其他选项后，你的其他设备会改用此设备的隧道。";
+"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device that it covers." = "立即生效。每台设备在此处自行选择隧道，策略的其余部分会同步。选择其他选项后，你的其他设备会改用此设备上该选项所涵盖的隧道。";
 "Applies at once. Your devices have the same list of tunnels here. One that you remove from this policy is removed on every device. A device that lacks a tunnel shows it under “Tunnels Not on This Device”." = "立即生效。你的各设备在此处使用相同的隧道列表。从此策略中移除的隧道，会在每台设备上一并移除。缺少某条隧道的设备会在“此设备上没有的隧道”中显示它。";
 "Applies at once. Your devices use the same tunnels here, of those saved in iCloud. A tunnel that is only on one device stays there, and the others do not see it. When you choose All Tunnels, your other devices take over the list of this device." = "立即生效。你的各设备在此处使用相同的隧道（仅限保存在 iCloud 中的隧道）。只在某台设备上的隧道会留在那里，其他设备看不到它。选择“所有隧道”后，你的其他设备会改用此设备的隧道列表。";
 "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "立即生效。你的其他设备可以获得这条隧道及其密钥、用户名和密码，此设备也会获得保存在 iCloud 中的隧道。";
@@ -529,7 +529,7 @@
 "Save in iCloud…" = "保存到 iCloud…";
 "Save or cancel your changes first." = "请先保存或取消你的更改。";
 "Saved As" = "保存名称";
-"Saved in iCloud" = "保存在 iCloud 中的";
+"Saved in iCloud" = "已保存到 iCloud 的隧道";
 "Says whether Snake is on, paused, and which profile runs. Returns the same as text." = "告诉你 Snake 是开启还是暂停，以及正在运行哪个方案。同时以文本形式返回。";
 "Section" = "部分";
 "See What Changed" = "查看更改内容";

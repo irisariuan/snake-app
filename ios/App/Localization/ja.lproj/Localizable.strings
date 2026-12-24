@@ -79,9 +79,9 @@
 "App" = "アプリ";
 "App rules never match on %@." = "アプリのルールは%1$@では一致しません。";
 "App rules never match on %lld." = "アプリのルールは%1$lldでは一致しません。";
-"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device." = "すぐに反映されます。ここではデバイスごとにトンネルを選び、ポリシーのほかの部分は同期されます。別の項目を選ぶと、ほかのデバイスはこのデバイスのトンネルを引き継ぎます。";
+"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device that it covers." = "すぐに反映されます。ここではデバイスごとにトンネルを選び、ポリシーのほかの部分は同期されます。別の項目を選ぶと、ほかのデバイスはこのデバイスのトンネルのうち、その項目の対象になるものを引き継ぎます。";
 "Applies at once. Your devices have the same list of tunnels here. One that you remove from this policy is removed on every device. A device that lacks a tunnel shows it under “Tunnels Not on This Device”." = "すぐに反映されます。ここではどのデバイスも同じトンネルのリストを使います。このポリシーから取り除いたトンネルは、すべてのデバイスで取り除かれます。トンネルがないデバイスでは「このデバイスにないトンネル」に表示されます。";
-"Applies at once. Your devices use the same tunnels here, of those saved in iCloud. A tunnel that is only on one device stays there, and the others do not see it. When you choose All Tunnels, your other devices take over the list of this device." = "すぐに反映されます。iCloud に保存したトンネルについて、どのデバイスもここで同じものを使います。1台のデバイスにしかないトンネルはそこにとどまり、ほかのデバイスには表示されません。「すべてのトンネル」を選ぶと、ほかのデバイスはこのデバイスのリストを引き継ぎます。";
+"Applies at once. Your devices use the same tunnels here, of those saved in iCloud. A tunnel that is only on one device stays there, and the others do not see it. When you choose All Tunnels, your other devices take over the list of this device." = "すぐに反映されます。iCloud に保存したトンネルについて、どのデバイスもここで同じものを使います。1 台のデバイスにしかないトンネルはそこにとどまり、ほかのデバイスには表示されません。「すべてのトンネル」を選ぶと、ほかのデバイスはこのデバイスのリストを引き継ぎます。";
 "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "すぐに反映されます。ほかのデバイスは、このトンネルを鍵、ユーザ名、パスワードと一緒に受け取れるようになり、このデバイスは iCloud に保存したトンネルを受け取ります。";
 "Applies at once. Your other devices get the tunnel with its key, user name and password. Switched off, it is taken out of iCloud, and every device keeps what it has." = "すぐに反映されます。ほかのデバイスは、このトンネルを鍵、ユーザ名、パスワードと一緒に受け取ります。オフにすると iCloud から取り除かれますが、各デバイスにあるものはそのまま残ります。";
 "Apps" = "アプリ";

@@ -174,7 +174,7 @@ public struct PolicyTunnelsSection: View {
 
     public var body: some View {
         if sync.isOn {
-            let shared = sync.tunnelsShared(of: policy), local = tunnels.filter { !sync.isSaved($0.id) }
+            let shared = sync.tunnelsShared(of: policy), local = tunnels.filter { !sync.isInICloud($0.id) }
             Section {
                 Picker("Tunnels to Sync", selection: Binding(
                     get: { shared },
@@ -195,7 +195,7 @@ public struct PolicyTunnelsSection: View {
             } footer: {
                 switch shared {
                 case .own:
-                    Text("Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device.")
+                    Text("Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device that it covers.")
                 case .saved:
                     Text("Applies at once. Your devices use the same tunnels here, of those saved in iCloud. A tunnel that is only on one device stays there, and the others do not see it. When you choose All Tunnels, your other devices take over the list of this device.")
                 case .all:

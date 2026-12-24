@@ -79,7 +79,7 @@
 "App" = "앱";
 "App rules never match on %@." = "앱 규칙은 %1$@에서 일치하지 않습니다.";
 "App rules never match on %lld." = "앱 규칙은 %1$lld에서 일치하지 않습니다.";
-"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device." = "바로 적용됩니다. 여기서는 기기마다 터널을 따로 선택하고, 정책의 나머지는 동기화됩니다. 다른 옵션을 선택하면 다른 기기가 이 기기의 터널을 이어받습니다.";
+"Applies at once. Each device chooses its own tunnels here, and the rest of the policy is synced. When you choose another option, your other devices take over the tunnels of this device that it covers." = "바로 적용됩니다. 여기서는 기기마다 터널을 따로 선택하고, 정책의 나머지는 동기화됩니다. 다른 옵션을 선택하면 다른 기기가 이 기기의 터널 중 해당 옵션에 포함되는 것을 이어받습니다.";
 "Applies at once. Your devices have the same list of tunnels here. One that you remove from this policy is removed on every device. A device that lacks a tunnel shows it under “Tunnels Not on This Device”." = "바로 적용됩니다. 여기서는 모든 기기가 같은 터널 목록을 사용합니다. 이 정책에서 제거한 터널은 모든 기기에서 제거됩니다. 터널이 없는 기기에서는 ‘이 기기에 없는 터널’에 표시됩니다.";
 "Applies at once. Your devices use the same tunnels here, of those saved in iCloud. A tunnel that is only on one device stays there, and the others do not see it. When you choose All Tunnels, your other devices take over the list of this device." = "바로 적용됩니다. iCloud에 저장된 터널에 한해 모든 기기가 여기서 같은 터널을 사용합니다. 한 기기에만 있는 터널은 그 기기에 남고 다른 기기에는 보이지 않습니다. ‘모든 터널’을 선택하면 다른 기기가 이 기기의 목록을 이어받습니다.";
 "Applies at once. Your other devices can get the tunnel with its key, user name and password, and this device gets the tunnels that are saved in iCloud." = "바로 적용됩니다. 다른 기기가 이 터널을 키, 사용자 이름, 암호와 함께 받을 수 있고, 이 기기는 iCloud에 저장된 터널을 받습니다.";

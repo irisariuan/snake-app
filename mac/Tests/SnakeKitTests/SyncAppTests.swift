@@ -821,6 +821,33 @@ import Testing
         #expect(mac.saved.policies[0].tunnels == ["Mac-here"] && isBlocked(phone))
     }
 
+    /// The Mac does not look into iCloud's tunnels any more.
+    @Test(arguments: [true, false]) func lessIsSharedWhileTheOtherKeepsNone(closed: Bool) async throws {
+        let cloud = MemoryCloud(), (mac, phone, uid) = try await apart(cloud)
+        mac.saved.global = { var g = PolicySettings(); g.tunnels = ["Home-here"]; return g }()
+        await mac.sync.setTunnelsShared(of: uid, .all)
+        await phone.sync.sync()
+        phone.saved.policies[0].tunnels = ["Phone-here"]
+        for d in [phone, mac] { await d.sync.sync() }
+        if closed { await mac.sync.leaveTunnels(removing: false) }
+        await phone.sync.setTunnelsShared(of: uid, .saved)
+        phone.saved.policies[0].tunnels = []
+        for d in [phone, mac] { await d.sync.sync() }
+        #expect(mac.saved.policies[0].tunnels == ["Mac-here"])
+    }
+
+    /// Two made the same policy; in iCloud it shares its whole list.
+    @Test(arguments: [["Work-here"], ["Home-here"], []]) func aTwinWithAnotherListStays(_ tunnels: [String]) async throws {
+        let cloud = MemoryCloud(), mac = Device(cloud, tunnels: ["Home", "Work"]), phone = Device(cloud, tunnels: ["Home", "Work"])
+        mac.add("One", tunnels: tunnels)
+        phone.add("One", tunnels: ["Work-here"])
+        _ = await mac.sync.turnOn()
+        await mac.sync.setTunnelsShared(of: try #require(mac.saved.policies[0].uid), .all)
+        _ = await phone.sync.turnOn()
+        #expect(phone.saved.policies.contains { $0.tunnels == ["Work-here"] })
+        #expect(phone.saved.policies.count == (tunnels == ["Work-here"] ? 1 : 2))
+    }
+
     @Test func anEditThatLeavesNoWayStaysBlocked() throws {
         var old = ClientConfig()
         old.profileSwitches = true

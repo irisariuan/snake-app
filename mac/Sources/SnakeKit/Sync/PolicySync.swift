@@ -256,6 +256,9 @@ public final class PolicySync {
     /// Whether this tunnel of the device is saved in iCloud.
     public func isSaved(_ tunnel: String) -> Bool { withTunnels && saved.contains(tunnel) }
 
+    /// Whether it was put there, also while this device's tunnels are not synced.
+    public func isInICloud(_ tunnel: String) -> Bool { saved.contains(tunnel) }
+
     /// Saves a tunnel in iCloud with its key and sign-in, or takes it out;
     /// every device keeps the tunnels it has.
     public func setSaved(_ tunnel: String, _ on: Bool) async {
@@ -289,7 +292,7 @@ public final class PolicySync {
     /// added to a policy that shares its whole list, but not saved in iCloud.
     public func toAsk(_ new: Policy, since old: Policy?, in config: ClientConfig) -> [Tunnel] {
         guard isOn, let uid = new.uid, tunnelsShared(of: uid) == .all else { return [] }
-        return config.tunnels.filter { new.tunnels.contains($0.id) && old?.tunnels.contains($0.id) != true && !isSaved($0.id) }
+        return config.tunnels.filter { new.tunnels.contains($0.id) && old?.tunnels.contains($0.id) != true && !isInICloud($0.id) }
     }
 
     /// When less is shared, every device keeps the tunnels it has there. When

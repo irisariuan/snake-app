@@ -109,7 +109,10 @@ public struct SyncRound: Sendable {
         }
         var (mine, all) = try export()
         var copies: [String: String] = [:]
-        let twins = theirs.map { SyncMerge.twins(base: state.base, mine: mine, theirs: $0) } ?? [:]
+        let used = Dictionary(c.policies.map { ($0.uid ?? "", $0.tunnels) }, uniquingKeysWith: { a, _ in a })
+        let twins = theirs.map { t in
+            SyncMerge.twins(base: state.base, mine: mine, theirs: t) { u, refs in refs.map { links[$0] ?? "" } == used[u] }
+        } ?? [:]
         if !twins.isEmpty {
             for i in c.policies.indices { c.policies[i].uid = c.policies[i].uid.map { twins[$0] ?? $0 } }
             for i in c.profiles.indices { c.profiles[i].uid = c.profiles[i].uid.map { twins[$0] ?? $0 } }
